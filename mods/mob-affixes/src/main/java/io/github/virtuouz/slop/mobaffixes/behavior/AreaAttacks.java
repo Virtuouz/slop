@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,23 +36,48 @@ final class AreaAttacks {
                     level,
                     at,
                     () -> {
-                        for (int i = 0; i < 24; i++) {
-                            double angle = Math.PI * 2 * i / 24;
-                            level.sendParticles(
-                                    particle,
-                                    spot.x + Math.cos(angle) * radius,
-                                    spot.y + 0.2,
-                                    spot.z + Math.sin(angle) * radius,
-                                    1,
-                                    0,
-                                    0,
-                                    0,
-                                    0);
-                        }
+                        ring(level, spot, particle, radius, 24);
                         level.sendParticles(
                                 particle, spot.x, spot.y + 1, spot.z, 8, 0.2, 0.8, 0.2, 0.02);
                     });
         }
+    }
+
+    static void ring(
+            ServerLevel level, Vec3 spot, ParticleOptions particle, double radius, int points) {
+        for (int i = 0; i < points; i++) {
+            double angle = Math.PI * 2 * i / points;
+            level.sendParticles(
+                    particle,
+                    spot.x + Math.cos(angle) * radius,
+                    spot.y + 0.2,
+                    spot.z + Math.sin(angle) * radius,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0);
+        }
+    }
+
+    static boolean inReach(Mob mob, LivingEntity target, double reach) {
+        return mob.getBoundingBox().inflate(reach, 1, reach).intersects(target.getBoundingBox());
+    }
+
+    /**
+     * A melee hit, with the mob's own damage, that shields can block and that sets off its hit
+     * keywords. For mobs whose own attack does nothing, such as creepers.
+     *
+     * @return whether it hurt
+     */
+    static boolean melee(Mob mob, LivingEntity target, double multiplier) {
+        double damage = mob.getAttributeValue(Attributes.ATTACK_DAMAGE) * multiplier;
+        if (!target.hurt(mob.damageSources().mobAttack(mob), (float) damage)) {
+            return false;
+        }
+        target.knockback(0.6, mob.getX() - target.getX(), mob.getZ() - target.getZ());
+        mob.setLastHurtMob(target);
+        return true;
     }
 
     /** A bolt for show only, so it can't start fires or change mobs, and our own damage. */

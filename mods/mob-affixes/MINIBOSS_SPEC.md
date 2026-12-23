@@ -78,4 +78,7 @@ Made on 2026-12-23. These win over anything above.
 
 - The mod stays optional for players. The server never needs GeckoLib. Players with this mod and GeckoLib 4.9.6 see the custom models; everyone else can still join and sees the vanilla mob, with the same particles and sounds as warnings.
 - Blockbench files in `art/` are the editable originals.
+- The six other models were made in parallel instead of one at a time. Each still needs the owner's approval before its moves are built.
+- Moves are named in the config by `<move>_windup_seconds`, `<move>_cooldown_seconds` and so on.
+- The pulses of an enraged Cataclysm each get the full 1.5 s warning.
 - The Walking Cataclysm is 1.15 times creeper size, so its hitbox matches the model.

@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
-import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -15,11 +14,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Titles for zombies, skeletons, creepers and spiders. */
@@ -45,7 +42,7 @@ final class MartialTitleKeywords {
                         SoundEvents.SKELETON_CONVERTED_TO_STRAY,
                         // The helmet keeps daylight from burning them.
                         skeleton -> equip(skeleton, EquipmentSlot.HEAD, Items.IRON_HELMET)));
-        Behaviors.add(Keywords.WALKING_CATACLYSM, new WalkingCataclysm());
+        Behaviors.add(Keywords.WALKING_CATACLYSM, new CataclysmMoves());
         Behaviors.add(Keywords.SILK_TYRANT, new SilkTyrant());
     }
 
@@ -89,95 +86,6 @@ final class MartialTitleKeywords {
                     .isEmpty()) {
                 Cooldowns.start(mob, cooldown, values.ticks("cooldown_seconds"));
                 mob.playSound(sound, 1.5F, 0.8F);
-            }
-        }
-    }
-
-    /** A creeper that survives its own blast, rests, and does it again. */
-    private static final class WalkingCataclysm implements Behavior {
-        private static final String REST = Keywords.WALKING_CATACLYSM.id() + ".rest";
-        private static final int RING_PULSE_TICKS = 5;
-        private static final int RING_POINTS = 64;
-
-        @Override
-        public void onAssign(Mob mob, Values values) {
-            if (mob instanceof Creeper creeper) {
-                setFuse(creeper, values);
-            }
-        }
-
-        @Override
-        public void tick(Mob mob, Values values) {
-            if (!(mob instanceof Creeper creeper)) {
-                return;
-            }
-            if (!Cooldowns.ready(creeper, REST)) {
-                calm(creeper);
-                return;
-            }
-            setFuse(creeper, values);
-            CreeperAccessor fuse = (CreeperAccessor) creeper;
-            // A fall adds to the swell, which would cut the warning short.
-            if (fuse.slop_mob_affixes$getSwell() > fuse.slop_mob_affixes$getOldSwell() + 1) {
-                fuse.slop_mob_affixes$setSwell(fuse.slop_mob_affixes$getOldSwell());
-            }
-            if (creeper.getSwellDir() > 0
-                    && fuse.slop_mob_affixes$getSwell() % RING_PULSE_TICKS == 1) {
-                showRadius(creeper, values);
-            }
-        }
-
-        @Override
-        public boolean replaceBlast(Creeper creeper, Values values) {
-            // It isn't a melee hit, but it is how this mob attacks, so its hit keywords apply.
-            creeper.level()
-                    .explode(
-                            creeper,
-                            creeper.getX(),
-                            creeper.getY(),
-                            creeper.getZ(),
-                            power(creeper, values),
-                            Level.ExplosionInteraction.MOB);
-            Behaviors.forEach(creeper, (behavior, other) -> behavior.onBlast(creeper, other));
-            calm(creeper);
-            Cooldowns.start(creeper, REST, values.ticks("cooldown_seconds"));
-            return true;
-        }
-
-        private static void setFuse(Creeper creeper, Values values) {
-            ((CreeperAccessor) creeper)
-                    .slop_mob_affixes$setFuse(Math.max(1, values.ticks("warning_seconds")));
-        }
-
-        /** Doubled for a charged creeper, as in vanilla. */
-        private static float power(Creeper creeper, Values values) {
-            return (float) values.get("power") * (creeper.isPowered() ? 2 : 1);
-        }
-
-        private static void calm(Creeper creeper) {
-            CreeperAccessor fuse = (CreeperAccessor) creeper;
-            fuse.slop_mob_affixes$setSwell(0);
-            fuse.slop_mob_affixes$setOldSwell(0);
-            creeper.setSwellDir(-1);
-            creeper.getEntityData().set(CreeperAccessor.slop_mob_affixes$ignitedData(), false);
-        }
-
-        /** A ring as far out as the blast can hurt. */
-        private static void showRadius(Creeper creeper, Values values) {
-            ServerLevel level = (ServerLevel) creeper.level();
-            double radius = power(creeper, values) * 2;
-            for (int i = 0; i < RING_POINTS; i++) {
-                double angle = Math.PI * 2 * i / RING_POINTS;
-                level.sendParticles(
-                        ParticleTypes.FLAME,
-                        creeper.getX() + Math.cos(angle) * radius,
-                        creeper.getY() + 0.2,
-                        creeper.getZ() + Math.sin(angle) * radius,
-                        1,
-                        0,
-                        0,
-                        0,
-                        0);
             }
         }
     }

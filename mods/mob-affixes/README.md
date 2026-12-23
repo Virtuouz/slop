@@ -6,6 +6,10 @@ Zombie of Blinking". The rarest are minibosses with their own titles, attacks an
 For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join without installing
 anything. It also works in single player. Fabric API is required, and the Slop core is included.
 
+Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.6 or newer (4.x)
+see custom miniboss models. Everyone else sees the normal mob, with the same warnings. So far the
+Walking Cataclysm has one.
+
 ## Tiers
 
 | Name color | Tier | Chance | Keywords |
@@ -51,6 +55,8 @@ afterwards.
 
 ## Good to know
 
+- The Walking Cataclysm winds up before every attack: a headbutt up close, a leap at targets 5 to 12
+  blocks away, and a blast it survives. Below 35% health, two smaller blasts follow the big one.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't
   know about the shorter fuse.

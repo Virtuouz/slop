@@ -27,6 +27,12 @@ abstract class LivingEntityMixin {
         return TierStats.scaleDamage(source, amount);
     }
 
+    /** Its normal AI would walk or turn it away in the middle of a move. */
+    @ModifyReturnValue(method = "isImmobile", at = @At("RETURN"))
+    private boolean slop_mob_affixes$standStillToAttack(boolean immobile) {
+        return immobile || (Object) this instanceof Mob mob && Behaviors.isAttacking(mob);
+    }
+
     @ModifyReturnValue(method = "getExperienceReward", at = @At("RETURN"))
     private int slop_mob_affixes$bonusXp(int xp) {
         if ((Object) this instanceof Mob mob) {

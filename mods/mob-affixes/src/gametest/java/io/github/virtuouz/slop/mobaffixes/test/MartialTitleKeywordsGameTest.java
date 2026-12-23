@@ -5,14 +5,16 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
-import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -63,7 +65,10 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
     private static final String PLAYERS = "martial_blasts";
     // A new player can't be hurt for 60 ticks.
     private static final int PLAYER_READY = 65;
-    private static final String REST = Keywords.WALKING_CATACLYSM.id() + ".rest";
+    private static final int PULSE_HEIGHT = 150;
+    private static final int SAVE_HEIGHT = 60;
+    private static final int PLAIN_HEIGHT = 170;
+    private static final String CATACLYSM = "move.cataclysm";
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void titlesBelongToOneMobEach(GameTestHelper helper) {
@@ -191,17 +196,14 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                         Keywords.WALKING_CATACLYSM,
                         Keywords.MIASMA,
                         Keywords.VENOMOUS);
-        same(helper, 40, fuse(boss), "fuse");
         ServerPlayer player = tank(helper, boss);
         float[] damage = firstDamage(helper, player);
-        // Something else changing the fuse doesn't shorten the warning.
-        helper.runAtTickTime(2, () -> accessor(boss).slop_mob_affixes$setFuse(5));
         helper.runAtTickTime(PLAYER_READY, boss::ignite);
         helper.runAtTickTime(
                 PLAYER_READY + 36,
                 () -> {
                     near(helper, 0, damage[0], "no damage during the warning");
-                    same(helper, 40, fuse(boss), "corrected fuse");
+                    same(helper, 1, boss.getSwellDir(), "flashing for players without the mod");
                 });
         helper.runAtTickTime(
                 PLAYER_READY + 50,
@@ -211,30 +213,202 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     helper.assertTrue(boss.isAlive() && !boss.isRemoved(), "the boss stays");
                     near(helper, boss.getMaxHealth(), boss.getHealth(), "boss unhurt");
                     same(helper, 1, clouds(helper, boss).size(), "Miasma clouds");
-                    helper.assertTrue(!boss.isIgnited(), "no longer ignited");
                     clouds(helper, boss).forEach(AreaEffectCloud::discard);
-                    damage[0] = 0;
+                    player.removeAllEffects();
                     player.setHealth(player.getMaxHealth());
-                    player.invulnerableTime = 0;
+                });
+        helper.runAtTickTime(
+                PLAYER_READY + 90,
+                () -> {
+                    damage[0] = 0;
                     boss.ignite();
                 });
         helper.runAtTickTime(
-                PLAYER_READY + 100,
+                PLAYER_READY + 140,
                 () -> {
-                    near(helper, 0, damage[0], "resting");
-                    same(helper, 0, accessor(boss).slop_mob_affixes$getSwell(), "swell");
+                    helper.assertTrue(!Behaviors.isAttacking(boss), "resting");
                     same(helper, 0, clouds(helper, boss).size(), "no blast while resting");
-                    Cooldowns.start(boss, REST, 0);
+                    Cooldowns.start(boss, CATACLYSM, 0);
                     boss.ignite();
                 });
         helper.runAtTickTime(
-                PLAYER_READY + 150,
+                PLAYER_READY + 190,
                 () -> {
-                    helper.assertTrue(damage[0] > 0, "it blows up again");
-                    same(helper, 1, clouds(helper, boss).size(), "once per blast");
+                    same(helper, 1, clouds(helper, boss).size(), "it blows up again");
                     clouds(helper, boss).forEach(AreaEffectCloud::discard);
                     remove(helper, player);
                     boss.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** The main blast and two pulses, each with its own warning. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void enragedCataclysmPulsesTwice(GameTestHelper helper) {
+        Creeper boss = creeper(helper, PULSE_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
+        boss.setHealth(boss.getMaxHealth() * 0.3F);
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.above(PULSE_HEIGHT).east(2));
+        cow.setNoGravity(true);
+        sturdy(cow);
+        // Or the first blast throws it out of reach of the others.
+        cow.getAttribute(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE).setBaseValue(1);
+        List<Long> hits = new ArrayList<>();
+        float[] health = {cow.getHealth()};
+        helper.onEachTick(() -> {
+            if (cow.getHealth() < health[0]) {
+                hits.add(helper.getTick());
+            }
+            health[0] = cow.getHealth();
+        });
+        helper.runAtTickTime(5, boss::ignite);
+        helper.runAtTickTime(
+                130,
+                () -> {
+                    same(helper, 3, hits.size(), "blasts at " + hits);
+                    for (int i = 1; i < 3; i++) {
+                        helper.assertTrue(
+                                hits.get(i) - hits.get(i - 1) >= 29, "warning between " + hits);
+                    }
+                    near(helper, boss.getMaxHealth() * 0.3F, boss.getHealth(), "boss unhurt");
+                    boss.discard();
+                    cow.discard();
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void headbuttHitsAfterItsWindUpAndCanBeDodged(GameTestHelper helper) {
+        Creeper boss =
+                spawn(
+                        helper,
+                        EntityType.CREEPER,
+                        Tier.NETHERITE,
+                        Keywords.WALKING_CATACLYSM,
+                        Keywords.VENOMOUS);
+        Cooldowns.start(boss, CATACLYSM, 10_000);
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.south());
+        sturdy(cow);
+        float full = cow.getHealth();
+        helper.runAtTickTime(2, () -> boss.setTarget(cow));
+        helper.runAtTickTime(
+                9,
+                () -> {
+                    BossPoses.Pose pose = BossPoses.pose(boss, Keywords.WALKING_CATACLYSM);
+                    same(helper, "headbutt", pose.move(), "animation");
+                    helper.assertTrue(pose.strikeIn() > 0, "still winding up");
+                    near(helper, full, cow.getHealth(), "no damage before the strike");
+                });
+        helper.runAtTickTime(
+                16,
+                () -> {
+                    near(helper, full - 30, cow.getHealth(), "one melee hit");
+                    helper.assertTrue(cow.hasEffect(MobEffects.POISON), "Venomous too");
+                    cow.removeAllEffects();
+                    cow.setHealth(full);
+                });
+        // The second one is dodged: 10 + 9 ticks of the first, then a second of rest.
+        helper.onEachTick(() -> {
+            if (helper.getTick() > 25 && Behaviors.isAttacking(boss)) {
+                cow.setPos(cow.getX(), cow.getY(), helper.absolutePos(POS).getZ() + 3.9);
+            }
+        });
+        helper.runAtTickTime(
+                30, () -> helper.assertTrue(!Behaviors.isAttacking(boss), "a second between"));
+        helper.runAtTickTime(
+                65,
+                () -> {
+                    helper.assertTrue(cow.getZ() > helper.absolutePos(POS).getZ() + 3, "moved");
+                    near(helper, full, cow.getHealth(), "dodged");
+                    boss.discard();
+                    cow.discard();
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void cinderLungeLeapsAtDistantTargets(GameTestHelper helper) {
+        floor(helper);
+        Creeper boss =
+                spawn(helper, EntityType.CREEPER, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
+        Vec3 from = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(0, 2, 0)));
+        boss.setPos(from);
+        boss.setNoAi(false);
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(6, 2, 6));
+        sturdy(cow);
+        float full = cow.getHealth();
+        helper.runAtTickTime(5, () -> boss.setTarget(cow));
+        helper.runAtTickTime(
+                30,
+                () -> {
+                    same(
+                            helper,
+                            "lunge",
+                            BossPoses.pose(boss, Keywords.WALKING_CATACLYSM).move(),
+                            "animation");
+                    near(helper, full, cow.getHealth(), "no damage before the strike");
+                    helper.assertTrue(boss.distanceTo(cow) > 5, "stands still");
+                });
+        helper.runAtTickTime(
+                52,
+                () -> {
+                    helper.assertTrue(cow.getHealth() <= full - 30, "hit once, then burned");
+                    helper.assertTrue(cow.getHealth() > full - 40, "hit only once");
+                    helper.assertTrue(cow.isOnFire(), "set on fire");
+                    boss.discard();
+                    cow.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** An attack in progress isn't saved, so nothing strikes right after a restart. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void savingMidMoveDropsTheMove(GameTestHelper helper) {
+        Creeper boss = creeper(helper, SAVE_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
+        helper.runAtTickTime(2, boss::ignite);
+        helper.runAtTickTime(
+                20,
+                () -> {
+                    helper.assertTrue(Behaviors.isAttacking(boss), "winding up");
+                    near(helper, 1.7 * 1.15, boss.getBbHeight(), "hitbox fits the model");
+                    CompoundTag tag = new CompoundTag();
+                    boss.save(tag);
+                    boss.discard();
+                    Mob loaded =
+                            (Mob)
+                                    EntityType.loadEntityRecursive(
+                                            tag,
+                                            helper.getLevel(),
+                                            entity -> {
+                                                helper.getLevel().addFreshEntity(entity);
+                                                return entity;
+                                            });
+                    helper.assertTrue(!Behaviors.isAttacking(loaded), "dropped");
+                    helper.runAfterDelay(
+                            45,
+                            () -> {
+                                helper.assertTrue(loaded.isAlive(), "still there");
+                                helper.assertTrue(!Behaviors.isAttacking(loaded), "calm");
+                                near(helper, 1.7 * 1.15, loaded.getBbHeight(), "same size");
+                                loaded.discard();
+                                helper.succeed();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void otherCreepersStillBlowUpTheNormalWay(GameTestHelper helper) {
+        Creeper plain = creeper(helper, PLAIN_HEIGHT, Tier.NONE);
+        Creeper untitled = creeper(helper, PLAIN_HEIGHT + 20, Tier.NETHERITE, Keywords.DEVOURER);
+        for (Creeper creeper : List.of(plain, untitled)) {
+            helper.assertTrue(!Behaviors.hasOwnMoves(creeper), "no moves");
+            near(helper, 1.7, creeper.getBbHeight(), "normal size");
+            helper.runAtTickTime(2, creeper::ignite);
+            helper.runAtTickTime(28, () -> helper.assertTrue(creeper.isAlive(), "its fuse"));
+        }
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    helper.assertTrue(plain.isRemoved() && untitled.isRemoved(), "gone");
                     helper.succeed();
                 });
     }
@@ -268,7 +442,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 220)
     public void fallingDoesNotShortenTheWarningAndDeathCancelsIt(GameTestHelper helper) {
         Creeper boss =
                 creeper(
@@ -299,12 +473,16 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 () -> {
                     same(helper, 1, clouds(helper, boss).size(), "then it blows up");
                     clouds(helper, boss).forEach(AreaEffectCloud::discard);
-                    Cooldowns.start(boss, REST, 0);
+                });
+        helper.runAtTickTime(
+                100,
+                () -> {
+                    Cooldowns.start(boss, CATACLYSM, 0);
                     boss.ignite();
                 });
-        helper.runAtTickTime(70, () -> boss.hurt(level.damageSources().generic(), 10000));
+        helper.runAtTickTime(120, () -> boss.hurt(level.damageSources().generic(), 10000));
         helper.runAtTickTime(
-                110,
+                160,
                 () -> {
                     helper.assertTrue(!boss.isAlive(), "dead");
                     same(helper, 0, clouds(helper, boss).size(), "a dead boss doesn't explode");
@@ -313,7 +491,8 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
+    /** Alone in its batch, because the rule counts for the whole world. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "martial_griefing")
     public void cataclysmBlastFollowsMobGriefing(GameTestHelper helper) {
         Creeper boss = creeper(helper, GRIEF_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
         BlockPos block = POS.above(GRIEF_HEIGHT).east();
@@ -322,17 +501,27 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         GameRules.BooleanValue rule = level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
         boolean before = rule.get();
         rule.set(false, level.getServer());
-        blow(boss);
-        boolean kept = !level.getBlockState(helper.absolutePos(block)).isAir();
-        rule.set(true, level.getServer());
-        blow(boss);
-        boolean broken = level.getBlockState(helper.absolutePos(block)).isAir();
-        rule.set(before, level.getServer());
-        helper.assertTrue(kept, "block kept with mob griefing off");
-        helper.assertTrue(broken, "block broken with mob griefing on");
-        helper.assertTrue(boss.isAlive() && !boss.isRemoved(), "the boss stays");
-        boss.discard();
-        helper.succeed();
+        helper.runAtTickTime(2, boss::ignite);
+        helper.runAtTickTime(
+                90,
+                () -> {
+                    boolean kept = !level.getBlockState(helper.absolutePos(block)).isAir();
+                    rule.set(true, level.getServer());
+                    helper.assertTrue(kept, "block kept with mob griefing off");
+                    Cooldowns.start(boss, CATACLYSM, 0);
+                    boss.ignite();
+                });
+        helper.runAtTickTime(
+                140,
+                () -> {
+                    rule.set(before, level.getServer());
+                    helper.assertTrue(
+                            level.getBlockState(helper.absolutePos(block)).isAir(),
+                            "block broken with mob griefing on");
+                    helper.assertTrue(boss.isAlive() && !boss.isRemoved(), "the boss stays");
+                    boss.discard();
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
@@ -453,21 +642,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         creeper.setPersistenceRequired();
         creeper.setPos(creeper.getX(), creeper.getY() + height, creeper.getZ());
         return creeper;
-    }
-
-    private static CreeperAccessor accessor(Creeper creeper) {
-        return (CreeperAccessor) creeper;
-    }
-
-    private static int fuse(Creeper creeper) {
-        return accessor(creeper).slop_mob_affixes$getFuse();
-    }
-
-    /** Runs the last tick of the fuse. */
-    private static void blow(Creeper creeper) {
-        accessor(creeper).slop_mob_affixes$setSwell(fuse(creeper) - 1);
-        creeper.setSwellDir(1);
-        creeper.tick();
     }
 
     private static void charge(GameTestHelper helper, Creeper creeper) {

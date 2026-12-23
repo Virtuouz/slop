@@ -9,7 +9,8 @@
     "MobMixin",
     "NameTagItemMixin",
     "PersistentEntitySectionManagerMixin",
-    "SlimeMixin"
+    "SlimeMixin",
+    "SwellGoalMixin"
   ],
   "injectors": {
     "defaultRequire": 1

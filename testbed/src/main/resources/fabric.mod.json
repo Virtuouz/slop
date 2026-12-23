@@ -4,6 +4,9 @@
   "version": "${version}",
   "name": "Slop Testbed",
   "environment": "*",
+  "entrypoints": {
+    "client": ["io.github.virtuouz.slop.testbed.BossShots"]
+  },
   "depends": {
     "slop_core": "*"
   }

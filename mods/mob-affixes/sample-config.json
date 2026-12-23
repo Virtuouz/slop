@@ -1,5 +1,4 @@
 {
-  "excluded_mods": [],
   "tiers": {
     "diamond": {
       "health_multiplier": 2.5,
@@ -58,6 +57,58 @@
       "chance_percent": 1.4,
       "keywords": 3
     }
+  },
+  "rewards": {
+    "nether_star": [
+      {
+        "item": "minecraft:netherite_ingot",
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "minecraft:netherite_upgrade_smithing_template",
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "minecraft:enchanted_golden_apple",
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "netherite": [
+      {
+        "item": "minecraft:netherite_scrap",
+        "min": 2,
+        "max": 2
+      },
+      {
+        "item": "minecraft:book",
+        "min": 1,
+        "max": 1,
+        "enchant_level": 30
+      }
+    ],
+    "diamond": [
+      {
+        "item": "minecraft:diamond",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "minecraft:book",
+        "min": 1,
+        "max": 1,
+        "enchant_level": 15
+      }
+    ],
+    "iron": [
+      {
+        "item": "minecraft:iron_ingot",
+        "min": 1,
+        "max": 3
+      }
+    ]
   },
   "keywords": {
     "armored": {
@@ -518,9 +569,25 @@
       "enabled": true,
       "weight": 1.0,
       "values": {
-        "power": 6.0,
-        "warning_seconds": 2.0,
-        "cooldown_seconds": 8.0
+        "pause_seconds": 1.0,
+        "enrage_health": 0.35,
+        "headbutt_windup_seconds": 0.5,
+        "headbutt_cooldown_seconds": 1.5,
+        "headbutt_reach": 1.0,
+        "headbutt_damage": 1.0,
+        "cataclysm_windup_seconds": 2.0,
+        "cataclysm_cooldown_seconds": 25.0,
+        "cataclysm_range": 5.0,
+        "cataclysm_power": 6.0,
+        "pulse_windup_seconds": 1.5,
+        "pulse_power": 3.0,
+        "pulse_damage": 0.35,
+        "lunge_windup_seconds": 1.5,
+        "lunge_cooldown_seconds": 10.0,
+        "lunge_min_range": 5.0,
+        "lunge_max_range": 12.0,
+        "lunge_damage": 1.0,
+        "lunge_fire_seconds": 3.0
       }
     },
     "silk_tyrant": {
@@ -562,66 +629,6 @@
       }
     }
   },
-  "enabled": true,
-  "specific_keyword_chance": 0.3,
-  "excluded_entities": [
-    "minecraft:ender_dragon",
-    "minecraft:wither",
-    "minecraft:warden",
-    "minecraft:elder_guardian"
-  ],
-  "rewards": {
-    "nether_star": [
-      {
-        "item": "minecraft:netherite_ingot",
-        "min": 1,
-        "max": 1
-      },
-      {
-        "item": "minecraft:netherite_upgrade_smithing_template",
-        "min": 1,
-        "max": 1
-      },
-      {
-        "item": "minecraft:enchanted_golden_apple",
-        "min": 1,
-        "max": 1
-      }
-    ],
-    "diamond": [
-      {
-        "item": "minecraft:diamond",
-        "min": 1,
-        "max": 2
-      },
-      {
-        "item": "minecraft:book",
-        "min": 1,
-        "max": 1,
-        "enchant_level": 15
-      }
-    ],
-    "iron": [
-      {
-        "item": "minecraft:iron_ingot",
-        "min": 1,
-        "max": 3
-      }
-    ],
-    "netherite": [
-      {
-        "item": "minecraft:netherite_scrap",
-        "min": 2,
-        "max": 2
-      },
-      {
-        "item": "minecraft:book",
-        "min": 1,
-        "max": 1,
-        "enchant_level": 30
-      }
-    ]
-  },
   "unlocks": {
     "world_start": "iron",
     "nether_entered": "netherite",
@@ -635,9 +642,18 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "max_blast_damage": 60.0,
   "cosmetics": {
     "particles": true,
     "trophies": true
-  }
+  },
+  "excluded_entities": [
+    "minecraft:ender_dragon",
+    "minecraft:wither",
+    "minecraft:warden",
+    "minecraft:elder_guardian"
+  ],
+  "excluded_mods": [],
+  "max_blast_damage": 60.0,
+  "enabled": true,
+  "specific_keyword_chance": 0.3
 }

@@ -11,6 +11,21 @@ dependencies {
     // Lets you open the settings screens with runClient.
     modLocalRuntime libs.modmenu
     modLocalRuntime libs.cloth.config
+    // Shows the custom miniboss models.
+    modLocalRuntime libs.geckolib
+}
+
+// Takes pictures of a miniboss in the real game. See BossShots for the script.
+// ./gradlew :testbed:runBossShots -Pshots='10 affix spawn creeper ancient walking_cataclysm;60 shot idle'
+loom.runs {
+    register('bossShots') {
+        inherit client
+        configName = 'Boss shots'
+        runDir = 'run/shots'
+        property 'slop.shots', (project.findProperty('shots') ?: '') as String
+        property 'slop.shots.folder', file('run/shots').absolutePath
+        programArgs '--width', '1280', '--height', '720'
+    }
 }
 
 // A real server with the finished jars, as players would run it.

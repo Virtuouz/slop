@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -33,6 +34,7 @@ public final class Behaviors {
     public static void register() {
         Cooldowns.register();
         Delayed.register();
+        MoveSet.register();
         Summons.register();
         TemporaryWebs.register();
         StatKeywords.register();
@@ -76,6 +78,28 @@ public final class Behaviors {
         if (ALL.put(keyword, behavior) != null) {
             throw new IllegalStateException("Two behaviors for " + keyword.id());
         }
+    }
+
+    /** Titles whose mob has its own attacks, and a custom model for players with the mod. */
+    public static Set<Keyword> titlesWithMoves() {
+        return ALL.entrySet().stream()
+                .filter(entry -> entry.getValue() instanceof MoveSet)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    public static boolean hasOwnMoves(Mob mob) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** It is in the middle of one of its own moves, and must stand still. */
+    public static boolean isAttacking(Mob mob) {
+        return MoveSet.isAttacking(mob);
     }
 
     public static boolean isImplemented(Keyword keyword) {
