@@ -24,17 +24,7 @@ final class MartialTitleKeywords {
     private MartialTitleKeywords() {}
 
     static void register() {
-        Behaviors.add(
-                Keywords.GRAVELORD,
-                new Court<>(
-                        EntityType.ZOMBIE,
-                        SoundEvents.ZOMBIE_VILLAGER_CONVERTED,
-                        zombie -> {
-                            equip(zombie, EquipmentSlot.HEAD, Items.IRON_HELMET);
-                            equip(zombie, EquipmentSlot.CHEST, Items.IRON_CHESTPLATE);
-                            equip(zombie, EquipmentSlot.LEGS, Items.IRON_LEGGINGS);
-                            equip(zombie, EquipmentSlot.FEET, Items.IRON_BOOTS);
-                        }));
+        Behaviors.add(Keywords.GRAVELORD, new GravelordMoves());
         Behaviors.add(
                 Keywords.BONE_SOVEREIGN,
                 new Court<>(

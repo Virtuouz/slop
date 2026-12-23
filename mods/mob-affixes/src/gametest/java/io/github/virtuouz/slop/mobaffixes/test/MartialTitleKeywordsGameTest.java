@@ -80,29 +80,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
-    public void gravelordRaisesArmoredZombies(GameTestHelper helper) {
-        List<Item> iron =
-                List.of(
-                        Items.IRON_BOOTS,
-                        Items.IRON_LEGGINGS,
-                        Items.IRON_CHESTPLATE,
-                        Items.IRON_HELMET);
-        court(
-                helper,
-                EntityType.ZOMBIE,
-                Keywords.GRAVELORD,
-                4,
-                8,
-                guard -> {
-                    int slot = 0;
-                    for (ItemStack armor : guard.getArmorSlots()) {
-                        same(helper, iron.get(slot++), armor.getItem(), "armor");
-                    }
-                    noDrops(helper, guard, 4);
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
     public void boneSovereignCallsArcherGuards(GameTestHelper helper) {
         court(
                 helper,
@@ -629,13 +606,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         CompoundTag tag = new CompoundTag();
         mob.saveWithoutId(tag);
         return tag;
-    }
-
-    private static void noDrops(GameTestHelper helper, Mob mob, int slots) {
-        ListTag chances = saved(mob).getList("ArmorDropChances", 5);
-        for (int i = 0; i < slots; i++) {
-            same(helper, 0F, chances.getFloat(i), "drop chance");
-        }
     }
 
     private static Creeper creeper(
