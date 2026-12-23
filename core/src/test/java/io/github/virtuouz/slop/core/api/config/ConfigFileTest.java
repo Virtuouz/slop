@@ -49,11 +49,30 @@ class ConfigFileTest {
     @Test
     void brokenFileKeepsValuesAndIsNotOverwritten() throws IOException {
         config.save(new CoreConfig(true));
-        for (String broken : new String[] {"{ oops", "{\"debug_logging\": \"maybe\"}"}) {
+        for (String broken :
+                new String[] {"{ oops", "{\"debug_logging\": \"maybe\"}", "", "null", "[]"}) {
             Files.writeString(path, broken);
             assertFalse(config.load());
             assertTrue(config.get().debugLogging());
             assertEquals(broken, Files.readString(path));
         }
+    }
+
+    @Test
+    void deletedFileIsRecreatedWithDefaults() {
+        config.save(new CoreConfig(true));
+        assertTrue(path.toFile().delete());
+        assertTrue(config.load());
+        assertEquals(CoreConfig.DEFAULT, config.get());
+    }
+
+    @Test
+    void savingOverBrokenFileKeepsBackup() throws IOException {
+        Files.writeString(path, "{ oops");
+        assertFalse(config.load());
+        assertTrue(config.save(new CoreConfig(true)));
+        assertEquals("{ oops", Files.readString(dir.resolve("test.json.bak")));
+        assertTrue(config.load());
+        assertTrue(config.get().debugLogging());
     }
 }

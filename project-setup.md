@@ -230,6 +230,9 @@ Not tested:
 
 ## Appendix: files
 
+These are the starting versions. The files in the repository are now the current ones, and include
+fixes made during setup to `ConfigFile.java`, its test and `slop.publish.gradle`.
+
 Add an empty `mods/.gitkeep` as well, so the folder exists in git.
 
 ### `settings.gradle`

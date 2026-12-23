@@ -32,13 +32,16 @@ public final class ConfigFile<T> {
     private final String modId;
     private final Path path;
     private final Codec<T> codec;
+    private final T defaults;
     private volatile T value;
+    private volatile boolean unreadable;
 
     /** Not registered, so {@code /slop reload} won't see it. Use {@link #register} in mods. */
     public ConfigFile(String modId, Path path, Codec<T> codec, T defaults) {
         this.modId = modId;
         this.path = path;
         this.codec = codec;
+        this.defaults = defaults;
         this.value = defaults;
     }
 
@@ -69,26 +72,47 @@ public final class ConfigFile<T> {
     /** Reads the file again. Returns false, and keeps the current values, if it can't be read. */
     public boolean load() {
         if (Files.notExists(path)) {
-            return save(value);
+            unreadable = false;
+            return save(defaults);
         }
+        JsonElement json;
+        boolean changed;
         try {
-            JsonElement json = JsonParser.parseString(Files.readString(path));
-            value = codec.parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
-            if (addMissing(json, encode(value))) {
-                write(json);
-            }
-            return true;
-        } catch (IOException | JsonParseException e) {
+            json = JsonParser.parseString(Files.readString(path));
+            T read = codec.parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
+            changed = addMissing(json, encode(read));
+            value = read;
+            unreadable = false;
+        } catch (IOException | RuntimeException e) {
+            unreadable = true;
             SlopCore.LOGGER.error("Could not read {}, keeping the current values", path, e);
             return false;
         }
+        if (changed) {
+            try {
+                write(json);
+            } catch (IOException e) {
+                // The values were read and are in use, so this isn't a failed load.
+                SlopCore.LOGGER.warn("Could not add new settings to {}", path, e);
+            }
+        }
+        return true;
     }
 
-    /** Applies and writes new values. Returns false if they could not be written. */
+    /**
+     * Applies and writes new values. Returns false if they could not be written. A file that
+     * couldn't be read is first copied to {@code <name>.bak}, so mistakes can still be fixed by
+     * hand.
+     */
     public boolean save(T newValue) {
         value = newValue;
         try {
+            if (unreadable && Files.exists(path)) {
+                Path backup = path.resolveSibling(path.getFileName() + ".bak");
+                Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+            }
             write(encode(newValue));
+            unreadable = false;
             return true;
         } catch (IOException | JsonParseException e) {
             SlopCore.LOGGER.error("Could not write {}", path, e);

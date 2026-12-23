@@ -20,7 +20,8 @@ publishMods {
 
     modrinth {
         accessToken = providers.environmentVariable('MODRINTH_TOKEN').orElse('')
-        projectId = providers.gradleProperty('modrinth_id').orElse('')
+        // Not providers.gradleProperty: it doesn't see a module's own gradle.properties.
+        projectId = (project.findProperty('modrinth_id') ?: '') as String
         minecraftVersions.add(libs.findVersion('minecraft').get().requiredVersion)
         requires 'fabric-api'
         optional 'modmenu', 'cloth-config'
