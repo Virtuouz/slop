@@ -24,7 +24,10 @@ abstract class LivingEntityMixin {
     /** Fabric can only cancel damage, not change it. */
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
     private float slop_mob_affixes$scaleDamage(float amount, DamageSource source) {
-        return TierStats.scaleDamage(source, amount);
+        float scaled = TierStats.scaleDamage(source, amount);
+        return (Object) this instanceof Mob mob
+                ? (float) (scaled * Behaviors.incomingDamageMultiplier(mob, source))
+                : scaled;
     }
 
     /** Its normal AI would walk or turn it away in the middle of a move. */
