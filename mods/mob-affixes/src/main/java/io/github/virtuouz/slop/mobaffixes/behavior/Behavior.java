@@ -45,6 +45,14 @@ public interface Behavior {
         return 1;
     }
 
+    /**
+     * Multiplies damage the mob is about to take, before armor. Below 1 protects it, above 1 makes
+     * it vulnerable. Not asked for {@code /kill} and the void.
+     */
+    default double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+        return 1;
+    }
+
     default double xpMultiplier(Mob mob, Values values) {
         return 1;
     }
