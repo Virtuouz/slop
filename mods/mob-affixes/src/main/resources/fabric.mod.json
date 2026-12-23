@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_mob_affixes",
+  "version": "${version}",
+  "name": "Slop Mob Affixes",
+  "description": "Hostile mobs can spawn with layered prefixes and suffixes, up to miniboss tiers.",
+  "authors": ["Gio"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.mobaffixes.SlopMobAffixes"]
+  },
+  "mixins": ["slop_mob_affixes.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.1.0"
+  },
+  "custom": {
+    "slop:side": "server"
+  }
+}

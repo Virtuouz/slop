@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.mobaffixes.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LivingEntityMixin",
+    "NameTagItemMixin",
+    "PersistentEntitySectionManagerMixin",
+    "SlimeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

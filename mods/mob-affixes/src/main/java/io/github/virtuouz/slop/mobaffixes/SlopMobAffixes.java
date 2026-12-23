@@ -1,0 +1,29 @@
+package io.github.virtuouz.slop.mobaffixes;
+
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.mobaffixes.command.AffixCommand;
+import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class SlopMobAffixes implements ModInitializer {
+    public static final String MOD_ID = "slop_mob_affixes";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final ConfigFile<AffixConfig> CONFIG =
+            ConfigFile.register(MOD_ID, AffixConfig.CODEC, AffixConfig.DEFAULT);
+
+    @Override
+    public void onInitialize() {
+        AffixedMobs.register();
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, access, environment) -> AffixCommand.register(dispatcher, access));
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+}
