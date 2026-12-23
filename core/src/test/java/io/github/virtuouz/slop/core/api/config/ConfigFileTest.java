@@ -1,0 +1,59 @@
+package io.github.virtuouz.slop.core.api.config;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.virtuouz.slop.core.CoreConfig;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class ConfigFileTest {
+    @TempDir Path dir;
+    private Path path;
+    private ConfigFile<CoreConfig> config;
+
+    @BeforeEach
+    void setUp() {
+        path = dir.resolve("test.json");
+        config = new ConfigFile<>("test", path, CoreConfig.CODEC, CoreConfig.DEFAULT);
+    }
+
+    @Test
+    void writesDefaultsWhenMissing() throws IOException {
+        assertTrue(config.load());
+        assertTrue(Files.readString(path).contains("\"debug_logging\": false"));
+        assertEquals(CoreConfig.DEFAULT, config.get());
+    }
+
+    @Test
+    void savedValuesSurviveReload() {
+        assertTrue(config.save(new CoreConfig(true)));
+        assertTrue(config.load());
+        assertTrue(config.get().debugLogging());
+    }
+
+    @Test
+    void missingSettingsAreAddedToTheFile() throws IOException {
+        Files.writeString(path, "{\"other\": 1}");
+        assertTrue(config.load());
+        assertEquals(CoreConfig.DEFAULT, config.get());
+        assertTrue(Files.readString(path).contains("\"debug_logging\": false"));
+        assertTrue(Files.readString(path).contains("\"other\": 1"));
+    }
+
+    @Test
+    void brokenFileKeepsValuesAndIsNotOverwritten() throws IOException {
+        config.save(new CoreConfig(true));
+        for (String broken : new String[] {"{ oops", "{\"debug_logging\": \"maybe\"}"}) {
+            Files.writeString(path, broken);
+            assertFalse(config.load());
+            assertTrue(config.get().debugLogging());
+            assertEquals(broken, Files.readString(path));
+        }
+    }
+}

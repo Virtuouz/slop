@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_core",
+  "version": "${version}",
+  "name": "Slop Core",
+  "description": "Shared code for the Slop mods.",
+  "authors": ["Gio"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.core.SlopCore"],
+    "modmenu": ["io.github.virtuouz.slop.core.client.SlopCoreModMenu"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "cloth-config": "*"
+  },
+  "custom": {
+    "slop:side": "server",
+    "modmenu": { "badges": ["library"] }
+  }
+}

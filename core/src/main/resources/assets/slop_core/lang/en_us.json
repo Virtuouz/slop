@@ -1,0 +1,7 @@
+{
+  "commands.slop_core.reload": "Reloaded %s Slop configs",
+  "commands.slop_core.reload.failed": "Could not read: %s. See the server log.",
+  "config.slop_core.title": "Slop Core",
+  "config.slop_core.general": "General",
+  "config.slop_core.debug_logging": "Debug logging"
+}

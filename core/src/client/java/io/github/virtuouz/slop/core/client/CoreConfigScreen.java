@@ -1,0 +1,33 @@
+package io.github.virtuouz.slop.core.client;
+
+import io.github.virtuouz.slop.core.CoreConfig;
+import io.github.virtuouz.slop.core.SlopCore;
+import me.shedaniel.clothconfig2.api.ConfigBuilder;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+final class CoreConfigScreen {
+    private CoreConfigScreen() {}
+
+    static Screen create(Screen parent) {
+        CoreConfig current = SlopCore.CONFIG.get();
+        boolean[] debugLogging = {current.debugLogging()};
+
+        ConfigBuilder builder =
+                ConfigBuilder.create()
+                        .setParentScreen(parent)
+                        .setTitle(Component.translatable("config.slop_core.title"))
+                        .setSavingRunnable(
+                                () -> SlopCore.CONFIG.save(new CoreConfig(debugLogging[0])));
+        builder.getOrCreateCategory(Component.translatable("config.slop_core.general"))
+                .addEntry(
+                        builder.entryBuilder()
+                                .startBooleanToggle(
+                                        Component.translatable("config.slop_core.debug_logging"),
+                                        current.debugLogging())
+                                .setDefaultValue(CoreConfig.DEFAULT.debugLogging())
+                                .setSaveConsumer(value -> debugLogging[0] = value)
+                                .build());
+        return builder.build();
+    }
+}
