@@ -140,12 +140,11 @@ public final class StatKeywordsGameTest implements FabricGameTest {
                                     "no particles");
                             helper.assertFalse(mob.isCustomNameVisible(), "name hidden");
                         }));
-        helper.runAtTickTime(
-                390,
-                () -> {
-                    mobs.forEach(m -> helper.assertFalse(m.isInvisible(), "visible again"));
-                    helper.succeed();
-                });
+        helper.startSequence()
+                .thenIdle(330)
+                .thenWaitUntil(() ->
+                        mobs.forEach(m -> helper.assertFalse(m.isInvisible(), "visible again")))
+                .thenSucceed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)

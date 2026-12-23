@@ -7,6 +7,11 @@
   "entrypoints": {
     "fabric-gametest": [
       "io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MinibossRulesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MinibossPrefixKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MinibossEndingKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MartialTitleKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.ArcaneTitleKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HitKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest",

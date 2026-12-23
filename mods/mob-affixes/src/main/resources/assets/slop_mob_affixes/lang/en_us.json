@@ -64,5 +64,6 @@
   "commands.slop_mob_affixes.spawn.success": "Spawned %s",
   "commands.slop_mob_affixes.inspect.result": "%s: tier %s, keywords %s, health %s/%s",
   "commands.slop_mob_affixes.reload.failed": "Could not read the config, so nothing changed. See the server log.",
-  "commands.slop_mob_affixes.reload.success": "Reloaded the mob affixes config"
+  "commands.slop_mob_affixes.reload.success": "Reloaded the mob affixes config",
+  "message.slop_mob_affixes.miniboss": "%s has appeared nearby!"
 }

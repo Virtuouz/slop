@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
 import io.github.virtuouz.slop.mobaffixes.config.MinibossSettings;
 import io.github.virtuouz.slop.mobaffixes.config.TierSettings;
 import java.util.List;
@@ -96,12 +97,19 @@ public final class TierStats {
         if (tier == Tier.NONE) {
             return amount;
         }
-        var tiers = SlopMobAffixes.CONFIG.get().tiers();
-        return (float)
-                (amount
+        AffixConfig config = SlopMobAffixes.CONFIG.get();
+        double scaled =
+                amount
                         * Behaviors.otherDamageMultiplier(mob)
                         * (tier.isMiniboss()
-                                ? tiers.miniboss(tier).otherDamage()
-                                : tiers.normal(tier).damage()));
+                                ? config.tiers().miniboss(tier).otherDamage()
+                                : config.tiers().normal(tier).damage());
+        if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+            scaled = Math.min(scaled, config.maxBlastDamage());
+            if (!tier.isMiniboss()) {
+                scaled = Math.max(scaled, amount); // never weaker than the same mob without a tier
+            }
+        }
+        return (float) scaled;
     }
 }

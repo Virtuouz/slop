@@ -4,6 +4,8 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
+import io.github.virtuouz.slop.mobaffixes.miniboss.Progress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +15,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
@@ -69,7 +72,15 @@ public final class AffixedMobs {
     /** Rolls for a mob that isn't in the world yet. Called and split mobs are never minibosses. */
     public static void roll(Mob mob, boolean summoned) {
         AffixRoller roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), mob.getRandom());
-        Tier tier = roller.rollTier(summoned ? Tier.DIAMOND : Tier.NETHER_STAR);
+        Tier highest = Tier.NETHER_STAR;
+        if (mob.level() instanceof ServerLevel level) {
+            highest = Progress.highestTier(level.getServer());
+            if (highest.isMiniboss()
+                    && (summoned || !Minibosses.canSpawn(level, mob.blockPosition()))) {
+                highest = Tier.DIAMOND;
+            }
+        }
+        Tier tier = roller.rollTier(highest);
         assign(mob, tier, roller.rollKeywords(tier, typeOf(mob), summoned), summoned);
     }
 
@@ -124,6 +135,9 @@ public final class AffixedMobs {
             new AffixRoller(SlopMobAffixes.CONFIG.get(), converted.getRandom())
                     .rollEnding(type, kept)
                     .ifPresent(kept::add);
+        }
+        if (old.tier().isMiniboss()) {
+            Minibosses.skipAnnouncement(converted);
         }
         assign(converted, old.tier(), kept, old.summoned());
     }

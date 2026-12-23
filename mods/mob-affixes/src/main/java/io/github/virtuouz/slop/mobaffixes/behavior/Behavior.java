@@ -21,8 +21,21 @@ public interface Behavior {
     /** Every game tick while the mob is alive and in a ticking chunk. */
     default void tick(Mob mob, Values values) {}
 
+    /**
+     * The mob is about to die. Return true to keep it alive, after setting its health above 0. Not
+     * called for {@code /kill} and the void.
+     */
+    default boolean preventDeath(Mob mob, DamageSource source, Values values) {
+        return false;
+    }
+
     /** The mob died. It is still in the world. */
     default void onDeath(Mob mob, DamageSource source, Values values) {}
+
+    /** Return true to do something else when a creeper's fuse runs out. It then stays alive. */
+    default boolean replaceBlast(Creeper creeper, Values values) {
+        return false;
+    }
 
     /** A creeper just blew up. It is about to be removed, and {@link #onDeath} isn't called. */
     default void onBlast(Creeper creeper, Values values) {}

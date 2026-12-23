@@ -38,6 +38,10 @@ public final class Behaviors {
         StatKeywords.register();
         HitKeywords.register();
         ActionKeywords.register();
+        MinibossPrefixKeywords.register();
+        MinibossEndingKeywords.register();
+        MartialTitleKeywords.register();
+        ArcaneTitleKeywords.register();
         RaiderKeywords.register();
         WildKeywords.register();
         UndeadKeywords.register();
@@ -57,6 +61,10 @@ public final class Behaviors {
         ServerLivingEntityEvents.AFTER_DAMAGE.register(
                 (target, source, baseDamage, damage, blocked) ->
                         afterDamage(target, source, blocked));
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
+                !(entity instanceof Mob mob)
+                        || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                        || !preventsDeath(mob, source));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof Mob mob) {
                 forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
@@ -115,6 +123,12 @@ public final class Behaviors {
             Hit hit = new Hit(mob, target, source, blocked);
             forEach(mob, (behavior, values) -> behavior.onHit(hit, values));
         }
+    }
+
+    private static boolean preventsDeath(Mob mob, DamageSource source) {
+        boolean[] result = {false};
+        forEach(mob, (b, values) -> result[0] = result[0] || b.preventDeath(mob, source, values));
+        return result[0];
     }
 
     private static boolean isHit(Mob mob, DamageSource source) {

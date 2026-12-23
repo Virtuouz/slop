@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
@@ -11,13 +12,19 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * @param enabled turns new rolls on or off. Mobs that already have keywords keep them.
  * @param specificKeywordChance how often a slot uses the mob's own list, from 0 to 1
+ * @param maxBlastDamage the most a tier's blast may do before armor. It keeps a point-blank creeper
+ *     from killing a player in full Protection IV netherite outright.
  */
 public record AffixConfig(
         boolean enabled,
         double specificKeywordChance,
         List<ResourceLocation> excludedEntities,
         List<String> excludedMods,
+        double maxBlastDamage,
+        UnlockRules unlocks,
+        MinibossRules minibosses,
         Tiers tiers,
+        Map<Tier, List<Reward>> rewards,
         Map<String, KeywordSettings> keywords) {
 
     public static final AffixConfig DEFAULT =
@@ -30,7 +37,11 @@ public record AffixConfig(
                             ResourceLocation.withDefaultNamespace("warden"),
                             ResourceLocation.withDefaultNamespace("elder_guardian")),
                     List.of(),
+                    60,
+                    UnlockRules.DEFAULT,
+                    MinibossRules.DEFAULT,
                     Tiers.DEFAULT,
+                    Reward.DEFAULT,
                     KeywordSettings.DEFAULTS);
 
     public static final Codec<AffixConfig> CODEC =
@@ -53,8 +64,22 @@ public record AffixConfig(
                                                     Codec.STRING.listOf(),
                                                     DEFAULT.excludedMods)
                                             .forGetter(AffixConfig::excludedMods),
+                                    Settings.setting(
+                                                    "max_blast_damage",
+                                                    Numbers.POSITIVE,
+                                                    DEFAULT.maxBlastDamage)
+                                            .forGetter(AffixConfig::maxBlastDamage),
+                                    Settings.setting("unlocks", UnlockRules.CODEC, DEFAULT.unlocks)
+                                            .forGetter(AffixConfig::unlocks),
+                                    Settings.setting(
+                                                    "minibosses",
+                                                    MinibossRules.CODEC,
+                                                    DEFAULT.minibosses)
+                                            .forGetter(AffixConfig::minibosses),
                                     Settings.setting("tiers", Tiers.CODEC, DEFAULT.tiers)
                                             .forGetter(AffixConfig::tiers),
+                                    Settings.setting("rewards", Reward.BY_TIER, DEFAULT.rewards)
+                                            .forGetter(AffixConfig::rewards),
                                     Settings.setting(
                                                     "keywords",
                                                     KeywordSettings.ALL,

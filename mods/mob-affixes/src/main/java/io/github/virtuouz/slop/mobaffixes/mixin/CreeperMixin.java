@@ -13,6 +13,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Creeper.class)
 abstract class CreeperMixin {
+    @Inject(method = "explodeCreeper", at = @At("HEAD"), cancellable = true)
+    private void slop_mob_affixes$replaceBlast(CallbackInfo info) {
+        Creeper creeper = (Creeper) (Object) this;
+        if (!creeper.level().isClientSide) {
+            Behaviors.forEach(
+                    creeper,
+                    (behavior, values) -> {
+                        if (behavior.replaceBlast(creeper, values)) {
+                            info.cancel();
+                        }
+                    });
+        }
+    }
+
     @Inject(
             method = "explodeCreeper",
             at =
