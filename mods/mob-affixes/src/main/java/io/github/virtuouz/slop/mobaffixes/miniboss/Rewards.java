@@ -18,25 +18,33 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
 
-/** Extra items for killing a high tier. Bonus XP is handled where the game counts XP. */
+/**
+ * Extra items for killing a high tier, and the kill log. Bonus XP is handled where the game counts
+ * XP.
+ */
 final class Rewards {
     private Rewards() {}
 
     static void register() {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof Mob mob
-                    && mob.getKillCredit() instanceof Player
+                    && mob.getKillCredit() instanceof Player player
                     && mob.level() instanceof ServerLevel level
-                    && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-                drop(level, mob);
+                    && !AffixedMobs.get(mob).summoned()) {
+                if (AffixedMobs.get(mob).tier().isMiniboss()) {
+                    KillLog.add(level.getServer(), player.getScoreboardName(), mob);
+                }
+                if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+                    drop(level, mob, player);
+                }
             }
         });
     }
 
-    private static void drop(ServerLevel level, Mob mob) {
+    private static void drop(ServerLevel level, Mob mob, Player player) {
         MobAffixes affixes = AffixedMobs.get(mob);
-        if (affixes.summoned()) {
-            return;
+        if (affixes.tier().isMiniboss() && SlopMobAffixes.CONFIG.get().cosmetics().trophies()) {
+            Trophies.create(affixes.keywords(), player.getName()).ifPresent(mob::spawnAtLocation);
         }
         for (Reward reward :
                 SlopMobAffixes.CONFIG.get().rewards().getOrDefault(affixes.tier(), List.of())) {

@@ -65,5 +65,15 @@
   "commands.slop_mob_affixes.inspect.result": "%s: tier %s, keywords %s, health %s/%s",
   "commands.slop_mob_affixes.reload.failed": "Could not read the config, so nothing changed. See the server log.",
   "commands.slop_mob_affixes.reload.success": "Reloaded the mob affixes config",
-  "message.slop_mob_affixes.miniboss": "%s has appeared nearby!"
+  "message.slop_mob_affixes.miniboss": "%s has appeared nearby!",
+  "commands.slop_mob_affixes.log.empty": "No minibosses have been killed yet",
+  "commands.slop_mob_affixes.log.line": "%s: %s killed %s",
+  "trophy.slop_mob_affixes.slain_by": "Slain by %s",
+  "trophy.slop_mob_affixes.gravelord": "Crown of the Gravelord",
+  "trophy.slop_mob_affixes.bone_sovereign": "Skull of the Bone Sovereign",
+  "trophy.slop_mob_affixes.walking_cataclysm": "Face of the Walking Cataclysm",
+  "trophy.slop_mob_affixes.silk_tyrant": "Web of the Silk Tyrant",
+  "trophy.slop_mob_affixes.void_herald": "Shard of the Void Herald",
+  "trophy.slop_mob_affixes.hexmother": "Cauldron of the Hexmother",
+  "trophy.slop_mob_affixes.archsummoner": "Grimoire of the Archsummoner"
 }

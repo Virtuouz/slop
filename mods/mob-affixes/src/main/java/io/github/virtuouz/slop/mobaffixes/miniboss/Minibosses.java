@@ -51,6 +51,7 @@ public final class Minibosses {
     public static void register() {
         Progress.register();
         Rewards.register();
+        KillLog.register();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob && AffixedMobs.get(mob).tier().isMiniboss()) {
                 BARS.put(mob, createBar(mob));

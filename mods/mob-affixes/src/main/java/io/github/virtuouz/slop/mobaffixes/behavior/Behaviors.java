@@ -111,6 +111,7 @@ public final class Behaviors {
                     && !mob.isRemoved()
                     && level.isPositionEntityTicking(mob.blockPosition())) {
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
+                TierParticles.show(level, mob);
             }
         }
     }

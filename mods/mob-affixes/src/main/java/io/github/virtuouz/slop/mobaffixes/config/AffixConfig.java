@@ -23,6 +23,7 @@ public record AffixConfig(
         double maxBlastDamage,
         UnlockRules unlocks,
         MinibossRules minibosses,
+        CosmeticSettings cosmetics,
         Tiers tiers,
         Map<Tier, List<Reward>> rewards,
         Map<String, KeywordSettings> keywords) {
@@ -40,6 +41,7 @@ public record AffixConfig(
                     60,
                     UnlockRules.DEFAULT,
                     MinibossRules.DEFAULT,
+                    CosmeticSettings.DEFAULT,
                     Tiers.DEFAULT,
                     Reward.DEFAULT,
                     KeywordSettings.DEFAULTS);
@@ -76,6 +78,11 @@ public record AffixConfig(
                                                     MinibossRules.CODEC,
                                                     DEFAULT.minibosses)
                                             .forGetter(AffixConfig::minibosses),
+                                    Settings.setting(
+                                                    "cosmetics",
+                                                    CosmeticSettings.CODEC,
+                                                    DEFAULT.cosmetics)
+                                            .forGetter(AffixConfig::cosmetics),
                                     Settings.setting("tiers", Tiers.CODEC, DEFAULT.tiers)
                                             .forGetter(AffixConfig::tiers),
                                     Settings.setting("rewards", Reward.BY_TIER, DEFAULT.rewards)

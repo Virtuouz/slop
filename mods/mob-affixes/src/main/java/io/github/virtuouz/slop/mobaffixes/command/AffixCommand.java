@@ -8,11 +8,15 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest.InvalidRequestException;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -39,6 +43,9 @@ import net.minecraft.world.phys.Vec3;
 
 public final class AffixCommand {
     private static final double INSPECT_RANGE = 32;
+    private static final int LOG_LINES = 10;
+    private static final DateTimeFormatter LOG_TIME =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final SimpleCommandExceptionType NOT_ELIGIBLE =
             new SimpleCommandExceptionType(
                     text("spawn.not_eligible", "That entity can't have keywords"));
@@ -51,9 +58,9 @@ public final class AffixCommand {
             CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access) {
         dispatcher.register(
                 Commands.literal("affix")
-                        .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(
                                 Commands.literal("spawn")
+                                        .requires(AffixCommand::isOperator)
                                         .then(
                                                 Commands.argument(
                                                                 "entity",
@@ -91,10 +98,19 @@ public final class AffixCommand {
                                                                                                         "keywords"))))))
                         .then(
                                 Commands.literal("inspect")
+                                        .requires(AffixCommand::isOperator)
                                         .executes(context -> inspect(context.getSource())))
                         .then(
+                                Commands.literal("log")
+                                        .executes(context -> showLog(context.getSource())))
+                        .then(
                                 Commands.literal("reload")
+                                        .requires(AffixCommand::isOperator)
                                         .executes(context -> reload(context.getSource()))));
+    }
+
+    private static boolean isOperator(CommandSourceStack source) {
+        return source.hasPermission(Commands.LEVEL_GAMEMASTERS);
     }
 
     private static CompletableFuture<Suggestions> suggest(
@@ -176,6 +192,26 @@ public final class AffixCommand {
                 keywords,
                 Math.round(mob.getHealth()),
                 Math.round(mob.getMaxHealth()));
+    }
+
+    /** Open to every player. */
+    private static int showLog(CommandSourceStack source) {
+        List<KillLog.Kill> kills = KillLog.all(source.getServer());
+        if (kills.isEmpty()) {
+            source.sendSuccess(
+                    () -> text("log.empty", "No minibosses have been killed yet"), false);
+            return 0;
+        }
+        List<KillLog.Kill> shown = kills.subList(0, Math.min(LOG_LINES, kills.size()));
+        for (KillLog.Kill kill : shown) {
+            String time =
+                    LOG_TIME.format(
+                            Instant.ofEpochMilli(kill.time()).atZone(ZoneId.systemDefault()));
+            source.sendSuccess(
+                    () -> text("log.line", "%s: %s killed %s", time, kill.player(), kill.boss()),
+                    false);
+        }
+        return shown.size();
     }
 
     private static int reload(CommandSourceStack source) {

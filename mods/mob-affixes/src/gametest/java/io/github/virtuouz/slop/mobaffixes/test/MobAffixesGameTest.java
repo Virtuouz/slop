@@ -6,14 +6,21 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -212,9 +219,56 @@ public final class MobAffixesGameTest implements FabricGameTest {
             helper.assertTrue(refused, wrong + " should be refused");
         }
         same(helper, 1, dispatcher.execute("affix reload", source), "reload");
-        helper.assertFalse(
-                dispatcher.getRoot().getChild("affix").canUse(source.withPermission(0)),
-                "players without permission can't use it");
+        var player = source.withPermission(0);
+        var affix = dispatcher.getRoot().getChild("affix");
+        for (String name : List.of("spawn", "inspect", "reload")) {
+            helper.assertFalse(affix.getChild(name).canUse(player), name + " is for operators");
+        }
+        helper.assertTrue(affix.getChild("log").canUse(player), "log is for everyone");
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everyKeywordDoesSomething(GameTestHelper helper) {
+        for (Keyword keyword : Keywords.all()) {
+            helper.assertTrue(Behaviors.isImplemented(keyword), keyword.id() + " does nothing");
+        }
+        helper.succeed();
+    }
+
+    /** Includes mobs from other mods when any are installed. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void everyHostileMobCanHaveEveryTier(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AffixRoller roller = new AffixRoller(AffixConfig.DEFAULT, level.getRandom());
+        List<Mob> mobs = new ArrayList<>();
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+            for (Tier tier : List.of(Tier.DIAMOND, Tier.NETHER_STAR)) {
+                if (!(type.create(level) instanceof Mob mob) || !AffixedMobs.isEligible(mob)) {
+                    continue;
+                }
+                // Apart from each other and from other tests.
+                BlockPos pos = helper.absolutePos(POS).above(120 + mobs.size() % 8 * 8);
+                mob.moveTo(pos.getX(), pos.getY(), pos.getZ(), 0, 0);
+                mob.setNoAi(true);
+                mob.setNoGravity(true);
+                mob.setPersistenceRequired();
+                AffixedMobs.assign(
+                        mob,
+                        tier,
+                        roller.rollKeywords(tier, AffixedMobs.typeOf(mob), false),
+                        false);
+                helper.assertTrue(mob.getHealth() > 0, type + " has no health");
+                level.addFreshEntity(mob);
+                mobs.add(mob);
+            }
+        }
+        SlopMobAffixes.LOGGER.info("Testing {} mobs of every hostile type", mobs.size());
+        helper.runAtTickTime(
+                100,
+                () -> {
+                    mobs.forEach(Mob::discard);
+                    helper.succeed();
+                });
     }
 }

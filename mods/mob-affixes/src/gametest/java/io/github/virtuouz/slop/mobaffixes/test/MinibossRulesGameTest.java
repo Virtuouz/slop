@@ -5,6 +5,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -87,6 +88,21 @@ public final class MinibossRulesGameTest implements FabricGameTest {
         helper.assertTrue(dropped(helper, netherite, Items.NETHERITE_SCRAP) == 2, "scrap");
         helper.assertTrue(dropped(helper, netherite, Items.ENCHANTED_BOOK) == 1, "book");
         clearDrops(helper, netherite);
+
+        Mob titled =
+                spawn(
+                        helper,
+                        EntityType.WITCH,
+                        Tier.NETHERITE,
+                        Keywords.ANCIENT,
+                        Keywords.HEXMOTHER);
+        titled.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
+        helper.assertTrue(dropped(helper, titled, Items.CAULDRON) == 1, "trophy");
+        clearDrops(helper, titled);
+        KillLog.Kill last = KillLog.all(helper.getLevel().getServer()).getFirst();
+        helper.assertTrue(
+                last.boss().getString().equals("Ancient Witch, the Hexmother"),
+                "log has " + last.boss().getString());
 
         // Without a player there is no reward.
         Mob fallen = spawn(helper, EntityType.HUSK, Tier.DIAMOND);
