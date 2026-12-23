@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_mob_affixes_test",
+  "version": "1.0.0",
+  "name": "Slop Mob Affixes tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MinibossRulesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MinibossPrefixKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MinibossEndingKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.MartialTitleKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.ArcaneTitleKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.HitKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.RaiderKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.WildKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.UndeadKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.LoadGameTest"
+    ]
+  }
+}

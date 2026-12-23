@@ -103,6 +103,8 @@ Add Polymer only when the first mod needs it. Its 1.21.1 version is 0.9.19, and 
 ### Settings, balance and data
 
 - **Settings** are choices for whoever runs the game, such as turning a feature off. They live in `config/<mod_id>.json`.
+- **Exception:** Mob Affixes keeps its balance numbers in its JSON config too, so `/affix reload` can
+  change them while the server runs.
 - **Balance** is anything you would tune or add entries to, such as weights and modifiers. It lives in data packs under `data/<mod_id>/`, loaded through Fabric's `DynamicRegistries.register`. Leave those registries unsynced, so players without the mod can join. Changes need a world restart.
 
 The settings file has four behaviors that mods can rely on:

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.mobaffixes.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CreeperAccessor",
+    "CreeperMixin",
+    "LivingEntityMixin",
+    "MobMixin",
+    "NameTagItemMixin",
+    "PersistentEntitySectionManagerMixin",
+    "SlimeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

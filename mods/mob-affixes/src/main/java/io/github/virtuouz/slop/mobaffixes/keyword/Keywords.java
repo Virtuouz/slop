@@ -1,0 +1,390 @@
+package io.github.virtuouz.slop.mobaffixes.keyword;
+
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Kind;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Trait;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+
+/** Every keyword and its default numbers. IDs are saved on mobs, so don't rename them. */
+public final class Keywords {
+    private static final Map<String, Keyword> ALL = new LinkedHashMap<>();
+
+    // Universal prefixes
+    public static final Keyword ARMORED =
+            prefix("armored", "Armored")
+                    .traits(Trait.ONLY_FIXED_STATS)
+                    .value("armor", 8)
+                    .value("toughness", 4)
+                    .add();
+    public static final Keyword SWIFT =
+            prefix("swift", "Swift")
+                    // These don't move by the speed attribute.
+                    .notFor("shulker", "ghast", "phantom", "vex")
+                    .value("speed_bonus", 0.25)
+                    .add();
+    public static final Keyword BRUTAL =
+            prefix("brutal", "Brutal")
+                    .traits(Trait.ONLY_FIXED_STATS)
+                    .value("damage_bonus", 0.3)
+                    .add();
+    public static final Keyword STALWART =
+            prefix("stalwart", "Stalwart")
+                    .value("health_bonus", 0.5)
+                    .value("knockback_resistance", 0.5)
+                    .add();
+    public static final Keyword VENOMOUS = prefix("venomous", "Venomous").effect(5, 1).add();
+    public static final Keyword MOLTEN =
+            prefix("molten", "Molten").value("ignite_seconds", 4).add();
+    public static final Keyword FROSTBOUND = prefix("frostbound", "Frostbound").effect(4, 2).add();
+    public static final Keyword PHANTOM =
+            prefix("phantom", "Phantom")
+                    .value("invisible_seconds", 3)
+                    .value("interval_seconds", 15)
+                    .add();
+    public static final Keyword REGENERATING =
+            prefix("regenerating", "Regenerating")
+                    .value("heal", 1)
+                    .value("interval_seconds", 2)
+                    .add();
+    public static final Keyword CORROSIVE =
+            prefix("corrosive", "Corrosive")
+                    .value("durability_damage", 4)
+                    .value("player_cooldown_seconds", 2)
+                    .add();
+
+    // Universal suffixes
+    public static final Keyword LEECH =
+            suffix("leech", "the Leech")
+                    .effect(6, 2)
+                    .value("regeneration_seconds", 4)
+                    .value("regeneration_level", 1)
+                    .add();
+    public static final Keyword BLINKING =
+            suffix("blinking", "Blinking")
+                    .notFor("enderman")
+                    .value("chance", 0.3)
+                    .value("range", 8)
+                    .value("cooldown_seconds", 5)
+                    .add();
+    public static final Keyword STORM =
+            suffix("storm", "the Storm")
+                    .value("interval_seconds", 12)
+                    .value("warning_seconds", 1.5)
+                    .value("damage", 5)
+                    .add();
+    public static final Keyword DETONATION =
+            suffix("detonation", "Detonation")
+                    .notFor("creeper")
+                    .traits(Trait.ON_DEATH)
+                    .value("delay_seconds", 1.5)
+                    .value("power", 2)
+                    .add();
+    public static final Keyword PACK =
+            suffix("pack", "the Pack")
+                    .value("range", 10)
+                    .value("speed_level", 1)
+                    .value("strength_level", 1)
+                    .add();
+    public static final Keyword ENFEEBLING = suffix("enfeebling", "Enfeebling").effect(6, 1).add();
+    public static final Keyword LEVITATION =
+            suffix("levitation", "Levitation").effect(2, 1).value("cooldown_seconds", 8).add();
+    public static final Keyword WITHERING = suffix("withering", "Withering").effect(5, 1).add();
+    public static final Keyword VENGEANCE =
+            suffix("vengeance", "Vengeance")
+                    .traits(Trait.ONLY_FIXED_STATS)
+                    .value("strength_level", 2)
+                    .value("below_health", 0.35)
+                    .add();
+    public static final Keyword FORTUNE =
+            suffix("fortune", "Fortune")
+                    .traits(Trait.ON_DEATH)
+                    .value("extra_loot_rolls", 1)
+                    .value("bonus_xp_multiplier", 2)
+                    .add();
+    public static final Keyword RUIN =
+            suffix("ruin", "Ruin")
+                    .value("durability_damage", 6)
+                    .value("player_cooldown_seconds", 2)
+                    .add();
+
+    // Mob-specific
+    public static final Keyword ROTTING =
+            prefix("rotting", "Rotting").only("zombie").effect(6, 1).add();
+    public static final Keyword HORDE =
+            suffix("horde", "the Horde").only("zombie").summons(2, 20).value("max", 6).add();
+    public static final Keyword HEXED =
+            prefix("hexed", "Hexed").only("skeleton").effect(6, 1).add();
+    public static final Keyword FROST =
+            suffix("frost", "Frost").only("skeleton").effect(4, 2).add();
+    public static final Keyword UNSTABLE =
+            prefix("unstable", "Unstable").only("creeper").value("fuse_reduction", 0.4).add();
+    public static final Keyword MIASMA =
+            suffix("miasma", "Miasma")
+                    .only("creeper")
+                    .traits(Trait.ON_DEATH)
+                    .value("cloud_seconds", 8)
+                    .value("level", 1)
+                    .value("radius", 3)
+                    .add();
+    public static final Keyword BROODMOTHER =
+            prefix("broodmother", "Broodmother")
+                    .only("spider")
+                    .summons(2, 20)
+                    .value("max", 6)
+                    .add();
+    public static final Keyword WEBS =
+            suffix("webs", "Webs")
+                    .only("spider")
+                    .value("web_seconds", 5)
+                    .value("cooldown_seconds", 10)
+                    .add();
+    public static final Keyword WARPED =
+            prefix("warped", "Warped").only("enderman").value("range", 6).add();
+    public static final Keyword DREAD =
+            suffix("dread", "Dread").only("enderman").effect(5, 1).add();
+    public static final Keyword PLAGUED =
+            prefix("plagued", "Plagued").only("witch").value("range", 4).value("level", 1).add();
+    public static final Keyword COVEN =
+            suffix("coven", "the Coven")
+                    .only("witch")
+                    .value("heal", 4)
+                    .value("interval_seconds", 8)
+                    .value("range", 10)
+                    .add();
+    public static final Keyword ACIDIC =
+            prefix("acidic", "Acidic").only("slime", "magma_cube").effect(5, 1).add();
+    public static final Keyword OOZE =
+            suffix("ooze", "Ooze").only("slime", "magma_cube").effect(4, 2).add();
+    public static final Keyword WHITEFLAME =
+            prefix("whiteflame", "Whiteflame").only("blaze").effect(6, 1).add();
+    public static final Keyword SMOKE = suffix("smoke", "Smoke").only("blaze").effect(3, 1).add();
+    public static final Keyword GILDED =
+            prefix("gilded", "Gilded")
+                    .only("piglin")
+                    .value("armor", 8)
+                    .value("gold_ingots_min", 1)
+                    .value("gold_ingots_max", 3)
+                    .add();
+    public static final Keyword WARBAND =
+            suffix("warband", "the Warband")
+                    .only("piglin")
+                    .value("range", 10)
+                    .value("strength_level", 1)
+                    .add();
+    public static final Keyword UMBRAL =
+            prefix("umbral", "Umbral").only("phantom").effect(4, 1).add();
+    public static final Keyword TALONS =
+            suffix("talons", "Talons").only("phantom").effect(1, 2).add();
+    public static final Keyword HEXBOUND =
+            prefix("hexbound", "Hexbound").only("evoker").value("range", 6).value("level", 1).add();
+    public static final Keyword LEGION =
+            suffix("legion", "the Legion").only("evoker").summons(2, 30).value("max", 4).add();
+
+    // Miniboss prefixes
+    public static final Keyword ANCIENT =
+            minibossPrefix("ancient", "Ancient")
+                    .value("knockback_resistance", 0.8)
+                    .value("resistance_level", 1)
+                    .add();
+    public static final Keyword INFERNAL =
+            minibossPrefix("infernal", "Infernal")
+                    .value("range", 4)
+                    .value("ignite_seconds", 3)
+                    .add();
+    public static final Keyword ABYSSAL =
+            minibossPrefix("abyssal", "Abyssal")
+                    .value("range", 6)
+                    .value("blindness_seconds", 3)
+                    .value("interval_seconds", 15)
+                    .add();
+    public static final Keyword TITANIC =
+            minibossPrefix("titanic", "Titanic").value("launch_strength", 0.8).add();
+    public static final Keyword ASCENDED =
+            minibossPrefix("ascended", "Ascended")
+                    .value("speed_bonus", 0.3)
+                    .value("jump_boost_level", 2)
+                    .value("leap_min_distance", 6)
+                    .value("leap_max_distance", 16)
+                    .value("leap_cooldown_seconds", 6)
+                    .add();
+
+    // Miniboss suffixes
+    public static final Keyword UNDYING =
+            ending("undying", "the Undying").value("revive_health", 0.5).add();
+    public static final Keyword WARLORD =
+            ending("warlord", "the Warlord").summons(3, 30).value("max", 6).add();
+    public static final Keyword DEVOURER =
+            ending("devourer", "the Devourer").value("heal", 0.1).add();
+    public static final Keyword SHIELDBREAKER =
+            ending("shieldbreaker", "the Shieldbreaker")
+                    .value("shield_disabled_seconds", 5)
+                    .value("weakness_seconds", 5)
+                    .value("weakness_level", 1)
+                    .add();
+    public static final Keyword STORMCALLER =
+            ending("stormcaller", "the Stormcaller")
+                    .value("strikes", 3)
+                    .value("interval_seconds", 15)
+                    .value("warning_seconds", 1.5)
+                    .value("damage", 5)
+                    .add();
+
+    // Miniboss titles
+    public static final Keyword GRAVELORD =
+            ending("gravelord", "the Gravelord")
+                    .only("zombie")
+                    .summons(4, 20)
+                    .value("max", 8)
+                    .add();
+    public static final Keyword BONE_SOVEREIGN =
+            ending("bone_sovereign", "the Bone Sovereign")
+                    .only("skeleton")
+                    .summons(3, 20)
+                    .value("max", 6)
+                    .add();
+    public static final Keyword WALKING_CATACLYSM =
+            ending("walking_cataclysm", "the Walking Cataclysm")
+                    .only("creeper")
+                    .value("power", 6)
+                    .value("warning_seconds", 2)
+                    .value("cooldown_seconds", 8)
+                    .add();
+    public static final Keyword SILK_TYRANT =
+            ending("silk_tyrant", "the Silk Tyrant")
+                    .only("spider")
+                    .value("webs", 5)
+                    .value("web_seconds", 5)
+                    .value("cooldown_seconds", 12)
+                    .add();
+    public static final Keyword VOID_HERALD =
+            ending("void_herald", "the Void Herald")
+                    .only("enderman")
+                    .value("blindness_seconds", 3)
+                    .value("cooldown_seconds", 12)
+                    .add();
+    public static final Keyword HEXMOTHER =
+            ending("hexmother", "the Hexmother")
+                    .only("witch")
+                    .value("radius", 4)
+                    .value("effect_seconds", 6)
+                    .value("warning_seconds", 1.5)
+                    .value("cooldown_seconds", 15)
+                    .add();
+    public static final Keyword ARCHSUMMONER =
+            ending("archsummoner", "the Archsummoner")
+                    .only("evoker")
+                    .traits(Trait.SUMMONS)
+                    .value("vindicators", 2)
+                    .value("vexes", 2)
+                    .value("max", 8)
+                    .value("cooldown_seconds", 30)
+                    .value("resistance_level", 1)
+                    .add();
+
+    /** Keywords that may not share a mob. */
+    private static final List<Set<Keyword>> CONFLICTS = List.of(Set.of(REGENERATING, UNDYING));
+
+    private Keywords() {}
+
+    public static Collection<Keyword> all() {
+        return Collections.unmodifiableCollection(ALL.values());
+    }
+
+    public static Optional<Keyword> get(String id) {
+        return Optional.ofNullable(ALL.get(id));
+    }
+
+    public static boolean conflict(Keyword a, Keyword b) {
+        return a.equals(b) || CONFLICTS.stream().anyMatch(s -> s.contains(a) && s.contains(b));
+    }
+
+    private static Builder prefix(String id, String text) {
+        return new Builder(id, Kind.PREFIX, text);
+    }
+
+    private static Builder suffix(String id, String text) {
+        return new Builder(id, Kind.SUFFIX, text);
+    }
+
+    private static Builder minibossPrefix(String id, String text) {
+        return new Builder(id, Kind.MINIBOSS_PREFIX, text);
+    }
+
+    private static Builder ending(String id, String text) {
+        return new Builder(id, Kind.MINIBOSS_ENDING, text);
+    }
+
+    private static final class Builder {
+        private final String id;
+        private final Kind kind;
+        private final String text;
+        private final Set<ResourceLocation> mobs = new LinkedHashSet<>();
+        private final Set<ResourceLocation> unusableBy = new LinkedHashSet<>();
+        private final Set<Trait> traits = new LinkedHashSet<>();
+        private final Map<String, Double> values = new LinkedHashMap<>();
+
+        private Builder(String id, Kind kind, String text) {
+            this.id = id;
+            this.kind = kind;
+            this.text = text;
+        }
+
+        private Builder only(String... vanillaMobs) {
+            for (String mob : vanillaMobs) {
+                mobs.add(ResourceLocation.withDefaultNamespace(mob));
+            }
+            return this;
+        }
+
+        private Builder notFor(String... vanillaMobs) {
+            for (String mob : vanillaMobs) {
+                unusableBy.add(ResourceLocation.withDefaultNamespace(mob));
+            }
+            return this;
+        }
+
+        private Builder traits(Trait... added) {
+            traits.addAll(List.of(added));
+            return this;
+        }
+
+        private Builder value(String name, double defaultValue) {
+            values.put(name, defaultValue);
+            return this;
+        }
+
+        /** Levels are as players see them, so 1 is level I. */
+        private Builder effect(double seconds, int level) {
+            return value("seconds", seconds).value("level", level);
+        }
+
+        private Builder summons(int count, double cooldownSeconds) {
+            return traits(Trait.SUMMONS)
+                    .value("count", count)
+                    .value("cooldown_seconds", cooldownSeconds);
+        }
+
+        private Keyword add() {
+            Keyword keyword =
+                    new Keyword(
+                            id,
+                            kind,
+                            text,
+                            Set.copyOf(mobs),
+                            Set.copyOf(unusableBy),
+                            Set.copyOf(traits),
+                            values);
+            if (ALL.put(id, keyword) != null) {
+                throw new IllegalStateException("Duplicate keyword " + id);
+            }
+            return keyword;
+        }
+    }
+}

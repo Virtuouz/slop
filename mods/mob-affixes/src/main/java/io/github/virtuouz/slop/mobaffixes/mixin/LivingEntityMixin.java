@@ -1,0 +1,90 @@
+package io.github.virtuouz.slop.mobaffixes.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
+import net.minecraft.core.Holder;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+@Mixin(LivingEntity.class)
+abstract class LivingEntityMixin {
+    /** Fabric can only cancel damage, not change it. */
+    @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
+    private float slop_mob_affixes$scaleDamage(float amount, DamageSource source) {
+        return TierStats.scaleDamage(source, amount);
+    }
+
+    @ModifyReturnValue(method = "getExperienceReward", at = @At("RETURN"))
+    private int slop_mob_affixes$bonusXp(int xp) {
+        if ((Object) this instanceof Mob mob) {
+            MobAffixes affixes = AffixedMobs.get(mob);
+            if (affixes.tier() != Tier.NONE && !affixes.summoned()) {
+                return (int)
+                        Math.round(
+                                xp
+                                        * SlopMobAffixes.CONFIG
+                                                .get()
+                                                .tiers()
+                                                .bonusXp(affixes.tier())
+                                        * Behaviors.xpMultiplier(mob));
+            }
+        }
+        return xp;
+    }
+
+    @ModifyReturnValue(
+            method = "getAttributeValue(Lnet/minecraft/core/Holder;)D",
+            at = @At("RETURN"))
+    private double slop_mob_affixes$limitMinibosses(double value, Holder<Attribute> attribute) {
+        return (Object) this instanceof Mob mob ? TierStats.limit(mob, attribute, value) : value;
+    }
+
+    @WrapOperation(
+            method = "dropAllDeathLoot",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/LivingEntity;dropFromLootTable(Lnet/minecraft/world/damagesource/DamageSource;Z)V"))
+    private void slop_mob_affixes$extraLoot(
+            LivingEntity entity,
+            DamageSource source,
+            boolean killedByPlayer,
+            Operation<Void> original) {
+        int rolls = 1;
+        if (killedByPlayer && entity instanceof Mob mob && !AffixedMobs.get(mob).summoned()) {
+            rolls += Behaviors.extraLootRolls(mob);
+        }
+        for (int i = 0; i < rolls; i++) {
+            original.call(entity, source, killedByPlayer);
+        }
+    }
+
+    /** The game logs the death of every named mob. Skip those that only have our name. */
+    @ModifyExpressionValue(
+            method = "die",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/world/entity/LivingEntity;hasCustomName()Z"))
+    private boolean slop_mob_affixes$logOnlyGivenNames(boolean named) {
+        if (named && (Object) this instanceof Mob mob) {
+            MobAffixes affixes = AffixedMobs.get(mob);
+            return affixes.tier() == Tier.NONE || affixes.givenName().isPresent();
+        }
+        return named;
+    }
+}

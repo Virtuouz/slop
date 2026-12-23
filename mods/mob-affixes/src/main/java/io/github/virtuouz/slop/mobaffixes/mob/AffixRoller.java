@@ -1,0 +1,127 @@
+package io.github.virtuouz.slop.mobaffixes.mob;
+
+import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Kind;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Trait;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+
+/** The dice. Knows nothing about the world, so it can be tested on its own. */
+public final class AffixRoller {
+    private final AffixConfig config;
+    private final RandomSource random;
+
+    public AffixRoller(AffixConfig config, RandomSource random) {
+        this.config = config;
+        this.random = random;
+    }
+
+    /** Rolls a tier. One above {@code highest} becomes {@code highest}. */
+    public Tier rollTier(Tier highest) {
+        double roll = random.nextDouble() * 100;
+        for (Tier tier : Tier.values()) {
+            roll -= config.tiers().chance(tier);
+            if (roll < 0) {
+                return tier.compareTo(highest) > 0 ? highest : tier;
+            }
+        }
+        return Tier.NONE;
+    }
+
+    public List<Keyword> rollKeywords(Tier tier, ResourceLocation mob, boolean summoned) {
+        List<Keyword> chosen = new ArrayList<>();
+        if (tier.isMiniboss()) {
+            pick(Kind.MINIBOSS_PREFIX, mob, chosen).ifPresent(chosen::add);
+            rollEnding(mob, chosen).ifPresent(chosen::add);
+        }
+        int count = rollCount(tier);
+        for (int slot = 0; slot < count; slot++) {
+            List<Keyword> specific = new ArrayList<>();
+            List<Keyword> universal = new ArrayList<>();
+            for (Keyword keyword : Keywords.all()) {
+                if (!keyword.kind().isMiniboss()
+                        && canRoll(keyword, mob, tier, summoned)
+                        && fits(keyword, chosen)) {
+                    (keyword.isSpecific() ? specific : universal).add(keyword);
+                }
+            }
+            boolean useSpecific =
+                    !specific.isEmpty() && random.nextDouble() < config.specificKeywordChance();
+            pick(useSpecific || universal.isEmpty() ? specific : universal).ifPresent(chosen::add);
+        }
+        return chosen;
+    }
+
+    /** The mob's own title if it has one, otherwise a universal miniboss suffix. */
+    public Optional<Keyword> rollEnding(ResourceLocation mob, List<Keyword> others) {
+        List<Keyword> titles =
+                Keywords.all().stream()
+                        .filter(k -> k.kind() == Kind.MINIBOSS_ENDING && k.isSpecific())
+                        .filter(k -> k.worksOn(mob) && enabled(k) && fits(k, others))
+                        .toList();
+        return titles.isEmpty() ? pick(Kind.MINIBOSS_ENDING, mob, others) : pick(titles);
+    }
+
+    private int rollCount(Tier tier) {
+        if (tier == Tier.NONE) {
+            return 0;
+        }
+        if (!tier.isMiniboss()) {
+            return config.tiers().normal(tier).keywords();
+        }
+        List<Double> weights = config.tiers().miniboss(tier).keywordWeights();
+        return pickIndex(weights);
+    }
+
+    private Optional<Keyword> pick(Kind kind, ResourceLocation mob, List<Keyword> others) {
+        return pick(
+                Keywords.all().stream()
+                        .filter(k -> k.kind() == kind && !k.isSpecific())
+                        .filter(k -> k.worksOn(mob) && enabled(k) && fits(k, others))
+                        .toList());
+    }
+
+    private Optional<Keyword> pick(List<Keyword> from) {
+        if (from.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(
+                from.get(pickIndex(from.stream().map(k -> config.keyword(k).weight()).toList())));
+    }
+
+    private int pickIndex(List<Double> weights) {
+        double roll = random.nextDouble() * weights.stream().mapToDouble(d -> d).sum();
+        int last = 0;
+        for (int index = 0; index < weights.size(); index++) {
+            if (weights.get(index) <= 0) {
+                continue;
+            }
+            last = index;
+            roll -= weights.get(index);
+            if (roll < 0) {
+                break;
+            }
+        }
+        return last;
+    }
+
+    private boolean enabled(Keyword keyword) {
+        return config.keyword(keyword).enabled();
+    }
+
+    private boolean canRoll(Keyword keyword, ResourceLocation mob, Tier tier, boolean summoned) {
+        return enabled(keyword)
+                && keyword.worksOn(mob)
+                && !(summoned && (keyword.has(Trait.SUMMONS) || keyword.has(Trait.ON_DEATH)))
+                && !(tier.isMiniboss() && keyword.has(Trait.ONLY_FIXED_STATS));
+    }
+
+    private static boolean fits(Keyword keyword, List<Keyword> others) {
+        return others.stream().noneMatch(other -> Keywords.conflict(keyword, other));
+    }
+}

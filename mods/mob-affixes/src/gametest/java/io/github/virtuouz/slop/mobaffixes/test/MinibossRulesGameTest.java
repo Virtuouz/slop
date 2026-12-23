@@ -1,0 +1,114 @@
+package io.github.virtuouz.slop.mobaffixes.test;
+
+import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.POS;
+import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
+
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
+import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+
+public final class MinibossRulesGameTest implements FabricGameTest {
+    private static final Keyword[] BOSS = {Keywords.ANCIENT, Keywords.UNDYING};
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void minibossesKeepTheirDistance(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = helper.absolutePos(POS);
+        Mob boss = spawn(helper, EntityType.HUSK, Tier.NETHERITE, BOSS);
+        helper.assertFalse(Minibosses.canSpawn(level, here.east(100)), "one is alive nearby");
+        helper.assertTrue(Minibosses.canSpawn(level, here.east(100_000)), "far away is fine");
+        boss.discard();
+        helper.assertFalse(Minibosses.canSpawn(level, here.east(100)), "the area cools down");
+        helper.assertFalse(
+                Minibosses.canSpawn(level, level.getSharedSpawnPos().north(150)),
+                "too close to world spawn");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void calledMobsAreNeverMinibosses(GameTestHelper helper) {
+        for (int i = 0; i < 20_000; i++) {
+            Mob mob = EntityType.HUSK.create(helper.getLevel());
+            AffixedMobs.roll(mob, true);
+            helper.assertFalse(AffixedMobs.get(mob).tier().isMiniboss(), "called miniboss");
+        }
+        helper.succeed();
+    }
+
+    private static int dropped(GameTestHelper helper, Mob near, Item item) {
+        return helper
+                .getLevel()
+                .getEntitiesOfClass(ItemEntity.class, near.getBoundingBox().inflate(3))
+                .stream()
+                .filter(drop -> drop.getItem().is(item))
+                .mapToInt(drop -> drop.getItem().getCount())
+                .sum();
+    }
+
+    private static void clearDrops(GameTestHelper helper, Mob near) {
+        List.copyOf(
+                        helper.getLevel()
+                                .getEntitiesOfClass(
+                                        ItemEntity.class, near.getBoundingBox().inflate(3)))
+                .forEach(ItemEntity::discard);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void playersGetRewards(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Mob star = spawn(helper, EntityType.HUSK, Tier.NETHER_STAR);
+        star.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
+        for (Item item :
+                List.of(
+                        Items.NETHERITE_INGOT,
+                        Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE,
+                        Items.ENCHANTED_GOLDEN_APPLE)) {
+            helper.assertTrue(dropped(helper, star, item) == 1, "one " + item);
+        }
+        clearDrops(helper, star);
+
+        Mob netherite = spawn(helper, EntityType.HUSK, Tier.NETHERITE);
+        netherite.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
+        helper.assertTrue(dropped(helper, netherite, Items.NETHERITE_SCRAP) == 2, "scrap");
+        helper.assertTrue(dropped(helper, netherite, Items.ENCHANTED_BOOK) == 1, "book");
+        clearDrops(helper, netherite);
+
+        Mob titled =
+                spawn(
+                        helper,
+                        EntityType.WITCH,
+                        Tier.NETHERITE,
+                        Keywords.ANCIENT,
+                        Keywords.HEXMOTHER);
+        titled.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
+        helper.assertTrue(dropped(helper, titled, Items.CAULDRON) == 1, "trophy");
+        clearDrops(helper, titled);
+        KillLog.Kill last = KillLog.all(helper.getLevel().getServer()).getFirst();
+        helper.assertTrue(
+                last.boss().getString().equals("Ancient Witch, the Hexmother"),
+                "log has " + last.boss().getString());
+
+        // Without a player there is no reward.
+        Mob fallen = spawn(helper, EntityType.HUSK, Tier.DIAMOND);
+        fallen.hurt(helper.getLevel().damageSources().fall(), 100_000);
+        helper.assertTrue(dropped(helper, fallen, Items.DIAMOND) == 0, "no diamonds");
+        clearDrops(helper, fallen);
+        helper.succeed();
+    }
+}
