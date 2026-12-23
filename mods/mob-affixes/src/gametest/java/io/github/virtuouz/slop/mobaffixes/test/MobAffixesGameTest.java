@@ -1,5 +1,10 @@
 package io.github.virtuouz.slop.mobaffixes.test;
 
+import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.POS;
+import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
+import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
+import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
+
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
@@ -8,7 +13,6 @@ import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -30,30 +34,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class MobAffixesGameTest implements FabricGameTest {
-    private static final BlockPos POS = new BlockPos(4, 2, 4);
-
-    private static <T extends Mob> T spawn(
-            GameTestHelper helper, EntityType<T> type, Tier tier, Keyword... keywords) {
-        T mob = type.create(helper.getLevel());
-        Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(POS));
-        mob.moveTo(pos.x, pos.y, pos.z, 0, 0);
-        mob.setNoAi(true);
-        AffixedMobs.assign(mob, tier, List.of(keywords), false);
-        helper.getLevel().addFreshEntity(mob);
-        return mob;
-    }
-
-    private static void same(GameTestHelper helper, Object expected, Object actual, String what) {
-        helper.assertTrue(
-                expected.equals(actual), what + ": expected " + expected + " but got " + actual);
-    }
-
-    private static void near(GameTestHelper helper, double expected, double actual, String what) {
-        helper.assertTrue(
-                Math.abs(expected - actual) < 0.01,
-                what + ": expected " + expected + " but got " + actual);
-    }
-
     @GameTest(template = EMPTY_STRUCTURE)
     public void savedMobKeepsEverything(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

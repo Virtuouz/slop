@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.command.AffixCommand;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -19,6 +20,7 @@ public final class SlopMobAffixes implements ModInitializer {
     @Override
     public void onInitialize() {
         AffixedMobs.register();
+        Behaviors.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> AffixCommand.register(dispatcher, access));
     }

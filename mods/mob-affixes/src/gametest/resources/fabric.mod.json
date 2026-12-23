@@ -5,6 +5,11 @@
   "name": "Slop Mob Affixes tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest"]
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.HitKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest"
+    ]
   }
 }

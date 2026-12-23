@@ -1,9 +1,10 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.config.MinibossSettings;
 import io.github.virtuouz.slop.mobaffixes.config.TierSettings;
-import java.util.Set;
+import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
@@ -34,26 +35,41 @@ public final class TierStats {
             multiply(mob, Attributes.MAX_HEALTH, settings.health());
             multiply(mob, Attributes.ATTACK_DAMAGE, settings.damage());
         }
-        mob.setHealth(mob.getMaxHealth());
     }
 
-    /**
-     * Sets a miniboss's fixed values, and drops bonuses the game gave it, such as leader zombies.
-     */
     private static void fix(Mob mob, Tier tier) {
-        MinibossSettings settings = SlopMobAffixes.CONFIG.get().tiers().miniboss(tier);
-        fix(mob, Attributes.MAX_HEALTH, settings.health());
-        fix(mob, Attributes.ATTACK_DAMAGE, settings.damage());
-        fix(mob, Attributes.ARMOR, settings.armor());
-        fix(mob, Attributes.ARMOR_TOUGHNESS, settings.toughness());
+        for (Holder<Attribute> attribute :
+                List.of(
+                        Attributes.MAX_HEALTH,
+                        Attributes.ATTACK_DAMAGE,
+                        Attributes.ARMOR,
+                        Attributes.ARMOR_TOUGHNESS)) {
+            AttributeInstance instance = mob.getAttribute(attribute);
+            if (instance != null) {
+                instance.setBaseValue(fixedValue(tier, attribute));
+            }
+        }
     }
 
-    private static void fix(Mob mob, Holder<Attribute> attribute, double value) {
-        AttributeInstance instance = mob.getAttribute(attribute);
-        if (instance != null) {
-            Set.copyOf(instance.getModifiers()).forEach(instance::removeModifier);
-            instance.setBaseValue(value);
+    /** The miniboss's fixed value for an attribute, or infinity if it isn't fixed. */
+    private static double fixedValue(Tier tier, Holder<Attribute> attribute) {
+        MinibossSettings settings = SlopMobAffixes.CONFIG.get().tiers().miniboss(tier);
+        if (attribute.equals(Attributes.MAX_HEALTH)) {
+            return settings.health();
+        } else if (attribute.equals(Attributes.ATTACK_DAMAGE)) {
+            return settings.damage();
+        } else if (attribute.equals(Attributes.ARMOR)) {
+            return settings.armor();
+        } else if (attribute.equals(Attributes.ARMOR_TOUGHNESS)) {
+            return settings.toughness();
         }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /** Keeps weapons, armor, effects and keywords from raising a miniboss's fixed values. */
+    public static double limit(Mob mob, Holder<Attribute> attribute, double value) {
+        Tier tier = AffixedMobs.get(mob).tier();
+        return tier.isMiniboss() ? Math.min(value, fixedValue(tier, attribute)) : value;
     }
 
     private static void multiply(Mob mob, Holder<Attribute> attribute, double multiplier) {
@@ -83,6 +99,7 @@ public final class TierStats {
         var tiers = SlopMobAffixes.CONFIG.get().tiers();
         return (float)
                 (amount
+                        * Behaviors.otherDamageMultiplier(mob)
                         * (tier.isMiniboss()
                                 ? tiers.miniboss(tier).otherDamage()
                                 : tiers.normal(tier).damage()));

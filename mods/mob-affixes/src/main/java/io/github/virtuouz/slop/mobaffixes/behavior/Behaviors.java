@@ -1,0 +1,146 @@
+package io.github.virtuouz.slop.mobaffixes.behavior;
+
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
+
+/** Connects keywords to what they do, and passes game events on to them. */
+public final class Behaviors {
+    private static final Map<Keyword, Behavior> ALL = new HashMap<>();
+    private static final Set<Mob> LOADED = new LinkedHashSet<>();
+    private static int keywordDamageDepth;
+
+    private Behaviors() {}
+
+    public static void register() {
+        Cooldowns.register();
+        Delayed.register();
+        StatKeywords.register();
+        HitKeywords.register();
+        ActionKeywords.register();
+
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof Mob mob && AffixedMobs.get(mob).tier() != Tier.NONE) {
+                LOADED.add(mob);
+            }
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (entity instanceof Mob mob) {
+                LOADED.remove(mob);
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOADED.clear());
+        ServerTickEvents.END_WORLD_TICK.register(Behaviors::tick);
+        ServerLivingEntityEvents.AFTER_DAMAGE.register(
+                (target, source, baseDamage, damage, blocked) ->
+                        afterDamage(target, source, blocked));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof Mob mob) {
+                forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
+            }
+        });
+    }
+
+    static void add(Keyword keyword, Behavior behavior) {
+        if (ALL.put(keyword, behavior) != null) {
+            throw new IllegalStateException("Two behaviors for " + keyword.id());
+        }
+    }
+
+    public static boolean isImplemented(Keyword keyword) {
+        return ALL.containsKey(keyword);
+    }
+
+    public static void forEach(Mob mob, BiConsumer<Behavior, Values> action) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            Behavior behavior = ALL.get(keyword);
+            if (behavior != null) {
+                action.accept(behavior, new Values(keyword));
+            }
+        }
+    }
+
+    /**
+     * Deals damage that a keyword causes, such as a death blast. It doesn't count as a hit, so it
+     * can't set off the mob's other keywords.
+     */
+    public static void withoutHits(Runnable damage) {
+        keywordDamageDepth++;
+        try {
+            damage.run();
+        } finally {
+            keywordDamageDepth--;
+        }
+    }
+
+    private static void tick(ServerLevel level) {
+        for (Mob mob : new ArrayList<>(LOADED)) {
+            if (mob.level() == level
+                    && mob.isAlive()
+                    && !mob.isRemoved()
+                    && level.isPositionEntityTicking(mob.blockPosition())) {
+                forEach(mob, (behavior, values) -> behavior.tick(mob, values));
+            }
+        }
+    }
+
+    private static void afterDamage(LivingEntity target, DamageSource source, boolean blocked) {
+        if (!blocked && target instanceof Mob mob) {
+            forEach(mob, (behavior, values) -> behavior.onHurt(mob, source, values));
+        }
+        if (source.getEntity() instanceof Mob mob && mob != target && isHit(mob, source)) {
+            Hit hit = new Hit(mob, target, source, blocked);
+            forEach(mob, (behavior, values) -> behavior.onHit(hit, values));
+        }
+    }
+
+    private static boolean isHit(Mob mob, DamageSource source) {
+        if (keywordDamageDepth > 0 || source.is(DamageTypes.THORNS)) {
+            return false;
+        }
+        // A blast is only an attack when it is how the mob fights.
+        return !source.is(DamageTypeTags.IS_EXPLOSION)
+                || mob instanceof Creeper && source.getDirectEntity() == mob;
+    }
+
+    public static double otherDamageMultiplier(Mob mob) {
+        double[] result = {1};
+        forEach(mob, (b, values) -> result[0] *= b.otherDamageMultiplier(mob, values));
+        return result[0];
+    }
+
+    public static double xpMultiplier(Mob mob) {
+        double[] result = {1};
+        forEach(mob, (b, values) -> result[0] *= b.xpMultiplier(mob, values));
+        return result[0];
+    }
+
+    public static int extraLootRolls(Mob mob) {
+        int[] result = {0};
+        forEach(mob, (b, values) -> result[0] += b.extraLootRolls(mob, values));
+        return result[0];
+    }
+
+    /** Affixed mobs that are loaded, for limits such as how many a mob may call. */
+    public static List<Mob> loaded(ServerLevel level) {
+        return LOADED.stream().filter(mob -> mob.level() == level && mob.isAlive()).toList();
+    }
+}

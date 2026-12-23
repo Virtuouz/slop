@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import java.util.ArrayList;
@@ -70,6 +71,10 @@ public final class AffixedMobs {
         Optional<Component> givenName = Optional.ofNullable(mob.getCustomName());
         set(mob, new MobAffixes(tier, keywords, givenName, summoned));
         TierStats.apply(mob, tier);
+        Behaviors.forEach(mob, (behavior, values) -> behavior.onAssign(mob, values));
+        if (tier != Tier.NONE) {
+            mob.setHealth(mob.getMaxHealth());
+        }
     }
 
     /** Uses a player's name tag as the base name and keeps the keywords around it. */
