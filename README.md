@@ -1,0 +1,57 @@
+# Slop
+
+Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a shared library
+(`slop_core`) and, under `mods/`, one folder per feature mod. There are no feature mods yet.
+
+Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md).
+
+## Requirements
+
+- JDK 25 to run Gradle. The mods themselves are compiled for Java 21, which 1.21.1 uses.
+- IntelliJ IDEA 2025.3 or later, if you use IntelliJ.
+
+## Setup
+
+Run this once in each clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+It turns on the pre-push hook, which runs `./gradlew build` before anything is pushed.
+
+## Daily commands
+
+| Command | What it does |
+|---|---|
+| `./gradlew build` | Format check, compile, unit tests, in-game tests, jars |
+| `./gradlew spotlessApply` | Fixes formatting |
+| `./gradlew :testbed:runClient` | The game with all mods, Mod Menu and Cloth Config |
+| `./gradlew :testbed:runServer` | A development server with all mods |
+| `./gradlew :testbed:prodServer` | A real server with the finished jars, for use before a release |
+| `./gradlew :mods:<name>:publishMods` | Release dry run |
+
+The server commands stop the first time until you accept Minecraft's EULA in the `eula.txt`
+they create.
+
+Some parts have not been tried yet, including the settings screen in the game and `prodServer`.
+See [What was tested](project-setup.md#what-was-tested).
+
+## Adding a feature mod
+
+1. Create `mods/<name>/build.gradle` containing `plugins { id 'slop.publish' }`.
+2. Add `mods/<name>/gradle.properties` with `mod_id=slop_<name>`, `mod_version=0.1.0` and an
+   empty `modrinth_id=`.
+3. Add `mods/<name>/CHANGELOG.md`, which becomes the release notes.
+4. Add `mods/<name>/src/main/resources/fabric.mod.json`. Copy the core's, change the IDs and
+   entry points, set `slop:side`, and add `"slop_core": ">=0.1.0"` to `depends`.
+5. For in-game tests, add `mods/<name>/src/gametest/resources/fabric.mod.json` like the core's.
+   Its presence turns them on.
+
+The folder joins the build automatically. A feature mod may depend on the core, but never
+directly on another feature mod. Read
+[Server side first](project-setup.md#server-side-first) before choosing `slop:side`.
+
+## License
+
+All Rights Reserved for now. A license will be chosen before anything is published.
