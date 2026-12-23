@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -33,7 +32,7 @@ final class ArcaneTitleKeywords {
 
     static void register() {
         Behaviors.add(Keywords.VOID_HERALD, new VoidHerald());
-        Behaviors.add(Keywords.HEXMOTHER, new Hexmother());
+        Behaviors.add(Keywords.HEXMOTHER, new HexmotherMoves());
         Behaviors.add(Keywords.ARCHSUMMONER, new Archsummoner());
     }
 
@@ -137,47 +136,6 @@ final class ArcaneTitleKeywords {
                     mob.getSoundSource(),
                     1,
                     1);
-        }
-    }
-
-    private static final class Hexmother implements Behavior {
-        @Override
-        public void tick(Mob mob, Values values) {
-            String cooldown = values.keyword().id();
-            if (!Cooldowns.use(mob, cooldown + ".scan", SCAN_TICKS)
-                    || !Cooldowns.ready(mob, cooldown)) {
-                return;
-            }
-            LivingEntity target = target(mob);
-            if (target == null) {
-                return;
-            }
-            Cooldowns.start(mob, cooldown, values.ticks("cooldown_seconds"));
-            ServerLevel level = (ServerLevel) mob.level();
-            Vec3 spot = target.position();
-            double radius = values.get("radius");
-            int warning = values.ticks("warning_seconds");
-            AreaAttacks.warn(
-                    level, spot, warning, ParticleTypes.WITCH, radius, SoundEvents.WITCH_CELEBRATE);
-            Delayed.run(level, warning, () -> curse(mob, spot, radius, values));
-        }
-
-        private static void curse(Mob mob, Vec3 spot, double radius, Values values) {
-            if (!mob.isAlive() || mob.isRemoved()) {
-                return;
-            }
-            int ticks = values.ticks("effect_seconds");
-            AABB area = new AABB(spot, spot).inflate(radius);
-            for (ServerPlayer player :
-                    mob.level().getEntitiesOfClass(ServerPlayer.class, area, Effects::canAffect)) {
-                double x = player.getX() - spot.x;
-                double z = player.getZ() - spot.z;
-                if (x * x + z * z <= radius * radius) {
-                    Effects.give(player, MobEffects.WEAKNESS, ticks, 1, mob);
-                    Effects.give(player, MobEffects.MOVEMENT_SLOWDOWN, ticks, 1, mob);
-                    Effects.give(player, MobEffects.POISON, ticks, 1, mob);
-                }
-            }
         }
     }
 

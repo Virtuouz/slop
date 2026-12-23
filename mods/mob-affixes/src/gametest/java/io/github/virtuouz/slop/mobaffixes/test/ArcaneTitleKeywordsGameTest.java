@@ -130,57 +130,6 @@ public final class ArcaneTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
-    public void hexmotherCursesThoseWhoStayInTheArea(GameTestHelper helper) {
-        Mob witch =
-                high(
-                        helper,
-                        spawn(
-                                helper,
-                                EntityType.WITCH,
-                                Tier.NETHERITE,
-                                Keywords.HEXMOTHER,
-                                Keywords.STALWART));
-        Vec3 spot = witch.position().add(3, 0, 0);
-        ServerPlayer stays = player(helper, spot);
-        ServerPlayer leaves = player(helper, spot);
-        witch.setTarget(stays);
-        helper.runAtTickTime(
-                15,
-                () -> {
-                    effect(helper, stays, MobEffects.WEAKNESS, 0);
-                    leaves.teleportTo(spot.x + 6, spot.y, spot.z);
-                });
-        helper.runAtTickTime(
-                45,
-                () -> {
-                    effect(helper, stays, MobEffects.WEAKNESS, 1);
-                    effect(helper, stays, MobEffects.MOVEMENT_SLOWDOWN, 1);
-                    effect(helper, stays, MobEffects.POISON, 1);
-                    effect(helper, leaves, MobEffects.WEAKNESS, 0);
-                    effect(helper, leaves, MobEffects.POISON, 0);
-                    remove(helper, stays, leaves);
-                    witch.discard();
-                    helper.succeed();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE)
-    public void hexmotherThatDiesCancelsItsCurse(GameTestHelper helper) {
-        Mob witch =
-                high(helper, spawn(helper, EntityType.WITCH, Tier.NETHERITE, Keywords.HEXMOTHER));
-        ServerPlayer player = player(helper, witch.position().add(3, 0, 0));
-        witch.setTarget(player);
-        helper.runAtTickTime(15, witch::discard);
-        helper.runAtTickTime(
-                50,
-                () -> {
-                    effect(helper, player, MobEffects.WEAKNESS, 0);
-                    remove(helper, player);
-                    helper.succeed();
-                });
-    }
-
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void archsummonerCallsWavesAndResistsWhileTheyLive(GameTestHelper helper) {
         floor(helper, Blocks.STONE);
