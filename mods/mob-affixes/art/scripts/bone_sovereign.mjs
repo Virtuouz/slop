@@ -189,16 +189,12 @@ function death(){
   Object.fromEntries(['leg_left','leg_right'].map(n=>[n,{p:[[0,[0,0,0]],[.25,[0,0,0]],[.55,[0,-6,0]],[.85,[0,-16.5,3]],[1,[0,-16.5,3]]]}])),
   capeKeys([[0,0],[.25,-4],[.55,30,12],[.85,6,10],[1,2,10]]),noArrow(1))}}
 
-// soul lance: a lower, wider stance and a full draw, held rigid and shuddering while the ray pours out
-function lance(){const strike=1.5,hold=1,length=3.1;
- const a=shot({length,strike,hold,raise:.45,full:1.15,elev:0,anchor:[.5,31,-3],reach:13,yaw:62,lean:-5,neck:-3,hips:20,drop:2.6});
- const n=Math.round((hold-.2)/.07),shake=(bone,ch,amp)=>{const base=a.keys[bone][ch],at=t=>{const i=base.findIndex(k=>k[0]>t),[p,q]=[base[i-1],base[i]],f=(t-p[0])/(q[0]-p[0]);return p[1].map((v,j)=>v+(q[1][j]-v)*f)};
-  const mid=[...Array(n)].map((_,i)=>{const t=+(strike+.14+i*.07).toFixed(4);return[t,at(t).map((v,j)=>v+amp[j]*(i%2?1:-1)*(1-i/n*.5))]});
-  a.keys[bone][ch]=[...base.filter(([t])=>t<mid[0][0]-.01||t>mid.at(-1)[0]+.01),...mid].sort((p,q)=>p[0]-q[0])};
- shake('torso','r',[1.6,0,0]);shake('bow','r',[2.5,0,2]);
- Object.assign(a.keys,capeKeys([[0,0],[.45,9,3],[1.15,3,1],[strike,4,1],[strike+.12,34,12],[strike+.5,24,9],[strike+.75,30,11],[strike+hold,22,8],[length,0]]));
- a.keys.soul={s:[[0,1],[.45,1.1],[1.15,1.6],[strike,2],[strike+.3,1.6],[strike+.55,1.9],[strike+.8,1.6],[strike+hold,1.8],[strike+hold+.2,.6],[length,1]]};
- a.keys.jaw=R([[0,0,0,0],[1.15,4,0,0],[strike,-4,0,0],[strike+.1,30,0,0],[strike+hold,24,0,0],[length,0,0,0]]);
+// soul lance: a low sniper's stance, drawn full by the lock and held dead still until the shot, then a hard recoil
+function lance(){const strike=1.5,length=2.4;
+ const a=shot({length,strike,raise:.4,full:1,elev:0,anchor:[.5,31,-3],reach:13,yaw:62,lean:-5,neck:-3,hips:20,drop:2.6});
+ Object.assign(a.keys,capeKeys([[0,0],[.4,9,3],[1,3,1],[strike,4,1],[strike+.12,40,14],[strike+.45,18,7],[length,0]]));
+ a.keys.soul={s:[[0,1],[.4,1.1],[1,1.7],[1.1,1.3],[strike,2.1],[strike+.2,.6],[length,1]]};
+ a.keys.jaw=R([[0,0,0,0],[1,4,0,0],[strike,-4,0,0],[strike+.1,30,0,0],[strike+.4,18,0,0],[length,0,0,0]]);
  return a}
 
 // poses given as where the two hands should be; the legs bend to match how far the body drops
@@ -214,16 +210,6 @@ function staged(length,poses,extra){
   push('arm_left','r',t,L.a.slice(0,3));push('forearm_left','r',t,[L.a[3],L.a[4],0]);push('bow','r',t,L.b);push('arm_right','r',t,Rr.a.slice(0,3));push('forearm_right','r',t,[Rr.a[3],Rr.a[4],0]);}
  rest(length);
  return{length,loop:'once',keys:merge(keys,noArrow(length),extra)}}
-
-// wraith volley: the empty hand hauls the dead up over the antlers, then casts them forward
-function wraiths(){return staged(1.8,[
-  {t:.35,torso:[4,-14],neck:2,drop:.8,bend:8,bow:[14,18,-2],hand:[-13,32,-4],elbow:[-13,26,0]},
-  {t:.8,torso:[13,-24],neck:8,drop:1.6,bend:14,bow:[14,19,-3],hand:[-12,47,2],elbow:[-13,37,2]},
-  {t:.9,torso:[15,-26],neck:9,drop:1.8,bend:15,bow:[14,19,-3],hand:[-12,46,5],elbow:[-13,37,3]},
-  {t:1,torso:[-18,24],neck:4,drop:2.4,bend:20,bow:[14,20,3],hand:[-4,33,-16],elbow:[-9,32,-7]},
-  {t:1.3,torso:[-15,20],neck:3,drop:2,bend:17,bow:[14,19,2],hand:[-5,30,-15],elbow:[-9,30,-7]}],
- merge(capeKeys([[0,0],[.35,4],[.9,-3,8],[1,6,4],[1.15,30,14],[1.45,12,6],[1.8,0]]),
-  {soul:{s:[[0,1],[.8,1.5],[.9,1.7],[1,2],[1.2,.6],[1.8,1]]},jaw:R([[0,0,0,0],[.8,10,0,0],[1,34,0,0],[1.3,26,0,0],[1.8,0,0,0]]),head:R([[0,0,0,0],[.8,-10,0,10],[1,8,0,-4],[1.3,6,0,0],[1.8,0,0,0]])}))}
 
 // bone prison: kneels and sinks its claw into the grave soil, then wrenches the ribs up out of it
 function prison(){const low=(t,dx,dz)=>({t,torso:[-42,-12],neck:28,drop:7.5,bend:44,bow:[15,13,-4],hand:[-8+dx,6,-13+dz],elbow:[-12,18,-6],out:[14,20,0]});
@@ -262,9 +248,8 @@ m.anims={
  royal_guard:guard(),
  arrow_rain:shot({length:2.3,strike:1.5,raise:.55,full:1.3,elev:62,anchor:[5,31,-4],reach:13.5,yaw:36,lean:10,neck:8,hips:14}),
  soul_lance:lance(),
- wraith_volley:wraiths(),
  bone_prison:prison(),
  enrage:scream()};
-finish(m,{box:[11.5,38],strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5,soul_lance:1.5,wraith_volley:1,bone_prison:1.5,enrage:1},scale:7.4,cy:24,frameScale:3.3});
+finish(m,{box:[11.5,38],strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5,soul_lance:1.5,bone_prison:1.5,enrage:1},scale:7.4,cy:24,frameScale:3.3});
 // the arrow only exists during the shots (every animation scales it to 0 otherwise), so hide it in the rest preview too
 m.pose={arrow:{s:0}};m.sheet('out/bone_sovereign.sheet.png',[[180,8],[215,12],[270,8],[0,10],[150,-8,{dark:1,bg:[14,15,20]}],[190,4,{scale:7.4*1.7,cy:24*1.45}]].map(([y,p,o])=>[y,p,{scale:7.4,cy:24,...o}]),480,480,3);m.pose=null;

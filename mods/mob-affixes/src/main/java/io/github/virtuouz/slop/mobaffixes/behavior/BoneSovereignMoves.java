@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -7,25 +8,31 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** The Bone Sovereign: a dead king who shoots, commands a guard and raises bone from the ground. */
 final class BoneSovereignMoves extends MoveSet {
@@ -37,6 +44,10 @@ final class BoneSovereignMoves extends MoveSet {
     private static final ParticleOptions BONE_CHIPS =
             new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
 
+    private static final ResourceLocation WARD = SlopMobAffixes.id("bone_ward");
+    private static final ResourceLocation SIGHT = SlopMobAffixes.id("bone_sight");
+    private static final double GUARD_PULL = 0.07; // blocks a tick, added each tick
+
     BoneSovereignMoves() {
         super(
                 SIZE,
@@ -46,8 +57,111 @@ final class BoneSovereignMoves extends MoveSet {
                         new RoyalGuard(),
                         new ArrowRain(),
                         new SoulLance(),
-                        new WraithVolley(),
                         new BonePrison()));
+    }
+
+    @Override
+    public void tick(Mob mob, Values values) {
+        // A sniper has to see far.
+        AttributeInstance sight = mob.getAttribute(Attributes.FOLLOW_RANGE);
+        if (sight != null && !sight.hasModifier(SIGHT)) {
+            sight.addTransientModifier(
+                    new AttributeModifier(
+                            SIGHT,
+                            Math.max(0, values.get("sight_range") - sight.getValue()),
+                            AttributeModifier.Operation.ADD_VALUE));
+        }
+        guard(mob, values);
+        super.tick(mob, values);
+    }
+
+    /** While a guard of his lives, nothing shot or thrown can harm him. */
+    @Override
+    public double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+        boolean shot =
+                source.is(DamageTypeTags.IS_PROJECTILE)
+                        || source.getDirectEntity() instanceof Projectile;
+        if (!shot || Summons.of(mob).isEmpty()) {
+            return 1;
+        }
+        double let = values.get("ward_projectile_multiplier");
+        if (let < 1) {
+            ServerLevel level = (ServerLevel) mob.level();
+            Entity missile = source.getDirectEntity();
+            Vec3 middle = mob.getBoundingBox().getCenter();
+            Vec3 at =
+                    missile == null
+                            ? middle
+                            : middle.add(missile.position().subtract(middle).normalize());
+            Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, at, 16, 0.1, 0.25);
+            Fx.burst(level, Fx.COLD.fading(1.4), at, 14, 0.25, 0);
+            Fx.burst(level, BONE_CHIPS, at, 8, 0.1, 0.1);
+            Fx.sound(level, at, SoundEvents.AMETHYST_BLOCK_BREAK, 2, 0.6);
+            Fx.sound(level, at, SoundEvents.SHIELD_BLOCK, 1, 1.6);
+        }
+        return let;
+    }
+
+    /** Shows the ward and keeps the guards close. */
+    private static void guard(Mob mob, Values values) {
+        List<Mob> guards = Summons.of(mob);
+        // The modifier keeps arrows from pushing him, and remembers that the ward was up.
+        AttributeInstance steady = mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (steady == null) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 middle = mob.getBoundingBox().getCenter();
+        if (guards.isEmpty()) {
+            if (steady.removeModifier(WARD)) {
+                Fx.burst(level, Fx.COLD.fading(2), middle, 50, 0.8, 0);
+                Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, middle, 40, 0.6, 0.4);
+                Fx.sound(level, middle, SoundEvents.GLASS_BREAK, 3, 0.5);
+                Fx.sound(level, middle, SoundEvents.SKELETON_HURT, 3, 0.5);
+            }
+            return;
+        }
+        if (!steady.hasModifier(WARD)) {
+            steady.addTransientModifier(
+                    new AttributeModifier(WARD, 1, AttributeModifier.Operation.ADD_VALUE));
+            Fx.sound(level, middle, SoundEvents.BEACON_ACTIVATE, 2, 0.6);
+        }
+        // His own guards' stray arrows must not turn them on each other.
+        if (guards.contains(mob.getTarget())) {
+            mob.setTarget(null);
+        }
+        long time = level.getGameTime();
+        double leash = values.get("guard_leash");
+        for (Mob guard : guards) {
+            if (guard.level() != level) {
+                continue;
+            }
+            if (guard.getTarget() == mob || guard.getTarget() == null) {
+                guard.setTarget(mob.getTarget());
+            }
+            Vec3 back = mob.position().subtract(guard.position()).multiply(1, 0, 1);
+            if (back.length() > leash) {
+                // Their own AI would walk them off, so the thread drags them back.
+                Vec3 pull = back.normalize().scale(GUARD_PULL);
+                guard.setDeltaMovement(guard.getDeltaMovement().add(pull));
+                if (guard.horizontalCollision && guard.onGround()) {
+                    guard.getJumpControl().jump();
+                }
+            }
+            if (time % 4 == 0) {
+                Vec3 to = guard.getBoundingBox().getCenter();
+                Fx.line(level, Fx.COLD.dust(1), middle, to, 0.5);
+                Fx.dot(level, ParticleTypes.SOUL_FIRE_FLAME, middle.lerp(to, (time % 20) / 20.0));
+            }
+        }
+        if (time % 4 == 0) {
+            double turn = time * 0.06;
+            double wide = mob.getBbWidth() / 2 + 0.7;
+            Fx.ring(level, Fx.COLD.dust(1.2), middle.add(0, -1, 0), wide * 0.75, 10, turn);
+            Fx.ring(level, Fx.COLD.dust(1.2), middle, wide, 14, -turn);
+            Fx.ring(level, Fx.COLD.dust(1.2), middle.add(0, 1, 0), wide * 0.75, 10, turn);
+            Fx.ring(level, ParticleTypes.ELECTRIC_SPARK, middle.add(0, 0.5, 0), wide, 4, turn * 3);
+        }
     }
 
     /** Where the nocked arrow is in the drawing pose, kept out of walls. */
@@ -410,242 +524,115 @@ final class BoneSovereignMoves extends MoveSet {
         }
     }
 
-    /** A narrow ray of grave frost from the drawn bow. It pierces, and barely turns. */
-    private static final class SoulLance extends BeamMove {
+    /**
+     * A sniper's shot: a thin line follows the target, visibly locks, and then one ray pierces
+     * everything along it. Any block in the way stops it.
+     */
+    private static final class SoulLance extends Move {
         private SoulLance() {
-            super("soul_lance", 14);
+            super("soul_lance", 18);
         }
 
         @Override
-        Vec3 origin(Mob mob) {
-            return bow(mob);
+        boolean suits(Mob mob, LivingEntity target, Values values) {
+            double distance = mob.distanceTo(target);
+            return distance >= values.get("soul_lance_min_range")
+                    && distance <= values.get("soul_lance_range");
+        }
+
+        private static int lockTick(Attack attack) {
+            return Math.max(0, attack.windUp - attack.ticks("lock_seconds"));
+        }
+
+        /** Where the ray ends from here: a little past its range, or at the first block. */
+        private static Vec3 end(Attack attack, Vec3 from) {
+            Vec3 far = from.add(attack.aim.scale(attack.get("range") * 1.25));
+            return Aim.stop(attack.mob, from, far);
         }
 
         @Override
         void begin(Attack attack) {
+            attack.spot = bow(attack.mob); // where the shot will leave from
             attack.mob.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 2, 1.2F);
             attack.mob.playSound(SoundEvents.CROSSBOW_LOADING_START.value(), 2, 0.5F);
         }
 
         @Override
-        void showAim(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            Fx.line(level, Fx.COLD.dust(0.6), from, to, 0.6);
-            Fx.burst(level, Fx.COLD.fading(1.4), from, 4, 0.15, 0);
-            Fx.gather(level, ParticleTypes.SOUL_FIRE_FLAME, from, 2, 5);
-            if (tick % 8 == 0) {
-                Fx.sound(level, from, SoundEvents.PLAYER_HURT_FREEZE, 2, 0.5);
-            }
-        }
-
-        @Override
-        void show(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            if (tick % 2 == 0) {
-                Fx.line(level, ParticleTypes.SOUL_FIRE_FLAME, from, to, 0.35);
-                Fx.helix(level, Fx.COLD.fading(0.8), from, to, 0.3, 1, 2, tick * 0.7);
-            }
-            Fx.line(level, ParticleTypes.ELECTRIC_SPARK, from, to, 1);
-            Fx.burst(level, ParticleTypes.SNOWFLAKE, to, 4, 0.1, 0.1);
-            Fx.burst(level, ParticleTypes.SCULK_SOUL, to, 1, 0.1, 0.03);
-            if (tick == 0) {
-                Fx.sound(level, from, SoundEvents.WARDEN_SONIC_BOOM, 2, 1.6);
-                Fx.sound(level, from, SoundEvents.GLASS_BREAK, 2, 0.5);
-                Fx.burst(level, ParticleTypes.SOUL_FIRE_FLAME, from, 20, 0.1, 0.15);
-            }
-        }
-
-        @Override
-        void burned(Attack attack, LivingEntity victim) {
-            Effects.give(
-                    victim,
-                    MobEffects.MOVEMENT_SLOWDOWN,
-                    attack.ticks("slow_seconds"),
-                    attack.whole("slow_level"),
-                    attack.mob);
-            if (victim.canFreeze()) {
-                // The frosted screen, without the freezing damage of powder snow.
-                victim.setTicksFrozen(victim.getTicksRequiredToFreeze() - 1);
-            }
-            Fx.burst(
-                    attack.level(),
-                    ParticleTypes.SNOWFLAKE,
-                    victim.getBoundingBox().getCenter(),
-                    16,
-                    0.3,
-                    0.05);
-        }
-    }
-
-    /** Wailing skulls that curve toward the target. */
-    private static final class WraithVolley extends Move {
-        private static final double FAN_DEGREES = 30;
-
-        private WraithVolley() {
-            super("wraith_volley", 16);
-        }
-
-        @Override
-        boolean suits(Mob mob, LivingEntity target, Values values) {
-            return mob.distanceTo(target) <= values.get("wraith_volley_range");
-        }
-
-        private static int count(Attack attack) {
-            return attack.whole(MoveSet.isEnraged(attack.mob) ? "enraged_count" : "count");
-        }
-
-        /** The skulls hang in an arc over its shoulders before they are let go. */
-        private static Vec3 perch(Mob mob, int i, int count) {
-            double across = count < 2 ? 0 : (double) i / (count - 1) * 2 - 1;
-            Vec3 point = Aim.point(mob, 0.2, 3 - across * across * 0.7, across * 1.5);
-            Vec3 eye = mob.getEyePosition();
-            Vec3 open = Aim.stop(mob, eye, point);
-            return open.equals(point) ? point : eye.lerp(open, 0.8);
-        }
-
-        @Override
-        void begin(Attack attack) {
-            attack.mob.playSound(SoundEvents.VEX_CHARGE, 2, 0.5F);
-            attack.mob.playSound(SoundEvents.SOUL_ESCAPE.value(), 3, 0.7F);
+        boolean facesTarget(Attack attack, int tick) {
+            return tick <= lockTick(attack);
         }
 
         @Override
         void warn(Attack attack, int tick) {
-            Mob mob = attack.mob;
-            int count = count(attack);
-            if (attack.hurt.isEmpty()) {
-                for (int i = 0; i < count; i++) {
-                    Skull skull = new Skull(mob.level());
-                    skull.hover(perch(mob, i, count), mob.getYRot(), 0);
-                    attack.level().addFreshEntity(skull);
-                    attack.hurt.add(skull); // where this move keeps them until the strike
+            ServerLevel level = attack.level();
+            int lock = lockTick(attack);
+            if (tick <= lock) {
+                attack.spot = bow(attack.mob);
+                if (attack.reachable()) {
+                    attack.aim = Aim.at(attack.spot, attack.target);
                 }
             }
-            int i = 0;
-            for (Entity entity : attack.hurt) {
-                Vec3 at = perch(mob, i, count).add(0, Math.sin((tick + i * 7) * 0.3) * 0.1, 0);
-                ((Skull) entity).hover(at, mob.getYRot(), 0);
-                gather(attack, at, 1);
-                i++;
+            Vec3 from = attack.spot;
+            Vec3 to = end(attack, from);
+            gather(attack, from, 1.5);
+            if (tick < lock) {
+                if (tick % 2 == 0) {
+                    Fx.line(level, Fx.COLD.dust(0.5), from, to, 0.6);
+                }
+                return;
+            }
+            if (tick == lock) {
+                // The moment to get out of the line: a flash and two sharp sounds.
+                Fx.sound(level, from, SoundEvents.CROSSBOW_LOADING_END.value(), 3, 0.6);
+                Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_HIT, 3, 1.6);
+                Fx.burst(level, ParticleTypes.END_ROD, from, 8, 0.05, 0.08);
+                Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, to, 20, 0.2, 0.3);
+            }
+            if (tick % 2 == 0) {
+                Fx.line(level, ParticleTypes.ELECTRIC_SPARK, from, to, 0.5);
+                Fx.line(level, Fx.COLD.dust(1), from, to, 0.5);
             }
         }
 
         @Override
         void strike(Attack attack) {
             Mob mob = attack.mob;
-            int count = count(attack);
-            double speed = attack.get("speed");
-            int i = 0;
-            for (Entity entity : attack.hurt) {
-                Vec3 from = perch(mob, i, count);
-                Vec3 way = attack.reachable() ? Aim.at(from, attack.target) : attack.aim;
-                double across = count < 2 ? 0 : (double) i / (count - 1) * 2 - 1;
-                // Each a little slower than the last, so that they arrive one by one.
-                Vec3 velocity = Aim.fan(way, across * FAN_DEGREES).scale(speed * (1 - i * 0.07));
-                new Wraith(attack, (Skull) entity, from, velocity).launch();
-                i++;
-            }
-            Fx.sound(attack.level(), mob.getEyePosition(), SoundEvents.VEX_DEATH, 3, 0.5);
-            Fx.sound(attack.level(), mob.getEyePosition(), SoundEvents.PHANTOM_BITE, 2, 0.5);
-        }
+            ServerLevel level = attack.level();
+            Vec3 from = attack.spot;
+            Vec3 to = end(attack, from);
+            Fx.line(level, ParticleTypes.SOUL_FIRE_FLAME, from, to, 0.25);
+            Fx.line(level, ParticleTypes.END_ROD, from, to, 1.2);
+            Fx.helix(level, Fx.COLD.fading(1), from, to, 0.35, 0.8, 2, 0);
+            Fx.burst(level, ParticleTypes.SNOWFLAKE, to, 30, 0.1, 0.2);
+            Fx.burst(level, ParticleTypes.SCULK_SOUL, to, 8, 0.2, 0.05);
+            Fx.burst(level, ParticleTypes.SOUL_FIRE_FLAME, from, 20, 0.1, 0.15);
+            Fx.sound(level, from, SoundEvents.WARDEN_SONIC_BOOM, 3, 1.6);
+            Fx.sound(level, to, SoundEvents.GLASS_BREAK, 2, 0.5);
 
-        /**
-         * The skull that players see. It is only for show, and goes as soon as nothing moves it, so
-         * none is left behind when the move or its caster ends early.
-         */
-        private static final class Skull extends Display.ItemDisplay {
-            private int idle;
-
-            private Skull(Level level) {
-                super(EntityType.ITEM_DISPLAY, level);
-                CompoundTag item = new CompoundTag();
-                item.putString("id", "minecraft:skeleton_skull");
-                item.putInt("count", 1);
-                CompoundTag light = new CompoundTag();
-                light.putInt("sky", 15);
-                light.putInt("block", 15);
-                CompoundTag tag = new CompoundTag();
-                tag.put("item", item);
-                tag.put("brightness", light);
-                tag.putInt("teleport_duration", 2);
-                readAdditionalSaveData(tag);
-            }
-
-            private void hover(Vec3 at, float yaw, float pitch) {
-                idle = 0;
-                moveTo(at.x, at.y, at.z, yaw, pitch);
-            }
-
-            @Override
-            public void tick() {
-                super.tick();
-                if (++idle > 2) {
-                    discard();
-                }
-            }
-
-            @Override
-            public boolean shouldBeSaved() {
-                return false;
-            }
-        }
-
-        private static final class Wraith extends Bolt {
-            private final double damage;
-            private final int slowTicks;
-            private final int slowLevel;
-
-            private final Skull skull;
-
-            private Wraith(Attack attack, Skull skull, Vec3 from, Vec3 velocity) {
-                super(attack.mob, from, velocity);
-                this.skull = skull;
-                damage = attack.get("damage");
-                slowTicks = attack.ticks("slow_seconds");
-                slowLevel = attack.whole("slow_level");
-                homing = attack.reachable() ? attack.target : null;
-                turn = attack.get("turn_degrees");
-                radius = 0.35;
-                life = 70;
-            }
-
-            @Override
-            protected void trail(Vec3 from, Vec3 to) {
-                float yaw = (float) Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
-                skull.hover(to, yaw, 0);
-                Fx.fling(level, ParticleTypes.SOUL_FIRE_FLAME, from, velocity.scale(-0.05));
-                Fx.dot(level, Fx.COLD.fading(1), from.add(0, -0.15, 0));
-                if (age % 4 == 0) {
-                    Fx.fling(level, ParticleTypes.SOUL, from, Vec3.ZERO);
-                }
-                if (age % 16 == 1) {
-                    Fx.sound(level, to, SoundEvents.VEX_AMBIENT, 1.5, 0.5);
-                }
-            }
-
-            @Override
-            protected void hit(LivingEntity victim) {
-                if (Foes.hurt(caster, victim, damage, true)) {
+            double width = attack.get("width") / 2;
+            for (LivingEntity victim : Foes.in(mob, new AABB(from, to).inflate(width + 1))) {
+                AABB box = victim.getBoundingBox().inflate(width);
+                if ((box.contains(from) || box.clip(from, to).isPresent())
+                        && Foes.hurt(mob, victim, attack.get("damage"), true)) {
                     Effects.give(
-                            victim, MobEffects.MOVEMENT_SLOWDOWN, slowTicks, slowLevel, caster);
+                            victim,
+                            MobEffects.MOVEMENT_SLOWDOWN,
+                            attack.ticks("slow_seconds"),
+                            attack.whole("slow_level"),
+                            mob);
+                    if (victim.canFreeze()) {
+                        // The frosted screen, without the freezing damage of powder snow.
+                        victim.setTicksFrozen(victim.getTicksRequiredToFreeze() - 1);
+                    }
                 }
-                fade();
-            }
-
-            @Override
-            protected void fade() {
-                skull.discard();
-                Fx.burst(level, ParticleTypes.SOUL, position, 6, 0.2, 0.05);
-                Fx.burst(level, BONE_CHIPS, position, 14, 0.2, 0.1);
-                Fx.burst(level, Fx.COLD.fading(1.5), position, 10, 0.3, 0);
-                Fx.sound(level, position, SoundEvents.SKELETON_HURT, 1.5, 0.5);
             }
         }
     }
 
     /**
-     * A ring of ribs bursts from the ground with a gap in it. Those on the ring are hurt, those
-     * inside are slowed and held in until it snaps shut.
+     * For whoever gets close: a ring of ribs bursts around them with a gap in it, and the king
+     * steps back out of reach. Those on the ring are hurt, those inside are slowed and held in
+     * until it snaps shut.
      */
     private static final class BonePrison extends Move {
         private static final int LOCK_TICKS = 12;
@@ -657,7 +644,7 @@ final class BoneSovereignMoves extends MoveSet {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return mob.distanceTo(target) <= values.get("bone_prison_range");
+            return mob.distanceTo(target) <= values.get("bone_prison_trigger_range");
         }
 
         @Override
@@ -740,6 +727,58 @@ final class BoneSovereignMoves extends MoveSet {
             Fx.sound(level, attack.spot, SoundEvents.SKELETON_HORSE_DEATH, 2, 0.5);
             Fx.sound(level, attack.spot, SoundEvents.EVOKER_FANGS_ATTACK, 3, 0.6);
             Spells.cast(mob, cage);
+            stepBack(attack);
+        }
+
+        /**
+         * Away from the attacker to open ground: as far as fits, never through a wall or over a
+         * drop.
+         */
+        private static void stepBack(Attack attack) {
+            Mob mob = attack.mob;
+            ServerLevel level = attack.level();
+            Vec3 from = mob.position();
+            Vec3 away = from.subtract(attack.spot).multiply(1, 0, 1).normalize();
+            if (away.lengthSqr() < 0.5) {
+                away = Vec3.directionFromRotation(0, mob.getYRot()).reverse();
+            }
+            for (double distance = attack.get("step_back"); distance >= 2; distance--) {
+                for (int turn : new int[] {0, 35, -35, 70, -70}) {
+                    Vec3 to = landing(mob, from.add(Aim.fan(away, turn).scale(distance)));
+                    if (to == null) {
+                        continue;
+                    }
+                    Fx.column(level, ParticleTypes.SOUL, from, 2.4, 0.7, 14, 0.02);
+                    Fx.column(level, Fx.COLD.fading(1.8), from, 2.4, 0.7, 30, 0);
+                    Fx.line(level, ParticleTypes.SOUL_FIRE_FLAME, from, to, 0.4);
+                    mob.teleportTo(to.x, to.y, to.z);
+                    mob.getNavigation().stop();
+                    Fx.column(level, ParticleTypes.LARGE_SMOKE, to, 1.5, 0.6, 12, 0.02);
+                    Fx.sound(level, to, SoundEvents.SOUL_ESCAPE.value(), 3, 0.8);
+                    Fx.sound(level, to, SoundEvents.PHANTOM_FLAP, 2, 0.5);
+                    return;
+                }
+            }
+        }
+
+        /** Where it would stand near this spot, or null if it can't or may not. */
+        @Nullable
+        private static Vec3 landing(Mob mob, Vec3 spot) {
+            Vec3 ground = Aim.ground(mob, spot);
+            // No ground found, or a step too high or low.
+            if (Math.abs(ground.y - mob.getY()) > 1.6
+                    || mob.level()
+                            .noCollision(new AABB(ground, ground).inflate(0.1).move(0, -0.2, 0))) {
+                return null;
+            }
+            AABB body = mob.getBoundingBox().move(ground.subtract(mob.position()));
+            Vec3 up = new Vec3(0, 1.5, 0);
+            boolean open =
+                    mob.level().noCollision(mob, body)
+                            && !mob.level().containsAnyLiquid(body.move(0, -0.5, 0))
+                            && Aim.stop(mob, mob.position().add(up), ground.add(up))
+                                    .equals(ground.add(up));
+            return open ? ground : null;
         }
 
         private static final class Cage implements Spells.Spell {

@@ -16,8 +16,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -36,10 +36,10 @@ public final class BoneSovereignGameTest implements FabricGameTest {
     private static final int SEED = 7;
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void sovereignHasSixMoves(GameTestHelper helper) {
+    public void sovereignHasItsFiveMoves(GameTestHelper helper) {
         same(
                 helper,
-                "[aimed_arrow, royal_guard, arrow_rain, soul_lance, wraith_volley, bone_prison]",
+                "[aimed_arrow, royal_guard, arrow_rain, soul_lance, bone_prison]",
                 Behaviors.moveNames(Keywords.BONE_SOVEREIGN).toString(),
                 "moves");
         helper.succeed();
@@ -195,78 +195,169 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
-    public void soulLanceBurnsAndSlows(GameTestHelper helper) {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
+    public void soulLanceHitsOnceAndSlows(GameTestHelper helper) {
         Mob boss = boss(helper);
         Mob cow = cow(helper, AHEAD);
         start(helper, boss, cow, "soul_lance");
+        float[] health = {0};
         helper.runAtTickTime(
-                28, () -> near(helper, cow.getMaxHealth(), cow.getHealth(), "no damage before"));
+                31, () -> near(helper, cow.getMaxHealth(), cow.getHealth(), "no damage before"));
         helper.runAtTickTime(
-                36,
+                34,
                 () -> {
-                    helper.assertTrue(cow.getHealth() < cow.getMaxHealth(), "burned");
+                    health[0] = cow.getHealth();
+                    helper.assertTrue(health[0] < cow.getMaxHealth() - 20, "hit hard");
                     helper.assertTrue(cow.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "slowed");
-                    done(helper, boss, cow);
                 });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
-    public void wallsStopLanceAndWraiths(GameTestHelper helper) {
-        Mob boss = boss(helper);
-        Mob cow = cow(helper, AHEAD);
-        for (int x = 0; x < 8; x++) {
-            for (int y = 2; y < 8; y++) {
-                helper.setBlock(x, y, POS.getZ() + 2, Blocks.STONE);
-            }
-        }
-        start(helper, boss, cow, "soul_lance");
-        helper.runAtTickTime(75, () -> again(helper, boss, "wraith_volley"));
         helper.runAtTickTime(
-                125,
+                60,
                 () -> {
-                    near(helper, cow.getMaxHealth(), cow.getHealth(), "behind the wall");
-                    done(helper, boss, cow);
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
-    public void wraithsHomeInAndSlow(GameTestHelper helper) {
-        Mob boss = boss(helper);
-        Mob cow = cow(helper, AHEAD);
-        start(helper, boss, cow, "wraith_volley");
-        helper.runAtTickTime(
-                18, () -> near(helper, cow.getMaxHealth(), cow.getHealth(), "no damage before"));
-        // They follow a step to the side.
-        helper.runAtTickTime(21, () -> move(helper, cow, AHEAD.east()));
-        helper.runAtTickTime(
-                45,
-                () -> {
-                    helper.assertTrue(cow.getHealth() < cow.getMaxHealth(), "hit");
-                    helper.assertTrue(cow.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "slowed");
+                    near(helper, health[0], cow.getHealth(), "one shot, not a beam");
                     done(helper, boss, cow);
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
-    public void dyingWithSkullsRaisedLeavesNone(GameTestHelper helper) {
+    public void soulLanceLineLocksBeforeTheShot(GameTestHelper helper) {
         Mob boss = boss(helper);
         Mob cow = cow(helper, AHEAD);
-        start(helper, boss, cow, "wraith_volley");
-        helper.runAtTickTime(12, () -> same(helper, 3, skulls(helper), "skulls"));
-        helper.runAtTickTime(14, () -> boss.kill());
+        start(helper, boss, cow, "soul_lance");
+        // Half a second before the shot the line stays where it is.
+        helper.runAtTickTime(25, () -> move(helper, cow, AHEAD.west(2)));
         helper.runAtTickTime(
                 40,
                 () -> {
-                    same(helper, 0, skulls(helper), "skulls left");
-                    near(helper, cow.getMaxHealth(), cow.getHealth(), "unhurt");
+                    near(helper, cow.getMaxHealth(), cow.getHealth(), "stepped out of the line");
                     done(helper, boss, cow);
                 });
     }
 
-    private static int skulls(GameTestHelper helper) {
-        AABB around = new AABB(helper.absolutePos(POS)).inflate(6);
-        return helper.getLevel().getEntitiesOfClass(Display.ItemDisplay.class, around).size();
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void guardsWardOffProjectiles(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, AHEAD);
+        start(helper, boss, cow, "royal_guard");
+        helper.runAtTickTime(
+                50,
+                () -> {
+                    float full = boss.getHealth();
+                    Arrow arrow = EntityType.ARROW.create(helper.getLevel());
+                    arrow.setPos(boss.position().add(0, 1, 1));
+                    DamageSources sources = helper.getLevel().damageSources();
+                    boss.hurt(sources.arrow(arrow, cow), 10);
+                    boss.hurt(sources.thrown(arrow, cow), 10);
+                    near(helper, full, boss.getHealth(), "shatters on the ward");
+                    boss.invulnerableTime = 0;
+                    boss.hurt(sources.mobAttack(cow), 10);
+                    helper.assertTrue(boss.getHealth() < full, "melee gets through");
+                    boss.setHealth(full);
+                    Summons.of(boss).forEach(Mob::kill);
+                });
+        helper.runAtTickTime(
+                55,
+                () -> {
+                    float full = boss.getHealth();
+                    Arrow arrow = EntityType.ARROW.create(helper.getLevel());
+                    arrow.setPos(boss.position().add(0, 1, 1));
+                    boss.invulnerableTime = 0;
+                    boss.hurt(helper.getLevel().damageSources().arrow(arrow, cow), 10);
+                    helper.assertTrue(boss.getHealth() < full, "no guards, no ward");
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void guardsAreKeptClose(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        move(helper, boss, new BlockPos(0, 2, 0));
+        Mob cow = cow(helper, new BlockPos(1, 2, 1));
+        cow.setInvulnerable(true);
+        start(helper, boss, cow, "royal_guard");
+        Vec3 far = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(7, 2, 7)));
+        helper.runAtTickTime(
+                50,
+                () ->
+                        Summons.of(boss)
+                                .forEach(guard -> {
+                                    guard.setPersistenceRequired();
+                                    guard.setPos(far);
+                                }));
+        helper.runAtTickTime(
+                110,
+                () -> {
+                    for (Mob guard : Summons.of(boss)) {
+                        helper.assertTrue(
+                                guard.distanceTo(boss) < 7.5,
+                                "stayed " + guard.distanceTo(boss) + " away");
+                    }
+                    Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
+    public void bonePrisonIsOnlyForThoseWhoComeClose(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = spawn(helper, EntityType.SKELETON, Tier.NETHERITE, Keywords.BONE_SOVEREIGN);
+        TestMobs.onlyMoves(boss, Keywords.BONE_SOVEREIGN, "bone_prison");
+        move(helper, boss, new BlockPos(1, 2, 1));
+        Mob cow = cow(helper, new BlockPos(6, 2, 6));
+        helper.runAtTickTime(2, () -> boss.setTarget(cow));
+        helper.runAtTickTime(
+                20,
+                () -> {
+                    helper.assertTrue(!Behaviors.isAttacking(boss), "too far");
+                    move(helper, cow, new BlockPos(3, 2, 3));
+                });
+        helper.runAtTickTime(
+                25,
+                () -> {
+                    helper.assertTrue(Behaviors.isAttacking(boss), "close enough");
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
+    public void heStepsBackFromHisPrison(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, POS.south(2));
+        start(helper, boss, cow, "bone_prison");
+        Vec3 from = boss.position();
+        helper.runAtTickTime(28, () -> near(helper, 0, boss.position().distanceTo(from), "stays"));
+        helper.runAtTickTime(
+                35,
+                () -> {
+                    helper.assertTrue(boss.distanceTo(cow) > 4.5, "stepped back");
+                    helper.assertTrue(helper.getLevel().noCollision(boss), "not stuck in a wall");
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
+    public void coverStopsTheSoulLance(GameTestHelper helper) {
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, AHEAD);
+        start(helper, boss, cow, "soul_lance");
+        // Ducking behind a wall works even after the line has locked.
+        helper.runAtTickTime(
+                27,
+                () -> {
+                    for (int x = 2; x <= 6; x++) {
+                        for (int y = 2; y <= 5; y++) {
+                            helper.setBlock(x, y, POS.getZ() + 2, Blocks.STONE);
+                        }
+                    }
+                });
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    near(helper, cow.getMaxHealth(), cow.getHealth(), "behind the wall");
+                    done(helper, boss, cow);
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 140)
@@ -419,9 +510,13 @@ public final class BoneSovereignGameTest implements FabricGameTest {
         mob.setDeltaMovement(Vec3.ZERO);
     }
 
+    /** Those inside this test's own space. */
     private static int arrows(GameTestHelper helper) {
-        AABB around = new AABB(helper.absolutePos(POS)).inflate(12);
-        return helper.getLevel().getEntitiesOfClass(Arrow.class, around).size();
+        AABB inside =
+                new AABB(
+                        Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)),
+                        Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(8, 8, 8))));
+        return helper.getLevel().getEntitiesOfClass(Arrow.class, inside).size();
     }
 
     private static void floor(GameTestHelper helper) {
