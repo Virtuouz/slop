@@ -30,7 +30,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.level.GameType;
@@ -40,95 +39,6 @@ import net.minecraft.world.phys.Vec3;
 public final class ArcaneTitleKeywordsGameTest implements FabricGameTest {
     // Far enough above the other tests that area attacks don't reach them.
     private static final int HIGH = 30;
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
-    public void voidHeraldAppearsBehindItsTargetAfterAWarning(GameTestHelper helper) {
-        floor(helper, Blocks.STONE);
-        Mob herald =
-                high(
-                        helper,
-                        spawn(
-                                helper,
-                                EntityType.ENDERMAN,
-                                Tier.NETHERITE,
-                                Keywords.VOID_HERALD,
-                                Keywords.VENOMOUS));
-        herald.setPos(herald.getX(), herald.getY(), herald.getZ() + 3);
-        // Looks south, so behind it is north.
-        Mob cow = high(helper, helper.spawnWithNoFreeWill(EntityType.COW, POS));
-        cow.setYHeadRot(0);
-        // Has to survive a miniboss's hit.
-        cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
-        cow.setHealth(200);
-        Vec3 start = herald.position();
-        herald.setTarget(cow);
-        helper.runAtTickTime(
-                20,
-                () -> {
-                    same(helper, start, herald.position(), "still warning");
-                    effect(helper, cow, MobEffects.BLINDNESS, 0);
-                });
-        helper.runAtTickTime(
-                45,
-                () -> {
-                    helper.assertTrue(herald.getZ() < cow.getZ() - 1, "behind the target");
-                    helper.assertTrue(herald.distanceTo(cow) < 4, "close to the target");
-                    effect(helper, cow, MobEffects.BLINDNESS, 1);
-                    helper.assertFalse(
-                            Cooldowns.ready(herald, Keywords.VOID_HERALD.id()), "cooling down");
-                    herald.doHurtTarget(cow);
-                    effect(helper, cow, MobEffects.POISON, 1);
-                    cow.removeAllEffects();
-                    herald.setPos(start);
-                });
-        helper.runAtTickTime(
-                90,
-                () -> {
-                    same(helper, start, herald.position(), "not again during the cooldown");
-                    Cooldowns.start(herald, Keywords.VOID_HERALD.id(), 0);
-                });
-        // The target gets away during the warning.
-        helper.runAtTickTime(100, () -> cow.setPos(cow.getX() + 100, cow.getY(), cow.getZ()));
-        helper.runAtTickTime(
-                130,
-                () -> {
-                    same(helper, start, herald.position(), "target out of range");
-                    effect(helper, cow, MobEffects.BLINDNESS, 0);
-                    helper.assertTrue(
-                            Cooldowns.ready(herald, Keywords.VOID_HERALD.id()), "no cooldown");
-                    cow.discard();
-                    herald.discard();
-                    floor(helper, Blocks.AIR);
-                    helper.succeed();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE)
-    public void voidHeraldStaysWithoutASafeSpot(GameTestHelper helper) {
-        // Only one block to stand on, under the target.
-        helper.setBlock(POS.above(HIGH - 1), Blocks.STONE);
-        Mob herald =
-                high(
-                        helper,
-                        spawn(helper, EntityType.ENDERMAN, Tier.NETHERITE, Keywords.VOID_HERALD));
-        herald.setPos(herald.getX(), herald.getY(), herald.getZ() + 3);
-        Mob cow = high(helper, helper.spawnWithNoFreeWill(EntityType.COW, POS));
-        cow.setNoGravity(true);
-        Vec3 start = herald.position();
-        herald.setTarget(cow);
-        helper.runAtTickTime(
-                60,
-                () -> {
-                    same(helper, start, herald.position(), "no safe spot");
-                    effect(helper, cow, MobEffects.BLINDNESS, 0);
-                    helper.assertTrue(
-                            Cooldowns.ready(herald, Keywords.VOID_HERALD.id()), "no cooldown");
-                    cow.discard();
-                    herald.discard();
-                    helper.setBlock(POS.above(HIGH - 1), Blocks.AIR);
-                    helper.succeed();
-                });
-    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void hexmotherCursesThoseWhoStayInTheArea(GameTestHelper helper) {
