@@ -188,6 +188,15 @@ public final class Behaviors {
         return result[0];
     }
 
+    public static double incomingDamageMultiplier(Mob mob, DamageSource source) {
+        if (mob.level().isClientSide || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return 1;
+        }
+        double[] result = {1};
+        forEach(mob, (b, values) -> result[0] *= b.incomingDamageMultiplier(mob, source, values));
+        return result[0];
+    }
+
     public static double xpMultiplier(Mob mob) {
         double[] result = {1};
         forEach(mob, (b, values) -> result[0] *= b.xpMultiplier(mob, values));
