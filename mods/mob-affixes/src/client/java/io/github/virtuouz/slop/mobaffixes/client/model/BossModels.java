@@ -27,6 +27,7 @@ public final class BossModels {
                                     "magma_breath", 1.5F,
                                     "ember_spit", 1F,
                                     "fissure", 1.5F,
+                                    "burnout", 3F,
                                     "enrage", 1F)),
                     new Look(
                             "gravelord",
@@ -35,8 +36,6 @@ public final class BossModels {
                                     "cleave", 0.6F,
                                     "raise_dead", 2F,
                                     "chain_drag", 1.5F,
-                                    "grave_breath", 1.5F,
-                                    "nail_volley", 1F,
                                     "grasping_dead", 1.5F,
                                     "enrage", 1F)),
                     new Look(
@@ -47,7 +46,6 @@ public final class BossModels {
                                     "royal_guard", 2F,
                                     "arrow_rain", 1.5F,
                                     "soul_lance", 1.5F,
-                                    "wraith_volley", 1F,
                                     "bone_prison", 1.5F,
                                     "enrage", 1F)),
                     new Look(
@@ -58,8 +56,8 @@ public final class BossModels {
                                     "web_pounce", 1.5F,
                                     "silk_spit", 1F,
                                     "silk_lash", 1.5F,
-                                    "venom_volley", 1F,
-                                    "broodburst", 2F,
+                                    "ambush", 1F,
+                                    "ambush_drop", 1.5F,
                                     "enrage", 1F)),
                     new Look(
                             "void_herald",
@@ -70,7 +68,6 @@ public final class BossModels {
                                     "void_pull", 1.5F,
                                     "void_gaze", 1.5F,
                                     "rift_orbs", 1F,
-                                    "umbral_rifts", 1.5F,
                                     "enrage", 1F)),
                     new Look(
                             "hexmother",
@@ -81,7 +78,6 @@ public final class BossModels {
                                     "smoke_step", 0.5F,
                                     "lantern_ray", 1.5F,
                                     "crow_swarm", 1F,
-                                    "witch_bog", 1.5F,
                                     "enrage", 1F)),
                     new Look(
                             "archsummoner",
