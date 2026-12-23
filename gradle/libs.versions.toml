@@ -1,0 +1,25 @@
+[versions]
+minecraft = "1.21.1"
+java = "21"
+fabric-loader = "0.20.1"
+fabric-api = "0.116.19+1.21.1"
+fabric-installer = "2.0.1"
+loom = "1.20.2"
+modmenu = "11.0.5"
+cloth-config = "15.0.166"
+spotless = "8.12.0"
+google-java-format = "2.0.0"
+mod-publish = "2.2.1"
+
+[libraries]
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-loader-junit = { module = "net.fabricmc:fabric-loader-junit", version.ref = "fabric-loader" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+modmenu = { module = "com.terraformersmc:modmenu", version.ref = "modmenu" }
+cloth-config = { module = "me.shedaniel.cloth:cloth-config-fabric", version.ref = "cloth-config" }
+
+# Gradle plugins, used by build-logic
+plugin-loom = { module = "net.fabricmc:fabric-loom", version.ref = "loom" }
+plugin-spotless = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+plugin-mod-publish = { module = "me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin", version.ref = "mod-publish" }

@@ -1,0 +1,15 @@
+plugins {
+    id 'groovy-gradle-plugin'
+}
+
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    gradlePluginPortal()
+    mavenCentral()
+}
+
+dependencies {
+    implementation libs.plugin.loom
+    implementation libs.plugin.spotless
+    implementation libs.plugin.mod.publish
+}

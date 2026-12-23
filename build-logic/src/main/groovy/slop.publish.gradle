@@ -1,0 +1,28 @@
+// Adds Modrinth publishing to a feature mod. Dry run unless -Ppublish_live=true.
+plugins {
+    id 'slop.mod'
+    id 'me.modmuss50.mod-publish-plugin'
+}
+
+def libs = rootProject.extensions.getByType(VersionCatalogsExtension).named('libs')
+
+dependencies {
+    // Ship the core inside this mod's jar.
+    include project(':core')
+}
+
+publishMods {
+    file = tasks.named('remapJar').flatMap { it.archiveFile }
+    changelog = providers.fileContents(layout.projectDirectory.file('CHANGELOG.md')).asText
+    type = STABLE
+    modLoaders.add('fabric')
+    dryRun = !providers.gradleProperty('publish_live').map { it.toBoolean() }.getOrElse(false)
+
+    modrinth {
+        accessToken = providers.environmentVariable('MODRINTH_TOKEN').orElse('')
+        projectId = providers.gradleProperty('modrinth_id').orElse('')
+        minecraftVersions.add(libs.findVersion('minecraft').get().requiredVersion)
+        requires 'fabric-api'
+        optional 'modmenu', 'cloth-config'
+    }
+}

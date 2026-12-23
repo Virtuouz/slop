@@ -1,0 +1,17 @@
+pluginManagement {
+    includeBuild 'build-logic'
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'slop'
+
+include 'core'
+
+// Every folder in mods/ that has a build.gradle is a feature mod.
+file('mods').listFiles()?.findAll { new File(it, 'build.gradle').exists() }?.sort()?.each {
+    include "mods:${it.name}"
+}

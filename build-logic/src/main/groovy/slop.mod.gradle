@@ -1,0 +1,117 @@
+// Shared build setup for every Slop module. Anything that depends on the
+// Minecraft version belongs here or in gradle/libs.versions.toml.
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom-remap'
+    id 'com.diffplug.spotless'
+}
+
+def libs = rootProject.extensions.getByType(VersionCatalogsExtension).named('libs')
+def lib = { String name -> libs.findLibrary(name).get() }
+def ver = { String name -> libs.findVersion(name).get().requiredVersion }
+
+def modId = project.property('mod_id') as String
+def isCore = project.path == ':core'
+def core = rootProject.project(':core')
+if (!isCore) {
+    evaluationDependsOn(':core')
+}
+
+group = project.property('maven_group')
+version = "${project.property('mod_version')}+${ver('minecraft')}"
+base { archivesName = modId.replace('_', '-') }
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/' } }
+        filter { includeGroup 'com.terraformersmc' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'Shedaniel'; url = 'https://maven.shedaniel.me/' } }
+        filter { includeGroupByRegex 'me\\.shedaniel.*' }
+    }
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        register(modId) {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+// In-game tests are optional: a mod gets them by adding this file.
+if (file('src/gametest/resources/fabric.mod.json').exists()) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "${project.property('mod_id')}_test"
+            enableGameTests = true
+            enableClientGameTests = false // needs Minecraft 1.21.4 or later
+            eula = true
+        }
+    }
+}
+
+dependencies {
+    minecraft lib('minecraft')
+    mappings loom.officialMojangMappings()
+    modImplementation lib('fabric-loader')
+    modImplementation lib('fabric-api')
+
+    // Optional at runtime: used only by the settings screens.
+    modClientCompileOnly(lib('modmenu')) { transitive = false }
+    modClientCompileOnly(lib('cloth-config')) { transitive = false }
+
+    testImplementation lib('fabric-loader-junit')
+
+    if (!isCore) {
+        implementation project(path: ':core', configuration: 'namedElements')
+        clientImplementation core.sourceSets.client.output
+    }
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(ver('java'))
+    targetCompatibility = JavaVersion.toVersion(ver('java'))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = ver('java') as int
+    options.compilerArgs.addAll(['-Xlint:all,-processing,-classfile', '-Werror'])
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // Keeps the config and logs that tests write out of the source folders.
+    workingDir = layout.buildDirectory.dir('run/test').get().asFile
+    doFirst { workingDir.mkdirs() }
+}
+
+tasks.withType(ProcessResources).configureEach {
+    def values = [
+        version  : project.version.toString(),
+        minecraft: ver('minecraft'),
+        loader   : ver('fabric-loader'),
+        java     : ver('java'),
+    ]
+    inputs.properties values
+    filesMatching('fabric.mod.json') { expand values }
+}
+
+spotless {
+    java {
+        googleJavaFormat(ver('google-java-format')).aosp()
+        removeUnusedImports()
+    }
+    format 'misc', {
+        target '*.gradle', 'src/**/*.json'
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
