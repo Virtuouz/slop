@@ -34,6 +34,21 @@ class AffixConfigTest {
                 AffixConfig.DEFAULT, AffixConfig.CODEC.parse(JsonOps.INSTANCE, text).getOrThrow());
     }
 
+    /** After changing a default, copy the new file from build/run/gameTest/config. */
+    @Test
+    void sampleConfigShowsTheDefaults() throws IOException {
+        // Tests run in build/run/test.
+        var sample =
+                JsonParser.parseString(Files.readString(Path.of("../../../sample-config.json")));
+        assertEquals(
+                JsonParser.parseString(
+                        AffixConfig.CODEC
+                                .encodeStart(JsonOps.INSTANCE, AffixConfig.DEFAULT)
+                                .getOrThrow()
+                                .toString()),
+                sample);
+    }
+
     @Test
     void partialFileKeepsItsValuesAndGetsTheRest() throws IOException {
         var file =
