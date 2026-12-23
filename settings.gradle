@@ -10,6 +10,7 @@ pluginManagement {
 rootProject.name = 'slop'
 
 include 'core'
+include 'testbed'
 
 // Every folder in mods/ that has a build.gradle is a feature mod.
 file('mods').listFiles()?.findAll { new File(it, 'build.gradle').exists() }?.sort()?.each {

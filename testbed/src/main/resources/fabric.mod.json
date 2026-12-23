@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_testbed",
+  "version": "${version}",
+  "name": "Slop Testbed",
+  "environment": "*",
+  "depends": {
+    "slop_core": "*"
+  }
+}

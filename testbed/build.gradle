@@ -1,0 +1,29 @@
+// Runs the core and every feature mod together. Never published.
+plugins {
+    id 'slop.mod'
+}
+
+dependencies {
+    rootProject.subprojects.findAll { it.path.startsWith(':mods:') }.each { mod ->
+        implementation project(path: mod.path, configuration: 'namedElements')
+    }
+
+    // Lets you open the settings screens with runClient.
+    modLocalRuntime libs.modmenu
+    modLocalRuntime libs.cloth.config
+}
+
+// A real server with the finished jars, as players would run it.
+tasks.register('prodServer', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    installerVersion = libs.versions.fabric.installer.get()
+    runDir = file('run/prod')
+    mods.from rootProject.project(':core').tasks.named('remapJar')
+    rootProject.subprojects.findAll { it.path.startsWith(':mods:') }.each { mod ->
+        evaluationDependsOn(mod.path)
+        mods.from mod.tasks.named('remapJar')
+    }
+}
+
+dependencies {
+    productionRuntimeMods libs.fabric.api
+}
