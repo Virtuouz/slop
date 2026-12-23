@@ -123,11 +123,11 @@ const capeKeys=ks=>{const o={};for(const n of CAPES){const s=n=='left'?1:n=='rig
 const noArrow=len=>({arrow:Sc([[0,0],[len,0]])});
 
 // bow shots: raise, draw (solved densely so the right hand stays on the string), loose at the strike
-function shot({length,strike,raise,full,elev,anchor,reach,yaw,lean,neck,hips}){
+function shot({length,strike,raise,full,elev,anchor,reach,yaw,lean,neck,hips,hold=.3,drop=1.2}){
  const up=pitched(elev),dir=[0,up.back[2]*0+Math.sin(elev*D2R),-Math.cos(elev*D2R)],DMAX=10;
  const hand=add(anchor,mul(dir,reach));
- const base=k=>({body:{p:[0,-1.2*k,0]},torso:{r:[lean*k,yaw*k,0]},neck:{r:[neck*k,-yaw*k,0]},leg_left:{r:[hips*k,0,0]},leg_right:{r:[-hips*k,0,0]},shin_left:{r:[-hips*k*1.2,0,0]},shin_right:{r:[-4*k,0,0]}});
- const times=[raise],draw=8;for(let i=1;i<=draw;i++)times.push(raise+(full-raise)*i/draw);times.push(strike,strike+.07,strike+.3);
+ const base=k=>({body:{p:[0,-drop*k,0]},torso:{r:[lean*k,yaw*k,0]},neck:{r:[neck*k,-yaw*k,0]},leg_left:{r:[hips*k,0,0]},leg_right:{r:[-hips*k,0,0]},shin_left:{r:[-hips*k*1.2,0,0]},shin_right:{r:[-4*k,0,0]}});
+ const times=[raise],draw=8;for(let i=1;i<=draw;i++)times.push(raise+(full-raise)*i/draw);times.push(strike,strike+.07,strike+.3);if(hold>.3)times.push(strike+hold);
  const keys={},push=(b,c,t,v)=>{((keys[b]??={})[c]??=[]).push([+t.toFixed(4),v])};
  const zero=t=>{for(const b of['arm_left','forearm_left','arm_right','forearm_right','bow'])push(b,'r',t,[0,0,0])};
  zero(0);let pl,pr,maxe=[0,0];
@@ -139,7 +139,7 @@ function shot({length,strike,raise,full,elev,anchor,reach,yaw,lean,neck,hips}){
   push('arm_left','r',t,L.a.slice(0,3));push('forearm_left','r',t,[L.a[3],L.a[4],0]);push('bow','r',t,L.b);push('arm_right','r',t,Rr.a.slice(0,3));push('forearm_right','r',t,[Rr.a[3],Rr.a[4],0]);}
  zero(length);console.log('shot: left cost, right hand max distance from string',maxe.map(v=>v.toFixed(2)).join(' '));
  // body pose
- const env=[[0,0],[raise,1],[strike,1],[strike+.3,1],[length,0]];
+ const env=[[0,0],[raise,1],[strike,1],[strike+hold,1],[length,0]];
  for(const b of Object.keys(base(1)))for(const c of Object.keys(base(1)[b]))keys[b]={...keys[b],[c]:env.map(([t,k])=>[t,base(k)[b][c]])};
  // string and arrow
  const st=[[0,0],[raise,0]];for(let i=1;i<=draw;i++){const q=i/draw;st.push([+(raise+(full-raise)*q).toFixed(4),DMAX*q*q*(3-2*q)])}
@@ -189,6 +189,63 @@ function death(){
   Object.fromEntries(['leg_left','leg_right'].map(n=>[n,{p:[[0,[0,0,0]],[.25,[0,0,0]],[.55,[0,-6,0]],[.85,[0,-16.5,3]],[1,[0,-16.5,3]]]}])),
   capeKeys([[0,0],[.25,-4],[.55,30,12],[.85,6,10],[1,2,10]]),noArrow(1))}}
 
+// soul lance: a lower, wider stance and a full draw, held rigid and shuddering while the ray pours out
+function lance(){const strike=1.5,hold=1,length=3.1;
+ const a=shot({length,strike,hold,raise:.45,full:1.15,elev:0,anchor:[.5,31,-3],reach:13,yaw:62,lean:-5,neck:-3,hips:20,drop:2.6});
+ const n=Math.round((hold-.2)/.07),shake=(bone,ch,amp)=>{const base=a.keys[bone][ch],at=t=>{const i=base.findIndex(k=>k[0]>t),[p,q]=[base[i-1],base[i]],f=(t-p[0])/(q[0]-p[0]);return p[1].map((v,j)=>v+(q[1][j]-v)*f)};
+  const mid=[...Array(n)].map((_,i)=>{const t=+(strike+.14+i*.07).toFixed(4);return[t,at(t).map((v,j)=>v+amp[j]*(i%2?1:-1)*(1-i/n*.5))]});
+  a.keys[bone][ch]=[...base.filter(([t])=>t<mid[0][0]-.01||t>mid.at(-1)[0]+.01),...mid].sort((p,q)=>p[0]-q[0])};
+ shake('torso','r',[1.6,0,0]);shake('bow','r',[2.5,0,2]);
+ Object.assign(a.keys,capeKeys([[0,0],[.45,9,3],[1.15,3,1],[strike,4,1],[strike+.12,34,12],[strike+.5,24,9],[strike+.75,30,11],[strike+hold,22,8],[length,0]]));
+ a.keys.soul={s:[[0,1],[.45,1.1],[1.15,1.6],[strike,2],[strike+.3,1.6],[strike+.55,1.9],[strike+.8,1.6],[strike+hold,1.8],[strike+hold+.2,.6],[length,1]]};
+ a.keys.jaw=R([[0,0,0,0],[1.15,4,0,0],[strike,-4,0,0],[strike+.1,30,0,0],[strike+hold,24,0,0],[length,0,0,0]]);
+ return a}
+
+// poses given as where the two hands should be; the legs bend to match how far the body drops
+function staged(length,poses,extra){
+ const keys={},push=(b,c,t,v)=>((keys[b]??={})[c]??=[]).push([t,v]);
+ const arms=['arm_left','forearm_left','arm_right','forearm_right','bow','torso','neck','leg_left','shin_left','leg_right','shin_right'];
+ const rest=t=>{for(const b of arms)push(b,'r',t,[0,0,0]);push('body','p',t,[0,0,0])};
+ rest(0);let pl,pr;
+ for(const{t,torso:[tx,ty],neck,drop=0,bend=0,bow,hand,elbow,out}of poses){
+  const base={body:{p:[0,-drop,0]},torso:{r:[tx,ty,0]},neck:{r:[neck,-ty*.8,0]},leg_left:{r:[bend,0,0]},leg_right:{r:[bend,0,0]},shin_left:{r:[-bend*2,0,0]},shin_right:{r:[-bend*2,0,0]}};
+  const L=solveLeft(base,{hand:bow,...pitched(0),elbow:out??[13,24,-1]},pl);pl=L;const Rr=solveRight(base,hand,elbow,pr);pr=Rr;console.log('staged',t,L.err.toFixed(1),Rr.miss.toFixed(1));
+  for(const[b,v]of Object.entries(base))for(const[c,val]of Object.entries(v))push(b,c,t,val);
+  push('arm_left','r',t,L.a.slice(0,3));push('forearm_left','r',t,[L.a[3],L.a[4],0]);push('bow','r',t,L.b);push('arm_right','r',t,Rr.a.slice(0,3));push('forearm_right','r',t,[Rr.a[3],Rr.a[4],0]);}
+ rest(length);
+ return{length,loop:'once',keys:merge(keys,noArrow(length),extra)}}
+
+// wraith volley: the empty hand hauls the dead up over the antlers, then casts them forward
+function wraiths(){return staged(1.8,[
+  {t:.35,torso:[4,-14],neck:2,drop:.8,bend:8,bow:[14,18,-2],hand:[-13,32,-4],elbow:[-13,26,0]},
+  {t:.8,torso:[13,-24],neck:8,drop:1.6,bend:14,bow:[14,19,-3],hand:[-12,47,2],elbow:[-13,37,2]},
+  {t:.9,torso:[15,-26],neck:9,drop:1.8,bend:15,bow:[14,19,-3],hand:[-12,46,5],elbow:[-13,37,3]},
+  {t:1,torso:[-18,24],neck:4,drop:2.4,bend:20,bow:[14,20,3],hand:[-4,33,-16],elbow:[-9,32,-7]},
+  {t:1.3,torso:[-15,20],neck:3,drop:2,bend:17,bow:[14,19,2],hand:[-5,30,-15],elbow:[-9,30,-7]}],
+ merge(capeKeys([[0,0],[.35,4],[.9,-3,8],[1,6,4],[1.15,30,14],[1.45,12,6],[1.8,0]]),
+  {soul:{s:[[0,1],[.8,1.5],[.9,1.7],[1,2],[1.2,.6],[1.8,1]]},jaw:R([[0,0,0,0],[.8,10,0,0],[1,34,0,0],[1.3,26,0,0],[1.8,0,0,0]]),head:R([[0,0,0,0],[.8,-10,0,10],[1,8,0,-4],[1.3,6,0,0],[1.8,0,0,0]])}))}
+
+// bone prison: kneels and sinks its claw into the grave soil, then wrenches the ribs up out of it
+function prison(){const low=(t,dx,dz)=>({t,torso:[-42,-12],neck:28,drop:7.5,bend:44,bow:[15,13,-4],hand:[-8+dx,6,-13+dz],elbow:[-12,18,-6],out:[14,20,0]});
+ return staged(2.3,[
+  {t:.3,torso:[8,-10],neck:-4,drop:.5,bend:6,bow:[13,17,-5],hand:[-9,40,-6],elbow:[-12,32,0]},
+  low(.75,0,0),low(.95,.8,.6),low(1.1,-.8,-.6),low(1.25,.8,-.6),low(1.38,-.6,.5),
+  {t:1.5,torso:[10,10],neck:8,drop:0,bend:2,bow:[15,20,-4],hand:[-9,48,-9],elbow:[-12,37,-3]},
+  {t:1.65,torso:[12,12],neck:10,drop:0,bend:2,bow:[15,21,-4],hand:[-7,45,-10],elbow:[-12,35,-3]},
+  {t:1.9,torso:[9,8],neck:7,drop:0,bend:2,bow:[15,20,-4],hand:[-7,44,-10],elbow:[-12,34,-3]}],
+ merge(capeKeys([[0,0],[.3,6,3],[.75,30,16],[1.38,26,14],[1.5,-4,6],[1.65,34,18],[1.9,14,8],[2.3,0]]),
+  {soul:{s:[[0,1],[.75,1.2],[1.38,1.8],[1.5,2],[1.8,1],[2.3,1]]},jaw:R([[0,0,0,0],[.75,4,0,0],[1.38,12,0,0],[1.5,30,0,0],[1.9,14,0,0],[2.3,0,0,0]])}))}
+
+// enrage: folds over its hollow chest, then throws everything open and screams under the crown
+function scream(){const open=(t,w)=>({t,torso:[20+w,w*.5],neck:14,drop:.6,bend:8,bow:[20,35+w*.3,-1],hand:[-20,36+w*.3,-2],elbow:[-15,32,2],out:[15,31,2]});
+ return staged(1.8,[
+  {t:.4,torso:[-20,6],neck:-12,drop:2.5,bend:18,bow:[11,21,-9],hand:[-2,27,-9],elbow:[-11,24,-3]},
+  {t:.85,torso:[-32,-6],neck:-16,drop:4,bend:26,bow:[10,20,-9],hand:[-1,25,-9],elbow:[-11,22,-3]},
+  open(1,0),open(1.12,3),open(1.2,-2),open(1.28,3),open(1.36,-2),open(1.44,1)],
+ merge(capeKeys([[0,0],[.4,4],[.85,-4],[1,44,28],[1.2,36,22],[1.35,46,28],[1.5,34,20],[1.8,0]]),
+  {soul:{s:[[0,1],[.4,.8],[.85,.5],[1,2.4],[1.2,1.8],[1.35,2.2],[1.8,1]]},jaw:R([[0,0,0,0],[.85,0,0,0],[1,40,0,0],[1.12,34,0,0],[1.2,42,0,0],[1.28,34,0,0],[1.36,42,0,0],[1.5,30,0,0],[1.8,0,0,0]]),
+   head:R([[0,0,0,0],[.85,-14,0,0],[1,16,0,0],[1.12,14,7,3],[1.2,16,-7,-3],[1.28,14,6,3],[1.36,16,-6,-3],[1.5,12,0,0],[1.8,0,0,0]])}))}
+
 const walkArm={arm_left:{r:wave(1,a=>[-a*8,0,0])},forearm_left:{r:wave(1,a=>[-a*3,0,0])},bow:{r:wave(1,a=>[a*11,0,0])},arm_right:{r:wave(1,a=>[a*22,0,0])},forearm_right:{r:wave(1,a=>[8+a*8,0,0]).map(([t,v])=>[t,v])}};
 walkArm.forearm_right={r:wave(1,a=>[a*10,0,0])};
 const legs={};for(const[n,s]of[['left',1],['right',-1]]){legs['leg_'+n]={r:wave(1,a=>[a*28*s,0,0])};legs['shin_'+n]={r:wave(1,(a,c)=>[-4-Math.max(0,c*s)*34+4*(1-Math.max(0,c*s))*0,0,0])}}
@@ -203,7 +260,11 @@ m.anims={
  death:death(),
  aimed_arrow:shot({length:1.8,strike:1,raise:.35,full:.88,elev:0,anchor:[.5,33.5,-3],reach:13,yaw:58,lean:1,neck:0,hips:9}),
  royal_guard:guard(),
- arrow_rain:shot({length:2.3,strike:1.5,raise:.55,full:1.3,elev:62,anchor:[5,31,-4],reach:13.5,yaw:36,lean:10,neck:8,hips:14})};
-finish(m,{box:[11.5,38],strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5},scale:7.4,cy:24,frameScale:3.3});
+ arrow_rain:shot({length:2.3,strike:1.5,raise:.55,full:1.3,elev:62,anchor:[5,31,-4],reach:13.5,yaw:36,lean:10,neck:8,hips:14}),
+ soul_lance:lance(),
+ wraith_volley:wraiths(),
+ bone_prison:prison(),
+ enrage:scream()};
+finish(m,{box:[11.5,38],strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5,soul_lance:1.5,wraith_volley:1,bone_prison:1.5,enrage:1},scale:7.4,cy:24,frameScale:3.3});
 // the arrow only exists during the shots (every animation scales it to 0 otherwise), so hide it in the rest preview too
 m.pose={arrow:{s:0}};m.sheet('out/bone_sovereign.sheet.png',[[180,8],[215,12],[270,8],[0,10],[150,-8,{dark:1,bg:[14,15,20]}],[190,4,{scale:7.4*1.7,cy:24*1.45}]].map(([y,p,o])=>[y,p,{scale:7.4,cy:24,...o}]),480,480,3);m.pose=null;

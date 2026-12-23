@@ -35,13 +35,7 @@ final class MartialTitleKeywords {
                             equip(zombie, EquipmentSlot.LEGS, Items.IRON_LEGGINGS);
                             equip(zombie, EquipmentSlot.FEET, Items.IRON_BOOTS);
                         }));
-        Behaviors.add(
-                Keywords.BONE_SOVEREIGN,
-                new Court<>(
-                        EntityType.SKELETON,
-                        SoundEvents.SKELETON_CONVERTED_TO_STRAY,
-                        // The helmet keeps daylight from burning them.
-                        skeleton -> equip(skeleton, EquipmentSlot.HEAD, Items.IRON_HELMET)));
+        Behaviors.add(Keywords.BONE_SOVEREIGN, new BoneSovereignMoves());
         Behaviors.add(Keywords.WALKING_CATACLYSM, new CataclysmMoves());
         Behaviors.add(Keywords.SILK_TYRANT, new SilkTyrant());
     }

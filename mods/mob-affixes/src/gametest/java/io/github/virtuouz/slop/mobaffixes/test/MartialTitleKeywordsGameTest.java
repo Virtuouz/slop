@@ -102,31 +102,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
-    public void boneSovereignCallsArcherGuards(GameTestHelper helper) {
-        court(
-                helper,
-                EntityType.SKELETON,
-                Keywords.BONE_SOVEREIGN,
-                3,
-                6,
-                guard -> {
-                    same(helper, Items.BOW, guard.getMainHandItem().getItem(), "weapon");
-                    same(
-                            helper,
-                            Items.IRON_HELMET,
-                            guard.getItemBySlot(EquipmentSlot.HEAD).getItem(),
-                            "helmet");
-                    // Only the helmet: the bow drops as usual.
-                    ListTag chances = saved(guard).getList("ArmorDropChances", 5);
-                    same(
-                            helper,
-                            0F,
-                            chances.getFloat(EquipmentSlot.HEAD.getIndex()),
-                            "drop chance");
-                });
-    }
-
     private interface GuardCheck {
         void check(Mob guard);
     }
