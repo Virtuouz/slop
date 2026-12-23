@@ -8,7 +8,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 
 /** Small things many keywords need. */
 public final class Effects {
@@ -29,6 +31,15 @@ public final class Effects {
     /** Gives an effect using the keyword's "seconds" and "level" values. */
     public static void give(Hit hit, Holder<MobEffect> effect, Values values) {
         give(hit.target(), effect, values.ticks("seconds"), values.whole("level"), hit.mob());
+    }
+
+    /** Alive, not an armor stand, and not a player in creative or spectator mode. */
+    public static boolean canAffect(Entity entity) {
+        return entity instanceof LivingEntity
+                && entity.isAlive()
+                && !(entity instanceof ArmorStand)
+                && !(entity instanceof Player player
+                        && (player.isCreative() || player.isSpectator()));
     }
 
     /** Players a mob may affect: alive, and not in creative or spectator mode. */

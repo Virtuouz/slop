@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
 
 /**
  * What a keyword does. One instance serves every mob, so keep no state in it. Use {@link Cooldowns}
@@ -22,6 +23,9 @@ public interface Behavior {
 
     /** The mob died. It is still in the world. */
     default void onDeath(Mob mob, DamageSource source, Values values) {}
+
+    /** A creeper just blew up. It is about to be removed, and {@link #onDeath} isn't called. */
+    default void onBlast(Creeper creeper, Values values) {}
 
     /** Multiplies arrows, magic and blasts. Melee uses the attack damage attribute instead. */
     default double otherDamageMultiplier(Mob mob, Values values) {

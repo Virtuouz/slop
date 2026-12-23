@@ -77,6 +77,7 @@ public final class Keywords {
             suffix("storm", "the Storm")
                     .value("interval_seconds", 12)
                     .value("warning_seconds", 1.5)
+                    .value("damage", 5)
                     .add();
     public static final Keyword DETONATION =
             suffix("detonation", "Detonation")
@@ -117,7 +118,7 @@ public final class Keywords {
     public static final Keyword ROTTING =
             prefix("rotting", "Rotting").only("zombie").effect(6, 1).add();
     public static final Keyword HORDE =
-            suffix("horde", "the Horde").only("zombie").summons(2, 20).add();
+            suffix("horde", "the Horde").only("zombie").summons(2, 20).value("max", 6).add();
     public static final Keyword HEXED =
             prefix("hexed", "Hexed").only("skeleton").effect(6, 1).add();
     public static final Keyword FROST =
@@ -133,7 +134,11 @@ public final class Keywords {
                     .value("radius", 3)
                     .add();
     public static final Keyword BROODMOTHER =
-            prefix("broodmother", "Broodmother").only("spider").summons(2, 20).add();
+            prefix("broodmother", "Broodmother")
+                    .only("spider")
+                    .summons(2, 20)
+                    .value("max", 6)
+                    .add();
     public static final Keyword WEBS =
             suffix("webs", "Webs")
                     .only("spider")
@@ -228,6 +233,7 @@ public final class Keywords {
                     .value("strikes", 3)
                     .value("interval_seconds", 15)
                     .value("warning_seconds", 1.5)
+                    .value("damage", 5)
                     .add();
 
     // Miniboss titles

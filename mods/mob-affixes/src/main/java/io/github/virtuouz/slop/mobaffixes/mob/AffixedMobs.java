@@ -59,6 +59,13 @@ public final class AffixedMobs {
         roll(mob, summoned);
     }
 
+    /** Rolls for a mob that isn't in the world yet, unless it was already given something. */
+    public static void rollIfNew(Mob mob, boolean summoned) {
+        if (!mob.hasAttached(AFFIXES) && isEligible(mob)) {
+            roll(mob, summoned);
+        }
+    }
+
     /** Rolls for a mob that isn't in the world yet. Called and split mobs are never minibosses. */
     public static void roll(Mob mob, boolean summoned) {
         AffixRoller roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), mob.getRandom());

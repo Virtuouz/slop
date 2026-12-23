@@ -33,9 +33,14 @@ public final class Behaviors {
     public static void register() {
         Cooldowns.register();
         Delayed.register();
+        Summons.register();
+        TemporaryWebs.register();
         StatKeywords.register();
         HitKeywords.register();
         ActionKeywords.register();
+        RaiderKeywords.register();
+        WildKeywords.register();
+        UndeadKeywords.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob && AffixedMobs.get(mob).tier() != Tier.NONE) {

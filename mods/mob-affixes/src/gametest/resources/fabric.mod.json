@@ -9,7 +9,10 @@
       "io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HitKeywordsGameTest",
-      "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest"
+      "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.RaiderKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.WildKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.UndeadKeywordsGameTest"
     ]
   }
 }
