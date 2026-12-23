@@ -1,0 +1,34 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: Folder name in mods/
+        required: true
+      live:
+        description: Upload to Modrinth (off means dry run)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - run: ./gradlew build
+      - run: ./gradlew ":mods:$MOD:publishMods" "-Ppublish_live=$LIVE"
+        env:
+          MOD: ${{ inputs.mod }}
+          LIVE: ${{ inputs.live }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
