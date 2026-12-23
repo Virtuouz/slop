@@ -10,7 +10,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
@@ -23,7 +22,10 @@ final class CataclysmMoves extends MoveSet {
     private static final Cataclysm CATACLYSM = new Cataclysm();
 
     CataclysmMoves() {
-        super(SIZE, List.of(CATACLYSM, new Lunge(), new Headbutt()));
+        super(
+                SIZE,
+                new Enrage(Fx.EMBER, SoundEvents.RAVAGER_ROAR, 0.6, 16),
+                List.of(CATACLYSM, new Lunge(), new Headbutt()));
     }
 
     @Override
@@ -218,25 +220,23 @@ final class CataclysmMoves extends MoveSet {
                     level.getEntitiesOfClass(
                             LivingEntity.class,
                             mob.getBoundingBox().inflate(0.4),
-                            other -> isFoe(attack, other))) {
+                            other -> Foes.isFoe(mob, other))) {
                 if (attack.hurt.add(victim)
                         && AreaAttacks.melee(mob, victim, attack.get("damage"))) {
                     victim.igniteForSeconds((float) attack.get("fire_seconds"));
                 }
             }
         }
-
-        /** Players and its target, not the other monsters in its way. */
-        private static boolean isFoe(Attack attack, LivingEntity other) {
-            return other != attack.mob
-                    && Effects.canAffect(other)
-                    && (other == attack.target || other instanceof Player);
-        }
     }
 
     private static final class Headbutt extends Move {
         private Headbutt() {
             super("headbutt", 9);
+        }
+
+        @Override
+        boolean isBasic() {
+            return true;
         }
 
         @Override

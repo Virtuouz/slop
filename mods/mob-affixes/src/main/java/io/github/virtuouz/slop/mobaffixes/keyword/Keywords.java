@@ -252,8 +252,7 @@ public final class Keywords {
     public static final Keyword WALKING_CATACLYSM =
             ending("walking_cataclysm", "the Walking Cataclysm")
                     .only("creeper")
-                    .value("pause_seconds", 1)
-                    .value("enrage_health", 0.35)
+                    .moves()
                     .value("headbutt_windup_seconds", 0.5)
                     .value("headbutt_cooldown_seconds", 1.5)
                     .value("headbutt_reach", 1)
@@ -379,6 +378,14 @@ public final class Keywords {
         /** Levels are as players see them, so 1 is level I. */
         private Builder effect(double seconds, int level) {
             return value("seconds", seconds).value("level", level);
+        }
+
+        /** What every title with its own moves has. */
+        private Builder moves() {
+            return value("pause_seconds", 1)
+                    .value("enrage_health", 0.35)
+                    .value("enrage_windup_seconds", 1)
+                    .value("enrage_cooldown_seconds", 60);
         }
 
         private Builder summons(int count, double cooldownSeconds) {

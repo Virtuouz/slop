@@ -1,0 +1,11 @@
+#!/bin/sh
+# Usage: ./install.sh <script> <title>. Builds a model and copies it to where the game reads it.
+set -e
+cd "$(dirname "$0")"
+node "$1.mjs"
+assets=../../src/main/resources/assets/slop_mob_affixes
+mkdir -p $assets/geo/entity $assets/animations/entity $assets/textures/entity
+cp "out/$2.geo.json" $assets/geo/entity/
+cp "out/$2.animation.json" $assets/animations/entity/
+cp "out/$2.png" "out/$2_glowmask.png" $assets/textures/entity/
+cp "out/$2.bbmodel" ..

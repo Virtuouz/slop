@@ -33,6 +33,11 @@ abstract class Move {
         return recovery;
     }
 
+    /** Basic attacks are only used while no other move is ready and suits. */
+    boolean isBasic() {
+        return false;
+    }
+
     /** Whether to use it now. The cooldown is over, and the mob can see the target. */
     abstract boolean suits(Mob mob, LivingEntity target, Values values);
 
@@ -45,4 +50,12 @@ abstract class Move {
 
     /** Every tick after the strike until the recovery ends. */
     void follow(Attack attack, int tick) {}
+
+    /** Whether the mob turns toward its target in this tick. By default until it strikes. */
+    boolean facesTarget(Attack attack, int tick) {
+        return tick < attack.windUp;
+    }
+
+    /** It is over, or was cut short by death. Undo anything it changed on the mob. */
+    void end(Attack attack) {}
 }

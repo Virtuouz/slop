@@ -35,6 +35,7 @@ public final class Behaviors {
         Cooldowns.register();
         Delayed.register();
         MoveSet.register();
+        Spells.register();
         Summons.register();
         TemporaryWebs.register();
         StatKeywords.register();
@@ -91,6 +92,22 @@ public final class Behaviors {
     public static boolean hasOwnMoves(Mob mob) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             if (ALL.get(keyword) instanceof MoveSet) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The names of the moves of a title, without the enrage. Empty if it has none. */
+    public static List<String> moveNames(Keyword title) {
+        return ALL.get(title) instanceof MoveSet set ? set.moveNames() : List.of();
+    }
+
+    /** Makes a titled miniboss use a move now, at its target if it has one. False if it can't. */
+    public static boolean startMove(Mob mob, String move) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet set
+                    && set.force(move, mob, new Values(keyword))) {
                 return true;
             }
         }

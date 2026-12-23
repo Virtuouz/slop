@@ -247,6 +247,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
     public void enragedCataclysmPulsesTwice(GameTestHelper helper) {
         Creeper boss = creeper(helper, PULSE_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
         boss.setHealth(boss.getMaxHealth() * 0.3F);
+        TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM, "cataclysm");
         Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.above(PULSE_HEIGHT).east(2));
         cow.setNoGravity(true);
         sturdy(cow);
@@ -285,7 +286,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                         Tier.NETHERITE,
                         Keywords.WALKING_CATACLYSM,
                         Keywords.VENOMOUS);
-        Cooldowns.start(boss, CATACLYSM, 10_000);
+        TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM, "headbutt");
         Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.south());
         sturdy(cow);
         float full = cow.getHealth();
@@ -333,6 +334,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         Vec3 from = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(0, 2, 0)));
         boss.setPos(from);
         boss.setNoAi(false);
+        TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM, "lunge");
         Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(6, 2, 6));
         sturdy(cow);
         float full = cow.getHealth();
