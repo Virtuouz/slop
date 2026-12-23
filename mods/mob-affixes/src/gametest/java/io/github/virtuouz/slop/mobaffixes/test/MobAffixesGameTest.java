@@ -105,6 +105,20 @@ public final class MobAffixesGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void minibossesDontBurnInDaylight(GameTestHelper helper) {
+        Mob boss = spawn(helper, EntityType.ZOMBIE, Tier.NETHERITE);
+        Mob plain = spawn(helper, EntityType.ZOMBIE, Tier.NONE);
+        helper.runAtTickTime(
+                95,
+                () -> {
+                    // Only means something if it is day, which the plain zombie shows.
+                    helper.assertTrue(plain.isOnFire(), "a normal zombie should burn");
+                    helper.assertFalse(boss.isOnFire(), "a miniboss shouldn't");
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void nameTagBecomesTheBaseName(GameTestHelper helper) {
         Mob zombie = spawn(helper, EntityType.ZOMBIE, Tier.LEATHER, Keywords.SWIFT);
         ItemStack tag = new ItemStack(Items.NAME_TAG);
@@ -112,7 +126,6 @@ public final class MobAffixesGameTest implements FabricGameTest {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         tag.interactLivingEntity(player, zombie, InteractionHand.MAIN_HAND);
         same(helper, "Swift Bob", zombie.getCustomName().getString(), "name");
-        helper.assertTrue(zombie.isPersistenceRequired(), "named mobs should not despawn");
         helper.succeed();
     }
 

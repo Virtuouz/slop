@@ -26,7 +26,10 @@ import net.minecraft.world.phys.Vec3;
 public final class Summons {
     private static final int PLACE_ATTEMPTS = 10;
     private static final AttachmentType<UUID> CALLER =
-            AttachmentRegistry.createPersistent(SlopMobAffixes.id("caller"), UUIDUtil.CODEC);
+            AttachmentRegistry.create(
+                    SlopMobAffixes.id("caller"),
+                    // Also copied when a called mob turns into another, such as a drowned.
+                    builder -> builder.persistent(UUIDUtil.CODEC).copyOnDeath());
     private static final Set<Mob> LOADED = new LinkedHashSet<>();
 
     private Summons() {}

@@ -254,6 +254,7 @@ public final class Keywords {
                     .only("creeper")
                     .value("power", 6)
                     .value("warning_seconds", 2)
+                    .value("cooldown_seconds", 8)
                     .add();
     public static final Keyword SILK_TYRANT =
             ending("silk_tyrant", "the Silk Tyrant")

@@ -6,6 +6,7 @@
     "CreeperAccessor",
     "CreeperMixin",
     "LivingEntityMixin",
+    "MobMixin",
     "NameTagItemMixin",
     "PersistentEntitySectionManagerMixin",
     "SlimeMixin"

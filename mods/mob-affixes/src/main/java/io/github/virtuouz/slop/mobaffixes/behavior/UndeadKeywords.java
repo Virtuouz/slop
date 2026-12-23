@@ -96,6 +96,12 @@ final class UndeadKeywords {
 
     private static final class Miasma implements Behavior {
         @Override
+        public void tick(Mob mob, Values values) {
+            // A creeper that survives its blast stands in its own cloud.
+            mob.removeEffect(MobEffects.POISON);
+        }
+
+        @Override
         public void onBlast(Creeper creeper, Values values) {
             int ticks = values.ticks("cloud_seconds");
             int level = values.whole("level");

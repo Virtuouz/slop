@@ -22,6 +22,8 @@ final class TestMobs {
         Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(POS));
         mob.moveTo(pos.x, pos.y, pos.z, 0, 0);
         mob.setNoAi(true);
+        // Otherwise mobs vanish when the only player is one from a test far away.
+        mob.setPersistenceRequired();
         AffixedMobs.assign(mob, tier, List.of(keywords), false);
         helper.getLevel().addFreshEntity(mob);
         return mob;

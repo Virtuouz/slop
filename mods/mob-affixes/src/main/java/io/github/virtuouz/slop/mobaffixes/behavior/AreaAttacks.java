@@ -71,7 +71,8 @@ final class AreaAttacks {
                             LivingEntity.class,
                             area,
                             other -> other != caller && other.isAlive())) {
-                if (Effects.canAffect(victim)) {
+                if (Effects.canAffect(victim)
+                        && victim.position().subtract(spot).horizontalDistance() <= STRIKE_RADIUS) {
                     victim.hurt(level.damageSources().lightningBolt(), damage);
                 }
             }
