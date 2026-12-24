@@ -121,6 +121,9 @@ export function packed(build){for(const[w,h]of[[128,128],[128,256],[256,256],[25
  * it is here, even when it is wholly clear. So each pixel glows fully or, if it was meant to glow only faintly, not
  * at all. */
 export function glowing(m){const g=m.glow;for(let i=0;i<g.length;i+=4)if(g[i+3]<128)g.fill(0,i,i+4);else g[i+3]=255;return m}
+/** Where a raid captain's banner is drawn: the foot of its cloth, behind the back and leaning away. The places were
+ * found so that pole and cloth pass through nothing, whatever the body does. */
+export function banner(m,y,z,lean){const t=m.bones.find(b=>b.name=='torso').pivot;m.bone('banner','torso',[0,t[1]+y,t[2]+z],[lean,0,0])}
 /** Moves everything so that the lowest point stands on the ground. */
 export function ground(m){const dy=-m.bounds()[1][0];for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]+dy,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+dy,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+dy,c.pivot[2]]}}return m}
 /** Writes the .bbmodel to art/looks/evoker/ (see TIERS.md) and the game files to out/. */
