@@ -1,0 +1,8 @@
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:end",
+  "biomes": "#slop_poi:has_place/end",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_box",
+  "spawn_overrides": {}
+}

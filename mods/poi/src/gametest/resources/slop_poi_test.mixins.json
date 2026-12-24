@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.poi.test.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["WorldOptionsMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

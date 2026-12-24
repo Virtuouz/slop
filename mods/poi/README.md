@@ -4,8 +4,9 @@ A generator for places (towers, crypts, outposts) that differ every time and sti
 Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs Fabric API and
 nothing else, no Slop core and none of the other Slop mods.
 
-**Nothing is generated in the world yet.** So far there are the data pack files, the settings and
-the first steps of the planner.
+**The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
+gets places generated, but all of them as the same test building: the planner has no steps for
+walls and rooms yet.
 
 ## Settings
 
@@ -16,6 +17,9 @@ the first steps of the planner.
 | `enabled` | `true` | Generate places at all |
 | `distance` | `24` | Average distance between places, in chunks |
 | `left_out` | `[]` | Ids of `poi` files that are never built |
+
+They only affect what is generated from then on. Changing `distance` moves the spots of places that
+don't exist yet.
 
 ## Data pack files
 
@@ -106,6 +110,42 @@ grouped with tags, in `data/<namespace>/tags/slop_poi/room/<name>.json`.
 | `damage` | Share of the building that is broken, 0 (default) to 1 |
 | `light` | Share of its lights that still burn, 0 to 1 (default) |
 | `mobs`, `loot` | Choices of mobs and loot tables, none by default |
+
+## In the world
+
+Places are a normal structure type, `slop_poi:place`. The mod has one structure for each kind of
+site, `slop_poi:surface`, `slop_poi:underground`, `slop_poi:nether` and `slop_poi:end`, all in the
+structure set `slop_poi:places`. So `/locate structure slop_poi:surface` finds the nearest one.
+Where they may stand is set by the biome tags `#slop_poi:has_place/<kind>`. A structure with no
+`poi` file for its kind is never looked for, and costs nothing.
+
+A data pack can add structures of its own, such as one for a single place in certain biomes, and
+needs its own structure set for them:
+
+```json
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:surface",
+  "pois": ["mypack:watchtower"],
+  "biomes": "#minecraft:is_taiga",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {}
+}
+```
+
+The set's `placement` can be `{ "type": "slop_poi:spread", "salt": <number> }`, which takes the
+distance from the settings, or any of the game's.
+
+The whole plan is made when a structure starts and is saved with the world, together with a copy of
+its style and history. Each chunk then builds its own part. A place that was started is finished
+the same way even if its data pack has changed or gone. A saved plan that can't be read is left as
+it is, with a line in the log. A place may reach 8 chunks from where it starts.
+
+In the package `world`, three parts are meant to be replaced, all named in `PoiWorld`: the
+`SiteFinder` (now a rectangle around the chunk's middle, at a height that roughly fits), the
+planner's `test_building` step, and the `Builder` that turns a plan into blocks. A builder only
+writes to a `Canvas`, which can't be read, so the order of chunks can't matter.
 
 ## The planner
 

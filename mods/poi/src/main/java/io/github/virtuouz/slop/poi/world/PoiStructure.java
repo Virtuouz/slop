@@ -1,0 +1,205 @@
+package io.github.virtuouz.slop.poi.world;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.poi.SlopPoi;
+import io.github.virtuouz.slop.poi.impl.Settings;
+import io.github.virtuouz.slop.poi.planner.Planner;
+import io.github.virtuouz.slop.poi.planner.Recipe;
+import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.planner.plan.Volume;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+
+/**
+ * All places of one kind of site. Which {@code poi} file is built is chosen for each spot.
+ *
+ * <p>The whole plan is made with the structure's start and saved in it. Each chunk then builds its
+ * own part of it.
+ */
+public final class PoiStructure extends Structure {
+    static final MapCodec<PoiStructure> CODEC =
+            RecordCodecBuilder.mapCodec(instance ->
+                    instance.group(
+                                    settingsCodec(instance),
+                                    Codec.STRING.fieldOf("site").forGetter(s -> s.site),
+                                    ResourceLocation.CODEC
+                                            .listOf()
+                                            .optionalFieldOf("pois", List.of())
+                                            .forGetter(s -> s.pois))
+                            .apply(instance, PoiStructure::new));
+
+    /** How many chunks from its start the game still looks for a structure. */
+    private static final int REACH = 8;
+
+    private final String site;
+
+    /** Only these, or every place of this site if empty. */
+    private final List<ResourceLocation> pois;
+
+    private PoiStructure(StructureSettings settings, String site, List<ResourceLocation> pois) {
+        super(settings);
+        this.site = site;
+        this.pois = pois;
+    }
+
+    /** Whether any {@code poi} file can ever be built here. */
+    private boolean wanted(Recipe recipe) {
+        return recipe.poi().site().equals(site)
+                && (pois.isEmpty() || pois.contains(ResourceLocation.parse(recipe.id())));
+    }
+
+    /**
+     * No biomes at all without files to build, so that the game doesn't even look for spots and
+     * {@code /locate} gives up at once. The files can't change while the server runs.
+     */
+    @Override
+    public HolderSet<Biome> biomes() {
+        return SlopPoi.catalog().recipes().values().stream().anyMatch(this::wanted)
+                ? super.biomes()
+                : HolderSet.direct();
+    }
+
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        Settings settings = SlopPoi.settings();
+        List<Recipe> left =
+                new ArrayList<>(
+                        SlopPoi.catalog().recipes().values().stream()
+                                .filter(recipe -> wanted(recipe) && settings.allows(recipe.id()))
+                                .toList());
+        while (!left.isEmpty()) {
+            Recipe recipe = left.remove(choose(left, context.random()));
+            Optional<SiteFinder.Found> found = PoiWorld.SITES.find(context, recipe.poi());
+            if (found.isPresent()) {
+                SiteFinder.Found spot = found.get();
+                BlockPos middle =
+                        spot.origin().offset(spot.site().width() / 2, 0, spot.site().length() / 2);
+                return Optional.of(
+                        new GenerationStub(middle, pieces -> plan(context, recipe, spot, pieces)));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** One of them, a place with rarity 4 a quarter as often as one with 1. */
+    private static int choose(List<Recipe> recipes, RandomSource random) {
+        double total = recipes.stream().mapToDouble(r -> 1.0 / r.poi().rarity()).sum();
+        double roll = random.nextDouble() * total;
+        for (int i = 0; i < recipes.size() - 1; i++) {
+            roll -= 1.0 / recipes.get(i).poi().rarity();
+            if (roll < 0) {
+                return i;
+            }
+        }
+        return recipes.size() - 1;
+    }
+
+    private void plan(
+            GenerationContext context,
+            Recipe recipe,
+            SiteFinder.Found spot,
+            StructurePiecesBuilder pieces) {
+        long seed = context.random().nextLong();
+        try {
+            Planner.Result result = PoiWorld.PLANNER.plan(recipe, spot.site(), seed);
+            if (result.plan().isEmpty()) {
+                SlopPoi.LOGGER.warn(
+                        "No plan for {} at {}: {}", recipe.id(), spot.origin(), result.reason());
+                return;
+            }
+            Plan plan = result.plan().get();
+            SavedPlace place =
+                    new SavedPlace(
+                            spot.origin(),
+                            plan,
+                            recipe.styles().get(plan.theme().style()),
+                            recipe.histories().get(plan.theme().history()));
+            addPieces(context.chunkPos(), place, pieces);
+        } catch (RuntimeException e) {
+            // A mistake in a step costs one place, not the world.
+            SlopPoi.LOGGER.error("Could not plan {} at {}", recipe.id(), spot.origin(), e);
+        }
+    }
+
+    /**
+     * One piece for each volume of the plan, which is what the ground adapts to. The first one
+     * keeps the whole place.
+     */
+    private void addPieces(ChunkPos start, SavedPlace place, StructurePiecesBuilder pieces) {
+        TerrainAdjustment adaptation = terrainAdaptation();
+        boolean onGround =
+                adaptation == TerrainAdjustment.BEARD_THIN
+                        || adaptation == TerrainAdjustment.BEARD_BOX;
+        List<BoundingBox> boxes = new ArrayList<>();
+        for (Volume volume : place.plan().volumes()) {
+            Box box = volume.box();
+            BlockPos from = place.origin().offset(box.from().x(), box.from().y(), box.from().z());
+            int bottom = from.getY();
+            int top = bottom + box.height() - 1;
+            if (onGround) {
+                // Cellars must not pull the ground down to their own floor.
+                bottom = Math.max(bottom, place.origin().getY());
+                top = Math.max(top, bottom);
+            }
+            BoundingBox bounds =
+                    new BoundingBox(
+                            from.getX(),
+                            bottom,
+                            from.getZ(),
+                            from.getX() + box.width() - 1,
+                            top,
+                            from.getZ() + box.length() - 1);
+            if (Math.abs((bounds.minX() >> 4) - start.x) > REACH
+                    || Math.abs((bounds.maxX() >> 4) - start.x) > REACH
+                    || Math.abs((bounds.minZ() >> 4) - start.z) > REACH
+                    || Math.abs((bounds.maxZ() >> 4) - start.z) > REACH) {
+                SlopPoi.LOGGER.warn(
+                        "{} at {} is too large to be built", place.plan().poi(), place.origin());
+                return;
+            }
+            boxes.add(bounds);
+        }
+        for (int i = 0; i < boxes.size(); i++) {
+            pieces.addPiece(new PlanPiece(boxes.get(i), i == 0 ? place : null));
+        }
+    }
+
+    /** Called once for every chunk the place reaches, after its pieces. */
+    @Override
+    public void afterPlace(
+            WorldGenLevel level,
+            StructureManager structures,
+            ChunkGenerator generator,
+            RandomSource random,
+            BoundingBox chunk,
+            ChunkPos chunkPos,
+            PiecesContainer pieces) {
+        if (pieces.pieces().get(0) instanceof PlanPiece piece) {
+            piece.build(level, chunk);
+        }
+    }
+
+    @Override
+    public StructureType<?> type() {
+        return PoiWorld.STRUCTURE;
+    }
+}
