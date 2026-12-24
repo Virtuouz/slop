@@ -34,6 +34,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -243,6 +244,11 @@ public final class MoveBalanceGameTest implements FabricGameTest {
                         Cooldowns.start(mob, "move." + move, 1_000_000);
                     });
             helper.onEachTick(() -> {
+                // A creeper's own blast isn't the ability's damage, even when the ability lights
+                // the fuse.
+                if (mob instanceof Creeper creeper) {
+                    creeper.setSwellDir(-1);
+                }
                 // Nothing ticks a test player, so later hits of one ability would not count.
                 if (player.invulnerableTime > 0) {
                     player.invulnerableTime--;
