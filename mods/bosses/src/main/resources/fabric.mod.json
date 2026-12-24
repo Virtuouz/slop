@@ -13,6 +13,8 @@
   },
   "mixins": [
     "slop_bosses.mixins.json",
+    "slop_bosses.placed.mixins.json",
+    "slop_bosses.reset.mixins.json",
     { "config": "slop_bosses.client.mixins.json", "environment": "client" }
   ],
   "depends": {

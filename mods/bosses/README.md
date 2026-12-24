@@ -22,8 +22,13 @@ For operators.
 | `/slop_bosses stage <number>` | Its model's stage |
 | `/slop_bosses hide <bone>`, `show <bone>` | Stops or starts drawing a bone |
 | `/slop_bosses prop <look>` | Puts a further model in its arena for half a minute |
+| `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
+| `/slop_bosses field end` | Ends the force fields of this dimension |
+| `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
 
 The boss `placeholder` is a plain figure for trying these out.
+
+`/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
 
 ## A fight
 
@@ -44,6 +49,50 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
+
+## Arena reset
+
+Clears an area of what players built, a little in each tick. **It deletes for good.** Nothing
+starts it by itself yet.
+
+Its commands need permission level 3, which command blocks don't have.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses reset preview <area> [recorded\|everything]` | Counts what would go, and changes nothing |
+| `/slop_bosses reset confirm` | Does it, within a minute of your own preview |
+| `/slop_bosses reset status`, `cancel` | How far it is, or stops it. What is gone stays gone |
+
+- `everything` removes placed blocks and all else that doesn't belong to the area; `recorded` only
+  what a player, or a dispenser, was seen placing. The record starts when the mod is installed. The
+  area's list of entities goes in both.
+- Blocks leave nothing. Contents of containers, armor stands and item frames drop, a share in each
+  tick; shulker boxes drop with their contents. Items already lying around stay, as do holes.
+- Only chunks that are loaded when it starts are touched, and none is loaded for it. It goes on
+  after a restart. It waits for covered chunks that unload, and gives them up after players have
+  been in the dimension for a minute without them.
+- Mobs stay, also ones a player built. So does the second half of a door, bed or double chest that
+  reaches out of the area, together with the first.
+
+`config/slop_bosses_reset.json`: `mode` (`everything`, `recorded` or `off`, which also halts a
+running reset), `always_stays` (block ids and `#tags`; the dragon egg and operators' blocks),
+`millis_per_tick` (3) and `max_stacks_per_tick` (32). A mistake in it, also a setting that doesn't
+exist, refuses a new reset.
+
+An area is `data/<namespace>/arena_reset/<name>.json`; `slop_bosses:end_island` is the End's main
+island. All of its settings are needed, and a file with a mistake is refused:
+
+| Setting | Meaning |
+| --- | --- |
+| `dimension`, `center`, `radius`, `min_y`, `max_y` | An upright cylinder. `center` is `[x, z]` |
+| `belongs` | Lists of `blocks` (ids, `#tags`), each with an optional `where`. A block that was seen being placed goes all the same |
+| `removes_entities` | Which entities go |
+| `belonging_entities` | An `entity` that stays, with an optional `where` |
+
+`where` is `{"type": "slop_bosses:box", "from": [x, y, z], "to": [x, y, z]}` or
+`{"type": "slop_bosses:end_towers"}`, the towers of the world's seed. `ArenaPlaces` takes more
+types, `ArenaReset` starts a reset from code along a `Sweep`, and `PlacedBlocks.isPlaced` answers
+whether a player placed a block.
 
 ## Configuration
 
@@ -66,6 +115,12 @@ body, head and hands.
 
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
 tables `slop_bosses:entities/<boss>`, which a data pack can replace.
+
+Under `followers` each boss with followers has `attackers` (how many attack at once),
+`attack_pause_seconds`, `revive_seconds`, `revive_break_share` (the share of its health that
+breaks reviving off), `revive_pause_seconds`, `stay_behind_seconds` and `stuck_seconds`, and each
+follower kind has `count`, `health`, `health_per_player` (percent), `revive_health` (a share) and
+`return_seconds`.
 
 `config/slop_bosses_client.json` is each player's: `camera_shake`.
 
@@ -104,6 +159,35 @@ A kind's `WeakPose` moves and resizes hitboxes while it is weak, such as to a fa
 down, says how long `weak_start` and `weak_end` take, and can keep the head from turning. With
 `withHeight` the boss's own box is lower while it kneels; it gets up only into free room.
 
+### Followers
+
+Followers are creatures of a boss: with their own health, hitbox and attacks, no boss bar, no
+drops and no experience. They arrive with it, share its fight and targets, and nothing of one side
+hurts the other. A defeated one is either *down*, its remains lying until the boss revives it, or
+*away*, coming back by itself. When the boss dies they fall with it; when it gives up all are back
+and whole. They never despawn, can't be leashed or carried off, and one that falls out of the world,
+into lava or stays blocked too long is put beside the boss. The boss saves them, so a restart
+brings back exactly those it had.
+
+The placeholder boss has two for trying this out: a guard that stays down and a shade that comes
+back. `/slop_bosses followers` lists those of the nearest boss, and `followers defeat <number>` and
+`followers revive <number>` do that at once.
+
+To add a follower kind:
+
+1. **Its line in `follower/FollowerKinds`:** name, boss, size, `DEAD` or `AWAY`, how long it takes
+   to fall and to rise, how near it stays, its `Look`s and its places beside the boss.
+2. **Its numbers** in `follower/FollowerConfig`: a `FollowerSettings` field, and a `TroopSettings`
+   field if it is the boss's first. In the file they are under `followers`.
+3. **What it does:** a subclass of `FollowerBehavior`. Ask `takeTurn` before an attack, so that
+   only so many attack at once.
+4. Its name in the language file, and its model files. The animations are a boss's; `death` plays
+   when it goes down, `revive` when it is revived (from the last pose of `death`; without one,
+   `spawn`) and `spawn` when it comes back from being away.
+
+The boss's `BossBehavior` drives them with `boss.followers()`: `revive` or `reviveAll` (with
+`reviveEnded` telling how it went) and `hold` for a great attack.
+
 A kind with `farewellTicks` plays `farewell` when its health runs out, before `death`. It is
 defeated from the start of it: the drops are out and nothing hurts it.
 
@@ -114,3 +198,72 @@ that no animation moves turns toward the target. Sound keyframes make a footstep
 
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
 `c:bosses`, and a loot table.
+
+## Force fields
+
+Places that pull, push or lift. Nothing in a normal world places one yet; only the command does.
+
+The one that ships, `slop_bosses:doom`, is meant to hang 30 blocks above the ground:
+
+| Zone | Where | What it does |
+| --- | --- | --- |
+| Pull | Up to 64 blocks to the side | Drags toward it. Walking against it is slow, sprinting is better |
+| Grasp | Within 8 blocks to the side, at any height | Takes the ground away and draws up in a spiral. Only an ender pearl frees |
+| Center | Within 3 blocks of it | Kills, through totems and rolls |
+
+Behind obsidian, seen from the center, it has 40% of its strength.
+
+| What | In a pull | When the ground is gone |
+| --- | --- | --- |
+| Elytra | Flies as usual, and drifts | Stops gliding |
+| Wind charges, explosions, knockback | Throw as usual | No effect |
+| Riding | Thrown off, and can't mount | The same |
+| Levitation, slow falling | As usual, and drifts | No effect |
+| Knockback resistance | Doesn't weaken a field | The same |
+| Chorus fruit | As usual | Moves, but still held, unless the field says it frees |
+| Ender pearl | As usual, and isn't pulled | Frees, if the field says so. No pearl is given |
+| Slop Combat's roll | As usual, and drifts | Does nothing, unless the field says a dash frees. It protects from no center |
+| Creative, spectator | Not touched | Not touched |
+
+Fields add up, to at most 0.6 blocks a tick. They end with their time, their owner or the server,
+and are not saved. Whoever had no ground when a field ends, or lets them go any way but a
+teleport, or when they leave the game or the server stops, gets Slow Falling for 10 seconds.
+Items aren't pulled, unless the field lists them.
+
+`view_turning` in `config/slop_bosses_client.json` switches off that the view turns with the
+spiral. The force stays.
+
+### A field of your own
+
+A data pack adds `data/<namespace>/force_field/<name>.json`. See
+[`doom.json`](src/main/resources/data/slop_bosses/force_field/doom.json).
+
+| Setting | Meaning |
+| --- | --- |
+| `duration_ticks` | How long it lasts |
+| `zones` | Innermost first. The first one a place is in counts there |
+| `affects` | Entity types and `#tags` of them; players if left out |
+| `escapes` | What frees a held player: `by` `ender_pearl`, `chorus_fruit`, `dash`, `damage` (to the field's owner, `needs` so much) or `time` (held `needs` ticks), and for `free_ticks` after it nothing takes them again |
+| `cover` | `blocks` of a tag between a place and the center leave `strength` of the field |
+
+A zone has a `radius`, a `shape` (`sphere`, or `column` to measure sideways only), a `strength`
+curve of `distance` and `speed` in blocks a tick, a `swirl` around the center, `control` (how much
+of their own movement someone keeps; 0 takes the ground away), `flat` (only sideways), a
+`direction` to carry along instead of toward the center, such as wind, and `kills` (a damage type).
+
+A boss places one like this, in `io.github.virtuouz.slop.bosses.field`:
+
+```java
+ForceField doom =
+        ForceFields.start(level, center, FieldTypes.get(id).orElseThrow(), boss, 300);
+doom.holdsAnyone(); // hold back attacks
+doom.end();
+```
+
+Other dashes than Slop Combat's roll call `ForceFields.dash(player)`.
+
+A player's own game moves them, from what the server announces (`FieldMotion`). The server counts
+how far they fall behind that, allowing for what walking, sprinting and jumping can undo, and moves
+them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
+best play without that could.
+

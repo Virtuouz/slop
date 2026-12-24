@@ -1,0 +1,2 @@
+{ "category": "defense", "count": { "max": 1 },
+  "requires": [{ "after": ["samples:guard_room"] }] }

@@ -1,0 +1,4 @@
+{
+  "triggers": [{"type": "slop_bosses:dragon_fight_ended"}],
+  "steps": [{"at": 0, "type": "slop_bosses:title", "title": "The dragon is dead"}]
+}
