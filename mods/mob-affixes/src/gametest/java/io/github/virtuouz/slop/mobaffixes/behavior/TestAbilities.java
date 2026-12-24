@@ -22,14 +22,15 @@ public final class TestAbilities {
     public record Event(String what, long time) {}
 
     static {
+        // The cooldowns of the first two outlast a use and the pause, so they have to take turns.
         Abilities.add(
-                Ability.active(Tier.IRON, "endermite", new Poke("test_jab", 4), 1, 4)
+                Ability.active(Tier.IRON, "endermite", new Poke("test_jab", 4), 1, 6)
                         .value("damage", 4)
                         .value("range", 12)
                         .testedAt(3)
                         .build());
         Abilities.add(
-                Ability.active(Tier.IRON, "endermite", new Poke("test_burst", 2), 0.5, 4)
+                Ability.active(Tier.IRON, "endermite", new Poke("test_burst", 2), 0.5, 6)
                         .value("damage", 3)
                         .value("range", 12)
                         .build());
