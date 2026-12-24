@@ -112,7 +112,6 @@ const faceSkin=world((x,y,z,f)=>{const u=Math.abs(x),n=h2(Math.floor(x*2),Math.f
  if(f!='north')return[...sh(c,f=='down'?.84:.95),.65];
  const put=(col,gl=g)=>[...col,gl];
  // the crack: past the middle of the mouth, from hairline to chin
- const wander=.5*Math.sin(y*.83)*Math.sin(y*.29+1);if(Math.abs(x-CRACK+.25-wander*.7)<.3)return put([112,80,154],.2);
  const bw=(u-4.6)/3.4;if(Math.abs(bw)<1){const by=175.4+1.1*(1-bw*bw)-.3*Math.max(0,bw);if(Math.abs(y-by)<.42)return put(mix(c,[104,82,146],.8-.3*Math.abs(bw)),.45)}
  // eyes: heavy lids half down, lashes
  const[e,up,low]=lids(u);if(Math.abs(e)<1.25){
@@ -133,13 +132,17 @@ const faceSkin=world((x,y,z,f)=>{const u=Math.abs(x),n=h2(Math.floor(x*2),Math.f
   if(y<line&&y>lower)return put(y<line-.5&&y>line-1.1&&u<1.6?[204,142,192]:[174,108,166],.55)}
  if(y>160.2&&y<161&&u<2.2)c=mix(c,[160,136,200],.45);                                 // shadow under the lip
  return[...sh(c,.995+n*.012),g]});
+const crackSkin=world((x,y,z,f)=>{const wander=.5*Math.sin(y*.83)*Math.sin(y*.29+1);return f=='north'&&Math.abs(x-CRACK+.25-wander*.7)<.3?[112,80,154,.2]:[0,0,0,-1]});
+/** An upper lid drawn down over the eye, its lashes on the lower edge. */
+const lid=world((x,y,z,f)=>{if(f!='north')return[0,0,0,-1];const[e,up,low]=lids(Math.abs(x));if(Math.abs(e)>1.05||y<low-.4||y>up+1.6)return[0,0,0,-1];
+ return y<low+.3?[58,36,92,.1]:[...mix(SKIN,[176,150,218],y>up?.5:.25),.7]});
 const iris=world((x,y,z,f)=>{const u=Math.abs(x),[e,up,low]=lids(u),ir=Math.hypot(u-4.9,y-172.1);
  if(f!='north'||Math.abs(e)>=1||y>=up-.35||y<=low||ir>=1.45)return[0,0,0,-1];
  if(Math.hypot(u-4.6,y-172.5)<.3)return[240,234,255,1];
  return ir<.55?[96,62,168,.8]:ir>1.05?[122,86,200,1]:[178,142,250,1]});
 
 // ---- the rig
-export const m=new Cel('celophane',1024,512,11);const HEAD=.85,LIFT=10;
+export const m=new Cel('celophane',1024,1024,11);const HEAD=.85,LIFT=10;
 const B=(n,p,piv,rot)=>m.bone(n,p,piv,rot);
 const C=(b,[x,y,z],[w,h,d],mat,o)=>m.box(b,[x-w/2,y-h/2,z-d/2],[w,h,d],mat,o);
 /** A bar from one point to another. */
@@ -149,7 +152,9 @@ B('root',null,[0,0,0]);B('spire','root',[0,0,0]);B('spire_fine','spire',[0,0,0])
 B('hips','float',[0,112,0],[0,0,3]);B('torso','hips',[0,114,0],[2,7,-6]);B('filigree_fine','torso',[0,114,0]);B('neck','torso',[0,151,0],[-4,0,2]);
 // look: what the renderer turns toward the target she watches
 B('look','neck',[0,161,0]);B('head','look',[0,161,0],[-9,-5,7]);
-B('face_r','head',[-10,172,-3]);B('face_l','head',[10,172,-3]);B('eye_r','face_r',[-5,172,-9]);B('eye_l','face_l',[5,172,-9]);
+B('face_left','head',[-10,172,-3]);B('face_right','head',[10,172,-3]);B('eye_left','face_left',[-5,172,-9]);B('eye_right','face_right',[5,172,-9]);
+// the nose rides on its half, and is drawn aside when the face opens; lids wait inside the head until her eyes close
+B('nose','face_left',[0,170,-9]);B('lids','head',[0,173,-2.6]);B('crack_line','head',[CRACK,172,-9]);
 // where the beam leaves her, behind the crack
 B('muzzle','head',[CRACK,168,-10]);B('crown','head',[0,185,0]);B('city_fine','crown',[0,186,0]);B('band_thin','crown',[0,188,0]);
 const ORBIT=[['ring1',[0,76,84],[68,0,10],66,26,1],['ring2',[0,150,46],[14,0,-18],72,30,-1],['ring3',[0,166,70],[62,0,-27],58,24,1]];
@@ -200,16 +205,19 @@ C('torso',[0,137,-6.4],[3,3,1],star,{rot:[0,0,45],d:3});C('hips',[0,104,-6],[2,3
 // ---- head: forehead, brow, cheeks, nose, lips and chin, in two parts along the crack
 const bit=(b,from,size,o={})=>m.box(b,from,size,faceSkin,{name:'face',d:3,...o});
 /** A box of the face that may cross the crack: cut there, each part on its half. */
-const half=(x0,x1,y0,y1,z0,z1)=>{if(x0<CRACK)bit('face_r',[x0,y0,z0],[Math.min(x1,CRACK)-x0,y1-y0,z1-z0]);if(x1>CRACK){const a=Math.max(x0,CRACK);bit('face_l',[a,y0,z0],[x1-a,y1-y0,z1-z0])}};
+const half=(x0,x1,y0,y1,z0,z1)=>{if(x0<CRACK)bit('face_left',[x0,y0,z0],[Math.min(x1,CRACK)-x0,y1-y0,z1-z0]);if(x1>CRACK){const a=Math.max(x0,CRACK);bit('face_right',[a,y0,z0],[x1-a,y1-y0,z1-z0])}};
 for(const[y0,y1,w,z]of[[158,159,6,-8],[159,160,8,-8],[160,161,10,-8.5],[161,162,12,-8.5],[162,163,13,-9],[163,164.5,14,-9],[164.5,166,15,-9],[166,167.5,16,-9],[167.5,169,18,-9],[169,174.5,19,-9],[174.5,178,19,-9.5],[178,180,18,-9],[180,182,17,-9],[182,183.5,16,-8.5],[183.5,185,14,-8],[185,186.5,12,-7]])half(-w/2,w/2,y0,y1,z,-3);
-bit('face_r',[-1,166,-10],[2,9.5,3],{pivot:[0,175.5,-9.5],rot:[11,0,0]});bit('face_r',[-1.5,166,-11.5],[3,2,2.5]);
-bit('face_r',[-2.5,162.5,-9.5],[5,2,1]);bit('face_r',[-2,161,-9.5],[4,1.5,1]);bit('face_r',[-2,158,-8.5],[4,2.5,1]);
+bit('nose',[-1,166,-10],[2,9.5,3],{pivot:[0,175.5,-9.5],rot:[11,0,0]});bit('nose',[-1.5,166,-11.5],[3,2,2.5]);
+bit('face_left',[-2.5,162.5,-9.5],[4.5,2,1]);bit('face_left',[-2,161,-9.5],[4,1.5,1]);bit('face_left',[-2,158,-8.5],[4,2.5,1]);
 // relief, so that the face holds when it is seen from far below: nose wings, lips, brow, the upper lids
-half(-2.2,2.2,166,167.2,-10.4,-9);half(-2.6,2.6,162.9,163.9,-9.9,-9);half(-2.2,2.2,161.4,162.7,-9.9,-9);half(-2,2,158.4,159.8,-8.9,-8);
-for(const[f,s]of[['face_r',-1],['face_l',1]]){
+bit('nose',[-2.2,166,-10.4],[4.1,1.2,1.4]);half(-2.6,2.6,162.9,163.9,-9.9,-9);half(-2.2,2.2,161.4,162.7,-9.9,-9);half(-2,2,158.4,159.8,-8.9,-8);
+for(const[f,s]of[['face_left',-1],['face_right',1]]){
  for(const[x0,x1,y]of[[2.4,4,173],[4,6,173.4],[6,7.6,172.9]])bit(f,[s<0?-x1:x0,y,-9.6],[x1-x0,1.1,.7]);
  for(const[x0,x1,y]of[[2,4.6,176],[4.6,7,175.8],[7,8.6,175]])bit(f,[s<0?-x1:x0,y,-9.9],[x1-x0,1,.8]);
- m.box('eye_'+f.at(-1),[s*4.9-1.5,170.6,-9.2],[3,3,0],iris,{name:'iris',d:3})}
+ m.box('eye_'+f.slice(5),[s*4.9-1.5,170.6,-9.2],[3,3,0],iris,{name:'iris',d:3})}
+for(const[y0,y1,z]of[[158.4,159.8,-8.9],[159.8,160,-8],[160,161.4,-8.5],[161.4,163.9,-9.9],[163.9,164.5,-9],[164.5,169,-9],[169,174.5,-9],[174.5,178,-9.5],[178,182,-9],[182,183.5,-8.5],[183.5,185,-8],[185,186.5,-7]])
+ m.box('crack_line',[CRACK-1,y0,z-.12],[1.6,y1-y0,0],crackSkin,{name:'crack',d:3});
+for(const s of[-1,1])m.box('lids',[s*5-3,169.6,-2.6],[6,5,0],lid,{name:'lid',d:3});
 C('head',[0,172,-3.5],[9,20,1],star,{name:'heart'});
 bit('head',[-6.5,161,-3],[13,5,4]);bit('head',[-8,166,-3],[16,10,4]);
 // the skull behind, silver: the root of the hair
@@ -240,7 +248,7 @@ strand([hs(0,184,10),[-2,164,15],[1,136,20],[-4,108,24],[2,84,32],[-6,68,42]],[1
 // ---- the hair on her head: full over the skull, parted where the crack runs, swept over the temples
 const lock=hair(.2,.42,5),side=hair(.24,.5,9),dome=(f,W,H,r,c)=>{const q=solid(f,W,H,r,c);return(x,y)=>{const[R,G,Bl,g]=q(x,y);return[R*.86,G*.82,Bl*.93,g]}};
 for(const[p,sz]of[[[0,183,2.5],[23,7,14]],[[0,183,2.5],[19,7,18]],[[0,187.5,2],[21,3,12]],[[0,187.5,2],[17,3,16]],[[0,189.5,2],[17,2,11]],[[0,190.5,2],[12,2,8]],[[0,176,8],[19,22,7]]])C('head',p,sz,dome);
-for(const s of[-1,1]){const f=s<0?'face_r':'face_l',c=CRACK;
+for(const s of[-1,1]){const f=s<0?'face_left':'face_right',c=CRACK;
  C('head',[s*10.8,174,1.5],[3,19,12],dome);C(f,[s*10.6,178,-6],[2,11,5],side);
  S(f,[c+s*.6,189.5,-7],[s*7.5,186.5,-8.5],4,lock,'lock',4);S(f,[c+s*.6,187,-9],[s*8.5,182.5,-9.8],4,lock,'lock',3);
  S(f,[c+s*1.2,185.5,-10],[s*9.5,179,-10],3,lock,'lock',2);
@@ -273,29 +281,32 @@ ORBIT.forEach(([n,[cx,cy,cz],,r,seg],k)=>{const P=a=>[cx+Math.cos(a)*r,cy+Math.s
 
 // ---- arms. Built hanging straight down from shoulder, elbow and wrist, and turned into place by the bones, so that
 // every joint can be posed. The left hand mirrors the right one, its fingers spread.
-export const ARM={r:{s:-1,S:[-15,146,0],E:[-33,121,1],H:[-49,129,-13],f:unit([-.45,.8,-.4])},l:{s:1,S:[15,146,0],E:[30,117,0],H:[47,112,-15],f:unit([.75,.06,-.66])}};
+export const ARM={left:{s:-1,S:[-15,146,0],E:[-33,121,1],H:[-49,129,-13],f:unit([-.45,.8,-.4])},right:{s:1,S:[15,146,0],E:[30,117,0],H:[47,112,-15],f:unit([.75,.06,-.66])}};
 const R0=euler([0,0,0]);
-for(const n of['r','l']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='shoulder_'+n,arm='arm_'+n,fore='forearm_'+n,hand='hand_'+n;
+for(const n of['left','right']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='shoulder_'+n,arm='arm_'+n,fore='forearm_'+n,hand='hand_'+n;
  const Lu=Math.hypot(...sub(E,Sh)),Lf=Math.hypot(...sub(H,E)),Ec=[Sh[0],Sh[1]-Lu,Sh[2]],W=[Ec[0],Ec[1]-Lf,Ec[2]];
- const palm=unit(sub(n=='r'?cross(f,[0,0,1]):[0,1,0],mul(f,(n=='r'?cross(f,[0,0,1]):[0,1,0]).reduce((q,v,i)=>q+v*f[i],0))));
+ const palm=unit(sub(n=='left'?cross(f,[0,0,1]):[0,1,0],mul(f,(n=='left'?cross(f,[0,0,1]):[0,1,0]).reduce((q,v,i)=>q+v*f[i],0))));
  const G1=frame(sub(E,Sh),[0,0,-1]),G2=frame(sub(H,E),[0,0,-1]),G3=frame(f,palm);
  Object.assign(A,{Lu,Lf,Ec,W,palm,G1,G2,G3,fingers:[]});
- B(sh_,'torso',Sh);B(arm,sh_,Sh,angles(G1));B(fore,arm,Ec,angles(mm(T(G1),G2)));B(hand,fore,W,angles(mm(T(G2),G3)));B('knuckles_'+n+'_fine',hand,W);
+ B(sh_,'torso',Sh);B(arm,sh_,Sh,angles(G1));B(fore,arm,Ec,angles(mm(T(G1),G2)));
+ // the forearm in three lengths, each of which can be switched off as it goes into a crack in the sky
+ for(const i of[1,2,3])B(`fore${i}_${n}`,fore,Ec);B(hand,fore,W,angles(mm(T(G2),G3)));B('knuckles_'+n+'_fine',hand,W);
  const down=(b,p,from,to,w,d,mat,name,D)=>C(b,[p[0],p[1]-(from+to)/2,p[2]],[w,to-from,d],mat,{name,d:D});
  down(arm,Sh,0,Lu*.55,7,7,sleeve,'upper');down(arm,Sh,Lu*.5,Lu+.5,6,6,sleeve,'upper');
- down(fore,Ec,-.5,Lf*.52,5,5,flesh,'fore',3);down(fore,Ec,Lf*.45,Lf+.3,3.7,3.7,flesh,'fore',3);
- const cuff=night({plate:3,base:[40,28,78],stars:0});down(arm,Sh,Lu*.88,Lu+.6,7,7,cuff,'cuff');down(fore,Ec,-.6,Lf*.12,6.7,6.7,cuff,'cuff');
+ const f1=`fore1_${n}`,f2=`fore2_${n}`,f3=`fore3_${n}`;
+ down(f1,Ec,-.5,Lf/3+.2,5,5,flesh,'fore',3);down(f2,Ec,Lf/3,Lf*.52,5,5,flesh,'fore',3);down(f2,Ec,Lf*.45,Lf*2/3+.2,3.7,3.7,flesh,'fore',3);down(f3,Ec,Lf*2/3,Lf+.3,3.7,3.7,flesh,'fore',3);
+ const cuff=night({plate:3,base:[40,28,78],stars:0});down(arm,Sh,Lu*.88,Lu+.6,7,7,cuff,'cuff');down(f1,Ec,-.6,Lf*.12,6.7,6.7,cuff,'cuff');
  C(arm,Ec,[5.4,5.4,5.4],cuff,{name:'elbow',rot:[45,0,0]});C(arm,Sh,[6,6,6],sleeve,{name:'joint',rot:[45,0,45]});
- down(fore,Ec,Lf*.83,Lf*.91,4.6,4.6,gold(.4),'bracelet',3);
+ down(f3,Ec,Lf*.83,Lf*.91,4.6,4.6,gold(.4),'bracelet',3);
  // the palm
  down(hand,W,-.6,2.4,3.7,2.6,flesh,'palm',3);down(hand,W,2,7.2,6,2.1,flesh,'palm',3);
- const spread=n=='r'?[4,1,-2,-6]:[13,4,-5,-15],curls=n=='r'?[[2,3,3],[6,7,6],[10,12,10],[14,16,12]]:[[6,10,10],[10,14,12],[13,17,14],[16,20,16]];
+ const spread=n=='left'?[4,1,-2,-6]:[13,4,-5,-15],curls=n=='left'?[[2,3,3],[6,7,6],[10,12,10],[14,16,12]]:[[6,10,10],[10,14,12],[13,17,14],[16,20,16]];
  for(let i=0;i<4;i++){const L=[9.4,10.4,9.8,7.8][i],x=tx*(2.3-i*1.53),base=[W[0]+x,W[1]-6.8,W[2]],lens=[L*.42,L*.33,L*.27],w=[1.5,1.3,1];
   const names=['','_mid','_tip'].map(e=>`finger${i+1}_${n}${e}`),rest=[[curls[i][0],0,tx*spread[i]],[curls[i][1],0,0],[curls[i][2],0,0]];
   let p=base;names.forEach((b,j)=>{B(b,j?names[j-1]:hand,p,rest[j]);down(b,p,-.15,lens[j]+.15,w[j],w[j],j==2?nail:flesh,'finger',3);p=[p[0],p[1]-lens[j],p[2]]});
   C('knuckles_'+n+'_fine',[base[0],base[1]+.2,base[2]+.3],[1.7,1.7,1.9],flesh,{name:'knuckle',d:3});
   A.fingers.push({names,rest,flat:[[0,0,tx*spread[i]],[0,0,0],[0,0,0]]})}
- {const base=[W[0]+tx*2.2,W[1]-1.8,W[2]-.3],a='thumb_'+n,b=a+'_tip',rest=[[n=='r'?22:14,0,tx*(n=='r'?34:46)],[n=='r'?18:12,0,tx*-10]];
+ {const base=[W[0]+tx*2.2,W[1]-1.8,W[2]-.3],a='thumb_'+n,b=a+'_tip',rest=[[n=='left'?22:14,0,tx*(n=='left'?34:46)],[n=='left'?18:12,0,tx*-10]];
   B(a,hand,base,rest[0]);down(a,base,-.3,4.8,2.1,2,flesh,'thumb',3);const p=[base[0],base[1]-4.6,base[2]];B(b,a,p,rest[1]);down(b,p,-.2,4.2,1.5,1.4,nail,'thumb',3);
   A.fingers.push({names:[a,b],rest,flat:[[0,0,tx*40],[0,0,tx*-8]]})}
  // what hangs from the arm or plays at the fingers is authored as it looks, and turned back by the bone's rest turn
@@ -307,26 +318,46 @@ for(const n of['r','l']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='shoulder_'+n,
 const chain=(b,pts,t)=>{for(let i=1;i<pts.length;i++)S(b,pts[i-1],pts[i],Array.isArray(t)?t[Math.min(i-1,t.length-1)]:t,bolt,'bolt',undefined,1)};
 const held=(A,a,c,d=0)=>add(add(add(A.H,mul(A.f,a)),mul(A.palm,d)),mul(cross(A.palm,A.f),c*(A.s<0?1:-1)));
 const rel=(A,p)=>add(A.W,sub(p,A.H));
-{const A=ARM.r,a=held(A,15,1,2),[x,y,z]=a;B('bolt_r_thin','bolt_r',A.W);
- chain('bolt_r',[a,[x-4,y-14,z+1],[x+1,y-23,z],[x-7,y-46,z+2],[x-2,y-54,z],[x-11,y-80,z+2],[x-6,y-88,z+1],[x-13,y-112,z+3],[x-9,y-118,z+2],[x-15,-9,z+4]].map(p=>rel(A,p)),[2,2,2,2,2,1,1,1,1]);
- chain('bolt_r_thin',[[x-7,y-46,z+2],[x-14,y-54,z+2],[x-13,y-63,z]].map(p=>rel(A,p)),1);chain('bolt_r_thin',[[x-11,y-80,z+2],[x-3,y-90,z+1],[x-4,y-100,z+2]].map(p=>rel(A,p)),1);C('bolt_r',rel(A,a),[3,3,3],star,{rot:[45,45,0]})}
-{const A=ARM.l,a=held(A,7,0,9);C('bolt_l',rel(A,a),[4,4,4],star,{rot:[45,45,0]});const o=(x,y,z)=>rel(A,add(a,[x,y,z]));
- for(const br of[[rel(A,a),o(-4,4,1),o(-3,11,-2),o(-8,15,0)],[rel(A,a),o(5,4,-2),o(4,11,2),o(10,16,0)],[rel(A,a),o(1,8,-4),o(-1,14,0),o(2,22,-2)],[rel(A,a),o(5,-3,-3),o(8,-1,-1)]])chain('bolt_l',br,1)}
+{const A=ARM.left,a=held(A,15,1,2),[x,y,z]=a;B('bolt_left_thin','bolt_left',A.W);
+ chain('bolt_left',[a,[x-4,y-14,z+1],[x+1,y-23,z],[x-7,y-46,z+2],[x-2,y-54,z],[x-11,y-80,z+2],[x-6,y-88,z+1],[x-13,y-112,z+3],[x-9,y-118,z+2],[x-15,-9,z+4]].map(p=>rel(A,p)),[2,2,2,2,2,1,1,1,1]);
+ chain('bolt_left_thin',[[x-7,y-46,z+2],[x-14,y-54,z+2],[x-13,y-63,z]].map(p=>rel(A,p)),1);chain('bolt_left_thin',[[x-11,y-80,z+2],[x-3,y-90,z+1],[x-4,y-100,z+2]].map(p=>rel(A,p)),1);C('bolt_left',rel(A,a),[3,3,3],star,{rot:[45,45,0]})}
+{const A=ARM.right,a=held(A,7,0,9);C('bolt_right',rel(A,a),[4,4,4],star,{rot:[45,45,0]});const o=(x,y,z)=>rel(A,add(a,[x,y,z]));
+ for(const br of[[rel(A,a),o(-4,4,1),o(-3,11,-2),o(-8,15,0)],[rel(A,a),o(5,4,-2),o(4,11,2),o(10,16,0)],[rel(A,a),o(1,8,-4),o(-1,14,0),o(2,22,-2)],[rel(A,a),o(5,-3,-3),o(8,-1,-1)]])chain('bolt_right',br,1)}
 
 // ---- the gown: ten long folds round her in three curves, and a dark lining
-function skirt(a,prof,width,seed,opt,sq=.8){const A=a*Math.PI/180,pt=([r,y])=>[-Math.sin(A)*r,y,-Math.cos(A)*r*(Math.cos(A)<0?sq+.4:sq)],u=unit([-Math.cos(A),0,Math.sin(A)*sq]),n=prof.length-1,name='gown'+seed,mid=Math.floor(n/2);
- B(name,'hips',pt(prof[0]));B(name+'_hem',name,pt(prof[mid]));
- CHAINS.push({bones:[name,name+'_hem'],v:[sub(pt(prof[mid]),pt(prof[0])),sub(pt(prof[n]),pt(prof[mid]))],out:[-Math.sin(A),0,-Math.cos(A)]});
- for(let i=0;i<n;i++){const w0=width(prof[i][0]),w1=width(prof[i+1][0]);ribbon(i<mid?name:name+'_hem',pt(prof[i]),pt(prof[i+1]),u,Math.ceil(Math.max(w0,w1)),gown(i/n,(i+1)/n,seed,w0,w1,opt),'gown')}}
+function skirt(a,prof,width,seed,opt,sq=.8,cols=1){const A=a*Math.PI/180,pt=([r,y])=>[-Math.sin(A)*r,y,-Math.cos(A)*r*(Math.cos(A)<0?sq+.4:sq)],u=unit([-Math.cos(A),0,Math.sin(A)*sq]),n=prof.length-1,mid=Math.floor(n/2);
+ for(let j=0;j<cols;j++){const name='gown'+seed+(cols>1?'abc'[j]:''),bones=[],v=[];
+  /** The width direction of one length, and where this column's middle lies along it. */
+  const off=i=>{const d=unit(sub(pt(prof[i+1]),pt(prof[i])));return mul(unit(sub(u,mul(d,dot(u,d)))),(j-(cols-1)/2)*Math.ceil(Math.max(width(prof[i][0]),width(prof[i+1][0])))/cols)};
+  for(let i=0;i<n;i++){const w0=width(prof[i][0]),w1=width(prof[i+1][0]),W=Math.ceil(Math.max(w0,w1))/cols,o=off(i),a0=add(pt(prof[i]),o),a1=add(pt(prof[i+1]),o);
+   // one bone to a length in the outer folds, two bones to the whole of a lining
+   const bone=cols>1?(i?name+'_s'+i:name):(i<mid?name:name+'_hem');
+   if(!bones.includes(bone)){B(bone,bones.at(-1)??'hips',a0);bones.push(bone);v.push(cols>1?sub(a1,a0):i?sub(pt(prof[n]),pt(prof[mid])):sub(pt(prof[mid]),pt(prof[0])))}
+   const whole=gown(i/n,(i+1)/n,seed,w0,w1,opt),part=(f,w,h,r,c)=>{const q=whole(f,w*cols,h,r,c),k=f=='north'?cols-1-j:j;return(x,y)=>q(x+k*w,y)};
+   ribbon(bone,a0,a1,u,W,cols>1?part:whole,'gown')}
+  CHAINS.push({bones,v,out:[-Math.sin(A),0,-Math.cos(A)],gown:seed,col:cols>1?j-1:0})}}
 for(const[i,a]of[30,62,96,130,163,197,230,264,298,330].entries()){const back=Math.max(0,-Math.cos(a*Math.PI/180)),j=(i%3)*2;
- skirt(a,[[7,112],[11,88],[15+back*3,56],[23+back*8+(i%2)*2,22+j],[36+back*18+(i%2)*4,-10+(i%2)*3]],r=>r*.72+1,i+1)}
+ skirt(a,[[7,112],[11,88],[15+back*3,56],[23+back*8+(i%2)*2,22+j],[36+back*18+(i%2)*4,-10+(i%2)*3]],r=>r*.72+1,i+1,{},.8,3)}
 for(const[i,a]of[0,72,144,216,288].entries())skirt(a,a?[[6,108],[9,84],[12,58],[15,34]]:[[6,108],[9,94],[11,84],[12,76]],r=>r*1.2,20+i,{lining:1,sheer:0},.75);
 
-// ---- the head's parts to their size, then the whole of her up off the ground
-const HEADS=['head','face_r','face_l','eye_r','eye_l','muzzle','crown','city_fine','band_thin'];
-for(const b of m.bones){if(HEADS.includes(b.name)){b.pivot=hs(...b.pivot);for(const c of b.cubes){c.from=hs(...c.from);c.pivot=hs(...c.pivot);c.size=c.size.map(v=>v*HEAD)}}
- if(!/^(root|spire|shard)/.test(b.name)){const up=p=>[p[0],p[1]+LIFT,p[2]];b.pivot=up(b.pivot);for(const c of b.cubes){c.from=up(c.from);c.pivot=up(c.pivot)}}}
+// ---- the gown lying on the ground: a ring of pleated cloth, waiting under the floor until she bows onto it
+B('pool','root',[0,0,0]);const DEEP_DOWN=14;
+const PLEATS=22,FAR=80;
+for(let i=0;i<PLEATS;i++){const a=i/PLEATS*360,far=FAR-h2(i,7)*4,near=6,w=2*far*Math.tan(Math.PI/PLEATS)*1.35,len=far-near,y=2.2-DEEP_DOWN+(i%2)*1.6+h2(i,3)*.6,
+ cloth=(f,W,H)=>(x,v)=>{if(f!='up')return[0,0,0,-1];const lx=W/2-x,r=near+H-v,th=a*Math.PI/180+Math.atan2(lx,r),t=Math.hypot(lx,r)/FAR,n=h2(FL(lx*1.5)+i*17,FL(r*1.5));
+  // ragged at the sides and the hem, and coming apart into light as the hanging gown does
+  if(Math.abs(lx)>Math.min(W/2,r*Math.tan(Math.PI/PLEATS)*1.35)-h2(i,FL(r/3))*1.4)return[0,0,0,-1];if(t>.93||t>.68&&h2(FL(lx)+i*5,FL(r))<(t-.68)*3.6)return[0,0,0,-1];
+  if(t>.6&&n>.975)return[...(n>.988?COLD:[188,174,238]),1];if(n>.996&&dotAt(lx+40,r))return[...COLD,1];
+  const fold=Math.sin(th*31+Math.sin(r*.13+i)*1.8)+.5*Math.sin(th*67+r*.09),col=ramp(GOWN,.08+t*.85);
+  if(fold>.95)return[...mix(col,LILAC,.45),.4];return[...sh(col,.96+fold*.17),h2(FL(lx*1.5),FL(r/2)+i)<(t-.62)*2.4?.4:.08]};
+ m.box('pool',[-w/2,y,near],[w,0,len],cloth,{name:'pleat',d:1.2,pivot:[0,y,0],rot:angles(mm(euler([0,a,0]),euler([4,0,(i%2?1:-1)*(5+h2(i,9)*5)])))})}
 
+// ---- the head's parts to their size, then the whole of her up off the ground
+const HEADS=['head','face_left','face_right','eye_left','eye_right','nose','lids','crack_line','muzzle','crown','city_fine','band_thin'];
+for(const b of m.bones){if(HEADS.includes(b.name)){b.pivot=hs(...b.pivot);for(const c of b.cubes){c.from=hs(...c.from);c.pivot=hs(...c.pivot);c.size=c.size.map(v=>v*HEAD)}}
+ if(!/^(root|spire|shard|pool)/.test(b.name)){const up=p=>[p[0],p[1]+LIFT,p[2]];b.pivot=up(b.pivot);for(const c of b.cubes){c.from=up(c.from);c.pivot=up(c.pivot)}}}
+
+B('crack_left','root',[-1,0,0]);B('crack_right','root',[1,0,0]);
 const{animate}=await import('./celophane_anims.mjs');
 m.anims=animate(m,{ARM,CHAINS});
 export default m.finish().pack();
