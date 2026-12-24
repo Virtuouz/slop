@@ -9,6 +9,7 @@
     "fabric-gametest": [
       "io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.AggroGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.PicksGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossRulesGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.WeaponRewardGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossPrefixKeywordsGameTest",

@@ -1,9 +1,12 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.config.Pick;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -67,6 +70,11 @@ class MoveSet implements Behavior {
     /** While this is true the mob stands still and its normal AI waits. */
     public static boolean isAttacking(Mob mob) {
         return mob.hasAttached(ATTACK);
+    }
+
+    /** The move that is running, for tests. */
+    static @Nullable Attack running(Mob mob) {
+        return mob.getAttached(ATTACK);
     }
 
     static boolean isEnraged(Mob mob) {
@@ -230,17 +238,77 @@ class MoveSet implements Behavior {
         }
         List<Move> special = new ArrayList<>();
         List<Move> basic = new ArrayList<>();
+        // Whom each move that could be used would be aimed at.
+        Map<Move, List<LivingEntity>> aims = new HashMap<>();
+        List<LivingEntity> fighters = Picks.fighters(mob);
         for (Move move : moves) {
-            if ((exposure == null || move.isBasic())
-                    && Cooldowns.ready(mob, key(move))
-                    && move.suits(mob, target, values)) {
-                (move.isBasic() ? basic : special).add(move);
+            if ((exposure == null || move.isBasic()) && Cooldowns.ready(mob, key(move))) {
+                List<LivingEntity> aim = aims(mob, target, move, values, fighters);
+                if (!aim.isEmpty()) {
+                    aims.put(move, aim);
+                    (move.isBasic() ? basic : special).add(move);
+                }
             }
         }
         List<Move> best = special.isEmpty() ? basic : special;
-        if (!best.isEmpty() && mob.hasLineOfSight(target)) {
-            start(best.get(mob.getRandom().nextInt(best.size())), mob, values, target);
+        if (!best.isEmpty()) {
+            Move move = best.get(mob.getRandom().nextInt(best.size()));
+            startAt(move, mob, values, target, aims.get(move));
         }
+    }
+
+    /** Those a move could be aimed at, best first. See {@link Picks#candidates}. */
+    private List<LivingEntity> aims(
+            Mob mob, LivingEntity main, Move move, Values values, List<LivingEntity> fighters) {
+        return Picks.candidates(
+                mob,
+                main,
+                pick(mob, move, values),
+                fighters,
+                foe -> move.suits(mob, foe, values),
+                foe -> mark(mob, foe, values),
+                prefersMarked(move),
+                move.name(),
+                values);
+    }
+
+    /** A weak state decides for itself whom it turns to. */
+    private static Pick pick(Mob mob, Move move, Values values) {
+        return isExposed(mob) ? Pick.MAIN : Picks.of(values, move.name());
+    }
+
+    /** Starts a move aimed as its setting says, at one of those it could be aimed at. */
+    private void startAt(
+            Move move,
+            Mob mob,
+            Values values,
+            @Nullable LivingEntity main,
+            List<LivingEntity> aims) {
+        Pick pick = pick(mob, move, values);
+        LivingEntity aim = Picks.draw(mob, pick, aims);
+        start(move, mob, values, aim != null ? aim : main, main, aims);
+    }
+
+    /**
+     * For a move that is used whether anybody suits it or not: the mob's target, if nobody does.
+     */
+    private void startNow(Move move, Mob mob, Values values) {
+        LivingEntity main = mob.getTarget();
+        List<LivingEntity> aims =
+                main == null || isExposed(mob)
+                        ? List.of()
+                        : aims(mob, main, move, values, Picks.fighters(mob));
+        startAt(move, mob, values, main, aims);
+    }
+
+    /** How much the boss has marked this one, above 0 if it has. */
+    protected double mark(Mob mob, LivingEntity foe, Values values) {
+        return 0;
+    }
+
+    /** Whether a move goes for someone marked whatever its setting says. */
+    protected boolean prefersMarked(Move move) {
+        return false;
     }
 
     private boolean exposureDue(Mob mob, Values values) {
@@ -297,7 +365,7 @@ class MoveSet implements Behavior {
         }
         for (Move move : name.equals(Enrage.NAME) ? List.of(enrage) : moves) {
             if (move.name().equals(name) && (!isExposed(mob) || mayUse(move, mob))) {
-                start(move, mob, values, mob.getTarget());
+                startNow(move, mob, values);
                 return true;
             }
         }
@@ -318,7 +386,7 @@ class MoveSet implements Behavior {
                         && (mob.hasAttached(STAND_IN) || newExposure() != null)) {
             return false;
         }
-        start(move, mob, values, mob.getTarget());
+        startNow(move, mob, values);
         return true;
     }
 
@@ -334,14 +402,20 @@ class MoveSet implements Behavior {
                     && move.isBasic()
                     && !isAttacking(mob)
                     && Cooldowns.ready(mob, key(move))) {
-                start(move, mob, values, target);
+                start(move, mob, values, target, target, List.of());
                 return true;
             }
         }
         return false;
     }
 
-    private static void start(Move move, Mob mob, Values values, @Nullable LivingEntity target) {
+    private static void start(
+            Move move,
+            Mob mob,
+            Values values,
+            @Nullable LivingEntity target,
+            @Nullable LivingEntity main,
+            List<LivingEntity> aims) {
         Exposure exposure = mob.getAttached(EXPOSED);
         double speed = exposure != null && move.isBasic() ? exposure.basicSpeed() : 1;
         Attack attack = new Attack(move, mob, values, target, speed);
@@ -350,8 +424,10 @@ class MoveSet implements Behavior {
         mob.getNavigation().stop();
         int cooldown = values.ticks(move.name() + "_cooldown_seconds");
         Cooldowns.start(mob, key(move), (int) Math.round(cooldown / speed));
-        BossPoses.play(mob, move.name(), attack.windUp);
-        move.begin(attack);
+        if (pick(mob, move, values) == Pick.ALL) {
+            attack.spread = aims;
+        }
+        attack.start(main);
     }
 
     static String key(Move move) {
@@ -381,7 +457,7 @@ class MoveSet implements Behavior {
     private static void end(Attack attack) {
         Mob mob = attack.mob;
         mob.removeAttached(ATTACK);
-        attack.move.end(attack);
+        attack.end();
         BossPoses.stop(mob);
         rest(mob, attack.values);
     }
@@ -390,7 +466,7 @@ class MoveSet implements Behavior {
     public void onDeath(Mob mob, DamageSource source, Values values) {
         Attack attack = mob.removeAttached(ATTACK);
         if (attack != null) {
-            attack.move.end(attack);
+            attack.end();
         }
         BossPoses.stop(mob);
     }

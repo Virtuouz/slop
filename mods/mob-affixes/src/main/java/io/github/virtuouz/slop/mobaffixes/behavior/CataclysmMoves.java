@@ -1146,8 +1146,16 @@ final class CataclysmMoves extends MoveSet {
             Vec3 side =
                     Fx.side(center.subtract(attack.mob.position()).multiply(1, 0, 1).normalize());
             attack.spots.clear();
+            // A gob for each player it is shared between, and the rest beside the first.
+            List<LivingEntity> players = attack.shared();
+            int meant = players.size() < 2 ? 1 : Math.min(players.size(), Picks.SPREAD_MOST);
             for (int i = 0; i < attack.whole("count"); i++) {
-                double out = (i + 1) / 2 * (i % 2 == 0 ? -1 : 1) * attack.get("spread");
+                if (i > 0 && i < meant) {
+                    attack.spots.add(Aim.ground(attack.mob, players.get(i).position()));
+                    continue;
+                }
+                int place = i == 0 ? 0 : i - meant + 1;
+                double out = (place + 1) / 2 * (place % 2 == 0 ? -1 : 1) * attack.get("spread");
                 attack.spots.add(Aim.ground(attack.mob, center.add(side.scale(out))));
             }
         }
@@ -1400,9 +1408,20 @@ final class CataclysmMoves extends MoveSet {
             Vec3 ahead = toward.multiply(1, 0, 1).normalize();
             int cracks = MoveSet.isEnraged(mob) ? attack.whole("enraged_cracks") : 1;
             attack.spots.clear();
+            // The forks go toward other players, where there are any.
+            List<LivingEntity> others = new ArrayList<>(Picks.fighters(mob));
+            others.remove(attack.target);
+            others.removeIf(other -> mob.distanceTo(other) > attack.get("range"));
             for (int crack = 0; crack < cracks; crack++) {
                 double turn = (crack + 1) / 2 * (crack % 2 == 0 ? -1 : 1);
-                Vec3 way = Aim.fan(ahead, turn * attack.get("fork_degrees"));
+                Vec3 way =
+                        crack > 0 && crack <= others.size()
+                                ? others.get(crack - 1)
+                                        .position()
+                                        .subtract(attack.spot)
+                                        .multiply(1, 0, 1)
+                                        .normalize()
+                                : Aim.fan(ahead, turn * attack.get("fork_degrees"));
                 crack(attack, way, FIRST, attack.get("range"));
             }
         }

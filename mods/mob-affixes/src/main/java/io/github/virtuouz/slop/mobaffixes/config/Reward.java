@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
@@ -109,7 +110,7 @@ public sealed interface Reward {
                 RecordCodecBuilder.create(i ->
                         i.group(
                                         TIERS.fieldOf("tiers").forGetter(Wish::tiers),
-                                        TYPE.optionalFieldOf("type", ANY).forGetter(Wish::type),
+                                        Settings.setting("type", TYPE, ANY).forGetter(Wish::type),
                                         Named.CODEC.optionalFieldOf("named").forGetter(Wish::named))
                                 .apply(i, Wish::new));
 

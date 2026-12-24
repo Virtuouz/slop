@@ -705,6 +705,7 @@ final class GravelordMoves extends MoveSet {
                             attack.whole("count"),
                             attack.whole("max"),
                             GravelordMoves::arm);
+            Picks.share(attack, risen);
             for (Zombie zombie : risen) {
                 Vec3 feet = zombie.position();
                 Fx.debris(level, feet, 30, 0.4);

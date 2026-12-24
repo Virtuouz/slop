@@ -3,6 +3,10 @@
 - With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
   Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
   keep their own rewards.
+- In a group, bosses aim some of their moves at other players than the one they are fighting, and
+  split others between several. They turn to them first, and they hear a short chime. `<move>_picks`
+  in the config sets whom each move picks. Iron and Diamond mobs now and then aim a ranged ability
+  at another player (`<ability>_other_chance`). Alone, fights are as before.
 - The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
   witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
   `config/slop_mob_affixes_client.json` to try the placeholders. Their walks follow the mob's real

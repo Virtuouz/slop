@@ -58,6 +58,19 @@ final class VoidHeraldMoves extends MoveSet {
         return exposure(mob, Sightless.class) != null;
     }
 
+    /** It has marked whoever looks at it. */
+    @Override
+    protected double mark(Mob mob, LivingEntity foe, Values values) {
+        boolean looking =
+                VoidGaze.lookingAt(
+                                mob,
+                                VoidGaze.head(mob),
+                                values.get("void_gaze_range"),
+                                values.get("void_gaze_look_degrees"))
+                        .contains(foe);
+        return looking ? 1 : 0;
+    }
+
     /** The long claws rake everything in front of it. */
     private static final class Swipe extends Move {
         private static final int RECOVERY = 13;
@@ -388,7 +401,7 @@ final class VoidHeraldMoves extends MoveSet {
             }
         }
 
-        private static Vec3 head(Mob mob) {
+        static Vec3 head(Mob mob) {
             return Aim.point(mob, 0.6, 2.75, 0);
         }
 
@@ -791,7 +804,13 @@ final class VoidHeraldMoves extends MoveSet {
         private static void launch(Attack attack, int index) {
             Mob mob = attack.mob;
             Vec3 from = tear(mob, index);
-            Vec3 way = attack.reachable() ? Aim.at(from, attack.target) : attack.aim;
+            // Shared, each player gets theirs in turn.
+            List<LivingEntity> players = attack.shared();
+            LivingEntity meant =
+                    players.size() < 2
+                            ? attack.reachable() ? attack.target : null
+                            : players.get(index % Math.min(players.size(), Picks.SPREAD_MOST));
+            Vec3 way = meant != null ? Aim.at(from, meant) : attack.aim;
             way = Aim.fan(way, index % 2 == 0 ? 30 : -30);
             Orb orb =
                     new Orb(
@@ -801,10 +820,7 @@ final class VoidHeraldMoves extends MoveSet {
                             attack.get("damage"),
                             attack.ticks("levitation_seconds"),
                             1);
-            orb.seek(
-                    attack.reachable() ? attack.target : null,
-                    attack.get("turn_degrees"),
-                    attack.ticks("seconds"));
+            orb.seek(meant, attack.get("turn_degrees"), attack.ticks("seconds"));
             orb.launch();
             Fx.burst(attack.level(), THEME.fading(1.8), from, 12, 0.25, 0);
             Fx.sound(attack.level(), from, SoundEvents.ILLUSIONER_CAST_SPELL, 1.5, 0.5);

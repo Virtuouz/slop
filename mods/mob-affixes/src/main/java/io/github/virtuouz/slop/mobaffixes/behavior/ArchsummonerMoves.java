@@ -741,6 +741,7 @@ final class ArchsummonerMoves extends MoveSet {
                             attack.whole("vexes"),
                             max,
                             vex -> serve(vex, mob)));
+            Picks.share(attack, called);
             for (Mob servant : called) {
                 Vec3 foot = servant.position();
                 Fx.column(level, BLOOD.fading(2), foot, 2.5, 0.6, 30, 0);
@@ -1059,12 +1060,27 @@ final class ArchsummonerMoves extends MoveSet {
 
         /** Toward the target, rising or falling only as far as the ground between them does. */
         private static void middle(Attack attack) {
-            Vec3 way =
-                    attack.reachable()
-                            ? attack.target.position().subtract(attack.mob.position())
-                            : Vec3.directionFromRotation(0, attack.mob.getYRot());
+            attack.aim =
+                    toward(
+                            attack,
+                            attack.reachable()
+                                    ? attack.target.position().subtract(attack.mob.position())
+                                    : Vec3.directionFromRotation(0, attack.mob.getYRot()));
+            // Shared, the pages of a fan are split between the players.
+            attack.spots.clear();
+            List<LivingEntity> players = attack.shared();
+            if (players.size() > 1) {
+                int meant = Math.max(0, Math.min(players.size(), attack.whole("pages") - 1));
+                for (LivingEntity player : players.subList(0, meant)) {
+                    Vec3 way = player.position().subtract(attack.mob.position());
+                    attack.spots.add(toward(attack, way));
+                }
+            }
+        }
+
+        private static Vec3 toward(Attack attack, Vec3 way) {
             double flat = Math.max(1, way.horizontalDistance());
-            attack.aim = new Vec3(way.x / flat, way.y / flat, way.z / flat);
+            return new Vec3(way.x / flat, way.y / flat, way.z / flat);
         }
 
         /** Every other fan is turned by half a step, into the gaps of the one before. */
@@ -1072,8 +1088,14 @@ final class ArchsummonerMoves extends MoveSet {
             int pages = attack.whole("pages") - wave % 2;
             double spread = attack.get("spread_degrees");
             List<Vec3> lanes = new ArrayList<>();
-            for (int i = 0; i < pages; i++) {
-                lanes.add(Aim.fan(attack.aim, (i - (pages - 1) / 2.0) * spread));
+            List<Vec3> middles = attack.spots.isEmpty() ? List.of(attack.aim) : attack.spots;
+            for (int j = 0; j < middles.size(); j++) {
+                int share = pages / middles.size() + (j < pages % middles.size() ? 1 : 0);
+                // Split fans have the same pages each time, so the next is turned half a step.
+                double shift = middles.size() > 1 ? (wave % 2) * 0.5 : 0;
+                for (int i = 0; i < share; i++) {
+                    lanes.add(Aim.fan(middles.get(j), (i - (share - 1) / 2.0 + shift) * spread));
+                }
             }
             return lanes;
         }
@@ -1159,7 +1181,11 @@ final class ArchsummonerMoves extends MoveSet {
 
         @Override
         void begin(Attack attack) {
-            attack.spot = Aim.ground(attack.mob, attack.mob.position());
+            // Around himself, or around another player that he means.
+            attack.spot =
+                    Aim.ground(
+                            attack.mob,
+                            attack.aside() ? attack.target.position() : attack.mob.position());
             // Turned differently each time. It follows the clock, so it can be worked out.
             double turn = Math.toRadians(attack.start * 37 % 72);
             attack.aim = new Vec3(Math.cos(turn), 0, Math.sin(turn));
