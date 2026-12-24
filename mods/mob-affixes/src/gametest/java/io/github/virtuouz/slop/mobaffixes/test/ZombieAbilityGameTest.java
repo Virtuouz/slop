@@ -661,7 +661,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
         }
     }
 
-    private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer player(GameTestHelper helper, Vec3 at) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(

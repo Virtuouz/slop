@@ -27,6 +27,9 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
+- Iron and Diamond spiders have their own abilities, weaker forms of the Crimson Matriarch's: a
+  Silk Stalker spits a slowing strand or leaps onto a web, and a Brood Horror drops from a thread
+  and wraps itself to heal unless you hit it hard.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 
