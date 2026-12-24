@@ -1,0 +1,40 @@
+{
+  "size": 3.2,
+  "shadow": 1.8,
+  "speeds": {
+    "walk": 1.6
+  },
+  "strikes": {
+    "iron_halo": 1,
+    "crimson_verdict": 1.5,
+    "blood_sigil": 2
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_thread_0",
+        "warn_thread_1",
+        "warn_thread_2",
+        "warn_thread_3",
+        "warn_thread_4",
+        "warn_thread_5",
+        "warn_thread_6",
+        "warn_thread_7"
+      ],
+      [
+        "warn_halo_0",
+        "warn_halo_1",
+        "warn_halo_2",
+        "warn_halo_3",
+        "warn_halo_4",
+        "warn_halo_5",
+        "warn_halo_6",
+        "warn_halo_7"
+      ],
+      [
+        "warn_eyes"
+      ]
+    ]
+  },
+  "parts": {}
+}

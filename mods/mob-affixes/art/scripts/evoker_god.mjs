@@ -1,6 +1,6 @@
-// DRAFT for #39: the Sleeping God, a sleeping being that hangs from its broken halo by red threads.
-import{Model,stone,stamp,wave}from'./kit.mjs';
-import{rim,habit,orphrey,rusted,limb,HOTR,RED,sides,strut,packed,write,tie,follow,find,lowest}from'./evoker_lib.mjs';
+// The Sleeping God (#39), a sleeping being that hangs from its broken halo by red threads.
+import{Model,stamp}from'./kit.mjs';
+import{rim,habit,orphrey,rusted,limb,HOTR,RED,sides,strut,packed,moonlit,arcs,ember,flame,tie,find,lowest}from'./evoker_lib.mjs';
 /** Rounds a box by paint: each face darkens softly toward its sides and bottom. */
 const soft=(c,g)=>(f,w,h,r)=>(x,y)=>{const u=w>1?x/(w-1)*2-1:0,v=h>1?y/(h-1)*2-1:0,k=(f=='down'?.74:1)*(1-.12*u**4-.05*v**4-.06*Math.max(0,v))*(.985+r()*.03);return[c[0]*k,c[1]*k,c[2]*k,f=='down'?0:g]};
 const SKIN=[188,176,167],face_=soft(SKIN,.34),line=soft([112,90,92],.2),mouth=soft([158,134,132],.26),dried=soft([104,32,30],.3),veil=soft([104,92,100],.22);
@@ -47,6 +47,8 @@ function head(m,P,rot){m.bone('look','torso',P).bone('head','look',P,rot);const[
  H(-.5,1.2,-6,[1,4,1],face_,'nose',{rot:[-5,0,0],inflate:-.05});H(-1,.8,-6.1,[2,1,1],face_,'nose_tip',{inflate:-.12});
  H(-1,-1.7,-5.4,[2,1,1],mouth,'mouth',{inflate:-.2});
  tube(m,'head',[[2.9,2.6,-6],[3.2,.8,-5.75],[2.6,-1,-5.55],[2.7,-3,-5.4]].map(p=>[x+p[0],y+p[1],z+p[2]]),[[1,1]],dried,'dried_line',{inflate:-.36});
+ // open eyes, which only show before a blow
+ m.bone('warn_eyes','head',[x,y+4,z-6]);for(const s of[-1,1])H(s*2.3-2,3,-6.6,[4,2,1],flame,'warn',{},'warn_eyes');
  // a thin wet veil clings to the back of the skull
  H(-2.5,3,7.6,[5,5,1],veil,'veil');
  for(const[a,b,c,w]of[[[-2,8,7],[-4,-2,8],[-3,-10,8],3],[[1,7,7.5],[0,-5,9],[-1,-13,11],5]])fold(m,'head',[a,b,c].map(p=>[x+p[0],y+p[1],z+p[2]]),[w,w-1,1],veil);}
@@ -101,29 +103,23 @@ function build(tw,th){const m=new Model('evoker_nether_star',tw,th,411);
  const C=HALO,on=(a,r=R)=>[C[0]+r*Math.cos(a*Math.PI/180),C[1]+r*Math.sin(a*Math.PI/180),C[2]];m.bone('halo','torso',C);
  for(let i=0;i<24;i++)if(![3,4,14].includes(i)){tube(m,'halo',[on(i*15),on((i+1)*15)],[[2,2]],i%3?ironD:iron,'ring');tube(m,'halo',[on(i*15,R-1.2),on((i+1)*15,R-1.2)],[[1,1]],warm,'ring_edge',{inflate:-.12})}
  for(const[a,l]of[[22,7],[100,9],[152,6],[318,5]])tube(m,'halo',[on(a),on(a+2,R+l)],[[1,1]],iron,'prong');
+ m.bone('warn_halo','halo',C);
+ for(let i=0;i<24;i++)if(![3,4,14].includes(i))tube(m,'warn_halo',[on(i*15),on((i+1)*15)],[[2,3]],ember,'warn');
+ arcs(m,'halo','warn_halo',8,R-4);
  // ---- the threads it hangs by
  const wrist=n=>find(m,'hand_'+n).pivot;
  [[180,'hand_left',wrist('left')],[0,'hand_right',wrist('right')],[145,'torso',[-9,79,6]],[35,'torso',[9,79,6]],[92,'torso',[1,86,6]],[115,'head',[HEAD[0]-4,HEAD[1]+9,HEAD[2]+2]],[240,'shin_left',[-1.6,27,1]],[292,'shin_right',[1.6,27,1]]]
-  .forEach(([a,b,p],i)=>tie(m,'thread_'+i,'halo',on(a),b,p));
+  .forEach(([a,b,p],i)=>{const n='thread_'+i;tie(m,n,'halo',on(a),b,p);const c=m.bones.at(-1).cubes[0];
+   m.bone('warn_'+n,n,m.bones.at(-1).pivot).cube('warn_'+n,[c.from[0]-.5,c.from[1],c.from[2]-.5],[2,c.size[1],2],ember,{name:'warn'})});
  m.bone('stole_left','torso',[-5,79,0]).bone('stole_right','torso',[5,79,0]).bone('book','body',[0,56,-6]).bone('cover_left','book',[0,56,-6]).bone('cover_right','book',[0,56,-6]);
  for(let i=0;i<9;i++)m.bone('chain_'+i,'body',[0,50,-4]);
+ moonlit(m,/^halo/,/^(shoulder|crown|skull|upper|robe)$/);
  return grow(m,1.1)}
 
 // ---- animation. Rough: idle, walk (gliding) and the weak state of #10.
 export const rest=(len,v)=>[[0,v],[len,v]];
 /** A slow swing around a base: amp at phase (turns), `beats` times in the length. */
 export const sway=(len,base,amp,phase=0,beats=1)=>[...Array(17)].map((_,i)=>{const a=Math.sin((i/16*beats+phase)*2*Math.PI);return[+(len*i/16).toFixed(4),base.map((v,k)=>v+amp[k]*a)]});
-function idle(){const L=8,S=(...a)=>({r:sway(L,...a)}),k={root:{p:sway(L,[0,0,0],[0,2,0])},torso:S([0,0,0],[1.6,0,0],0,2),head:S([0,0,0],[1.5,0,1.5],.2),halo:{p:sway(L,[0,0,0],[0,-.8,0],0,2),r:sway(L,[0,0,0],[0,0,2])},
-  skirt_front:S([0,0,0],[2,0,0],.1),skirt_back:S([0,0,0],[-2,0,0],.2),hem_back:S([0,0,0],[-4,0,0],.35),hem_front:S([0,0,0],[3,0,0],.3)};
- for(const[n,s]of sides){Object.assign(k,{['arm_'+n]:S([0,0,0],[0,0,s*2.5],s*.05),['forearm_'+n]:S([0,0,0],[4,0,s*2],.15),['hand_'+n]:S([0,0,0],[6,s*5,0],.25),
-  ['cradle_fore_'+n]:S([0,0,0],[0,0,s*.8],.3),['leg_'+n]:S([0,0,0],[2,0,0],s*.08),['shin_'+n]:S([0,0,0],[-3,0,0],.1+s*.08),['sleeve_'+n]:S([0,0,0],[3,0,0],.3)});
-  for(let i=0;i<4;i++)k[`finger_${i}_${n}`]=S([8,0,0],[14,0,0],i*.11+(s>0?.4:0),2);}
- return{length:L,loop:'loop',keys:k}}
-function walk(){const L=3,S=(...a)=>({r:sway(L,...a)}),k={root:{p:sway(L,[0,0,0],[0,1.4,0])},torso:S([-9,0,0],[1.5,0,0],0),head:S([8,0,0],[1,0,0]),halo:S([4,0,0],[0,0,3]),
-  skirt_front:S([-10,0,0],[2,0,0]),skirt_back:S([-9,0,0],[-3,0,0],.2),skirt_left:S([-6,0,0],[2,0,0],.1),skirt_right:S([-6,0,0],[2,0,0],.6),hem_front:S([-14,0,0],[5,0,0],.25),hem_back:S([-4,0,0],[-4,0,0],.4),hem_left:S([-6,0,0],[4,0,0],.3),hem_right:S([-6,0,0],[4,0,0],.8)};
- for(const[n,s]of sides)Object.assign(k,{['arm_'+n]:S([-14,0,s*3],[2,0,0],s*.1),['forearm_'+n]:S([-8,0,0],[3,0,0],.2),['sleeve_'+n]:S([12,0,0],[4,0,0],.35),
-  ['leg_'+n]:S([-22,0,0],[3,0,0],s*.25),['shin_'+n]:S([-20,0,0],[5,0,0],s*.25+.2),['hand_'+n]:S([-6,0,0],[4,0,0],.3)});
- return{length:L,loop:'loop',keys:k}}
 const HEM=.62;
 /** Every hem of the pose swings out until it lies above the ground. */
 export function layHems(m,anim,L){const keys=m.anims[anim].keys;
@@ -141,8 +137,7 @@ function bloodPrice(m){const L=4,pose={torso:[-30,0,0],head:[-12,0,8],look:null,
  for(const b of['torso','head','forearm_left','forearm_right']){const v=pose[b],a=b=='torso'?[2,0,0]:[1.5,0,0];keys[b]={r:sway(L,v,a,b=='head'?.2:0)}}}
 
 export function hung(){const m=packed(build);return m}
-/** The lowest part hangs a little over a block above the ground, and it gets its animations. */
-export function afloat(m,low=18){const d=low-lowest(m,b=>!/^thread/.test(b));for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]+d,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+d,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+d,c.pivot[2]]}}
- m.anims={idle:idle(),walk:walk()};bloodPrice(m);return follow(m)}
+/** The lowest part stands on the ground: the server floats the body. */
+export function afloat(m,low=0){const d=low-lowest(m,b=>!/^thread/.test(b));for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]+d,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+d,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+d,c.pivot[2]]}}
+ m.anims={};bloodPrice(m);return m}
 export const sleepingGod=()=>afloat(hung());
-if(process.argv[1].endsWith('evoker_god.mjs'))write(sleepingGod());

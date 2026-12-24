@@ -1,5 +1,8 @@
 # Unreleased
 
+- The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
+  own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
+  configs that still have the old size get the new one).
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
   followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and

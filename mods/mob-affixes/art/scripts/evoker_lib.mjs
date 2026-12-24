@@ -32,6 +32,21 @@ export const wax=rim(calm([184,170,138]),.16,.14);
 export const tooth=calm([186,174,148]);
 export const flesh=rim(calm([128,88,84]),.3,.5);
 export const flame=(f,w,h,r)=>(x,y)=>[...mix(HOTR,RED,h>1?1-y/(h-1):r()*.5),1];
+/** What a warning is made of: blood that burns. */
+export const ember=(f,w,h,r)=>()=>[...mix(RED,HOTR,r()*.6),1];
+/** Cuts a ring into n arcs on bones of their own, so that it can burst outward without growing thick. The warning's
+ * cubes go along, on bones `warn_<i>`. Arc 0 starts at the right, in the ring's own plane. */
+export function arcs(m,ring,warn,n,from){const C=find(m,ring).pivot;
+ for(let i=0;i<n;i++){m.bone(ring+'_arc_'+i,ring,C);m.bone(warn+'_'+i,ring+'_arc_'+i,C)}
+ for(const[src,dst]of[[ring,ring+'_arc_'],[warn,warn+'_']]){const b=find(m,src);b.cubes=b.cubes.filter(c=>{const x=c.from[0]+c.size[0]/2-C[0],y=c.from[1]+c.size[1]/2-C[1];
+   if(Math.hypot(x,y)<from)return true;find(m,dst+Math.floor((Math.atan2(y,x)/(2*Math.PI)+1)%1*n)).cubes.push(c);return false})}
+ if(!find(m,warn).cubes.length)m.bones.splice(m.bones.indexOf(find(m,warn)),1)}
+/** The outline at night: a cold light on the upper edge of what stands at the top and the sides of a body, and along
+ * one side of the bars of a ring. */
+export function moonlit(m,bones,names){const lit=(mat,bar)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);
+   const on=bar?(f=='north'||f=='south'||f=='east'||f=='west')&&x==0:f=='up'?y==0||y==h-1||x==0||x==w-1:f!='down'&&y==0;
+   return on?[...mix(v.slice(0,3),[150,164,205],.6),.7]:v}};
+ for(const b of m.bones){const bar=bones.test(b.name);for(const c of b.cubes)if(bar||names.test(c.name))c.mat=lit(c.mat,bar)}}
 /** The red thread that holds the family up. */
 export const red=(f,w,h,r)=>(x,y)=>[...[104+r()*16,12,16],.55];
 /** Invented script on a strip: short broken strokes, one of them lit. */

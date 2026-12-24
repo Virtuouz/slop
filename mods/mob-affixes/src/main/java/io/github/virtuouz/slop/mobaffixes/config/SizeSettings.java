@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
@@ -77,9 +80,31 @@ public record SizeSettings(double scale, double width, double height) {
         boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(0, 2.8), of(0, 4.5));
         boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.8, 0), of(2.7, 0));
         boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.2, 0), of(3.4, 0));
-        boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(1.9, 0), of(2.9, 0));
+        boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(3, 4.9), of(2.9, 0));
         all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));
         return all;
+    }
+
+    /**
+     * The Crimson Pontiff's model is wider and taller than the one before. A file that still has
+     * the old hitbox gets the new one; a box the owner changed stays.
+     */
+    static void fitModels(JsonObject file) {
+        if (file.get("sizes") instanceof JsonObject sizes
+                && sizes.get("mobs") instanceof JsonObject mobs
+                && mobs.get("minecraft:evoker") instanceof JsonObject tiers
+                && tiers.get("netherite") instanceof JsonObject box
+                && is(box.get("width"), 1.9)
+                && is(box.get("height"), 0)) {
+            box.addProperty("width", 3.0);
+            box.addProperty("height", 4.9);
+        }
+    }
+
+    private static boolean is(JsonElement value, double number) {
+        return value instanceof JsonPrimitive primitive
+                && primitive.isNumber()
+                && primitive.getAsDouble() == number;
     }
 
     private static double[] of(double... numbers) {

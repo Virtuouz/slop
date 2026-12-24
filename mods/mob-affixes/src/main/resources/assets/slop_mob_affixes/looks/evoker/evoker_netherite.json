@@ -1,0 +1,34 @@
+{
+  "size": 2.1,
+  "shadow": 2,
+  "speeds": {
+    "walk": 1.4
+  },
+  "strikes": {
+    "iron_halo": 1,
+    "crimson_verdict": 1.5,
+    "blood_sigil": 2
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_wheel_0",
+        "warn_wheel_1",
+        "warn_wheel_2",
+        "warn_wheel_3",
+        "warn_wheel_4",
+        "warn_wheel_5",
+        "warn_wheel_6",
+        "warn_wheel_7"
+      ],
+      [
+        "warn_candles",
+        "warn_book"
+      ],
+      [
+        "warn_eyes"
+      ]
+    ]
+  },
+  "parts": {}
+}

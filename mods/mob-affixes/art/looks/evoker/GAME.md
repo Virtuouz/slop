@@ -1,8 +1,9 @@
 # The evoker looks in the game
 
-`art/scripts/evoker_tiers.mjs` writes Leather to Diamond (`./install.sh evoker_tiers`). The
-Netherite and Nether Star `.bbmodel` files are the accepted boss forms, not yet in the game: titled
-evokers keep the boss model.
+`art/scripts/evoker_tiers.mjs` writes Leather to Diamond (`./install.sh evoker_tiers`) and
+`art/scripts/evoker_bosses.mjs` the two bosses (`./install.sh evoker_bosses`). The boss looks replace
+the old boss model for the Netherite and Nether Star titles, whatever `tier_looks` is set to. Moves
+that they have no animation of their own for play the old boss animation on the same bone names.
 
 - The server sets the `blood_ward` mark while a vex that the evoker called lives.
 - Vanilla spells play `cast` for as long as the vanilla arms-up pose lasts. Vexes stay vanilla.

@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -39,10 +41,21 @@ public record AffixConfig(
     /**
      * Raise the number when an older file has something to take over. Files from before version 2
      * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
-     * that version 3 added.
+     * that version 3 added. Version 4 gave bosses with a new model its hitbox.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(3, Set.of("tiers", "rewards"), 2, Reward::addWeapons);
+            new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, AffixConfig::takeOver);
+
+    private static void takeOver(JsonObject file) {
+        JsonElement version = file.get("config_version");
+        int from = version == null ? 1 : version.getAsInt();
+        if (from < 3) {
+            Reward.addWeapons(file);
+        }
+        if (from < 4) {
+            SizeSettings.fitModels(file);
+        }
+    }
 
     public static final AffixConfig DEFAULT =
             new AffixConfig(
