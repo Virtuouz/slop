@@ -100,7 +100,12 @@ Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked 
 before the weak loop and `weak_end` after it, for a second, if the model has them. While weak it
 flinches with `weak_hurt`, or with `hurt` if that moves no bone the weak pose holds. A change of
 stage is an animation `change_<n>_<m>` the fight plays: the bones of both stages show meanwhile.
-A kind's `weakParts` move hitboxes while it is weak, such as to a face that comes down.
+A kind's `WeakPose` moves and resizes hitboxes while it is weak, such as to a face that comes
+down, says how long `weak_start` and `weak_end` take, and can keep the head from turning. With
+`withHeight` the boss's own box is lower while it kneels; it gets up only into free room.
+
+A kind with `farewellTicks` plays `farewell` when its health runs out, before `death`. It is
+defeated from the start of it: the drops are out and nothing hurts it.
 
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`

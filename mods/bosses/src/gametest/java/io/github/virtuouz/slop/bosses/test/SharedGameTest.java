@@ -2,7 +2,9 @@ package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.BossProp;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.entity.Footing;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
@@ -349,25 +351,56 @@ public final class SharedGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
-    public void theFaceComesDownWhenItKneels(GameTestHelper helper) {
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void hitboxesMoveAndResizeWithTheWeakPose(GameTestHelper helper) {
         Scene scene = new Scene(helper, 13);
         Boss boss = scene.still("celophane", 0, 0);
-        scene.after(Scene.ARRIVED, () -> boss.expose(60));
+        scene.after(Scene.ARRIVED, () -> boss.expose(100));
         scene.after(
-                Scene.ARRIVED + 40,
+                Scene.ARRIVED + 25,
+                () -> {
+                    // Half of the 50 ticks her weak_start takes.
+                    Entity torso = boss.part("torso");
+                    scene.near(torso.getY() - boss.getY(), 11.75, 0.5, "Half way down");
+                    scene.near(torso.getBbHeight(), 5, 0.1, "Half way smaller");
+                });
+        scene.after(
+                Scene.ARRIVED + 60,
                 () -> {
                     Entity head = boss.part("head");
                     scene.near(head.getY() - boss.getY(), 1, 0.01, "The head is down");
-                    scene.near(head.getZ() - boss.getZ(), 8, 0.01, "And forward");
+                    scene.near(head.getZ() - boss.getZ(), 8.7, 0.01, "And forward");
+                    scene.near(boss.part("torso").getBbHeight(), 4, 0.01, "Her back is lower");
+                });
+        // The state ends at 100, and getting up takes 50 more.
+        scene.after(
+                Scene.ARRIVED + 105,
+                () -> {
+                    scene.check(boss.animation().equals("weak_end"), "Getting up");
                 });
         scene.after(
-                Scene.ARRIVED + 100,
+                Scene.ARRIVED + 145,
+                () -> scene.check(boss.animation().equals("weak_end"), "Still getting up"));
+        scene.after(
+                Scene.ARRIVED + 160,
                 () -> {
                     Entity head = boss.part("head");
-                    scene.near(head.getY() - boss.getY(), 25, 0.01, "Up again");
+                    scene.near(head.getY() - boss.getY(), 31.5, 0.01, "Up again");
+                    scene.near(boss.part("torso").getBbHeight(), 6, 0.01, "And as tall");
+                    scene.check(boss.animation().isEmpty(), "Done");
                     scene.end();
                 });
+    }
+
+    /** What a fight needs to know of the settings, from the kind's line. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void onlyABowedHeadStaysStill(GameTestHelper helper) {
+        for (BossKind kind : Bosses.kinds()) {
+            helper.assertTrue(
+                    kind.weak().headStill() == kind.name().equals("celophane"),
+                    kind.name() + "'s head");
+        }
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
