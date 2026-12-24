@@ -52,9 +52,12 @@ const both=[[P,'PLAYER'],[L,'']];
  stack(dir+'nether_lady.png',1800,[side([pn(both,{...o,W:900,yaw:215,pitch:12,label:'THREE QUARTER'}),pn(both,{...o,W:900,yaw:180,pitch:6,label:'FRONT'})]),
   side([pn(both,{...o,W:900,yaw:270,pitch:5,label:'SIDE'}),pn(both,{...o,W:900,yaw:0,pitch:10,label:'BACK'})])]);}
 // head and upper body
-{const o={W:900,H:760,scale:11.5,base:1240};
- stack(dir+'nether_lady_close.png',1800,[side([pn([[L,'']],{...o,yaw:180,pitch:0,label:'FRONT'}),pn([[L,'']],{...o,yaw:215,pitch:4,label:'THREE QUARTER'})]),
-  side([pn([[L,'']],{...o,yaw:180,pitch:0,label:'SHUTTERS OPEN',anim:'idle',t:0}),pn([[L,'']],{...o,yaw:180,pitch:0,label:'SHUTTERS SHUT',anim:'idle',t:4})])]);}
+{const o={W:900,H:760,scale:11.5,base:1270};
+ stack(dir+'nether_lady_close.png',1800,[side([pn([[L,'']],{...o,yaw:180,pitch:0,label:'FRONT'}),pn([[L,'']],{...o,yaw:215,pitch:4,label:'THREE QUARTER'})])]);}
+// her two states: shutters open and shut
+{const o={W:900,H:800,scale:5,base:700},h={W:900,H:600,scale:11,base:1180,pitch:2};
+ stack(dir+'nether_lady_shutters.png',1800,[side([pn(both,{...o,yaw:195,pitch:8,label:'SHUTTERS OPEN'}),pn(both,{...o,yaw:195,pitch:8,label:'SHUTTERS SHUT',anim:'shut',t:0})]),
+  side([pn([[L,'']],{...h,yaw:180,label:'OPEN'}),pn([[L,'']],{...h,yaw:180,label:'SHUT',anim:'shut',t:0})])]);}
 {const o={H:800,scale:5,base:700,o:night};
  stack(dir+'nether_lady_night.png',1800,[side([pn(both,{...o,W:900,yaw:180,pitch:6,label:'NIGHT FRONT'}),pn(both,{...o,W:900,yaw:215,pitch:12,label:'NIGHT THREE QUARTER'})])]);}
 // four moments of the idle
