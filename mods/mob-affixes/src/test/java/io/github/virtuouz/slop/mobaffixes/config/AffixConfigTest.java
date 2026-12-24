@@ -42,6 +42,13 @@ class AffixConfigTest {
     }
 
     @Test
+    void theCombatEngineHasItsOwnGroupHealth() {
+        GroupRules rules = new GroupRules(10, 150, 4, 60, 0, 30, 64, 5);
+        assertEquals(10, rules.health(false));
+        assertEquals(150, rules.health(true));
+    }
+
+    @Test
     void defaultsSurviveSaving() {
         var json =
                 AffixConfig.CODEC.encodeStart(JsonOps.INSTANCE, AffixConfig.DEFAULT).getOrThrow();

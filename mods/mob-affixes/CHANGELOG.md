@@ -1,5 +1,10 @@
 # Unreleased
 
+- Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
+  followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
+  players guard least. A boss that everyone has left calms down after 30 s, and its curses and
+  darkness don't follow a player who leaves. Extra health and rewards for everyone are settings in
+  `minibosses.group`, off by default.
 - With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
   Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
   keep their own rewards.

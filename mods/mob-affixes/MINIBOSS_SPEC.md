@@ -154,6 +154,40 @@ short chime. A weak state picks for itself.
 An Iron or Diamond ability with a range is aimed at another player one time in four
 (`<ability>_other_chance`). Ash Step is a step away, so it stays with the mob's target.
 
+### Group fights
+
+Every mechanic works with one player and with five, and none needs a second. A player is in a boss's
+fight once they have hurt it or it has hurt them, until it calms. They are *there* while alive, in
+survival, in its dimension and within `calm_range` (64). The *extra players* are those there who have
+hurt it, beyond the first, at most `max_extra_players` (4). Alone everything is as before, except
+that a boss now calms down. The settings are in `minibosses.group`; `behavior/Fight` keeps the
+record, saved with the boss.
+
+- **Damage thresholds** grow by `threshold_percent_per_extra_player` (60) for each extra player:
+  tearing the cocoon, cracking the crown and the health that knocks a curse off the reckoning witch.
+  Counted as the state starts.
+- **Burnt Out:** of the fires it can reach it takes the one with the fewest players within
+  `burnout_guard_radius` (4), then the nearest.
+- **Unburdened:** every `unburdened_turn_seconds` (4) he turns to whoever, other than his target,
+  struck his back most since the last turn, until the next one. Anyone seals graves.
+- **Unstrung:** a surrounded skull that finds nowhere to leap slips back to the heap, unless players
+  wait there too. With several players within 12 blocks his guards split up between them.
+- **Blood Price:** Dark Congregation calls `dark_congregation_per_extra_player` (1) more follower
+  for each extra player, vindicators and vexes in turn, and its limit grows as much.
+- **The Reckoning** counts everyone's curses together, up to `reckoning_max_multiplier`.
+- **Sightless** already goes to the loudest.
+- A boss's harmful effects end when their player dies, leaves or changes dimension.
+- The boss bar is shown to everyone in the fight who is there, and to anyone within its range.
+- **Calm:** `calm_seconds` (30) after the last one in the fight is gone, and with no target near, the
+  boss ends its move and weak state, what it called vanishes, it heals
+  `calm_heal_percent_per_second` (5) and its moves (or heat) are counted from the start. Time spent
+  unloaded counts. The limits on cocoon and sacrifice healing for its whole life stay.
+- **Off until the owner agrees:** `health_percent_per_extra_player` (0, suggested 0), or with Slop
+  Combat installed `combat_health_percent_per_extra_player` (0, suggested 175) instead, divides the
+  damage it takes, after armor, by 1 + that share for each extra player. It only grows during a
+  fight and keeps the share of health. Heals of a fixed number of health are divided the same. `reward_min_damage_percent` (0, suggested 10) gives each
+  player who did that share of the damage a set of rewards of their own.
+
 ### Vulnerability states
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
@@ -202,7 +236,7 @@ The chains of the gravestone creak more with each special move, then snap. After
 - After 6 s he walks back to the stone and heaves it up for 1.5 s, his back to whoever he fights. Every blow to his back adds 0.5 s. That ends the state.
 - If he gets no nearer for 3 s, the chains drag the stone back and the state ends.
 
-The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none yet grows with the number of players.
+The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none grows with the number of players (see Group fights for the turn).
 
 **Void Herald: Sightless** (9 s). Its eye tears and seals shut with a scream. It can't teleport in any way, projectiles hit it, and its normal AI chooses nothing. It walks (`sightless_speed` 1.2) to the last noise it heard and sweeps there with Swipe, which winds up for 1.1 s instead of 0.5 (`sightless_swipe_windup`) and follows through as much slower. In this state its reach is a circle, 2.63 blocks from its middle to the victim's at today's size, so a sneaking player gets straight away from 1.2 blocks or more:
 
