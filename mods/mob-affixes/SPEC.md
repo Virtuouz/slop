@@ -146,7 +146,9 @@ While it lies in its grave it has no AI, so it neither moves nor turns into a dr
 
 #### Skeleton
 
-A student of magic who is losing his flesh to it. At Iron he enchants his arrows and can’t quite control it; at Diamond he casts without the bow and pays for each spell with what is left of him. Only skeletons have these, not strays, wither skeletons or bogged. They are his own, not forms of the Marrow King’s moves. Ranges are measured across the ground from the edge of the skeleton’s body to the edge of the target’s.
+A student of magic who is losing his flesh to it. At Iron he enchants his arrows and can’t quite control it; at Diamond he casts without a bow and pays for each spell with what is left of him. Only skeletons have these, not strays, wither skeletons or bogged. They are his own, not forms of the Marrow King’s moves. Ranges are measured across the ground from the edge of the skeleton’s body to the edge of the target’s.
+
+**The Diamond skeleton has no bow** (#87). He snaps a splinter off himself and throws it: his arm comes up for 1 s, then the shard leaves. It does what his arrow would (the same base damage, speed and spread, so about the same damage on each difficulty, before armor and the tier’s other damage multiplier), at the bow’s pace (every 3 s, every 2 s on Hard) and from the bow goal’s 15 blocks. A sidestep, a shield or a wall stops it. It counts as a hit, so Hexed, of Frost and the universal hit keywords work with it. He holds nothing and takes nothing into his hands; a bow he is given, or one from an older save, is taken from him (a player’s own drops at his feet), and bones drop where arrows would. Strays, bogged and wither skeletons keep their weapons, and one that freezes into a stray gets a bow. The numbers are under `tiers.bone_shard`.
 
 | Ability | Tier | Wind-up, cooldown | What it does |
 | --- | --- | --- | --- |

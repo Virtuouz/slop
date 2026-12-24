@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractArrowMixin",
+    "AbstractSkeletonMixin",
     "AreaEffectCloudMixin",
     "AggroDamageMixin",
     "AggroIgniteMixin",
@@ -16,6 +17,8 @@
     "InteractionMixin",
     "LivingEntityMixin",
     "MeleeAttackGoalMixin",
+    "MobDropAccessor",
+    "MobGoalsAccessor",
     "MobMixin",
     "NameTagItemMixin",
     "PathNavigationMixin",
