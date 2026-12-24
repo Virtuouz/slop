@@ -159,7 +159,8 @@ public final class Rework {
 
     /** How many gem rows the workbench shows: the slots, and any gem beyond them. */
     public static int gemRows(HolderLookup.Provider registries, ItemStack weapon, int perWeapon) {
-        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()) {
+        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()
+                && !Weapons.isRolled(weapon)) {
             return 0;
         }
         return Math.max(
@@ -182,7 +183,8 @@ public final class Rework {
         if (component != null && component.data().isEmpty()) {
             return refuse("damaged");
         }
-        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()) {
+        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()
+                && !Weapons.isRolled(weapon)) {
             return refuse("no_weapon");
         }
         int slots = Gems.slots(registries, weapon, perWeapon);
@@ -227,7 +229,7 @@ public final class Rework {
         } else {
             gems.add(gem.get(GemItem.GEM));
         }
-        weapon.set(WeaponComponent.TYPE, WeaponComponent.of(data.withGems(gems)));
+        Weapons.write(weapon, data.withGems(gems));
         gem.shrink(1);
         return Optional.empty();
     }
