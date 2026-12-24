@@ -14,7 +14,9 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.loading.object.BakedAnimations;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Picks the animation from what the mob is doing. One instance serves every mob with a title. */
@@ -30,6 +32,7 @@ final class BossAnimations implements GeoReplacedEntity {
     private final EntityType<?> type;
     private final BossModels.Look look;
     private final Map<String, RawAnimation> moves = new HashMap<>();
+    private final Map<String, RawAnimation> loops = new HashMap<>();
 
     BossAnimations(EntityType<?> type, BossModels.Look look) {
         this.type = type;
@@ -77,10 +80,22 @@ final class BossAnimations implements GeoReplacedEntity {
                     look.strikes().get(pose.move()) * 20 / Math.max(1, pose.strikeIn()));
             return state.setAndContinue(move);
         }
+        String loop = pose == null ? "" : pose.loop();
+        if (!loop.isEmpty() && has(loop)) {
+            return state.setAndContinue(
+                    loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
+        }
         if (pose != null && pose.enraged()) {
             state.setControllerSpeed(ENRAGED_SPEED);
         }
         return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+    }
+
+    /** A model without the loop falls back to idle and walking. */
+    private boolean has(String animation) {
+        BakedAnimations baked =
+                GeckoLibCache.getBakedAnimations().get(BossGeoModel.animationFile(look.title()));
+        return baked != null && baked.getAnimation(animation) != null;
     }
 
     private PlayState hurt(AnimationState<BossAnimations> state) {

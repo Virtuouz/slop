@@ -77,7 +77,7 @@ final class BoneSovereignMoves extends MoveSet {
 
     /** While a guard of his lives, nothing shot or thrown can harm him. */
     @Override
-    public double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+    protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
         boolean shot =
                 source.is(DamageTypeTags.IS_PROJECTILE)
                         || source.getDirectEntity() instanceof Projectile;
