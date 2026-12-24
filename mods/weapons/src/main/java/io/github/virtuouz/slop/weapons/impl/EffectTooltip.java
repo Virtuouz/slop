@@ -25,7 +25,8 @@ final class EffectTooltip {
                         effect.id().toLanguageKey("effect"), effect.id().getPath());
         effect.asleep().ifPresent(reason -> name.append(" - ").append(reason));
         lines.add(name.withStyle(awake ? ChatFormatting.GOLD : ChatFormatting.GRAY));
-        lines.add(
+        Details.add(
+                lines,
                 Component.literal(" ")
                         .append(describe(effect.data().get(), effect.strength()))
                         .withStyle(awake ? ChatFormatting.GRAY : ChatFormatting.DARK_GRAY));

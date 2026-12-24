@@ -13,7 +13,7 @@ public final class Shake {
 
     private Shake() {}
 
-    static void start(float from0To1, int ticks) {
+    public static void start(float from0To1, int ticks) {
         var level = Minecraft.getInstance().level;
         if (level == null || ticks <= 0 || !ClientSettings.get().cameraShake()) {
             return;

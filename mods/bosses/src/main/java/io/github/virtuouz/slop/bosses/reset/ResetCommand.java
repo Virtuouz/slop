@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * {@code /slop_bosses reset}, for operators. A reset only starts after a preview that counts what
+ * {@code /slop_bosses reset}, for admins (level 3). A reset only starts after a preview that counts what
  * would go, and a confirmation by whoever asked for it, within a minute.
  */
 final class ResetCommand {
@@ -56,6 +56,8 @@ final class ResetCommand {
                             .executes(context -> preview(context, mode)));
         }
         return Commands.literal("reset")
+                // More than the mod's other commands need, and more than command blocks have.
+                .requires(source -> source.hasPermission(Commands.LEVEL_ADMINS))
                 .then(Commands.literal("preview").then(area))
                 .then(Commands.literal("confirm").executes(context -> confirm(context.getSource())))
                 .then(Commands.literal("cancel").executes(context -> cancel(context.getSource())))

@@ -85,4 +85,4 @@ Tooltips optional, put the calls in a class of their own and use it only if
 `FabricLoader.getInstance().isModLoaded("slop_tooltips")`.
 
 `client.api.TooltipStyles` is for client code: `register` adds a style from JSON, `choose` picks the
-style of single stacks, and `addParts` adds drawn parts below an item's text.
+style of single stacks, `exists` tells it whether a style was loaded, and `addParts` adds drawn parts below an item's text.

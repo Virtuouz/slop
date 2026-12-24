@@ -1,0 +1,12 @@
+{
+  "purpose": "slop_poi_test:watchtower",
+  "styles": [{ "id": "slop_poi_test:stone" }],
+  "histories": [{ "id": "slop_poi_test:abandoned" }],
+  "site": { "kind": "slop_poi:surface" },
+  "size": {
+    "width": { "min": 7, "max": 15 },
+    "length": { "min": 7, "max": 15 },
+    "height": { "min": 10, "max": 30 }
+  },
+  "rarity": 2
+}

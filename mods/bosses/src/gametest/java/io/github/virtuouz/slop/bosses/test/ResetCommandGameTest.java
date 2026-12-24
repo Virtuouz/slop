@@ -66,8 +66,8 @@ public final class ResetCommandGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "reset_command", timeoutTicks = 1600)
     public void onlyAConfirmedPreviewStartsAReset(GameTestHelper helper) throws IOException {
         ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
-        Operator operator = new Operator(helper.getLevel(), 2);
-        Operator visitor = new Operator(helper.getLevel(), 0);
+        Operator operator = new Operator(helper.getLevel(), 3);
+        Operator visitor = new Operator(helper.getLevel(), 2);
         String usual = Files.readString(CONFIG);
 
         operator.run("confirm");

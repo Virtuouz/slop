@@ -100,6 +100,10 @@ public final class Styles {
         PARTS.forEach(parts -> parts.accept(stack, tooltip));
     }
 
+    public static boolean exists(ResourceLocation id) {
+        return STYLES.containsKey(id);
+    }
+
     public static void addChooser(Function<ItemStack, ResourceLocation> chooser) {
         CHOOSERS.add(chooser);
     }

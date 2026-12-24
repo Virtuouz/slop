@@ -1,5 +1,7 @@
 # Unreleased
 
+- With Slop Tooltips, weapon tooltips are short and show their details while Shift is held, and
+  rolled weapons get a frame for their rarity. Tier V and named weapons have moving frames.
 - Featherweight, an effect only two-handed weapons roll, and Giant's Grip, a gem: each lets one
   hand hold the weapon, so it can be one of a pair. Both need Slop Combat.
 - Vanilla's and other mods' melee weapons roll a rarity, effects and gem slots: found, traded,

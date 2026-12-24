@@ -30,6 +30,13 @@ public class BossBehavior {
     /** Also when it dies in the state. */
     public void weakEnded(Boss boss) {}
 
+    /**
+     * It stopped reviving its followers.
+     *
+     * @param done they are up again; false if it was broken off
+     */
+    public void reviveEnded(Boss boss, boolean done) {}
+
     /** It was defeated, and only its death is left to show. Stop whatever still attacks. */
     public void died(Boss boss) {}
 
