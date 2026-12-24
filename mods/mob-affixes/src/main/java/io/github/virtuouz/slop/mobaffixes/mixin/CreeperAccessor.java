@@ -14,6 +14,10 @@ public interface CreeperAccessor {
     @Accessor("maxSwell")
     void slop_mob_affixes$setFuse(int ticks);
 
+    /** The blast's power before charging. The game saves it with the creeper. */
+    @Accessor("explosionRadius")
+    int slop_mob_affixes$getExplosionRadius();
+
     @Accessor("swell")
     int slop_mob_affixes$getSwell();
 

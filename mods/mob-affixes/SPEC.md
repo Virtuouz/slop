@@ -39,7 +39,7 @@ Tier names are for config and code only. They are never shown in the mob’s nam
 | Netherite | 0.09% | 2 miniboss + up to 2 normal | 0 | Dark red | 300 HP | 30 | x2 | x30 |
 | Nether Star | 0.01% | 2 miniboss + 3 normal | 0 | Light purple | 600 HP | 50 | x3 | x60 |
 
-None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. Abilities don’t exist yet, so each ability slot is filled with another keyword.
+None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. An ability slot that no ability fills gets another keyword instead. See “Lesser abilities” in section 6.
 
 Netherite gets 0, 1 or 2 normal keywords with weights 25/50/25.
 
@@ -109,6 +109,51 @@ Boss titles depend on the tier, such as “Ancient Zombie, the Charnel Titan” 
 | Piglin | Gilded: +8 armor, drops gold | of the Warband: piglins within 10 blocks get Strength I |
 | Phantom | Umbral: hits give Darkness, 4 s | of Talons: hits give Levitation II, 1 s |
 | Evoker | Hexbound: Weakness aura, 6 blocks | of the Legion: summons 2 vindicators; 30 s cooldown, max 4 |
+
+### Lesser abilities
+
+Abilities are weaker versions of a boss’s moves. Each belongs to one mob and one tier: Iron rolls 1 of its mob’s 2 Iron abilities, Diamond has both Diamond abilities. They are keywords of their own kind, so they are saved, configured, weighted and spawned like the others, and `/affix inspect` lists them, but they don’t show in the name. A turned off or missing ability leaves its slot to a normal keyword. Titled bosses and called or split mobs never have them.
+
+- Active abilities wind up and strike like a boss’s moves: one at a time, at least 3 s apart, against a target the mob may attack and can see. `/affix move` starts one. In between, the mob fights with its own AI, and there is no size change or enrage.
+- Passive abilities are always on.
+- Values are before armor and the tier’s other damage multiplier. On Normal, an Iron ability takes at most 25% of the health of a player in full unenchanted iron, and a Diamond ability at most 30% in full Protection II diamond.
+
+#### Creeper
+
+Smaller and quieter forms of the Bloodfire Behemoth’s moves, answered the same way.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `cinder_spit` | Iron | 1 s, 10 s | One slow ember glob at a target 5 to 14 blocks away: 4 damage and 1 s on fire. It leaves a pool of radius 1 for 3 s that does 0.35 every half second, without setting anyone alight |
+| `cinder_dash` | Iron | 1.5 s, 12 s | A leap at a marked spot 5 to 9 blocks away: 4 damage and 1 s on fire. Its normal fuse lights where it lands, and goes out as usual if the player gets away. Never with Unstable |
+| `lesser_fissure` | Diamond | 1.5 s, 14 s | One straight crack, 8 blocks long from the edge of its body, that erupts for 6 damage. It never forks |
+| `second_fuse` | Diamond | passive, once | It survives its first blast with 30% of its health, then stands burnt out for 4 s, taking x1.5 damage and deaf to flint and steel. The next blast kills it |
+
+The blast that `second_fuse` survives is the usual one: a charged creeper’s is twice as large, and Miasma leaves its cloud.
+
+#### Zombie
+
+None yet.
+
+#### Skeleton
+
+None yet.
+
+#### Spider
+
+None yet.
+
+#### Enderman
+
+None yet.
+
+#### Witch
+
+None yet.
+
+#### Evoker
+
+None yet.
 
 ## 7. Minibosses
 

@@ -114,7 +114,8 @@ public record AffixConfig(
     }
 
     public KeywordSettings keyword(Keyword keyword) {
-        return keywords.get(keyword.id());
+        KeywordSettings found = keywords.get(keyword.id());
+        return found != null ? found : KeywordSettings.defaults(keyword);
     }
 
     public double value(Keyword keyword, String name) {

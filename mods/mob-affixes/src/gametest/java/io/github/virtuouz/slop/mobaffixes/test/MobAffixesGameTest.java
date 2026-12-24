@@ -117,12 +117,17 @@ public final class MobAffixesGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void minibossesDontBurnInDaylight(GameTestHelper helper) {
         Mob boss = spawn(helper, EntityType.ZOMBIE, Tier.NETHERITE);
-        Mob plain = spawn(helper, EntityType.ZOMBIE, Tier.NONE);
+        // The sun sets one alight only by chance, and now and then misses one for all this time.
+        List<Mob> plain = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            plain.add(spawn(helper, EntityType.ZOMBIE, Tier.NONE));
+        }
         helper.runAtTickTime(
                 95,
                 () -> {
-                    // Only means something if it is day, which the plain zombie shows.
-                    helper.assertTrue(plain.isOnFire(), "a normal zombie should burn");
+                    // Only means something if it is day, which the plain zombies show.
+                    helper.assertTrue(
+                            plain.stream().anyMatch(Mob::isOnFire), "normal zombies should burn");
                     helper.assertFalse(boss.isOnFire(), "a miniboss shouldn't");
                     helper.succeed();
                 });
