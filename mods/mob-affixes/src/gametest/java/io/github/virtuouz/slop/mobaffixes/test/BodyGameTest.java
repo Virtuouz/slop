@@ -6,6 +6,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.body.Body;
+import io.github.virtuouz.slop.mobaffixes.body.Hover;
 import io.github.virtuouz.slop.mobaffixes.body.Slot;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
@@ -78,9 +79,10 @@ public final class BodyGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_off")
     public void nothingChangesBeforeTheModels(GameTestHelper helper) {
         Arena arena = Arena.at(helper.getLevel(), ARENAS + 9, 40);
-        // Zombie, skeleton, spider, enderman, evoker: width and height, 0 where not checked.
-        int[] kinds = {1, 2, 3, 4, 6};
-        double[][] boxes = {{4.3, 7.7}, {3.4, 8.4}, {0, 4.5}, {2.7, 0}, {2.9, 0}};
+        // Zombie, skeleton, spider: width and height, 0 where not checked. The enderman's and the
+        // evoker's models are in, so they have their new sizes.
+        int[] kinds = {1, 2, 3};
+        double[][] boxes = {{4.3, 7.7}, {3.4, 8.4}, {0, 4.5}};
         Mob[] bosses = new Mob[kinds.length];
         for (int i = 0; i < kinds.length; i++) {
             bosses[i] = arena.boss(Arena.Boss.ALL.get(kinds[i]), Tier.NETHER_STAR, -32 + 16 * i, 0);
@@ -101,6 +103,45 @@ public final class BodyGameTest implements FabricGameTest {
                         near(helper, arena.spot(0, 0).y, boss.getY(), name + " on the floor");
                     }
                     arena.close(bosses);
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_on")
+    public void theSleepingGodFloatsSinceItsModelIsIn(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 9, 40);
+        Mob boss = arena.boss(Arena.Boss.ALL.get(6), Tier.NETHER_STAR, 0, 0);
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    helper.assertTrue(Bodies.of(boss) instanceof Hover, "it has no body");
+                    double high = boss.getY() - arena.spot(0, 0).y;
+                    helper.assertTrue(Math.abs(high - 1.25) < 0.1, "it floats " + high);
+                    near(helper, 2.9, boss.getBbWidth(), "width");
+                    arena.close(boss);
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_on")
+    public void anEvokerBossCannotBeHurtWhileItArrives(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 10, 40);
+        Mob boss = arena.boss(Arena.Boss.ALL.get(6), Tier.NETHER_STAR, 0, 0);
+        Behaviors.arrive(boss);
+        helper.runAtTickTime(
+                20,
+                () -> {
+                    float before = boss.getHealth();
+                    boss.hurt(helper.getLevel().damageSources().generic(), 10);
+                    near(helper, before, boss.getHealth(), "hurt while arriving");
+                });
+        helper.runAtTickTime(
+                80,
+                () -> {
+                    heal(boss);
+                    boss.hurt(helper.getLevel().damageSources().generic(), 10);
+                    helper.assertTrue(boss.getHealth() < boss.getMaxHealth(), "still protected");
+                    arena.close(boss);
                     helper.succeed();
                 });
     }

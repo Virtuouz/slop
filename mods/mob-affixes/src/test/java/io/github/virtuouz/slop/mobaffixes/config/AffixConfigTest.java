@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class AffixConfigTest {
+    private static final int CURRENT = AffixConfig.UPGRADE.version();
+
     @TempDir Path dir;
 
     private ConfigFile<AffixConfig> file(String json) throws IOException {
@@ -142,12 +144,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(4, config.version());
+        assertEquals(CURRENT, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 4"));
+        assertTrue(upgraded.contains("\"config_version\": " + CURRENT));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -340,7 +342,7 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         String upgraded = Files.readString(dir.resolve("test.json"));
-        assertTrue(upgraded.contains("\"config_version\": 4"));
+        assertTrue(upgraded.contains("\"config_version\": " + CURRENT));
         AffixConfig config = file.get();
         // Weapons are added once.
         assertTrue(file.load());
@@ -415,7 +417,13 @@ class AffixConfigTest {
                         "{\"weapon\": {\"tiers\": [4, 6]}}",
                         "{\"weapon\": {\"tiers\": [4, 5], \"type\": \"Not An Id\"}}",
                         "{\"weapon\": {\"tiers\": [4, 5]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
-            var file = file("{\"config_version\": 4, \"rewards\": {\"iron\": [" + entry + "]}}");
+            var file =
+                    file(
+                            "{\"config_version\": "
+                                    + CURRENT
+                                    + ", \"rewards\": {\"iron\": ["
+                                    + entry
+                                    + "]}}");
             assertFalse(file.load(), entry);
         }
     }

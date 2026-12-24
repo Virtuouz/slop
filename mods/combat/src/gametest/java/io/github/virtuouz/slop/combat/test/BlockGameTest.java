@@ -589,9 +589,9 @@ public final class BlockGameTest implements FabricGameTest {
                                                 fight.player().isUsingItem(), "Shield still up");
                                 // As a changed game could.
                                 shield(fight);
-                                // Past the protection, still in the roll.
+                                // The one tick past the protection and still in the roll.
                                 fight.after(
-                                        8,
+                                        7,
                                         () -> {
                                             fight.expect(fight.hit(), 10, "Shield in a roll");
                                             fight.expectSignals();

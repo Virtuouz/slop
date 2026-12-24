@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.effect.Effects;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
@@ -13,11 +14,13 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.VarInt;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /** The weapon skill key, and the settings a player's game needs for the tooltip and the anvil. */
 public final class Network {
@@ -30,9 +33,16 @@ public final class Network {
             int gemsPerWeapon,
             int activeGems,
             int rerollMaterials,
-            int rerollLevels)
+            int rerollLevels,
+            double effectPower,
+            boolean craftedRolls,
+            boolean tradeRolls,
+            boolean anvilRolls,
+            List<String> excluded)
             implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<Settings> TYPE = payload("settings");
+        private static final StreamCodec<ByteBuf, List<String>> STRINGS =
+                ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
         // By hand: there are more fields than composite takes.
         static final StreamCodec<ByteBuf, Settings> CODEC =
                 StreamCodec.of(
@@ -44,6 +54,11 @@ public final class Network {
                             VarInt.write(buffer, settings.activeGems);
                             VarInt.write(buffer, settings.rerollMaterials);
                             VarInt.write(buffer, settings.rerollLevels);
+                            buffer.writeDouble(settings.effectPower);
+                            buffer.writeBoolean(settings.craftedRolls);
+                            buffer.writeBoolean(settings.tradeRolls);
+                            buffer.writeBoolean(settings.anvilRolls);
+                            STRINGS.encode(buffer, settings.excluded);
                         },
                         buffer ->
                                 new Settings(
@@ -53,7 +68,20 @@ public final class Network {
                                         VarInt.read(buffer),
                                         VarInt.read(buffer),
                                         VarInt.read(buffer),
-                                        VarInt.read(buffer)));
+                                        VarInt.read(buffer),
+                                        buffer.readDouble(),
+                                        buffer.readBoolean(),
+                                        buffer.readBoolean(),
+                                        buffer.readBoolean(),
+                                        STRINGS.decode(buffer)));
+
+        /** Whether the anvil may roll this other weapon. */
+        boolean rollsAtAnvil(ItemStack stack) {
+            // What has a roll that can't be read is left alone.
+            return anvilRolls
+                    && OtherKinds.canRoll(stack, excluded)
+                    && (!OtherRoll.present(stack) || OtherRoll.read(stack).isPresent());
+        }
 
         /** What this game has itself. */
         public static Settings own() {
@@ -65,7 +93,12 @@ public final class Network {
                     config.gemsPerWeapon(),
                     config.activeGems(),
                     config.rerollMaterials(),
-                    config.rerollLevels());
+                    config.rerollLevels(),
+                    config.otherWeapons().effectPower(),
+                    config.otherWeapons().enabled() && config.otherWeapons().craftedChance() > 0,
+                    config.otherWeapons().enabled() && config.otherWeapons().tradeChance() > 0,
+                    config.otherWeapons().enabled(),
+                    config.otherWeapons().excluded());
         }
 
         @Override

@@ -4,11 +4,13 @@ import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.Shows;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.net.Messages;
+import io.github.virtuouz.slop.core.api.combat.WeaponKinds;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,11 +23,13 @@ public final class SlopCombat implements ModInitializer {
     public void onInitialize() {
         CombatConfig.register();
         CombatData.register();
+        WeaponKinds.provide(CombatData::choose);
         JoinCheck.register();
         Messages.register();
         Swings.register();
         Staminas.register();
         Blocks.register();
+        Shows.register();
         Rolls.register();
         StaggerBars.register();
     }

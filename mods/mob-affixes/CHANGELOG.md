@@ -1,5 +1,12 @@
 # Unreleased
 
+- The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
+  own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
+  configs that still have the old size get the new one). Both take 2.5 s to arrive, during which they
+  can't be hurt. Blood Sigil throws up less when it strikes, and draws its lines thicker.
+- The enderman's Netherite and Nether Star bosses, the Rift Colossus and the Star-Eater, have their
+  own models. The Star-Eater is taller and thinner, and its hitbox with it (older configs that still
+  have the old size get the new one). Both take 2 s to arrive, during which they can't be hurt.
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
 - Netherite and Nether Star creepers are 3.5 and 5.8 blocks wide, as wide as their new bodies.

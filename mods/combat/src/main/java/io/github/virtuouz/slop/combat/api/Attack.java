@@ -15,8 +15,18 @@ import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
  * @param duration how long it takes, where 1 is {@code 20 / attack speed} ticks
  * @param damage a factor on the weapon's damage
  * @param stagger points it adds to a stagger bar
+ * @param pose how it looks, where that should differ from what its shape says
+ * @param hitTicks the hit comes no later than this many ticks into the swing, however slow the
+ *     weapon; 0 for no such limit
  */
-public record Attack(HitShape shape, double hitAt, double duration, double damage, double stagger) {
+public record Attack(
+        HitShape shape,
+        double hitAt,
+        double duration,
+        double damage,
+        double stagger,
+        PoseHint pose,
+        int hitTicks) {
     public static final Codec<Attack> CODEC =
             DataCodecs.strict(
                             RecordCodecBuilder.<Attack>mapCodec(i ->
@@ -35,7 +45,49 @@ public record Attack(HitShape shape, double hitAt, double duration, double damag
                                                             .forGetter(Attack::damage),
                                                     number("stagger", 0, 1000)
                                                             .optionalFieldOf("stagger", 0.0)
-                                                            .forGetter(Attack::stagger))
-                                            .apply(i, Attack::new)))
+                                                            .forGetter(Attack::stagger),
+                                                    named("pose", PoseHint.CODEC)
+                                                            .optionalFieldOf("pose", PoseHint.NONE)
+                                                            .forGetter(Attack::pose),
+                                                    number("hit_ticks", 0, 200)
+                                                            .optionalFieldOf("hit_ticks", 0.0)
+                                                            .forGetter(a -> (double) a.hitTicks()))
+                                            .apply(
+                                                    i,
+                                                    (shape,
+                                                            at,
+                                                            duration,
+                                                            damage,
+                                                            stagger,
+                                                            pose,
+                                                            ticks) ->
+                                                            new Attack(
+                                                                    shape,
+                                                                    at,
+                                                                    duration,
+                                                                    damage,
+                                                                    stagger,
+                                                                    pose,
+                                                                    (int) Math.round(ticks)))))
                     .codec();
+
+    public Attack(HitShape shape, double hitAt, double duration, double damage, double stagger) {
+        this(shape, hitAt, duration, damage, stagger, PoseHint.NONE);
+    }
+
+    public Attack(
+            HitShape shape,
+            double hitAt,
+            double duration,
+            double damage,
+            double stagger,
+            PoseHint pose) {
+        this(shape, hitAt, duration, damage, stagger, pose, 0);
+    }
+
+    /** The tick of a swing of {@code length} ticks in which it hits. */
+    public int hitTick(double length) {
+        double at = hitAt * length;
+        return (int) Math.max(1, Math.floor(hitTicks > 0 ? Math.min(at, hitTicks) : at));
+    }
 }

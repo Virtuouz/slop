@@ -34,7 +34,7 @@ export function unsink(m,t){if(t!=2)return;const parts=['hand_right','claws_righ
  for(const b of parts){b.pivot=[b.pivot[0],b.pivot[1]+up,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+up,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+up,c.pivot[2]]}}}
 
 // ---- reaching: turns some joints until a point of a bone is where it should be
-function reach(m,joints,end,target,base={}){const v=joints.map(j=>j[2]??0),pose=()=>{const o=JSON.parse(JSON.stringify(base));joints.forEach(([b,axis],i)=>{((o[b]??={}).r??=[0,0,0])[axis]+=v[i]});return o};
+export function reach(m,joints,end,target,base={}){const v=joints.map(j=>j[2]??0),pose=()=>{const o=JSON.parse(JSON.stringify(base));joints.forEach(([b,axis],i)=>{((o[b]??={}).r??=[0,0,0])[axis]+=v[i]});return o};
  const err=()=>{m.pose=pose();const p=at(m,end,bone(m,end).pivot);return Math.hypot(...p.map((q,i)=>q-target[i]))+v.reduce((n,a)=>n+Math.abs(a),0)*.002};
  let best=err();for(let step=32;step>.2;step/=2){let moved=true;for(let n=0;moved&&n<40;n++){moved=false;for(let i=0;i<v.length;i++)for(const d of[step,-step]){const[,,,lo=-170,hi=170]=joints[i],was=v[i];v[i]=Math.max(lo,Math.min(hi,was+d));const e=err();if(e<best-1e-3){best=e;moved=true}else v[i]=was}}}
  m.pose=null;return Object.fromEntries(joints.map(([b],i)=>[b,[0,0,0]]).map(([b])=>[b,(()=>{const r=[0,0,0];joints.forEach(([q,a],i)=>{if(q==b)r[a]=+v[i].toFixed(1)});return r})()]))}
