@@ -1,21 +1,30 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.api.effect.Trigger;
+import io.github.virtuouz.slop.weapons.api.score.EffectShare;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
+import io.github.virtuouz.slop.weapons.impl.data.EffectData;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -29,6 +38,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 public final class Weapons {
     private static final ResourceLocation REACH =
             ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "reach");
+    private static final String ENGINE = "slop_combat";
     // What a player does without a weapon; vanilla's modifiers add to it.
     private static final double PLAYER_DAMAGE = 1;
     private static final double PLAYER_ATTACK_SPEED = 4;
@@ -84,8 +94,61 @@ public final class Weapons {
         }
     }
 
-    private static ItemAttributeModifiers modifiers(
-            ItemStack stack, HolderLookup.Provider registries, WeaponType type) {
+    /**
+     * One rolled effect on a weapon.
+     *
+     * @param data empty if no file describes it
+     * @param strength what its share pays for; for a sleeping one what it would pay for
+     * @param asleep why it does nothing and takes no share, if so
+     */
+    public record Rolled(
+            ResourceLocation id,
+            Optional<EffectData> data,
+            double strength,
+            Optional<Component> asleep) {}
+
+    private record Loadout(WeaponStats stats, double reach, List<Rolled> effects) {}
+
+    /** The effects of the weapon, or none if the stack is no weapon. */
+    public static List<Rolled> effects(ItemStack stack, HolderLookup.Provider registries) {
+        if (data(stack).effects().isEmpty()) {
+            return List.of();
+        }
+        return WeaponRegistries.typeOf(registries, stack.getItem())
+                .map(type -> loadout(stack, registries, type, Network.Settings.own()).effects())
+                .orElse(List.of());
+    }
+
+    /** The same with the settings the server sent, for the tooltip. */
+    static List<Rolled> shownEffects(ItemStack stack, HolderLookup.Provider registries) {
+        return WeaponRegistries.typeOf(registries, stack.getItem())
+                .map(type -> loadout(stack, registries, type, Network.shown()).effects())
+                .orElse(List.of());
+    }
+
+    /** Whether it can act here: its mod is installed, and something can set it off. */
+    static Optional<Component> asleep(EffectData effect, boolean engine) {
+        Optional<String> missing =
+                effect.requires()
+                        .filter(mod ->
+                                !FabricLoader.getInstance().isModLoaded(mod)
+                                        || mod.equals(ENGINE) && !engine);
+        if (missing.isEmpty()
+                && !engine
+                && effect.trigger().map(Trigger::needsEngine).orElse(false)) {
+            missing = Optional.of(ENGINE);
+        }
+        return missing.map(mod ->
+                Component.translatable(
+                        "tooltip.slop_weapons.asleep.needs",
+                        Component.translatableWithFallback("mod.slop_weapons." + mod, mod)));
+    }
+
+    private static Loadout loadout(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            WeaponType type,
+            Network.Settings shared) {
         WeaponData data = data(stack);
         List<Double> shares = new ArrayList<>();
         double speedFactor = 1;
@@ -100,20 +163,80 @@ public final class Weapons {
                 reach += part.get().reach();
             }
         }
-
-        WeaponConfig config = WeaponConfig.file().get();
+        WeaponBase base = new WeaponBase(type.attackSpeed(), speedFactor, type.damageFactor());
         ScoreSettings settings =
                 new ScoreSettings(
-                        WeaponRegistries.curve(registries), config.powerScale(), config.maxShare());
-        // No effect exists yet, so none takes a part of the budget.
+                        WeaponRegistries.curve(registries), shared.powerScale(), shared.maxShare());
+
+        // One of each, and only those that can act cost damage.
+        Map<ResourceLocation, Double> rolled = new LinkedHashMap<>();
+        data.effects().forEach(effect -> rolled.putIfAbsent(effect.id(), effect.share()));
+        Map<ResourceLocation, EffectData> found = new HashMap<>();
+        Map<ResourceLocation, Component> sleeping = new HashMap<>();
+        List<ResourceLocation> awake = new ArrayList<>();
+        List<EffectShare> costs = new ArrayList<>();
+        boolean broken = isBroken(stack);
+        rolled.forEach((id, share) -> {
+            Optional<EffectData> effect =
+                    WeaponRegistries.get(registries, WeaponRegistries.EFFECTS, id);
+            if (effect.isEmpty()) {
+                return;
+            }
+            found.put(id, effect.get());
+            Optional<Component> reason =
+                    broken
+                            ? Optional.of(
+                                    Component.translatable("tooltip.slop_weapons.asleep.broken"))
+                            : asleep(effect.get(), shared.engine());
+            if (reason.isPresent()) {
+                sleeping.put(id, reason.get());
+            }
+            // A broken weapon does no damage anyway, so its shares don't matter.
+            if (reason.isEmpty()) {
+                awake.add(id);
+                costs.add(
+                        EffectShare.rolled(share, effect.get().price().price())
+                                .withMaximum(
+                                        effect.get().maximum().orElse(Double.POSITIVE_INFINITY)));
+            }
+        });
         WeaponStats stats =
-                Scores.buildOrPlain(
-                        settings,
-                        data.score(),
-                        new WeaponBase(type.attackSpeed(), speedFactor, type.damageFactor()),
-                        shares,
-                        List.of(),
-                        Weapons::warn);
+                Scores.buildOrPlain(settings, data.score(), base, shares, costs, Weapons::warn);
+
+        List<Rolled> effects = new ArrayList<>();
+        rolled.forEach((id, share) -> {
+            EffectData effect = found.get(id);
+            int index = awake.indexOf(id);
+            double strength = 0;
+            Optional<Component> reason = Optional.ofNullable(sleeping.get(id));
+            if (index >= 0 && index < stats.effects().size()) {
+                strength = stats.effects().get(index).value();
+            } else if (effect != null) {
+                strength =
+                        Math.min(
+                                share
+                                        * settings.budget(data.score())
+                                        / effect.price()
+                                                .price()
+                                                .pointsPerUnit(base.hitsPerSecond()),
+                                effect.maximum().orElse(Double.POSITIVE_INFINITY));
+                // The numbers are broken, so nothing may act.
+                if (reason.isEmpty()) {
+                    reason =
+                            Optional.of(
+                                    Component.translatable("tooltip.slop_weapons.asleep.broken"));
+                }
+            }
+            effects.add(new Rolled(id, Optional.ofNullable(effect), strength, reason));
+        });
+        return new Loadout(stats, reach, effects);
+    }
+
+    private static ItemAttributeModifiers modifiers(
+            ItemStack stack, HolderLookup.Provider registries, WeaponType type) {
+        Loadout loadout = loadout(stack, registries, type, Network.Settings.own());
+        WeaponStats stats = loadout.stats();
+        double reach = loadout.reach();
 
         boolean broken = isBroken(stack);
         ItemAttributeModifiers.Builder builder =
@@ -138,7 +261,30 @@ public final class Weapons {
                     new AttributeModifier(REACH, reach, AttributeModifier.Operation.ADD_VALUE),
                     EquipmentSlotGroup.MAINHAND);
         }
+        // Vanilla takes these away whenever the weapon leaves the hand.
+        for (Rolled effect : loadout.effects()) {
+            if (effect.asleep().isEmpty()) {
+                effect.data()
+                        .filter(d -> d.attribute().isPresent() && effect.strength() > 0)
+                        .ifPresent(d ->
+                                BuiltInRegistries.ATTRIBUTE
+                                        .getHolder(d.attribute().get())
+                                        .ifPresent(attribute ->
+                                                builder.add(
+                                                        attribute,
+                                                        new AttributeModifier(
+                                                                boost(effect.id()),
+                                                                effect.strength(),
+                                                                d.operation().orElseThrow()),
+                                                        EquipmentSlotGroup.MAINHAND)));
+            }
+        }
         return builder.build();
+    }
+
+    private static ResourceLocation boost(ResourceLocation effect) {
+        return ResourceLocation.fromNamespaceAndPath(
+                SlopWeapons.MOD_ID, "effect/" + effect.getNamespace() + "/" + effect.getPath());
     }
 
     private static void warn(String message) {

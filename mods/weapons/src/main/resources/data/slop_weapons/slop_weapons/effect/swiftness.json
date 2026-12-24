@@ -1,0 +1,9 @@
+{
+  "attribute": "minecraft:generic.movement_speed",
+  "operation": "add_multiplied_base",
+  "price": { "type": "per_unit", "points": 14 },
+  "maximum": 0.1,
+  "share": [0.05, 0.1],
+  "types": "#slop_weapons:any",
+  "weight": 10
+}

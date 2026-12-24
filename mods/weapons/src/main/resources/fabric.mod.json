@@ -8,7 +8,8 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.weapons.SlopWeapons"]
+    "main": ["io.github.virtuouz.slop.weapons.SlopWeapons"],
+    "client": ["io.github.virtuouz.slop.weapons.client.SlopWeaponsClient"]
   },
   "mixins": ["slop_weapons.mixins.json"],
   "depends": {

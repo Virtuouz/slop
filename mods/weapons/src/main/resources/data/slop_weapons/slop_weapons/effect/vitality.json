@@ -1,0 +1,8 @@
+{
+  "attribute": "minecraft:generic.max_health",
+  "operation": "add_value",
+  "price": { "type": "per_unit", "points": 0.35 },
+  "share": [0.05, 0.1],
+  "types": "#slop_weapons:any",
+  "weight": 10
+}

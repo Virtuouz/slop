@@ -111,8 +111,8 @@ public final class WeaponItem extends Item {
                                             name.withStyle(style -> style.withColor(found.color())))
                                     .orElseGet(() -> name.withStyle(ChatFormatting.GRAY)));
                 });
-        // No effect or gem exists yet, so each one is unknown.
-        data.effects().forEach(effect -> lines.add(name("effect", effect.id(), false)));
+        Weapons.shownEffects(stack, registries).forEach(effect -> EffectTooltip.add(lines, effect));
+        // No gem exists yet, so each one is unknown.
         data.gems().forEach(gem -> lines.add(name("gem", gem, false)));
 
         WeaponComponent component = stack.get(WeaponComponent.TYPE);

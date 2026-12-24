@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.effect.EffectHooks;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
@@ -27,6 +28,8 @@ public final class WeaponItems {
         item("dagger", DAGGER);
         item("hammer", HAMMER);
         TwoHanded.register();
+        EffectHooks.register();
+        Network.register();
         WeaponLootFunction.register();
         WeaponCommand.register();
         LootRequests.register(
