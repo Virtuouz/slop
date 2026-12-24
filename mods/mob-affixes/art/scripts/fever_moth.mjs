@@ -26,51 +26,45 @@ const world=fn=>(f,w,h,r,c)=>{const q=FACES[f].c;return(i,j)=>{const a=(i+.5)/w,
  if(c.rotation&&c.rotation[2]){const t=c.rotation[2]*Math.PI/180,x=p[0]-c.pivot[0],y=p[1]-c.pivot[1];p[0]=c.pivot[0]+x*Math.cos(t)-y*Math.sin(t);p[1]=c.pivot[1]+x*Math.sin(t)+y*Math.cos(t)}return fn(p[0],p[1],p[2],f,i,j)}};
 const FLESH=[226,205,204],ASH=[164,140,126],DOWN=[228,221,208];
 const skin=(k=1,glow=.14)=>(f,w,h,r)=>(x,y)=>{const e=w>3&&(x==0||x==w-1)?.9:1;return[...sh(FLESH,k*e*(.99+r()*.02)*(f=='down'?.72:1)),glow]};
-/** Her face, four texels to the unit, 32 wide, from y 76.25 down to the chin at 64.5. A long narrow oval: high cheekbones,
- *  hollow cheeks, a straight slim nose, a narrow jaw to a small chin. Heavy lids half shut over dark irises with a
- *  yellow-green rim, a thin streak of fever under each cheekbone, one corner of the mouth drawn up, moth down at the
- *  temples. Painted by position, so that the boxes that build her read as one surface. */
-const jawHalf=Y=>Y>69.25?4:Math.max(.9,1+3*(Y-64.5)/4.75);
-const face=world((X,Y,Z,f)=>{const col=Math.max(0,Math.min(31,Math.floor((4-X)*4))),row=Math.floor((76.25-Y)*4),u=col<16?col:31-col,n=hash(col,row,5);
+/** Her face, four texels to the unit, 34 wide, from y 76.25 down to the chin at 64.5: a calm oval, softly rounded cheeks,
+ *  a soft jaw and a small round chin. Level brows, open dreaming eyes under gentle lids with a yellow-green rim, a soft
+ *  closed mouth, a faint fever, moth down at the temples. Painted by position, so that the boxes read as one surface. */
+const V=[[4.25,70],[3.2,67],[1.25,64.75]];                                             // her outline: cheek, jaw, chin
+const jawHalf=Y=>Y>V[0][1]?V[0][0]:Y>V[1][1]?V[1][0]+(Y-V[1][1])/(V[0][1]-V[1][1])*(V[0][0]-V[1][0]):Math.max(.9,V[2][0]+(Y-V[2][1])/(V[1][1]-V[2][1])*(V[1][0]-V[2][0]));
+const face=world((X,Y,Z,f)=>{const col=Math.max(0,Math.min(33,Math.floor((4.25-X)*4))),row=Math.floor((76.25-Y)*4),u=col<17?col:33-col,n=hash(col,row,5);
  let c=FLESH,g=.34;const to=(t,k)=>c=mix(c,t,k);
- if(u<2)c=sh(c,.87);else if(u<3)c=sh(c,.94);
+ if(u<2)c=sh(c,.9);else if(u<4)c=sh(c,.96);
  if(f=='north'||f=='up'){
-  if(jawHalf(Y)-Math.abs(X)<.5&&row>28)c=sh(c,.9);                                  // the jaw line
-  // light on the cheekbone, a streak of fever under it, the hollow below
-  const bone=row-(26+(u-3)*.8);
-  if(u>=3&&u<=8&&bone>=-2&&bone<0)to([242,226,220],.5);
-  if(u>=3&&u<=8&&bone>=0&&bone<1)to([188,100,118],.42);
-  if(u>=2&&u<=9&&bone>=1&&bone<5.5)to([156,120,134],.4-Math.abs(bone-2.5)*.07);
-  // thin high brows
-  const brow=u>=4&&u<=13?(u<6?17:u<10?16:17):-9;if(row==brow)c=[132,100,96];
-  // long eyes under heavy lids, the outer corner a little raised
-  if(u>=5&&u<=12){const tip=u==5,lash=tip?19:20;
-   if(row>=17&&row<lash)to([170,126,146],row==17?.3:.55);
-   if(row==lash)c=[46,26,40];
-   if(row>lash&&row<=22&&u>=6&&!(row==22&&u==12)){
-    if(u<7||u>11)c=[196,180,190];else if(u==7||u==11)return[170,192,62,.7];else{c=[30,15,28];g=.1}}
-   if(row==23&&u>=7&&u<=11){if(u==8||u==10)return[150,170,66,.5];c=u==9?[52,30,42]:[182,150,162]}
-   if(row==24&&u>=7&&u<=11)to([152,106,126],.45)}
-  if(u==4&&row==18)c=[84,54,70];
-  if(u>=13&&row>=19&&row<=22)c=sh(c,.96);
-  // the nose: straight and slim, lit down its bridge, shaded down one side
-  if((col==15||col==16)&&row>=19&&row<=28)to([244,230,224],.5);
-  if(col==17&&row>=21&&row<=29)c=sh(c,.83);if(col==14&&row>=24&&row<=29)c=sh(c,.93);
-  if(row==31&&(col==14||col==17))c=[142,100,106];if(row==31&&(col==15||col==16))c=sh(c,.86);if(row==32&&col>=14&&col<=17)c=sh(c,.92);
-  // the mouth: fine lips, one corner drawn up too far
-  if(row==35&&col>=13&&col<=18&&col!=15&&col!=16)c=[150,78,96];if(row==35&&(col==15||col==16))to([150,78,96],.45);
-  if(row==36&&col>=12&&col<=19)c=col==12||col==19?[140,90,104]:[92,38,60];
-  if(row==35&&col==20)c=[118,62,82];if(row==34&&col==21)to([118,62,82],.65);
-  if(row==37&&col>=13&&col<=18)c=col==15?[204,132,140]:[172,94,112];if(row==38&&col>=14&&col<=17)to([172,100,116],.7);
-  if(row==40&&u>=13)c=sh(c,.89);if(row>=43&&row<=44&&u>=14)to([240,224,218],.4)}
- else{if(row>26)c=sh(c,.9);if((f=='east'||f=='west')&&Z>-2.25+Math.max(0,70-Y)*.6&&Y>68.5)c=hairCol(Math.floor(Z*4)+60,.9+hash(Math.floor(Z*4),row,2)*.1)}
+  const edge=jawHalf(Y)-Math.abs(X);if(edge<.5&&row>26)c=sh(c,.94);
+  // fever: a faint warmth on the cheeks, no line and no spot
+  const fl=Math.hypot((u-8)/6,(row-28)/4);if(fl<1)to([208,128,142],.24*(1-fl*fl));
+  // level, easy brows
+  const brow=u>=6&&u<=13?(u<8?18:17):-9;if(row==brow)to([138,104,98],u<7?.6:.9);
+  // open eyes under gentle lids
+  if(u>=5&&u<=13){const lash=u<=5?22:21;
+   if(row>=19&&row<lash)to([186,146,162],row==19?.25:.5);
+   if(row==lash&&(u>5||row==22))c=[72,44,58];
+   if(row>lash&&row<=25&&u>=6&&u<=12&&!(row==25&&(u<8||u>10))){
+    if(u<7||u>11)c=[210,198,206];else if(u==7||u==11||row==25)return[170,192,62,.65];else{c=[32,17,30];g=.1}}
+   if(row==26&&u>=8&&u<=10)to([166,122,140],.4)}
+  // a slim straight nose, soft
+  if((col==16||col==17)&&row>=22&&row<=29)to([242,228,222],.3);
+  if(col==18&&row>=24&&row<=30)c=sh(c,.89);
+  if(row==31&&(col==15||col==18))c=[162,118,122];if(row==32&&col>=15&&col<=18)c=sh(c,.91);
+  // a soft closed mouth, level
+  if(row==35&&col>=14&&col<=19&&col!=16&&col!=17)c=[170,92,108];if(row==35&&(col==16||col==17))to([170,92,108],.5);
+  if(row==36&&col>=13&&col<=20)c=col==13||col==20?[176,120,132]:[126,60,80];
+  if(row==37&&col>=14&&col<=19)c=col==15||col==16?[214,142,150]:[190,108,126];if(row==38&&col>=15&&col<=18)to([186,110,126],.65);
+  if(row==40&&u>=14)c=sh(c,.93)}
+ else if(row>26)c=sh(c,.9);
+ else if((f=='east'||f=='west')&&Z>-2.25+Math.max(0,70-Y)*.6&&Y>68.5)c=hairCol(Math.floor(Z*4)+60,.9+hash(Math.floor(Z*4),row,2)*.1);
  // moth down at the temples
  if(u<4&&row>9&&row<23&&n>.62+u*.09)to(DOWN,.4);
- if(f=='east'||f=='west')c=sh(c,.92);if(f=='down')c=sh(c,.66);return[...c,g]});
+ if(f=='east'||f=='west')c=sh(c,.93);if(f=='down')c=sh(c,.7);return[...c,g]});
 
 /** Hair on the head: fine strands from the parting down, ash fawn, paler where the down is mixed in. */
 const hairCol=(x,k)=>{const t=hash(x,3,17);return sh(t>.86?[214,204,190]:t>.6?[180,157,140]:t>.25?ASH:[132,110,104],k)};
-const scalp=(f,w,h,r)=>(x,y)=>[...hairCol(x+(f=='north'?0:f=='south'?11:f=='east'?23:f=='west'?31:41),(y<2?1.1:1)*(f=='down'?.65:1)*(.97+r()*.06)),.07];
+const scalp=(f,w,h,r,c)=>(x,y)=>f=='down'&&c.from[1]<70?HOLE:[...hairCol(x+(f=='north'?0:f=='south'?11:f=='east'?23:f=='west'?31:41),(y<2?1.1:1)*(f=='down'?.65:1)*(.97+r()*.06)),.07];
 /** A fall of loose hair, see-through between the tips. reach(u): how far down the strand at u (0..1) goes. */
 const fall=(reach=()=>1,seed=0)=>(f,w,h,r)=>(x,y)=>{const c=f=='south'?w-1-x:x,u=w>1?c/(w-1):.5,end=reach(u)*(.72+hash(c,seed,9)*.28)*h,s=y/h;
  if(y>=end||y>end*.62&&(c+seed)%3==1&&hash(c,seed,4)<.75||y>end*.8&&(c+seed)%2)return HOLE;
@@ -188,11 +182,13 @@ export function fever(){const m=new Cut('fever_moth',1024,512,83);
  box('chest',0,59.5,0,[4.5,1.5,4],fur(mix(FUR,DOWN,.5),{rag:0}),{name:'choker'});
  B('neck','chest',[0,60,0]);box('neck',0,59,0,[3,7,3],skin(.8,.16),{name:'throat'});
  // ---- head, tilted: forehead, eyes, cheeks, mouth and chin are boxes of their own, so that she has a profile
- B('head','neck',[0,65,0],[2,-7,9]);
- // one box for brow, eyes and cheekbones; below them one straight line on each side down to a small chin
+ B('head','neck',[0,65,0],[-6,-7,8]);
+ // one box for brow and eyes; below it her outline in two straight pieces a side, down to a small round chin
  const skull=(x,y,w,h,z,d,o={})=>C('head',[x-w/2,y,z],[w,h,d],face,{px:4,name:'face',...o});
- skull(0,69.25,8,7,-4,5);skull(0,66,4,3.25,-3.99,3.5);skull(0,64.5,2,1.75,-3.98,2.5);
- for(const s of[-1,1]){const x=s*1.444,y=67.543;skull(x,y-2.875,2.5,5.75,-3.97+(s<0?.005:0),3.5,{rot:[0,0,-s*32.3],pivot:[x,y,-2.7]})}
+ skull(0,V[0][1],8.5,76.25-V[0][1],-4,5);skull(0,66,4.5,4,-3.99,3.5);skull(0,64.75,2.5,2.25,-3.98,2.5);skull(0,64.5,1.5,.75,-3.975,2);
+ for(const i of[0,1])for(const s of[-1,1]){const[ax,ay]=V[i],[bx,by]=V[i+1],l=Math.hypot(bx-ax,by-ay),L=Math.ceil(l*4)/4,W=2.5,dx=(bx-ax)/l,dy=(by-ay)/l;
+  const x=s*((ax+bx)/2+dy*W/2),y=(ay+by)/2-dx*W/2;
+  skull(x,y-L/2,W,L,-3.97+i*.004+(s<0?.002:0),3.5,{rot:[0,0,s*Math.atan2(dx,-dy)*180/Math.PI],pivot:[x,y,-2.2]})}
  C('head',[-.375,68.75,-4.3],[.75,2.75,.5],face,{px:4,name:'nose',rot:[-9,0,0],pivot:[0,71.5,-4]});
  // hair: the skull's covering, the parted fringe, locks beside the cheeks, a long fall behind
  box('head',0,66.5,2.25,[9.5,10,4],scalp,{name:'hair'});box('head',0,73.5,.5,[10,3.5,7.5],scalp,{name:'hair'});box('head',0,77,.5,[8,1,6],scalp,{name:'hair'});box('head',0,78,.5,[5,.5,4.5],scalp,{name:'hair'});
