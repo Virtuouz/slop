@@ -45,7 +45,7 @@ public record AffixConfig(
      * old ones.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(6, Set.of("tiers", "rewards"), 2, AffixConfig::change);
+            new ConfigFile.Upgrade(7, Set.of("tiers", "rewards"), 2, AffixConfig::change);
 
     private static void change(JsonObject file) {
         if (!(file.get("config_version") instanceof JsonPrimitive version
