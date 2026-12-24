@@ -4,14 +4,19 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
+import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -25,6 +30,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -723,6 +729,362 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                     // Or it would use it again by itself once it has rested.
                     Cooldowns.start(boss, "move." + move, 1_000_000);
                 });
+    }
+
+    // Her weak state. Its spinning takes 30 ticks, the cocoon 120 and lying on her back 60.
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "cocoon_start")
+    public void cocoonStartsByItselfAndByName(GameTestHelper helper) {
+        floor(helper);
+        Mob counted = boss(helper, new BlockPos(2, 2, 3));
+        Mob named = boss(helper, new BlockPos(6, 2, 3));
+        TestExposure.movesDone(counted, 5);
+        helper.runAtTickTime(2, () -> cocoon(helper, named));
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    for (Mob boss : List.of(counted, named)) {
+                        helper.assertTrue(Behaviors.isExposed(boss), "in her state");
+                        same(helper, "cocoon", pose(boss).loop(), "loop");
+                        same(helper, "cocoon_spin", pose(boss).move(), "spinning");
+                        same(
+                                helper,
+                                BossEvent.BossBarColor.WHITE,
+                                Minibosses.barColor(boss),
+                                "bar");
+                        near(helper, 10, hit(boss, 10), "normal damage while spinning");
+                    }
+                });
+        helper.runAtTickTime(
+                45,
+                () -> {
+                    near(helper, 7.5, hit(named, 5), "in the cocoon");
+                    counted.discard();
+                    named.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** She heals by the second, throws webs when it bursts and attacks at once. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 320, batch = "cocoon_burst")
+    public void cocoonHealsThenBurstsIntoWebs(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper, new BlockPos(4, 2, 4));
+        Cooldowns.start(boss, "move.slash", 0);
+        // No target yet, so that she doesn't slash before the cocoon.
+        boss.setHealth(150);
+        cocoon(helper, boss);
+        Mob cow = cow(helper, new BlockPos(0, 2, 0));
+        List<BlockPos> kept = List.of(new BlockPos(2, 2, 4), new BlockPos(6, 2, 4));
+        kept.forEach(pos -> helper.setBlock(pos, Blocks.TORCH));
+        Set<String> seen = moves(helper, boss);
+        helper.runAtTickTime(40, () -> near(helper, 150, boss.getHealth(), "spinning heals none"));
+        helper.runAtTickTime(60, () -> near(helper, 159, boss.getHealth(), "one second"));
+        helper.runAtTickTime(80, () -> near(helper, 168, boss.getHealth(), "two seconds"));
+        helper.runAtTickTime(
+                140,
+                () -> {
+                    same(helper, 0, websAround(helper).size(), "no webs yet");
+                    boss.setPos(center(helper, new BlockPos(4, 2, 4)));
+                    move(helper, cow, new BlockPos(4, 2, 5));
+                    boss.setTarget(cow);
+                });
+        helper.runAtTickTime(
+                154,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(boss), "burst");
+                    near(helper, 204, boss.getHealth(), "six heals");
+                    helper.assertTrue(seen.contains("cocoon_burst"), "animation: " + seen);
+                    same(helper, 6, websAround(helper).size(), "webs");
+                    for (BlockPos pos : kept) {
+                        helper.assertBlockPresent(Blocks.TORCH, pos);
+                    }
+                });
+        helper.runAtTickTime(
+                164, () -> helper.assertTrue(Behaviors.isAttacking(boss), "attacks at once"));
+        helper.runAtTickTime(
+                262,
+                () -> {
+                    same(helper, 0, websAround(helper).size(), "webs gone");
+                    kept.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+                    end(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void cocoonHitsStopTheHealing(GameTestHelper helper) {
+        floor(helper);
+        Mob once = boss(helper, new BlockPos(2, 2, 3));
+        Mob often = boss(helper, new BlockPos(6, 2, 3));
+        for (Mob boss : List.of(once, often)) {
+            boss.setHealth(150);
+            cocoon(helper, boss);
+        }
+        // Just before her first heal, which then waits a second.
+        helper.runAtTickTime(45, () -> hit(once, 1));
+        for (int tick = 35; tick < 140; tick += 15) {
+            helper.runAtTickTime(tick, () -> hit(often, 0.5F));
+        }
+        helper.runAtTickTime(60, () -> near(helper, 148.5, once.getHealth(), "not healing"));
+        helper.runAtTickTime(80, () -> near(helper, 157.5, once.getHealth(), "healing again"));
+        helper.runAtTickTime(
+                140,
+                () -> {
+                    near(helper, 150 - 7 * 0.75, often.getHealth(), "never healed");
+                    once.discard();
+                    often.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** 8% of her health tears it open. She lies on her back and can't heal or act. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+    public void cocoonTornOpenLeavesHerOnHerBack(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper, new BlockPos(4, 2, 4));
+        boss.setHealth(150);
+        cocoon(helper, boss);
+        float[] torn = new float[1];
+        Set<String> seen = moves(helper, boss);
+        // 15 of the 24 it takes.
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    hit(boss, 10);
+                    same(helper, "cocoon_frayed", pose(boss).loop(), "fraying");
+                });
+        helper.runAtTickTime(
+                44,
+                () -> {
+                    near(helper, 15, hit(boss, 10), "the tearing hit");
+                    same(helper, "cocoon_back", pose(boss).loop(), "on her back");
+                    same(helper, "cocoon_torn", pose(boss).move(), "falling out");
+                    near(helper, 17.5, hit(boss, 10), "helpless");
+                    torn[0] = boss.getHealth();
+                });
+        helper.runAtTickTime(
+                95,
+                () -> {
+                    helper.assertTrue(Behaviors.isExposed(boss), "still down");
+                    near(helper, torn[0], boss.getHealth(), "no healing");
+                });
+        helper.runAtTickTime(
+                112,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(boss), "up again");
+                    helper.assertTrue(seen.contains("cocoon_rise"), "getting up: " + seen);
+                    same(helper, "", pose(boss).loop(), "no loop");
+                    same(helper, 0, webs(helper).size(), "no webs");
+                    boss.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** Burning, it doesn't heal, and hits count double toward tearing it. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void cocoonFearsFire(GameTestHelper helper) {
+        floor(helper);
+        Mob burning = boss(helper, new BlockPos(1, 2, 3));
+        Mob struck = boss(helper, new BlockPos(4, 2, 3));
+        Mob dry = boss(helper, new BlockPos(6, 2, 3));
+        for (Mob boss : List.of(burning, struck, dry)) {
+            boss.setHealth(150);
+            cocoon(helper, boss);
+        }
+        helper.runAtTickTime(
+                35,
+                () -> {
+                    burning.setRemainingFireTicks(400);
+                    struck.setRemainingFireTicks(400);
+                });
+        // 13.5 damage: enough only if it counts twice.
+        helper.runAtTickTime(
+                45,
+                () -> {
+                    hit(struck, 9);
+                    hit(dry, 9);
+                    same(helper, "cocoon_back", pose(struck).loop(), "torn");
+                    same(helper, "cocoon_frayed", pose(dry).loop(), "not torn");
+                });
+        helper.runAtTickTime(
+                130,
+                () -> {
+                    helper.assertTrue(burning.getHealth() <= 150, "no healing while burning");
+                    helper.assertTrue(dry.getHealth() > 150, "heals when not burning");
+                    burning.discard();
+                    struck.discard();
+                    dry.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** 30% of her health is all her cocoons ever give back, also after a restart. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 550)
+    public void cocoonHealingIsCapped(GameTestHelper helper) {
+        floor(helper);
+        Mob first = boss(helper, new BlockPos(4, 2, 4));
+        first.setHealth(120);
+        cocoon(helper, first);
+        Mob[] boss = {first};
+        helper.runAtTickTime(
+                160,
+                () -> {
+                    near(helper, 174, boss[0].getHealth(), "one cocoon");
+                    boss[0] = reload(helper, boss[0]);
+                });
+        helper.runAtTickTime(180, () -> cocoon(helper, boss[0]));
+        helper.runAtTickTime(
+                345,
+                () -> {
+                    near(helper, 210, boss[0].getHealth(), "capped at 90 in all");
+                    cocoon(helper, boss[0]);
+                });
+        helper.runAtTickTime(
+                510,
+                () -> {
+                    near(helper, 210, boss[0].getHealth(), "nothing left");
+                    webs(helper).forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+                    boss[0].discard();
+                    helper.succeed();
+                });
+    }
+
+    /** Neither death nor a restart leaves her held, on her back or wrapped up. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void cocoonNeverStays(GameTestHelper helper) {
+        floor(helper);
+        List<Mob> bosses = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Mob boss = boss(helper, new BlockPos(1 + 2 * i, 2, 3));
+            bosses.add(boss);
+            cocoon(helper, boss);
+        }
+        // The first two are torn open, the others still wound up.
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    hit(bosses.get(0), 20);
+                    hit(bosses.get(1), 20);
+                });
+        helper.runAtTickTime(
+                50,
+                () -> {
+                    List<Mob> after = new ArrayList<>();
+                    for (int i = 0; i < 4; i++) {
+                        Mob boss = bosses.get(i);
+                        if (i % 2 == 0) {
+                            kill(helper, boss);
+                            after.add(boss);
+                        } else {
+                            after.add(reload(helper, boss));
+                        }
+                    }
+                    helper.runAfterDelay(
+                            5,
+                            () -> {
+                                for (Mob boss : after) {
+                                    helper.assertTrue(!Behaviors.isExposed(boss), "over");
+                                    helper.assertTrue(!boss.isInvisible(), "visible");
+                                    same(helper, "", pose(boss).loop(), "no loop");
+                                    helper.assertTrue(
+                                            !boss.getAttribute(Attributes.KNOCKBACK_RESISTANCE)
+                                                    .hasModifier(
+                                                            SlopMobAffixes.id("exposure_held")),
+                                            "not held");
+                                    boss.discard();
+                                }
+                                same(helper, 0, webs(helper).size(), "no webs");
+                                helper.succeed();
+                            });
+                });
+    }
+
+    /** Damage from all players adds up, and one may leave in the middle. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160, batch = "cocoon_players")
+    public void cocoonIsTornByPlayersTogether(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper, new BlockPos(3, 2, 4));
+        ServerPlayer near = tank(helper, center(helper, new BlockPos(3, 2, 6)));
+        ServerPlayer far = tank(helper, center(helper, new BlockPos(7, 2, 4)));
+        Vec3 start = boss.position();
+        cocoon(helper, boss);
+        helper.runAtTickTime(
+                25,
+                () -> {
+                    // Away from the nearer one, who stands to the south.
+                    helper.assertTrue(boss.getZ() < start.z - 1, "backed north");
+                    near(helper, start.x, boss.getX(), "straight");
+                });
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    // Her armor takes some of it.
+                    strike(boss, near, 18);
+                    same(helper, "cocoon_frayed", pose(boss).loop(), "one is not enough");
+                });
+        helper.runAtTickTime(45, () -> helper.getLevel().getServer().getPlayerList().remove(near));
+        helper.runAtTickTime(
+                55,
+                () -> {
+                    strike(boss, far, 18);
+                    same(helper, "cocoon_back", pose(boss).loop(), "torn by the second");
+                });
+        helper.runAtTickTime(
+                130,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(boss), "over");
+                    helper.getLevel().getServer().getPlayerList().remove(far);
+                    boss.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** Every animation it has been seen to start. One that struck is not told to newcomers. */
+    private static Set<String> moves(GameTestHelper helper, Mob boss) {
+        Set<String> seen = new HashSet<>();
+        helper.onEachTick(() -> seen.add(pose(boss).move()));
+        return seen;
+    }
+
+    /** A burst throws webs past the edge of the test's room too. */
+    private static List<BlockPos> websAround(GameTestHelper helper) {
+        return BlockPos.betweenClosedStream(-2, 0, -2, 10, 4, 10)
+                .filter(pos ->
+                        helper.getLevel().getBlockState(helper.absolutePos(pos)).is(Blocks.COBWEB))
+                .map(BlockPos::immutable)
+                .toList();
+    }
+
+    private static void cocoon(GameTestHelper helper, Mob boss) {
+        helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "starts the cocoon");
+    }
+
+    /** Hits it, and returns the health it lost. */
+    private static float hit(Mob boss, float damage) {
+        float before = boss.getHealth();
+        boss.invulnerableTime = 0;
+        boss.hurt(boss.damageSources().generic(), damage);
+        return before - boss.getHealth();
+    }
+
+    private static void strike(Mob boss, ServerPlayer player, float damage) {
+        boss.invulnerableTime = 0;
+        boss.hurt(boss.damageSources().playerAttack(player), damage);
+    }
+
+    /** As after a restart: saved, gone and loaded again. */
+    private static Mob reload(GameTestHelper helper, Mob mob) {
+        CompoundTag tag = new CompoundTag();
+        mob.save(tag);
+        mob.discard();
+        return (Mob)
+                EntityType.loadEntityRecursive(
+                        tag,
+                        helper.getLevel(),
+                        entity -> {
+                            helper.getLevel().addFreshEntity(entity);
+                            return entity;
+                        });
     }
 
     private static void move(GameTestHelper helper, Mob mob, BlockPos to) {
