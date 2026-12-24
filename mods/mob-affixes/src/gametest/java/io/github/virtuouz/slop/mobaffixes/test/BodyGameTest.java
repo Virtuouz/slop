@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.test;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.body.Body;
 import io.github.virtuouz.slop.mobaffixes.body.Slot;
@@ -31,12 +32,93 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Bodies of parts: every hit on a part reaches the mob once, and no part stays behind. */
 public final class BodyGameTest implements FabricGameTest {
     // Arenas of this class start here, clear of the other classes'.
     private static final int ARENAS = 300;
+
+    private static final Arena.Boss EVOKER = Arena.Boss.ALL.get(6);
+
+    /**
+     * A step up and down, a wall with its only gap far to one side, then a chasm and water. The
+     * boss has no goals: it goes where its navigation is sent.
+     */
+    private static Mob course(Arena arena, Arena.Boss kind, Mob[] cow) {
+        arena.fill(-20, 1, -14, 20, 1, -11, Blocks.STONE);
+        arena.fill(-20, 1, -4, 20, 11, -4, Blocks.STONE);
+        arena.fill(7, 1, -4, 16, 11, -4, Blocks.AIR);
+        arena.fill(-20, -1, 14, 20, -1, 18, Blocks.BEDROCK);
+        arena.fill(-20, 0, 14, 20, 0, 18, Blocks.WATER);
+        cow[0] = arena.victim(0, 25);
+        Mob boss = arena.boss(kind, Tier.NETHER_STAR, 0, -22);
+        TestMobs.onlyMoves(boss, kind.title());
+        return boss;
+    }
+
+    /** Sends it to the cow, and remembers when it got there. */
+    private static boolean[] sendTo(GameTestHelper helper, Mob boss, Mob cow, double close) {
+        boolean[] there = {false};
+        helper.onEachTick(() -> {
+            if (there[0] || helper.getTick() < 20 || !boss.isAlive()) {
+                return;
+            }
+            if (helper.getTick() % 20 == 0) {
+                boss.getNavigation().moveTo(cow, 1.0);
+            }
+            if (boss.position().subtract(cow.position()).horizontalDistance() < close) {
+                there[0] = true;
+                boss.getNavigation().stop();
+            }
+        });
+        return there;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "bodies_hover")
+    public void theSleepingGodFloatsToItsTarget(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 1, 30);
+        Mob[] cow = new Mob[1];
+        // A chasm as well, which no walking mob crosses.
+        arena.fill(-20, 0, 2, 20, 0, 7, Blocks.AIR);
+        Mob boss = course(arena, EVOKER, cow);
+        boolean[] there = sendTo(helper, boss, cow[0], 4);
+        double floor = arena.spot(0, 0).y;
+        double[] highest = {0};
+        helper.onEachTick(() -> {
+            if (helper.getTick() > 40 && boss.getZ() < arena.spot(0, -16).z) {
+                highest[0] = Math.max(highest[0], boss.getY() - floor);
+            }
+        });
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    double up = boss.getY() - floor;
+                    helper.assertTrue(up > 1 && up < 1.5, "floats " + up);
+                });
+        helper.runAtTickTime(
+                600,
+                () -> {
+                    Vec3 at = boss.position().subtract(arena.spot(0, 0));
+                    helper.assertTrue(there[0], "stopped at " + at);
+                    helper.assertTrue(highest[0] < 1.6, "never far out of reach: " + highest[0]);
+                    helper.assertTrue(Math.abs(at.y - 1.25) < 0.3, "floats at the end " + at);
+                    Mob hit = boss;
+                    heal(hit);
+                    hit.hurt(helper.getLevel().damageSources().generic(), 10);
+                    helper.assertTrue(hit.getHealth() < hit.getMaxHealth(), "hurt");
+                    helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "weak state");
+                });
+        helper.runAtTickTime(
+                640,
+                () -> {
+                    double up = boss.getY() - floor;
+                    helper.assertTrue(up < 0.2, "sinks in its weak state " + up);
+                    arena.close(boss, cow[0]);
+                    helper.succeed();
+                });
+    }
 
     /** A tail of two boxes, far behind a creeper that faces south. */
     private static final class Tail extends Body {

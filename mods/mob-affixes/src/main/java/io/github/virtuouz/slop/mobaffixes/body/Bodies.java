@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.body;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
@@ -37,7 +38,8 @@ public final class Bodies {
             AttachmentRegistry.create(SlopMobAffixes.id("part_of"));
 
     // By title. Only the Nether Star tier: Netherite keeps walking.
-    private static final Map<Keyword, Supplier<Body>> KINDS = Map.of();
+    private static final Map<Keyword, Supplier<Body>> KINDS =
+            Map.of(Keywords.ARCHSUMMONER, Hover::new);
 
     // Parts of mobs that unloaded. Removing them right then would upset the unloading.
     private static final List<Interaction> ORPHANS = new ArrayList<>();
@@ -109,6 +111,14 @@ public final class Bodies {
     @Nullable
     public static Body of(Mob mob) {
         return mob.getAttached(BODY);
+    }
+
+    /** The ground under a floating mob, and where any other stands. For marks on the floor. */
+    public static Vec3 foot(Mob mob) {
+        if (mob.getAttached(BODY) instanceof Hover hover && !Double.isNaN(hover.ground())) {
+            return new Vec3(mob.getX(), hover.ground(), mob.getZ());
+        }
+        return mob.position();
     }
 
     private static boolean fits(Mob mob) {
