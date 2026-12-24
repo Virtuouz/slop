@@ -11,10 +11,11 @@ import net.minecraft.resources.ResourceLocation;
  * A player's game asks to swing. It says nothing about the weapon: the server looks for itself.
  *
  * @param number counts up with every swing, so that hits can be told apart
- * @param kind {@link #LIGHT}. Other kinds are refused for now
+ * @param kind {@link #LIGHT} or {@link #HEAVY}
  */
 public record AttackMessage(int number, int kind) implements CustomPacketPayload {
     public static final int LIGHT = 0;
+    public static final int HEAVY = 1;
 
     public static final CustomPacketPayload.Type<AttackMessage> TYPE =
             new CustomPacketPayload.Type<>(

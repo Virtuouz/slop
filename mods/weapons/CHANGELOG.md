@@ -11,3 +11,8 @@
   out of the damage and named in the tooltip.
 - Effects are data (trigger, conditions, actions), with an API for other mods, and a weapon skill
   key.
+- Re-roll at the anvil: a new rarity and new effects for 8 amethyst shards and 10 levels, unknown
+  until taken. Weapons no longer gather a repair cost.
+- The weapon workbench: swap a weapon's blade or handle for its material.
+- A second blade and handle for each weapon: Cleaver Blade, Hook Blade, Grave Slab, Long Grip and
+  Short Haft.

@@ -4,11 +4,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AnvilMenuMixin",
+    "ItemCombinerMenuMixin",
     "ItemStackMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",
     "PlayerMixin",
-    "RepairItemRecipeMixin"
+    "RepairItemRecipeMixin",
+    "ServerPlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToIntFunction;
@@ -155,6 +156,62 @@ public final class WeaponRoller {
         return Optional.of(stack);
     }
 
+    /**
+     * The same weapon with a new rarity and new effects, or empty if the data gives none for it.
+     * Gems beyond the new rarity's slots break, the last ones first.
+     */
+    static Optional<WeaponData> reroll(
+            ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
+        WeaponData data = Weapons.data(stack);
+        Optional<ResourceLocation> type =
+                all(registries, WeaponRegistries.TYPES).stream()
+                        .filter(e ->
+                                e.value()
+                                        .item()
+                                        .equals(BuiltInRegistries.ITEM.getKey(stack.getItem())))
+                        .map(Entry::id)
+                        .findFirst();
+        Optional<Entry<Rarity>> rarity =
+                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random);
+        if (type.isEmpty() || rarity.isEmpty()) {
+            return Optional.empty();
+        }
+        double room = WeaponConfig.file().get().maxShare();
+        for (Optional<ResourceLocation> id : List.of(data.blade(), data.handle())) {
+            room -=
+                    id.flatMap(part ->
+                                    WeaponRegistries.get(registries, WeaponRegistries.PARTS, part))
+                            .map(Part::share)
+                            .orElse(0.0);
+        }
+        List<ResourceLocation> gems = data.gems();
+        return Optional.of(
+                new WeaponData(
+                        data.score(),
+                        Optional.of(rarity.get().id()),
+                        data.material(),
+                        data.blade(),
+                        data.handle(),
+                        effects(
+                                effectsFor(registries, type.get()),
+                                rarity.get().value().effects(),
+                                room,
+                                random),
+                        List.copyOf(
+                                gems.subList(
+                                        0, Math.min(gems.size(), rarity.get().value().gems()))),
+                        data.named(),
+                        data.version()));
+    }
+
+    /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */
+    static OptionalInt fewestGemSlots(HolderLookup.Provider registries) {
+        return all(registries, WeaponRegistries.RARITIES).stream()
+                .filter(e -> e.value().weight() > 0)
+                .mapToInt(e -> e.value().gems())
+                .min();
+    }
+
     /** Which effects fit a weapon type. */
     @FunctionalInterface
     public interface Effects {
@@ -197,24 +254,10 @@ public final class WeaponRoller {
             Part.Slot slot,
             double room,
             RandomSource random) {
-        TagKey<Part> wanted =
-                slot == Part.Slot.BLADE ? type.value().blades() : type.value().handles();
-        var tag = TagKey.create(WeaponRegistries.PARTS, wanted.location());
         List<Entry<Part>> parts =
-                registries
-                        .lookup(WeaponRegistries.PARTS)
-                        .flatMap(lookup -> lookup.get(tag))
-                        .stream()
-                        .flatMap(holders -> holders.stream())
-                        .flatMap(holder ->
-                                holder.unwrapKey().stream()
-                                        .flatMap(key ->
-                                                holder.value().value().stream()
-                                                        .map(part ->
-                                                                new Entry<>(key.location(), part))))
-                        .filter(e -> e.value().slot() == slot)
-                        .filter(e -> e.value().share() <= room + 1e-9)
-                        .sorted(Comparator.comparing(Entry::id))
+                WeaponRegistries.fitting(registries, type.value(), slot).stream()
+                        .filter(fitting -> fitting.part().share() <= room + 1e-9)
+                        .map(fitting -> new Entry<>(fitting.id(), fitting.part()))
                         .toList();
         Optional<Entry<Part>> part = pick(parts, e -> e.value().weight(), random);
         if (part.isEmpty()) {
@@ -224,7 +267,10 @@ public final class WeaponRoller {
                             + " have no "
                             + slot.getSerializedName()
                             + ": #"
-                            + wanted.location()
+                            + (slot == Part.Slot.BLADE
+                                            ? type.value().blades()
+                                            : type.value().handles())
+                                    .location()
                             + " has no part that can be used");
         }
         return part;

@@ -10,6 +10,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         // A receiver is what tells the server that this game has the engine.
         ClientConfigurationNetworking.registerGlobalReceiver(
                 JoinCheck.TYPE, (payload, context) -> {});
-        ClientSwings.register();
+        StaminaBar bar = StaminaBar.register();
+        ClientSwings.register(bar);
     }
 }

@@ -12,8 +12,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param step the attack's place in the combo, from 0, if accepted
  * @param length how long the swing takes in ticks, if accepted
+ * @param tired refused for lack of stamina
  */
-public record SwingReply(int number, boolean accepted, int step, float length)
+public record SwingReply(int number, boolean accepted, int step, float length, boolean tired)
         implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<SwingReply> TYPE =
             new CustomPacketPayload.Type<>(
@@ -29,6 +30,8 @@ public record SwingReply(int number, boolean accepted, int step, float length)
                     SwingReply::step,
                     ByteBufCodecs.FLOAT,
                     SwingReply::length,
+                    ByteBufCodecs.BOOL,
+                    SwingReply::tired,
                     SwingReply::new);
 
     @Override

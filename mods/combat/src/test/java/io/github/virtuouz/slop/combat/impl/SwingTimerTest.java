@@ -86,4 +86,19 @@ class SwingTimerTest {
         assertEquals(0, step(timer, 133));
         assertTrue(timer.free(200, 0));
     }
+
+    @Test
+    void aHeavyAttackTakesItsOwnTimeAndEndsTheCombo() {
+        Attack heavy = new Attack(new Arc(3, 90, 3), 0.55, 1.6, 1.8, 15);
+        Moveset weapon =
+                new Moveset(
+                        false, 0.6, List.of(SWING, SWING), Optional.of(heavy), Optional.empty(), 1);
+        SwingTimer timer = new SwingTimer();
+        assertEquals(0, timer.start(0, 0, SWORD, weapon, SPEED).orElseThrow().step());
+        assertTrue(timer.startHeavy(5, 1, weapon, SPEED).isEmpty());
+        assertEquals(20, timer.startHeavy(13, 0, weapon, SPEED).orElseThrow().length(), 1.0E-9);
+        assertFalse(timer.free(31, 0));
+        assertEquals(0, timer.start(33, 0, SWORD, weapon, SPEED).orElseThrow().step());
+        assertTrue(new SwingTimer().startHeavy(0, 0, WEAPON, SPEED).isEmpty());
+    }
 }
