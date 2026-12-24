@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.effect.EffectHooks;
+import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
@@ -30,6 +31,7 @@ public final class WeaponItems {
         Workbench.register();
         TwoHanded.register();
         EffectHooks.register();
+        Gems.register();
         Network.register();
         WeaponLootFunction.register();
         WeaponCommand.register();
@@ -44,9 +46,10 @@ public final class WeaponItems {
                     entries.accept(DAGGER);
                     entries.accept(HAMMER);
                 });
-        ServerLifecycleEvents.SERVER_STARTING.register(server ->
-                WeaponRegistries.problems(server.registryAccess())
-                        .forEach(SlopWeapons.LOGGER::warn));
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            WeaponRegistries.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
+            NamedWeapons.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
+        });
     }
 
     private static void item(String name, Item item) {

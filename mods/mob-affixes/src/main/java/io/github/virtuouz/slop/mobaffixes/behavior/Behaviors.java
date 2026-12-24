@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
@@ -89,6 +90,8 @@ public final class Behaviors {
         UndeadKeywords.register();
         Abilities.register();
         ZombieAbilities.register();
+        Bodies.register();
+        Fight.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
@@ -99,6 +102,7 @@ public final class Behaviors {
             if (entity instanceof Mob mob) {
                 MoveSet.release(mob);
                 AbilityMoves.end(mob);
+                Bodies.unload(mob);
                 LOADED.remove(mob);
             }
         });
@@ -115,6 +119,7 @@ public final class Behaviors {
             if (entity instanceof Mob mob) {
                 MoveSet.release(mob);
                 AbilityMoves.end(mob);
+                Bodies.remove(mob);
                 forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
             }
         });
@@ -252,8 +257,12 @@ public final class Behaviors {
                 if (mob.tickCount % SIZE_CHECK_TICKS == 1 && !isSkull(mob)) {
                     Sizes.grow(mob);
                 }
+                if (AffixedMobs.get(mob).tier().isMiniboss()) {
+                    Fight.tick(mob);
+                }
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
                 AbilityMoves.tick(mob);
+                Bodies.tick(mob);
                 HitProxy.sync(mob);
                 Giants.trample(level, mob);
                 TierParticles.show(level, mob);

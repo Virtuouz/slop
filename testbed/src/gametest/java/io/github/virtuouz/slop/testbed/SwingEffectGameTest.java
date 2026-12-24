@@ -34,7 +34,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
     // Close enough to a sword's hit moment for the server's window.
     private static final int HIT = 7;
 
-    private static final Map<UUID, List<String>> ACTED = new ConcurrentHashMap<>();
+    static final Map<UUID, List<String>> ACTED = new ConcurrentHashMap<>();
 
     static {
         Effects.BEFORE.register(context -> {
@@ -54,34 +54,58 @@ public final class SwingEffectGameTest implements FabricGameTest {
         swing(helper, 1, List.of("last_breath"));
     }
 
-    /** One swing at a husk, with a weapon that has these effects. Each must act once. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aHeavySwingSetsOffAHeavyHitEffect(GameTestHelper helper) {
+        swing(helper, 1, 20, List.of("testbed_heavy"), List.of("testbed_heavy"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aLightSwingLeavesAHeavyHitEffectAlone(GameTestHelper helper) {
+        swing(helper, 0, 20, List.of("testbed_heavy"), List.of());
+    }
+
     private static void swing(GameTestHelper helper, float health, List<String> effects) {
+        swing(helper, 0, health, effects, effects);
+    }
+
+    /**
+     * One swing at a husk, with a weapon that has these effects. Those in {@code acting} must act
+     * once each, the others not at all.
+     */
+    private static void swing(
+            GameTestHelper helper,
+            int kind,
+            float health,
+            List<String> effects,
+            List<String> acting) {
+        // A sword's heavy swing hits later than its light one.
+        int hit = kind == 0 ? HIT : 10;
         ServerPlayer player = player(helper, weapon(helper, effects));
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
         husk.setNoAi(true);
         husk.setHealth(health);
         helper.runAfterDelay(
-                1, () -> helper.assertTrue(Swings.attack(player, 1, 0), "Swing refused"));
+                1, () -> helper.assertTrue(Swings.attack(player, 1, kind), "Swing refused"));
         helper.runAfterDelay(
-                1 + HIT,
+                1 + hit,
                 () ->
                         helper.assertTrue(
                                 Swings.hits(player, 1, List.of(husk.getId())), "Hits refused"));
         helper.runAfterDelay(
-                1 + HIT + 5,
+                1 + hit + 5,
                 () -> {
                     helper.assertTrue(husk.getHealth() < health, "The swing hit nothing");
                     helper.assertTrue(
                             husk.isDeadOrDying() == (health == 1),
                             "Health left: " + husk.getHealth());
                     List<String> acted = ACTED.getOrDefault(player.getUUID(), List.of());
-                    helper.assertTrue(acted.equals(effects), "Acted: " + acted);
+                    helper.assertTrue(acted.equals(acting), "Acted: " + acted);
                     helper.getLevel().getServer().getPlayerList().remove(player);
                     helper.succeed();
                 });
     }
 
-    private static ItemStack weapon(GameTestHelper helper, List<String> effects) {
+    static ItemStack weapon(GameTestHelper helper, List<String> effects) {
         List<WeaponData.Effect> rolled =
                 effects.stream()
                         .map(name ->
@@ -107,7 +131,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
         return stack;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, ItemStack weapon) {
+    static ServerPlayer player(GameTestHelper helper, ItemStack weapon) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(

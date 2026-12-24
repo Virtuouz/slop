@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -37,6 +39,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -202,6 +205,8 @@ final class GravelordMoves extends MoveSet {
                         ParticleTypes.FALLING_DUST, Blocks.REDSTONE_BLOCK.defaultBlockState());
 
         private final List<Display.BlockDisplay> stone = new ArrayList<>();
+        // Blows to its back since it last turned, by who struck them.
+        private final Map<LivingEntity, Integer> backHits = new LinkedHashMap<>();
         private Stage stage = Stage.TEARING;
         private Vec3 stoneAt = Vec3.ZERO;
         private Vec3 last = Vec3.ZERO;
@@ -411,7 +416,36 @@ final class GravelordMoves extends MoveSet {
             return list;
         }
 
+        /**
+         * With several players, it whirls now and then on whoever has been at its back the most, so
+         * that one player can't keep it turned away for the others.
+         */
+        private void turnOnBack(int age) {
+            int every = Math.max(1, values.ticks("unburdened_turn_seconds"));
+            if (age % every != 0 || MoveSet.isAttacking(mob)) {
+                return;
+            }
+            backHits.keySet().removeIf(foe -> !Effects.canAffect(foe) || foe.level() != level());
+            backHits.remove(mob.getTarget());
+            Map.Entry<LivingEntity, Integer> most =
+                    backHits.entrySet().stream().max(Map.Entry.comparingByValue()).orElse(null);
+            if (most != null && Picks.fighters(mob).size() > 1) {
+                LivingEntity striker = most.getKey();
+                Aggro.claim(
+                        mob,
+                        striker,
+                        every,
+                        () ->
+                                stage == Stage.FIGHTING
+                                        && MoveSet.exposure(mob, Unburdened.class) == this);
+                Picks.call(striker);
+                Fx.sound(level(), mob.position(), SoundEvents.ZOMBIE_AMBIENT, 2, 0.4);
+            }
+            backHits.clear();
+        }
+
         private void fighting(int age) {
+            turnOnBack(age);
             if (age >= values.ticks("vulnerable_seconds") && !MoveSet.isAttacking(mob)) {
                 stage = Stage.RETURNING;
                 mob.getNavigation().stop();
@@ -545,6 +579,9 @@ final class GravelordMoves extends MoveSet {
             if (stage == Stage.TEARING
                     || !isFromBehind(mob, source, values.get("gravestone_arc_degrees"))) {
                 return;
+            }
+            if (source.getEntity() instanceof Player player) {
+                backHits.merge(player, 1, Integer::sum);
             }
             Vec3 back = back(0.45, 1.45);
             Fx.burst(level(), RAW, back, 24, grown(0.3), 0);

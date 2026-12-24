@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -52,6 +54,9 @@ public final class Swings {
 
     /** A swing may start this many ticks before the last one ended. */
     private static final double EARLY = 1;
+
+    /** A roll cancels a swing up to this many ticks before its hit. */
+    public static final int CANCEL_TICKS = 2;
 
     /** Hits may arrive this many ticks around the hit moment, plus the ping, up to the second. */
     private static final int HIT_WINDOW = 3;
@@ -107,6 +112,7 @@ public final class Swings {
         double length;
         long start;
         int slot;
+        boolean heavy;
         Item item;
         ResourceLocation moveset;
         ServerLevel level;
@@ -132,13 +138,17 @@ public final class Swings {
             return false;
         }
         player.resetLastActionTime();
+        boolean heavy = kind == AttackMessage.HEAVY;
         ItemStack stack = player.getMainHandItem();
         Optional<Movesets.Found> weapon = Movesets.of(player.registryAccess(), stack);
         if (!canFight(player)
                 || player.isUsingItem()
-                || kind != AttackMessage.LIGHT
+                || Blocks.isUp(player)
+                || Rolls.busy(player)
+                || (kind != AttackMessage.LIGHT && !heavy)
                 || number <= state.lastNumber
                 || weapon.isEmpty()
+                || (heavy && weapon.get().moveset().heavy().isEmpty())
                 || !stack.isItemEnabled(player.serverLevel().enabledFeatures())) {
             return refuse(player, state, number, "not allowed");
         }
@@ -149,23 +159,34 @@ public final class Swings {
         // Right after switching, the attributes are still the old item's.
         ((LivingEntityAccessor) player).slop_combat$updateEquipment();
         long now = now(player);
-        Optional<SwingTimer.Swing> started =
-                state.timer.start(
-                        now,
-                        EARLY,
-                        weapon.get().id(),
-                        weapon.get().moveset(),
-                        player.getAttributeValue(Attributes.ATTACK_SPEED));
-        if (started.isEmpty()) {
+        if (!state.timer.free(now, EARLY)) {
             return refuse(player, state, number, "before the last swing ended");
         }
+        // Paid as it starts: a swing that is cut short gives nothing back.
+        if (heavy && !Staminas.spend(player, CombatConfig.get().heavyCost())) {
+            // Not counted as odd: the player's bar may have been a moment ahead.
+            reply(player, new SwingReply(number, false, 0, 0, true));
+            return false;
+        }
+        double speed = player.getAttributeValue(Attributes.ATTACK_SPEED);
+        SwingTimer.Swing started =
+                (heavy
+                                ? state.timer.startHeavy(now, EARLY, weapon.get().moveset(), speed)
+                                : state.timer.start(
+                                        now,
+                                        EARLY,
+                                        weapon.get().id(),
+                                        weapon.get().moveset(),
+                                        speed))
+                        .orElseThrow();
         state.lastNumber = number;
         state.refused = 0;
         Swing swing = new Swing();
         swing.number = number;
-        swing.step = started.get().step();
-        swing.attack = started.get().attack();
-        swing.length = started.get().length();
+        swing.heavy = heavy;
+        swing.step = started.step();
+        swing.attack = started.attack();
+        swing.length = started.length();
         swing.start = now;
         swing.slot = player.getInventory().selected;
         swing.item = stack.getItem();
@@ -176,7 +197,7 @@ public final class Swings {
         state.previous = last;
         state.swing = swing;
         slow(player, swing.moveSpeed);
-        reply(player, new SwingReply(number, true, swing.step, (float) swing.length));
+        reply(player, new SwingReply(number, true, swing.step, (float) swing.length, false));
         return true;
     }
 
@@ -215,6 +236,49 @@ public final class Swings {
             land(state, swing);
         }
         return true;
+    }
+
+    /** Whether the player is in the middle of a swing, and so can't block. */
+    static boolean swinging(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null
+                && state.swing != null
+                && !state.swing.over
+                && !state.timer.free(now(player), EARLY);
+    }
+
+    /**
+     * Whether the running swing is so near its hit that a roll can't call it off any more, while
+     * the hit is still to come. A player's game waits with the roll until it has sent its hits.
+     */
+    static boolean committed(ServerPlayer player) {
+        Swing swing = running(player);
+        if (swing == null || swing.answered) {
+            return false;
+        }
+        double left = swing.hitsAt() - now(player);
+        // With one tick left, the player's game is past its hit moment: that was a whiff.
+        return left < CANCEL_TICKS && left > EARLY;
+    }
+
+    /** A roll begins. A swing that is early enough loses its hit, a later one keeps it. */
+    static void cancelForRoll(ServerPlayer player) {
+        Swing swing = running(player);
+        if (swing == null) {
+            return;
+        }
+        slow(player, 1);
+        if (!swing.answered && swing.hitsAt() - now(player) >= CANCEL_TICKS) {
+            swing.over = true;
+            swing.waiting = null;
+            PLAYERS.get(player.getUUID()).timer.cancel();
+        }
+    }
+
+    @Nullable
+    private static Swing running(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state == null || state.swing == null || state.swing.over ? null : state.swing;
     }
 
     private static void tick(ServerPlayer player) {
@@ -375,7 +439,7 @@ public final class Swings {
 
     private static boolean refuse(ServerPlayer player, State state, int number, String why) {
         refused(player, state, why);
-        reply(player, new SwingReply(number, false, 0, 0));
+        reply(player, new SwingReply(number, false, 0, 0, false));
         return false;
     }
 
@@ -481,7 +545,11 @@ public final class Swings {
                 if (dealt > 0) {
                     CombatSignals.HIT
                             .invoker()
-                            .onHit(swing.player, living, dealt, false, swing.step + 1);
+                            .onHit(swing.player, living, dealt, swing.heavy, swing.step + 1);
+                    // Which attacks stagger, and how much, is the moveset's.
+                    if (living instanceof Mob mob && swing.attack.stagger() > 0) {
+                        Stagger.add(mob, swing.player, swing.attack.stagger());
+                    }
                 }
             }
             return done;

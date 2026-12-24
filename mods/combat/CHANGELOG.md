@@ -6,6 +6,16 @@
   and vanilla's sweep is replaced by the shape.
 - Each player's hits count on their own, so two players on one boss both do full damage.
 - You walk slower while swinging.
+- Heavy attacks: hold the attack key for 0.3 seconds. They cost 20 stamina, and are refused without
+  it. Light attacks cost nothing, and with these weapons now swing when you let go of the key.
+- Stamina, shown as a small bar below the crosshair while it isn't full. It is kept by the server.
+  Its values and the heavy attack's cost are in `config/slop_combat.json`.
+- Heavy attacks count towards stagger, and effects that wait for a heavy hit work.
+- Blocking: hold the use key with a weapon. It prevents 60% from the front, and a block raised just
+  before the hit takes no damage and staggers the attacker. It costs stamina, and with too little
+  the guard breaks. Whatever else a right click does, and what the off hand holds, comes first.
+- Shields block from the moment they are raised, can block perfectly, and cost half the stamina.
+- Effects that wait for a block or a perfect block work.
 - A swing takes only enemies along: monsters, attacking mobs and other players. Villagers, animals,
   golems and calm neutral mobs are hit only when you aim at them.
 - A swing costs the weapon durability once, however many it hits.
@@ -14,3 +24,10 @@
 - A player without the mod gets a message about what to install when joining a server that has it.
 - Movesets for swords, axes, daggers and hammers, and which items use them, are data pack files.
   Vanilla and other mods' weapons get one by their tags or their attack attributes.
+- Rolling, on the R key: 25 stamina, 3.5 blocks in the direction you move, backward when standing
+  still. No damage, knockback or effects in the first 0.3 seconds, whatever the attack; only the
+  void and `/kill` get through. A roll calls off a swing until just before its hit.
+- A roll ends a block, and holding the button through it gives no perfect block.
+- Stagger bars: heavy attacks and perfect blocks fill them, and they grow with the group. The Wither,
+  the Warden and the Elder Guardian stop for 3 seconds with a full one and take more damage. Other
+  mods can give their mobs one. The bar is drawn under the boss bar.

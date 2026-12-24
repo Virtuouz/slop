@@ -210,7 +210,7 @@ final class HexmotherMoves extends MoveSet {
                 heal += marks * values.get("curse_heal_per_mark");
             }
             if (heal > 0 && time % HEAL_TICKS == 0 && mob.getHealth() < mob.getMaxHealth()) {
-                mob.heal((float) heal);
+                mob.heal(Fight.flatHeal(mob, heal));
                 Fx.burst(level, ParticleTypes.WITCH, mob.getEyePosition(), 10, 0.3, 0);
             }
         }
@@ -792,7 +792,7 @@ final class HexmotherMoves extends MoveSet {
                 return;
             }
             float taken = before - victim.getHealth() - victim.getAbsorptionAmount();
-            mob.heal((float) (Math.max(0, taken) * attack.get("heal_share")));
+            mob.heal(Fight.flatHeal(mob, Math.max(0, taken) * attack.get("heal_share")));
             ServerLevel level = attack.level();
             Vec3 middle = victim.getBoundingBox().getCenter();
             Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, middle, 4, 0.2, 0.1);
@@ -1089,6 +1089,7 @@ final class HexmotherMoves extends MoveSet {
         private final List<Entity> orbs = new ArrayList<>();
         // Those that came back and are still on her.
         private int curses;
+        private double groupNeed;
         // How many shares of her health she has lost.
         private int shares;
         // Until this age she stands, out of breath from a step.
@@ -1125,6 +1126,7 @@ final class HexmotherMoves extends MoveSet {
 
         @Override
         void begin() {
+            groupNeed = Fight.threshold(mob);
             ceiling = mob.getHealth();
             double range = values.get("reckoning_range");
             for (LivingEntity victim : Foes.in(mob, mob.getBoundingBox().inflate(range))) {
@@ -1353,7 +1355,7 @@ final class HexmotherMoves extends MoveSet {
         /** Each share of her health knocks a curse off her, and makes her drop a potion. */
         @Override
         void hurt(DamageSource source, float lost) {
-            double share = mob.getMaxHealth() * values.get("reckoning_health_step");
+            double share = mob.getMaxHealth() * values.get("reckoning_health_step") * groupNeed;
             int now = share > 0 ? (int) (taken() / share) : 0;
             if (now <= shares) {
                 return;

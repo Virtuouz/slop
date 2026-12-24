@@ -1,5 +1,10 @@
 # Unreleased
 
+- Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
+  followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
+  players guard least. A boss that everyone has left calms down after 30 s, and its curses and
+  darkness don't follow a player who leaves. Extra health and rewards for everyone are settings in
+  `minibosses.group`, off by default.
 - With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
   Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
   keep their own rewards.
@@ -12,6 +17,17 @@
   `config/slop_mob_affixes_client.json` to try the placeholders. Their walks follow the mob's real
   speed, and small details are left out from far away (`detail_distance`). Further away still, mobs
   from Leather to Diamond look like vanilla ones (`look_distance`).
+- Creepers from Leather to Diamond have their own looks, with their own walks, warnings, fuse and
+  death (with `tier_looks` on).
+- Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
+  falls off, and one that lies in its grave and gets up again (with `tier_looks` on). It is heard
+  getting up a little earlier than before.
+- Spiders from Leather to Diamond have their own looks: many-legged things that wear a person's face,
+  with their own walks, climbing, warnings and death (with `tier_looks` on). Cave spiders stay as
+  they are.
+- Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
+- Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
+  each throw and drinks her potions (with `tier_looks` on).
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
@@ -51,8 +67,8 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
-- Iron and Diamond skeletons have their own magic: a Boneguard's enchanted arrow hangs in the air
-  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Carrion Stag
+- Iron and Diamond skeletons have their own magic: a Runebound Adept's enchanted arrow hangs in the air
+  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Fleshless Magus
   closes a ring of bone shards on you and burns away his flesh with each spell.
 - Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
   Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look

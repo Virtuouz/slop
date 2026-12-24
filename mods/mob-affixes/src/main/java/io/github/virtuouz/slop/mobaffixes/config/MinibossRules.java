@@ -16,9 +16,11 @@ public record MinibossRules(
         double areaCooldown,
         boolean announce,
         double announceRange,
-        double bossBarRange) {
+        double bossBarRange,
+        GroupRules group) {
 
-    static final MinibossRules DEFAULT = new MinibossRules(200, 128, 10, true, 48, 32);
+    static final MinibossRules DEFAULT =
+            new MinibossRules(200, 128, 10, true, 48, 32, GroupRules.DEFAULT);
 
     static final Codec<MinibossRules> CODEC =
             RecordCodecBuilder.create(i ->
@@ -49,6 +51,8 @@ public record MinibossRules(
                                                     "boss_bar_range",
                                                     Numbers.NOT_NEGATIVE,
                                                     DEFAULT.bossBarRange)
-                                            .forGetter(MinibossRules::bossBarRange))
+                                            .forGetter(MinibossRules::bossBarRange),
+                                    Settings.setting("group", GroupRules.CODEC, DEFAULT.group)
+                                            .forGetter(MinibossRules::group))
                             .apply(i, MinibossRules::new));
 }

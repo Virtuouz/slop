@@ -1,6 +1,11 @@
 package io.github.virtuouz.slop.combat;
 
+import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
+import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
+import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.net.Messages;
@@ -14,9 +19,14 @@ public final class SlopCombat implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        CombatConfig.register();
         CombatData.register();
         JoinCheck.register();
         Messages.register();
         Swings.register();
+        Staminas.register();
+        Blocks.register();
+        Rolls.register();
+        StaggerBars.register();
     }
 }

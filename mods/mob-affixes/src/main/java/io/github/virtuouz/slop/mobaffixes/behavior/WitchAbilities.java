@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
 import java.util.Optional;
@@ -96,6 +97,8 @@ final class WitchAbilities {
         @Override
         public void tick(Mob mob, Values values) {
             super.tick(mob, values);
+            // Lights the skulls on her look.
+            MobLooks.mark(mob, "curse_touch", true);
             ServerLevel level = (ServerLevel) mob.level();
             // Her potions trail green, to show that these ones curse.
             for (ThrownPotion potion :

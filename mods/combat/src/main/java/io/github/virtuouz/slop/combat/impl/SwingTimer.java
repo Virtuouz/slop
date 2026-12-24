@@ -60,9 +60,29 @@ public final class SwingTimer {
         double length = length(attack, attackSpeed);
         moveset = id;
         next = step + 1;
-        freeAt = (now - freeAt <= LATE ? freeAt : now) + length;
+        take(now, length);
         comboUntil = freeAt + weapon.comboReset() * 20 / Math.max(attackSpeed, 0.01);
         return Optional.of(new Swing(step, attack, length));
+    }
+
+    /**
+     * Starts the heavy attack, or returns empty if the last swing hasn't ended or there is none. It
+     * ends the combo.
+     */
+    public Optional<Swing> startHeavy(
+            long now, double tolerance, Moveset weapon, double attackSpeed) {
+        if (!free(now, tolerance) || weapon.heavy().isEmpty()) {
+            return Optional.empty();
+        }
+        Attack attack = weapon.heavy().get();
+        double length = length(attack, attackSpeed);
+        take(now, length);
+        resetCombo();
+        return Optional.of(new Swing(0, attack, length));
+    }
+
+    private void take(long now, double length) {
+        freeAt = (now - freeAt <= LATE ? freeAt : now) + length;
     }
 
     /**
@@ -73,6 +93,12 @@ public final class SwingTimer {
         next = step + 1;
         freeAt += longer;
         comboUntil += longer;
+    }
+
+    /** The running swing was called off: the next one may start, and starts the combo anew. */
+    public void cancel() {
+        freeAt = -1.0E9;
+        resetCombo();
     }
 
     /** The next swing starts the combo anew. The wait for the running swing stays. */

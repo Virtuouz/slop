@@ -9,6 +9,8 @@ import static io.github.virtuouz.slop.mobaffixes.test.ZombieAbilityGameTest.remo
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -57,6 +59,7 @@ public final class WitchAbilityGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 START,
                 () -> {
+                    helper.assertTrue(MobLooks.isMarked(witch, "curse_touch"), "skulls dark");
                     first[0] = harm(witch, cow);
                     splash(helper, witch, cow.position());
                 });
@@ -335,6 +338,32 @@ public final class WitchAbilityGameTest implements FabricGameTest {
                 use(helper, witch, "ash_step", cow);
             } else if (drinking[0] > 0 && ++drinking[0] == 16) {
                 near(helper, 0, witch.position().distanceTo(from), "vanished");
+                finish(helper);
+            }
+        });
+    }
+
+    /** Her look swings the arm, so it has to know of a throw before the potion is there. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BATCH)
+    public void herLookIsToldOfAThrowBeforeIt(GameTestHelper helper) {
+        floor(helper, Blocks.BARRIER);
+        Witch witch = spawn(helper, EntityType.WITCH, Tier.LEATHER);
+        witch.moveTo(at(helper, 0, 0));
+        witch.setNoAi(false);
+        Mob cow = cow(helper, 5);
+        witch.setTarget(cow);
+        AABB around = new AABB(at(helper, -4, -2), at(helper, 4, 9)).expandTowards(0, 4, 0);
+        long[] told = {0};
+        helper.onEachTick(() -> {
+            long now = helper.getLevel().getGameTime();
+            if (told[0] == 0 && BossPoses.pose(witch, null).move().equals("attack")) {
+                told[0] = now;
+            } else if (!helper.getLevel()
+                    .getEntitiesOfClass(ThrownPotion.class, around)
+                    .isEmpty()) {
+                helper.assertTrue(told[0] > 0, "threw without a word");
+                // The tick of the warning may be seen before or after the witch has moved.
+                helper.assertTrue(Math.abs(now - told[0] - 9) <= 1, "told " + (now - told[0]));
                 finish(helper);
             }
         });

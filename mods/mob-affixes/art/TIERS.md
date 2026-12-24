@@ -65,10 +65,9 @@ The editable Blockbench file is `art/looks/<mob>/<look>.bbmodel`. A family's scr
 ## Adding a look, step by step
 
 1. Read the family's page below, and look at `tier_outlines.png`.
-2. Write `art/scripts/<mob>_tiers.mjs`. `creeper_placeholders.mjs` shows the shape: a function that
+2. Write `art/scripts/<mob>_tiers.mjs`. `creeper_tiers.mjs` shows the shape: a function that
    builds the model for a tier, and one call of `finishLook(model, { look, settings })` for each.
-   A creeper script that takes over removes the placeholder script and overwrites its files. The
-   two `netherite` and `nether_star` placeholders stay until the bosses are made.
+   The `netherite` and `nether_star` creepers are still placeholders, until the bosses are made.
 3. Keep the bone names of the boss model. A script that starts from a boss script, which writes
    left and right the other way round, passes `swapped: true`.
 4. Give Leather all of `idle`, `walk`, `attack`, `hurt`, `death`, and an animation for each ability
@@ -372,6 +371,7 @@ Looped unless said otherwise. A missing one is simply not played.
 | `death` | Once, holding the last frame |
 | the ability or move name | Once, with its strike at the second in `strikes` |
 | `draw_bow` | Held on the last frame while the bow is drawn. About 1 s |
+| `ride` | While it sits on a mount. Plays on top, so give it the legs only |
 | `drink` | A witch drinking |
 | `cast` | An evoker casting |
 | `climb` | A spider on a wall. Follows the speed if `speeds` names it |

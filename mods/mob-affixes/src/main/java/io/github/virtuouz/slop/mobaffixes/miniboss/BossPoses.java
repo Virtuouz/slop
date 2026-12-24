@@ -31,6 +31,7 @@ public final class BossPoses {
      * @param title the keyword ID, which names the model, or empty for a mob without one
      * @param move the animation to play, or empty for none
      * @param strikeIn ticks until the move strikes
+     * @param windUp ticks from its start to its strike, more than the above for one who joins late
      * @param serial changes with every move, so the same one twice in a row plays twice
      * @param loop the animation to repeat while no move plays, or empty for idle and walking
      * @param glow how bright the glowing parts are, from 0 to 1
@@ -40,13 +41,14 @@ public final class BossPoses {
             String title,
             String move,
             int strikeIn,
+            int windUp,
             int serial,
             boolean enraged,
             String loop,
             float glow)
             implements CustomPacketPayload {
         // A new name whenever the layout changes, so old and new versions don't misread each other.
-        public static final Type<Pose> TYPE = new Type<>(SlopMobAffixes.id("boss_pose_2"));
+        public static final Type<Pose> TYPE = new Type<>(SlopMobAffixes.id("boss_pose_3"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Pose> CODEC =
                 CustomPacketPayload.codec(Pose::write, Pose::read);
 
@@ -55,6 +57,7 @@ public final class BossPoses {
             buffer.writeUtf(title);
             buffer.writeUtf(move);
             buffer.writeVarInt(strikeIn);
+            buffer.writeVarInt(windUp);
             buffer.writeVarInt(serial);
             buffer.writeBoolean(enraged);
             buffer.writeUtf(loop);
@@ -66,6 +69,7 @@ public final class BossPoses {
                     buffer.readVarInt(),
                     buffer.readUtf(),
                     buffer.readUtf(),
+                    buffer.readVarInt(),
                     buffer.readVarInt(),
                     buffer.readVarInt(),
                     buffer.readBoolean(),
@@ -174,6 +178,15 @@ public final class BossPoses {
         }
     }
 
+    /** The move whose animation is winding up, or null. */
+    @Nullable
+    public static String windingUp(Mob mob) {
+        Playing playing = mob.getAttached(PLAYING);
+        return playing != null && playing.strikeAt > mob.level().getGameTime()
+                ? playing.move
+                : null;
+    }
+
     /**
      * What a player who starts to see the mob now should be told.
      *
@@ -187,14 +200,10 @@ public final class BossPoses {
         Playing playing = mob.getAttached(PLAYING);
         String move = "";
         int strikeIn = 0;
-        if (playing != null && isNew) {
+        if (playing != null) {
             strikeIn = (int) (playing.strikeAt - mob.level().getGameTime());
-            // Too late to show a move that has already struck.
-            move = strikeIn > 0 ? playing.move : "";
-        } else if (playing != null) {
-            // Those watching already play it. Telling them the same again changes nothing.
-            strikeIn = playing.strikeIn;
-            move = playing.move;
+            // Too late to show a move that has already struck. Those watching already play it.
+            move = isNew && strikeIn <= 0 ? "" : playing.move;
         }
         boolean enraged =
                 title != null
@@ -206,6 +215,7 @@ public final class BossPoses {
                 title == null ? "" : title.id(),
                 move,
                 Math.max(0, strikeIn),
+                playing == null ? 0 : playing.strikeIn,
                 playing == null ? 0 : playing.serial,
                 enraged,
                 mob.getAttachedOrElse(LOOP, ""),

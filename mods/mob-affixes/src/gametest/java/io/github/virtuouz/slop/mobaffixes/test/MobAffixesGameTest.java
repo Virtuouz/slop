@@ -317,7 +317,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
                                 m -> m.getType() == EntityType.SKELETON)
                         .getFirst();
         same(helper, Tier.IRON, AffixedMobs.get(skeleton).tier(), "tier");
-        same(helper, "Hexed Swift Boneguard", skeleton.getCustomName().getString(), "name");
+        same(helper, "Hexed Swift Runebound Adept", skeleton.getCustomName().getString(), "name");
 
         for (String wrong :
                 List.of("affix spawn cow swift", "affix spawn zombie hexed", "affix inspect")) {

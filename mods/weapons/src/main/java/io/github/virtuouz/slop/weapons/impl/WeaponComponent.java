@@ -11,7 +11,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Unit;
 
 /**
  * The {@code slop_weapons:weapon} component. Minecraft deletes an item whose component can't be
@@ -29,6 +31,13 @@ public record WeaponComponent(Optional<WeaponData> data, Optional<Tag> broken, S
                     .networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(CODEC))
                     .build();
 
+    /** Marks the anvil's stand-in for a re-roll that hasn't happened yet. */
+    public static final DataComponentType<Unit> PREVIEW =
+            DataComponentType.<Unit>builder()
+                    .persistent(Unit.CODEC)
+                    .networkSynchronized(StreamCodec.unit(Unit.INSTANCE))
+                    .build();
+
     public static WeaponComponent of(WeaponData data) {
         return new WeaponComponent(Optional.of(data), Optional.empty(), "");
     }
@@ -38,6 +47,10 @@ public record WeaponComponent(Optional<WeaponData> data, Optional<Tag> broken, S
                 BuiltInRegistries.DATA_COMPONENT_TYPE,
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapon"),
                 TYPE);
+        Registry.register(
+                BuiltInRegistries.DATA_COMPONENT_TYPE,
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "reroll_preview"),
+                PREVIEW);
     }
 
     private static WeaponComponent read(Dynamic<?> dynamic) {

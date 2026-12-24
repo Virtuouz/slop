@@ -59,7 +59,10 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
                                             TIERS.fieldOf("tiers").forGetter(f -> f.tiers),
                                             WEAPON_TYPE
                                                     .optionalFieldOf("type", Optional.empty())
-                                                    .forGetter(f -> f.type)))
+                                                    .forGetter(f -> f.type),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("named")
+                                                    .forGetter(f -> f.named)))
                             .apply(i, WeaponLootFunction::new));
 
     private static final LootItemFunctionType<WeaponLootFunction> TYPE =
@@ -68,11 +71,17 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
     private final TierRange tiers;
     private final Optional<ResourceLocation> type;
 
+    private final Optional<ResourceLocation> named;
+
     private WeaponLootFunction(
-            List<LootItemCondition> conditions, TierRange tiers, Optional<ResourceLocation> type) {
+            List<LootItemCondition> conditions,
+            TierRange tiers,
+            Optional<ResourceLocation> type,
+            Optional<ResourceLocation> named) {
         super(conditions);
         this.tiers = tiers;
         this.type = type;
+        this.named = named;
     }
 
     static void register() {
@@ -90,8 +99,7 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
     @Override
     protected ItemStack run(ItemStack stack, LootContext context) {
         return WeaponRoller.roll(
-                        new LootRequest(
-                                tiers.min(), tiers.max(), type, Optional.empty(), Optional.empty()),
+                        new LootRequest(tiers.min(), tiers.max(), type, Optional.empty(), named),
                         context.getLevel().registryAccess(),
                         context.getRandom())
                 .orElse(ItemStack.EMPTY);

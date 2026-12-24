@@ -1,0 +1,240 @@
+package io.github.virtuouz.slop.combat.client;
+
+import io.github.virtuouz.slop.combat.impl.RollCurve;
+import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.net.RollMessage;
+import io.github.virtuouz.slop.combat.impl.net.RollReply;
+import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * The roll in the player's own game. It moves the player at once and asks the server, which decides
+ * about the cost and the protection. The movement is ordinary movement with walls, steps and falls,
+ * only with its speed set.
+ */
+public final class ClientRolls {
+    /** A press this long before a roll can start still counts. */
+    private static final int REMEMBERED = 4;
+
+    /** A roll may start this long after the ground was left, such as on the way down stairs. */
+    private static final int GROUND_GRACE = 2;
+
+    // In water and lava a roll is sluggish.
+    private static final double IN_LIQUID = 0.6;
+
+    private static final float CAMERA_DIP = 0.35F;
+
+    private static final ResourceLocation SPRINTING =
+            ResourceLocation.withDefaultNamespace("sprinting");
+
+    @Nullable private static ClientRolls instance;
+
+    private final KeyMapping key =
+            new KeyMapping("key.slop_combat.roll", GLFW.GLFW_KEY_R, "key.categories.slop_combat");
+    private final StaminaBar stamina;
+    private final ClientSwings swings;
+    private RollSettingsMessage settings = defaults();
+    @Nullable private LocalPlayer player;
+    private long ticks;
+    private long groundedAt;
+    private long pressedAt = -1;
+    private int number;
+    // The running roll.
+    private long start = -1000;
+    private int moved;
+    private boolean moving;
+    private Vec3 direction = Vec3.ZERO;
+    private double factor;
+
+    private static RollSettingsMessage defaults() {
+        return new RollSettingsMessage(25, 12, 4, 3.5F);
+    }
+
+    private ClientRolls(StaminaBar stamina, ClientSwings swings) {
+        this.stamina = stamina;
+        this.swings = swings;
+    }
+
+    static void register(StaminaBar stamina, ClientSwings swings) {
+        ClientRolls rolls = new ClientRolls(stamina, swings);
+        instance = rolls;
+        KeyBindingHelper.registerKeyBinding(rolls.key);
+        ClientTickEvents.END_CLIENT_TICK.register(rolls::tick);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            rolls.settings = defaults();
+            rolls.player = null;
+        });
+        ClientPlayNetworking.registerGlobalReceiver(
+                RollSettingsMessage.TYPE, (message, context) -> rolls.settings = message);
+        ClientPlayNetworking.registerGlobalReceiver(
+                RollReply.TYPE, (reply, context) -> rolls.answered(reply));
+    }
+
+    /** Whether the player is in a roll, as far as their own game knows. */
+    static boolean rolling() {
+        return instance != null && instance.ticks - instance.start < instance.settings.ticks();
+    }
+
+    /** Whether the roll is moving this player right now. */
+    public static boolean moves(Object entity) {
+        return instance != null && instance.moving && instance.player == entity;
+    }
+
+    /** Before the player's movement in each tick: sets the speed the roll has now. */
+    public static void move(Object entity) {
+        if (moves(entity)) {
+            instance.step();
+        }
+    }
+
+    /** The server moved the player some other way, such as by a knockback: that counts. */
+    public static void interrupt() {
+        if (instance != null) {
+            instance.moving = false;
+        }
+    }
+
+    /** How far the view sinks for the roll, in blocks. It never turns or tilts. */
+    public static float dip(float partialTick) {
+        if (!rolling() || !Minecraft.getInstance().options.bobView().get()) {
+            return 0;
+        }
+        double part = (instance.ticks - instance.start + partialTick) / instance.settings.ticks();
+        return CAMERA_DIP * (float) Math.sin(Math.PI * Math.clamp(part, 0, 1));
+    }
+
+    private void tick(Minecraft client) {
+        if (client.player != player) {
+            // Joined, died or changed dimension.
+            player = client.player;
+            start = -1000;
+            moving = false;
+            pressedAt = -1;
+        }
+        if (player == null || client.isPaused()) {
+            return;
+        }
+        ticks++;
+        if (player.onGround() || player.isInWater() || player.isInLava()) {
+            groundedAt = ticks;
+        }
+        while (key.consumeClick()) {
+            pressedAt = ticks;
+        }
+        if (pressedAt >= 0 && ticks - pressedAt > REMEMBERED) {
+            pressedAt = -1;
+        }
+        if (pressedAt >= 0 && mayRoll(client)) {
+            // The server has its say. This only spares a roll that it is sure to refuse.
+            if (stamina.has(player, settings.cost())) {
+                start(client);
+            } else {
+                stamina.refused(client);
+            }
+            pressedAt = -1;
+        }
+    }
+
+    private boolean mayRoll(Minecraft client) {
+        return client.screen == null
+                && ClientPlayNetworking.canSend(RollMessage.TYPE)
+                && player.isAlive()
+                && !player.isSpectator()
+                && !player.isSleeping()
+                && !player.isPassenger()
+                && !player.isFallFlying()
+                && !player.isAutoSpinAttack()
+                && !player.getAbilities().flying
+                && (!player.isUsingItem() || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
+                && ticks - groundedAt <= GROUND_GRACE
+                // A tick more than the server asks, so that an uneven line doesn't get refusals.
+                && ticks - start > settings.ticks() + settings.restTicks()
+                && swings.mayRoll();
+    }
+
+    private void start(Minecraft client) {
+        float forward = player.input.forwardImpulse;
+        float left = player.input.leftImpulse;
+        if (forward == 0 && left == 0) {
+            forward = -1;
+        }
+        double yaw = Math.toRadians(player.getYRot());
+        direction =
+                new Vec3(
+                                left * Math.cos(yaw) - forward * Math.sin(yaw),
+                                0,
+                                forward * Math.cos(yaw) + left * Math.sin(yaw))
+                        .normalize();
+        factor = slowness();
+        swings.roll();
+        ClientBlocks.lower();
+        if (player.isUsingItem()) {
+            client.gameMode.releaseUsingItem(player);
+        }
+        player.setSprinting(false);
+        start = ticks;
+        moved = 0;
+        moving = true;
+        ClientPlayNetworking.send(
+                new RollMessage(++number, (float) direction.x, (float) direction.z));
+    }
+
+    private void step() {
+        double speed = RollCurve.step(moved++, settings.ticks(), settings.distance() * factor);
+        if (player.isInWater() || player.isInLava()) {
+            speed *= IN_LIQUID;
+        }
+        player.setDeltaMovement(
+                direction.x * speed, player.getDeltaMovement().y, direction.z * speed);
+        if (moved >= settings.ticks()) {
+            moving = false;
+        }
+    }
+
+    /**
+     * What slows the player also shortens the roll. What speeds them up doesn't lengthen it, and
+     * the slowing of a swing that the roll ends doesn't count.
+     */
+    private double slowness() {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return 1;
+        }
+        double value = speed.getValue();
+        for (ResourceLocation id : new ResourceLocation[] {SPRINTING, Swings.SLOW}) {
+            AttributeModifier modifier = speed.getModifier(id);
+            if (modifier != null && modifier.amount() > -0.99) {
+                value /= 1 + modifier.amount();
+            }
+        }
+        return Math.clamp(value / player.getAbilities().getWalkingSpeed(), 0, 1);
+    }
+
+    private void answered(RollReply reply) {
+        if (reply.number() != number || reply.accepted()) {
+            return;
+        }
+        if (reply.tired()) {
+            stamina.refused(Minecraft.getInstance());
+        }
+        if (moving) {
+            player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
+        }
+        moving = false;
+        start = -1000;
+    }
+}

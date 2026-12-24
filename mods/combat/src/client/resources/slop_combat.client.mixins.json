@@ -4,7 +4,14 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerMixin",
-    "MultiPlayerGameModeAccessor"
+    "BossHealthOverlayMixin",
+    "MinecraftMixin",
+    "MultiPlayerGameModeAccessor",
+    "MultiPlayerGameModeMixin",
+    "RollCameraMixin",
+    "RollInputMixin",
+    "RollInterruptMixin",
+    "RollMovementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

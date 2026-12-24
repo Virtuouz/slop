@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.net;
 
+import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -11,8 +13,19 @@ public final class Messages {
     public static void register() {
         PayloadTypeRegistry.playC2S().register(AttackMessage.TYPE, AttackMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(HitsMessage.TYPE, HitsMessage.CODEC);
+        PayloadTypeRegistry.playC2S().register(BlockMessage.TYPE, BlockMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(GuardMessage.TYPE, GuardMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
-        // Both arrive on the server's thread.
+        PayloadTypeRegistry.playS2C().register(StaminaMessage.TYPE, StaminaMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(StaggerMessage.TYPE, StaggerMessage.CODEC);
+        PayloadTypeRegistry.playC2S().register(RollMessage.TYPE, RollMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(RollReply.TYPE, RollReply.CODEC);
+        PayloadTypeRegistry.playS2C().register(RollSettingsMessage.TYPE, RollSettingsMessage.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(
+                RollMessage.TYPE,
+                (message, context) ->
+                        Rolls.roll(context.player(), message.number(), message.x(), message.z()));
+        // All arrive on the server's thread.
         ServerPlayNetworking.registerGlobalReceiver(
                 AttackMessage.TYPE,
                 (message, context) ->
@@ -21,5 +34,9 @@ public final class Messages {
                 HitsMessage.TYPE,
                 (message, context) ->
                         Swings.hits(context.player(), message.number(), message.entities()));
+        ServerPlayNetworking.registerGlobalReceiver(
+                BlockMessage.TYPE,
+                (message, context) ->
+                        Blocks.request(context.player(), message.number(), message.up()));
     }
 }
