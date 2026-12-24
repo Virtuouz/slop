@@ -1,0 +1,12 @@
+{
+  "category": "defense",
+  "size": {
+    "width": { "min": 3, "max": 7 },
+    "length": { "min": 3, "max": 7 },
+    "height": { "min": 3, "max": 4 }
+  },
+  "pieces": { "slop_poi_test:stone": ["slop_poi_test:spyglass_table"] },
+  "count": { "max": 1 },
+  "requires": [{ "zone": ["core"] }],
+  "prefers": [{ "end_of_main_route": true, "weight": 5 }]
+}
