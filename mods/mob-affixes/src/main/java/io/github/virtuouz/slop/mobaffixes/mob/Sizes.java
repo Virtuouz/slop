@@ -6,20 +6,34 @@ import io.github.virtuouz.slop.mobaffixes.config.SizeSettings;
 import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -30,6 +44,12 @@ public final class Sizes {
     private static final ResourceLocation SIZE = SlopMobAffixes.id("tier_size");
     private static final double GIANT_HEIGHT = 2.5;
     private static final int NUDGE = 4;
+    // The search of a miniboss that may not break blocks.
+    private static final int AROUND = 24;
+    private static final int UP_AND_DOWN = 8;
+    private static final int TRIES = 64;
+    // No natural spawn is closer to a player than this.
+    private static final int UNSEEN = 24;
 
     /** Saved, so that a loaded mob has its box before it ticks. */
     private static final AttachmentType<Double> WIDTH =
@@ -52,7 +72,7 @@ public final class Sizes {
         if (tier == Tier.NONE) {
             return SizeSettings.VANILLA;
         }
-        Map<String, Map<Tier, SizeSettings>> sizes = SlopMobAffixes.CONFIG.get().sizes();
+        Map<String, Map<Tier, SizeSettings>> sizes = SlopMobAffixes.CONFIG.get().sizes().mobs();
         Map<Tier, SizeSettings> own = sizes.get(AffixedMobs.typeOf(mob).toString());
         return (own != null ? own : sizes.get(SizeSettings.OTHERS)).get(tier);
     }
@@ -91,9 +111,25 @@ public final class Sizes {
         }
     }
 
+    /** Gives it its tier's size whether there is room or not. */
+    static void force(Mob mob, Tier tier) {
+        set(mob, of(mob, tier));
+    }
+
+    /** The box it would have at this tier, where it is. */
+    static AABB box(Mob mob, Tier tier) {
+        return box(mob, of(mob, tier), mob.position());
+    }
+
+    /** Whether everything it needs to look at to take this tier's size is loaded. */
+    static boolean loaded(Mob mob, Tier tier) {
+        return loaded(mob.level(), box(mob, tier).inflate(2, 0, 2));
+    }
+
     /**
      * Brings a mob in the world up to its size, such as one saved by an older version or one that
-     * had no room. It steps aside to find room, and stays as it is while there is none.
+     * had no room. It steps aside to find room. A miniboss that finds none breaks out, unless that
+     * is turned off, and the rest stay as they are.
      */
     public static void grow(Mob mob) {
         SizeSettings size = of(mob, AffixedMobs.get(mob).tier());
@@ -106,13 +142,84 @@ public final class Sizes {
                 mob.teleportTo(spot.x, spot.y, spot.z);
             }
             set(mob, size);
+        } else if (mob.level() instanceof ServerLevel level
+                && loaded(level, box(mob, size, mob.position()).inflate(2, 0, 2))) {
+            AffixedMobs.breakOut(level, mob);
         }
     }
 
-    /** Whether a mob of this tier fits where it is, with a block of space around it. */
-    static boolean hasRoom(Mob mob, Tier tier) {
-        AABB box = box(mob, of(mob, tier), mob.position()).inflate(1, 0, 1);
-        return free(mob, box.setMaxY(box.maxY + 1));
+    /**
+     * For a miniboss that may not break anything: moves it to where its tier's size fits, here or
+     * nearby where it could have spawned by itself. False if there is no such place.
+     */
+    public static boolean settle(ServerLevel level, Mob mob, Tier tier) {
+        SizeSettings size = of(mob, tier);
+        Vec3 spot = fit(mob, size, mob.position());
+        if (spot != null) {
+            if (!spot.equals(mob.position())) {
+                mob.teleportTo(spot.x, spot.y, spot.z);
+            }
+            return true;
+        }
+        BlockPos origin = mob.blockPosition();
+        RandomSource random = mob.getRandom();
+        for (int i = 0; i < TRIES; i++) {
+            int x = origin.getX() + random.nextIntBetweenInclusive(-AROUND, AROUND);
+            int z = origin.getZ() + random.nextIntBetweenInclusive(-AROUND, AROUND);
+            if (level.getChunkSource().getChunkNow(chunk(x), chunk(z)) == null) {
+                continue;
+            }
+            BlockPos ground = ground(level, new BlockPos(x, origin.getY(), z));
+            if (ground != null && maySpawn(level, mob, ground)) {
+                Vec3 there = fit(mob, size, Vec3.atBottomCenterOf(ground));
+                if (there != null) {
+                    mob.teleportTo(there.x, there.y, there.z);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The place to stand in this column that is closest to the height of the given one. */
+    @Nullable
+    private static BlockPos ground(ServerLevel level, BlockPos start) {
+        for (int i = 0; i <= 2 * UP_AND_DOWN; i++) {
+            BlockPos pos = start.above(i % 2 == 0 ? -(i / 2) : (i + 1) / 2);
+            if (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+                    && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                return pos;
+            }
+        }
+        return null;
+    }
+
+    /** The mob's own spawning rules, and nobody close enough to see it come from nothing. */
+    private static boolean maySpawn(ServerLevel level, Mob mob, BlockPos pos) {
+        return SpawnPlacements.isSpawnPositionOk(mob.getType(), level, pos)
+                && SpawnPlacements.checkSpawnRules(
+                        mob.getType(), level, MobSpawnType.NATURAL, pos, mob.getRandom())
+                && level.getNearestPlayer(
+                                pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, UNSEEN, false)
+                        == null;
+    }
+
+    /**
+     * Where it would stand at this spot with its size, or null. Ground that rises by one block
+     * around it or under part of it is no obstacle, as it walks up such steps anyway.
+     */
+    @Nullable
+    private static Vec3 fit(Mob mob, SizeSettings size, Vec3 at) {
+        for (int lift = 0; lift <= 1; lift++) {
+            Vec3 spot = at.add(0, lift, 0);
+            AABB body = box(mob, size, spot);
+            // A block of space around it, above the height of a step.
+            AABB around = body.inflate(1, 0, 1).setMaxY(body.maxY + 1).setMinY(at.y + 1);
+            if (free(mob, body) && free(mob, around)) {
+                return spot;
+            }
+        }
+        return null;
     }
 
     @Nullable
@@ -160,17 +267,48 @@ public final class Sizes {
         return new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + height, at.z + half);
     }
 
-    /** Nothing in the box. Unloaded places don't count as free, and aren't loaded to find out. */
-    private static boolean free(Mob mob, AABB box) {
-        AABB inside = box.deflate(0.001);
-        for (double x : new double[] {inside.minX, inside.maxX}) {
-            for (double z : new double[] {inside.minZ, inside.maxZ}) {
-                if (mob.level().getChunkSource().getChunkNow(chunk(x), chunk(z)) == null) {
+    private static boolean loaded(Level level, AABB box) {
+        for (int x = chunk(box.minX); x <= chunk(box.maxX); x++) {
+            for (int z = chunk(box.minZ); z <= chunk(box.maxZ); z++) {
+                if (level.getChunkSource().getChunkNow(x, z) == null) {
                     return false;
                 }
             }
         }
-        return mob.level().noCollision(mob, inside);
+        return true;
+    }
+
+    /**
+     * Nothing in the box that would stop a giant: snow layers don't, nor do leaves that it can
+     * trample. Unloaded places don't count as free, and aren't loaded to find out.
+     */
+    private static boolean free(Mob mob, AABB box) {
+        AABB inside = box.deflate(0.001);
+        Level level = mob.level();
+        if (!loaded(level, inside) || !level.getWorldBorder().isWithinBounds(inside)) {
+            return false;
+        }
+        boolean tramples =
+                SlopMobAffixes.CONFIG.get().giants().trample()
+                        && level instanceof ServerLevel server
+                        && server.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        VoxelShape space = Shapes.create(inside);
+        for (BlockPos pos :
+                BlockPos.betweenClosed(
+                        BlockPos.containing(inside.minX, inside.minY, inside.minZ),
+                        BlockPos.containing(inside.maxX, inside.maxY, inside.maxZ))) {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || state.is(Blocks.SNOW) || tramples && state.is(BlockTags.LEAVES)) {
+                continue;
+            }
+            VoxelShape shape = state.getCollisionShape(level, pos);
+            if (!shape.isEmpty()
+                    && Shapes.joinIsNotEmpty(
+                            shape.move(pos.getX(), pos.getY(), pos.getZ()), space, BooleanOp.AND)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int chunk(double coordinate) {

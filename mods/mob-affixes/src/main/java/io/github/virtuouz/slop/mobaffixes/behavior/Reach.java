@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
 
 /**
  * What a larger boss changes about its moves, in one place: which distances grow with it, and how
@@ -97,6 +99,15 @@ final class Reach {
         }
         Area area = AREAS.get(title + "." + move);
         return area == null ? 0 : area.warning(values) + (area.follows ? FOLLOWS : 0);
+    }
+
+    /** The least a charged creeper's blast warns, as it reaches twice as far. 0 for the rest. */
+    static int chargedTicks(Mob mob, Values values, String move) {
+        if (!(mob instanceof Creeper creeper && creeper.isPowered())
+                || !(move.equals("cataclysm") || move.equals("pulse"))) {
+            return 0;
+        }
+        return (int) Math.ceil(values.get(move + "_power") * 4 / WALK) + NOTICE;
     }
 
     /** Ticks before the strike at which a move's mark stops following. */

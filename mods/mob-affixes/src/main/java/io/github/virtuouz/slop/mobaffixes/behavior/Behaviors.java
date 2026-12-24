@@ -58,8 +58,8 @@ public final class Behaviors {
         Abilities.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof Mob mob && AffixedMobs.get(mob).tier() != Tier.NONE) {
-                LOADED.add(mob);
+            if (entity instanceof Mob mob) {
+                load(mob);
             }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
@@ -85,6 +85,13 @@ public final class Behaviors {
                 forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
             }
         });
+    }
+
+    /** Runs the keywords of a mob that is in the world, if it has a tier. */
+    public static void load(Mob mob) {
+        if (AffixedMobs.get(mob).tier() != Tier.NONE) {
+            LOADED.add(mob);
+        }
     }
 
     static void add(Keyword keyword, Behavior behavior) {

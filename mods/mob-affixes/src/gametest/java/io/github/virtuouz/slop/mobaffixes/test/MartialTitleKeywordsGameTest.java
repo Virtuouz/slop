@@ -311,12 +311,13 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = PLAYERS)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 210, batch = PLAYERS)
     public void chargedCataclysmLeavesNetheriteStanding(GameTestHelper helper) {
         Creeper boss =
                 creeper(helper, CHARGED_HEIGHT, Tier.NETHER_STAR, Keywords.WALKING_CATACLYSM);
         charge(helper, boss);
-        blastTank(helper, boss, "charged Walking Cataclysm", 62);
+        // As long as it takes to walk out of a blast of twice the radius.
+        blastTank(helper, boss, "charged Walking Cataclysm", 118);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = PLAYERS)

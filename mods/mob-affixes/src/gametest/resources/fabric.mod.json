@@ -38,6 +38,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.EvokerAbilityGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.LoadGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.GiantsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.BreakthroughGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.AvoidanceGameTest"
     ]
   }

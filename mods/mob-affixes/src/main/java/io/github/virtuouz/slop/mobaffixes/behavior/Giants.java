@@ -68,7 +68,7 @@ final class Giants {
         }
     }
 
-    private static boolean gives(BlockState state) {
+    static boolean gives(BlockState state) {
         return state.is(BlockTags.LEAVES)
                 || state.is(BlockTags.FLOWERS)
                 || state.is(BlockTags.SAPLINGS)

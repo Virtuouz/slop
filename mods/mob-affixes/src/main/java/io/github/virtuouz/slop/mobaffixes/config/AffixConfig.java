@@ -32,7 +32,7 @@ public record AffixConfig(
         Tiers tiers,
         Map<Tier, List<Reward>> rewards,
         Map<String, KeywordSettings> keywords,
-        Map<String, Map<Tier, SizeSettings>> sizes,
+        SizeRules sizes,
         GiantRules giants) {
 
     /** Raise the number when a default in one of these changes, so old files don't keep it. */
@@ -58,7 +58,7 @@ public record AffixConfig(
                     Tiers.DEFAULT,
                     Reward.DEFAULT,
                     KeywordSettings.DEFAULTS,
-                    SizeSettings.DEFAULTS,
+                    SizeRules.DEFAULT,
                     GiantRules.DEFAULT);
 
     public static final Codec<AffixConfig> CODEC =
@@ -111,7 +111,7 @@ public record AffixConfig(
                                                     KeywordSettings.ALL,
                                                     DEFAULT.keywords)
                                             .forGetter(AffixConfig::keywords),
-                                    Settings.setting("sizes", SizeSettings.ALL, DEFAULT.sizes)
+                                    Settings.setting("sizes", SizeRules.CODEC, DEFAULT.sizes)
                                             .forGetter(AffixConfig::sizes),
                                     Settings.setting("giants", GiantRules.CODEC, DEFAULT.giants)
                                             .forGetter(AffixConfig::giants))

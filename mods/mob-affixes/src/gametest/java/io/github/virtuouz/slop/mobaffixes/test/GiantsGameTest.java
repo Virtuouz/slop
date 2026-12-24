@@ -62,7 +62,7 @@ public final class GiantsGameTest implements FabricGameTest {
         Arena arena = Arena.at(helper.getLevel(), ARENAS, 12);
         Tier[] tiers = {Tier.LEATHER, Tier.DIAMOND, Tier.NETHERITE, Tier.NETHER_STAR};
         double[] scales = {1, 1.5, 2.2, 3.5};
-        double[] widths = {0.6, 0.9, 4.6, 5.8};
+        double[] widths = {0.6, 0.9, 2.3, 3.6};
         for (int i = 0; i < tiers.length; i++) {
             Mob creeper = EntityType.CREEPER.create(helper.getLevel());
             creeper.moveTo(arena.spot(0, 0));
@@ -80,12 +80,22 @@ public final class GiantsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "giants_walk_netherite")
     public void netheriteBossesWalkToTheirTargetAndHitIt(GameTestHelper helper) {
-        walkAll(helper, Tier.NETHERITE, ARENAS + 1);
+        walkAll(helper, Tier.NETHERITE, ARENAS + 1, false);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "giants_walk_star")
     public void netherStarBossesWalkToTheirTargetAndHitIt(GameTestHelper helper) {
-        walkAll(helper, Tier.NETHER_STAR, ARENAS + 8);
+        walkAll(helper, Tier.NETHER_STAR, ARENAS + 8, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "giants_walk_planned")
+    public void netheriteBodiesStillToComeWalkAndHit(GameTestHelper helper) {
+        walkAll(helper, Tier.NETHERITE, ARENAS + 30, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "giants_walk_planned_star")
+    public void netherStarBodiesStillToComeWalkAndHit(GameTestHelper helper) {
+        walkAll(helper, Tier.NETHER_STAR, ARENAS + 37, true);
     }
 
     /** Far from as tall as wide: a thin tower and a low, broad slab. */
@@ -107,15 +117,38 @@ public final class GiantsGameTest implements FabricGameTest {
                 });
     }
 
+    /** The boxes planned for the models still to come, by boss. */
+    private static final double[][][] PLANNED = {
+        {{4.6, 3.7}, {5.8, 6}},
+        {{3.4, 4.5}, {6, 6.8}},
+        {{2.8, 4.8}, {5, 6}},
+        {{3.5, 2.8}, {6, 4.2}},
+        {{1.6, 5}, {3, 7}},
+        {{2.6, 4.2}, {3, 5.8}},
+        {{2, 4.3}, {3.7, 6}}
+    };
+
+    private static void plan(Mob boss, int which, Tier tier) {
+        double[] box = PLANNED[which][tier == Tier.NETHERITE ? 0 : 1];
+        Sizes.pin(boss, boss.getScale(), box[0], box[1]);
+    }
+
     /**
      * A step up, a step down and a wall with one gap, as wide as path finding counts the body. The
      * boss then hits what is at the edge of its body.
      */
-    private static void walkAll(GameTestHelper helper, Tier tier, int first) {
+    private static void walkAll(GameTestHelper helper, Tier tier, int first, boolean planned) {
         List<String> failed = new ArrayList<>();
         for (int i = 0; i < Arena.Boss.ALL.size(); i++) {
             Arena.Boss kind = Arena.Boss.ALL.get(i);
-            walk(helper, kind, tier, first + i, BASICS.get(i), boss -> {}, failed);
+            int which = i;
+            Consumer<Mob> shape =
+                    boss -> {
+                        if (planned) {
+                            plan(boss, which, tier);
+                        }
+                    };
+            walk(helper, kind, tier, first + i, BASICS.get(i), shape, failed);
         }
         helper.runAtTickTime(
                 680,
@@ -188,6 +221,7 @@ public final class GiantsGameTest implements FabricGameTest {
             // A ledge four blocks up, too high to step or jump onto.
             arena.fill(-24, 1, 0, 24, 4, 24, Blocks.STONE);
             Mob spider = arena.boss(Arena.Boss.ALL.get(3), tiers[i], 0, -10);
+            plan(spider, 3, tiers[i]);
             Mob cow = arena.victim(0, 10);
             cow.moveTo(cow.position().add(0, 4, 0));
             TestMobs.onlyMoves(spider, Keywords.SILK_TYRANT);
@@ -218,6 +252,7 @@ public final class GiantsGameTest implements FabricGameTest {
         Arena arena = Arena.at(level, ARENAS + 15, 16);
         Mob boss = arena.boss(Arena.Boss.ALL.getFirst(), Tier.NETHERITE, 0, 0);
         boss.setNoAi(true);
+        Sizes.pin(boss, 2.2, 4.6, 3.74);
         near(helper, 4.6, boss.getBbWidth(), "width");
         helper.runAtTickTime(
                 60,
@@ -309,31 +344,6 @@ public final class GiantsGameTest implements FabricGameTest {
         return player;
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
-    public void aTightCaveGivesADiamondThatIsNotInTheWalls(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Arena arena = Arena.at(level, ARENAS + 16, 12);
-        // A tunnel two blocks wide and three high, in solid stone.
-        arena.fill(-8, 1, -8, 8, 8, 8, Blocks.STONE);
-        arena.fill(0, 1, -4, 1, 3, 4, Blocks.AIR);
-        for (Arena.Boss kind : Arena.Boss.ALL) {
-            for (Tier tier : new Tier[] {Tier.NETHERITE, Tier.NETHER_STAR}) {
-                Mob mob = kind.type().create(level);
-                mob.moveTo(arena.spot(1, 0.5));
-                same(helper, Tier.DIAMOND, AffixedMobs.withRoom(mob, tier), "in a tunnel");
-                mob.moveTo(arena.spot(0, 0).add(0, 8, 0));
-                same(helper, tier, AffixedMobs.withRoom(mob, tier), "in the open");
-            }
-            Mob diamond = kind.type().create(level);
-            diamond.moveTo(arena.spot(1, 0.5));
-            diamond.setNoAi(true);
-            AffixedMobs.assign(diamond, Tier.DIAMOND, List.of(), false);
-            helper.assertTrue(level.noCollision(diamond), "in a wall: " + kind.title().id());
-        }
-        arena.close();
-        helper.succeed();
-    }
-
     /** A saved boss of an older version has no size of its own yet. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void savedBossesGrowWithoutGettingStuck(GameTestHelper helper) {
@@ -347,12 +357,14 @@ public final class GiantsGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 60,
                 () -> {
-                    near(helper, 2.2, bosses[0].getScale(), "grown");
-                    near(helper, 1, bosses[1].getScale(), "no room to grow");
                     for (Mob boss : bosses) {
+                        near(helper, 2.2, boss.getScale(), "grown");
                         helper.assertTrue(level.noCollision(boss), "stuck: " + boss.position());
                     }
                     helper.assertTrue(bosses[0].getX() < arena.floor().getX() + 3, "same side");
+                    helper.assertFalse(
+                            state(arena, 3, 2, 0).isAir(), "stepped aside, not through the wall");
+                    helper.assertTrue(state(arena, -16, 2, 0).isAir(), "broke out");
                     arena.close(bosses);
                     helper.succeed();
                 });
@@ -377,7 +389,7 @@ public final class GiantsGameTest implements FabricGameTest {
         Arena arena = Arena.at(level, ARENAS + 18, 24);
         Mob boss = arena.boss(Arena.Boss.ALL.get(1), Tier.NETHERITE, 0, 0);
         TestMobs.onlyMoves(boss, Keywords.GRAVELORD);
-        arena.fill(2, 3, 0, 2, 4, 0, Blocks.OAK_LEAVES);
+        arena.fill(1, 3, 0, 1, 4, 0, Blocks.OAK_LEAVES);
         arena.fill(-2, 1, 0, -2, 1, 0, Blocks.WHEAT);
         arena.fill(0, 1, 2, 0, 1, 2, Blocks.CHEST);
         Mob cow = arena.victim(0, 18);
@@ -386,7 +398,7 @@ public final class GiantsGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 40,
                 () -> {
-                    helper.assertTrue(state(arena, 2, 3, 0).isAir(), "leaves");
+                    helper.assertTrue(state(arena, 1, 3, 0).isAir(), "leaves");
                     helper.assertFalse(state(arena, -2, 1, 0).isAir(), "crops stay");
                     helper.assertFalse(state(arena, 0, 1, 2).isAir(), "containers stay");
                     helper.assertTrue(boss.distanceTo(cow) > 10, "not moved yet");

@@ -2,16 +2,24 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.behavior.Breakthrough;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Progress;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -21,17 +29,36 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.Vec3;
 
 /** Gives mobs their tier and keywords, and reads them back. */
 public final class AffixedMobs {
     private static final AttachmentType<MobAffixes> AFFIXES =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("affixes"), MobAffixes.CODEC);
 
+    /** The tier a miniboss rolled, until it has appeared. */
+    private static final AttachmentType<Tier> PENDING =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("pending_tier"), Tier.CODEC);
+
+    private static final Set<Mob> WAITING = new LinkedHashSet<>();
+
     private AffixedMobs() {}
 
     public static void register() {
         ServerLivingEntityEvents.MOB_CONVERSION.register(
                 (previous, converted, keepEquipment) -> convert(previous, converted));
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof Mob mob && mob.hasAttached(PENDING)) {
+                WAITING.add(mob);
+            }
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (entity instanceof Mob mob) {
+                WAITING.remove(mob);
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> WAITING.clear());
+        ServerTickEvents.END_WORLD_TICK.register(AffixedMobs::tick);
     }
 
     public static MobAffixes get(Mob mob) {
@@ -49,7 +76,7 @@ public final class AffixedMobs {
     /** Called for every mob the first time it enters the world, but not when it is loaded. */
     public static void onFirstSpawn(Mob mob) {
         AffixConfig config = SlopMobAffixes.CONFIG.get();
-        if (mob.hasAttached(AFFIXES) || !isEligible(mob)) {
+        if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
             return;
         }
         if (!config.enabled()) {
@@ -64,7 +91,7 @@ public final class AffixedMobs {
 
     /** Rolls for a mob that isn't in the world yet, unless it was already given something. */
     public static void rollIfNew(Mob mob, boolean summoned) {
-        if (!mob.hasAttached(AFFIXES) && isEligible(mob)) {
+        if (!mob.hasAttached(AFFIXES) && !mob.hasAttached(PENDING) && isEligible(mob)) {
             roll(mob, summoned);
         }
     }
@@ -81,15 +108,73 @@ public final class AffixedMobs {
             }
         }
         Tier tier = roller.rollTier(highest);
-        if (mob.level() instanceof ServerLevel) {
-            tier = withRoom(mob, tier);
+        if (mob.level() instanceof ServerLevel && tier.isMiniboss()) {
+            pend(mob, tier);
+            return;
         }
         assign(mob, tier, roller.rollKeywords(tier, typeOf(mob), summoned), summoned);
     }
 
-    /** A miniboss that wouldn't fit where it is becomes a Diamond. */
-    public static Tier withRoom(Mob mob, Tier tier) {
-        return tier.isMiniboss() && !Sizes.hasRoom(mob, tier) ? Tier.DIAMOND : tier;
+    /**
+     * Keeps a miniboss's tier for its first tick. Only then are the blocks around it surely loaded,
+     * and can it make room for itself.
+     */
+    public static void pend(Mob mob, Tier tier) {
+        mob.setAttached(PENDING, tier);
+    }
+
+    /** The minibosses that have yet to appear. */
+    public static Set<Mob> waiting() {
+        return Collections.unmodifiableSet(WAITING);
+    }
+
+    private static void tick(ServerLevel level) {
+        for (Mob mob : new ArrayList<>(WAITING)) {
+            Tier tier = mob.getAttached(PENDING);
+            if (mob.level() == level
+                    && mob.isAlive()
+                    && level.isPositionEntityTicking(mob.blockPosition())
+                    && Sizes.loaded(mob, tier)) {
+                appear(level, mob, tier);
+            }
+        }
+    }
+
+    /** Gives a waiting miniboss its tier where there is room, and a Diamond where there is none. */
+    private static void appear(ServerLevel level, Mob mob, Tier rolled) {
+        mob.removeAttached(PENDING);
+        WAITING.remove(mob);
+        Tier tier = makeRoom(level, mob, rolled) ? rolled : Tier.DIAMOND;
+        AffixRoller roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), mob.getRandom());
+        assign(mob, tier, roller.rollKeywords(tier, typeOf(mob), false), false);
+        if (tier.isMiniboss()) {
+            breakOut(level, mob);
+        }
+        Behaviors.load(mob);
+        Minibosses.load(level, mob);
+        BossPoses.update(mob);
+    }
+
+    private static boolean makeRoom(ServerLevel level, Mob mob, Tier tier) {
+        if (!Breakthrough.allowed(level)) {
+            return Sizes.settle(level, mob, tier);
+        }
+        Vec3 spot = Breakthrough.spot(level, mob, Sizes.box(mob, tier));
+        if (spot != null && !spot.equals(mob.position())) {
+            mob.teleportTo(spot.x, spot.y, spot.z);
+        }
+        return spot != null;
+    }
+
+    /** Has a miniboss in the world take its full size at once, through whatever is in the way. */
+    public static void breakOut(ServerLevel level, Mob mob) {
+        Tier tier = get(mob).tier();
+        if (Breakthrough.allowed(level)
+                && tier.isMiniboss()
+                && !Breakthrough.shielded(level, Sizes.box(mob, tier))) {
+            Sizes.force(mob, tier);
+            Breakthrough.open(level, mob);
+        }
     }
 
     /** Gives a mob that isn't in the world yet exactly these keywords. */

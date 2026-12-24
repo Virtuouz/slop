@@ -8,6 +8,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
@@ -67,11 +68,25 @@ public final class AvoidanceGameTest implements FabricGameTest {
         everyMove(helper, Tier.NETHER_STAR, MOVES.size());
     }
 
+    /** Its blast reaches twice as far, and it warns for as long as that takes to walk. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = END + 10, batch = "avoid_charged")
+    public void chargedCataclysmCanBeWalkedOutOf(GameTestHelper helper) {
+        List<String> failed = new ArrayList<>();
+        Marked blast = MOVES.getFirst();
+        walkOut(helper, Tier.NETHERITE, blast, 2 * MOVES.size(), true, failed);
+        walkOut(helper, Tier.NETHER_STAR, blast, 2 * MOVES.size() + 1, true, failed);
+        allEscaped(helper, failed);
+    }
+
     private static void everyMove(GameTestHelper helper, Tier tier, int firstArena) {
         List<String> failed = new ArrayList<>();
         for (int i = 0; i < MOVES.size(); i++) {
-            walkOut(helper, tier, MOVES.get(i), firstArena + i, failed);
+            walkOut(helper, tier, MOVES.get(i), firstArena + i, false, failed);
         }
+        allEscaped(helper, failed);
+    }
+
+    private static void allEscaped(GameTestHelper helper, List<String> failed) {
         helper.runAtTickTime(
                 END,
                 () -> {
@@ -81,12 +96,22 @@ public final class AvoidanceGameTest implements FabricGameTest {
     }
 
     private static void walkOut(
-            GameTestHelper helper, Tier tier, Marked marked, int number, List<String> failed) {
+            GameTestHelper helper,
+            Tier tier,
+            Marked marked,
+            int number,
+            boolean charged,
+            List<String> failed) {
         Arena.Boss kind = Arena.Boss.ALL.get(marked.boss);
         Keyword title = kind.title();
         String move = marked.move;
         Arena arena = Arena.at(helper.getLevel(), number, 44);
         Mob boss = arena.boss(kind, tier, 0, 0);
+        if (charged) {
+            CompoundTag saved = boss.saveWithoutId(new CompoundTag());
+            saved.putBoolean("powered", true);
+            boss.load(saved);
+        }
         TestMobs.onlyMoves(boss, title);
         double half = boss.getBbWidth() / 2;
         double growth = boss.getScale() / Behaviors.designSize(title);
@@ -151,7 +176,7 @@ public final class AvoidanceGameTest implements FabricGameTest {
                                 zombie -> zombie != boss)
                         .forEach(zombie -> zombie.setNoAi(true));
             }
-            if (!cow.isAlive() || age < NOTICE || age > 120 || walked[0] >= far[0]) {
+            if (!cow.isAlive() || age < NOTICE || age > 140 || walked[0] >= far[0]) {
                 return;
             }
             // Shoves and pulls still move it.

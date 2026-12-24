@@ -317,6 +317,7 @@ public final class MoveBalanceGameTest implements FabricGameTest {
                                 SlopMobAffixes.CONFIG
                                         .get()
                                         .sizes()
+                                        .mobs()
                                         .get(AffixedMobs.typeOf(boss).toString())
                                         .get(Tier.NETHER_STAR)
                                         .scale();

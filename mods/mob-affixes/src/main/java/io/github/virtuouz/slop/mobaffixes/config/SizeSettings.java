@@ -68,14 +68,16 @@ public record SizeSettings(double scale, double width, double height) {
     private static Map<String, Map<Tier, SizeSettings>> defaults() {
         Map<String, Map<Tier, SizeSettings>> all = new LinkedHashMap<>();
         // One line per boss: the scale from Leather to Nether Star, then the width and height of
-        // the hitbox at Netherite and at Nether Star, after the bodies of the models.
-        boss(all, "creeper", of(1, 1.1, 1.25, 1.5, 2.2, 3.5), of(4.6, 3.74), of(5.8, 5.95));
-        boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(3.4, 4.29), of(6, 6.63));
-        boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.8, 4.378), of(5, 6.766));
-        boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(3.5, 2.34), of(6, 3.78));
-        boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.6, 5.22), of(3, 7.54));
-        boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.6, 4.095), of(3, 6.24));
-        boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2, 4.095), of(3.7, 6.24));
+        // the hitbox at Netherite and at Nether Star, after the model the game has today. 0 is
+        // where the scaled vanilla box already fits it. MINIBOSS_SPEC.md has the numbers for the
+        // bodies still to come.
+        boss(all, "creeper", of(1, 1.1, 1.25, 1.5, 2.2, 3.5), of(2.3, 0), of(3.6, 0));
+        boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.8, 5), of(4.3, 7.7));
+        boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.2, 5.5), of(3.4, 8.4));
+        boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(0, 2.8), of(0, 4.5));
+        boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.8, 0), of(2.7, 0));
+        boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.2, 0), of(3.4, 0));
+        boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(1.9, 0), of(2.9, 0));
         all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));
         return all;
     }
