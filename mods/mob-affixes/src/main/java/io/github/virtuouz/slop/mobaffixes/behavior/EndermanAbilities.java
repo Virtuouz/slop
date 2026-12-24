@@ -59,11 +59,6 @@ final class EndermanAbilities {
                         .build());
     }
 
-    /** From the edge of its body, which is wider on the higher tiers, to the target. */
-    private static double gap(Mob mob, LivingEntity target) {
-        return mob.distanceTo(target) - mob.getBbWidth() / 2;
-    }
-
     /** A mark around the target, then it is behind them with its claws out. */
     private static final class RiftStep extends Move {
         private static final int LOCK_TICKS = 14;
@@ -90,7 +85,7 @@ final class EndermanAbilities {
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
             return !mob.isPassenger()
-                    && gap(mob, target) <= values.get("rift_step_range")
+                    && AreaAttacks.fromBody(mob, target) <= values.get("rift_step_range")
                     && VoidHeraldMoves.Veil.around(
                                     mob, target, target.position(), BEHIND, distances(mob))
                             .isPresent();
@@ -191,7 +186,7 @@ final class EndermanAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.fromBody(mob, target);
             return distance >= values.get("stray_orb_min_range")
                     && distance <= values.get("stray_orb_range");
         }
@@ -252,7 +247,7 @@ final class EndermanAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return gap(mob, target) <= values.get("glance_range");
+            return AreaAttacks.fromBody(mob, target) <= values.get("glance_range");
         }
 
         @Override
@@ -337,7 +332,7 @@ final class EndermanAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return gap(mob, target) <= values.get("undertow_range");
+            return AreaAttacks.fromBody(mob, target) <= values.get("undertow_range");
         }
 
         @Override

@@ -60,14 +60,8 @@ final class EvokerAbilities {
                         .build());
     }
 
-    /** Across the ground, from the edge of its body to the edge of the target's. */
-    private static double gap(Mob mob, LivingEntity target) {
-        return target.position().subtract(mob.position()).horizontalDistance()
-                - (mob.getBbWidth() + target.getBbWidth()) / 2;
-    }
-
     private static boolean isNear(Mob mob, LivingEntity target, double reach) {
-        return gap(mob, target) <= reach && Math.abs(target.getY() - mob.getY()) < 2.5;
+        return AreaAttacks.gap(mob, target) <= reach && Math.abs(target.getY() - mob.getY()) < 2.5;
     }
 
     /** Fangs in four straight lines, with room between them. From the boss's rows. */

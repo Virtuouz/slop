@@ -63,12 +63,6 @@ final class SkeletonAbilities {
                         .build());
     }
 
-    /** From the edge of its body, which is wider on the higher tiers, to the target's edge. */
-    private static double gap(Mob mob, LivingEntity target) {
-        return target.position().subtract(mob.position()).horizontalDistance()
-                - (mob.getBbWidth() + target.getBbWidth()) / 2;
-    }
-
     private static boolean isDrawingBow(Mob mob) {
         return mob.isUsingItem() && mob.getUseItem().is(Items.BOW);
     }
@@ -93,7 +87,7 @@ final class SkeletonAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.gap(mob, target);
             return distance >= values.get("rune_arrow_min_range")
                     && distance <= values.get("rune_arrow_range");
         }
@@ -304,7 +298,7 @@ final class SkeletonAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return gap(mob, target) <= values.get("rune_circle_range");
+            return AreaAttacks.gap(mob, target) <= values.get("rune_circle_range");
         }
 
         @Override
