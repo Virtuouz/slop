@@ -133,7 +133,16 @@ The blast that `second_fuse` survives is the usual one: a charged creeper’s is
 
 #### Zombie
 
-None yet.
+Smaller and quieter forms of the Charnel Titan’s moves, answered the same way. Only zombies have them, not husks, drowned or zombie villagers. Reach is measured across the ground from the edge of the zombie’s body to the edge of the target’s.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `grave_slam` | Iron | 1 s, 8 s | A two-handed blow over a 120 degree arc, reach 2.5, for x1.25 of its melee damage, so a held weapon counts. It stops turning just before it lands |
+| `rust_plate` | Iron | passive | A plate on its back takes blows and shots from a 140 degree arc behind its body at x0.6. It breaks off after 3 of them |
+| `short_chain` | Diamond | 1.5 s, 14 s | A chain along a marked line at a target 5 to 10 blocks away: 4 damage, and it drags the first one it catches to it. A shield, a sidestep or anything that hides the target stops it. It lets go of one who dies, leaves or changes dimension |
+| `shallow_grave` | Diamond | passive, once | The first time it would die it lies in a grave for 8 s, where only `/kill`, the void and creative players can reach it, then rises with 35% health. A player who stands on the grave for 1 s seals it, and that is their kill. Loot and XP come once, at the real death |
+
+While it lies in its grave it has no AI, so it neither moves nor turns into a drowned. Over a drop of more than 6 blocks there is nothing to dig, so it dies at once.
 
 #### Skeleton
 

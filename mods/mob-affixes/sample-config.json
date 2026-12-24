@@ -1003,6 +1003,52 @@
         "burnt_out_seconds": 4.0,
         "damage_multiplier": 1.5
       }
+    },
+    "grave_slam": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "grave_slam_windup_seconds": 1.0,
+        "grave_slam_cooldown_seconds": 8.0,
+        "grave_slam_pause_seconds": 3.0,
+        "grave_slam_damage": 1.25,
+        "grave_slam_reach": 2.5,
+        "grave_slam_arc_degrees": 120.0
+      }
+    },
+    "rust_plate": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "damage_multiplier": 0.6,
+        "arc_degrees": 140.0,
+        "hits": 3.0
+      }
+    },
+    "short_chain": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "short_chain_windup_seconds": 1.5,
+        "short_chain_cooldown_seconds": 14.0,
+        "short_chain_pause_seconds": 3.0,
+        "short_chain_damage": 4.0,
+        "short_chain_min_range": 5.0,
+        "short_chain_range": 10.0,
+        "short_chain_width": 1.0,
+        "short_chain_pull_speed": 0.9,
+        "short_chain_pull_seconds": 0.8
+      }
+    },
+    "shallow_grave": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health": 0.35,
+        "grave_seconds": 8.0,
+        "seal_seconds": 1.0,
+        "seal_radius": 0.9
+      }
     }
   },
   "unlocks": {

@@ -53,6 +53,7 @@ public final class Behaviors {
         WildKeywords.register();
         UndeadKeywords.register();
         Abilities.register();
+        ZombieAbilities.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob && AffixedMobs.get(mob).tier() != Tier.NONE) {
