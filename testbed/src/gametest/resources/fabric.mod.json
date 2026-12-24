@@ -12,6 +12,7 @@
       "io.github.virtuouz.slop.testbed.SwingBodyGameTest",
       "io.github.virtuouz.slop.testbed.WeaponRewardGameTest",
       "io.github.virtuouz.slop.testbed.RollBossGameTest",
+      "io.github.virtuouz.slop.testbed.BalanceGameTest",
       "io.github.virtuouz.slop.testbed.StaggerBossGameTest"]
   }
 }
