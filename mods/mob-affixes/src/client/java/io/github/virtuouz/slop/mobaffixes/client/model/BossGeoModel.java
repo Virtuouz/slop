@@ -1,71 +1,63 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
-import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
-import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
-import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
 
-/** The files of one boss, all named after its title. */
+/** The files of one model. */
 @SuppressWarnings("deprecation") // the methods it wants instead only call these
 final class BossGeoModel extends GeoModel<BossAnimations> {
-    private static final float MOST_TURN = 45;
+    private final LookSpec look;
+    private final Posing posing;
+    // Asked for by GeckoLib whenever it looks for an animation.
+    private final ResourceLocation[] fallbacks;
+    // A missing one is searched for in every file, and several are asked for every frame.
+    private final Map<String, Boolean> animations = new HashMap<>();
 
-    private final ResourceLocation model;
-    private final ResourceLocation texture;
-    private final ResourceLocation animations;
-
-    BossGeoModel(String title) {
-        model = SlopMobAffixes.id("geo/entity/" + title + ".geo.json");
-        texture = SlopMobAffixes.id("textures/entity/" + title + ".png");
-        animations = animationFile(title);
-    }
-
-    static ResourceLocation animationFile(String title) {
-        return SlopMobAffixes.id("animations/entity/" + title + ".animation.json");
+    BossGeoModel(LookSpec look) {
+        this.look = look;
+        posing = new Posing(look);
+        fallbacks =
+                look.animations()
+                        .subList(1, look.animations().size())
+                        .toArray(ResourceLocation[]::new);
     }
 
     @Override
     public ResourceLocation getModelResource(BossAnimations boss) {
-        return model;
+        return look.model();
     }
 
     @Override
     public ResourceLocation getTextureResource(BossAnimations boss) {
-        return texture;
+        return look.texture();
     }
 
     @Override
     public ResourceLocation getAnimationResource(BossAnimations boss) {
-        return animations;
+        return look.animations().getFirst();
     }
 
-    /** Turns the head to where the mob looks. No animation uses this bone. */
+    @Override
+    public ResourceLocation[] getAnimationResourceFallbacks(BossAnimations boss) {
+        return fallbacks;
+    }
+
+    boolean has(BossAnimations boss, String animation) {
+        return animations.computeIfAbsent(animation, name -> getAnimation(boss, name) != null);
+    }
+
+    /** What the code moves and hides itself, after the animations. */
     @Override
     public void setCustomAnimations(
             BossAnimations boss, long id, AnimationState<BossAnimations> state) {
-        // The spider's cocoon is part of her model, and only there in her weak state.
-        GeoBone shell = getAnimationProcessor().getBone("shell");
-        if (shell != null) {
-            Entity entity = state.getData(DataTickets.ENTITY);
-            BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
-            shell.setHidden(
-                    pose == null
-                            || !pose.loop().startsWith("cocoon")
-                                    && !pose.move().startsWith("cocoon"));
-        }
-        GeoBone look = getAnimationProcessor().getBone("look");
-        EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
-        if (look != null && data != null) {
-            float yaw = Mth.clamp(data.netHeadYaw(), -MOST_TURN, MOST_TURN);
-            look.setRotX(data.headPitch() * 0.6F * Mth.DEG_TO_RAD);
-            look.setRotY(yaw * Mth.DEG_TO_RAD);
+        Entity entity = state.getData(DataTickets.ENTITY);
+        if (entity != null) {
+            posing.apply(getAnimationProcessor()::getBone, entity, state);
         }
     }
 }

@@ -1,0 +1,40 @@
+package io.github.virtuouz.slop.mobaffixes.client;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+
+/**
+ * Each player's own choices, in {@code config/slop_mob_affixes_client.json}.
+ *
+ * @param tierLooks draw mobs of a tier with their own models, which are not finished yet. Bosses
+ *     keep theirs either way, until a finished look replaces it
+ * @param glowDistance glowing parts aren't drawn further away than this, in blocks
+ */
+public record ClientSettings(boolean tierLooks, int glowDistance) {
+    private static final ClientSettings DEFAULT = new ClientSettings(false, 32);
+
+    private static final Codec<ClientSettings> CODEC =
+            RecordCodecBuilder.create(i ->
+                    i.group(
+                                    Settings.setting("tier_looks", Codec.BOOL, DEFAULT.tierLooks)
+                                            .forGetter(ClientSettings::tierLooks),
+                                    Settings.setting(
+                                                    "glow_distance",
+                                                    Codec.intRange(0, 512),
+                                                    DEFAULT.glowDistance)
+                                            .forGetter(ClientSettings::glowDistance))
+                            .apply(i, ClientSettings::new));
+
+    private static ConfigFile<ClientSettings> file;
+
+    static void load() {
+        file = ConfigFile.register(SlopMobAffixes.MOD_ID + "_client", CODEC, DEFAULT);
+    }
+
+    public static ClientSettings get() {
+        return file == null ? DEFAULT : file.get();
+    }
+}

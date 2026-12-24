@@ -2,18 +2,26 @@ package io.github.virtuouz.slop.mobaffixes.client;
 
 import io.github.virtuouz.slop.mobaffixes.client.model.BossModels;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** Shows the titled minibosses with their own models, if the player also has GeckoLib. */
+/** Shows tiered mobs and titled minibosses with their own models, if the player has GeckoLib. */
 public final class SlopMobAffixesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        ClientSettings.load();
         ClientPlayNetworking.registerGlobalReceiver(
-                BossPoses.Pose.TYPE, (pose, context) -> VisibleBosses.put(pose));
+                BossPoses.Pose.TYPE,
+                (pose, context) -> VisibleBosses.put(pose, context.player().level().getGameTime()));
+        ClientPlayNetworking.registerGlobalReceiver(
+                MobLooks.Look.TYPE,
+                (look, context) -> VisibleBosses.put(look, context.client().level));
+        // What the server says about a mob can arrive before the mob itself does.
+        ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> VisibleBosses.apply(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register(
                 (entity, level) -> VisibleBosses.remove(entity.getId()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> VisibleBosses.clear());

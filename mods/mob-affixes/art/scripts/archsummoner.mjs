@@ -146,6 +146,30 @@ m.anims={
   ...book([[0,0],[.3,0,[6,22,-7]],[.85,0,[4,23,-7]],[1,1,[0,36,-11],24],[1.1,.4,[0,37,-11],10],[1.2,1,[0,36,-11],30],[1.3,.4,[0,37,-11],12],[1.4,1,[0,36,-11],24],[1.65,.2,[7,22,-7],8],[1.8,0]]),
   ...flare([[0,0],[.85,-3],[1,38],[1.2,24],[1.35,30],[1.8,0]]),stole_left:R([[0,0,0,0],[.85,-8,0,0],[1,40,0,18],[1.2,24,0,10],[1.4,34,0,14],[1.8,0,0,0]]),stole_right:R([[0,0,0,0],[.85,-8,0,0],[1,36,0,-18],[1.2,28,0,-10],[1.4,30,0,-14],[1.8,0,0,0]]),
   leg_left:R([[0,0,0,0],[.85,6,0,0],[1,-18,0,8],[1.4,-14,0,7],[1.8,0,0,0]]),leg_right:R([[0,0,0,0],[.85,6,0,0],[1,-10,0,-8],[1.4,-8,0,-7],[1.8,0,0,0]])}}};
+// on his knees: chains drag both arms up to the grimoire, which hangs open above him and shakes
+{const DOWN=-13,AT=[0,54,-11];
+ const kneel={body:[0,DOWN,0],leg:[-74,0,0],torso:[-10,0,0],head:[-10,0,9],arm:[28,0,128],fore:[18,0,0],hand:[-30,0,0],skirt:[52,74,56],stole:[10,0,0],book:[sub(AT,B),[32,-90,4]],cover:[0,-78,0],halo:[[0,-4,0],[14,0,0]]};
+ // each panel pools on the ground by itself, so that the front one lies flatter than the train
+ const skirts=ks=>{const[f,b,q]=kneel.skirt;return{skirt_front:R(ks.map(([t,k])=>[t,f*k,0,0])),skirt_back:R(ks.map(([t,k])=>[t,-b*k,0,0])),skirt_left:R(ks.map(([t,k])=>[t,0,0,q*k])),skirt_right:R(ks.map(([t,k])=>[t,0,0,-q*k]))}};
+ const L=3,n=12,T=[...Array(n+1)].map((_,i)=>+(L*i/n).toFixed(4)),each=f=>T.map((t,i)=>[t,f(Math.sin(i/n*2*Math.PI),i%2?1:-1,i)]);
+ const add=(v,w)=>v.map((x,i)=>x+w[i]),mirror=v=>[v[0],-v[1],-v[2]];
+ const still=v=>[[0,v]],legs=side=>({r:still(kneel.leg),p:still([0,DOWN,0])});
+ m.anims.blood_price={length:L,loop:'loop',keys:{body:{p:each((w,k,i)=>[0,DOWN+(i%n?w*.4:0),0])},leg_left:legs(),leg_right:legs(),
+  torso:{r:each(w=>add(kneel.torso,[w*2,0,0]))},head:{r:still(kneel.head)},
+  arm_left:{r:each((w,k,i)=>add(kneel.arm,[0,0,i%n?k*1.5:0]))},arm_right:{r:each((w,k,i)=>add(mirror(kneel.arm),[0,0,i%n?-k*1.5:0]))},
+  forearm_left:{r:still(kneel.fore)},forearm_right:{r:still(kneel.fore)},hand_left:{r:still(kneel.hand)},hand_right:{r:still(kneel.hand)},
+  ...skirts([[0,1]]),stole_left:{r:still(kneel.stole)},stole_right:{r:still(kneel.stole)},
+  book:{p:each((w,k,i)=>add(kneel.book[0],[0,w,0])),r:each((w,k,i)=>add(kneel.book[1],[i%n?k*3:0,0,i%n?k*2:0]))},cover_left:{r:still(kneel.cover)},cover_right:{r:still(mirror(kneel.cover))},
+  halo:{p:still(kneel.halo[0]),r:still(kneel.halo[1])}}};
+ // the chains go slack, his arms fall, and he rises as the book comes down
+ const Z=[0,0,0],go=(a,b=Z,c=b)=>[[0,a],[.3,a],[.6,c],[1.5,b]];
+ m.anims.price_paid={length:1.5,loop:'once',keys:{body:{p:[[0,kneel.body],[.5,kneel.body],[1.1,[0,1,0]],[1.5,Z]]},
+  leg_left:{r:[[0,kneel.leg],[.5,kneel.leg],[1.1,Z]],p:[[0,kneel.body],[.5,kneel.body],[1.1,Z]]},leg_right:{r:[[0,kneel.leg],[.5,kneel.leg],[1.1,Z]],p:[[0,kneel.body],[.5,kneel.body],[1.1,Z]]},
+  torso:{r:[[0,kneel.torso],[.3,kneel.torso],[.6,[-28,0,0]],[1.1,[4,0,0]],[1.5,Z]]},head:{r:go(kneel.head,Z,[-24,0,0])},
+  arm_left:{r:go(kneel.arm,Z,[12,0,16])},arm_right:{r:go(mirror(kneel.arm),Z,[12,0,-16])},forearm_left:{r:go(kneel.fore)},forearm_right:{r:go(kneel.fore)},hand_left:{r:go(kneel.hand)},hand_right:{r:go(kneel.hand)},
+  ...skirts([[0,1],[.5,1],[1.1,.08],[1.5,0]]),stole_left:{r:go(kneel.stole)},stole_right:{r:go(kneel.stole)},
+  book:{p:[[0,kneel.book[0]],[.3,kneel.book[0]],[.8,sub(OPEN,B)],[1.5,Z]],r:[[0,kneel.book[1]],[.3,kneel.book[1]],[.8,[10,-90,4]],[1.5,Z]]},cover_left:{r:[[0,kneel.cover],[.8,kneel.cover],[1.3,Z]]},cover_right:{r:[[0,mirror(kneel.cover)],[.8,mirror(kneel.cover)],[1.3,Z]]},
+  halo:{p:[[0,kneel.halo[0]],[.5,kneel.halo[0]],[1.1,Z]],r:[[0,kneel.halo[1]],[.5,kneel.halo[1]],[1.1,Z]]}}};}
 // in death the halo rolls off and lands flat beside him: place its centre in world space
 {const A=m.anims.death,goal=[[.45,[-3,36,0]],[.7,[-11,14,-8]],[.85,[-13,1,-10]],[1,[-14,1,-10]]],keys=[[0,[0,0,0]],[.2,[0,3,0]]];
  for(const[t,w]of goal){m.pose=m.sample('death',t);const M=m.matrix(find('torso')),o=m.pose.halo.p,now=xf(m.matrix(find('halo')),C),d=sub(w,now);keys.push([t,[0,1,2].map(i=>o[i]+M[i]*d[0]+M[4+i]*d[1]+M[8+i]*d[2])])}
@@ -163,4 +187,4 @@ for(const[k,A]of Object.entries(m.anims)){const n=Math.round(A.length/.05),times
   chainAt(local).forEach((l,i)=>{if(k=='death')l.p[1]=Math.max(l.p[1],1-(xf(Mb,l.p)[1]-l.p[1]));const r=l.r.map((v,j)=>v-360*Math.round((v-prev[i][j])/360));prev[i]=r;tr[i].p.push([t,sub(l.p,rest[i].p)]);tr[i].r.push([t,sub(r,rest[i].r)])})}
  tr.forEach((c,i)=>A.keys['chain_'+i]=c);m.pose=null;}
 const own=n=>Math.min(...m.quads().filter(q=>q.b==n).flatMap(q=>q.p.map(p=>p[1])));for(const[k,t]of[['death',.45],['death',.7],['death',1],['walk',.25],['iron_halo',.8],['iron_halo',1],['iron_halo',.45]]){m.pose=m.sample(k,t);console.log(k,t,m.bones.map(b=>[b.name,own(b.name)]).filter(a=>a[1]<-.4).map(([n,v])=>n+':'+v.toFixed(1)).join(' '))}m.pose=null;
-finish(m,{box:[12,39],strikes:{fang_line:1,dark_congregation:2.5,iron_halo:1,crimson_verdict:1.5,grimoire_pages:1,blood_sigil:2,enrage:1},scale:6.6,cy:26,frameScale:2.9});
+finish(m,{box:[12,39],strikes:{fang_line:1,dark_congregation:2.5,iron_halo:1,crimson_verdict:1.5,grimoire_pages:1,blood_sigil:2,price_paid:.3,enrage:1},scale:6.6,cy:26,frameScale:2.9});

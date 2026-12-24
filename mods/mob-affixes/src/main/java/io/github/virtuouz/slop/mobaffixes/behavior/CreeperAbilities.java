@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -321,6 +322,8 @@ final class CreeperAbilities {
             putOut(creeper);
             AbilityMoves.hold(creeper, ticks);
             creeper.setAttached(BurntOut.UNTIL, creeper.level().getGameTime() + ticks);
+            // For its look to show.
+            MobLooks.mark(creeper, "burnt_out", true);
             // The blast the game would have made.
             float power =
                     ((CreeperAccessor) creeper).slop_mob_affixes$getExplosionRadius()
@@ -351,6 +354,7 @@ final class CreeperAbilities {
             long left = until - mob.level().getGameTime();
             if (left <= 0) {
                 mob.removeAttached(BurntOut.UNTIL);
+                MobLooks.mark(mob, "burnt_out", false);
                 return;
             }
             // Flint and steel does nothing until it has its fire back.
