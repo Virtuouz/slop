@@ -329,7 +329,7 @@ public final class RoomStep implements Step {
                     .map(choice ->
                             new Drawn<>(
                                     choice,
-                                    -Math.log(1 - random.nextDouble())
+                                    -StrictMath.log(1 - random.nextDouble())
                                             / weight.applyAsDouble(choice)))
                     .sorted(Comparator.comparingDouble(Drawn::key))
                     .map(Drawn::choice)
