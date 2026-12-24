@@ -49,7 +49,49 @@ public final class Weapons {
 
     public static WeaponData data(ItemStack stack) {
         WeaponComponent component = stack.get(WeaponComponent.TYPE);
-        return component == null ? WeaponData.PLAIN : component.data().orElse(WeaponData.PLAIN);
+        if (component != null) {
+            return component.data().orElse(WeaponData.PLAIN);
+        }
+        // Another weapon's score isn't stored: it follows the item's damage and speed.
+        return OtherRoll.read(stack)
+                .map(roll ->
+                        new WeaponData(
+                                0,
+                                roll.rarity(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                roll.effects(),
+                                roll.gems(),
+                                Optional.empty(),
+                                WeaponData.VERSION))
+                .orElse(WeaponData.PLAIN);
+    }
+
+    /** Whether this is vanilla's or another mod's weapon with a roll. */
+    public static boolean isRolled(ItemStack stack) {
+        return !(stack.getItem() instanceof WeaponItem) && OtherRoll.present(stack);
+    }
+
+    static void write(ItemStack stack, WeaponData data) {
+        if (stack.getItem() instanceof WeaponItem) {
+            stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
+        } else {
+            new OtherRoll(data.rarity(), data.effects(), data.gems()).write(stack);
+        }
+    }
+
+    /** The score that gives the tier. */
+    public static double score(ItemStack stack, HolderLookup.Provider registries) {
+        return isRolled(stack)
+                ? OtherKinds.score(stack, settings(registries, Network.shown()))
+                : data(stack).score();
+    }
+
+    private static ScoreSettings settings(
+            HolderLookup.Provider registries, Network.Settings shared) {
+        return new ScoreSettings(
+                WeaponRegistries.curve(registries), shared.powerScale(), shared.maxShare());
     }
 
     /** Used up, but kept: it does next to nothing until it is repaired. */
@@ -74,6 +116,10 @@ public final class Weapons {
      * and a weapon whose type has no data keeps what it has.
      */
     public static void refresh(ItemStack stack, HolderLookup.Provider registries) {
+        // Nothing of another item is ever rewritten.
+        if (!(stack.getItem() instanceof WeaponItem)) {
+            return;
+        }
         // Only commands can put them there.
         if (!stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty()) {
             stack.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
@@ -125,15 +171,35 @@ public final class Weapons {
         if (data(stack).effects().isEmpty()) {
             return List.of();
         }
-        return WeaponRegistries.typeOf(registries, stack.getItem())
-                .map(type -> loadout(stack, registries, type, Network.Settings.own()).effects())
-                .orElse(List.of());
+        return effects(stack, registries, Network.Settings.own());
     }
 
     /** The same with the settings the server sent, for the tooltip. */
     static List<Rolled> shownEffects(ItemStack stack, HolderLookup.Provider registries) {
+        return effects(stack, registries, Network.shown());
+    }
+
+    private static List<Rolled> effects(
+            ItemStack stack, HolderLookup.Provider registries, Network.Settings shared) {
+        if (isRolled(stack)) {
+            // Its damage stays what it is, so its effects work at a part of their strength.
+            WeaponBase base = new WeaponBase(Math.max(0.01, OtherKinds.hand(stack).speed()), 1, 1);
+            double score = OtherKinds.score(stack, settings(registries, shared));
+            return loadout(stack, registries, base, List.of(), score, shared).effects().stream()
+                    .map(effect ->
+                            new Rolled(
+                                    effect.id(),
+                                    effect.data(),
+                                    effect.strength()
+                                            * shared.effectPower()
+                                            * effect.data()
+                                                    .map(EffectData::otherWeapons)
+                                                    .orElse(1.0),
+                                    effect.asleep()))
+                    .toList();
+        }
         return WeaponRegistries.typeOf(registries, stack.getItem())
-                .map(type -> loadout(stack, registries, type, Network.shown()).effects())
+                .map(type -> loadout(stack, registries, type, shared).effects())
                 .orElse(List.of());
     }
 
@@ -175,9 +241,19 @@ public final class Weapons {
             }
         }
         WeaponBase base = new WeaponBase(type.attackSpeed(), speedFactor, type.damageFactor());
-        ScoreSettings settings =
-                new ScoreSettings(
-                        WeaponRegistries.curve(registries), shared.powerScale(), shared.maxShare());
+        Loadout loadout = loadout(stack, registries, base, shares, data.score(), shared);
+        return new Loadout(loadout.stats(), reach, loadout.effects());
+    }
+
+    private static Loadout loadout(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            WeaponBase base,
+            List<Double> shares,
+            double score,
+            Network.Settings shared) {
+        WeaponData data = data(stack);
+        ScoreSettings settings = settings(registries, shared);
 
         // One of each, and only those that can act cost damage.
         Map<ResourceLocation, Double> rolled = new LinkedHashMap<>();
@@ -212,7 +288,7 @@ public final class Weapons {
             }
         });
         WeaponStats stats =
-                Scores.buildOrPlain(settings, data.score(), base, shares, costs, Weapons::warn);
+                Scores.buildOrPlain(settings, score, base, shares, costs, Weapons::warn);
 
         List<Rolled> effects = new ArrayList<>();
         rolled.forEach((id, share) -> {
@@ -226,7 +302,7 @@ public final class Weapons {
                 strength =
                         Math.min(
                                 share
-                                        * settings.budget(data.score())
+                                        * settings.budget(score)
                                         / effect.price()
                                                 .price()
                                                 .pointsPerUnit(base.hitsPerSecond()),
@@ -240,7 +316,7 @@ public final class Weapons {
             }
             effects.add(new Rolled(id, Optional.ofNullable(effect), strength, reason));
         });
-        return new Loadout(stats, reach, effects);
+        return new Loadout(stats, 0, effects);
     }
 
     private static ItemAttributeModifiers modifiers(

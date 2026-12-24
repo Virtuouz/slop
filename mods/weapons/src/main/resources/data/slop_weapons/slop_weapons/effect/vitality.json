@@ -4,5 +4,6 @@
   "price": { "type": "per_unit", "points": 0.35 },
   "share": [0.05, 0.1],
   "types": "#slop_weapons:any",
-  "weight": 10
+  "weight": 10,
+  "other_weapons": 0.6
 }

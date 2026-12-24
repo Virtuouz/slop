@@ -54,38 +54,45 @@ public final class AnvilReroll {
                 player.level().isClientSide() ? Network.shown() : Network.Settings.own();
         HolderLookup.Provider registries = player.registryAccess();
         WeaponComponent component = weapon.get(WeaponComponent.TYPE);
-        if (!(weapon.getItem() instanceof WeaponItem)
+        boolean own = weapon.getItem() instanceof WeaponItem;
+        // Another weapon's first roll is this one, or a roll it already has.
+        if (!(own
+                        ? WeaponRegistries.typeOf(registries, weapon.getItem()).isPresent()
+                        : settings.rollsAtAnvil(weapon))
                 || weapon.getCount() != 1
                 || !paid(material, settings.rerollMaterials())
                 // Damaged data would be lost.
                 || component != null && component.data().isEmpty()
                 || Weapons.data(weapon).named().isPresent()
                 || WeaponRoller.fewestGemSlots(registries).isEmpty()
-                || WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()
                 || weapon.isDamaged()
-                        && Weapons.material(registries, weapon)
-                                .map(found -> found.repairs(material))
-                                .orElse(false)) {
+                        && (own
+                                ? Weapons.material(registries, weapon)
+                                        .map(found -> found.repairs(material))
+                                        .orElse(false)
+                                : weapon.getItem().isValidRepairItem(weapon, material))) {
             return Optional.empty();
         }
 
         ItemStack preview = weapon.copy();
         WeaponData data = Weapons.data(weapon);
-        preview.set(
-                WeaponComponent.TYPE,
-                WeaponComponent.of(
-                        new WeaponData(
-                                data.score(),
-                                Optional.empty(),
-                                data.material(),
-                                data.blade(),
-                                data.handle(),
-                                List.of(),
-                                data.gems(),
-                                data.named(),
-                                data.version())));
+        Weapons.write(
+                preview,
+                new WeaponData(
+                        data.score(),
+                        Optional.empty(),
+                        data.material(),
+                        data.blade(),
+                        data.handle(),
+                        List.of(),
+                        data.gems(),
+                        data.named(),
+                        data.version()));
         preview.set(WeaponComponent.PREVIEW, Unit.INSTANCE);
-        preview.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        // Our own shows no numbers until it is rolled. Another weapon's stay as they are.
+        if (own) {
+            preview.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        }
 
         int levels = settings.rerollLevels();
         // Renaming costs its level on top, as it does by itself.
@@ -118,7 +125,7 @@ public final class AnvilReroll {
                         // The offer made sure, and data only changes with a restart.
                         .orElseThrow();
         stack.remove(WeaponComponent.PREVIEW);
-        stack.set(WeaponComponent.TYPE, WeaponComponent.of(rolled));
+        Weapons.write(stack, rolled);
         Weapons.refresh(stack, player.registryAccess());
     }
 
