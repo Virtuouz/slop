@@ -1,11 +1,11 @@
-// DRAFT, shape only (#34): the Nether Star zombie is a corpse centipede, a chain of joined dead who still move one by one.
+// The Grave of Nations (#34): the Nether Star zombie is a corpse centipede, a chain of joined dead who still move one by one.
 // Flat segment bones seg_1 (front) to seg_11, each pivoted at its front joint, all joints SPAN apart, so that the game
 // can lay them along a path. +X is the mob's right, -Z the front. 16 pixels are a block.
-// node zombie_centipede.mjs -> the .bbmodel
+// The settings and the export are in zombie_bosses.mjs, the animations in zombie_boss_anims.mjs.
 import{Model}from'./kit.mjs';
 import*as Z from'./zombie_lib.mjs';
 import*as F from'./zombie_flesh.mjs';
-const{iron,rock,add,strut,path,chain,write}=Z;
+const{iron,rock,add,strut,path,chain}=Z;
 const{WAXY,ASHEN,GREY,DROWNED,EARTHY,TONES,RIBS,RIBS_D,RIBS_E,RIBS_P,head,writing,linen,rags,gown,black,brown,grey,oldrope,sinew,split,sleeper,taper,wrap,strands}=F;
 const sides=[[1,'right'],[-1,'left']];
 const SPAN=17.7,N=11,D=Math.PI/180;
@@ -139,27 +139,24 @@ export function centipede(){
   if(s>0)m.bone('chain_right','forearm_right',hand).bone('chain_right_2','chain_right',hand);
   if(s<0){const c=[hand[0]-2,hand[1]+3,hand[2]],a=[c[0]-3,6,c[2]+7],b=[c[0]-5,5,c[2]+22],e=[c[0]-2,5,c[2]+34];m.bone('chain_left','forearm_left',c).bone('chain_left_2','chain_left',a);
    chain(m,'chain_left',[c,a],2);chain(m,'chain_left_2',[a,b,e],2);add(m,'chain_left_2','weight',[e[0]-4,2,e[2]-2],[8,6,8],iron,[0,25,0])}}
- Z.pack(m);animate(m,J);return Z.ground(m)}
+ warnings(m,J,hp,C);
+ Z.pack(m);return m}
 
-// ---- rough idle and walk
-/** Turns segment i by turn[i] degrees of yaw and carries the ones behind it along, so that the joints stay shut. */
-export function bend(J,turn){const out={},off=[0,0,0];for(let i=0;i<N;i++){const a=(turn[i]||0)*D,v=J[i+1].map((x,k)=>x-J[i][k]);
- out['seg_'+(i+1)]={r:[0,turn[i]||0,0],p:[...off]};off[0]+=Math.cos(a)*v[0]+Math.sin(a)*v[2]-v[0];off[2]+=-Math.sin(a)*v[0]+Math.cos(a)*v[2]-v[2]}return out}
-function animate(m,J){m.anims={};
- for(const[name,len,n]of[['idle',5,12],['walk',2,16]]){const walk=name=='walk',keys={};
-  const times=[...Array(n+1)].map((_,k)=>+(len*k/n).toFixed(4)),at=f=>times.map((t,k)=>[t,f(k/n*2*Math.PI)]),R=f=>({r:at(f)});
-  // the wave runs from the reared part, which holds still, to the tail
-  const poses=times.map((t,k)=>bend(J,[...Array(N)].map((_,i)=>i<3?0:(walk?6:1.6)*Math.sin(k/n*2*Math.PI-i*(walk?.75:.5)))));
-  for(let i=3;i<N;i++){const b='seg_'+(i+1);keys[b]={r:times.map((t,k)=>[t,poses[k][b].r]),p:times.map((t,k)=>[t,poses[k][b].p])}}
-  for(const b of m.bones){const q=b.name.match(/^(?:seg_(\d+)_)?(arm|leg|reach)_(left|right)$/);if(!q||!b.parent.startsWith('seg_'))continue;
-   const i=+b.parent.slice(4),s=q[3]=='right'?1:-1,ph=i*Math.PI/2+(s>0?0:Math.PI);
-   keys[b.name]=q[2]=='reach'?R(a=>[Math.sin(a+ph)*14,Math.cos(a+ph)*12,Math.sin(a*2+ph)*8]):walk?R(a=>[0,s*Math.sin(a+ph)*(i<4?6:16),s*Math.max(0,Math.cos(a+ph))*(i<4?8:15)])
-    :R(a=>[0,0,s*Math.max(0,Math.sin(a+ph)-.8)*40])}
-  keys.head={r:[[0,[0,0,0]],[len,[0,0,0]]]};keys.gullet={s:[[0,0],[len,0]]};
-  keys.torso=R(a=>walk?[Math.sin(2*a)*2,Math.sin(a)*5,Math.sin(a)*2]:[Math.sin(a)*1.5,Math.sin(a)*2,0]);
-  for(const[s,side]of sides){keys['arm_'+side]=R(a=>[(walk?-s*Math.sin(a)*10:Math.sin(a+s)*3),0,0]);keys['forearm_'+side]=R(a=>[(walk?Math.max(0,s*Math.cos(a))*10:Math.sin(a+s*2)*3),0,0])}
-  // the chain hangs from the wrist however the arm and the trunk are turned
-  keys.chain_left={r:times.map((t,k)=>[t,[(walk?Math.sin(k/n*2*Math.PI)*3:Math.sin(k/n*2*Math.PI))-['torso','arm_left','forearm_left'].reduce((x,b)=>x+keys[b].r[k][1][0],0),0,0]])};
-  m.anims[name]={length:len,loop:'loop',keys}}}
+/** The grave light climbs from the tail to the head: each segment's flanks and spine, the breast, the stone, the face. */
+function warnings(m,J,hp,C){
+ const light=(f,w,h,r)=>(x,y)=>[...Z.mix(Z.GREEND,Z.GREEN,.3+r()*.7),1];
+ for(let i=3;i<N;i++){const b='warn_seg_'+(i+1),O=J[i],k=Math.max(.75,TAPER[i]),x=8.4*k,y=O[1];m.bone(b,'seg_'+(i+1),O);
+  for(const g of[-1,1])for(const z of[2,7.5])path(m,b,[[g*x*.6,y+6*k,O[2]+z],[g*x,y+1,O[2]+z+2],[g*x*.8,y-5*k,O[2]+z+4]],2,light,'grave_light');
+  strut(m,b,[0,y+8.6*k,O[2]+1],[0,y+8.6*k,O[2]+SPAN-2],2,light,'grave_light')}
+ m.bone('warn_chest','torso',C);
+ for(const g of[-1,1])for(let v=0;v<3;v++)strut(m,'warn_chest',[C[0]+g*.6,C[1]-5.6+v*3.4,C[2]-6.6+v*1.7],[C[0]+g*6.8,C[1]-4.4+v*3.6,C[2]-4+v*1.6],2,light,'grave_light');
+ strut(m,'warn_chest',[0,C[1]-14,C[2]+3],[0,C[1]+4,C[2]-6],2,light,'grave_light');
+ {const[x,y,z]=J[0],P=[x,y+8,z];m.bone('warn_grave','grave',P);const G=(f,sz)=>add(m,'warn_grave','grave_light',[x+f[0],y+f[1],z+f[2]],sz,light,[-4,0,5],P);
+  G([-1.5,12,-9],[3,1,20]);G([-7,12,-4],[14,1,3]);for(const s of[-1,1])G([s*10-.5,9,-9],[1,2,24])}
+ m.bone('warn_face','head',hp);
+ for(const x of[-4.6,.6])add(m,'warn_face','grave_light',[hp[0]+x,hp[1]+4,hp[2]-8.4],[4,3,1],light);
+ add(m,'warn_face','grave_light',[hp[0]-3,hp[1]-4,hp[2]-8.6],[6,4,1],light);
+ // the chain it throws: the weight flies far out on it
+ m.bone('chain_long','chain_left_2',m.bones.find(b=>b.name=='chain_left_2').pivot);
+ {const e=m.bones.find(b=>b.name=='chain_left_2').pivot;chain(m,'chain_long',[e,[e[0]+2,e[1]-2,e[2]+22],[e[0]+1,e[1]-3,e[2]+44]],2)}}
 
-if(process.argv[1].endsWith('zombie_centipede.mjs'))write(centipede());

@@ -6,7 +6,7 @@ Models and animations come from `art/scripts/zombie_tiers.mjs` and `zombie_anim.
 ## Settings
 
 `./install.sh zombie_tiers` writes the settings from `SETTINGS` in `zombie_anim.mjs`, with the models, textures and
-animations. Netherite and Nether Star have none yet: titled zombies keep the boss model.
+animations. The two titled bosses, Netherite and Nether Star, come from `art/scripts/zombie_bosses.mjs` (`./install.sh zombie_bosses`), see below.
 
 | Look | size | strikes (second in the animation) | speeds (blocks/s) |
 | --- | --- | --- | --- |
@@ -28,3 +28,11 @@ animations. Netherite and Nether Star have none yet: titled zombies keep the bos
 The server loops `buried` while the mob lies, and plays `rise` over the last 44 ticks (`RISING_TICKS`), which was 20:
 only the warning's sounds and dirt start earlier. The game lays the sleeping body on its back with its head to the mob's
 right, `rise` ends half a hitbox toward the head, and the renderer puts the mob there at once, with no blend.
+
+## The two bosses (#34)
+
+`zombie_bosses.mjs` (the Charnel Titan, the settings and the export), `zombie_centipede.mjs` (the Grave of Nations) and
+`zombie_boss_anims.mjs`. Both have `idle`, `walk`, `cleave`, `raise_dead` and `chain_drag`, with strikes at 0.6, 2 and
+1.5 s. Every other move still plays the old boss model's animation on the same bone names. The long chain (`chain_long`)
+shows only during `chain_drag`. On the long body, `seg_4` to `seg_11` follow the server's path and no animation keys
+them.

@@ -1,10 +1,17 @@
-// DRAFT (#34). The Charnel Titan: one huge, long-armed dead man who walks on his hands, his gravestone chained to his
+// The zombie's two bosses (#34). This file holds the Charnel Titan: one huge, long-armed dead man who walks on his hands, his gravestone chained to his
 // back, and the dead he drags behind him, two of them half grown into his legs. +X is the mob's right, -Z the front.
-// node zombie_bosses.mjs -> the .bbmodel. Bone names are those of today's model, plus dead_1..4 and the drag chains.
-import{Model,wave}from'./kit.mjs';
+// Bone names are those of today's model, plus dead_1..4, the drag chains and the warn_ parts. The Grave of Nations is
+// in zombie_centipede.mjs, the animations in zombie_boss_anims.mjs. ./install.sh zombie_bosses writes both looks.
+import fs from'node:fs';
+import{Model}from'./kit.mjs';
+import{png}from'./lib.mjs';
 import*as Z from'./zombie_lib.mjs';
 import*as F from'./zombie_flesh.mjs';
+import{animateTitan,animateCentipede,SPEEDS}from'./zombie_boss_anims.mjs';
+import{centipede}from'./zombie_centipede.mjs';
 const{iron,rock,bone,green,add,strut,path,chain,stone,write}=Z;
+/** The grave light that climbs him before he strikes. */
+const light=(f,w,h,r)=>(x,y)=>[...Z.mix(Z.GREEND,Z.GREEN,.3+r()*.7),1];
 const{WAXY,ASHEN,GREY,DROWNED,EARTHY,RIBS,RIBS_D,RIBS_P,QUIET,hollow,head,writing,linen,rags,gown,black,brown,grey,oldrope,sinew,split,sleeper,taper,wrap,strands}=F;
 const sides=[[1,'right'],[-1,'left']],D=Math.PI/180;
 const SHOULDER=[11,35,-7],ELBOW=[24,45,3],HAND=[20,3,-25];
@@ -107,38 +114,51 @@ export function titan(){
  dead(4,'root',[-17,5,49],{yaw:14,rise:1,garb:rags,sk:WAXY,jaw:1,reach:[1,0]});
  for(const[n,a,b,c]of[[1,[6,34,9],[9,12,28],[11,12,27]],[2,[-6,34,9],[-10,3,34],[-17,8,39]],[3,[1,32,10],[2,4,33],[5,10,42]]]){
   m.bone('drag_'+n,'grave',a);chain(m,'drag_'+n,[a,b,c],2.4)}
- Z.pack(m);animate(m);return Z.ground(m)}
+ warnings(m);
+ Z.pack(m);return m}
 
-// ---- animations
-/** Turns the shoulder and elbow so that the hand lands on a spot, whatever the trunk is doing. */
-function reach(m,pose,n,s,[ty,tz]){const F=m.bones.find(b=>b.name=='forearm_'+n),p=[s*HAND[0],HAND[1],HAND[2]];let best=[1e9,0,0];
- const at=()=>{const M=m.matrix(F);return[0,1,2].map(i=>M[i*4]*p[0]+M[i*4+1]*p[1]+M[i*4+2]*p[2]+M[i*4+3])};
- for(const[step,span]of[[5,60],[1,5],[.25,1]]){const[,a0,f0]=best;for(let a=a0-span;a<=a0+span;a+=step)for(let f=f0-span;f<=f0+span;f+=step){
-   m.pose={...pose,['arm_'+n]:{r:[a,0,0]},['forearm_'+n]:{r:[f,0,0]}};const q=at(),e=(q[1]-ty)**2+(q[2]-tz)**2+(a*a+f*f)*.002;if(e<best[0])best=[e,a,f]}}
- m.pose=null;return[best[1],best[2]]}
-function animate(m){
- const still=len=>({r:[[0,[0,0,0]],[len,[0,0,0]]]});
- for(const[name,len]of[['idle',5],['walk',2.8]]){const walk=name=='walk',n=walk?16:12,keys={gullet:{s:[[0,0],[len,0]]},head:still(len)};
-  keys.torso={r:wave(len,(a,c)=>walk?[Math.abs(c)*3-2,a*6,a*3]:[a*1.5,0,a*.6],n)};
-  keys.body={p:wave(len,(a,c)=>walk?[a*1.2,Math.abs(c)*1.5-1,0]:[0,a*.4,0],n)};
-  keys.grave={r:wave(len,(a,c)=>walk?[c*3,0,-a*4]:[c*.8,0,a*.8],n)};
-  m.anims={t:{length:len,keys}};
-  keys.chain_left=keys.chain_right=undefined;delete keys.chain_left;delete keys.chain_right;
-  for(const[s,side]of sides){const arm=[],fore=[];
-   for(let k=0;k<=n;k++){const t=+(len*k/n).toFixed(4),u=(k/n+(s>0?0:.5))%1,pose=m.sample('t',t);
-    // walking: flat on the ground for three fifths of the stride and drawn back, then lifted high and thrown forward
-    const goal=!walk?[4.5,HAND[2]]:u<.6?[4.5,HAND[2]-8+u/.6*16]:[4.5+Math.sin((u-.6)/.4*Math.PI)*14,HAND[2]+8-(u-.6)/.4*16];
-    const[a,f]=reach(m,pose,side,s,goal);arm.push([t,[a,0,0]]);fore.push([t,[f,0,0]])}
-   keys['arm_'+side]={r:arm};keys['forearm_'+side]={r:fore};
-   // the chain hangs from the wrist however the arm is turned
-   // the palm stays flat on the ground
-   keys['palm_'+side]={r:arm.map(([t,v],k)=>{const p=m.sample('t',t),a=(b,i)=>p[b]?.r?.[i]||0;return[t,[-(v[0]+fore[k][1][0]+a('torso',0)),0,-a('torso',2)]]})};
-   keys['chain_'+side]={r:arm.map(([t,v],k)=>[t,[-(v[0]+fore[k][1][0])+(walk?Math.sin(k/n*6.283+s)*4:Math.sin(k/n*6.283)*1.5),0,0]])}}
-  for(const[s,side]of sides){keys['shin_'+side]={r:wave(len,a=>walk?[0,a*s*5+a*4,0]:[0,a*s*.8,0],n)};}
-  // the dead stir on their own, none in step with another
-  for(let i=1;i<=4;i++){const ph=i*1.7,w=f=>({r:wave(len,(a,c)=>f(a*Math.cos(ph)+c*Math.sin(ph),c*Math.cos(ph)-a*Math.sin(ph)),n)});
-   keys['dead_'+i+'_head']=w((a,c)=>walk?[c*6,a*14,a*5]:[a*4,c*18,0]);keys['dead_'+i]=walk&&i>2?w((a,c)=>[0,a*7,c*4]):w(a=>[0,a*3,a*2])}
-  (m.done||={})[name]={length:len,loop:'loop',keys};m.anims=null}
- m.anims=m.done;delete m.done}
+/** Chains pull tight one after another, then the grave light: the arms' wounds, the chest, the stone, the face. */
+function warnings(m){
+ const W=(name,parent,pivot)=>{m.bone(name,parent,pivot);return name},
+  line=(b,pts,th)=>path(m,b,pts,th,light,'grave_light');
+ // forearms: the long wounds down their fronts
+ for(const[s,n]of sides){const el=[s*ELBOW[0],ELBOW[1],ELBOW[2]],hd=[s*HAND[0],HAND[1],HAND[2]],P=(q,o,dx=0)=>el.map((v,i)=>v+(hd[i]-v)*q+[s*dx,o*.45,-o][i]);
+  const b=W('warn_arm_'+n,'forearm_'+n,el);line(b,[P(.1,4.6,-1),P(.3,6.4,1),P(.45,6,-.5),P(.62,6.2,1.2),P(.82,4.4)],2.2);line(b,[P(.3,6.4,1),P(.4,5,4.4),P(.52,4,5)],1.4)}
+ // the chains over chest and back, and the split skin between them
+ const c=W('warn_chest','torso',[0,32,-10]);
+ for(const[a,z]of[[[-12,30,-15.6],[12,30,-15.6]],[[9,44,8],[-12,27,-14.6]],[[-9,44,8],[12,27,-14.6]]])line(c,[a,z],1.4);
+ line(c,[[-9,37,-17.4],[-7,32,-17],[-9.6,28,-15.6],[-7.6,24,-14]],2);line(c,[[8,38,-16.6],[10.4,33,-16],[8,29,-15.6],[10,25,-13]],2);line(c,[[-1,26,-17],[1.5,22,-12],[0,18,-6]],2.4);
+ // the writing on the stone, blazing: a cross on both faces that stands out over his shoulders
+ const g=W('warn_grave','grave',[0,36,4]),o={rot:[14,0,7],pivot:[0,31,7]};
+ for(const z of[4.4,8.6]){add(m,g,'grave_light',[-1.5,37,z],[3,13,1],light,o.rot,o.pivot);add(m,g,'grave_light',[-6,44,z],[12,3,1],light,o.rot,o.pivot);
+  for(const y of[34,31.6])add(m,g,'grave_light',[-5,y,z],[10,1,1],light,o.rot,o.pivot)}
+ add(m,g,'grave_light',[-6,52,6],[12,1,2],light,o.rot,o.pivot);
+ // last the face: the eyes and the whole mouth
+ const hp=[0,25,-20],f=W('warn_face','head',hp);
+ for(const x of[-4.6,.6])add(m,f,'grave_light',[x,27,-29.4],[4,3,1],light);
+ add(m,f,'grave_light',[-3,19,-29.6],[6,4,1],light);add(m,f,'grave_light',[-.5,23,-29.8],[1,3,1],light);
+ // the chain he throws is longer than the one that hangs from him: only shown then
+ const w=[-23,9,-22],cl=m.bones.find(b=>b.name=='chain_left_2');m.bone('chain_long','chain_left_2',cl.pivot);
+ chain(m,'chain_long',[[w[0]-5,4,w[2]+17],[w[0]-11,3,w[2]+40],[w[0]-17,3,w[2]+63]],2.4)}
 
-if(process.argv[1].endsWith('zombie_bosses.mjs'))write(titan());
+// ---- the looks
+const STAGES={netherite:[['warn_arm_left','warn_arm_right'],['warn_chest'],['warn_grave'],['warn_face']],
+ nether_star:[['warn_seg_11','warn_seg_10','warn_seg_9'],['warn_seg_8','warn_seg_7','warn_seg_6'],['warn_seg_5','warn_seg_4'],['warn_chest','warn_grave'],['warn_face']]};
+/** A paler, colder edge on whatever faces the sky, so that the outline can be told from the night. */
+function nightEdge(m){m.pose=null;const done=new Set();
+ for(const{uv:[u,v,w,h],n}of m.quads()){const up=n[1]>.5;if(n[1]<-.5||done.has(u+','+v))continue;done.add(u+','+v);
+  for(let y=0;y<(up?h:1);y++)for(let x=0;x<w;x++){const i=((v+y)*m.tw+u+x)*4;if(m.glow[i+3])continue;
+   const k=up?(x==0||y==0||x==w-1||y==h-1?.45:.18):.4;[196,212,232].forEach((c,j)=>m.tex[i+j]=Math.round(m.tex[i+j]+(c-m.tex[i+j])*k))}}
+ return m}
+/** The settings file of TIERS.md. */
+export const settings=tier=>({size:tier=='netherite'?2.2:3.4,shadow:tier=='netherite'?2:2.2,speeds:{walk:tier=='netherite'?SPEEDS.titan:SPEEDS.centipede},
+ tracking:{yaw:90},strikes:{cleave:.6,raise_dead:2,chain_drag:1.5},warnings:{default:STAGES[tier]},parts:{playing_chain_drag:{show:['chain_long']}}});
+export const boss=tier=>nightEdge(Z.solidGlow(Z.ground(tier=='netherite'?animateTitan(titan()):animateCentipede(centipede()))));
+
+function save(file,data){fs.mkdirSync(file.replace(/[^/]*$/,''),{recursive:true});fs.writeFileSync(file,data)}
+if(process.argv[1]?.endsWith('zombie_bosses.mjs')){fs.mkdirSync('out/looks',{recursive:true}); // install.sh copies it, and write() places the .bbmodel
+ for(const tier of['netherite','nether_star']){const m=boss(tier),id=m.id,a='out/assets/',S=settings(tier),names=new Set(m.bones.map(b=>b.name));
+  for(const b of[...S.warnings.default.flat(),...Object.values(S.parts).flatMap(p=>p.show??[])])if(!names.has(b))throw Error(`${id}: no bone ${b}`);
+  write(m);save(`${a}looks/zombie/${id}.json`,JSON.stringify(S,null,2)+'\n');
+  save(`${a}geo/look/zombie/${id}.geo.json`,JSON.stringify(m.geo()));save(`${a}animations/look/zombie/${id}.animation.json`,JSON.stringify(m.gecko()));
+  save(`${a}textures/entity/look/zombie/${id}.png`,png(m.tw,m.th,m.tex));save(`${a}textures/entity/look/zombie/${id}_glowmask.png`,png(m.tw,m.th,m.glow))}}

@@ -1,0 +1,153 @@
+// The animations of the zombie's two bosses (#34). The trunk is posed first; arms and feet are then solved so that
+// hands and feet land where they are meant to, on the ground or on a spot, whatever the trunk does.
+import{ease,track,tremble}from'./boss_kit.mjs';
+
+/** The blocks per second each walk was made for. */
+export const SPEEDS={titan:1.25,centipede:1.3};
+const D=Math.PI/180,fix=v=>+v.toFixed(2)+0,sin=Math.sin,TAU=2*Math.PI;
+
+const bone=(m,n)=>m.bones.find(b=>b.name==n);
+const apply=(M,p)=>[0,1,2].map(i=>M[i*4]*p[0]+M[i*4+1]*p[1]+M[i*4+2]*p[2]+M[i*4+3]);
+const turn=(M,v)=>[0,1,2].map(i=>M[i*4]*v[0]+M[i*4+1]*v[1]+M[i*4+2]*v[2]);
+/** The point of the model that, at rest, is at w. */
+function local(m,name,w){m.pose=null;const M=m.matrix(bone(m,name)),d=w.map((v,i)=>v-M[i*4+3]);return[0,1,2].map(i=>M[i]*d[0]+M[4+i]*d[1]+M[8+i]*d[2])}
+/** Lowers cost by trying each number a step up and down, with finer and finer steps. */
+function descend(x,cost,steps=[24,12,6,3,1.5,.7]){let best=cost(x);for(const s of steps)for(let n=0,moved=true;moved&&n<8;n++){moved=false;
+ for(let i=0;i<x.length;i++)for(const d of[s,-s]){x[i]+=d;const c=cost(x);if(c<best-1e-6){best=c;moved=true;break}x[i]-=d}}return x}
+
+/** A limb of two bones: turns them so that the point tip of the lower one comes to target. prev keeps it from jumping. */
+function reach(m,pose,up,low,tip,target,prev){
+ const set=x=>{pose[up]={...pose[up],r:[x[0],x[1],x[2]]};pose[low]={...pose[low],r:[x[3],0,x[4]]}};
+ const x=descend(prev?[...prev]:[0,0,0,0,0],x=>{set(x);m.pose=pose;const q=apply(m.matrix(bone(m,low)),tip);
+  return q.reduce((n,v,i)=>n+(v-target[i])**2,0)+x.reduce((n,v,i)=>n+v*v*[.0015,.004,.0015,.001,.003][i]+(prev?(v-prev[i])**2*.004:0),0)});
+ set(x);return x}
+/** Turns a bone so that the directions from[i] of it point to to[i], whatever its parents do. */
+function aim(m,pose,name,from,to){const set=x=>pose[name]={...pose[name],r:x};
+ const x=descend([0,0,0],x=>{set([...x]);m.pose=pose;const M=m.matrix(bone(m,name));
+  return from.reduce((n,f,i)=>{const d=turn(M,f),l=Math.hypot(...d)||1,L=Math.hypot(...to[i])||1;return n+d.reduce((k,v,j)=>k+(v/l-to[i][j]/L)**2,0)},0)+x.reduce((n,v)=>n+v*v,0)*1e-7},[60,30,15,7,3,1.5,.7]);
+ set([...x])}
+
+/** pose(t, k, state) gives the pose of that moment as {bone: {r, p}}. */
+function bake(m,len,loop,fps,pose){const N=Math.ceil(len*fps-1e-6),keys={},state={};
+ // a loop is run once before, so that its first frame follows on from its last
+ if(loop)for(let k=0;k<N;k++){pose(len*k/N,state);m.pose=null}
+ for(let k=0;k<=N;k++){const t=+(len*k/N).toFixed(4),P=pose(t,state);m.pose=null;
+  for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch))((keys[b]??={})[c]??=[]).push([t,c=='s'?fix(v):v.map(fix)])}
+ for(const ch of Object.values(keys))for(const c of Object.keys(ch)){const ks=ch[c];
+  // whole turns don't matter, and a channel that never changes is one key
+  for(let i=1;c=='r'&&i<ks.length;i++)ks[i][1]=ks[i][1].map((v,j)=>v-360*Math.round((v-ks[i-1][1][j])/360));
+  if(ks.every(([,v])=>JSON.stringify(v)==JSON.stringify(ks[0][1])))ch[c]=[ks[0],[len,ks[0][1]]]}
+ return{length:len,...(loop?{loop:'loop'}:{}),keys}}
+
+const mix=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
+/** A point that moves through [time, point] stops, easing into each. */
+const way=(...ks)=>t=>{let i=ks.findIndex(k=>k[0]>t);if(i<0)return ks.at(-1)[1];if(!i)return ks[0][1];const[a,x]=ks[i-1],[b,y]=ks[i];return mix(x,y,ease((t-a)/(b-a)))};
+/** Where a planted limb is in its stride: ahead at u 0, drawn back while it stands, then lifted and thrown forward. */
+function stride(u,len,high,stand=.65){u=((u%1)+1)%1;if(u<stand)return[0,-len/2+len*u/stand];const v=(u-stand)/(1-stand);return[sin(Math.PI*Math.min(1,v*1.1))*high,len/2-len*ease(v)]}
+/** A short, hard knock that dies away, from time a. */
+const knock=(t,a,len=.45)=>t<a||t>a+len?0:sin((t-a)/len*Math.PI*2.5)*(1-(t-a)/len);
+
+// ---------------------------------------------------------------- the Charnel Titan: he walks on his hands
+const HANDS={right:[20,3,-25],left:[-20,3,-25]};
+export function animateTitan(m){
+ const tips=Object.fromEntries(['right','left'].map(n=>[n,bone(m,'item_'+n).pivot]));
+ const chainDir={right:[3,-4,8],left:[-3,-4,8]};
+ /** o: torso {r,p}, head r, hands {side: point}, chain {side: direction}, extra {bone: {r,p}}. */
+ const solve=(o,state)=>{const P={torso:{r:o.torso?.r??[0,0,0],p:o.torso?.p??[0,0,0]},head:{r:o.head??[0,0,0]},...o.extra};
+  for(const n of['right','left']){
+   state[n]=reach(m,P,'arm_'+n,'forearm_'+n,tips[n],o.hands?.[n]??HANDS[n],state[n]);
+   aim(m,P,'palm_'+n,[[0,-1,0],[0,0,-1]],[o.palm?.[n]?.[0]??[0,-1,0],o.palm?.[n]?.[1]??[0,0,-1]]);
+   const d=o.chain?.[n]??chainDir[n];aim(m,P,'chain_'+n,[chainDir[n]],[d]);aim(m,P,'chain_'+n+'_2',[[2*(n=='right'?1:-1),-1,11]],[o.chain?.[n]??[2*(n=='right'?1:-1),-1,11]])}
+  return P};
+ /** The dead on him stir, each on its own. */
+ const stir=(t,len,amp,extra={})=>{for(let i=1;i<=4;i++){const a=t/len*TAU,ph=i*1.7;extra['dead_'+i+'_head']={r:[sin(a+ph)*4*amp,sin(a*2+ph*2)*12*amp,0]};extra['dead_'+i]={r:[0,sin(a+ph*3)*3*amp,sin(a*2+ph)*2*amp]}}return extra};
+ const chains=(extra,t,len,amp)=>{for(const n of[1,2,3])extra['drag_'+n]={r:[0,sin(t/len*TAU*(n==2?2:1)+n)*amp,0]};return extra};
+ const A=m.anims={};
+ // still, the face on you; then all at once something moves
+ A.idle=bake(m,6,true,10,(t,s)=>{const b=sin(t/6*TAU*2),jerk=track([0,0],[4,0],[4.12,1],[5.1,1],[5.9,0])(t),tap=track([0,0],[4.05,0],[4.3,1],[4.42,0],[4.5,.6],[4.62,0])(t);
+  const extra=chains(stir(t,6,.7),t,6,3);extra.dead_2_head={r:[0,track([0,0],[1.9,0],[2.02,38],[3.4,38],[4.4,0])(t),0]};extra.gullet={s:1};delete extra.gullet;
+  return solve({torso:{r:[b*1.3-jerk*2,0,jerk*2],p:[0,b*.5,0]},head:[-b*1.3+jerk*7,jerk*-9,jerk*17],extra,hands:{right:mix(HANDS.right,[21,13,-29],tap),left:HANDS.left}},s)});
+ // one hand is thrown forward and lands, and the whole weight is hauled after it
+ A.walk=bake(m,2,true,14,(t,s)=>{const u=t/2,hand=(n,sg)=>{const[y,z]=stride(u+(sg>0?0:.5),26,17);return[HANDS[n][0]+sg*y*.35,3+y,HANDS[n][2]+z]};
+  const land=sg=>{const v=((u+(sg>0?0:.5))%1+1)%1;return v<.3?sin(v/.3*Math.PI)*(1-v):0},drop=land(1)+land(-1),roll=track([0,4],[.15,5],[.5,-4],[.65,-5],[1,4])(u),
+   heave=track([0,0],[.1,-1],[.35,1],[.5,0],[.6,-1],[.85,1],[1,0])(u),extra=chains(stir(t,2,1),t,2,7);
+  extra.body={p:[sin(u*TAU)*1.6,-drop*3.4+1,heave*2.4]};
+  extra.grave={r:[drop*5-2,0,-roll*.7]};
+  for(const[n,sg]of[['right',1],['left',-1]]){extra['leg_'+n]={r:[0,sin(u*TAU+sg)*7,0],p:[0,0,heave*1.2]};extra['shin_'+n]={r:[0,sin(u*TAU+sg-1.2)*9,0]}}
+  for(const i of[3,4])extra['dead_'+i]={r:[heave*5,heave*(i==3?7:-9),0],p:[0,drop*1.2,heave*3]};
+  return solve({torso:{r:[-drop*7+2,sin(u*TAU)*6,roll]},head:[drop*6,-sin(u*TAU)*5,-roll*.8],extra,hands:{right:hand('right',1),left:hand('left',-1)}},s)});
+ // the right fist goes up over his head and comes down like a falling stone. Strike 0.6
+ A.cleave=bake(m,1.6,false,30,(t,s)=>{const hit=t>=.6,hand=way([0,HANDS.right],[.14,[26,26,-22]],[.4,[22,74,-4]],[.48,[20,76,2]],[.6,[9,4,-42]],[1.05,[9,4,-42]],[1.3,[24,18,-32]],[1.6,HANDS.right])(t);
+  const pitch=track([0,0],[.42,13],[.48,14],[.6,-13],[.72,-15],[1.05,-11],[1.6,0])(t),twist=track([0,0],[.45,-16],[.6,9],[1.05,7],[1.6,0])(t),shake=knock(t,.6);
+  const extra={body:{p:[0,shake*2.5-Math.max(0,track([0,0],[.55,0],[.62,3],[1.1,2],[1.6,0])(t)),track([0,0],[.45,3],[.6,-5],[1.1,-4],[1.6,0])(t)]},grave:{r:[shake*9,0,0]}};
+  return solve({torso:{r:[pitch,twist,pitch*.25]},head:[track([0,0],[.45,-9],[.6,12],[1.1,9],[1.6,0])(t),-twist*.7,0],extra,hands:{right:hand,left:way([0,HANDS.left],[.4,[-23,3,-27]],[.6,[-24,3,-22]],[1.6,HANDS.left])(t)},
+   chain:{right:t>.2&&t<.6?[1,1,2]:undefined}},s)});
+ // he rears, both arms spread to the sky, shaking; then drives his hands into the earth where the dead lie. Strike 2
+ A.raise_dead=bake(m,2.75,false,20,(t,s)=>{const up=way([0,HANDS.right],[.45,[34,30,-22]],[1,[33,66,-14]],[1.7,[30,72,-8]],[1.82,[30,74,-4]],[2,[14,2,-37]],[2.35,[14,2,-37]],[2.75,HANDS.right])(t),sh=tremble(t,.9,1.75,7);
+  const pitch=track([0,0],[1,15],[1.82,19],[2,-14],[2.35,-12],[2.75,0])(t),shake=knock(t,2,.55),extra=stir(t,2.75,1+track([0,0],[.8,2],[2,3],[2.4,0])(t)*1);
+  extra.body={p:[sh*.8,track([0,0],[1,3],[1.82,4],[2,-3],[2.35,-2],[2.75,0])(t)+shake*2,track([0,0],[1,4],[1.82,5],[2,-5],[2.75,0])(t)]};
+  extra.grave={r:[sh*4+shake*10,0,sh*3]};
+  const x=[up[0]+sh*1.5,up[1],up[2]];
+  return solve({torso:{r:[pitch,sh*3,0]},head:[track([0,0],[1,14],[1.82,20],[2,-4],[2.75,0])(t)-pitch,0,sh*9],extra,hands:{right:x,left:[-x[0],x[1],x[2]]},
+   palm:{right:t>.6&&t<1.95?[[0,0,-1],[0,1,0]]:undefined,left:t>.6&&t<1.95?[[0,0,-1],[0,1,0]]:undefined}},s)});
+ // the chain whirls over his head and is flung out flat along the line. Strike 1.5
+ A.chain_drag=bake(m,2.4,false,24,(t,s)=>{const hand=way([0,HANDS.left],[.5,[-22,70,-6]],[1.2,[-22,72,-4]],[1.34,[-24,66,12]],[1.5,[-9,34,-52]],[1.85,[-10,30,-50]],[2.15,[-20,10,-32]],[2.4,HANDS.left])(t);
+  const spin=1.5*TAU*(Math.max(0,Math.min(t,1.34)-.35)/1)**1.7,r=t>.45&&t<1.3?6:0,at=[hand[0]+Math.cos(spin)*r,hand[1],hand[2]+sin(spin)*r];
+  const dir=t<.3?undefined:t<1.34?[Math.cos(spin-.9),.15,sin(spin-.9)]:t<1.5?mix([0,.4,1],[.2,0,-1],ease((t-1.34)/.16)):t<1.95?[.18,-.18,-1]:undefined;
+  const pitch=track([0,0],[.6,7],[1.3,10],[1.5,-11],[1.85,-9],[2.4,0])(t),twist=track([0,0],[.6,12],[1.3,24],[1.5,-20],[1.85,-16],[2.4,0])(t),shake=knock(t,1.5);
+  const extra={body:{p:[0,shake*1.5,track([0,0],[1.3,4],[1.5,-6],[1.9,-4],[2.4,0])(t)]},grave:{r:[shake*6,0,sin(spin)*2]}};
+  return solve({torso:{r:[pitch,twist,-twist*.3]},head:[-pitch*.5,-twist*.8,0],extra,hands:{left:at,right:way([0,HANDS.right],[.6,[26,3,-20]],[1.5,[24,3,-30]],[2.4,HANDS.right])(t)},chain:{left:dir}},s)});
+ return m}
+
+// ---------------------------------------------------------------- the Grave of Nations
+/** The front three segments rear about the joint that the long body follows from: by p[0] the third, p[1] the second,
+ * p[2] the first, in degrees, upwards. seg_4 on belong to the game. */
+function rear(m,p){const out={},joints=[1,2,3,4].map(i=>i<4?bone(m,'seg_'+i).pivot:bone(m,'seg_4').pivot);let at=joints[3];
+ for(let i=2;i>=0;i--){const a=p[2-i]*D,v=joints[i].map((x,k)=>x-joints[i+1][k]),end=at,w=[v[0],Math.cos(a)*v[1]-sin(a)*v[2],sin(a)*v[1]+Math.cos(a)*v[2]];
+  at=end.map((x,k)=>x+w[k]);out['seg_'+(i+1)]={r:[p[2-i],0,0],p:at.map((x,k)=>x-joints[i][k])}}return out}
+
+export function animateCentipede(m){
+ m.pose=null;const quads=m.quads();
+ const tipOf=(low,pick)=>{const V=quads.filter(q=>q.b==low).flatMap(q=>q.p),y=Math.min(...V.map(v=>v[1])),U=V.filter(v=>v[1]<y+1.5);return[0,1,2].map(i=>U.reduce((n,v)=>n+v[i],0)/U.length)};
+ // every limb the long body stands on: its two bones, where its hand or foot rests, and its place in the wave
+ const limbs=[];for(const b of m.bones){const q=b.name.match(/^seg_(\d+)_(arm|leg)_(left|right)$/)||b.name.match(/^()(leg)_(left|right)$/);if(!q)continue;
+  const low=m.bones.find(c=>c.parent==b.name).name,rest=tipOf(low);limbs.push({up:b.name,low,rest,tip:local(m,low,rest),i:+q[1]||3,side:q[3]=='right'?1:-1,high:rest[1]>8})}
+ const hands=Object.fromEntries(['right','left'].map(n=>[n,bone(m,'item_'+n).pivot]));
+ const chain={left:[-3,-9,9],end:[-2,-1,15]};
+ /** o: rear [3], torso r, head r, hands {side: point}, gait(limb) -> [dy, dz], chain direction, extra. */
+ const solve=(o,s)=>{const P={...rear(m,o.rear??[0,0,0]),torso:{r:o.torso??[0,0,0]},head:{r:o.head??[0,0,0]},...o.extra};
+  for(const g of limbs){const[dy,dz]=o.gait?.(g)??[0,0];
+   s[g.up]=reach(m,P,g.up,g.low,g.tip,[g.rest[0],g.rest[1]+dy,g.rest[2]+dz],s[g.up])}
+  for(const n of['right','left'])s[n]=reach(m,P,'arm_'+n,'forearm_'+n,hands[n],o.hands?.[n]??hands[n],s[n]);
+  aim(m,P,'chain_left',[chain.left],[o.chain??chain.left]);aim(m,P,'chain_left_2',[chain.end],[o.chain??chain.end]);
+  return P};
+ const reachers=(extra,a,amp)=>{for(const[b,ph]of[['seg_6_reach_right',0],['seg_9_reach_left',2.4]])extra[b]={r:[sin(a+ph)*14*amp,Math.cos(a+ph)*11*amp,sin(a*2+ph)*7*amp]};return extra};
+ const A=m.anims={};
+ // the reared part barely breathes; then a shudder of hands runs up the whole length of it, and the head snaps over
+ A.idle=bake(m,6,true,10,(t,s)=>{const b=sin(t/6*TAU*2),jerk=track([0,0],[4.3,0],[4.42,1],[5.2,1],[5.95,0])(t),extra=reachers({},t/6*TAU,.7);
+  return solve({rear:[b*.6,b*.6,b*.5],torso:[b*1.2,sin(t/6*TAU)*3,0],head:[-b+jerk*5,jerk*-11,jerk*19],extra,
+   gait:g=>{const v=t-3.4-(11-g.i)*.1;return v>0&&v<.3?[sin(v/.3*Math.PI)*(g.side>0?8:6),-v*6]:[0,0]},
+   hands:{right:mix(hands.right,[19,52,-31],jerk),left:hands.left}},s)});
+ // the legs go in one wave from the tail forward; the front rides above them and looks at you
+ A.walk=bake(m,1.2,true,20,(t,s)=>{const u=t/1.2,a=u*TAU,extra=reachers({},a,1);
+  return solve({rear:[sin(a*2)*2.2,sin(a*2-.8)*2.4,sin(a*2-1.6)*2.2],torso:[sin(a*2-2)*2.5,sin(a)*7,sin(a)*3],head:[-sin(a*2-2)*2,-sin(a)*6,-sin(a)*2],extra,
+   gait:g=>stride(u+g.i*.17+(g.side>0?0:.5),g.high?8:16,g.high?5:7),
+   hands:{right:[hands.right[0],hands.right[1]+sin(a)*4,hands.right[2]+Math.cos(a)*7],left:[hands.left[0],hands.left[1]-sin(a)*4,hands.left[2]-Math.cos(a)*7]},chain:[-3+sin(a)*3,-9,9]},s)});
+ // it draws up to twice your height and comes down on you with both hands. Strike 0.6
+ A.cleave=bake(m,1.6,false,30,(t,s)=>{const up=track([0,0],[.44,1],[.5,1.06],[.6,-1],[1.05,-.86],[1.6,0])(t),R=up>0?[up*9,up*9,up*8]:[up*24,up*24,up*18],shake=knock(t,.6);
+  const hand=sg=>way([0,sg>0?hands.right:hands.left],[.42,[sg*27,104,-6]],[.49,[sg*28,108,-1]],[.6,[sg*13,6,-50]],[1.05,[sg*13,6,-50]],[1.6,sg>0?hands.right:hands.left])(t);
+  return solve({rear:R.map(v=>v+shake*2),torso:[up*(up>0?10:28),0,0],head:[track([0,0],[.45,-14],[.6,24],[1.05,18],[1.6,0])(t),0,0],hands:{right:hand(1),left:hand(-1)},
+   extra:reachers({},t*9,1)},s)});
+ // it stands as high as it can, arms wide, the whole length trembling; then plunges hands and face to the earth. Strike 2
+ A.raise_dead=bake(m,2.75,false,20,(t,s)=>{const up=track([0,0],[1,1],[1.82,1.15],[2,-1],[2.35,-.9],[2.75,0])(t),sh=tremble(t,.8,1.82,7),R=up>0?[up*10,up*9,up*7]:[up*25,up*26,up*19],shake=knock(t,2,.55);
+  const hand=sg=>way([0,sg>0?hands.right:hands.left],[.5,[sg*34,62,-18]],[1.05,[sg*40,100,-10]],[1.82,[sg*38,108,-4]],[2,[sg*17,4,-46]],[2.35,[sg*17,4,-46]],[2.75,sg>0?hands.right:hands.left])(t);
+  return solve({rear:R.map((v,i)=>v+sh*(2-i*.3)+shake*2),torso:[up*(up>0?9:28),sh*5,0],head:[track([0,0],[1,-12],[1.82,-18],[2,28],[2.35,22],[2.75,0])(t),0,sh*11],hands:{right:hand(1),left:hand(-1)},
+   gait:g=>{const v=Math.max(0,tremble(t-g.i*.05,.7,1.9,4));return[v*5,0]},extra:reachers({},t*7,1.6)},s)});
+ // the chain arm swings the weight round over the head and throws it out flat. Strike 1.5
+ A.chain_drag=bake(m,2.4,false,24,(t,s)=>{const hand=way([0,hands.left],[.5,[-22,104,-8]],[1.2,[-22,106,-6]],[1.34,[-24,96,12]],[1.5,[-10,52,-48]],[1.85,[-11,46,-46]],[2.4,hands.left])(t);
+  const spin=1.5*TAU*Math.max(0,Math.min(t,1.34)-.35)**1.7,r=t>.45&&t<1.3?6:0;
+  const dir=t<.3?undefined:t<1.34?[Math.cos(spin-.9),.2,sin(spin-.9)]:t<1.5?mix([0,.4,1],[.15,-.1,-1],ease((t-1.34)/.16)):t<1.95?[.15,-.4,-1]:undefined;
+  const lean=track([0,0],[.6,6],[1.3,8],[1.5,-9],[1.85,-7],[2.4,0])(t),twist=track([0,0],[.6,14],[1.3,26],[1.5,-22],[1.85,-18],[2.4,0])(t);
+  return solve({rear:[lean*.6,lean*.7,lean*.6],torso:[lean,twist,0],head:[-lean*.6,-twist*.85,0],chain:dir,extra:reachers({},t*5,.8),
+   hands:{left:[hand[0]+Math.cos(spin)*r,hand[1],hand[2]+sin(spin)*r],right:way([0,hands.right],[.6,[24,56,-28]],[1.5,[26,42,-30]],[2.4,hands.right])(t)}},s)});
+ return m}

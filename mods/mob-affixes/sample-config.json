@@ -1367,8 +1367,8 @@
         },
         "nether_star": {
           "scale": 3.4,
-          "width": 4.3,
-          "height": 7.7
+          "width": 3.0,
+          "height": 5.0
         }
       },
       "minecraft:skeleton": {
