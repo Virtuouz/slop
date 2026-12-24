@@ -234,8 +234,11 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
             float throb = 1 + Mth.sin(swelling * 100) * swelling * 0.01F;
             float grown = Mth.clamp(swelling, 0, 1);
             grown *= grown * grown * grown;
-            float wide = (1 + grown * 0.4F) * throb;
-            pose.scale(wide, (1 + grown * 0.1F) / throb, wide);
+            // A giant that swelled by the same share would grow by blocks.
+            float share = look.size() < 2 ? 1 : 1 / look.size();
+            float wide = 1 + ((1 + grown * 0.4F) * throb - 1) * share;
+            float high = 1 + ((1 + grown * 0.1F) / throb - 1) * share;
+            pose.scale(wide, high, wide);
         }
     }
 
@@ -250,6 +253,8 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         if (mob instanceof Creeper creeper) {
             float swelling = creeper.getSwelling(partialTick);
             flash = (int) (swelling * 10) % 2 == 0 ? 0 : Mth.clamp(swelling, 0.5F, 1);
+            // A giant turned wholly white would hide the warnings that build up on it.
+            flash *= look.size() < 2 ? 1 : 0.6F;
         }
         return OverlayTexture.pack(
                 OverlayTexture.u(flash), OverlayTexture.v(mob.hurtTime > 0 || mob.deathTime > 0));

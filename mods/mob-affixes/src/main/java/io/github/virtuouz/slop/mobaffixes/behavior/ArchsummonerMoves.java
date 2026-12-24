@@ -53,6 +53,8 @@ final class ArchsummonerMoves extends MoveSet {
             new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.PAPER));
 
     // The evoker's own AI only flees or strolls, so it has to be told to come closer.
+    // As long as the models' spawn animation.
+    private static final int ARRIVAL_TICKS = 50;
     private static final int WALK_TICKS = 10;
     private static final double WALK_SPEED = 0.6;
     // The resistance lasts four times this, so it ends soon after the last mob dies.
@@ -79,6 +81,21 @@ final class ArchsummonerMoves extends MoveSet {
     @Override
     protected Exposure newExposure() {
         return new BloodPrice();
+    }
+
+    /** The Pontiff rises from his knees and the Sleeping God is let down on its threads. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return ARRIVAL_TICKS;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 at = mob.position();
+        Fx.sound(level, at, SoundEvents.BELL_BLOCK, 3, 0.5);
+        Fx.sound(level, at, SoundEvents.BELL_RESONATE, 2, 0.6);
+        Fx.sound(level, at, SoundEvents.CHAIN_PLACE, 3, 0.5);
     }
 
     @Override
@@ -184,7 +201,17 @@ final class ArchsummonerMoves extends MoveSet {
 
     /** Where the open grimoire floats while he reads from it. */
     private static Vec3 book(Mob mob) {
-        return Aim.point(mob, 1, 1.9, 0);
+        return body(mob, new Vec3(1, 1.9, 0), new Vec3(0.57, 1.11, 0), new Vec3(0.16, 1.53, 0));
+    }
+
+    /**
+     * A place on the body, ahead, up and to its right. The two boss tiers have models of their own,
+     * where the same thing is elsewhere. The Sleeping God has no book: it casts from its breast.
+     */
+    private static Vec3 body(Mob mob, Vec3 old, Vec3 pontiff, Vec3 god) {
+        Tier tier = AffixedMobs.get(mob).tier();
+        Vec3 at = tier == Tier.NETHERITE ? pontiff : tier == Tier.NETHER_STAR ? god : old;
+        return Aim.point(mob, at.x, at.y, at.z);
     }
 
     private static Vec3 above(Vec3 spot, double height) {
@@ -471,7 +498,11 @@ final class ArchsummonerMoves extends MoveSet {
 
         /** Where the grimoire hangs in the animation, above and before him. */
         private Vec3 book() {
-            return Aim.point(mob, grown(0.7), grown(3.4), 0);
+            return body(
+                    mob,
+                    new Vec3(grown(0.7), grown(3.4), 0),
+                    new Vec3(0.95, 2.23, 0),
+                    new Vec3(0.4, 1.75, 0));
         }
 
         private void draw(int age) {
@@ -491,7 +522,12 @@ final class ArchsummonerMoves extends MoveSet {
                 Fx.burst(level, ParticleTypes.CRIMSON_SPORE, above(foot, 0.5), 8, radius / 2, 0);
                 // The chains, from the book to his wrists.
                 for (int side = -1; side <= 1; side += 2) {
-                    Vec3 wrist = Aim.point(mob, 0, grown(2), side * grown(1.1));
+                    Vec3 wrist =
+                            body(
+                                    mob,
+                                    new Vec3(0, grown(2), side * grown(1.1)),
+                                    new Vec3(0.86, 0.6, side * 1.2),
+                                    new Vec3(0.8, 1.45, side * 0.78));
                     Fx.line(level, IRON.dust(1), book(), wrist, 0.18);
                 }
             }
@@ -945,7 +981,13 @@ final class ArchsummonerMoves extends MoveSet {
         void strike(Attack attack) {
             Fx.sound(
                     attack.level(), attack.mob.position(), SoundEvents.WARDEN_SONIC_BOOM, 1.2, 0.6);
-            Fx.burst(attack.level(), BLOOD.fading(2.5), book(attack.mob), 20, 0.4, 0);
+            Vec3 raised =
+                    body(
+                            attack.mob,
+                            new Vec3(1, 1.9, 0),
+                            new Vec3(0.81, 1.89, 0),
+                            new Vec3(0.16, 1.53, 0));
+            Fx.burst(attack.level(), BLOOD.fading(2.5), raised, 20, 0.4, 0);
             burn(attack, 0);
         }
 
@@ -1266,7 +1308,8 @@ final class ArchsummonerMoves extends MoveSet {
             Vec3 spot = attack.spot;
             double radius = attack.get("radius");
             double width = attack.get("width");
-            along(attack, 1.2, at -> Fx.column(level, BLOOD.fading(2), at, 3, width * 0.6, 6, 0));
+            draw(attack, BLOOD.dust(1.8), 0.4);
+            along(attack, 1.2, at -> Fx.column(level, BLOOD.fading(2), at, 2, width * 0.6, 3, 0));
             Fx.debris(level, spot, 40, radius / 2);
             Fx.sound(level, spot, SoundEvents.GENERIC_EXPLODE.value(), 1.5, 0.5);
             Fx.sound(level, spot, SoundEvents.WITHER_SHOOT, 1.5, 0.5);
@@ -1292,10 +1335,10 @@ final class ArchsummonerMoves extends MoveSet {
 
         @Override
         void follow(Attack attack, int tick) {
-            if (tick <= LINGER_TICKS && tick % 3 == 0) {
+            if (tick <= LINGER_TICKS && tick % 5 == 0) {
                 along(
                         attack,
-                        4,
+                        5,
                         at ->
                                 Fx.burst(
                                         attack.level(),
