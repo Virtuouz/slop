@@ -53,7 +53,8 @@ public final class PillarRenderer extends EntityRenderer<Pillar> {
                 radius * Mth.clamp(age / Math.max(1, warn), 0, 1) * left,
                 2 * LIFT);
         float up = Mth.clamp((age - warn) / rise, 0, 1);
-        if (age >= warn && left > 0) {
+        // A circle that only marks the ground has no body.
+        if (age >= warn && left > 0 && pillar.height() > 0.1F) {
             float height = pillar.height() * up * left;
             float drift = age / DRIFT_TICKS;
             float turn = age * 0.02F;

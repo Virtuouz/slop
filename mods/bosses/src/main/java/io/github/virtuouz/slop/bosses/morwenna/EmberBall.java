@@ -79,7 +79,8 @@ public class EmberBall extends Entity {
             Vec3 end = wall.getType() == HitResult.Type.MISS ? to : wall.getLocation();
             LivingEntity victim = struck(level, from, end);
             if (victim != null || wall.getType() != HitResult.Type.MISS) {
-                burst(level, victim == null ? end : victim.getBoundingBox().getCenter(), victim);
+                // Low on who it hits: at their middle the flames would fill their sight.
+                burst(level, victim == null ? end : victim.position().add(0, 0.2, 0), victim);
                 return;
             }
             level.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.1, getZ(), 1, 0, 0, 0, 0);
