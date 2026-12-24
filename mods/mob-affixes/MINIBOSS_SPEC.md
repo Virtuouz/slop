@@ -148,3 +148,14 @@ The chains of the grimoire pull him to his knees inside a ring of dark red light
 - Her cocoons give back at most 30% of her maximum health in all, which is saved with her.
 
 Without the mod it is a still spider inside a shell of web particles: silk winds up around her, a heartbeat sounds, each heal flares the shell and raises the boss bar, scraps and a rising pitch mark each hit, and stars circle her while she is down.
+
+#### Charnel Titan: Unburdened
+
+The chains of the gravestone creak more with each special move, then snap. After a 1 s warning the stone crashes down, and those within 2 blocks of him take 4 damage and are thrown back. It lies just behind him, or where he stands if a wall or a drop is in the way. Over a pit with no ground within 12 blocks it stays on him and the state ends.
+
+- At most 12 s. He fights on with Cleave only, 25% faster.
+- Aimed hits from the rear arc of 140 degrees do x2 instead of x0.3. All other hits are normal.
+- After 6 s he walks back to the stone and heaves it up for 1.5 s, his back to whoever he fights. Every blow to his back adds 0.5 s. That ends the state.
+- If he gets no nearer for 3 s, the chains drag the stone back and the state ends.
+
+The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none yet grows with the number of players.

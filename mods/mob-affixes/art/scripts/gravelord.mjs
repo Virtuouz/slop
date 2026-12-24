@@ -223,10 +223,55 @@ anims.enrage=build('enrage',1.8,'once',{
  {step:.025,at:[.55,.8,1],hold:[[0,0],[.1,1],[.34,1],[.42,0],[1.42,0],[1.5,1],[1.66,1],[1.8,0]],
   grave:[[0,null],[.12,0,36,8,24,0,6],[.22,0,35,-4,-8,0,0],[.36,0,6,-12,0,0,0],[.55,0,6,-12,0,0,0],[.58,0,5,-12,-5,0,-5],[.66,0,6,-12,0,0,0],[.8,0,6,-12,0,0,0],[.83,0,5,-12,-5,0,5],[.91,0,6,-12,0,0,0],[1,0,6,-13,8,0,0],[1.4,0,6,-12,0,0,0],[1.52,0,35,-4,-8,0,0],[1.62,0,36,8,24,0,6],[1.8,null]],
   sway:(t)=>[0,0,lerp([[0,0],[.4,0],[.55,-.3],[.8,.3],[1,-.5],[1.2,.4],[1.45,-.2],[1.8,0]],t)[0]]});
+// Unburdened: the gravestone leaves the model while the block display of it lies in the world
+const gone={s:[[0,0]]},away=len=>({s:[[0,0],[len,0]]});
+// stone_falls: the chains give, it staggers, and the stone topples off its back
+anims.stone_falls=build('stone_falls',1.2,'once',{
+ body:P([[0,0,0,0],[.3,0,-2,1],[.7,0,-3,2],[1,0,-.5,-2],[1.2,0,0,-1]]),
+ torso:{r:[[0,[0,0,0]],[.15,[10,0,-6]],[.3,[12,0,7]],[.45,[16,0,-8]],[.6,[18,0,8]],[.75,[24,0,-4]],[1,[-18,0,0]],[1.2,[6,0,0]]]},
+ head:{r:[[0,[0,0,0]],[.3,[16,8,0]],[.6,[24,-8,0]],[.75,[30,0,0]],[1,[-14,0,0]],[1.2,[10,0,0]]]},
+ ...both([[0,0,0],[.3,40,30],[.75,60,44],[1,-24,20],[1.2,0,8]]),...elbows([[0,0],[.3,50],[.75,30],[1,16],[1.2,10]]),
+ leg_left:R([[0,0,0,0],[.6,14,0,8],[1,22,0,8],[1.2,4,0,6]]),shin_left:R([[0,0,0,0],[.6,-24,0,0],[1,-30,0,0],[1.2,-6,0,0]]),
+ leg_right:R([[0,0,0,0],[.6,-10,0,-8],[1,-14,0,-8],[1.2,0,0,-6]]),shin_right:R([[0,0,0,0],[.6,-24,0,0],[1,-20,0,0],[1.2,-6,0,0]]),
+ grave:{s:[[0,1],[.99,1],[1,0],[1.2,0]]}},
+ {step:.025,at:[1],hold:[[0,0],[1.2,0]],grave:[[0,null],[.45,0,24,8,-6,0,6],[.62,0,27,10,4,0,-9],[.75,0,29,12,26,0,4],[.9,0,16,18,30,0,0],[1,0,6,18,4,0,0],[1.2,0,6,18,0,0,0]],
+  sway:(t)=>[0,0,lerp([[0,0],[.3,.3],[.6,-.4],[1,.5],[1.2,0]],t)[0]]});
+// unburdened: upright and light on its feet, the shoulders rolled back
+anims.unburdened=build('unburdened',1.4,'loop',{torso:{r:wave(1.4,a=>[8+a*3,0,0])},body:{p:wave(1.4,a=>[0,a*.6,0])},head:{r:wave(1.4,(a,c)=>[-10-a*2,c*4,0])},
+ ...{arm_left:{r:wave(1.4,a=>[14+a*5,0,16])},arm_right:{r:wave(1.4,a=>[14+a*5,0,-16])},forearm_left:{r:wave(1.4,a=>[34+a*6,0,0])},forearm_right:{r:wave(1.4,a=>[34+a*6,0,0])}},
+ leg_left:{r:wave(1.4,()=>[6,0,7])},shin_left:{r:wave(1.4,()=>[-14,0,0])},leg_right:{r:wave(1.4,()=>[-4,0,-7])},shin_right:{r:wave(1.4,()=>[-12,0,0])},grave:gone},
+ {step:.1,sway:(t,n)=>[Math.sin(t/1.4*S+(n.includes('left')?1.5:0))*.12,0,0]});
+const stride=(ph)=>({r:wave(.8,(a,c)=>[a*38*ph,0,0],12)}),knee=ph=>({r:wave(.8,(a,c)=>[-Math.max(0,c*ph)*52,0,0],12)});
+anims.unburdened_walk=build('unburdened_walk',.8,'loop',{leg_left:stride(1),leg_right:stride(-1),shin_left:knee(1),shin_right:knee(-1),
+ root:{p:wave(.8,a=>[0,Math.abs(a)*.9+.3,0],12)},body:{r:wave(.8,a=>[0,a*9,a*3],12)},torso:{r:wave(.8,(a,c)=>[-9+Math.abs(c)*3,-a*8,0],12)},head:{r:wave(.8,(a,c)=>[10,0,-a*3],12)},
+ arm_left:{r:wave(.8,a=>[-a*48+8,0,10],12)},arm_right:{r:wave(.8,a=>[a*48+8,0,-10],12)},forearm_left:{r:wave(.8,a=>[46-a*14,0,0],12)},forearm_right:{r:wave(.8,a=>[46+a*14,0,0],12)},grave:gone},
+ {sway:(t,n)=>[0,0,Math.sin(t/.8*S-(n.includes('left')?0:Math.PI))*.4]});
+// unburdened_cleave: both fists over the head and down, timed like the cleave
+anims.unburdened_cleave=build('unburdened_cleave',1.45,'once',{
+ body:P([[0,0,0,0],[.18,0,-1,0],[.4,0,1,1],[.6,0,-4.5,-2],[.82,0,-4.5,-2],[1.1,0,-.5,0],[1.45,0,0,0]]),
+ torso:R([[0,0,0,0],[.18,0,-10,0],[.42,30,0,0],[.6,-42,0,0],[.7,-38,0,0],[.82,-40,0,0],[1.1,8,0,0],[1.45,0,0,0]]),
+ head:R([[0,0,0,0],[.4,-18,0,0],[.6,32,0,0],[.82,30,0,0],[1.45,0,0,0]]),
+ ...both([[0,0,0],[.18,90,26],[.42,186,12],[.5,192,8],[.6,66,2],[.82,62,4],[1.1,26,12],[1.45,0,0]]),
+ ...elbows([[0,0],[.18,40],[.42,50],[.6,8],[.82,12],[1.45,0]]),
+ leg_left:R([[0,0,0,0],[.4,8,0,4],[.6,36,0,4],[.82,36,0,4],[1.45,0,0,0]]),shin_left:R([[0,0,0,0],[.4,-10,0,0],[.6,-54,0,0],[.82,-54,0,0],[1.45,0,0,0]]),
+ leg_right:R([[0,0,0,0],[.4,4,0,-4],[.6,-16,0,-6],[.82,-16,0,-6],[1.45,0,0,0]]),shin_right:R([[0,0,0,0],[.6,-30,0,0],[.82,-30,0,0],[1.45,0,0,0]]),
+ grave:away(1.45)},
+ {step:.025,at:[.6],sway:(t)=>[0,0,lerp([[0,0],[.42,.6],[.6,-.4],[.95,.1],[1.45,0]],t)[0]]});
+// stone_lift: its back to the fight, it stoops, grips the stone behind and heaves it up
+const strain=shk(.5,1.3,3);
+anims.stone_lift=build('stone_lift',1.5,'once',{
+ body:P([[0,0,0,0],[.4,0,-6,-1],[1,0,-5,-1],[1.35,0,0,0],[1.5,0,-1,0]]),
+ torso:{r:[[0,[6,0,0]],[.35,[-46,0,0]],...strain.map(([t,s,u])=>[t,[-46+u*26,0,s]]),[1.4,[2,0,0]],[1.5,[-6,0,0]]]},
+ head:{r:[[0,[0,0,0]],[.35,[26,0,0]],[.9,[34,0,0]],[1.35,[8,0,0]],[1.5,[0,0,0]]]},
+ ...both([[0,0,0],[.35,-46,26],[.8,-52,24],[1.2,-34,30],[1.5,0,6]]),...elbows([[0,0],[.35,26],[.8,44],[1.2,60],[1.5,10]]),
+ leg_left:R([[0,0,0,0],[.4,40,0,12],[1,34,0,12],[1.5,4,0,6]]),shin_left:R([[0,0,0,0],[.4,-70,0,0],[1,-60,0,0],[1.5,-8,0,0]]),
+ leg_right:R([[0,0,0,0],[.4,34,0,-12],[1,28,0,-12],[1.5,0,0,-6]]),shin_right:R([[0,0,0,0],[.4,-66,0,0],[1,-54,0,0],[1.5,-6,0,0]]),
+ grave:away(1.5)},
+ {step:.025,sway:(t)=>[0,0,lerp([[0,0],[.35,.2],[.8,-.3],[1.2,.3],[1.5,0]],t)[0]]});
 // make loops and one-shots end exactly on their first pose (equivalent angles)
-for(const[k,A]of Object.entries(anims)){if(k=='death')continue;for(const ch of Object.values(A.keys))for(const[c,ks]of Object.entries(ch)){if(c=='s')continue;const a=ks[0][1],z=ks.at(-1)[1];
+for(const[k,A]of Object.entries(anims)){if(k=='death'||k=='stone_falls'||k=='stone_lift')continue;for(const ch of Object.values(A.keys))for(const[c,ks]of Object.entries(ch)){if(c=='s')continue;const a=ks[0][1],z=ks.at(-1)[1];
  if(c=='r'&&z.some((v,i)=>Math.abs(v-a[i])>1)){const t=ks.at(-1)[0];ks[ks.length-1]=[+(t-.001).toFixed(4),z];ks.push([t,a])}else ks[ks.length-1]=[ks.at(-1)[0],a]}}
 for(const A of Object.values(anims))for(const b of['gullet'])A.keys[b]||={s:[[0,0],[A.length,0]]};
 m.anims=anims;
 for(const k of Object.keys(anims)){const A=anims[k];let lo=1e9,at=0,end;for(let i=0;i<=40;i++){const t=A.length*i/40;m.pose=m.sample(k,t);const y=m.bounds()[1][0];if(y<lo){lo=y;at=t}if(i==40)end=m.bounds()}console.log(k,'minY',lo,'at',at.toFixed(2),k=='death'?JSON.stringify(end):'')}m.pose=null;
-finish(m,{box:[11.5,37.4],strikes:{cleave:.6,raise_dead:2,chain_drag:1.5,grasping_dead:1.5,enrage:1},cy:21,scale:7.6,frameScale:3.6});
+finish(m,{box:[11.5,37.4],strikes:{cleave:.6,stone_falls:1,stone_lift:1.5,unburdened_cleave:.6,raise_dead:2,chain_drag:1.5,grasping_dead:1.5,enrage:1},cy:21,scale:7.6,frameScale:3.6});

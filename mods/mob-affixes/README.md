@@ -54,7 +54,7 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Miniboss | What makes it different | How to beat it |
 | --- | --- | --- |
 | Bloodfire Behemoth, World-Ender (creeper) | A huge blast it survives, and burning ground that takes away your room | Get clear, then strike while it is burnt out: it takes 75% more damage for 3 seconds |
-| Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind | Stand on a grave for a second to seal it, and fight from the front |
+| Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind. Now and then it tears off: he only cleaves, and then walks back to lift it again | Stand on a grave for a second to seal it, and fight from the front. While the stone is down, hit his bare back for double damage, also while he lifts it |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close |
 | Crimson Matriarch, Thousandfold Maw (spider) | Hunts whoever is caught in silk, for 60% more damage. Wraps herself in a cocoon to heal | Stay out of webs, drink milk against the slowness, and jump over the lash. Tear the cocoon open before she heals: fire stops the healing |
 | Rift Colossus, Star-Eater (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield |
