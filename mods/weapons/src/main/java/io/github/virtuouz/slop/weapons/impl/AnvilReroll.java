@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -159,11 +160,7 @@ public final class AnvilReroll {
                             .withStyle(ChatFormatting.RED));
             data.gems()
                     .subList(slots.getAsInt(), data.gems().size())
-                    // No gem exists yet, so each one is unknown.
-                    .forEach(gem ->
-                            lines.add(
-                                    WeaponItem.name("gem", gem, false)
-                                            .withStyle(ChatFormatting.RED)));
+                    .forEach(gem -> lines.add(GemItem.name(gem).withStyle(ChatFormatting.RED)));
         }
     }
 }

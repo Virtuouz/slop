@@ -4,6 +4,9 @@ import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
+import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
+import io.github.virtuouz.slop.weapons.impl.gem.Gems;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
@@ -12,11 +15,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Swapping a weapon's blade or handle: what can be swapped, why not, and the swap itself. The
- * server and the screen ask the same questions, and only the server acts on the answers.
+ * Swapping a weapon's blade or handle and setting its gems: what can be done, why not, and doing
+ * it. The server and the screen ask the same questions, and only the server acts on the answers.
  *
  * <p>Only the part changes. The old one breaks, the weapon's material pays, and {@link
- * Weapons#refresh} works out the new numbers.
+ * Weapons#refresh} works out the new numbers. A gem costs nothing but itself.
  */
 public final class Rework {
     // So that shares may fill the limit exactly.
@@ -147,6 +150,81 @@ public final class Rework {
                 WeaponComponent.TYPE, WeaponComponent.of(Weapons.data(weapon).withPart(slot, id)));
         Weapons.refresh(weapon, registries);
         payment.shrink(cost);
+        return Optional.empty();
+    }
+
+    /** How many gem rows the workbench shows: the slots, and any gem beyond them. */
+    public static int gemRows(HolderLookup.Provider registries, ItemStack weapon, int perWeapon) {
+        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()) {
+            return 0;
+        }
+        return Math.max(
+                Gems.slots(registries, weapon, perWeapon), Weapons.data(weapon).gems().size());
+    }
+
+    /** Why this gem can't go into this slot, with the server's settings. */
+    public static Optional<Component> shownGemRefusal(
+            HolderLookup.Provider registries, ItemStack weapon, ItemStack gem, int slot) {
+        return gemRefusal(registries, weapon, gem, slot, Network.shown().gemsPerWeapon());
+    }
+
+    private static Optional<Component> gemRefusal(
+            HolderLookup.Provider registries,
+            ItemStack weapon,
+            ItemStack gem,
+            int slot,
+            int perWeapon) {
+        WeaponComponent component = weapon.get(WeaponComponent.TYPE);
+        if (component != null && component.data().isEmpty()) {
+            return refuse("damaged");
+        }
+        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()) {
+            return refuse("no_weapon");
+        }
+        int slots = Gems.slots(registries, weapon, perWeapon);
+        if (slots == 0) {
+            return refuse("gem.no_gem_slot");
+        }
+        if (slot < 0 || slot >= slots) {
+            return refuse("gem.no_slot");
+        }
+        if (!gem.is(GemItem.ITEM)) {
+            return refuse("gem.missing");
+        }
+        if (GemItem.data(registries, gem).isEmpty()) {
+            return refuse("gem.unknown");
+        }
+        if (Weapons.data(weapon).gems().contains(gem.get(GemItem.GEM))) {
+            return refuse("gem.twice");
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Sets the gem and takes it from its stack, or does nothing and says why. A gem that was in the
+     * slot breaks. Only for the server.
+     *
+     * @param weapon changed in place
+     * @param gem shrunk by one
+     * @param slot a slot that holds no gem fills the next free one
+     */
+    public static Optional<Component> setGem(
+            HolderLookup.Provider registries, ItemStack weapon, ItemStack gem, int slot) {
+        Optional<Component> refusal =
+                gemRefusal(
+                        registries, weapon, gem, slot, WeaponConfig.file().get().gemsPerWeapon());
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        WeaponData data = Weapons.data(weapon);
+        List<ResourceLocation> gems = new ArrayList<>(data.gems());
+        if (slot < gems.size()) {
+            gems.set(slot, gem.get(GemItem.GEM));
+        } else {
+            gems.add(gem.get(GemItem.GEM));
+        }
+        weapon.set(WeaponComponent.TYPE, WeaponComponent.of(data.withGems(gems)));
+        gem.shrink(1);
         return Optional.empty();
     }
 
