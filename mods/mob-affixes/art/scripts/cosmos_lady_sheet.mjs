@@ -9,11 +9,11 @@ function panel(W,H,yaw,label,{scale=3,px=true,o={},t=1,pitch=5,dragon}={}){const
 ideasSheet(OUT+'cosmos_lady_ideas.png');
 {const W=2000,H=1520,o=new Uint8ClampedArray(W*H*4);[[215,'THREE QUARTER'],[180,'FRONT'],[270,'SIDE'],[0,'BACK']].forEach(([yaw,l],i)=>blit(o,W,panel(1000,760,yaw,l,{o:DAY}),1000,i%2*1000,Math.floor(i/2)*760));save(OUT+'cosmos_lady.png',W,H,o)}
 // head and upper body, and the face of the late phase
-{const W=2400,H=900,o=new Uint8ClampedArray(W*H*4),S=8,cy=158;
+{const W=2400,H=900,o=new Uint8ClampedArray(W*H*4),S=8,cy=167;
  [[180,'FRONT','idle',1],[215,'THREE QUARTER','idle',1],[180,'LATE PHASE, THE CRACK OPENS','open',3]].forEach(([yaw,l,anim,t],i)=>{const b=new Uint8ClampedArray(800*900*4);scene(b,800,900,[{m:M,x:400/S,anim,t}],{yaw,pitch:2,scale:S,base:450+cy*S,bg:[92,98,108],floor:[92,98,108]});text(b,800,l,400,872,3);blit(o,W,b,800,i*800,0)});save(OUT+'cosmos_lady_close.png',W,H,o)}
 // only head and shoulders
 {const W=2400,H=900,o=new Uint8ClampedArray(W*H*4),S=15;
- [[180,'FRONT'],[222,'THREE QUARTER'],[270,'SIDE']].forEach(([yaw,l],i)=>{const b=new Uint8ClampedArray(800*900*4),h=M.matrix(M.bones.find(q=>q.name=='head')),p=[0,172,-4],c=[0,1,2].map(k=>h[k*4]*p[0]+h[k*4+1]*p[1]+h[k*4+2]*p[2]+h[k*4+3]),a=yaw*Math.PI/180;
+ [[180,'FRONT'],[222,'THREE QUARTER'],[270,'SIDE']].forEach(([yaw,l],i)=>{const b=new Uint8ClampedArray(800*900*4),h=M.matrix(M.bones.find(q=>q.name=='head')),p=[0,180,-4],c=[0,1,2].map(k=>h[k*4]*p[0]+h[k*4+1]*p[1]+h[k*4+2]*p[2]+h[k*4+3]),a=yaw*Math.PI/180;
   scene(b,800,900,[{m:M,x:400/S-(Math.cos(a)*c[0]+Math.sin(a)*c[2])}],{yaw,pitch:0,scale:S,base:430+c[1]*S,bg:[92,98,108],floor:[92,98,108]});text(b,800,l,400,872,3);blit(o,W,b,800,i*800,0)});save(OUT+'cosmos_lady_face.png',W,H,o)}
 // night, and as a player on the ground sees her
 {const W=2000,H=1100,o=new Uint8ClampedArray(W*H*4);blit(o,W,panel(1100,1100,212,'NIGHT',{scale:4.2,o:NIGHT}),1100,0,0);
