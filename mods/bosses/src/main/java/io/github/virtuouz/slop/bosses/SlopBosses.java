@@ -1,11 +1,13 @@
 package io.github.virtuouz.slop.bosses;
 
+import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.field.ForceFields;
+import io.github.virtuouz.slop.bosses.fight.BossMemory;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
@@ -42,6 +44,8 @@ public final class SlopBosses implements ModInitializer {
         PlacedBlocks.register();
         ArenaReset.register();
         Scenes.register();
+        GreatBeams.register();
+        BossMemory.register();
         BlackHoles.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));

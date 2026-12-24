@@ -30,6 +30,8 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
 
+`/slop_bosses beam` fires [great beams](BEAMS.md).
+
 ## Black hole
 
 A drawing of one, for fights to come: a black sphere, a thin ring round it and a turning disk whose
@@ -218,6 +220,8 @@ The boss's `BossBehavior` drives them with `boss.followers()`: `revive` or `revi
 
 A kind with `farewellTicks` plays `farewell` when its health runs out, before `death`. It is
 defeated from the start of it: the drops are out and nothing hurts it.
+
+A kind `withOwnDeath()` goes without the puff of smoke at the end of its death.
 
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
