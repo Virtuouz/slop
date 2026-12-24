@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
@@ -17,13 +18,20 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
+import org.jetbrains.annotations.Nullable;
 
 /** Connects keywords to what they do, and passes game events on to them. */
 public final class Behaviors {
@@ -32,12 +40,36 @@ public final class Behaviors {
     private static final int SIZE_CHECK_TICKS = 20;
     private static int keywordDamageDepth;
 
+    /** The scale modifier of a skeleton boss that is down to its skull. */
+    static final ResourceLocation UNSTRUNG_SIZE = SlopMobAffixes.id("unstrung_size");
+
+    /** Whether it is down to its skull. The modifier reaches players with the mod too. */
+    public static boolean isSkull(LivingEntity entity) {
+        // Both are asked for while the entity is still being made.
+        AttributeMap attributes = entity.getAttributes();
+        AttributeInstance scale =
+                attributes == null ? null : attributes.getInstance(Attributes.SCALE);
+        return scale != null && scale.hasModifier(UNSTRUNG_SIZE);
+    }
+
+    /**
+     * The hitbox of a mob shrunk to a skull: as wide as the skull it shows, not as narrow as a tiny
+     * skeleton, so it can be hit. Players without the mod get it from {@code HitProxy}.
+     *
+     * @param scaled the box its type and scale give
+     */
+    public static EntityDimensions skullBox(EntityDimensions scaled) {
+        return EntityDimensions.scalable(scaled.height() * 0.8F, scaled.height())
+                .withEyeHeight(scaled.eyeHeight());
+    }
+
     private Behaviors() {}
 
     public static void register() {
         Cooldowns.register();
         Delayed.register();
         MoveSet.register();
+        BoneSovereignMoves.register();
         AbilityMoves.register();
         Tally.register();
         Steering.register();
@@ -134,6 +166,17 @@ public final class Behaviors {
         return AbilityMoves.force(mob, move);
     }
 
+    /** A water bottle broke here, within the reach the game gives it. */
+    public static void waterSplash(Entity bottle) {
+        for (Mob mob :
+                bottle.level()
+                        .getEntitiesOfClass(Mob.class, bottle.getBoundingBox().inflate(4, 2, 4))) {
+            if (mob.distanceToSqr(bottle) < 16) {
+                CataclysmMoves.splashed(mob);
+            }
+        }
+    }
+
     /** It is in the middle of one of its own moves or abilities, and must stand still. */
     public static boolean isAttacking(Mob mob) {
         return MoveSet.isAttacking(mob) || AbilityMoves.isAttacking(mob);
@@ -142,6 +185,11 @@ public final class Behaviors {
     /** It is in the weak state of its title. */
     public static boolean isExposed(Mob mob) {
         return MoveSet.isExposed(mob);
+    }
+
+    /** The enderman boss in its weak state, which can't teleport and can be shot. */
+    public static boolean isSightless(Entity entity) {
+        return entity instanceof Mob mob && VoidHeraldMoves.isSightless(mob);
     }
 
     /** It must stand still, for a move, an ability or a weak state. */
@@ -200,7 +248,8 @@ public final class Behaviors {
                     && mob.isAlive()
                     && !mob.isRemoved()
                     && level.isPositionEntityTicking(mob.blockPosition())) {
-                if (mob.tickCount % SIZE_CHECK_TICKS == 1) {
+                // A skull is small on purpose.
+                if (mob.tickCount % SIZE_CHECK_TICKS == 1 && !isSkull(mob)) {
                     Sizes.grow(mob);
                 }
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
@@ -259,6 +308,11 @@ public final class Behaviors {
         // A blast is only an attack when it is how the mob fights.
         return !source.is(DamageTypeTags.IS_EXPLOSION)
                 || mob instanceof Creeper && source.getDirectEntity() == mob;
+    }
+
+    /** Whom a mob fights when something tells it to fight this one. */
+    public static @Nullable LivingEntity allowedTarget(Mob mob, @Nullable LivingEntity wanted) {
+        return BoneSovereignMoves.guardTarget(mob, wanted);
     }
 
     public static double otherDamageMultiplier(Mob mob) {
