@@ -752,6 +752,49 @@ public final class HexmotherGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "reckoning_breath")
+    public void reckoningStandsForBreathAfterEachStep(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 2);
+        move(duel.witch, 0, 6);
+        move(duel.cow, 0, 6);
+        // It is put down past the floor's edge.
+        duel.cow.setNoGravity(true);
+        duel.witch.setNoAi(false);
+        Behaviors.startMove(duel.witch, "vulnerable");
+        Vec3[] last = {duel.witch.position()};
+        long[] stepped = {0};
+        helper.onEachTick(() -> {
+            Vec3 now = duel.witch.position();
+            double moved = now.subtract(last[0]).horizontalDistance();
+            long since = helper.getTick() - stepped[0];
+            if (stepped[0] == 0 && moved > 1) {
+                stepped[0] = helper.getTick();
+                // On her other side, so that there is room to run on.
+                duel.cow.setPos(now.add(0, 0, -2));
+            } else if (stepped[0] > 0 && since < 16) {
+                near(helper, 0, moved, "moved " + since + " ticks after the step");
+                helper.assertTrue(Behaviors.isImmobile(duel.witch), "stands");
+            }
+            last[0] = now;
+        });
+        // Her first step comes a second in, and she pants for 16 ticks.
+        helper.runAtTickTime(
+                35,
+                () -> {
+                    helper.assertTrue(stepped[0] > 0, "stepped");
+                    last[0] = duel.witch.position();
+                });
+        Vec3[] stood = new Vec3[1];
+        helper.runAtTickTime(36, () -> stood[0] = duel.witch.position());
+        helper.runAtTickTime(
+                55,
+                () -> {
+                    helper.assertFalse(Behaviors.isImmobile(duel.witch), "free again");
+                    helper.assertTrue(duel.witch.position().distanceTo(stood[0]) > 0.5, "runs on");
+                    duel.end(helper, 40);
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "reckoning_walls")
     public void reckoningStepsNeitherOffCliffsNorIntoWalls(GameTestHelper helper) {
         // A ledge of 3 by 3 with nothing around it, and a room of the same size on a wide floor.

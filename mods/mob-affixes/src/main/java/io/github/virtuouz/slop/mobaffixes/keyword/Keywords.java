@@ -521,6 +521,7 @@ public final class Keywords {
                     .value("reckoning_max_multiplier", 2.5)
                     .value("reckoning_step_seconds", 2)
                     .value("reckoning_step_range", 6)
+                    .value("reckoning_breath_seconds", 0.8)
                     .value("reckoning_relight_seconds", 1.5)
                     .value("reckoning_health_step", 0.1)
                     .value("reckoning_cloud_radius", 2.5)

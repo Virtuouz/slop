@@ -958,6 +958,11 @@ final class HexmotherMoves extends MoveSet {
             return Aim.point(mob, 0.2 * growth, 2.5 * growth, 0.8 * growth);
         }
 
+        /** How much of it is left, from 0 when one more move puts it out to 1 when full. */
+        private static double left(float brightness) {
+            return (brightness - LOWEST) / (1 - LOWEST);
+        }
+
         static void dim(Mob mob, double growth, int done, int limit) {
             float share = Math.min(1, (float) done / Math.max(1, limit));
             float brightness = 1 - share * (1 - LOWEST);
@@ -970,9 +975,11 @@ final class HexmotherMoves extends MoveSet {
             Fx.sound(level, at, SoundEvents.FIRE_EXTINGUISH, 1, 0.6 + brightness);
         }
 
+        /** It burns, full, as soon as she is in a fight. */
         static void smoulder(Mob mob, double growth, long time) {
-            Float brightness = mob.getAttached(BRIGHTNESS);
-            if (brightness == null || time % SHOW_TICKS != 0) {
+            float brightness =
+                    mob.getAttachedOrElse(BRIGHTNESS, mob.getTarget() != null ? 1F : -1F);
+            if (brightness < 0 || time % SHOW_TICKS != 0) {
                 return;
             }
             boolean gutters = brightness < GUTTERING;
@@ -981,22 +988,24 @@ final class HexmotherMoves extends MoveSet {
             }
             // A dying flame flickers.
             double flicker = gutters && mob.getRandom().nextBoolean() ? 0.4 : 1;
-            flame((ServerLevel) mob.level(), at(mob, growth), brightness * flicker);
+            flame((ServerLevel) mob.level(), at(mob, growth), left(brightness) * flicker);
             if (gutters) {
                 Fx.burst(
                         (ServerLevel) mob.level(), ParticleTypes.SMOKE, at(mob, growth), 2, 0.1, 0);
             }
         }
 
-        static void flame(ServerLevel level, Vec3 at, double brightness) {
-            Fx.dot(level, Fx.TOXIC.dust(0.5 + 2 * brightness), at);
-            Fx.burst(
-                    level,
-                    Fx.TOXIC.dust(0.4 + brightness),
-                    at.add(0, 0.2 * brightness, 0),
-                    2,
-                    0.1 * brightness,
-                    0);
+        /**
+         * A tongue of flame, whose height and width tell how much is left. Small motes, many of
+         * them: large ones linger for seconds and would hide that it has shrunk.
+         */
+        static void flame(ServerLevel level, Vec3 at, double left) {
+            double height = 0.12 + 0.95 * left * Math.sqrt(left);
+            double width = 0.05 + 0.2 * left;
+            for (double up = 0; up <= height; up += 0.14) {
+                double spread = width * (1 - up / (height + 0.1));
+                Fx.burst(level, Fx.TOXIC.dust(1.2), at.add(0, up, 0), 4, spread * 0.6, 0);
+            }
         }
 
         static void relit(Mob mob) {
@@ -1027,6 +1036,8 @@ final class HexmotherMoves extends MoveSet {
         private int curses;
         // How many shares of her health she has lost.
         private int shares;
+        // Until this age she stands, out of breath from a step.
+        private int breathUntil;
         // She can't heal above this.
         private float ceiling;
 
@@ -1040,7 +1051,7 @@ final class HexmotherMoves extends MoveSet {
 
         @Override
         Control control() {
-            return relighting() ? Control.HELD : Control.STEERED;
+            return relighting() || age() < breathUntil ? Control.HELD : Control.STEERED;
         }
 
         /** She runs from whoever is nearest, whoever hurt her. */
@@ -1067,19 +1078,20 @@ final class HexmotherMoves extends MoveSet {
                     continue;
                 }
                 victim.removeEffect(MobEffects.UNLUCK);
-                Vec3 middle = victim.getBoundingBox().getCenter();
+                // Over their head, so that their view stays free.
+                Vec3 over = victim.position().add(0, victim.getBbHeight() + 0.6, 0);
                 for (int i = 0; i < marks; i++) {
-                    wisps.add(new Wisp(middle, i * 3));
+                    wisps.add(new Wisp(over, i * 3));
                 }
                 curses += marks;
-                Fx.burst(level(), Fx.TOXIC.fading(2), middle, 30, 0.4, 0);
-                Fx.sound(level(), middle, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6);
+                Fx.burst(level(), Fx.TOXIC.fading(1), over, 5, 0.1, 0);
+                Fx.sound(level(), over, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6);
             }
             Lantern.relit(mob);
             loop("reckoning");
             glow(0);
             Vec3 lantern = lantern();
-            Fx.burst(level(), ParticleTypes.LARGE_SMOKE, lantern, 20, 0.2, 0.05);
+            Fx.burst(level(), ParticleTypes.SMOKE, lantern, 10, 0.15, 0.03);
             Fx.sound(level(), lantern, SoundEvents.FIRE_EXTINGUISH, 2, 0.5);
             Fx.sound(level(), lantern, SoundEvents.ELDER_GUARDIAN_CURSE, 2, 0.5);
         }
@@ -1117,10 +1129,9 @@ final class HexmotherMoves extends MoveSet {
                 if (along < 0 || along > 1) {
                     continue;
                 }
-                Vec3 at =
-                        wisp.from().lerp(middle(), along).add(0, Math.sin(along * Math.PI) * 2, 0);
+                Vec3 at = wisp.from().lerp(middle(), along).add(0, Math.sin(along * Math.PI), 0);
                 Fx.dot(level(), Fx.TOXIC.fading(1), at);
-                if (age % 4 == 0) {
+                if (age % 4 == 0 && along > 0.3) {
                     Fx.dot(level(), ParticleTypes.SCULK_SOUL, at);
                 }
                 if (age - wisp.leaves() == FLIGHT_TICKS) {
@@ -1189,6 +1200,12 @@ final class HexmotherMoves extends MoveSet {
             if (age % 25 == 5) {
                 mob.playSound(SoundEvents.WITCH_HURT, 2.5F, 1.5F);
             }
+            if (age < breathUntil) {
+                if (breathUntil - age == values.ticks("reckoning_breath_seconds") / 2) {
+                    pant();
+                }
+                return;
+            }
             // The first comes halfway, so that whoever is beside her gets a blow in first.
             int every = Math.max(1, values.ticks("reckoning_step_seconds"));
             if (age % every == every / 2 && step(threat.position(), age)) {
@@ -1213,12 +1230,25 @@ final class HexmotherMoves extends MoveSet {
             Vec3 from = mob.position();
             mob.getNavigation().stop();
             mob.teleportTo(spot.get().x, spot.get().y, spot.get().z);
+            // Or her run would carry her on while she should stand.
+            mob.setDeltaMovement(Vec3.ZERO);
             // Lighter than the move's puff, which would hide her from whoever follows.
             smoke(from);
             smoke(spot.get());
             mob.playSound(SoundEvents.WITCH_HURT, 3, 1.7F);
             trails.add(new Trail(from, spot.get(), age));
+            // The opening for whoever follows her: she has to catch her breath.
+            breathUntil = age + values.ticks("reckoning_breath_seconds");
+            if (breathUntil > age) {
+                pant();
+            }
             return true;
+        }
+
+        private void pant() {
+            mob.playSound(SoundEvents.WOLF_PANT, 3, 0.6F);
+            Vec3 mouth = Aim.point(mob, grown(0.6), grown(1.7), 0);
+            Fx.burst(level(), ParticleTypes.SNEEZE, mouth, 5, 0.1, 0.02);
         }
 
         private void smoke(Vec3 foot) {

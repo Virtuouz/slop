@@ -906,6 +906,7 @@
         "reckoning_max_multiplier": 2.5,
         "reckoning_step_seconds": 2.0,
         "reckoning_step_range": 6.0,
+        "reckoning_breath_seconds": 0.8,
         "reckoning_relight_seconds": 1.5,
         "reckoning_health_step": 0.1,
         "reckoning_cloud_radius": 2.5,
