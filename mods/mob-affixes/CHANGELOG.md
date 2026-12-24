@@ -27,6 +27,9 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
+- Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
+  Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look
+  at it and drags you aside with a small rift.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

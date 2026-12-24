@@ -154,7 +154,16 @@ None yet.
 
 #### Enderman
 
-None yet.
+Smaller and quieter forms of the Rift Colossus’s moves, answered the same way. They are only used on a target, so an enderman that nobody has provoked uses none. Range is measured from the edge of its body.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `rift_step` | Iron | 1.5 s, 12 s | From Behind the Veil: a ring of radius 1.5 follows the target and then holds, and it steps out behind them and strikes everyone still in the ring for x0.85 of its melee damage. No Blindness. It needs room behind the target |
+| `stray_orb` | Iron | 1 s, 12 s | From Rift Orbs: one slow homing orb at a target 3 to 20 blocks away, 4 damage, no Levitation. Walls and shields stop it, and it lasts 8 s. Never with of Levitation |
+| `glance` | Diamond | 1.5 s, 14 s | From Void Gaze: its head opens for 1 s. Anyone within 16 blocks who has it within 30 degrees of where they look takes 3 damage twice. Looking away or cover avoids it, a shield doesn’t. No Darkness |
+| `undertow` | Diamond | 1.5 s, 16 s | From Void Pull: a small rift 3 blocks to one side of a target up to 12 away drags players within 5 blocks of it for 1.5 s. It doesn’t collapse and does no damage |
+
+A plain melee hit of an Iron enderman already takes more than a quarter of the health of a player in full iron, so `rift_step` hits for a little less.
 
 #### Witch
 

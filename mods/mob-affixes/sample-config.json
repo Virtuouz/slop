@@ -982,6 +982,61 @@
         "seal_seconds": 1.0,
         "seal_radius": 0.9
       }
+    },
+    "rift_step": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rift_step_windup_seconds": 1.5,
+        "rift_step_cooldown_seconds": 12.0,
+        "rift_step_pause_seconds": 3.0,
+        "rift_step_damage": 0.85,
+        "rift_step_range": 16.0,
+        "rift_step_radius": 1.5
+      }
+    },
+    "stray_orb": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "stray_orb_windup_seconds": 1.0,
+        "stray_orb_cooldown_seconds": 12.0,
+        "stray_orb_pause_seconds": 3.0,
+        "stray_orb_damage": 4.0,
+        "stray_orb_min_range": 3.0,
+        "stray_orb_range": 20.0,
+        "stray_orb_speed": 0.22,
+        "stray_orb_turn_degrees": 5.0,
+        "stray_orb_seconds": 8.0
+      }
+    },
+    "glance": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "glance_windup_seconds": 1.5,
+        "glance_cooldown_seconds": 14.0,
+        "glance_pause_seconds": 3.0,
+        "glance_damage": 3.0,
+        "glance_range": 16.0,
+        "glance_seconds": 1.0,
+        "glance_look_degrees": 30.0
+      }
+    },
+    "undertow": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "undertow_windup_seconds": 1.5,
+        "undertow_cooldown_seconds": 16.0,
+        "undertow_pause_seconds": 3.0,
+        "undertow_range": 12.0,
+        "undertow_offset": 3.0,
+        "undertow_reach": 5.0,
+        "undertow_seconds": 1.5,
+        "undertow_strength": 0.2,
+        "undertow_interval_seconds": 0.2
+      }
     }
   },
   "sizes": {

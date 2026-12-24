@@ -100,7 +100,7 @@ final class VoidHeraldMoves extends MoveSet {
      * Steps out of the world and back in behind the target, claws first. When enraged it first
      * blinks beside the target, only to throw it off.
      */
-    private static final class Veil extends Move {
+    static final class Veil extends Move {
         private static final int LOCK_TICKS = 14;
         private static final double[] DISTANCES = {2, 1.5, 3};
         private static final int[] HEIGHTS = {0, 1, -1};
@@ -116,7 +116,7 @@ final class VoidHeraldMoves extends MoveSet {
         boolean suits(Mob mob, LivingEntity target, Values values) {
             return !mob.isPassenger()
                     && mob.distanceTo(target) <= values.get("veil_range")
-                    && around(mob, target, target.position(), BEHIND).isPresent();
+                    && around(mob, target, target.position(), BEHIND, DISTANCES).isPresent();
         }
 
         @Override
@@ -137,13 +137,14 @@ final class VoidHeraldMoves extends MoveSet {
                     && MoveSet.isEnraged(mob)
                     && attack.present()
                     && !mob.isPassenger()) {
-                around(mob, attack.target, attack.target.position(), ASIDE)
+                around(mob, attack.target, attack.target.position(), ASIDE, DISTANCES)
                         .ifPresent(spot -> blink(mob, spot));
             }
             if (tick == lock) {
                 attack.spots.clear();
                 if (attack.present()) {
-                    around(mob, attack.target, attack.spot, BEHIND).ifPresent(attack.spots::add);
+                    around(mob, attack.target, attack.spot, BEHIND, DISTANCES)
+                            .ifPresent(attack.spots::add);
                 }
                 Fx.sound(level, attack.spot, SoundEvents.ENDERMAN_SCREAM, 1.5, 0.5);
             }
@@ -206,11 +207,11 @@ final class VoidHeraldMoves extends MoveSet {
         }
 
         /** A safe place for the mob a few steps from a point, by where the target is looking. */
-        private static Optional<Vec3> around(
-                Mob mob, LivingEntity target, Vec3 point, float[] angles) {
+        static Optional<Vec3> around(
+                Mob mob, LivingEntity target, Vec3 point, float[] angles, double[] distances) {
             for (float angle : angles) {
                 Vec3 way = Vec3.directionFromRotation(0, target.getViewYRot(1) + angle);
-                for (double distance : DISTANCES) {
+                for (double distance : distances) {
                     for (int height : HEIGHTS) {
                         Vec3 spot =
                                 new Vec3(
@@ -227,7 +228,7 @@ final class VoidHeraldMoves extends MoveSet {
         }
 
         /** Solid ground, room to stand, no water, and no wall between it and the point. */
-        private static boolean safe(Mob mob, Vec3 spot, Vec3 point) {
+        static boolean safe(Mob mob, Vec3 spot, Vec3 point) {
             Level level = mob.level();
             BlockPos below = BlockPos.containing(spot.x, spot.y - 0.5, spot.z);
             AABB box = mob.getDimensions(Pose.STANDING).makeBoundingBox(spot);
@@ -242,17 +243,18 @@ final class VoidHeraldMoves extends MoveSet {
             Vec3 from = mob.position();
             mob.getNavigation().stop();
             mob.teleportTo(spot.x, spot.y, spot.z);
-            vanish((ServerLevel) mob.level(), from, mob.getBbHeight());
-            vanish((ServerLevel) mob.level(), spot, mob.getBbHeight());
+            vanish((ServerLevel) mob.level(), from, mob.getBbHeight(), 1);
+            vanish((ServerLevel) mob.level(), spot, mob.getBbHeight(), 1);
         }
 
-        private static void vanish(ServerLevel level, Vec3 foot, double height) {
-            Fx.column(level, ParticleTypes.PORTAL, foot, height, 0.8, 30, 0.6);
-            Fx.column(level, ParticleTypes.SQUID_INK, foot, height, 0.6, 12, 0.02);
-            Fx.sound(level, foot, SoundEvents.ENDERMAN_TELEPORT, 1.5, 0.6);
+        /** A body coming apart or together. Size 1 is the herald's. */
+        static void vanish(ServerLevel level, Vec3 foot, double height, double size) {
+            Fx.column(level, ParticleTypes.PORTAL, foot, height, 0.8, (int) (30 * size), 0.6);
+            Fx.column(level, ParticleTypes.SQUID_INK, foot, height, 0.6, (int) (12 * size), 0.02);
+            Fx.sound(level, foot, SoundEvents.ENDERMAN_TELEPORT, 1.5 * size, 0.6);
         }
 
-        private static void face(Mob mob, Vec3 point) {
+        static void face(Mob mob, Vec3 point) {
             Vec3 way = point.subtract(mob.position());
             float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
             mob.setYRot(yaw);
@@ -265,7 +267,7 @@ final class VoidHeraldMoves extends MoveSet {
      * Its head opens like an eye. Whoever looks at it burns, and whoever looks away is safe. A
      * shield is no help: the harm comes in through the eyes.
      */
-    private static final class VoidGaze extends Move {
+    static final class VoidGaze extends Move {
         private static final int HURT_TICKS = 10;
         private static final int TAIL = 14;
 
@@ -340,19 +342,11 @@ final class VoidHeraldMoves extends MoveSet {
             if (tick % 2 == 0) {
                 Fx.burst(level, ParticleTypes.DRAGON_BREATH, head, 4, 0.15, 0.02);
             }
-            double range = attack.get("range");
-            double edge = Math.cos(Math.toRadians(attack.get("look_degrees")));
-            for (LivingEntity victim : Foes.in(mob, mob.getBoundingBox().inflate(range))) {
+            for (LivingEntity victim :
+                    lookingAt(mob, head, attack.get("range"), attack.get("look_degrees"))) {
                 Vec3 eyes = victim.getEyePosition();
-                if (mob.distanceTo(victim) > range
-                        || victim.getViewVector(1).dot(head.subtract(eyes).normalize()) < edge
-                        || !mob.hasLineOfSight(victim)) {
-                    continue;
-                }
                 if (tick % 2 == 0) {
-                    // Stops short of their eyes, so it doesn't cover the whole screen.
-                    Vec3 end = eyes.add(head.subtract(eyes).normalize().scale(0.9));
-                    Fx.crackle(level, THEME.dust(1.1), head, end, 0.45, 0.2);
+                    thread(level, head, eyes, 1.1);
                 }
                 if (attack.mayHurt(victim, HURT_TICKS) && burn(mob, victim, attack.get("damage"))) {
                     Effects.give(
@@ -362,8 +356,30 @@ final class VoidHeraldMoves extends MoveSet {
             }
         }
 
+        /** Those in range and in sight who have the head within so many degrees of their view. */
+        static List<LivingEntity> lookingAt(Mob mob, Vec3 head, double range, double degrees) {
+            double edge = Math.cos(Math.toRadians(degrees));
+            return Foes.in(mob, mob.getBoundingBox().inflate(range)).stream()
+                    .filter(foe ->
+                            mob.distanceTo(foe) <= range
+                                    && foe.getViewVector(1)
+                                                    .dot(
+                                                            head.subtract(foe.getEyePosition())
+                                                                    .normalize())
+                                            >= edge
+                                    && mob.hasLineOfSight(foe))
+                    .toList();
+        }
+
+        /** Shows someone that it has them. */
+        static void thread(ServerLevel level, Vec3 head, Vec3 eyes, double size) {
+            // Stops short of their eyes, so it doesn't cover the whole screen.
+            Vec3 end = eyes.add(head.subtract(eyes).normalize().scale(0.9));
+            Fx.crackle(level, THEME.dust(size), head, end, 0.45, 0.2);
+        }
+
         /** Without a place it comes from, a shield can't be held toward it. */
-        private static boolean burn(Mob mob, LivingEntity victim, double damage) {
+        static boolean burn(Mob mob, LivingEntity victim, double damage) {
             DamageSource source =
                     new DamageSource(
                             mob.damageSources().mobProjectile(mob, mob).typeHolder(), null, mob);
@@ -377,24 +393,28 @@ final class VoidHeraldMoves extends MoveSet {
 
         /** The outline of a great eye around its head, as open as the number says. */
         private static void eye(Attack attack, double open) {
+            eye(attack, head(attack.mob), open, 1);
+        }
+
+        /** Size 1 is the herald's. */
+        static void eye(Attack attack, Vec3 middle, double open, double size) {
             ServerLevel level = attack.level();
-            Vec3 middle = head(attack.mob);
             Vec3 side = Fx.side(Vec3.directionFromRotation(0, attack.mob.getYRot()));
             for (int i = -12; i <= 12; i++) {
                 double along = i / 12.0;
-                Vec3 at = middle.add(side.scale(along * 2.2));
-                double lid = 1.15 * open * (1 - along * along);
-                Fx.dot(level, THEME.dust(0.9), at.add(0, lid, 0));
-                Fx.dot(level, THEME.dust(0.9), at.add(0, -lid, 0));
+                Vec3 at = middle.add(side.scale(along * 2.2 * size));
+                double lid = 1.15 * size * open * (1 - along * along);
+                Fx.dot(level, THEME.dust(0.9 * size), at.add(0, lid, 0));
+                Fx.dot(level, THEME.dust(0.9 * size), at.add(0, -lid, 0));
             }
             // The iris, wide enough to leave the head itself in view.
             for (int i = 0; i < 16; i++) {
                 double angle = Math.PI * 2 * i / 16;
                 Fx.dot(
                         level,
-                        THEME.fading(0.8),
-                        middle.add(side.scale(Math.cos(angle) * 0.75 * open))
-                                .add(0, Math.sin(angle) * 0.75 * open, 0));
+                        THEME.fading(0.8 * size),
+                        middle.add(side.scale(Math.cos(angle) * 0.75 * size * open))
+                                .add(0, Math.sin(angle) * 0.75 * size * open, 0));
             }
         }
     }
@@ -403,7 +423,7 @@ final class VoidHeraldMoves extends MoveSet {
      * Marks a place near its target and opens a hole there that drags them in and then falls shut.
      * The tugs come apart, so someone sprinting away wins ground between them.
      */
-    private static final class VoidPull extends Move {
+    static final class VoidPull extends Move {
         private static final int LOCK_TICKS = 10;
         private static final float[] TURNS = {0, 180, 90, -90};
         private static final int DEEPEST_DROP = 4;
@@ -428,7 +448,7 @@ final class VoidHeraldMoves extends MoveSet {
         }
 
         /** A spot the set way off from a point, with ground under it and no wall between. */
-        private static Vec3 place(Attack attack, Vec3 from) {
+        static Vec3 place(Attack attack, Vec3 from) {
             for (float turn : TURNS) {
                 Vec3 at = from.add(Aim.fan(attack.aim, turn).scale(attack.get("offset")));
                 if (ground(attack.mob, at) && clear(attack.mob, from, at)) {
@@ -490,11 +510,16 @@ final class VoidHeraldMoves extends MoveSet {
                             attack.get("strength"),
                             Math.max(1, attack.ticks("interval_seconds")),
                             attack.ticks("seconds"),
-                            attack.get("damage")));
+                            attack.get("damage"),
+                            1));
         }
     }
 
-    private static final class Singularity implements Spells.Spell {
+    /**
+     * The hole itself. With no damage it only drags, and closes without falling shut. Size 1 is the
+     * herald's.
+     */
+    static final class Singularity implements Spells.Spell {
         private static final double HEIGHT = 3;
 
         private final Mob caster;
@@ -506,9 +531,10 @@ final class VoidHeraldMoves extends MoveSet {
         private final int interval;
         private final int life;
         private final double damage;
+        private final double size;
         private int age;
 
-        private Singularity(
+        Singularity(
                 Mob caster,
                 Vec3 center,
                 double radius,
@@ -516,7 +542,8 @@ final class VoidHeraldMoves extends MoveSet {
                 double strength,
                 int interval,
                 int life,
-                double damage) {
+                double damage,
+                double size) {
             this.caster = caster;
             this.level = (ServerLevel) caster.level();
             this.center = center;
@@ -526,6 +553,7 @@ final class VoidHeraldMoves extends MoveSet {
             this.interval = interval;
             this.life = life;
             this.damage = damage;
+            this.size = size;
         }
 
         @Override
@@ -537,34 +565,49 @@ final class VoidHeraldMoves extends MoveSet {
             if (++age < life) {
                 return true;
             }
-            collapse();
+            if (damage > 0) {
+                collapse();
+            } else {
+                close();
+            }
             return false;
         }
 
         private void show() {
             Vec3 heart = center.add(0, 1, 0);
             // Swells as it nears its end.
-            double size = 0.2 + 0.4 * age / life;
-            Fx.burst(level, THEME.shade(4), heart, 6, size * 0.5, 0);
-            Fx.burst(level, ParticleTypes.SQUID_INK, heart, 3, size * 0.3, 0);
-            Fx.gather(level, ParticleTypes.REVERSE_PORTAL, heart, 2.5, 5);
+            double swell = (0.2 + 0.4 * age / life) * size;
+            Fx.burst(level, THEME.shade(4 * size), heart, 6, swell * 0.5, 0);
+            Fx.burst(level, ParticleTypes.SQUID_INK, heart, 3, swell * 0.3, 0);
+            Fx.gather(level, ParticleTypes.REVERSE_PORTAL, heart, 2.5 * size, 5);
             Vec3 floor = center.add(0, 0.15, 0);
             // Arms of a whirlpool, all winding in.
             for (int arm = 0; arm < 4; arm++) {
                 double along = 1 - (age % 16) / 16.0;
                 Fx.dot(
                         level,
-                        THEME.fading(1.5),
+                        THEME.fading(1.5 * size),
                         Fx.around(floor, reach * along, Math.PI / 2 * arm + along * 4));
             }
             if (age % 4 == 0) {
-                Fx.ring(level, THEME.dust(1.5), floor, radius, 24, age * 0.15);
-                Fx.ring(level, THEME.shade(1.2), floor, reach, 32, 0);
+                // The inner ring is where it will hurt.
+                if (damage > 0) {
+                    Fx.ring(level, THEME.dust(1.5), floor, radius, 24, age * 0.15);
+                }
+                Fx.ring(level, THEME.shade(1.2 * size), floor, reach, 32, 0);
             }
             if (age % 10 == 0) {
-                Fx.sound(level, heart, SoundEvents.PORTAL_AMBIENT, 2, 0.5 + (double) age / life);
-                Fx.sound(level, heart, SoundEvents.WARDEN_HEARTBEAT, 2, 1);
+                double pitch = 0.5 + (double) age / life;
+                Fx.sound(level, heart, SoundEvents.PORTAL_AMBIENT, 2 * size, pitch);
+                Fx.sound(level, heart, SoundEvents.WARDEN_HEARTBEAT, 2 * size, 1);
             }
+        }
+
+        private void close() {
+            Vec3 heart = center.add(0, 1, 0);
+            Fx.burst(level, THEME.fading(2 * size), heart, 20, 0.3, 0);
+            Fx.burst(level, ParticleTypes.SQUID_INK, heart, 15, 0.1, 0.08);
+            Fx.sound(level, heart, SoundEvents.ENDER_EYE_DEATH, 1, 0.5);
         }
 
         private void drag(LivingEntity victim) {
@@ -696,7 +739,8 @@ final class VoidHeraldMoves extends MoveSet {
                             from,
                             way.scale(attack.get("speed")),
                             attack.get("damage"),
-                            attack.ticks("levitation_seconds"));
+                            attack.ticks("levitation_seconds"),
+                            1);
             orb.seek(
                     attack.reachable() ? attack.target : null,
                     attack.get("turn_degrees"),
@@ -707,17 +751,20 @@ final class VoidHeraldMoves extends MoveSet {
         }
     }
 
-    private static final class Orb extends Bolt {
+    /** Size 1 is the herald's. */
+    static final class Orb extends Bolt {
         private final double damage;
         private final int levitation;
+        private final double size;
 
-        private Orb(Mob caster, Vec3 from, Vec3 velocity, double damage, int levitation) {
+        Orb(Mob caster, Vec3 from, Vec3 velocity, double damage, int levitation, double size) {
             super(caster, from, velocity);
             this.damage = damage;
             this.levitation = levitation;
+            this.size = size;
         }
 
-        private void seek(LivingEntity target, double degrees, int ticks) {
+        void seek(LivingEntity target, double degrees, int ticks) {
             homing = target;
             turn = degrees;
             life = ticks;
@@ -727,13 +774,13 @@ final class VoidHeraldMoves extends MoveSet {
         @Override
         protected void trail(Vec3 from, Vec3 to) {
             // Bigger dust lingers for seconds, and the orb would be lost in its own trail.
-            Fx.burst(level, THEME.dust(0.6), to, 14, 0.16, 0);
-            Fx.burst(level, THEME.shade(0.5), to, 6, 0.1, 0);
+            Fx.burst(level, THEME.dust(0.6 * size), to, (int) (14 * size), 0.16 * size, 0);
+            Fx.burst(level, THEME.shade(0.5 * size), to, (int) (6 * size), 0.1 * size, 0);
             if (age % 3 == 0) {
                 Fx.burst(level, ParticleTypes.REVERSE_PORTAL, from, 1, 0.05, 0.01);
             }
             if (age % 20 == 1) {
-                Fx.sound(level, to, SoundEvents.PORTAL_AMBIENT, 0.6, 2);
+                Fx.sound(level, to, SoundEvents.PORTAL_AMBIENT, 0.6 * size, 2);
             }
         }
 
@@ -747,9 +794,9 @@ final class VoidHeraldMoves extends MoveSet {
 
         @Override
         protected void fade() {
-            Fx.burst(level, THEME.fading(2), position, 15, 0.3, 0);
-            Fx.burst(level, ParticleTypes.SQUID_INK, position, 6, 0.1, 0.08);
-            Fx.sound(level, position, SoundEvents.ENDER_EYE_DEATH, 1, 0.6);
+            Fx.burst(level, THEME.fading(2 * size), position, (int) (15 * size), 0.3 * size, 0);
+            Fx.burst(level, ParticleTypes.SQUID_INK, position, (int) (6 * size), 0.1, 0.08);
+            Fx.sound(level, position, SoundEvents.ENDER_EYE_DEATH, size, 0.6);
         }
     }
 
