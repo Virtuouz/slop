@@ -37,6 +37,9 @@ public final class BossModels {
                                     "raise_dead", 2F,
                                     "chain_drag", 1.5F,
                                     "grasping_dead", 1.5F,
+                                    "stone_falls", 1F,
+                                    "stone_lift", 1.5F,
+                                    "unburdened_cleave", 0.6F,
                                     "enrage", 1F)),
                     new Look(
                             "bone_sovereign",

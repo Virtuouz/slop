@@ -276,6 +276,18 @@ public final class Keywords {
                     .value("gravestone_damage", 0.3)
                     .value("gravestone_arc_degrees", 140)
                     .value("knockback_resistance", 0.8)
+                    .value("vulnerable_seconds", 6)
+                    .value("vulnerable_damage_multiplier", 1)
+                    .value("unburdened_max_seconds", 12)
+                    .value("unburdened_back_multiplier", 2)
+                    .value("unburdened_cleave_speed", 1.25)
+                    .value("unburdened_fall_windup_seconds", 1)
+                    .value("unburdened_fall_damage", 4)
+                    .value("unburdened_fall_radius", 2)
+                    .value("unburdened_return_speed", 1.2)
+                    .value("unburdened_give_up_seconds", 3)
+                    .value("unburdened_lift_seconds", 1.5)
+                    .value("unburdened_lift_delay_seconds", 0.5)
                     .add();
     public static final Keyword BONE_SOVEREIGN =
             ending("bone_sovereign", "the Marrow King")

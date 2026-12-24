@@ -105,4 +105,15 @@ Every one also has an enrage roar.
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold burst and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
-`behavior/Exposure` is the engine. No miniboss has a state yet: each gets its own, which may change any of the numbers above.
+`behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
+
+#### Charnel Titan: Unburdened
+
+The chains of the gravestone creak more with each special move, then snap. After a 1 s warning the stone crashes down, and those within 2 blocks of him take 4 damage and are thrown back. It lies just behind him, or where he stands if a wall or a drop is in the way. Over a pit with no ground within 12 blocks it stays on him and the state ends.
+
+- At most 12 s. He fights on with Cleave only, 25% faster.
+- Aimed hits from the rear arc of 140 degrees do x2 instead of x0.3. All other hits are normal.
+- After 6 s he walks back to the stone and heaves it up for 1.5 s, his back to whoever he fights. Every blow to his back adds 0.5 s. That ends the state.
+- If he gets no nearer for 3 s, the chains drag the stone back and the state ends.
+
+The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none yet grows with the number of players.
