@@ -455,7 +455,7 @@ const styles = {
     w_gravemaker: { grade: 6, accent: '#7fd8b0', picture: true, named: true },
 };
 
-/** The direction the mod itself ships. */
+/** The direction the mod itself ships: 'a' or 'b'. Change it and run this script. */
 const CHOSEN = 'a';
 
 /** Writes some of the styles and their pictures into a resource pack or the mod's resources. */
@@ -516,4 +516,12 @@ for (const [letter, direction] of Object.entries(directions)) {
     draw(pack, direction, Object.keys(styles));
 }
 const own = Object.keys(styles).filter((id) => !id.startsWith('w_'));
-draw(path.join(here, '../src/main/resources'), directions[CHOSEN], own);
+const resources = path.join(here, '../src/main/resources');
+// Everything generated goes first, so nothing of the other direction or of a removed style stays.
+const assets = path.join(resources, 'assets/slop_tooltips');
+fs.rmSync(path.join(assets, 'textures/tooltip'), { recursive: true, force: true });
+for (const file of fs.readdirSync(path.join(assets, 'tooltip_styles'))) {
+    // minimal.json is written by hand.
+    if (file !== 'minimal.json') fs.rmSync(path.join(assets, 'tooltip_styles', file));
+}
+draw(resources, directions[CHOSEN], own);
