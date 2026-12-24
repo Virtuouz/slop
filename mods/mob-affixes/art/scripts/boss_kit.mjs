@@ -30,8 +30,9 @@ export const tongueSkin=(ramp=EMBER_FIRE)=>(f,w,h,r)=>{const g=[...Array(w*h)].m
    wide=w/2*(t<.3?.3+.7*t/.3:Math.max(0,1-(t-.3)/.72)**.75),mid=w/2+Math.sin(t*6+phase)*bend*Math.min(1,t*1.6),
    off=Math.abs(x+.5-mid),n=g[y*w+x];
   if(gap||off>Math.max(.55,wide+(n-.5)*.7))return[0,0,0,0,0];
-  const heat=(1-t)*(1-off/Math.max(1,wide)*.75)+(n-.5)*.14;
-  return[...ramp[t<.07||t>.86?0:heat>.48&&t<.45&&t>.1?4:heat>.42?3:heat>.22?2:t>.72?0:1],1]}};
+  // the colour reaches well up: the foot is inside the body, so the upper part is what shows
+  const heat=(1-t*.65)*(1-off/Math.max(1,wide)*.7)+(n-.5)*.14;
+  return[...ramp[t<.07||t>.86?0:heat>.6&&t<.6&&t>.1?4:heat>.42?3:heat>.26?2:t>.75?0:1],1]}};
 /** One tongue of fire as a crossed pair of planes on a bone of its own at its root, which flicker() moves. Root it
  * inside the body. at: [x, y, z] of the root. size: [width, height] in pixels, 3 to 6 wide. Two cubes. */
 export function tongue(m,parent,name,[x,y,z],[w,h],ramp){const n=(m.flames??=[]).length,yaw=(n*37)%90-20,lean=[(n*7)%13-6,(n*11)%17-8],skin=tongueSkin(ramp);
