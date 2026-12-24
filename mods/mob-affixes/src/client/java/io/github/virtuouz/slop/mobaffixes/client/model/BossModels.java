@@ -50,6 +50,9 @@ public final class BossModels {
                                     "arrow_rain", 1.5F,
                                     "soul_lance", 1.5F,
                                     "bone_prison", 1.5F,
+                                    "collapse", 1F,
+                                    "rebuild", 1.5F,
+                                    "rebuild_cracked", 4F,
                                     "enrage", 1F)),
                     new Look(
                             "silk_tyrant",

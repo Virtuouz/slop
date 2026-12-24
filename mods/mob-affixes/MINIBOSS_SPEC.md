@@ -182,3 +182,9 @@ Her curses feed her. When the lantern goes out, every one of them comes home.
 - **The end:** for the last `reckoning_relight_seconds` (1.5) she stands still and relights the lantern.
 - What she threw before the state still lands, but curses nobody while it lasts. The curses are gone for good, also if she dies.
 - Of two witch bosses, the first to reckon takes every curse there is.
+
+#### Unstrung (skeleton)
+
+His bones clatter into a heap in 1 s, and the boss itself becomes his crowned skull: 0.29 of his height (`unstrung_height`) and as wide as it looks. For 8 s it has no attacks and flees from the nearest player (or whatever he was fighting) in runs of 1.6 s at 0.42 speed with rests of 0.8 s, chattering and laughing, and never more than 14 blocks from the heap. It takes x2 damage, arrows work even while guards live, and the guards put themselves between it and its pursuer. It can't be knocked back. If two or more players have it surrounded it leaps out through the widest gap, at most every 3 s; one player alone never causes that.
+
+The bones then fly to the skull and he stands up there in 1.5 s, taking normal damage. Damage doesn't turn him while he is a skull; on his feet again he goes for whoever hurt him most, or else the nearest player. His guards walk after the skull: one that is stuck far behind is only brought back once he has rebuilt. If the state has cost him 12% of his maximum health (`unstrung_crack_percent`), the crown cracks: standing up takes 4 s and he keeps taking x2. He never stands up inside a block: where there is no room for him, he breaks out as when he spawns, or where nothing may be broken moves to a place that fits. The skull is 1.3 blocks high at Netherite and 2 at Nether Star, and the distances of the chase are the same for both. A skull that is stuck, in lava or far off its leash turns up at the heap again.

@@ -5,6 +5,7 @@
   "name": "Slop Mob Affixes tests",
   "environment": "*",
   "entrypoints": {
+    "main": ["io.github.virtuouz.slop.mobaffixes.test.SavedDataAtStart"],
     "fabric-gametest": [
       "io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.AggroGameTest",
@@ -16,6 +17,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.WalkingCataclysmGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.GravelordGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.BoneSovereignGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SkullGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.SilkTyrantGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.VoidHeraldGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.SightlessGameTest",

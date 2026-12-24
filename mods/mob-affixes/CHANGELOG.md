@@ -10,6 +10,8 @@
   the new defaults.
 - The enderman boss has a weak state, Sightless: its eye seals shut and it hunts by sound, so
   sneaking and standing still hide you.
+- The Marrow King and Ossuary Leviathan have a weak state: he falls apart and his skull flees while
+  the bones gather.
 - Mobs grow with their tier, and the Netherite and Nether Star bosses are giants. Their areas and
   warnings grow with them. The sizes and hitboxes are in the config under `sizes`.
 - A giant boss without room to spawn breaks open the space it needs, without drops and without
