@@ -40,19 +40,19 @@ public record AffixConfig(
 
     /**
      * Raise the number when an older file has something to take over. Files from before version 2
-     * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get what was
-     * added since: the weapons of version 3, and the model's hitbox of version 4.
+     * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
+     * that version 3 added. Every older file gets the new sizes of bosses, where it still has the
+     * old ones.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, AffixConfig::takeOver);
+            new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, AffixConfig::change);
 
-    private static void takeOver(JsonObject file) {
-        // A file without a number is older than any.
-        if (!(file.get("config_version") instanceof JsonPrimitive version)
-                || version.getAsInt() < 3) {
+    private static void change(JsonObject file) {
+        if (!(file.get("config_version") instanceof JsonPrimitive version
+                && version.getAsInt() >= 3)) {
             Reward.addWeapons(file);
         }
-        SizeSettings.followModels(file);
+        SizeSettings.resize(file);
     }
 
     public static final AffixConfig DEFAULT =

@@ -86,22 +86,54 @@ public record SizeSettings(double scale, double width, double height) {
     }
 
     /**
-     * The Ossuary Leviathan's box follows its model since version 4. An older file with the old
-     * numbers gets the new ones; numbers the owner chose stay.
+     * A boss's size that a newer version changed: the default an older file has, then the new one.
      */
-    static void followModels(JsonObject file) {
-        if (file.get("sizes") instanceof JsonObject sizes
-                && sizes.get("mobs") instanceof JsonObject mobs
-                && mobs.get("minecraft:skeleton") instanceof JsonObject skeleton
-                && skeleton.get("nether_star") instanceof JsonObject box
-                && is(box.get("width"), 3.4)
-                && is(box.get("height"), 8.4)) {
-            box.addProperty("width", 3.0);
-            box.addProperty("height", 4.0);
+    record Resize(String mob, Tier tier, SizeSettings old, SizeSettings now) {}
+
+    /**
+     * Every change to the default sizes since files are upgraded, oldest first. A new line goes
+     * with a new version in {@link AffixConfig#UPGRADE}.
+     */
+    private static final List<Resize> RESIZED =
+            List.of(
+                    // The Ossuary Leviathan's box follows its model.
+                    new Resize(
+                            "minecraft:skeleton",
+                            Tier.NETHER_STAR,
+                            new SizeSettings(3.4, 3.4, 8.4),
+                            new SizeSettings(3.4, 3, 4)));
+
+    /** Gives an older file the new sizes, where it still has the old ones. */
+    static void resize(JsonObject file) {
+        resize(file, RESIZED);
+    }
+
+    static void resize(JsonObject file, List<Resize> resized) {
+        if (!(file.get("sizes") instanceof JsonObject sizes
+                && sizes.get("mobs") instanceof JsonObject mobs)) {
+            return;
+        }
+        for (Resize change : resized) {
+            if (mobs.get(change.mob()) instanceof JsonObject tiers
+                    && tiers.get(change.tier().getSerializedName()) instanceof JsonObject size
+                    && has(size, "scale", change.old().scale(), 1)
+                    && has(size, "width", change.old().width(), 0)
+                    && has(size, "height", change.old().height(), 0)) {
+                size.addProperty("scale", change.now().scale());
+                size.addProperty("width", change.now().width());
+                size.addProperty("height", change.now().height());
+            }
         }
     }
 
-    private static boolean is(JsonElement found, double value) {
+    /**
+     * @param missing what a file that leaves it out means
+     */
+    private static boolean has(JsonObject size, String name, double value, double missing) {
+        JsonElement found = size.get(name);
+        if (found == null) {
+            return value == missing;
+        }
         return found instanceof JsonPrimitive number
                 && number.isNumber()
                 && number.getAsDouble() == value;
