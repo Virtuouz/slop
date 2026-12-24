@@ -135,8 +135,7 @@ the price of a re-roll and with every rarity.
 
 - **Tier** follows the weapon's damage and speed: about II for diamond and III for netherite. A
   smithing upgrade keeps the roll and raises the tier.
-- **Effects** work at half the strength of ours, and health and speed at 0.3, because the damage
-  isn't reduced for them.
+- **Effects** work at half the strength of ours, because the damage isn't reduced for them.
 - **Kind,** for which effects fit: the item tag `slop_weapons:kind/sword`, `kind/dagger` or
   `kind/hammer`, else how Slop Combat swings it, else its tags, damage and speed.
 - Gems are set at the workbench. Parts can't be swapped, and these are never two-handed.

@@ -377,8 +377,8 @@ public final class OtherWeaponGameTest implements FabricGameTest {
         custom(sword, "{effects:[{id:'slop_weapons:vitality',share:0.1d}]}");
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getInventory().setItem(player.getInventory().selected, sword);
-        // Half of what a tier II weapon of ours gives, and 0.6 of that for a stat.
-        double expected = 0.1 * 11.2 / 0.35 * 0.5 * 0.6;
+        // Half of what a tier II weapon of ours gives.
+        double expected = 0.1 * 11.2 / 0.35 * 0.5;
         helper.runAfterDelay(
                 3,
                 () -> {
