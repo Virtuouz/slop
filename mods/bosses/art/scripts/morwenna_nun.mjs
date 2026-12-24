@@ -130,7 +130,7 @@ function animate(m){m.anims={idle:idle(),walk:walk(),cast:cast(),cast_hold:castH
 
 if(import.meta.url==pathToFileURL(process.argv[1]).href){
  const m=build(),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
- const w=(f,d)=>{fs.mkdirSync(assets+f.slice(0,f.lastIndexOf('/')),{recursive:true});fs.writeFileSync(assets+f,d)};
+ const w=(f,d)=>{fs.mkdirSync(assets+f.slice(0,f.lastIndexOf('/')),{recursive:true});fs.writeFileSync(assets+f,typeof d==='string'&&!d.endsWith('\n')?d+'\n':d)};
  w('geo/entity/morwenna_nun.geo.json',JSON.stringify(geo(m,2,2)));w('animations/entity/morwenna_nun.animation.json',JSON.stringify(m.gecko()));
  w('textures/entity/morwenna_nun.png',png(m.tw,m.th,m.tex));w('textures/entity/morwenna_nun_glowmask.png',png(m.tw,m.th,m.glow));
  fs.writeFileSync(new URL('../morwenna_nun.bbmodel',import.meta.url),JSON.stringify(m.bbmodel()));

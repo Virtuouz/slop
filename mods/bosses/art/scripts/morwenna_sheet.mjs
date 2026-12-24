@@ -93,7 +93,7 @@ const moments=(name,label,times,env='day',yaw=205,extra={})=>times.map(t=>pair(6
 if(want('spawn'))grid(dir+'spawn.png',4,moments('spawn','ARRIVAL',[0,.45,.95,1.3,1.6,1.9,2.15,2.5]));
 if(want('hurt'))grid(dir+'hurt.png',4,moments('hurt','HURT',[0,.1,.2,.34]));
 if(want('weak'))grid(dir+'weak.png',4,[...moments('weak','WEAK',[0,1,2,3],'day',180),...moments('weak','WEAK',[0,1,2,3],'day',235),...moments('weak','WEAK ON STONE',[0,1,2,3],'stone',180)]);
-if(want('weak'))grid(dir+'weak_moves.png',4,[...moments('weak_start','GOING DOWN',[0,.35,.65,1],'day',205),...moments('weak_end','GETTING UP',[0,.5,.9,1.2],'day',205)]);
+if(want('weak'))grid(dir+'weak_moves.png',4,[...moments('weak_start','GOING DOWN',[0,.35,.65,1],'day',205),...moments('weak_end','GETTING UP',[0,.4,.75,1],'day',205)]);
 // what a player standing 3 blocks before her sees of her while she kneels, and beside her for height
 if(want('weak'))grid(dir+'weak_reach.png',2,[pair(900,640,'FRONT, A PLAYER IN REACH',{scale:8,base:600,yaw:180,pitch:4,env:'day'},{anim:'weak',t:0},38),
  pair(900,640,'SIDE, A PLAYER IN REACH',{scale:8,base:600,yaw:270,pitch:4,env:'day'},{anim:'weak',t:0},42),

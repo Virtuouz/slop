@@ -87,7 +87,7 @@ public final class Bosses {
                                     Look.of("morwenna_pool").textured("morwenna")),
                             4,
                             // On her knees her face comes down and forward.
-                            Map.of("face", new Vec3(0, 2.2, 1.8)),
+                            Map.of("face", new Vec3(0, 2.6, 0.65)),
                             BossConfig.Numbers::morwenna,
                             BossBehavior::new),
                     new BossKind(

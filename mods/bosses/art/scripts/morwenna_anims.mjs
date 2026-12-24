@@ -123,13 +123,13 @@ function weak(){const L=4,w=(t,ph=0,f=1)=>W(t,L,ph,f),r=(x,y,z,ax=0,ay=0,az=0,ph
 let has=()=>true;
 /** Going down into the weak state, or getting up out of it: from standing to the first moment of the loop and back.
  * The sun goes out first and falls, she follows, her head last. Getting up, the sun kindles only once she stands. */
-function kneel(down){const L=down?1:1.2,pose=weak().keys,bones={};
- const when=(b,c)=>b=='sun_corona'?down?[0,.3]:[.8,L]:b=='eclipse'?down?[.05,.75]:[.2,1]:/^(head|neck|arm_|forearm_|hand_[lr]|sleeve_)/.test(b)?down?[.3,L]:[0,.85]:/^(flame_|ripple_)/.test(b)?[0,L]:down?[.1,.85]:[.15,1.05];
+function kneel(down){const L=1,pose=weak().keys,bones={};
+ const when=(b,c)=>b=='sun_corona'?down?[0,.3]:[.65,L]:b=='eclipse'?down?[.05,.75]:[.15,.85]:/^(head|neck|arm_|forearm_|hand_[lr]|sleeve_)/.test(b)?down?[.3,L]:[0,.7]:/^(flame_|ripple_)/.test(b)?[0,L]:down?[.1,.85]:[.12,.9];
  for(const[b,ch]of Object.entries(pose)){if(b.startsWith('ripple_'))continue;bones[b]={};
   for(const[c,ks]of Object.entries(ch)){const rest=c=='s'?1:O,v=ks[0][1],[a,z]=when(b,c);bones[b][c]=down?[[0,rest],[a,rest],[z,v],[L,v]]:[[0,v],[a,v],[z,rest],[L,rest]]}}
- bones.ripple_0=burst(down?.5:.1,down?.95:.7,L);bones.ripple_1=burst(down?.65:.3,down?L:.95,L);
+ bones.ripple_0=burst(down?.5:.1,down?.95:.7,L);bones.ripple_1=burst(down?.65:.25,down?L:.8,L);
  // getting up, the corona flares as it catches
- if(!down)bones.sun_corona.s=[[0,0],[.8,0],[1,1.25],[L,1]];
+ if(!down)bones.sun_corona.s=[[0,0],[.65,0],[.83,1.25],[L,1]];
  return moves(L,down?'hold':'once',bones)}
 
 /** The change of phase, 2.4 s: she folds in on herself and the sun goes dark, the drowned go under; then the sun swells
