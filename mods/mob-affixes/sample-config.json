@@ -5,6 +5,39 @@
         "max": 1,
         "item": "minecraft:iron_ingot",
         "min": 1
+      },
+      {
+        "weapon": {
+          "tiers": [
+            1,
+            2
+          ]
+        },
+        "chance": 0.04
+      }
+    ],
+    "diamond": [
+      {
+        "max": 1,
+        "chance": 0.25,
+        "item": "minecraft:diamond",
+        "min": 1
+      },
+      {
+        "max": 1,
+        "enchant_level": 15,
+        "chance": 0.25,
+        "item": "minecraft:book",
+        "min": 1
+      },
+      {
+        "weapon": {
+          "tiers": [
+            2,
+            3
+          ]
+        },
+        "chance": 0.15
       }
     ],
     "netherite": [
@@ -18,6 +51,19 @@
         "enchant_level": 30,
         "item": "minecraft:book",
         "min": 1
+      },
+      {
+        "weapon": {
+          "tiers": [
+            3,
+            4
+          ],
+          "named": {
+            "id": "slop_weapons:gravemaker",
+            "boss": "gravelord",
+            "chance": 0.1
+          }
+        }
       }
     ],
     "nether_star": [
@@ -35,21 +81,19 @@
         "max": 1,
         "item": "minecraft:enchanted_golden_apple",
         "min": 1
-      }
-    ],
-    "diamond": [
-      {
-        "max": 1,
-        "chance": 0.25,
-        "item": "minecraft:diamond",
-        "min": 1
       },
       {
-        "max": 1,
-        "enchant_level": 15,
-        "chance": 0.25,
-        "item": "minecraft:book",
-        "min": 1
+        "weapon": {
+          "tiers": [
+            4,
+            5
+          ],
+          "named": {
+            "id": "slop_weapons:gravemaker",
+            "boss": "gravelord",
+            "chance": 0.25
+          }
+        }
       }
     ]
   },
@@ -1099,108 +1143,6 @@
         "max_stacks": 4.0
       }
     },
-    "rift_step": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "rift_step_windup_seconds": 1.5,
-        "rift_step_cooldown_seconds": 12.0,
-        "rift_step_pause_seconds": 3.0,
-        "rift_step_damage": 0.85,
-        "rift_step_range": 16.0,
-        "rift_step_radius": 1.5
-      }
-    },
-    "stray_orb": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "stray_orb_windup_seconds": 1.0,
-        "stray_orb_cooldown_seconds": 12.0,
-        "stray_orb_pause_seconds": 3.0,
-        "stray_orb_damage": 4.0,
-        "stray_orb_min_range": 3.0,
-        "stray_orb_range": 20.0,
-        "stray_orb_speed": 0.22,
-        "stray_orb_turn_degrees": 5.0,
-        "stray_orb_seconds": 8.0
-      }
-    },
-    "glance": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "glance_windup_seconds": 1.5,
-        "glance_cooldown_seconds": 14.0,
-        "glance_pause_seconds": 3.0,
-        "glance_damage": 3.0,
-        "glance_range": 16.0,
-        "glance_seconds": 1.0,
-        "glance_look_degrees": 30.0
-      }
-    },
-    "undertow": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "undertow_windup_seconds": 1.5,
-        "undertow_cooldown_seconds": 16.0,
-        "undertow_pause_seconds": 3.0,
-        "undertow_range": 12.0,
-        "undertow_offset": 3.0,
-        "undertow_reach": 5.0,
-        "undertow_seconds": 1.5,
-        "undertow_strength": 0.2,
-        "undertow_interval_seconds": 0.2
-      }
-    },
-    "fang_cross": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "fang_cross_windup_seconds": 1.2,
-        "fang_cross_cooldown_seconds": 10.0,
-        "fang_cross_pause_seconds": 3.0,
-        "fang_cross_damage": 4.0,
-        "fang_cross_length": 6.0
-      }
-    },
-    "rusted_halo": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "rusted_halo_windup_seconds": 1.0,
-        "rusted_halo_cooldown_seconds": 10.0,
-        "rusted_halo_pause_seconds": 3.0,
-        "rusted_halo_damage": 2.0,
-        "rusted_halo_radius": 3.0,
-        "rusted_halo_push": 1.0,
-        "rusted_halo_lift": 0.35
-      }
-    },
-    "blood_ward": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "damage_multiplier": 0.8,
-        "range": 32.0
-      }
-    },
-    "single_verdict": {
-      "enabled": true,
-      "weight": 1.0,
-      "values": {
-        "single_verdict_windup_seconds": 1.5,
-        "single_verdict_cooldown_seconds": 18.0,
-        "single_verdict_pause_seconds": 3.0,
-        "single_verdict_damage": 4.0,
-        "single_verdict_range": 10.0,
-        "single_verdict_seconds": 3.0,
-        "single_verdict_turn_degrees": 1.0,
-        "single_verdict_start_degrees": 30.0,
-        "single_verdict_width": 0.6
-      }
-    },
     "silk_strand": {
       "enabled": true,
       "weight": 1.0,
@@ -1256,6 +1198,61 @@
         "break_damage": 4.0
       }
     },
+    "rift_step": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rift_step_windup_seconds": 1.5,
+        "rift_step_cooldown_seconds": 12.0,
+        "rift_step_pause_seconds": 3.0,
+        "rift_step_damage": 0.85,
+        "rift_step_range": 16.0,
+        "rift_step_radius": 1.5
+      }
+    },
+    "stray_orb": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "stray_orb_windup_seconds": 1.0,
+        "stray_orb_cooldown_seconds": 12.0,
+        "stray_orb_pause_seconds": 3.0,
+        "stray_orb_damage": 4.0,
+        "stray_orb_min_range": 3.0,
+        "stray_orb_range": 20.0,
+        "stray_orb_speed": 0.22,
+        "stray_orb_turn_degrees": 5.0,
+        "stray_orb_seconds": 8.0
+      }
+    },
+    "glance": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "glance_windup_seconds": 1.5,
+        "glance_cooldown_seconds": 14.0,
+        "glance_pause_seconds": 3.0,
+        "glance_damage": 3.0,
+        "glance_range": 16.0,
+        "glance_seconds": 1.0,
+        "glance_look_degrees": 30.0
+      }
+    },
+    "undertow": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "undertow_windup_seconds": 1.5,
+        "undertow_cooldown_seconds": 16.0,
+        "undertow_pause_seconds": 3.0,
+        "undertow_range": 12.0,
+        "undertow_offset": 3.0,
+        "undertow_reach": 5.0,
+        "undertow_seconds": 1.5,
+        "undertow_strength": 0.2,
+        "undertow_interval_seconds": 0.2
+      }
+    },
     "curse_touch": {
       "enabled": true,
       "weight": 1.0,
@@ -1303,6 +1300,53 @@
         "ash_step_pause_seconds": 3.0,
         "ash_step_range": 3.0,
         "ash_step_distance": 5.0
+      }
+    },
+    "fang_cross": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "fang_cross_windup_seconds": 1.2,
+        "fang_cross_cooldown_seconds": 10.0,
+        "fang_cross_pause_seconds": 3.0,
+        "fang_cross_damage": 4.0,
+        "fang_cross_length": 6.0
+      }
+    },
+    "rusted_halo": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rusted_halo_windup_seconds": 1.0,
+        "rusted_halo_cooldown_seconds": 10.0,
+        "rusted_halo_pause_seconds": 3.0,
+        "rusted_halo_damage": 2.0,
+        "rusted_halo_radius": 3.0,
+        "rusted_halo_push": 1.0,
+        "rusted_halo_lift": 0.35
+      }
+    },
+    "blood_ward": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "damage_multiplier": 0.8,
+        "range": 32.0
+      }
+    },
+    "single_verdict": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "single_verdict_windup_seconds": 1.5,
+        "single_verdict_cooldown_seconds": 18.0,
+        "single_verdict_pause_seconds": 3.0,
+        "single_verdict_damage": 4.0,
+        "single_verdict_range": 10.0,
+        "single_verdict_seconds": 3.0,
+        "single_verdict_turn_degrees": 1.0,
+        "single_verdict_start_degrees": 30.0,
+        "single_verdict_width": 0.6
       }
     }
   },
@@ -1678,7 +1722,7 @@
     "nether_entered": "netherite",
     "ender_dragon_killed": "nether_star"
   },
-  "config_version": 2,
+  "config_version": 3,
   "enabled": true,
   "specific_keyword_chance": 0.3
 }

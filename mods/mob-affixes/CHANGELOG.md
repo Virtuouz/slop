@@ -1,5 +1,8 @@
 # Unreleased
 
+- With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
+  Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
+  keep their own rewards.
 - The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
   witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
   `config/slop_mob_affixes_client.json` to try the placeholders. Their walks follow the mob's real

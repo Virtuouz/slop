@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.miniboss;
 
+import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.Reward;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -10,6 +11,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -48,29 +50,65 @@ final class Rewards {
         }
         for (Reward reward :
                 SlopMobAffixes.CONFIG.get().rewards().getOrDefault(affixes.tier(), List.of())) {
-            Optional<Item> item = BuiltInRegistries.ITEM.getOptional(reward.item());
-            if (item.isEmpty()) {
-                SlopMobAffixes.LOGGER.warn("The reward item {} doesn't exist", reward.item());
-                continue;
-            }
-            int count = reward.roll(mob.getRandom());
-            while (count > 0) {
-                ItemStack stack = new ItemStack(item.get());
-                stack.setCount(Math.min(count, stack.getMaxStackSize()));
-                count -= stack.getCount();
-                if (reward.enchantLevel() > 0) {
-                    stack =
-                            EnchantmentHelper.enchantItem(
-                                    mob.getRandom(),
-                                    stack,
-                                    reward.enchantLevel(),
-                                    level.registryAccess(),
-                                    level.registryAccess()
-                                            .registryOrThrow(Registries.ENCHANTMENT)
-                                            .getTag(EnchantmentTags.ON_RANDOM_LOOT));
-                }
-                mob.spawnAtLocation(stack);
+            switch (reward) {
+                case Reward.Item item -> dropItem(level, mob, item);
+                case Reward.Weapon weapon -> dropWeapon(level, mob, player, weapon);
             }
         }
+    }
+
+    private static void dropItem(ServerLevel level, Mob mob, Reward.Item reward) {
+        Optional<Item> item = BuiltInRegistries.ITEM.getOptional(reward.item());
+        if (item.isEmpty()) {
+            SlopMobAffixes.LOGGER.warn("The reward item {} doesn't exist", reward.item());
+            return;
+        }
+        int count = reward.roll(mob.getRandom());
+        while (count > 0) {
+            ItemStack stack = new ItemStack(item.get());
+            stack.setCount(Math.min(count, stack.getMaxStackSize()));
+            count -= stack.getCount();
+            if (reward.enchantLevel() > 0) {
+                stack =
+                        EnchantmentHelper.enchantItem(
+                                mob.getRandom(),
+                                stack,
+                                reward.enchantLevel(),
+                                level.registryAccess(),
+                                level.registryAccess()
+                                        .registryOrThrow(Registries.ENCHANTMENT)
+                                        .getTag(EnchantmentTags.ON_RANDOM_LOOT));
+            }
+            mob.spawnAtLocation(stack);
+        }
+    }
+
+    /** Whichever mod makes weapons answers. Without one nothing drops, which is no mistake. */
+    private static void dropWeapon(
+            ServerLevel level, Mob mob, Player player, Reward.Weapon reward) {
+        if (!reward.drops(mob.getRandom())) {
+            return;
+        }
+        ServerPlayer killer = player instanceof ServerPlayer found ? found : null;
+        List<ItemStack> stacks = List.of();
+        Optional<Reward.Named> named =
+                reward.weapon()
+                        .named()
+                        .filter(wanted ->
+                                AffixedMobs.get(mob).keywords().stream()
+                                        .anyMatch(k -> k.id().equals(wanted.boss())));
+        if (named.isPresent() && mob.getRandom().nextDouble() < named.get().chance()) {
+            stacks =
+                    LootRequests.create(
+                            reward.weapon().request(Optional.of(named.get().id())),
+                            level,
+                            killer,
+                            mob.getRandom());
+        }
+        // A weapon mod that lacks the named one still owes the boss's weapon.
+        if (stacks.isEmpty()) {
+            stacks = LootRequests.create(reward.weapon().request(), level, killer, mob.getRandom());
+        }
+        stacks.forEach(mob::spawnAtLocation);
     }
 }

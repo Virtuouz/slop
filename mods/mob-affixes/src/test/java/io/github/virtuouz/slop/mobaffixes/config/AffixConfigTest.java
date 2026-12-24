@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -14,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -102,12 +105,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(2, config.version());
+        assertEquals(3, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 2"));
+        assertTrue(upgraded.contains("\"config_version\": 3"));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -212,8 +215,8 @@ class AffixConfigTest {
         double total = 0;
         for (Tier tier : Tier.values()) {
             for (Reward reward : config.rewards().getOrDefault(tier, List.of())) {
-                if (reward.item().getPath().equals(item)) {
-                    double each = reward.chance() * (reward.min() + reward.max()) / 2;
+                if (reward instanceof Reward.Item found && found.item().getPath().equals(item)) {
+                    double each = found.chance() * (found.min() + found.max()) / 2;
                     total += 10_000 * config.tiers().chance(tier) / 100 * each;
                 }
             }
@@ -221,10 +224,112 @@ class AffixConfigTest {
         return total;
     }
 
+    /** A version 2 file as written before weapons, with some rewards changed by the owner. */
+    private static JsonObject versionTwo() {
+        JsonObject json =
+                AffixConfig.CODEC
+                        .encodeStart(JsonOps.INSTANCE, AffixConfig.DEFAULT)
+                        .getOrThrow()
+                        .getAsJsonObject()
+                        .deepCopy();
+        json.addProperty("config_version", 2);
+        for (var tier : json.getAsJsonObject("rewards").entrySet()) {
+            var entries = tier.getValue().getAsJsonArray();
+            entries.remove(entries.size() - 1);
+        }
+        return json;
+    }
+
+    private AffixConfig loadVersionTwo(JsonObject json) throws IOException {
+        String old = json.toString();
+        var file = file(old);
+        assertTrue(file.load());
+        assertEquals(old, Files.readString(dir.resolve("test.json.old")));
+        String upgraded = Files.readString(dir.resolve("test.json"));
+        assertTrue(upgraded.contains("\"config_version\": 3"));
+        AffixConfig config = file.get();
+        // Weapons are added once.
+        assertTrue(file.load());
+        assertEquals(upgraded, Files.readString(dir.resolve("test.json")));
+        assertEquals(config, file.get());
+        return config;
+    }
+
+    @Test
+    void anOldFileGetsTheWeaponsAndKeepsTheOwnersChanges() throws IOException {
+        JsonObject json = versionTwo();
+        json.getAsJsonObject("tiers").getAsJsonObject("gold").addProperty("chance_percent", 30);
+        var star = json.getAsJsonObject("rewards").getAsJsonArray("nether_star");
+        star.get(0).getAsJsonObject().addProperty("max", 5);
+        star.add(JsonParser.parseString("{\"item\": \"mymod:relic\", \"min\": 1, \"max\": 1}"));
+
+        AffixConfig config = loadVersionTwo(json);
+        assertEquals(30, config.tiers().chance(Tier.GOLD));
+        List<Reward> rewards = config.rewards().get(Tier.NETHER_STAR);
+        assertEquals(5, rewards.size());
+        assertEquals(5, ((Reward.Item) rewards.get(0)).max());
+        assertEquals("mymod:relic", ((Reward.Item) rewards.get(3)).item().toString());
+        assertEquals(Reward.WEAPONS.get(Tier.NETHER_STAR), rewards.get(4));
+        for (Tier tier : List.of(Tier.IRON, Tier.DIAMOND, Tier.NETHERITE)) {
+            assertEquals(AffixConfig.DEFAULT.rewards().get(tier), config.rewards().get(tier));
+        }
+    }
+
+    @Test
+    void rewardsTakenOutStayOut() throws IOException {
+        JsonObject json = versionTwo();
+        JsonObject rewards = json.getAsJsonObject("rewards");
+        rewards.getAsJsonArray("nether_star").remove(2);
+        rewards.add("netherite", new JsonArray());
+        rewards.remove("iron");
+
+        AffixConfig config = loadVersionTwo(json);
+        assertEquals(3, config.rewards().get(Tier.NETHER_STAR).size());
+        assertEquals(List.of(), config.rewards().get(Tier.NETHERITE));
+        assertFalse(config.rewards().containsKey(Tier.IRON));
+        assertEquals(
+                AffixConfig.DEFAULT.rewards().get(Tier.DIAMOND),
+                config.rewards().get(Tier.DIAMOND));
+    }
+
+    @Test
+    void allRewardsTakenOutStayOut() throws IOException {
+        JsonObject json = versionTwo();
+        json.add("rewards", new JsonObject());
+        assertEquals(Map.of(), loadVersionTwo(json).rewards());
+    }
+
+    @Test
+    void aBrokenOldFileWithRewardsIsNotTouched() throws IOException {
+        JsonObject json = versionTwo();
+        json.addProperty("specific_keyword_chance", 2);
+        for (String old :
+                List.of(json.toString(), "{ oops", "{\"config_version\": 2, \"rewards\": 5}")) {
+            var file = file(old);
+            assertFalse(file.load(), old);
+            assertEquals(old, Files.readString(dir.resolve("test.json")));
+            assertFalse(Files.exists(dir.resolve("test.json.old")));
+        }
+    }
+
+    @Test
+    void wrongWeaponEntriesAreRefused() throws IOException {
+        for (String entry :
+                List.of(
+                        "{\"weapon\": {\"tiers\": [5, 4]}}",
+                        "{\"weapon\": {\"tiers\": [4]}}",
+                        "{\"weapon\": {\"tiers\": [4, 6]}}",
+                        "{\"weapon\": {\"tiers\": [4, 5], \"type\": \"Not An Id\"}}",
+                        "{\"weapon\": {\"tiers\": [4, 5]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
+            var file = file("{\"config_version\": 3, \"rewards\": {\"iron\": [" + entry + "]}}");
+            assertFalse(file.load(), entry);
+        }
+    }
+
     @Test
     void rewardChanceIsRolled() {
         RandomSource random = RandomSource.create(12);
-        Reward quarter = AffixConfig.DEFAULT.rewards().get(Tier.DIAMOND).getFirst();
+        var quarter = (Reward.Item) AffixConfig.DEFAULT.rewards().get(Tier.DIAMOND).getFirst();
         int dropped = 0;
         for (int i = 0; i < 10_000; i++) {
             dropped += quarter.roll(random);
