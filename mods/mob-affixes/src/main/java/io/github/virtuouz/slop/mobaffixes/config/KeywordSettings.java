@@ -35,19 +35,20 @@ public record KeywordSettings(boolean enabled, double weight, Map<String, Double
 
     private static Map<String, KeywordSettings> complete(Map<String, KeywordSettings> file) {
         Map<String, KeywordSettings> result = new LinkedHashMap<>();
-        for (Keyword keyword : Keywords.all()) {
+        for (Keyword keyword : Keywords.builtIn()) {
             KeywordSettings found = file.get(keyword.id());
-            Map<String, Double> values = new LinkedHashMap<>(keyword.values());
-            if (found != null) {
-                values.replaceAll((name, value) -> found.values().getOrDefault(name, value));
+            if (found == null) {
+                result.put(keyword.id(), defaults(keyword));
+                continue;
             }
-            result.put(
-                    keyword.id(),
-                    new KeywordSettings(
-                            found == null || found.enabled(),
-                            found == null ? 1 : found.weight(),
-                            values));
+            Map<String, Double> values = new LinkedHashMap<>(keyword.values());
+            values.replaceAll((name, value) -> found.values().getOrDefault(name, value));
+            result.put(keyword.id(), new KeywordSettings(found.enabled(), found.weight(), values));
         }
         return result;
+    }
+
+    static KeywordSettings defaults(Keyword keyword) {
+        return new KeywordSettings(true, 1, new LinkedHashMap<>(keyword.values()));
     }
 }

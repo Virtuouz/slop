@@ -39,7 +39,7 @@ Tier names are for config and code only. They are never shown in the mob’s nam
 | Netherite | 0.09% | 2 miniboss + up to 2 normal | 0 | Dark red | 300 HP | 30 | x2 | x30 |
 | Nether Star | 0.01% | 2 miniboss + 3 normal | 0 | Light purple | 600 HP | 50 | x3 | x60 |
 
-None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. Abilities don’t exist yet, so each ability slot is filled with another keyword.
+None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. An ability slot that no ability fills gets another keyword instead. See “Lesser abilities” in section 6.
 
 Netherite gets 0, 1 or 2 normal keywords with weights 25/50/25.
 
@@ -109,6 +109,42 @@ Boss titles depend on the tier, such as “Ancient Zombie, the Charnel Titan” 
 | Piglin | Gilded: +8 armor, drops gold | of the Warband: piglins within 10 blocks get Strength I |
 | Phantom | Umbral: hits give Darkness, 4 s | of Talons: hits give Levitation II, 1 s |
 | Evoker | Hexbound: Weakness aura, 6 blocks | of the Legion: summons 2 vindicators; 30 s cooldown, max 4 |
+
+### Lesser abilities
+
+Abilities are weaker versions of a boss’s moves. Each belongs to one mob and one tier: Iron rolls 1 of its mob’s 2 Iron abilities, Diamond has both Diamond abilities. They are keywords of their own kind, so they are saved, configured, weighted and spawned like the others, and `/affix inspect` lists them, but they don’t show in the name. A turned off or missing ability leaves its slot to a normal keyword. Titled bosses and called or split mobs never have them.
+
+- Active abilities wind up and strike like a boss’s moves: one at a time, at least 3 s apart, against a target the mob may attack and can see. `/affix move` starts one. In between, the mob fights with its own AI, and there is no size change or enrage.
+- Passive abilities are always on.
+- Values are before armor and the tier’s other damage multiplier. On Normal, an Iron ability takes at most 25% of the health of a player in full unenchanted iron, and a Diamond ability at most 30% in full Protection II diamond.
+
+#### Creeper
+
+None yet.
+
+#### Zombie
+
+None yet.
+
+#### Skeleton
+
+None yet.
+
+#### Spider
+
+None yet.
+
+#### Enderman
+
+None yet.
+
+#### Witch
+
+None yet.
+
+#### Evoker
+
+None yet.
 
 ## 7. Minibosses
 

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
 
@@ -17,6 +18,20 @@ public interface Behavior {
 
     /** The mob was damaged and survived. */
     default void onHurt(Mob mob, DamageSource source, Values values) {}
+
+    /** Like the one above, with how hard it was hit, before armor. */
+    default void onHurt(Mob mob, DamageSource source, float damage, Values values) {
+        onHurt(mob, source, values);
+    }
+
+    /** A splash potion the mob threw reached someone, whether or not it did any damage. */
+    default void onSplash(Mob mob, LivingEntity victim, Values values) {}
+
+    /** Multiplies damage the mob is about to deal, melee or not, before armor. */
+    default double outgoingDamageMultiplier(
+            Mob mob, LivingEntity victim, DamageSource source, Values values) {
+        return 1;
+    }
 
     /** Every game tick while the mob is alive and in a ticking chunk. */
     default void tick(Mob mob, Values values) {}
