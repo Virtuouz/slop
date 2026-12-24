@@ -44,7 +44,9 @@ import org.jetbrains.annotations.Nullable;
  * {@link Tally} counts hits and remembers, across restarts, what happens only once.
  *
  * <p>Ability lists are read while {@code Keywords} is loading, so nothing that runs then may use
- * {@code Keywords} or the config. Inside the hooks both are fine.
+ * {@code Keywords} or the config. That includes {@code SlopMobAffixes.id}, which loads the config:
+ * keep an attachment type in a nested class of its own, so it is made on first use. Inside the
+ * hooks all of this is fine.
  *
  * @param testDistance how far the player stands in the balance test, in blocks
  * @param harmless it does no damage of its own, so the balance test skips it

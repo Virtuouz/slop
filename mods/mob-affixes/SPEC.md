@@ -120,7 +120,16 @@ Abilities are weaker versions of a boss’s moves. Each belongs to one mob and o
 
 #### Creeper
 
-None yet.
+Smaller and quieter forms of the Bloodfire Behemoth’s moves, answered the same way.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `cinder_spit` | Iron | 1 s, 10 s | One slow ember glob at a target 5 to 14 blocks away: 4 damage and 1 s on fire. It leaves a pool of radius 1 for 3 s that does 0.35 every half second, without setting anyone alight |
+| `cinder_dash` | Iron | 1.5 s, 12 s | A leap at a marked spot 5 to 9 blocks away: 4 damage and 1 s on fire. Its normal fuse lights where it lands, and goes out as usual if the player gets away. Never with Unstable |
+| `lesser_fissure` | Diamond | 1.5 s, 14 s | One straight crack, 8 blocks long from the edge of its body, that erupts for 6 damage. It never forks |
+| `second_fuse` | Diamond | passive, once | It survives its first blast with 30% of its health, then stands burnt out for 4 s, taking x1.5 damage and deaf to flint and steel. The next blast kills it |
+
+The blast that `second_fuse` survives is the usual one: a charged creeper’s is twice as large, and Miasma leaves its cloud.
 
 #### Zombie
 
@@ -175,6 +184,21 @@ Every miniboss has one miniboss prefix and one miniboss ending. If the mob has a
 | Enderman | the Void Herald | Teleports behind target; Blindness 3 s; 12 s cooldown |
 | Witch | the Hexmother | Weakness, Slowness and Poison in a marked area |
 | Evoker | the Archsummoner | Waves of 2 vindicators and 2 vexes with 1 keyword each; Resistance I while they live; max 8 |
+
+## Aggro (every tier from Leather up)
+
+Mobs without a tier stay vanilla.
+
+- A mob remembers the health each player really took from it in the last 10 s, after armor, wards and weak states, absorption included. Arrows, thrown potions, thorns, burning, poison and wither count for the player who caused them, as far as the game knows, and a pet's damage counts for its owner.
+- Another player takes over with at least 1.3 times the present target's damage and at least 3% of the mob's health (bosses) or 10% (below that). It then stays with them for 6 s (bosses) or 4 s.
+- It never changes during a move, a lit creeper fuse, a drawn bow or a spell.
+- A target that dies, leaves, changes dimension, turns invisible, goes to creative or gets out of range is followed by the next on the list, or without a list by the nearest player it can see. A neutral mob only takes those on the list.
+- A target it can't reach or see for 8 s loses its place to one that it can, and can't win it back until it can be got at again. Bosses have to reach their target even with ranged moves.
+- First notice stays vanilla, so neutral mobs stay neutral. Other mobs' damage keeps its vanilla effect. Nothing is saved.
+- The spider boss hunts whoever is caught in silk first. A weak state can switch aggro off.
+- Called mobs take over their caller's target, unless a player has hit them.
+- A boss that turns to someone new turns its body, makes a short sound and draws a line of particles to them, and they hear a low tone. Lower tiers turn and make their vanilla sound.
+- Config: `aggro`. `/affix inspect` shows the target and the list.
 
 ## 8. Fairness and safety
 

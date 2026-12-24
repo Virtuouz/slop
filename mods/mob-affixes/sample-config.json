@@ -1,22 +1,19 @@
 {
   "rewards": {
-    "netherite": [
+    "nether_star": [
       {
-        "max": 2,
-        "item": "minecraft:netherite_scrap",
-        "min": 2
+        "max": 1,
+        "item": "minecraft:netherite_ingot",
+        "min": 1
       },
       {
         "max": 1,
-        "enchant_level": 30,
-        "item": "minecraft:book",
+        "item": "minecraft:netherite_upgrade_smithing_template",
         "min": 1
-      }
-    ],
-    "iron": [
+      },
       {
         "max": 1,
-        "item": "minecraft:iron_ingot",
+        "item": "minecraft:enchanted_golden_apple",
         "min": 1
       }
     ],
@@ -35,20 +32,23 @@
         "min": 1
       }
     ],
-    "nether_star": [
+    "netherite": [
       {
-        "max": 1,
-        "item": "minecraft:netherite_ingot",
-        "min": 1
+        "max": 2,
+        "item": "minecraft:netherite_scrap",
+        "min": 2
       },
       {
         "max": 1,
-        "item": "minecraft:netherite_upgrade_smithing_template",
+        "enchant_level": 30,
+        "item": "minecraft:book",
         "min": 1
-      },
+      }
+    ],
+    "iron": [
       {
         "max": 1,
-        "item": "minecraft:enchanted_golden_apple",
+        "item": "minecraft:iron_ingot",
         "min": 1
       }
     ]
@@ -883,6 +883,59 @@
         "blood_sigil_width": 1.2,
         "blood_sigil_damage": 12.0
       }
+    },
+    "cinder_spit": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "cinder_spit_windup_seconds": 1.0,
+        "cinder_spit_cooldown_seconds": 10.0,
+        "cinder_spit_pause_seconds": 3.0,
+        "cinder_spit_damage": 4.0,
+        "cinder_spit_min_range": 5.0,
+        "cinder_spit_range": 14.0,
+        "cinder_spit_flight_seconds": 1.2,
+        "cinder_spit_zone_radius": 1.0,
+        "cinder_spit_zone_seconds": 3.0,
+        "cinder_spit_zone_damage": 0.35,
+        "cinder_spit_fire_seconds": 1.0
+      }
+    },
+    "cinder_dash": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "cinder_dash_windup_seconds": 1.5,
+        "cinder_dash_cooldown_seconds": 12.0,
+        "cinder_dash_pause_seconds": 3.0,
+        "cinder_dash_damage": 4.0,
+        "cinder_dash_min_range": 5.0,
+        "cinder_dash_max_range": 9.0,
+        "cinder_dash_fire_seconds": 1.0
+      }
+    },
+    "lesser_fissure": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "lesser_fissure_windup_seconds": 1.5,
+        "lesser_fissure_cooldown_seconds": 14.0,
+        "lesser_fissure_pause_seconds": 3.0,
+        "lesser_fissure_damage": 6.0,
+        "lesser_fissure_min_range": 3.0,
+        "lesser_fissure_range": 8.0,
+        "lesser_fissure_radius": 1.1,
+        "lesser_fissure_lift": 0.3
+      }
+    },
+    "second_fuse": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health": 0.3,
+        "burnt_out_seconds": 4.0,
+        "damage_multiplier": 1.5
+      }
     }
   },
   "sizes": {
@@ -1160,6 +1213,17 @@
     "particles": true,
     "trophies": true,
     "form_names": true
+  },
+  "aggro": {
+    "boss_hold_seconds": 6.0,
+    "unreachable_seconds": 8.0,
+    "fight_seconds": 20.0,
+    "min_damage_percent": 10.0,
+    "hold_seconds": 4.0,
+    "enabled": true,
+    "memory_seconds": 10.0,
+    "switch_ratio": 1.3,
+    "boss_min_damage_percent": 3.0
   },
   "tiers": {
     "diamond": {
