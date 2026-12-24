@@ -93,16 +93,19 @@ public final class Summons {
     /** Finds free ground within a few blocks, or uses the caller's own spot. */
     private static boolean place(Mob mob, Mob caller) {
         ServerLevel level = (ServerLevel) caller.level();
+        // Around a giant's body, not inside it.
+        int around = Math.max(3, (int) Math.ceil(caller.getBbWidth() / 2) + 2);
         for (int attempt = 0; attempt < PLACE_ATTEMPTS; attempt++) {
             BlockPos start =
                     caller.blockPosition()
                             .offset(
-                                    caller.getRandom().nextIntBetweenInclusive(-3, 3),
+                                    caller.getRandom().nextIntBetweenInclusive(-around, around),
                                     2,
-                                    caller.getRandom().nextIntBetweenInclusive(-3, 3));
+                                    caller.getRandom().nextIntBetweenInclusive(-around, around));
             for (BlockPos pos : BlockPos.betweenClosed(start.below(4), start)) {
                 if (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
-                        && fits(mob, Vec3.atBottomCenterOf(pos))) {
+                        && fits(mob, Vec3.atBottomCenterOf(pos))
+                        && !mob.getBoundingBox().intersects(caller.getBoundingBox())) {
                     return true;
                 }
             }

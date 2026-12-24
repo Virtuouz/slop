@@ -81,7 +81,15 @@ public final class AffixedMobs {
             }
         }
         Tier tier = roller.rollTier(highest);
+        if (mob.level() instanceof ServerLevel) {
+            tier = withRoom(mob, tier);
+        }
         assign(mob, tier, roller.rollKeywords(tier, typeOf(mob), summoned), summoned);
+    }
+
+    /** A miniboss that wouldn't fit where it is becomes a Diamond. */
+    public static Tier withRoom(Mob mob, Tier tier) {
+        return tier.isMiniboss() && !Sizes.hasRoom(mob, tier) ? Tier.DIAMOND : tier;
     }
 
     /** Gives a mob that isn't in the world yet exactly these keywords. */
@@ -89,6 +97,7 @@ public final class AffixedMobs {
         Optional<Component> givenName = Optional.ofNullable(mob.getCustomName());
         set(mob, new MobAffixes(tier, keywords, givenName, summoned));
         TierStats.apply(mob, tier);
+        Sizes.apply(mob, tier);
         Behaviors.forEach(mob, (behavior, values) -> behavior.onAssign(mob, values));
         if (tier != Tier.NONE) {
             mob.setHealth(mob.getMaxHealth());

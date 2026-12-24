@@ -8,10 +8,12 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
 import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -21,6 +23,23 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+    /** A width of its own, set for the mob's tier. See {@code Sizes}. */
+    @ModifyReturnValue(
+            method =
+                    "getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;",
+            at = @At("RETURN"))
+    private EntityDimensions slop_mob_affixes$ownWidth(EntityDimensions size) {
+        double width = (Object) this instanceof Mob mob ? Sizes.width(mob) : 0;
+        return width > 0
+                ? new EntityDimensions(
+                        (float) width,
+                        size.height(),
+                        size.eyeHeight(),
+                        size.attachments(),
+                        size.fixed())
+                : size;
+    }
+
     /** Fabric can only cancel damage, not change it. */
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
     private float slop_mob_affixes$scaleDamage(float amount, DamageSource source) {

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,23 @@ final class TestMobs {
 
     static final BlockPos POS = new BlockPos(4, 2, 4);
 
+    /**
+     * A titled boss gets the size its moves are made for, not its tier's: the tests of what a move
+     * does place their victims by blocks in a small structure. The balance tests and {@code
+     * GiantsGameTest} cover the real sizes.
+     */
     static <T extends Mob> T spawn(
+            GameTestHelper helper, EntityType<T> type, Tier tier, Keyword... keywords) {
+        T mob = spawnFullSize(helper, type, tier, keywords);
+        for (Keyword keyword : keywords) {
+            if (!Behaviors.moveNames(keyword).isEmpty()) {
+                Sizes.pin(mob, Behaviors.designSize(keyword), 0);
+            }
+        }
+        return mob;
+    }
+
+    static <T extends Mob> T spawnFullSize(
             GameTestHelper helper, EntityType<T> type, Tier tier, Keyword... keywords) {
         T mob = type.create(helper.getLevel());
         Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(POS));

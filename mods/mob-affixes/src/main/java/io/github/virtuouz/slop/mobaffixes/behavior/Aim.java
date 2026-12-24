@@ -41,17 +41,28 @@ final class Aim {
     }
 
     /**
-     * A point on the mob's body that turns with it.
+     * A point on the mob's body that turns with it. The distances are meant for the size the boss's
+     * moves were made at, and are grown here.
      *
      * @param up in blocks from its feet
      * @param right to its own right
      */
     static Vec3 point(Mob mob, double ahead, double up, double right) {
         Vec3 front = Vec3.directionFromRotation(0, mob.getYRot());
+        double growth = Behaviors.growth(mob);
         return mob.position()
-                .add(front.scale(ahead))
-                .add(Fx.side(front).scale(right))
-                .add(0, up, 0);
+                .add(front.scale(ahead * growth))
+                .add(Fx.side(front).scale(right * growth))
+                .add(0, up * growth, 0);
+    }
+
+    /**
+     * Like {@link #point}, but at the same height on a boss of any size, for what flies level from
+     * there and would otherwise pass over heads.
+     */
+    static Vec3 lowPoint(Mob mob, double ahead, double up, double right) {
+        Vec3 grown = point(mob, ahead, up, right);
+        return new Vec3(grown.x, mob.getY() + up, grown.z);
     }
 
     /** Where a straight line first meets a block, or its end. */

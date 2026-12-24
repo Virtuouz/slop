@@ -27,7 +27,9 @@
       "io.github.virtuouz.slop.mobaffixes.test.RaiderKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.WildKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.UndeadKeywordsGameTest",
-      "io.github.virtuouz.slop.mobaffixes.test.LoadGameTest"
+      "io.github.virtuouz.slop.mobaffixes.test.LoadGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.GiantsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.AvoidanceGameTest"
     ]
   }
 }
