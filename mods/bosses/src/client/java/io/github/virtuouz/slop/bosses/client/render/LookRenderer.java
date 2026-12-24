@@ -3,7 +3,6 @@ package io.github.virtuouz.slop.bosses.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.entity.Animated;
-import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.Look;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -32,16 +31,21 @@ final class LookRenderer<E extends Entity & Animated>
     private boolean overlayPass;
 
     static <E extends Entity & Animated> LookRenderer<E> create(
-            EntityRendererProvider.Context context, EntityType<?> type, BossKind kind, Look look) {
-        BossFiles files = BossFiles.of(kind, look);
+            EntityRendererProvider.Context context,
+            EntityType<?> type,
+            String name,
+            float width,
+            float height,
+            Look look) {
+        BossFiles files = BossFiles.of(name, height, look);
         BossModel model = new BossModel(files);
-        return new LookRenderer<>(context, type, kind, look, files, model);
+        return new LookRenderer<>(context, type, width, look, files, model);
     }
 
     private LookRenderer(
             EntityRendererProvider.Context context,
             EntityType<?> type,
-            BossKind kind,
+            float width,
             Look look,
             BossFiles files,
             BossModel model) {
@@ -60,7 +64,7 @@ final class LookRenderer<E extends Entity & Animated>
             addRenderLayer(new Glow(this, files.overlay(), true));
         }
         withScale(files.drawScale());
-        shadowRadius = kind.width() * 0.6F;
+        shadowRadius = width * 0.6F;
     }
 
     @Override
