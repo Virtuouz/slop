@@ -82,7 +82,28 @@ Made on 2026-12-23. These win over anything above.
 - The owner asked for more abilities, beams and projectiles, and for fights that each need a different answer. The moves below replace the table under "Move sets".
 - Moves are named in the config by `<move>_windup_seconds`, `<move>_cooldown_seconds` and so on.
 - The pulses of an enraged Cataclysm each get the full 1.5 s warning.
-- The Walking Cataclysm is 1.15 times creeper size, so its hitbox matches the model.
+- Each tier has its own size (`sizes` in the config). Netherite and Nether Star bosses also have a
+  hitbox of their own, after the body of the model the game has today. A warning is long enough to
+  walk out of its area.
+- A Netherite or Nether Star boss that doesn't fit where it spawns breaks open the space it needs,
+  as a show of its strength. It keeps its tier until its first tick in a ticking chunk and does it
+  then. The floor stays, nothing drops, and block entities, unbreakable blocks, blast-proof blocks
+  and the `boss_spawn_proof` tag are never broken: it moves a few blocks aside instead. With
+  `mobGriefing` or `sizes.break_blocks_to_spawn` off it searches for room nearby. Each family breaks
+  out in its own way (the table in `behavior/Breakthrough`). Full entrances come with the new models.
+
+The hitboxes planned for the bodies still to come, width x height in blocks. The change that brings
+a boss's new model sets its line in the defaults. The Nether Star numbers may still change.
+
+| Boss | Netherite | Nether Star |
+| --- | --- | --- |
+| Creeper | 4.6 x 3.7 | 5.8 x 6.0 |
+| Zombie | 3.4 x 4.5 | 6.0 x 6.8 |
+| Skeleton | 2.8 x 4.8 | 5.0 x 6.0 |
+| Spider | 3.5 x 2.8 | 6.0 x 4.2 |
+| Enderman | 1.6 x 5.0 | 3.0 x 7.0 |
+| Witch | 2.6 x 4.2 | 3.0 x 5.8 |
+| Evoker | 2.0 x 4.3 | 3.7 x 6.0 |
 
 ### Final fights
 
@@ -91,7 +112,7 @@ Made on 2026-12-23. These win over anything above.
 | Walking Cataclysm | Burnt out for 3 s after its blast, taking x1.75 damage | Headbutt, Cataclysm with pulses, Cinder Lunge, Ember Spit (burning pools), Fissure, Magma Breath |
 | Gravelord | Fallen zombies leave graves that players can seal; hits from behind do x0.3 | Cleave, Raise Dead, Chain Drag, Grasping Dead (raises the zombies of open graves again) |
 | Bone Sovereign | Projectiles do nothing while its guards live | Aimed Arrow, Arrow Rain, Royal Guard, Soul Lance, Bone Prison |
-| Silk Tyrant | Does x1.6 damage to those in webs or slowed by silk, and prefers them | Slash, Web and Pounce, Silk Spit, Silk Lash, Ambush |
+| Silk Tyrant | Does x1.6 damage to those in webs or slowed by silk, and prefers them. Heals in a cocoon that can be torn open | Slash, Web and Pounce, Silk Spit, Silk Lash, Ambush |
 | Void Herald | Punishes facing the wrong way | Swipe, Behind the Veil, Void Pull into a collapsing rift, Void Gaze, Rift Orbs (the only homing projectiles) |
 | Hexmother | Up to 5 curses per player raise her damage and heal her; milk clears them | Potion Bolt, Triple Hex, Smoke Step, Lantern Ray, Crow Swarm |
 | Archsummoner | A ward while its followers live | Fang Line, Dark Congregation, Iron Halo, Crimson Verdict (two turning beams), Grimoire Pages, Blood Sigil |
@@ -103,6 +124,16 @@ Every one also has an enrage roar.
 
 ### Vulnerability states
 
-After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold burst and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
+After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
-`behavior/Exposure` is the engine. No miniboss has a state yet: each gets its own, which may change any of the numbers above.
+`behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
+
+**Cocoon (spider).** She hunts all fight, and that costs her. All numbers are `cocoon_*` settings, apart from `vulnerable_seconds` (6) and `vulnerable_damage_multiplier` (1.5).
+
+- **Spinning, 1.5 s.** She backs away up to 4 blocks from the nearest player, never over a drop, and wraps herself in silk. Normal damage.
+- **Cocoon, 6 s.** She stays put, takes x1.5 damage and heals 3% of her maximum health each second, with a pulse of light. A hit stops the healing for 1 s. While burning she doesn't heal, and hits count double toward tearing it.
+- **Torn open** by damage adding up to 8% of her maximum health, from everyone together: she lies on her back for 3 s, takes x1.75 and can't heal.
+- **Left alone** it bursts: webs on up to 6 free spots within 4 blocks, which last 5 s, and she attacks at once.
+- Her cocoons give back at most 30% of her maximum health in all, which is saved with her.
+
+Without the mod it is a still spider inside a shell of web particles: silk winds up around her, a heartbeat sounds, each heal flares the shell and raises the boss bar, scraps and a rising pitch mark each hit, and stars circle her while she is down.

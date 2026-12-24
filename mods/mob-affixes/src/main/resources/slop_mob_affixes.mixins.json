@@ -8,6 +8,8 @@
     "AggroTargetMixin",
     "CreeperAccessor",
     "CreeperMixin",
+    "EntityMixin",
+    "InteractionMixin",
     "LivingEntityMixin",
     "MeleeAttackGoalMixin",
     "MobMixin",

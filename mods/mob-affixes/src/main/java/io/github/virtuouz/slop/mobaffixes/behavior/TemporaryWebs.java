@@ -45,6 +45,12 @@ public final class TemporaryWebs {
         return true;
     }
 
+    /** Whether a web here is one of these. */
+    static boolean contains(ServerLevel level, BlockPos pos) {
+        return level.getAttachedOrElse(WEBS, List.of()).stream()
+                .anyMatch(web -> web.pos.equals(pos));
+    }
+
     private static void tick(ServerLevel level) {
         List<Web> webs = level.getAttachedOrElse(WEBS, List.of());
         if (webs.isEmpty()) {

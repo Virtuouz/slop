@@ -61,14 +61,19 @@ public final class BossModels {
                     new Look(
                             "silk_tyrant",
                             1.2F,
-                            Map.of(
-                                    "slash", 0.5F,
-                                    "web_pounce", 1.5F,
-                                    "silk_spit", 1F,
-                                    "silk_lash", 1.5F,
-                                    "ambush", 1F,
-                                    "ambush_drop", 1.5F,
-                                    "enrage", 1F)),
+                            Map.ofEntries(
+                                    Map.entry("slash", 0.5F),
+                                    Map.entry("web_pounce", 1.5F),
+                                    Map.entry("silk_spit", 1F),
+                                    Map.entry("silk_lash", 1.5F),
+                                    Map.entry("ambush", 1F),
+                                    Map.entry("ambush_drop", 1.5F),
+                                    Map.entry("cocoon_spin", 1.5F),
+                                    Map.entry("cocoon_heal", 0.2F),
+                                    Map.entry("cocoon_torn", 0.4F),
+                                    Map.entry("cocoon_rise", 0.4F),
+                                    Map.entry("cocoon_burst", 0.1F),
+                                    Map.entry("enrage", 1F))),
                     new Look(
                             "void_herald",
                             1.1F,
@@ -107,6 +112,14 @@ public final class BossModels {
      * @param standIns its moves that look most like what the normal mob does
      */
     record Title(Look look, Map<String, String> standIns, Map<String, LookSpec.Anchor> anchors) {
+        private static Map<String, LookSpec.Part> parts(String title, boolean toned) {
+            Map<String, LookSpec.Part> parts = new HashMap<>(PARTS.getOrDefault(title, Map.of()));
+            if (toned) {
+                parts.putAll(TONED_PARTS.getOrDefault(title, Map.of()));
+            }
+            return parts;
+        }
+
         /**
          * @param toned drawn for a tier below the bosses: without the glow, and showing what the
          *     normal mob does and holds
@@ -123,7 +136,7 @@ public final class BossModels {
                     !toned,
                     look.strikes(),
                     Map.of(),
-                    toned ? PARTS.getOrDefault(name, Map.of()) : Map.of(),
+                    parts(name, toned),
                     null,
                     toned ? standIns : Map.of(),
                     toned ? anchors : Map.of());
@@ -155,8 +168,16 @@ public final class BossModels {
                     "archsummoner",
                     Map.of("item_right", new LookSpec.Anchor("hand_right", 0, -2, 0)));
 
-    // A skeleton with a sword or nothing has no bow of spine.
+    // What a boss's own model has that only shows now and then: the spider's cocoon, in her weak
+    // state.
     private static final Map<String, Map<String, LookSpec.Part>> PARTS =
+            Map.of(
+                    "silk_tyrant",
+                    Map.of("playing_cocoon", new LookSpec.Part(List.of("shell"), List.of())));
+
+    // What it needs besides when a lower tier borrows it. A skeleton with a sword or nothing has no
+    // bow of spine.
+    private static final Map<String, Map<String, LookSpec.Part>> TONED_PARTS =
             Map.of(
                     "bone_sovereign",
                     Map.of("holding_bow", new LookSpec.Part(List.of("bow"), List.of())));

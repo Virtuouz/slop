@@ -76,9 +76,8 @@ The editable Blockbench file is `art/looks/<mob>/<look>.bbmodel`. A family's scr
    animations and `.bbmodel` files where they belong, and a preview `out/<look>.sheet.png`, which
    leaves out the parts that only show now and then.
 7. Look at it in the real game, day and night, at 20 blocks:
-   `./gradlew :testbed:runBossShots -Pshots='...'` with `affix spawn <mob> <tier>`. Until the
-   server scales tiers itself (#33), show true sizes with
-   `attribute <mob> minecraft:generic.scale base set <size>`.
+   `./gradlew :testbed:runBossShots -Pshots='...'` with `affix spawn <mob> <tier>`. The server
+   gives each tier its size by itself.
 
 Once a model has been edited by hand in Blockbench, don't run its script again.
 
@@ -137,8 +136,8 @@ one **owns a shape**, and nobody else uses it:
 ![The outlines of all seven families at all six tiers](tier_outlines.png)
 
 `scripts/outlines.mjs` draws that sheet, with a player for scale. It is a plan of the shapes, not
-finished art: change it with a family's design if the design has to change. Heights are those of
-the hitbox in #33; horns and halos may reach a little over it.
+finished art: change it with a family's design if the design has to change. Heights are the vanilla
+height times the size in #33; a boss's hitbox may be taller, and horns and halos may reach over it.
 
 Also keep apart what two families could both reach for. Antlers belong to the skeleton (the witch
 has crooked branches that grow from wood, never a symmetrical pair on a bare skull). Hanging things
@@ -292,7 +291,9 @@ that look only, since each model has its own bones.
 | `tracking` | The bone turns smoothly towards the nearest player while the mob is idle, and not while it attacks. Leave it out for the plain vanilla head turn |
 
 Conditions for `parts`: `charged`, `angry`, `drawing` (a bow), `drinking`, `casting`, `climbing`,
-`carrying` (an enderman's block), `baby`, `burning`, `holding_<item>` (in either hand), and any mark the server sets with
+`carrying` (an enderman's block), `baby`, `burning`, `holding_<item>` (in either hand),
+`playing_<start>` (the server plays or loops an animation whose name starts so, such as
+`playing_cocoon` for a weak state that shows `shell` and `wrap` bones), and any mark the server sets with
 `MobLooks.mark(mob, "name", true)`, such as a plate that broke off. A mark that passes, such as
 `burnt_out` while a spent creeper can't relight, is set to `false` again by the server. A mark can
 show and hide bones and play an animation of its own name:

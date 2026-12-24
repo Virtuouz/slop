@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -449,7 +450,16 @@ public final class AggroGameTest implements FabricGameTest {
         boss.setTarget(first);
         List<Mob> called =
                 new ArrayList<>(
-                        Summons.call(boss, EntityType.HUSK, 2, 2, husk -> husk.setNoAi(true)));
+                        Summons.call(
+                                boss,
+                                EntityType.HUSK,
+                                2,
+                                2,
+                                husk -> {
+                                    husk.setNoAi(true);
+                                    // With a tier it would weigh the hits it took itself.
+                                    AffixedMobs.assign(husk, Tier.NONE, List.of(), true);
+                                }));
         same(helper, 2, called.size(), "called");
         same(helper, first, called.get(0).getTarget(), "takes over the target");
         Mob own = called.get(1);

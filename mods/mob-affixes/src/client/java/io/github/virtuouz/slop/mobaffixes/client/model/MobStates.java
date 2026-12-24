@@ -28,6 +28,7 @@ import software.bernie.geckolib.constant.DataTickets;
 final class MobStates {
     private static final int BLEND_TICKS = 2;
     private static final String HOLDING = "holding_";
+    private static final String PLAYING = "playing_";
 
     private MobStates() {}
 
@@ -51,13 +52,24 @@ final class MobStates {
                     entity instanceof EnderMan enderman && enderman.getCarriedBlock() != null;
             case "baby" -> entity instanceof LivingEntity living && living.isBaby();
             case "burning" -> entity.isOnFire();
-            default ->
-                    condition.startsWith(HOLDING)
-                            ? entity instanceof LivingEntity living
-                                    && (condition.equals(holding(living.getMainHandItem()))
-                                            || condition.equals(holding(living.getOffhandItem())))
-                            : VisibleBosses.marks(entity).contains(condition);
+            default -> {
+                if (condition.startsWith(HOLDING)) {
+                    yield entity instanceof LivingEntity living
+                            && (condition.equals(holding(living.getMainHandItem()))
+                                    || condition.equals(holding(living.getOffhandItem())));
+                }
+                if (condition.startsWith(PLAYING)) {
+                    yield playing(entity, condition.substring(PLAYING.length()));
+                }
+                yield VisibleBosses.marks(entity).contains(condition);
+            }
         };
+    }
+
+    /** Whether the server plays or loops an animation whose name starts so. */
+    private static boolean playing(Entity entity, String start) {
+        BossPoses.Pose pose = VisibleBosses.pose(entity);
+        return pose != null && (pose.move().startsWith(start) || pose.loop().startsWith(start));
     }
 
     /** The condition that is true while this is held, such as {@code holding_bow}. */

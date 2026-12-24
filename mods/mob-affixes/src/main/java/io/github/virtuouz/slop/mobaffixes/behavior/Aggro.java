@@ -326,11 +326,26 @@ public final class Aggro {
                 State state = mob.getAttached(STATE);
                 if (state == null || !mob.isAlive() || mob.isRemoved()) {
                     drop(mob);
+                } else if (ZombieAbilities.ShallowGrave.isBuried(mob)) {
+                    standStill(state);
                 } else if (settings().enabled()) {
                     update(mob, state, level.getGameTime());
                 }
             }
         }
+    }
+
+    /**
+     * A tick in which time doesn't pass for it, as it lies in a grave: it forgets nobody, and
+     * judges nobody out of its reach.
+     */
+    private static void standStill(State state) {
+        for (int i = state.dealt.size(); i > 0; i--) {
+            Dealt hit = state.dealt.removeFirst();
+            state.dealt.addLast(new Dealt(hit.time() + 1, hit.player(), hit.damage()));
+        }
+        state.inFight.replaceAll((player, time) -> time + 1);
+        state.unreachableSince = -1;
     }
 
     private static void update(Mob mob, State state, long now) {
