@@ -105,6 +105,14 @@ public final class Rolls {
     }
 
     /**
+     * The player's roll: what it costs, how long it takes, how far it goes and how long it
+     * protects. Whatever changes a roll for one player belongs here.
+     */
+    private static RollConfig of(ServerPlayer player) {
+        return CombatConfig.get().roll();
+    }
+
+    /**
      * A request to roll toward {@code x, z}. Returns whether it was accepted. The protection runs
      * from this moment.
      */
@@ -124,7 +132,7 @@ public final class Rolls {
             reply(player, new RollReply(number, false, false));
             return false;
         }
-        RollConfig config = CombatConfig.get().roll();
+        RollConfig config = of(player);
         if (!Staminas.spend(player, config.cost())) {
             // Not counted as odd: the player's bar may have been a moment ahead.
             reply(player, new RollReply(number, false, true));
@@ -239,7 +247,7 @@ public final class Rolls {
     }
 
     private static void settings(ServerPlayer player) {
-        RollConfig config = CombatConfig.get().roll();
+        RollConfig config = of(player);
         RollSettingsMessage now =
                 new RollSettingsMessage(
                         (float) config.cost(),

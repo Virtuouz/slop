@@ -102,11 +102,14 @@ class SwingPoseTest {
 
     /** When the value first crosses zero while the blade is in front, or -1. */
     private static double crossing(
-            SwingPose pose, ToDoubleFunction<Frame> value, ToDoubleFunction<Frame> ahead) {
+            SwingPose pose,
+            double ready,
+            ToDoubleFunction<Frame> value,
+            ToDoubleFunction<Frame> ahead) {
         double before = 0;
         double found = -1;
         for (double t = 0; t <= pose.length(); t += STEP) {
-            Frame frame = pose.at(t, 0);
+            Frame frame = pose.at(t, ready);
             double now = value.applyAsDouble(frame);
             // Only while fully shown: going back to rest is no strike.
             if (frame.weight() > 0.9
@@ -149,14 +152,14 @@ class SwingPoseTest {
                                         length,
                                         test.twoHanded())
                                 .orElseThrow();
-                double hit = test.attack().hitAt() * length;
+                double hit = test.attack().hitTick(length);
                 String name = test.name() + " at speed " + speed + ", hit " + hit;
                 switch (pose.style()) {
                     case SWEEP, SPIN -> {
                         // In first person the tip crosses the middle of the view, and others
                         // see the blade point straight ahead.
-                        near(name, hit, crossing(pose, f -> f.tip().x, f -> f.tip().z));
-                        near(name, hit, crossing(pose, f -> f.tool().x, f -> f.tool().z));
+                        near(name, hit, crossing(pose, 0, f -> f.tip().x, f -> f.tip().z));
+                        near(name, hit, crossing(pose, 0, f -> f.tool().x, f -> f.tool().z));
                     }
                     case OVERHEAD, SLAM -> {
                         // The tip comes down through the line of sight's height at the enemy.
@@ -165,6 +168,7 @@ class SwingPoseTest {
                                 hit,
                                 crossing(
                                         pose,
+                                        0,
                                         f -> f.tool().y - Math.sin(Math.toRadians(24)),
                                         f -> f.tool().z));
                         near(
@@ -172,6 +176,7 @@ class SwingPoseTest {
                                 hit,
                                 crossing(
                                         pose,
+                                        0,
                                         f -> f.blade().y - Math.sin(Math.toRadians(22)),
                                         f -> f.blade().z));
                         assertEquals(0, pose.at(hit, 0).tip().x, 0.05, name);
@@ -183,6 +188,10 @@ class SwingPoseTest {
                     default -> throw new AssertionError(name);
                 }
                 assertEquals(1, pose.at(hit, 0).weight(), 1.0E-9, name);
+                // A strike from a held weapon arrives at the same moment.
+                if (pose.style() == PoseHint.Style.SWEEP) {
+                    near(name, hit, crossing(pose, 1, f -> f.tip().x, f -> f.tip().z));
+                }
             }
         }
     }
@@ -219,11 +228,35 @@ class SwingPoseTest {
         double length = test.attack().duration() * 20 / 1.6;
         return SwingPose.of(test.attack(), test.step(), test.heavy(), length, test.twoHanded())
                 .orElseThrow()
-                .at(test.attack().hitAt() * length, 0);
+                .at(test.attack().hitTick(length), 0);
     }
 
     private static double angle(Vec3 a, Vec3 b) {
         return Math.toDegrees(Math.acos(Math.clamp(a.dot(b), -1.0, 1.0)));
+    }
+
+    @Test
+    void aHeldHeavyAttackNeverStandsStillOnItsWayToTheHit() {
+        for (Case test : shipped()) {
+            if (!test.heavy()) {
+                continue;
+            }
+            double length = test.attack().duration() * 20 / 1.6;
+            SwingPose pose =
+                    SwingPose.of(test.attack(), 0, true, length, test.twoHanded()).orElseThrow();
+            double hit = test.attack().hitTick(length);
+            // It goes on from the held pose without a jump.
+            Frame before = pose.ready(1);
+            assertTrue(angle(before.tool(), pose.at(0, 1).tool()) < 1, test.name());
+            assertTrue(before.hand().distanceTo(pose.at(0, 1).hand()) < 0.02, test.name());
+            for (double t = 0.5; t <= hit; t += 0.5) {
+                Frame now = pose.at(t, 1);
+                double moved =
+                        before.tip().distanceTo(now.tip()) + angle(before.tool(), now.tool()) / 100;
+                assertTrue(moved > 0.015, test.name() + " stands still at " + t);
+                before = now;
+            }
+        }
     }
 
     @Test

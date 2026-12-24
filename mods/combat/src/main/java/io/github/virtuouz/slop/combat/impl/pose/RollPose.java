@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import io.github.virtuouz.slop.combat.impl.RollCurve;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Quaternionf;
@@ -17,9 +18,9 @@ public final class RollPose {
 
     /** How far the body has tumbled, in degrees. It ends upright again. */
     public static double turn(double part) {
-        double p = Math.clamp(part, 0, 1);
-        // Half even and half eased, so that it starts at once and lands softly.
-        return 360 * (p + p * p * (3 - 2 * p)) / 2;
+        // With the ground covered, so that it rolls rather than slides, and over before the end,
+        // so that it lands on its feet.
+        return 360 * RollCurve.covered(Math.min(1, part / 0.85));
     }
 
     /** How far the limbs are drawn in, 0 to 1. */

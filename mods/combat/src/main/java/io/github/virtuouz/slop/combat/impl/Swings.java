@@ -128,7 +128,7 @@ public final class Swings {
         float xRot;
 
         double hitsAt() {
-            return start + attack.hitAt() * length;
+            return start + attack.hitTick(length);
         }
     }
 
@@ -242,7 +242,9 @@ public final class Swings {
         swing.eyes = player.getEyePosition();
         swing.yRot = player.getYRot();
         swing.xRot = player.getXRot();
-        if (now >= swing.hitsAt()) {
+        // The player's game has drawn the hit by now. Waiting for the server's clock to say the
+        // same tick would add one more.
+        if (now >= swing.hitsAt() - EARLY) {
             land(state, swing);
         }
         return true;
@@ -267,8 +269,9 @@ public final class Swings {
             return false;
         }
         double left = swing.hitsAt() - now(player);
-        // With one tick left, the player's game is past its hit moment: that was a whiff.
-        return left < CANCEL_TICKS && left > EARLY;
+        // A player's game sends what it hit, if only nothing, before it rolls. Long after the hit
+        // moment, nothing is coming any more.
+        return left < CANCEL_TICKS && left > -HIT_WINDOW;
     }
 
     /** A roll begins. A swing that is early enough loses its hit, a later one keeps it. */
@@ -310,7 +313,7 @@ public final class Swings {
                 }
                 continue;
             }
-            if (swing.waiting != null && now >= swing.hitsAt()) {
+            if (swing.waiting != null && now >= swing.hitsAt() - EARLY) {
                 land(state, swing);
             }
             if (swing == state.swing && now >= swing.start + swing.length) {
@@ -550,7 +553,8 @@ public final class Swings {
             if (done) {
                 // What is left of this swing after its hit, less a little for the clock.
                 state.mayHurtAgain.put(
-                        living.getUUID(), now + swing.length * (1 - swing.attack.hitAt()) - 2);
+                        living.getUUID(),
+                        now + swing.length - swing.attack.hitTick(swing.length) - 2);
                 float dealt = before - living.getHealth() - living.getAbsorptionAmount();
                 if (dealt > 0) {
                     CombatSignals.HIT

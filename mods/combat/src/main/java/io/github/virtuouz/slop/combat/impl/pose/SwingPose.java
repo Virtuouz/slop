@@ -92,7 +92,7 @@ public record SwingPose(
                         style.get(),
                         side,
                         length,
-                        attack.hitAt() * length,
+                        attack.hitTick(length),
                         half,
                         tilt,
                         weight,
@@ -124,7 +124,12 @@ public record SwingPose(
 
     /** How long the weapon stays at the hit, which changes nothing about when it hits. */
     private double hold() {
-        return Math.min(0.8 + 2 * weight, (length - hit) * 0.35);
+        return Math.min(1 + 3 * weight, (length - hit) * 0.35);
+    }
+
+    /** The {@code ready} of a weapon held {@code part} of the way back. */
+    public static double back(double part) {
+        return FROM_REST + (1 - FROM_REST) * part;
     }
 
     /**
@@ -133,12 +138,21 @@ public record SwingPose(
      * @param ready how far back the weapon was already held, 0 to 1
      */
     public Frame at(double t, double ready) {
+        if (heavy && t < hit) {
+            return heave(Math.max(0, t), ready);
+        }
         double windUp = hit - strike();
         double held = hit + hold();
-        double followed = Math.min(length, held + Math.max(1.5, (length - held) * 0.35));
+        // The hit comes early, so the weight is in what follows it.
+        double followed =
+                Math.min(length, held + Math.max(1.5, (length - held) * (0.4 + 0.2 * weight)));
         double start = Math.max(FROM_REST, ready);
         double way;
-        if (t < windUp) {
+        if (ready > 0 && t < hit) {
+            // Held back already: nothing but the strike, faster and faster.
+            double u = hit <= 0 ? 1 : t / hit;
+            way = -start * (1 - u * u);
+        } else if (t < windUp) {
             double u = t / windUp;
             way = -(start + (1 - start) * (1 - (1 - u) * (1 - u)));
         } else if (t < hit) {
@@ -165,9 +179,67 @@ public record SwingPose(
         return wound(way, Math.min(in, out));
     }
 
+    /** How far back a held key draws a heavy attack: the rest is its last heave. */
+    private double drawn() {
+        return 0.75 - 0.2 * weight;
+    }
+
+    /** As far back as a heavy attack goes, the further the heavier the weapon is. */
+    private double peak() {
+        return 1.05 + 0.15 * weight;
+    }
+
+    /**
+     * A heavy attack up to its hit: on from where it was held into a last heave, higher than it
+     * could be held, and straight out of it into the strike. Nothing stands still on the way.
+     */
+    private Frame heave(double t, double ready) {
+        double strike = Math.min(hit, Math.clamp(hit * 0.35, 1.5, 3.0));
+        double rise = hit - strike;
+        double start = ready > 0 ? drawn() : FROM_REST;
+        double way;
+        double lifted;
+        if (t < rise) {
+            double u = t / rise;
+            // Slower towards the top, but still going when it turns.
+            lifted = u * (1.3 - 0.3 * u);
+            way = -(start + (peak() - start) * lifted);
+        } else {
+            double u = (t - rise) / strike;
+            // Already moving as it turns, and fastest at the hit.
+            double left = 1 - 0.5 * u - 0.5 * u * u;
+            lifted = left;
+            way = -peak() * left;
+        }
+        double in = ready > 0 ? 1 : Math.clamp(t / Math.clamp(hit * 0.6, 0.25, 2.5), 0.0, 1.0);
+        return lift(wound(way, in), lifted * (0.5 + 0.5 * weight));
+    }
+
+    /** The whole of a heave raises the weapon, the arm and the chest, by {@code how} much. */
+    private Frame lift(Frame frame, double how) {
+        return new Frame(
+                frame.hand().add(side * 0.05 * how, 0.13 * how, -0.04 * how),
+                raised(frame.blade(), 12 * how),
+                frame.face(),
+                raised(frame.arm(), 30 * how),
+                raised(frame.tool(), 24 * how),
+                frame.toolFace(),
+                frame.twist(),
+                frame.lean() - 9 * how,
+                frame.weight());
+    }
+
+    /** The direction turned {@code degrees} further up, but never over the head and back. */
+    private static Vec3 raised(Vec3 direction, double degrees) {
+        double up = Math.toDegrees(Math.asin(Math.clamp(direction.y, -1.0, 1.0)));
+        double azimuth = Math.toDegrees(Math.atan2(direction.x, direction.z));
+        return direction(azimuth, Math.min(Math.max(up, 88), up + degrees));
+    }
+
     /** The weapon held ready for this attack, {@code part} of the way back. */
     public Frame ready(double part) {
-        return wound(-(FROM_REST + (1 - FROM_REST) * part), Math.clamp(part * 2.5, 0.0, 1.0));
+        double way = heavy ? FROM_REST + (drawn() - FROM_REST) * part : back(part);
+        return wound(-way, Math.clamp(part * 2.5, 0.0, 1.0));
     }
 
     private Frame wound(double way, double show) {
@@ -288,7 +360,7 @@ public record SwingPose(
 
     private Frame thrust(double way, double show) {
         // Drawn back first, fully out at the hit, then a little back again.
-        double out = way < 0 ? 1 + way * 1.5 : 1 - 0.3 * way;
+        double out = way < 0 ? 1 + Math.max(way, -1.05) * 1.5 : 1 - 0.3 * way;
         double forward = Math.max(0, out);
         double drawn = 1 - forward;
         Vec3 hand =

@@ -21,8 +21,8 @@ import org.jetbrains.annotations.Nullable;
  * player's from its keys, the others' from the server.
  */
 public final class PlayerPoses {
-    /** A raise that may still turn out to be a tap shows nothing for this long, in ticks. */
-    private static final double TAP = 2;
+    /** How long a pressed key takes to draw the weapon back for a light attack, in ticks. */
+    private static final double PRESS = 2;
 
     /** How long one movement takes to turn into the next, in ticks. */
     private static final double BLEND = 2;
@@ -62,6 +62,7 @@ public final class PlayerPoses {
         long swingStart;
         double ready;
         @Nullable Frame from;
+        @Nullable SwingPose press;
         @Nullable SwingPose hold;
         long holdStart;
         double holdTicks;
@@ -148,7 +149,9 @@ public final class PlayerPoses {
         State state = state(player);
         state.twoHanded = twoHanded;
         state.from = before == null ? null : before.frame();
-        state.ready = state.hold != null && heavy ? 0.85 : state.from != null ? 0.4 : 0;
+        // A held key has drawn the weapon back already: the strike goes on from there.
+        state.ready = state.press == null ? 0 : heavy ? 1 : SwingPose.back(pressed(state, ticks));
+        state.press = null;
         state.hold = null;
         state.swing = SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
         state.swingStart = ticks;
@@ -173,36 +176,64 @@ public final class PlayerPoses {
         State state = PLAYERS.get(player.getId());
         if (state != null) {
             state.swing = null;
+            state.press = null;
             state.hold = null;
         }
     }
 
     /**
-     * The attack key is held for a heavy attack: the weapon goes back, fully after {@code
-     * holdTicks}. Called every tick while it is held, with null once it isn't.
+     * The attack key is down and may become a light or a heavy attack: the weapon goes back for the
+     * light one at once, and on into the heavy one, fully after {@code holdTicks}. Called every
+     * tick while it is down.
      */
     public static void hold(
-            Player player, @Nullable Attack heavy, double holdTicks, double length, boolean both) {
-        if (heavy == null) {
-            State state = PLAYERS.get(player.getId());
-            if (state != null) {
-                state.hold = null;
-            }
-            return;
-        }
+            Player player,
+            @Nullable SwingPose light,
+            @Nullable SwingPose heavy,
+            double holdTicks,
+            boolean both) {
         State state = state(player);
-        if (state.hold == null) {
+        if (state.press == null) {
             state.holdStart = ticks;
         }
         state.twoHanded = both;
         state.holdTicks = holdTicks;
-        state.hold = SwingPose.of(heavy, 0, true, length, both).orElse(null);
+        state.press = light;
+        state.hold = heavy;
+    }
+
+    /** The attack key is no longer waiting to become an attack. */
+    public static void release(Player player) {
+        State state = PLAYERS.get(player.getId());
+        if (state != null) {
+            state.press = null;
+            state.hold = null;
+        }
+    }
+
+    /** How far a pressed key has drawn the weapon back for the light attack, 0 to 1. */
+    private static double pressed(State state, double now) {
+        // Some of it shows in the very tick of the press.
+        return Math.clamp((now - state.holdStart + 1) / PRESS, 0.0, 1.0);
+    }
+
+    /** The pose of a held key. */
+    private static Frame held(State state, SwingPose press, double now) {
+        Frame frame = press.ready(pressed(state, now));
+        double longer = now - state.holdStart - PRESS;
+        if (state.hold == null || longer <= 0) {
+            return frame;
+        }
+        // The swing starts a tick before holdTicks have passed on this clock.
+        double part = Math.clamp(longer / Math.max(1, state.holdTicks - 1 - PRESS), 0.0, 1.0);
+        return frame.toward(state.hold.ready(part), Math.clamp(longer / 2, 0.0, 1.0));
     }
 
     /** A roll begins now, toward {@code x, z}. */
     public static void roll(Player player, double x, double z, double length) {
         State state = state(player);
         state.swing = null;
+        state.press = null;
         state.hold = null;
         state.rollStart = ticks;
         state.rollTicks = length;
@@ -263,6 +294,7 @@ public final class PlayerPoses {
         boolean same = player.getMainHandItem().getItem() == state.weapon;
         if (!same) {
             state.swing = null;
+            state.press = null;
             state.hold = null;
             state.guard = false;
         }
@@ -275,8 +307,15 @@ public final class PlayerPoses {
         } else if (state.swing != null && now - state.swingStart < state.swing.length()) {
             double t = Math.max(0, now - state.swingStart);
             frame = state.swing.at(t, state.ready);
-            if (state.from != null && t < BLEND) {
-                frame = state.from.toward(frame, t / BLEND);
+            // What was shown before turns into the swing, at the latest by its hit.
+            double blend = Math.min(BLEND, state.swing.hit());
+            if (state.from != null && t < blend) {
+                frame = state.from.toward(frame, t / blend);
+            }
+            // A key pressed during the swing shows once the hit is over.
+            double after = t - state.swing.hit() - 3;
+            if (state.press != null && after > 0) {
+                frame = frame.toward(held(state, state.press, now), Math.clamp(after / 2, 0, 1));
             }
         } else {
             state.swing = null;
@@ -286,11 +325,8 @@ public final class PlayerPoses {
                 frame = GuardPose.at(BLEND, -1).weighted(1 - lowered);
             }
         }
-        if (frame == null && state.hold != null) {
-            double held = now - state.holdStart - TAP;
-            if (held > 0) {
-                frame = state.hold.ready(Math.min(1, held / Math.max(1, state.holdTicks - TAP)));
-            }
+        if (frame == null && state.press != null) {
+            frame = held(state, state.press, now);
         }
         return frame == null && roll < 0
                 ? null

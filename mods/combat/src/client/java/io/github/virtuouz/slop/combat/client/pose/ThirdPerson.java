@@ -165,12 +165,13 @@ public final class ThirdPerson {
 
     private static void bend(ModelPart part, Part which, float how) {
         RollPose.Limb limb = RollPose.limb(which, how);
+        // Nothing of vanilla's walking is left: at a roll's speed the legs would race.
         part.x = limb.x();
         part.y = limb.y();
         part.z = limb.z();
-        part.xRot += (limb.xRot() - part.xRot * how);
-        part.yRot -= part.yRot * how;
-        part.zRot += (limb.zRot() - part.zRot * how);
+        part.xRot = limb.xRot();
+        part.yRot = 0;
+        part.zRot = limb.zRot();
     }
 
     /**

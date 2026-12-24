@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.api.Attack;
+import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
@@ -10,6 +12,7 @@ import io.github.virtuouz.slop.combat.impl.VanillaAttacks;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
+import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -107,7 +110,7 @@ final class ClientSwings {
 
     private boolean early() {
         return pending != null
-                && pending.start + pending.swing.attack().hitAt() * pending.length - ticks
+                && pending.start + pending.swing.attack().hitTick(pending.length) - ticks
                         >= Swings.CANCEL_TICKS;
     }
 
@@ -218,23 +221,42 @@ final class ClientSwings {
         hold(client, player);
     }
 
-    /** Shows the weapon going back while the key is held for a heavy attack. */
+    /**
+     * Shows the weapon going back from the tick the key goes down: for the light attack that a tap
+     * would swing, and further into the heavy attack while the key stays down.
+     */
     private void hold(Minecraft client, LocalPlayer player) {
         Optional<Movesets.Found> weapon =
                 heldSince >= 0 || wanted == Kind.HEAVY ? weapon(client, player) : Optional.empty();
-        var heavy = weapon.flatMap(found -> found.moveset().heavy());
-        if (heavy.isEmpty() || !stamina.enough(player)) {
-            PlayerPoses.hold(player, null, 0, 0, false);
+        if (weapon.isEmpty()) {
+            PlayerPoses.release(player);
             return;
         }
-        double length =
-                SwingTimer.length(heavy.get(), player.getAttributeValue(Attributes.ATTACK_SPEED));
+        Moveset moveset = weapon.get().moveset();
+        double speed = player.getAttributeValue(Attributes.ATTACK_SPEED);
+        int step = timer.nextStep(ticks, weapon.get().id(), moveset);
+        Attack light = moveset.light().get(step);
+        Attack heavy = stamina.enough(player) ? moveset.heavy().orElse(null) : null;
         PlayerPoses.hold(
                 player,
-                heavy.get(),
+                SwingPose.of(
+                                light,
+                                step,
+                                false,
+                                SwingTimer.length(light, speed),
+                                moveset.twoHanded())
+                        .orElse(null),
+                heavy == null
+                        ? null
+                        : SwingPose.of(
+                                        heavy,
+                                        0,
+                                        true,
+                                        SwingTimer.length(heavy, speed),
+                                        moveset.twoHanded())
+                                .orElse(null),
                 stamina.holdTicks(),
-                length,
-                weapon.get().moveset().twoHanded());
+                moveset.twoHanded());
     }
 
     private void swing(Minecraft client, LocalPlayer player, Movesets.Found weapon, boolean heavy) {
@@ -267,7 +289,7 @@ final class ClientSwings {
                 heavy,
                 next.length,
                 weapon.moveset().twoHanded());
-        hitDue = ticks + (long) Math.ceil(next.swing.attack().hitAt() * next.length);
+        hitDue = ticks + next.swing.attack().hitTick(next.length);
         // The server has to know which item is held before it hears of the swing.
         ((MultiPlayerGameModeAccessor) client.gameMode).slop_combat$sendCarriedItem();
         ClientPlayNetworking.send(
@@ -285,7 +307,7 @@ final class ClientSwings {
             pending = null;
             return;
         }
-        if (ticks - swing.start < Math.floor(swing.swing.attack().hitAt() * swing.length)) {
+        if (ticks - swing.start < swing.swing.attack().hitTick(swing.length)) {
             return;
         }
         pending = null;
@@ -303,9 +325,8 @@ final class ClientSwings {
             }
             ids.add(target.getId());
         }
-        if (!ids.isEmpty()) {
-            ClientPlayNetworking.send(new HitsMessage(swing.number, ids.stream().toList()));
-        }
+        // Sent for a whiff too: the server holds a roll back until it has heard of the hit.
+        ClientPlayNetworking.send(new HitsMessage(swing.number, ids.stream().toList()));
     }
 
     private void answered(SwingReply reply) {
@@ -328,7 +349,7 @@ final class ClientSwings {
         // The server's combo and speed count, for instance right after switching weapons.
         timer.correct(reply.step(), reply.length() - pending.length);
         pending.length = reply.length();
-        hitDue = pending.start + (long) Math.ceil(pending.swing.attack().hitAt() * pending.length);
+        hitDue = pending.start + pending.swing.attack().hitTick(pending.length);
         var light = pending.weapon.moveset().light();
         pending.swing =
                 new SwingTimer.Swing(

@@ -18,10 +18,14 @@ set it, and the use button is left alone.
 
 - **Light attacks** cost nothing. A weapon with a heavy attack swings them when you let go of the
   key, one without swings at once.
-- **Heavy attacks** cost 20 stamina, take longer and hit harder. The weapon dips, and the arm
-  swings at the hit. A heavy attack ends the combo. Without enough stamina there is none: the bar
+- **Heavy attacks** cost 20 stamina, take longer and hit harder. The weapon goes back while you
+  hold, heaves once more and strikes. A heavy attack ends the combo. Without enough stamina there is none: the bar
   shakes red with a low note.
 
+- **The hit** comes early in the swing and the rest is follow-through. With a sword or a dagger a
+  light attack hits within 0.1 seconds of letting go of the key, an axe 0.15 and a hammer 0.2. A
+  heavy one hits after the hold: a dagger 0.15 seconds later, a sword 0.2, an axe 0.35, a hammer
+  0.45.
 - **Damage** is vanilla's own attack, so enchantments, armor, critical hits, sprint knockback,
   statistics and other mods' checks work as before. A swing costs durability once, however many it
   hits. Vanilla's sweep is off. Each light attack of a combo scales the damage a little, and the combo as a
@@ -53,10 +57,11 @@ you stand still. It costs 25 stamina.
   armor wear or hurt sound. Projectiles fly past, and a poison cloud or burning ground you are still
   in affects you as soon as the protection ends. What already burns or poisons you goes on, without
   damage for those ticks.
-- The roll takes 0.6 seconds and goes 3.5 blocks, fast at first. Another can start 0.2 seconds
+- The roll takes 0.4 seconds and goes 3.5 blocks, faster than a sprint. Another can start 0.4 seconds
   after it. You can't attack or steer until it ends.
 - **A swing** is called off by a roll up to 2 ticks before its hit. Pressed later, the roll waits for
-  the hit and then starts.
+  the hit and then starts. Light
+  hits come so early that this means a roll pressed in the same tick; a heavy swing has longer.
 - **Where:** from the ground, water or lava, also just after stepping off. Not while a screen is
   open, riding, sleeping, gliding, flying or using an item. It lowers a raised shield.
 - **Terrain:** walls and steps count as when walking. Over an edge you fall, with normal fall damage.
@@ -164,9 +169,9 @@ Nothing is saved: a bar is gone when its mob dies or unloads and when the server
 | `heavy_hold_seconds` | How long the attack key is held for a heavy attack (0.1 to 2) | `0.3` |
 | `roll_cost` | What a roll costs (0 to 10000) | `25` |
 | `roll_protection_seconds` | How long no damage gets through (0 to 2) | `0.3` |
-| `roll_seconds` | How long a roll takes (0.1 to 2) | `0.6` |
+| `roll_seconds` | How long a roll takes (0.1 to 2). A file written by an earlier version keeps its `0.6`: change it by hand | `0.4` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
-| `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.2` |
+| `roll_rest_seconds` | How long after a roll the next one can start (0 to 10). An earlier file keeps its `0.2` | `0.4` |
 
 The `stagger` setting holds the values of the stagger bars:
 
@@ -218,10 +223,10 @@ one, put a file at the same path into your data pack.
   "move_speed": 0.6,
   "combo_reset": 1.0,
   "light": [
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "duration": 1.0, "damage": 0.95 },
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "duration": 1.0, "damage": 1.05 }
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 4, "duration": 1.0, "damage": 0.95 },
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 4, "duration": 1.0, "damage": 1.05 }
   ],
-  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "duration": 1.6, "damage": 1.8, "stagger": 22.5 },
+  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "hit_ticks": 4, "duration": 1.6, "damage": 1.8, "stagger": 22.5 },
   "block": { "angle": 120, "reduction": 0.6 }
 }
 ```
@@ -240,6 +245,7 @@ An attack:
 | Field | Meaning |
 |---|---|
 | `shape` | Where it hits, see below |
+| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon (0 to 200, 0 for no limit) | `0` |
 | `hit_at` | When it hits, as a part of the duration (0 to 1) |
 | `duration` | 0.1 to 10. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
 | `damage` | Factor on the weapon's damage (0 to 10) |

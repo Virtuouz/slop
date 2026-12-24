@@ -58,11 +58,12 @@ public final class ClientRolls {
     private long start = -1000;
     private int moved;
     private boolean moving;
+    private boolean sprinted;
     private Vec3 direction = Vec3.ZERO;
     private double factor;
 
     private static RollSettingsMessage defaults() {
-        return new RollSettingsMessage(25, 12, 4, 3.5F);
+        return new RollSettingsMessage(25, 8, 8, 3.5F);
     }
 
     private ClientRolls(StaminaBar stamina, ClientSwings swings) {
@@ -186,6 +187,7 @@ public final class ClientRolls {
         if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);
         }
+        sprinted = player.isSprinting();
         player.setSprinting(false);
         start = ticks;
         moved = 0;
@@ -204,6 +206,10 @@ public final class ClientRolls {
                 direction.x * speed, player.getDeltaMovement().y, direction.z * speed);
         if (moved >= settings.ticks()) {
             moving = false;
+            // Who ran into the roll runs out of it, if they still press forward.
+            if (sprinted && player.input.hasForwardImpulse()) {
+                player.setSprinting(true);
+            }
         }
     }
 
