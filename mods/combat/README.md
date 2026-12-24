@@ -73,6 +73,28 @@ refills it: leaving the game, dying, changing dimension and switching weapons do
 uses none. A small bar below the crosshair shows it while it isn't full, with a mark at the cost of
 a heavy attack. Below the mark the bar turns dull.
 
+## How it looks
+
+Swings, rolls and blocks have poses in first and third person, also for the other players you see.
+A swing's pose is made from the attack's own numbers, so a moveset from a data pack looks right
+without any art:
+
+- **Which movement:** a `line` thrusts, a `circle` around you spins and one in front of you slams,
+  and an `arc` sweeps from one side to the other. A narrow arc (up to 60 degrees, or 100 for a heavy
+  attack) chops down from over the head.
+- **Which way:** the light combo goes there and back.
+- **When:** the blade passes the enemy at the hit moment, and stays there for a moment. That moment
+  changes nothing about the timing.
+- **How heavy:** slow weapons and two-handed ones wind back further, strike later and bounce where
+  they stop. A dagger is quick and close.
+- **Holding** the attack key draws the weapon back for the heavy attack.
+
+A `pose` in an attack changes this, see [Movesets](#movesets). In your own view only the hands and
+the weapon move: the view is never turned or tilted, and the field of view changes nothing. A roll
+takes your hands down, and others see you tumble. Hitboxes never change with a pose. A shape that
+another mod adds, a weapon being eaten or drawn like a bow, and a player in a state without a pose
+all move as in vanilla.
+
 ## Blocking
 
 Hold the use key with a weapon to block. A click that would do something else does that instead:
@@ -102,8 +124,8 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
   held and the block goes up again when the roll is over, but not as a perfect one: after a roll that
   ended a block, the 0.5 s count from the roll's end. A hit the roll keeps off is no block and costs
   nothing.
-- Each block has its sound and sparks, a perfect one and a broken guard their own. While a weapon
-  blocks, the stamina bar has a pale frame.
+- Each block has its sound and sparks, a perfect one and a broken guard their own. A weapon that
+  blocks is held across in front, and glints on a perfect block.
 - The server decides all of it, timed by when it heard of the raise.
 
 ## Stagger
@@ -193,6 +215,14 @@ An attack:
 | `duration` | 0.1 to 10. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
 | `damage` | Factor on the weapon's damage (0 to 10) |
 | `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
+| `pose` | How it looks, where the shape shouldn't decide. Every field may be left out, see below |
+
+| In `pose` | Meaning |
+|---|---|
+| `style` | `sweep`, `overhead`, `thrust`, `slam`, `spin`, or `vanilla` for the game's own arm swing |
+| `from` | The side a swing starts on: `main` hand's or `off` |
+| `tilt` | How far a sweep falls from its start to its end, in degrees (-90 to 90). Below 0 it rises |
+| `weight` | From 0, quick and light, to 1, slow to start and hard to stop |
 
 The light combo must do as much damage over time as single swings, so that a moveset never changes
 how strong a weapon is: the sum of `damage` divided by the sum of `duration` is 0.98 to 1.02.

@@ -11,6 +11,8 @@
 - Stamina, shown as a small bar below the crosshair while it isn't full. It is kept by the server.
   Its values and the heavy attack's cost are in `config/slop_combat.json`.
 - Heavy attacks count towards stagger, and effects that wait for a heavy hit work.
+- Poses for swings, the heavy attack's wind-up, rolls and blocks, in first and third person, also
+  for other players. They are made from each attack's numbers, and an attack's `pose` can tune them.
 - Blocking: hold the use key with a weapon. It prevents 60% from the front, and a block raised just
   before the hit takes no damage and staggers the attacker. It costs stamina, and with too little
   the guard breaks. Whatever else a right click does, and what the off hand holds, comes first.

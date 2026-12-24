@@ -67,6 +67,7 @@ public final class PlayerPoses {
         double holdTicks;
         boolean guard;
         long guardStart;
+        long guardEnd = Long.MIN_VALUE / 2;
         long perfectAt = Long.MIN_VALUE / 2;
         @Nullable Item weapon;
         boolean twoHanded;
@@ -92,6 +93,14 @@ public final class PlayerPoses {
                 || !(client.level.getEntity(message.entity()) instanceof Player p)) {
             return;
         }
+        if (message.kind() == ActionMessage.PERFECT) {
+            guard(p, Guarding.PERFECT, twoHanded(p));
+            return;
+        }
+        if (message.kind() == ActionMessage.BLOCK) {
+            guard(p, message.step() > 0 ? Guarding.UP : Guarding.DOWN, twoHanded(p));
+            return;
+        }
         if (message.kind() == ActionMessage.ROLL) {
             roll(p, message.x(), message.z(), message.length());
             return;
@@ -113,6 +122,12 @@ public final class PlayerPoses {
                                                             moveset.light().size()));
                     swing(p, attack, message.step(), heavy, message.length(), moveset.twoHanded());
                 });
+    }
+
+    private static boolean twoHanded(Player player) {
+        return Movesets.of(player.level().registryAccess(), player.getMainHandItem())
+                .map(found -> found.moveset().twoHanded())
+                .orElse(false);
     }
 
     private static State state(Player player) {
@@ -209,13 +224,21 @@ public final class PlayerPoses {
      */
     public static void guard(Player player, Guarding guarding, boolean twoHanded) {
         State state = state(player);
-        state.twoHanded = twoHanded;
-        if (guarding != Guarding.DOWN && !state.guard) {
-            state.guardStart = ticks;
-        }
-        state.guard = guarding != Guarding.DOWN;
-        if (guarding == Guarding.PERFECT) {
-            state.perfectAt = ticks;
+        switch (guarding) {
+            case UP -> {
+                if (!state.guard) {
+                    state.guardStart = ticks;
+                }
+                state.guard = true;
+                state.twoHanded = twoHanded;
+            }
+            case DOWN -> {
+                if (state.guard) {
+                    state.guardEnd = ticks;
+                }
+                state.guard = false;
+            }
+            case PERFECT -> state.perfectAt = ticks;
         }
     }
 
@@ -257,6 +280,11 @@ public final class PlayerPoses {
             }
         } else {
             state.swing = null;
+            // Lowering takes as long as raising.
+            double lowered = (now - state.guardEnd) / BLEND;
+            if (same && lowered < 1) {
+                frame = GuardPose.at(BLEND, -1).weighted(1 - lowered);
+            }
         }
         if (frame == null && state.hold != null) {
             double held = now - state.holdStart - TAP;
