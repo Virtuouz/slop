@@ -1050,6 +1050,260 @@
         "seal_seconds": 1.0,
         "seal_radius": 0.9
       }
+    },
+    "rune_arrow": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rune_arrow_windup_seconds": 1.6,
+        "rune_arrow_cooldown_seconds": 10.0,
+        "rune_arrow_pause_seconds": 3.0,
+        "rune_arrow_damage": 5.0,
+        "rune_arrow_min_range": 4.0,
+        "rune_arrow_range": 20.0,
+        "rune_arrow_lock_seconds": 0.5,
+        "rune_arrow_speed": 1.4
+      }
+    },
+    "unsteady_magic": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "arrow_damage_multiplier": 1.2,
+        "backfire_damage_multiplier": 1.5,
+        "stagger_seconds": 1.5,
+        "cooldown_seconds": 6.0
+      }
+    },
+    "rune_circle": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rune_circle_windup_seconds": 1.5,
+        "rune_circle_cooldown_seconds": 12.0,
+        "rune_circle_pause_seconds": 3.0,
+        "rune_circle_damage": 5.0,
+        "rune_circle_range": 16.0,
+        "rune_circle_radius": 3.5,
+        "rune_circle_gap_degrees": 80.0,
+        "rune_circle_close_seconds": 2.0
+      }
+    },
+    "flesh_price": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health_cost": 0.08,
+        "speed_bonus": 0.1,
+        "damage_bonus": 0.06,
+        "max_stacks": 4.0
+      }
+    },
+    "rift_step": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rift_step_windup_seconds": 1.5,
+        "rift_step_cooldown_seconds": 12.0,
+        "rift_step_pause_seconds": 3.0,
+        "rift_step_damage": 0.85,
+        "rift_step_range": 16.0,
+        "rift_step_radius": 1.5
+      }
+    },
+    "stray_orb": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "stray_orb_windup_seconds": 1.0,
+        "stray_orb_cooldown_seconds": 12.0,
+        "stray_orb_pause_seconds": 3.0,
+        "stray_orb_damage": 4.0,
+        "stray_orb_min_range": 3.0,
+        "stray_orb_range": 20.0,
+        "stray_orb_speed": 0.22,
+        "stray_orb_turn_degrees": 5.0,
+        "stray_orb_seconds": 8.0
+      }
+    },
+    "glance": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "glance_windup_seconds": 1.5,
+        "glance_cooldown_seconds": 14.0,
+        "glance_pause_seconds": 3.0,
+        "glance_damage": 3.0,
+        "glance_range": 16.0,
+        "glance_seconds": 1.0,
+        "glance_look_degrees": 30.0
+      }
+    },
+    "undertow": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "undertow_windup_seconds": 1.5,
+        "undertow_cooldown_seconds": 16.0,
+        "undertow_pause_seconds": 3.0,
+        "undertow_range": 12.0,
+        "undertow_offset": 3.0,
+        "undertow_reach": 5.0,
+        "undertow_seconds": 1.5,
+        "undertow_strength": 0.2,
+        "undertow_interval_seconds": 0.2
+      }
+    },
+    "fang_cross": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "fang_cross_windup_seconds": 1.2,
+        "fang_cross_cooldown_seconds": 10.0,
+        "fang_cross_pause_seconds": 3.0,
+        "fang_cross_damage": 4.0,
+        "fang_cross_length": 6.0
+      }
+    },
+    "rusted_halo": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rusted_halo_windup_seconds": 1.0,
+        "rusted_halo_cooldown_seconds": 10.0,
+        "rusted_halo_pause_seconds": 3.0,
+        "rusted_halo_damage": 2.0,
+        "rusted_halo_radius": 3.0,
+        "rusted_halo_push": 1.0,
+        "rusted_halo_lift": 0.35
+      }
+    },
+    "blood_ward": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "damage_multiplier": 0.8,
+        "range": 32.0
+      }
+    },
+    "single_verdict": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "single_verdict_windup_seconds": 1.5,
+        "single_verdict_cooldown_seconds": 18.0,
+        "single_verdict_pause_seconds": 3.0,
+        "single_verdict_damage": 4.0,
+        "single_verdict_range": 10.0,
+        "single_verdict_seconds": 3.0,
+        "single_verdict_turn_degrees": 1.0,
+        "single_verdict_start_degrees": 30.0,
+        "single_verdict_width": 0.6
+      }
+    },
+    "silk_strand": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "silk_strand_windup_seconds": 1.0,
+        "silk_strand_cooldown_seconds": 10.0,
+        "silk_strand_pause_seconds": 3.0,
+        "silk_strand_damage": 2.0,
+        "silk_strand_min_range": 3.0,
+        "silk_strand_range": 12.0,
+        "silk_strand_speed": 1.1,
+        "silk_strand_slow_seconds": 3.0,
+        "silk_strand_slow_level": 2.0,
+        "silk_strand_bite_multiplier": 1.25
+      }
+    },
+    "snare_leap": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "snare_leap_windup_seconds": 1.5,
+        "snare_leap_cooldown_seconds": 12.0,
+        "snare_leap_pause_seconds": 3.0,
+        "snare_leap_damage": 1.0,
+        "snare_leap_min_range": 2.0,
+        "snare_leap_range": 8.0,
+        "snare_leap_radius": 1.5,
+        "snare_leap_web_seconds": 3.0
+      }
+    },
+    "ceiling_drop": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "ceiling_drop_windup_seconds": 1.5,
+        "ceiling_drop_cooldown_seconds": 16.0,
+        "ceiling_drop_pause_seconds": 3.0,
+        "ceiling_drop_damage": 1.5,
+        "ceiling_drop_range": 12.0,
+        "ceiling_drop_radius": 1.5,
+        "ceiling_drop_hidden_seconds": 1.0,
+        "ceiling_drop_drop_seconds": 1.5,
+        "ceiling_drop_lock_seconds": 0.7
+      }
+    },
+    "brood_wrap": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health": 0.4,
+        "wrap_seconds": 3.0,
+        "heal": 0.05,
+        "break_damage": 4.0
+      }
+    },
+    "curse_touch": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "curse_max": 2.0,
+        "curse_mark_seconds": 8.0,
+        "curse_damage_per_mark": 0.15
+      }
+    },
+    "lesser_hex": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "lesser_hex_windup_seconds": 1.5,
+        "lesser_hex_cooldown_seconds": 12.0,
+        "lesser_hex_pause_seconds": 3.0,
+        "lesser_hex_damage": 3.0,
+        "lesser_hex_range": 12.0,
+        "lesser_hex_radius": 2.5,
+        "lesser_hex_effect_seconds": 4.0
+      }
+    },
+    "lantern_thread": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "lantern_thread_windup_seconds": 1.5,
+        "lantern_thread_cooldown_seconds": 16.0,
+        "lantern_thread_pause_seconds": 3.0,
+        "lantern_thread_damage": 1.5,
+        "lantern_thread_range": 8.0,
+        "lantern_thread_seconds": 2.0,
+        "lantern_thread_interval_seconds": 0.5,
+        "lantern_thread_curse_max": 3.0,
+        "lantern_thread_curse_mark_seconds": 8.0,
+        "lantern_thread_curse_damage_per_mark": 0.15
+      }
+    },
+    "ash_step": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "ash_step_windup_seconds": 0.5,
+        "ash_step_cooldown_seconds": 10.0,
+        "ash_step_pause_seconds": 3.0,
+        "ash_step_range": 3.0,
+        "ash_step_distance": 5.0
+      }
     }
   },
   "sizes": {

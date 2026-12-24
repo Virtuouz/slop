@@ -146,23 +146,64 @@ While it lies in its grave it has no AI, so it neither moves nor turns into a dr
 
 #### Skeleton
 
-None yet.
+A student of magic who is losing his flesh to it. At Iron he enchants his arrows and can’t quite control it; at Diamond he casts without the bow and pays for each spell with what is left of him. Only skeletons have these, not strays, wither skeletons or bogged. They are his own, not forms of the Marrow King’s moves. Ranges are measured across the ground from the edge of the skeleton’s body to the edge of the target’s.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `rune_arrow` | Iron | 1.6 s, 10 s | He shoots an arrow up, where it hangs over his head and gathers runes, with a ring on the target 4 to 20 blocks away. The ring locks 0.5 s before the arrow flies at it for 5 damage. A sidestep, a shield or any block stops it |
+| `unsteady_magic` | Iron | passive | Runes gather on every arrow he draws, and his arrows deal x1.2. A hit while they gather backfires: the shot is lost, that hit deals x1.5 and he staggers for 1.5 s. Then 6 s without runes, in which it can’t happen |
+| `rune_circle` | Diamond | 1.5 s, 12 s | Bone shards ring a marked place within 16 blocks, at radius 3.5, with one 80 degree side open. They close on its middle over 2 s and hit each player once for 5. Leave before they move or through the gap; a wall between you and the middle shelters |
+| `flesh_price` | Diamond | passive | Each spell costs him 8% of his full health, never his life, and gives him +10% speed and +6% damage, up to 4 times. Never with Regenerating |
 
 #### Spider
 
-None yet.
+Smaller and quieter forms of the Crimson Matriarch’s moves, answered the same way. Cave spiders don’t have them. Reach is measured across the ground from the edge of the spider’s body to the edge of the target’s.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `silk_strand` | Iron | 1 s, 10 s | One thin strand at a target 3 to 12 blocks away: 2 damage and Slowness II for 3 s. It stops turning just before it lets go. A step aside, a shield or cover stops it. Its bites do x1.25 to anyone still slowed by it or standing in a cobweb, and pale threads cling to them |
+| `snare_leap` | Iron | 1.5 s, 12 s | A marked spot 2 to 8 blocks away, which follows the target and holds still 0.5 s before the leap. One web lands there for 3 s and it leaps onto it: x1 its melee damage within 1.5. Off the mark is safe, and a shield blocks it |
+| `ceiling_drop` | Diamond | 1.5 s, 16 s | It runs up a thread, up to 6 blocks as far as there is room, is gone for 1 s, then a mark follows its target for 0.8 s and holds still for 0.7 s before it drops on it: x1.5 its melee damage within 1.5. Off the mark is safe, and a shield blocks it. If its target dies or leaves first, it comes down where it went up |
+| `brood_wrap` | Diamond | passive, once | Below 40% health it wraps itself for 3 s and heals 5% a second. A single hit of 4 or more damage, before armor, tears it open. Never with Blinking |
+
+A lower ceiling leaves less to run up, but it still vanishes and drops. The eyes of an unseen spider still show, as with vanilla invisibility.
 
 #### Enderman
 
-None yet.
+Smaller and quieter forms of the Rift Colossus’s moves, answered the same way. They are only used on a target, so an enderman that nobody has provoked uses none. Range is measured from the edge of its body.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `rift_step` | Iron | 1.5 s, 12 s | From Behind the Veil: a ring of radius 1.5 follows the target and then holds, and it steps out behind them and strikes everyone still in the ring for x0.85 of its melee damage. No Blindness. It needs room behind the target |
+| `stray_orb` | Iron | 1 s, 12 s | From Rift Orbs: one slow homing orb at a target 3 to 20 blocks away, 4 damage, no Levitation. Walls and shields stop it, and it lasts 8 s. Never with of Levitation |
+| `glance` | Diamond | 1.5 s, 14 s | From Void Gaze: its head opens for 1 s. Anyone within 16 blocks who has it within 30 degrees of where they look takes 3 damage twice. Looking away or cover avoids it, a shield doesn’t. No Darkness |
+| `undertow` | Diamond | 1.5 s, 16 s | From Void Pull: a small rift 3 blocks to one side of a target up to 12 away drags players within 5 blocks of it for 1.5 s. It doesn’t collapse and does no damage |
+
+A plain melee hit of an Iron enderman already takes more than a quarter of the health of a player in full iron, so `rift_step` hits for a little less.
 
 #### Witch
 
-None yet.
+Smaller and quieter forms of the Blight Matron’s moves, answered the same way. These witches still drink and throw potions as usual, and still help raiders. Range is measured from the edge of the witch’s body.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `curse_touch` | Iron | passive | Her splash potions trail green and also lay one curse, up to 2 on a player |
+| `lesser_hex` | Iron | 1.5 s, 12 s | A marked circle of radius 2.5 at a target within 12 blocks: 3 damage and Weakness I for 4 s. It follows for the first half second, then holds. A step out of it or a shield toward her stops it |
+| `lantern_thread` | Diamond | 1.5 s, 16 s | A tether to a target within 8 blocks for 2 s: 1.5 damage every half second, laying up to 3 curses. More than 8 blocks or a wall breaks it |
+| `ash_step` | Diamond | 0.5 s, 10 s | When her target comes within 3 blocks she vanishes in smoke and reappears 5 blocks away. No cloud. Not while she drinks. Never with of Blinking |
+
+A curse is the Blight Matron’s: a mark of Bad Luck that lasts 8 s for each one, with runes circling the cursed. Each one makes the witch’s curse hits 15% worse, but doesn’t heal her. Milk washes them off.
 
 #### Evoker
 
-None yet.
+Smaller and quieter forms of the Crimson Pontiff’s attacks, answered the same way. The evoker keeps its own fangs and vexes, and starts no ability while casting. Reach is measured across the ground from the edge of its body to the edge of the target’s.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `fang_cross` | Iron | 1.2 s, 10 s | Real fangs in four straight lines, 90 degrees apart, 6 blocks out from its body, one line at the target. Each does 4 damage in place of the usual 6, past armor. The lines stop turning 0.4 s before the strike and end at walls. Stand between them |
+| `rusted_halo` | Iron | 1 s, 10 s | Everyone within 3 blocks takes 2 damage and is thrown back. A shield stops both, and so does anything that hides the target |
+| `blood_ward` | Diamond | passive | It takes x0.8 damage while any vex it called is alive within 32 blocks, shown by a red thread to each. Kill the vexes. The game forgets whose a vex is on a restart. Never with Phantom |
+| `single_verdict` | Diamond | 1.5 s, 18 s | One beam from its front for 3 s, turning 1 degree a tick from 30 degrees beside the target, 10 blocks long: 4 damage a touch, at most once a second. Walk with it, get behind it or something solid, or raise a shield. Never with Blinking |
 
 ## 7. Minibosses
 

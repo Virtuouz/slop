@@ -655,13 +655,13 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
         return zombie.getMaxHealth() - zombie.getHealth();
     }
 
-    private static void remove(GameTestHelper helper, ServerPlayer... players) {
+    static void remove(GameTestHelper helper, ServerPlayer... players) {
         for (ServerPlayer player : players) {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
     }
 
-    private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer player(GameTestHelper helper, Vec3 at) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(
