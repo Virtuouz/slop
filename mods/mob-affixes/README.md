@@ -37,6 +37,17 @@ From Leather to Diamond, the seven mobs with a titled miniboss are called by the
 "Swift Rustbound Corpse of Blinking" for an Iron zombie. A name tag still wins. The forms are listed
 in [SPEC.md](SPEC.md).
 
+## Whom they fight
+
+A mob with a tier turns to whoever did it the most damage in the last 10 seconds. Arrows, potions,
+thorns, fire and pets count for their player. Another player takes over with 1.3 times the damage of
+its present target, and at least 10% of the mob's health (3% for a boss). It then stays for 4 s
+(a boss 6 s), and never changes in the middle of a move, a creeper's fuse or a drawn bow.
+
+It also moves on when its target dies, leaves, turns invisible, gets out of range, or can't be
+reached or seen for 8 s. A boss that turns to someone new makes a sound and draws a line of
+particles to them, and they hear a low tone. Mobs without a tier stay vanilla.
+
 ## Titled minibosses
 
 Each one is a different fight. They use one move at a time, show it before it lands, and get more
@@ -60,7 +71,7 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | --- | --- | --- |
 | `/affix spawn <entity> <keywords...>` | Operators | Spawns a mob. Add a tier name to set the tier, or give only a tier to roll keywords. |
 | `/affix move <mob> <move> [target]` | Operators | Makes a titled miniboss use one of its moves. Tab completes the names. |
-| `/affix inspect` | Operators | Shows the tier and keywords of the mob you are looking at |
+| `/affix inspect` | Operators | Shows the tier, keywords, target and damage list of the mob you are looking at |
 | `/affix reload` | Operators | Reads the config again |
 | `/affix log` | Everyone | The last 10 minibosses that players killed |
 
@@ -80,6 +91,9 @@ afterwards.
   it drops. Each keyword can be turned off or made rarer
   with `weight`. Effect levels are as shown in the game, so 1 is level I.
 - `max_blast_damage`: the most a boosted blast can do before armor.
+- `aggro`: whom mobs fight. `enabled`, `memory_seconds`, `switch_ratio`, `min_damage_percent`,
+  `boss_min_damage_percent`, `hold_seconds`, `boss_hold_seconds`, `unreachable_seconds` and
+  `fight_seconds`, how long a player who hurt a mob or was hurt by it counts as in the fight.
 - `cosmetics`: tier particles, trophies and `form_names`.
 
 A config from an older version is copied to `slop_mob_affixes.json.old` when it is first read. Its

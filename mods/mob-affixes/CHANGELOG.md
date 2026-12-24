@@ -11,6 +11,10 @@
   players read are new, one for Netherite and one for Nether Star. IDs and commands stay the same.
 - An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
   the new defaults.
+- A mob with a tier now turns to whoever hurt it most in the last 10 seconds. A boss shows it with
+  a turn, a sound and a line of particles to its new target. `aggro` in the config tunes this or
+  turns it off, and `/affix inspect` shows the list.
+- Zombies that a mob calls no longer come as chicken jockeys, which stayed behind on their chicken.
 - `/affix move` makes a titled miniboss use one of its moves.
 - Iron and Diamond creepers have their own abilities, weaker forms of the Bloodfire Behemoth's: a
   Cinder Husk spits embers or leaps at you, and a Furnace Abomination cracks the ground and survives
