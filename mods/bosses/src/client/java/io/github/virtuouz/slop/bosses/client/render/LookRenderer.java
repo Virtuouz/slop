@@ -1,0 +1,253 @@
+package io.github.virtuouz.slop.bosses.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.bosses.entity.Animated;
+import io.github.virtuouz.slop.bosses.entity.BossKind;
+import io.github.virtuouz.slop.bosses.entity.Look;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+
+/** Draws a boss with one look's model. */
+final class LookRenderer<E extends Entity & Animated>
+        extends GeoReplacedEntityRenderer<E, BossAnimatable> {
+    private final Look look;
+    private final BossFiles files;
+    private final BossModel bossModel;
+    // Whether what is drawn now is the second pass. All drawing is on one thread.
+    private boolean overlayPass;
+
+    static <E extends Entity & Animated> LookRenderer<E> create(
+            EntityRendererProvider.Context context, EntityType<?> type, BossKind kind, Look look) {
+        BossFiles files = BossFiles.of(kind, look);
+        BossModel model = new BossModel(files);
+        return new LookRenderer<>(context, type, kind, look, files, model);
+    }
+
+    private LookRenderer(
+            EntityRendererProvider.Context context,
+            EntityType<?> type,
+            BossKind kind,
+            Look look,
+            BossFiles files,
+            BossModel model) {
+        // GeckoLib only uses the type for its own messages, which we don't.
+        super(context, model, new BossAnimatable(type, look, model));
+        this.look = look;
+        this.files = files;
+        this.bossModel = model;
+        if (files.overlay() != null) {
+            addRenderLayer(new Overlay(this, files.overlay()));
+        }
+        if (!files.viewerSkin() && BossFiles.glows(files.texture())) {
+            addRenderLayer(new Glow(this, files.texture(), false));
+        }
+        if (files.overlay() != null && BossFiles.glows(files.overlay())) {
+            addRenderLayer(new Glow(this, files.overlay(), true));
+        }
+        withScale(files.drawScale());
+        shadowRadius = kind.width() * 0.6F;
+    }
+
+    @Override
+    protected float getShadowRadius(E entity) {
+        return entity instanceof LivingEntity living ? shadowRadius * living.getScale() : 0;
+    }
+
+    /** The viewer's skin may have see-through pixels, as on players. */
+    @Override
+    public RenderType getRenderType(
+            BossAnimatable animatable,
+            ResourceLocation texture,
+            @Nullable MultiBufferSource buffers,
+            float partialTick) {
+        return files.viewerSkin()
+                ? RenderType.entityTranslucent(texture)
+                : super.getRenderType(animatable, texture, buffers, partialTick);
+    }
+
+    /** Red when hurt, but a death that is animated shows its own colors. */
+    @Override
+    public int getPackedOverlay(BossAnimatable animatable, float white, float partialTick) {
+        E entity = getCurrentEntity();
+        return entity != null && entity.isDying()
+                ? OverlayTexture.NO_OVERLAY
+                : super.getPackedOverlay(animatable, white, partialTick);
+    }
+
+    /** A death animation already ends where the body is meant to lie. */
+    @Override
+    protected float getDeathMaxRotation(BossAnimatable animatable) {
+        E entity = getCurrentEntity();
+        int stage = entity == null ? 0 : entity.stage();
+        return bossModel.animation(animatable, "death", stage) == null
+                ? super.getDeathMaxRotation(animatable)
+                : 0;
+    }
+
+    /** Bones the stage or the fight hides are left out with all on them. */
+    @Override
+    public void renderRecursively(
+            PoseStack pose,
+            BossAnimatable animatable,
+            GeoBone bone,
+            RenderType type,
+            MultiBufferSource buffers,
+            VertexConsumer buffer,
+            boolean isReRender,
+            float partialTick,
+            int light,
+            int overlay,
+            int color) {
+        E entity = getCurrentEntity();
+        if (entity != null
+                && (look.hides(
+                                bone.getName(),
+                                look.shownStages(
+                                        entity.stage(), entity.animation(), entity.isDying()))
+                        || entity.hiddenBones().contains(bone.getName()))) {
+            return;
+        }
+        super.renderRecursively(
+                pose,
+                animatable,
+                bone,
+                type,
+                buffers,
+                buffer,
+                isReRender,
+                partialTick,
+                light,
+                overlay,
+                color);
+    }
+
+    /** Each pass draws only its own bones' boxes, and of a skin only what its owner shows. */
+    @Override
+    public void renderCubesOfBone(
+            PoseStack pose,
+            GeoBone bone,
+            VertexConsumer buffer,
+            int light,
+            int overlay,
+            int color) {
+        if (look.draws(bone.getName(), overlayPass) && !turnedOff(bone.getName())) {
+            super.renderCubesOfBone(pose, bone, buffer, light, overlay, color);
+        }
+    }
+
+    private boolean turnedOff(String bone) {
+        if (!files.viewerSkin() || overlayPass) {
+            return false;
+        }
+        PlayerModelPart part =
+                switch (bone) {
+                    case "hat" -> PlayerModelPart.HAT;
+                    case "jacket" -> PlayerModelPart.JACKET;
+                    case "sleeve_right" -> PlayerModelPart.RIGHT_SLEEVE;
+                    case "sleeve_left" -> PlayerModelPart.LEFT_SLEEVE;
+                    case "trouser_right" -> PlayerModelPart.RIGHT_PANTS_LEG;
+                    case "trouser_left" -> PlayerModelPart.LEFT_PANTS_LEG;
+                    default -> null;
+                };
+        return part != null && !Minecraft.getInstance().options.isModelPartEnabled(part);
+    }
+
+    /** The second pass, with its own texture. */
+    private static final class Overlay extends GeoRenderLayer<BossAnimatable> {
+        private final LookRenderer<?> renderer;
+        private final ResourceLocation texture;
+
+        Overlay(LookRenderer<?> renderer, ResourceLocation texture) {
+            super(renderer);
+            this.renderer = renderer;
+            this.texture = texture;
+        }
+
+        @Override
+        public void render(
+                PoseStack pose,
+                BossAnimatable animatable,
+                BakedGeoModel model,
+                @Nullable RenderType baseType,
+                MultiBufferSource buffers,
+                @Nullable VertexConsumer base,
+                float partialTick,
+                int light,
+                int overlay) {
+            RenderType type = RenderType.entityCutoutNoCull(texture);
+            renderer.overlayPass = true;
+            renderer.reRender(
+                    model,
+                    pose,
+                    buffers,
+                    animatable,
+                    type,
+                    buffers.getBuffer(type),
+                    partialTick,
+                    light,
+                    overlay,
+                    renderer.getRenderColor(animatable, partialTick, light).argbInt());
+            renderer.overlayPass = false;
+        }
+    }
+
+    /** The glowing pixels of one pass's texture, from its _glowmask. */
+    private static final class Glow extends AutoGlowingGeoLayer<BossAnimatable> {
+        private final LookRenderer<?> renderer;
+        private final ResourceLocation texture;
+        private final boolean second;
+
+        Glow(LookRenderer<?> renderer, ResourceLocation texture, boolean second) {
+            super(renderer);
+            this.renderer = renderer;
+            this.texture = texture;
+            this.second = second;
+        }
+
+        @Override
+        protected ResourceLocation getTextureResource(BossAnimatable animatable) {
+            return texture;
+        }
+
+        @Override
+        public void render(
+                PoseStack pose,
+                BossAnimatable animatable,
+                BakedGeoModel model,
+                @Nullable RenderType baseType,
+                MultiBufferSource buffers,
+                @Nullable VertexConsumer base,
+                float partialTick,
+                int light,
+                int overlay) {
+            renderer.overlayPass = second;
+            super.render(
+                    pose,
+                    animatable,
+                    model,
+                    baseType,
+                    buffers,
+                    base,
+                    partialTick,
+                    light,
+                    // Lights don't turn red with each hit: fast weapons would make them flicker.
+                    OverlayTexture.NO_OVERLAY);
+            renderer.overlayPass = false;
+        }
+    }
+}

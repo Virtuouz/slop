@@ -3,7 +3,7 @@
 //   node mods/tooltips/art/draw.mjs
 //
 // The mod's own styles go to its resources. Both directions are also drawn as resource packs under
-// art/preview, with frames for our weapons, to compare them.
+// art/preview, to compare them. Other mods' art scripts draw their frames with draw() below.
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -412,7 +412,7 @@ function stack(pictures) {
     return out;
 }
 
-const directions = {
+export const directions = {
     a: {
         name: 'Iron and Thorn',
         background: ['#fc0b0a0e', '#fc121015'],
@@ -445,21 +445,16 @@ const styles = {
         grade: 3, accent: '#a5705c', picture: true,
         ...vanilla({ items: ['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'helmet', 'chestplate', 'leggings', 'boots'].map((p) => `minecraft:netherite_${p}`) }),
     },
-    // For the pictures only: the weapons' own styles come with issue 130.
-    w_common: { grade: 1, accent: '#a8a8a8', picture: true },
-    w_uncommon: { grade: 2, accent: '#5bae4a', picture: true },
-    w_rare: { grade: 3, accent: '#4f7bd9', picture: true },
-    w_epic: { grade: 4, accent: '#9b59d0', picture: true },
-    w_legendary: { grade: 5, accent: '#e0902f', picture: true },
-    w_tier5: { grade: 6, accent: '#e0602f', picture: true },
-    w_gravemaker: { grade: 6, accent: '#7fd8b0', picture: true, named: true },
 };
 
-/** The direction the mod itself ships: 'a' or 'b'. Change it and run this script. */
-const CHOSEN = 'a';
+/** The direction that ships: 'a' or 'b'. Change it, then run this script and the weapons' one. */
+export const CHOSEN = 'a';
 
-/** Writes some of the styles and their pictures into a resource pack or the mod's resources. */
-function draw(pack, direction, ids) {
+/**
+ * Writes styles and their pictures into a resource pack or a mod's resources, under a namespace.
+ * A style is { grade, accent, picture, named, match }.
+ */
+export function draw(pack, direction, namespace, styles) {
     const write = (file, data) => {
         fs.mkdirSync(path.dirname(path.join(pack, file)), { recursive: true });
         fs.writeFileSync(path.join(pack, file), data);
@@ -467,18 +462,17 @@ function draw(pack, direction, ids) {
     /** Writes a picture and its tinted layer, and returns how a style refers to them. */
     const art = (name, frames, draw) => {
         const made = Array.from({ length: frames }, (_, f) => draw(f));
-        write(`assets/slop_tooltips/textures/tooltip/${name}.png`, stack(made.map((m) => m[0])).png());
-        write(`assets/slop_tooltips/textures/tooltip/${name}_accent.png`, stack(made.map((m) => m[1])).png());
+        write(`assets/${namespace}/textures/tooltip/${name}.png`, stack(made.map((m) => m[0])).png());
+        write(`assets/${namespace}/textures/tooltip/${name}_accent.png`, stack(made.map((m) => m[1])).png());
         return {
-            texture: `slop_tooltips:textures/tooltip/${name}.png`,
-            accent_texture: `slop_tooltips:textures/tooltip/${name}_accent.png`,
+            texture: `${namespace}:textures/tooltip/${name}.png`,
+            accent_texture: `${namespace}:textures/tooltip/${name}_accent.png`,
             frames,
             frame_ticks: 4,
         };
     };
 
-    for (const id of ids) {
-        const style = styles[id];
+    for (const [id, style] of Object.entries(styles)) {
         const { grade, named } = style;
         const frames = grade >= 6 ? FRAMES : 1;
         const corners = (f, side) => (direction.topCorner ?? direction.corner)(grade, f, side);
@@ -503,25 +497,27 @@ function draw(pack, direction, ids) {
             json.foot = { art: art(`${id}_foot`, frames, (f) => direction.foot(grade, f)), width: 24, height: 8, rise: 4 };
         }
         if (style.match) json.match = style.match;
-        write(`assets/slop_tooltips/tooltip_styles/${id}.json`, JSON.stringify(json, null, 2) + '\n');
+        write(`assets/${namespace}/tooltip_styles/${id}.json`, JSON.stringify(json, null, 2) + '\n');
     }
 }
 
-for (const [letter, direction] of Object.entries(directions)) {
-    const pack = path.join(here, 'preview', letter);
-    fs.rmSync(pack, { recursive: true, force: true });
-    fs.mkdirSync(pack, { recursive: true });
-    const meta = { pack: { pack_format: 34, description: `Tooltip frames: ${direction.name}` } };
-    fs.writeFileSync(path.join(pack, 'pack.mcmeta'), JSON.stringify(meta, null, 2) + '\n');
-    draw(pack, direction, Object.keys(styles));
+// Only when run as a script, not when another one takes draw().
+if (process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(import.meta.url)) {
+    for (const [letter, direction] of Object.entries(directions)) {
+        const pack = path.join(here, 'preview', letter);
+        fs.rmSync(pack, { recursive: true, force: true });
+        fs.mkdirSync(pack, { recursive: true });
+        const meta = { pack: { pack_format: 34, description: `Tooltip frames: ${direction.name}` } };
+        fs.writeFileSync(path.join(pack, 'pack.mcmeta'), JSON.stringify(meta, null, 2) + '\n');
+        draw(pack, direction, 'slop_tooltips', styles);
+    }
+    const resources = path.join(here, '../src/main/resources');
+    // Everything generated goes first, so nothing of the other direction or of a removed style stays.
+    const assets = path.join(resources, 'assets/slop_tooltips');
+    fs.rmSync(path.join(assets, 'textures/tooltip'), { recursive: true, force: true });
+    for (const file of fs.readdirSync(path.join(assets, 'tooltip_styles'))) {
+        // minimal.json is written by hand.
+        if (file !== 'minimal.json') fs.rmSync(path.join(assets, 'tooltip_styles', file));
+    }
+    draw(resources, directions[CHOSEN], 'slop_tooltips', styles);
 }
-const own = Object.keys(styles).filter((id) => !id.startsWith('w_'));
-const resources = path.join(here, '../src/main/resources');
-// Everything generated goes first, so nothing of the other direction or of a removed style stays.
-const assets = path.join(resources, 'assets/slop_tooltips');
-fs.rmSync(path.join(assets, 'textures/tooltip'), { recursive: true, force: true });
-for (const file of fs.readdirSync(path.join(assets, 'tooltip_styles'))) {
-    // minimal.json is written by hand.
-    if (file !== 'minimal.json') fs.rmSync(path.join(assets, 'tooltip_styles', file));
-}
-draw(resources, directions[CHOSEN], own);
