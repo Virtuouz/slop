@@ -238,8 +238,7 @@ public final class WeaponRoller {
 
     /** Every entry that could be read, sorted so that a roll doesn't depend on loading order. */
     private static <T> List<Entry<T>> all(
-            HolderLookup.Provider registries,
-            ResourceKey<Registry<Loaded<T>>> registry) {
+            HolderLookup.Provider registries, ResourceKey<Registry<Loaded<T>>> registry) {
         return registries.lookup(registry).stream()
                 .flatMap(lookup -> lookup.listElements())
                 .flatMap(holder ->
