@@ -7,6 +7,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -318,6 +319,7 @@ public final class CreeperAbilityGameTest implements FabricGameTest {
                     helper.assertTrue(scene.lost() > 0, "there was no blast");
                     near(helper, creeper.getMaxHealth() * 0.3, creeper.getHealth(), "health left");
                     near(helper, 15, damageFrom(helper, creeper, 10), "burnt out");
+                    helper.assertTrue(MobLooks.isMarked(creeper, "burnt_out"), "not shown");
                     helper.assertTrue(Behaviors.isImmobile(creeper), "not standing still");
                     helper.assertFalse(creeper.isIgnited(), "still lit");
                     light.run();
@@ -331,6 +333,7 @@ public final class CreeperAbilityGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 blast + BURNT_OUT + 5,
                 () -> {
+                    helper.assertFalse(MobLooks.isMarked(creeper, "burnt_out"), "still shown");
                     near(helper, 10, damageFrom(helper, creeper, 10), "no longer burnt out");
                     helper.assertFalse(Behaviors.isImmobile(creeper), "still standing");
                     // The mark is saved, so a reload doesn't give it another.

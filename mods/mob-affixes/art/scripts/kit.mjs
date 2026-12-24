@@ -51,3 +51,58 @@ m.sheet(`out/${m.id}.sheet.png`,[[180,8,{scale,cy}],[215,12,{scale,cy}],[270,8,{
  tex:'data:image/png;base64,'+png(m.tw,m.th,m.tex).toString('base64'),glow:'data:image/png;base64,'+png(m.tw,m.th,m.glow).toString('base64')}))}
 }
 export{Model,finish,HOT,EMB,DEEP,cl,sh,mix,char,bone,tooth,root,core,throat,stone,stamp,wave,jaws,R,P,Sc,shake};
+
+// ---- Tier looks. See ../TIERS.md.
+// A material may give a fifth number, its opacity: 0 leaves a hole, such as a torn edge.
+/** A slightly lighter edge, so that the outline can be told from a night sky. */
+const rim=(mat,k=1.35)=>(f,w,h,r,c)=>{const b=mat(f,w,h,r,c);return(x,y)=>{const[R,G,B,g,a]=b(x,y);return g||(x&&y&&x<w-1&&y<h-1)?[R,G,B,g,a]:[...sh([R,G,B],k).map((v,i)=>v+[7,7,9][i]),g,a]}};
+/** Pitted iron with orange-brown blooms that run down. */
+const rust=(base=[72,66,64],bloom=[118,62,34])=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),col=[...Array(w)].map(()=>r());return(x,y)=>{let c=sh(base,.8+g[y*w+x]*.35);if(col[x]>.55&&g[(y>>1)*w+x]>.42)c=mix(c,bloom,.5+g[y*w+x]*.5);if(g[y*w+x]>.96)c=[30,24,22];if(f=='down')c=sh(c,.6);return[...c,0]}};
+/** Deep vertical furrows. */
+const bark=(base=[74,58,44])=>(f,w,h,r)=>{const col=[...Array(w)].map(()=>r()),g=[...Array(w*h)].map(()=>r());return(x,y)=>{let c=sh(base,(col[x]<.3?.55:.85+col[x]*.35)*(.85+g[y*w+x]*.3));if(f=='down')c=sh(c,.6);return[...c,0]}};
+/** Lumpy, glassy furnace waste. hot: chance of a glowing pit. */
+const slag=(base=[46,42,44],hot=0)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),lump=[...Array(w*h)].map(()=>r());return(x,y)=>{const i=y*w+x;if(g[i]<hot)return[...(g[i]<hot/3?HOT:EMB),1];let c=sh(base,.6+lump[(y>>1)*w+(x>>1)]*.7);if(g[i]>.93)c=sh(c,1.6);if(f=='down')c=sh(c,.6);return[...c,0]}};
+/** Woven cloth with folds. The sides' lower edge is torn open by ragged rows. */
+const cloth=(base=[58,50,56],ragged=0)=>(f,w,h,r)=>{const fold=[...Array(w)].map((_,x)=>.85+.25*Math.sin(x*1.7+r())),tear=[...Array(w)].map(()=>Math.floor(r()*(ragged+1))),g=[...Array(w*h)].map(()=>r());return(x,y)=>{let c=sh(base,fold[x]*(.9+((x+y)&1)*.08+g[y*w+x]*.12));if(y==0)c=sh(c,1.2);if(f=='down')c=sh(c,.6);return[...c,0,f!='up'&&f!='down'&&y>=h-tear[x]?0:1]}};
+/** Old wax: smooth, with drips. */
+const wax=(base=[168,150,112])=>(f,w,h,r)=>{const col=[...Array(w)].map(()=>r()),g=[...Array(w*h)].map(()=>r());return(x,y)=>{let c=sh(base,.92+g[y*w+x]*.14);if(y<col[x]*h*.7&&col[x]>.5)c=sh(c,1.18);if(y==h-1&&h>1)c=sh(c,.75);if(f=='down')c=sh(c,.7);return[...c,0]}};
+/** Old dark stains that run down a material. amount: share of the columns. */
+const dried=(mat,amount=.25,face)=>(f,w,h,r,c)=>{const b=mat(f,w,h,r,c),run=[...Array(w)].map(()=>r()<amount?1+Math.floor(r()*h*.8):0),from=Math.floor(r()*h*.4);return(x,y)=>{const p=b(x,y);return(!face||f==face)&&y>=from&&y<from+run[x]?[...mix(p.slice(0,3),[62,16,14],.75),p[3],p[4]]:p}};
+/** Eyes on one face: size wide, centers given in pixels. A glow of 0 makes empty pits. */
+const eyes=(mat,color,at,{face='north',size=1,glow=1}={})=>(f,w,h,r,c)=>{const b=mat(f,w,h,r,c);return f!=face?b:(x,y)=>at.some(([ex,ey])=>x>=ex&&x<ex+size&&y>=ey&&y<ey+size)?[...color,glow]:b(x,y)};
+/** A part that hangs from its top and can swing: a bone at the top, with one cube below it. */
+function hanging(m,parent,name,[x,y,z],[w,h,d],mat){m.bone(name,parent,[x,y,z]).cube(name,[x-w/2,y-h,z-d/2],[w,h,d],mat,{name});return name}
+/** A chain of links, each a bone inside the one above, so that it swings. Returns their names. */
+function chain(m,parent,name,[x,y,z],links,mat=rust(),length=3){return[...Array(links)].map((_,i)=>{const n=`${name}_${i}`,top=y-i*(length-1);m.bone(n,i?`${name}_${i-1}`:parent,[x,top,z]).cube(n,i%2?[x-.5,top-length,z-1]:[x-1,top-length,z-.5],i%2?[1,length,2]:[2,length,1],mat,{name:n});return n})}
+/** Keys that let hanging parts or a chain swing, each a little after the one before. */
+const sway=(names,len,degrees=8)=>Object.fromEntries(names.map((n,i)=>[n,{r:wave(len,(a,c)=>[a*Math.cos(i*.9)*degrees+c*Math.sin(i*.9)*degrees,0,c*degrees*.3])}]));
+
+/**
+ * Checks and writes one tier look to out/looks, and renders out/<look>.sheet.png. settings is what
+ * goes in its settings file. swapped: the script names left and right as the old boss scripts do.
+ */
+function finishLook(m,{look,settings={},swapped=false}){
+ const mob=look.split('_')[0],size=settings.size??1,anims=m.anims??={};
+ if(swapped){const flip=n=>n.replace(/left|right/g,s=>s=='left'?'right':'left');for(const b of m.bones){b.name=flip(b.name);if(b.parent)b.parent=flip(b.parent)}for(const A of Object.values(anims))A.keys=Object.fromEntries(Object.entries(A.keys).map(([b,k])=>[flip(b),k]))}
+ const names=new Set(m.bones.map(b=>b.name));
+ for(const b of m.bones)if(b.parent&&!names.has(b.parent))throw Error(`${look}: ${b.name} has no parent ${b.parent}`);
+ if(!names.has('look'))throw Error(look+': no look bone');
+ if(look.endsWith('leather'))for(const n of['idle','walk','attack','hurt','death'])if(!anims[n])throw Error(`${look}: missing animation ${n}`);
+ const tracked=settings.tracking?settings.tracking.bone??'look':null;
+ for(const[k,A]of Object.entries(anims))for(const[b,ch]of Object.entries(A.keys)){if(b=='look'||b==tracked)throw Error(`${look} ${k}: ${b} is turned by the game`);
+  // A lower look's animations play on higher ones, so a bone may be one that only they have.
+  for(const ks of Object.values(ch))ks.forEach((x,i)=>{if(i&&x[0]<=ks[i-1][0]||x[0]>A.length+1e-6)throw Error(`${look} ${k} ${b} ${x[0]}`)})}
+ for(const[list]of[[Object.values(settings.warnings??{}).flat(2)],[Object.values(settings.parts??{}).flatMap(p=>[...p.show??[],...p.hide??[]])]])for(const b of list)if(!names.has(b))throw Error(`${look}: settings name a bone ${b} that isn't there`);
+ console.log(look,'bounds',JSON.stringify(m.bounds()),'cubes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'texture rows',m.used);
+ const files={[`assets/looks/${mob}/${look}.json`]:JSON.stringify(settings,null,2)+'\n',[`assets/geo/look/${mob}/${look}.geo.json`]:JSON.stringify(m.geo()),
+  [`assets/textures/entity/look/${mob}/${look}.png`]:png(m.tw,m.th,m.tex),[`assets/textures/entity/look/${mob}/${look}_glowmask.png`]:png(m.tw,m.th,m.glow),
+  ...(Object.keys(anims).length?{[`assets/animations/look/${mob}/${look}.animation.json`]:JSON.stringify(m.gecko())}:{}),[`looks/${mob}/${look}.bbmodel`]:JSON.stringify(m.bbmodel())};
+ for(const[f,data]of Object.entries(files)){fs.mkdirSync('out/'+f.slice(0,f.lastIndexOf('/')),{recursive:true});fs.writeFileSync('out/'+f,data)}
+ const view={scale:11/size,cy:14*size};
+ // The preview leaves out what the game only shows now and then.
+ const now=new Set([...Object.values(settings.warnings??{}).flat(2),...Object.values(settings.parts??{}).flatMap(p=>p.show??[])]),all=m.bones;
+ m.bones=all.map(b=>now.has(b.name)?{...b,cubes:[]}:b);
+ m.sheet(`out/${look}.sheet.png`,[[180,8,view],[215,12,view],[270,8,view],[0,10,view],[150,-8,{dark:1,bg:[14,15,20],...view}]],360,360,5);
+ m.bones=all;
+}
+export{rim,rust,bark,slag,cloth,wax,dried,eyes,hanging,chain,sway,finishLook};

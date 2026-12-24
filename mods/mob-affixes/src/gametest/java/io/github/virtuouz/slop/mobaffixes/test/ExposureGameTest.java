@@ -390,8 +390,9 @@ public final class ExposureGameTest implements FabricGameTest {
         Cooldowns.start(boss, "move.enrage", 0);
         Behaviors.startMove(boss, "vulnerable");
         boss.setHealth(boss.getMaxHealth() * 0.2F);
-        // A title that has no state.
+        // One whose title has no state.
         Mob plain = boss(helper);
+        TestExposure.none(plain);
         helper.assertTrue(!Behaviors.startMove(plain, "vulnerable"), "nothing to start");
         TestExposure.movesDone(plain, 5);
         helper.runAtTickTime(

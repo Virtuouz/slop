@@ -51,6 +51,7 @@ final class Giants {
 
     static void trample(ServerLevel level, Mob mob) {
         if (mob.tickCount % TRAMPLE_TICKS != 0
+                || Behaviors.isSkull(mob)
                 || !AffixedMobs.get(mob).tier().isMiniboss()
                 || !SlopMobAffixes.CONFIG.get().giants().trample()
                 || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {

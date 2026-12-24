@@ -11,6 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ThrownPotion.class)
 abstract class ThrownPotionMixin {
+    /** Water has no effect on a creeper, but it keeps a burnt out one cold. */
+    @Inject(method = "applyWater", at = @At("TAIL"))
+    private void slop_mob_affixes$splashWater(CallbackInfo info) {
+        Behaviors.waterSplash((ThrownPotion) (Object) this);
+    }
+
     /** Nothing says whom a potion reached, so this asks by the game's own rule. */
     @Inject(method = "applySplash", at = @At("TAIL"))
     private void slop_mob_affixes$tellThrower(CallbackInfo info) {

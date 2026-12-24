@@ -14,9 +14,7 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.loading.object.BakedAnimations;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Picks the animation from what the mob is doing. One instance serves every mob with a title. */
@@ -30,13 +28,15 @@ final class BossAnimations implements GeoReplacedEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final EntityType<?> type;
-    private final BossModels.Look look;
+    private final LookSpec look;
+    private final BossGeoModel model;
     private final Map<String, RawAnimation> moves = new HashMap<>();
     private final Map<String, RawAnimation> loops = new HashMap<>();
 
-    BossAnimations(EntityType<?> type, BossModels.Look look) {
+    BossAnimations(EntityType<?> type, LookSpec look, BossGeoModel model) {
         this.type = type;
         this.look = look;
+        this.model = model;
         look.strikes()
                 .keySet()
                 .forEach(move -> moves.put(move, RawAnimation.begin().thenPlay(move)));
@@ -60,6 +60,7 @@ final class BossAnimations implements GeoReplacedEntity {
                 new AnimationController<>(
                         this, "body", BLEND_TICKS, state -> body(state, lastSerial)));
         controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        MobStates.register(controllers, this, look, model);
     }
 
     private PlayState body(AnimationState<BossAnimations> state, int[] lastSerial) {
@@ -70,7 +71,7 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(DEATH);
         }
         RawAnimation move = pose == null ? null : moves.get(pose.move());
-        if (move != null) {
+        if (move != null && model.has(this, pose.move())) {
             if (pose.serial() != lastSerial[0]) {
                 lastSerial[0] = pose.serial();
                 state.getController().forceAnimationReset();
@@ -81,21 +82,18 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(move);
         }
         String loop = pose == null ? "" : pose.loop();
-        if (!loop.isEmpty() && has(loop)) {
+        if (!loop.isEmpty() && model.has(this, loop)) {
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
+        }
+        RawAnimation doing = MobStates.doing(entity, this, look, model);
+        if (doing != null) {
+            return state.setAndContinue(doing);
         }
         if (pose != null && pose.enraged()) {
             state.setControllerSpeed(ENRAGED_SPEED);
         }
         return state.setAndContinue(state.isMoving() ? WALK : IDLE);
-    }
-
-    /** A model without the loop falls back to idle and walking. */
-    private boolean has(String animation) {
-        BakedAnimations baked =
-                GeckoLibCache.getBakedAnimations().get(BossGeoModel.animationFile(look.title()));
-        return baked != null && baked.getAnimation(animation) != null;
     }
 
     private PlayState hurt(AnimationState<BossAnimations> state) {
@@ -104,6 +102,7 @@ final class BossAnimations implements GeoReplacedEntity {
         if (entity instanceof LivingEntity living
                 && living.hurtTime > 0
                 && !living.isDeadOrDying()
+                && model.has(this, "hurt")
                 && (pose == null || pose.move().isEmpty())) {
             return state.setAndContinue(HURT);
         }
