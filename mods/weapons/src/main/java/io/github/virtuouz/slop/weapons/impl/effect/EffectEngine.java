@@ -39,6 +39,7 @@ public final class EffectEngine {
         if (acting) {
             return;
         }
+        boolean alive = target != null && target.isAlive();
         ItemStack stack = owner.getMainHandItem();
         for (Weapons.Rolled rolled : Weapons.effects(stack, owner.registryAccess())) {
             Optional<EffectData> data = rolled.data().filter(d -> rolled.asleep().isEmpty());
@@ -48,6 +49,13 @@ public final class EffectEngine {
                 continue;
             }
             run(data.get(), rolled, event, owner, Optional.ofNullable(target));
+        }
+        // More damage on a hit is part of that hit, so what it finishes off is the weapon's kill.
+        // Damage that comes later, such as bleeding, sets off nothing.
+        if (alive
+                && target.isDeadOrDying()
+                && (event.equals(EffectTypes.HIT) || event.equals(EffectTypes.HEAVY_HIT))) {
+            fire(EffectTypes.KILL, owner, target);
         }
     }
 

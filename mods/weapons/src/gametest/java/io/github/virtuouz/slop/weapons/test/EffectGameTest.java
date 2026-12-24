@@ -255,7 +255,7 @@ public final class EffectGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void effectDamageSetsOffNoEffect(GameTestHelper helper) {
+    public void extraDamageThatFinishesAnEnemyIsAKill(GameTestHelper helper) {
         ServerPlayer player =
                 player(helper, weapon(WeaponItems.SWORD, "opportunist", "last_breath"));
         player.setHealth(5);
@@ -263,10 +263,29 @@ public final class EffectGameTest implements FabricGameTest {
         husk.setHealth(1);
         hit(player, husk);
         helper.assertTrue(husk.isDeadOrDying(), "The bonus damage should kill");
-        near(helper, 5, player.getHealth(), "No kill effect from effect damage");
+        near(helper, 5 + BUDGET * SHARE / 0.4, player.getHealth(), "Healed once");
         helper.assertTrue(
-                ACTED.get(player).equals(List.of(id("opportunist"))), "Acted " + ACTED.get(player));
+                ACTED.get(player).equals(List.of(id("opportunist"), id("last_breath"))),
+                "Acted " + ACTED.get(player));
         done(helper, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void effectDamageSetsOffNoEffect(GameTestHelper helper) {
+        ServerPlayer player = player(helper, weapon(WeaponItems.SWORD, "bleeding", "last_breath"));
+        Mob pig = mob(helper, EntityType.PIG);
+        hit(player, pig);
+        pig.setHealth(0.1F);
+        player.setHealth(5);
+        helper.runAfterDelay(
+                20,
+                () -> {
+                    helper.assertTrue(pig.isDeadOrDying(), "The bleeding should kill");
+                    helper.assertTrue(
+                            ACTED.get(player).equals(List.of(id("bleeding"))),
+                            "Acted " + ACTED.get(player));
+                    done(helper, player);
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
