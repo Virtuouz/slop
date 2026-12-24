@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -60,6 +62,8 @@ import org.joml.Vector3f;
  */
 final class GravelordMoves extends MoveSet {
     static final double SIZE = 1.2;
+    // The length of the spawn animation.
+    private static final int ARRIVAL_TICKS = 50;
 
     static final ParticleOptions IRON = dust(0x6E6A6C, 1);
     static final ParticleOptions RUST = dust(0x8A4A28, 1);
@@ -112,6 +116,23 @@ final class GravelordMoves extends MoveSet {
     @Override
     protected Exposure newExposure() {
         return new Unburdened();
+    }
+
+    /** Only the Grave of Nations has a body that draws itself together. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? ARRIVAL_TICKS : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 feet = mob.position().add(0, 0.2, 0);
+        Fx.sound(level, feet, SoundEvents.WARDEN_EMERGE, 2, 0.6);
+        Fx.sound(level, feet, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 2, 0.4);
+        Fx.sound(level, feet, SoundEvents.CHAIN_PLACE, 2, 0.5);
+        Fx.debris(level, feet, 60, 2.5);
+        Fx.burst(level, ParticleTypes.SOUL, feet.add(0, 0.5, 0), 20, 2, 0.02);
     }
 
     /** The chains that hold the stone complain more with each move, until they give. */

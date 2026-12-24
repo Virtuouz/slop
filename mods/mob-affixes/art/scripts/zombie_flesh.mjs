@@ -2,28 +2,41 @@
 // the accepted looks from Leather to Diamond stay exactly as they are.
 import*as Z from'./zombie_lib.mjs';
 const{skin,chest,cloth,hair,paint,crop,add,strut,path,sh,mix}=Z;
-export const PURPLE=[104,78,108];
-// One dead skin for all of them, the waxy gray-beige of the heads. Each corpse only leans toward its own tone, and all
-// of them carry the same marks, so that one runs into the next: bruise at the joints and underneath, drowned green in
-// the hollows, root-brown stains.
-const BASE=[170,162,136],BRUISE=[124,102,114],GREEN_=[104,122,106],BROWN=[124,100,74];
-const lean=c=>mix(BASE,c,.33);
-/** A painter of that skin, leaning toward tone. */
-const corpse=tone=>{const base=lean(tone),b=paint(c=>{const{w,h,r,f}=c,blob=(col,t,per,rx,ry)=>{for(let i=Math.floor(w*h/per+r());i>0;i--)c.blob(col,t,Math.floor(r()*w),Math.floor(r()*h),rx+r(),ry+r())};
- c.fill(()=>sh(base,.94+r()*.11));
- blob(lean(sh(tone,.8)),.6,30,1.5,2);blob(GREEN_,.4,48,1.2,2);blob(BROWN,.42,56,1.5,1);blob(sh(base,.72),.55,34,1,2);
- // toward the ends of every part the same bruise, so that where two meet there is no edge
- for(let y=0;y<h;y++){const e=Math.min(y,h-1-y),t=h>5?[.6,.42,.22][e]||0:.15;if(t)for(let x=0;x<w;x++)c.tint(x,y,BRUISE,t*(.7+r()*.6))}
- if(f=='down')c.fill(()=>sh(mix(base,BRUISE,.6),.9+r()*.15));
- for(let i=Math.floor(w*h/44+r());i>0;i--)c.walk(Math.floor(r()*w),Math.floor(r()*h*.4),0,1,3+r()*h*.5,[90,82,98],.45,0,.15);
- for(let i=Math.floor(w*h/40+r());i>0;i--){const x=Math.floor(r()*w),y=Math.floor(r()*h);c.mul(x,y,.66);c.mul(x+1,y,.7);c.mul(x,y-1,1.14)}},{amp:.78});return b};
-export const WAXY=corpse([184,174,136]),ASHEN=corpse([150,150,138]),GREY=corpse([120,104,122]),DROWNED=corpse([96,124,118]),
- EARTHY=corpse([134,102,70]),TONES=[ASHEN,WAXY,GREY,DROWNED,EARTHY];
-const ribbed=tone=>chest(lean(tone),{livid:BRUISE});
-export const RIBS=ribbed([172,162,126]),RIBS_D=ribbed([96,122,116]),RIBS_E=ribbed([134,102,70]),RIBS_P=ribbed([120,104,120]);
+// Dead skin in large calm areas: gray-green, dull purple, waxy only on the faces, and dark wet red where it has torn.
+const BRUISE=[88,64,80],GREEN_=[80,92,70],RED=[92,22,28],WET=[134,42,42],BROWN=[82,60,42];
+/** A painter of that skin in tone: a few broad stains, a long vein, a fold, and on the larger faces one raw place. */
+const corpse=(tone,{raw=.24}={})=>paint(c=>{const{w,h,r,f}=c,at=()=>[r()*w,r()*h];
+ c.fill(()=>sh(tone,.97+r()*.06));
+ c.blob(BRUISE,.42,...at(),Math.max(1.5,w*.42),Math.max(1.5,h*.3));c.blob(GREEN_,.4,...at(),Math.max(1.5,w*.36),Math.max(1.5,h*.32));
+ if(w*h>40){c.blob(sh(tone,1.18),.6,...at(),w*.28,h*.2);c.blob(BROWN,.45,r()*w,h*(.7+r()*.3),w*.45,h*.22)}
+ if(h>4){const x=1+Math.floor(r()*Math.max(1,w-2));c.walk(x,Math.floor(r()*h*.3),0,1,h*(.5+r()*.4),[62,40,62],.7,1.14,.1)}
+ if(h>6&&w>4){const y=2+Math.floor(r()*(h-4)),x=Math.floor(r()*w*.4);for(let k=0;k<w*.6;k++){c.mul(x+k,y+(k>w*.3?1:0),.66);c.mul(x+k,y-1+(k>w*.3?1:0),1.16)}}
+ if(f!='down'&&w>4&&h>4&&r()<raw){const[x,y]=[1+r()*(w-3),1+r()*(h-3)];c.blob(RED,.92,x,y,1.2+r()*w*.16,1.2+r()*h*.14);c.blob(WET,.8,x,y,.9,1.1)}
+ if(f=='down')c.fill(()=>sh(mix(tone,BRUISE,.6),.8+r()*.1))},{amp:.9,rimK:.14,rimG:.1});
+export const WAXY=corpse([128,118,90],{raw:.12}),ASHEN=corpse([96,100,80]),GREY=corpse([92,74,82]),DROWNED=corpse([80,92,78]),
+ EARTHY=corpse([106,80,60]),TONES=[ASHEN,GREY,ASHEN,DROWNED,EARTHY];
+/** Skin torn open over the chest: one wide ragged hole, wet, with the ends of two or three ribs in it. */
+const torn=base=>(f,w,h,r,c)=>{const b=base(f,w,h,r,c);if(f!='north'&&f!='east'&&f!='west'||w<6||h<6)return b;
+ const cx=w*(.3+r()*.4),cy=h*(.35+r()*.3),rx=w*(.26+r()*.14),ry=h*(.24+r()*.14),ribs=[...Array(3)].map((_,i)=>({y:cy-ry*.6+i*ry*.55+r()*1.2,len:rx*(.7+r()*.8),side:r()<.5?-1:1,lean:(r()-.5)*.6}));
+ return(x,y)=>{const d=Math.hypot((x-cx)/rx,(y-cy)/ry)+Math.sin(x*2.3+y*1.7)*.12;if(d>1.3)return b(x,y);if(d>1)return[132,74,72,0];
+  for(const q of ribs){const u=(x-cx)*q.side;if(u>rx-q.len&&Math.abs(y-(q.y+u*q.lean))<.6)return[158,142,108,0]}return d>.6?[...sh(RED,.9+r()*.2),0]:[48,12,18,0]}};
+export const RIBS=torn(corpse([104,108,80],{raw:0})),RIBS_D=torn(corpse([80,90,78],{raw:0})),RIBS_E=torn(corpse([104,80,60],{raw:0})),RIBS_P=torn(corpse([92,74,82],{raw:0}));
 /** The quiet skin between the dead: hardly drawn, so that they stand out from it. */
-export const QUIET=paint(c=>{const{w,h,r}=c;c.fill(()=>sh([104,94,88],.93+r()*.14));for(let i=Math.floor(w*h/26);i>0;i--)c.blob([82,62,80],.6,Math.floor(r()*w),Math.floor(r()*h),2,2.5);
- for(let i=Math.floor(w*h/34);i>0;i--)c.walk(Math.floor(r()*w),Math.floor(r()*h),r()<.5?1:-1,0,3+r()*5,[66,52,60],.6,1.18)},{rimK:.1,rimG:.06,amp:.6});
+export const QUIET=paint(c=>{const{w,h,r}=c;c.fill(()=>sh([76,64,68],.96+r()*.08));c.blob([66,44,62],.6,r()*w,r()*h,w*.4,h*.3);c.blob([64,76,58],.45,r()*w,r()*h,w*.4,h*.3)},{rimK:.1,rimG:.06,amp:.8});
+/** Puts a small wound on the surface of the bone's cube that is nearest to a point, half sunk in. */
+export function onSkin(m,bone,at,size=3){const D=Math.PI/180;let best,far=Infinity;
+ for(const c of m.bones.find(b=>b.name==bone).cubes){if(c.name=='ember')continue;const[x,y,z]=c.rotation.map(v=>v*D),P=c.pivot,
+   ax=[Math.cos(y)*Math.cos(z),Math.cos(y)*Math.sin(z),-Math.sin(y)],ay=[Math.sin(x)*Math.sin(y)*Math.cos(z)-Math.cos(x)*Math.sin(z),Math.sin(x)*Math.sin(y)*Math.sin(z)+Math.cos(x)*Math.cos(z),Math.sin(x)*Math.cos(y)],
+   az=[Math.cos(x)*Math.sin(y)*Math.cos(z)+Math.sin(x)*Math.sin(z),Math.cos(x)*Math.sin(y)*Math.sin(z)-Math.sin(x)*Math.cos(z),Math.cos(x)*Math.cos(y)],axes=[ax,ay,az],d=at.map((v,i)=>v-P[i]),
+   q=axes.map((a,i)=>Math.max(c.from[i]-P[i],Math.min(c.from[i]+c.size[i]-P[i],a[0]*d[0]+a[1]*d[1]+a[2]*d[2]))),w=[0,1,2].map(i=>P[i]+q[0]*ax[i]+q[1]*ay[i]+q[2]*az[i]),
+   n=Math.hypot(...at.map((v,i)=>v-w[i]));if(n<far){far=n;best=w}}
+ m.cube(bone,best.map(v=>v-size/2),[size,size,size],ember,{name:'ember'})}
+/** A wound on the outline that the grave light shows through: small, and the only thing to see at night. */
+export const ember=(f,w,h,r)=>(x,y)=>x==Math.floor(w/2)&&y>=Math.floor(h/2)-(h>2?1:0)&&y<=Math.floor(h/2)?[96,190,90,.85]:[...sh(RED,.85+r()*.3),0];
+/** Bone that has been through the earth. */
+export const bone=Z.old_bone([150,134,102]);
+/** A painter seen in less light. */
+export const dim=(mat,k=.66)=>(f,w,h,r,c)=>{const b=mat(f,w,h,r,c);return(x,y)=>{const v=b(x,y);return v[3]?v:[...sh(v.slice(0,3),k),v[3],...v.slice(4)]}};
 /** The dark inside a socket, a mouth or between ribs; far down in it, faint green. */
 export const hollow=(lit=0)=>(f,w,h,r)=>(x,y)=>{if(lit&&f=='north'&&x>0&&x<w-1&&y==Math.floor(h/2))return[108,212,98,lit];return[...sh([38,26,34],.8+r()*.45),0]};
 /** The writing on the gravestone, all of it dimly lit: a cross and rows of letters. */
@@ -31,17 +44,17 @@ export const writing=(rock,faces)=>(f,w,h,r,c)=>{const b=rock(f,w,h,r,c),g=[...A
  const cx=Math.floor(w/2),top=up?2:Math.round(h*.12),arm=Math.max(2,Math.floor(w/5));
  if((x==cx-1||x==cx)&&y>=top&&y<top+h*.4||y>=top+2&&y<top+4&&x>=cx-arm&&x<cx+arm)return[96,190,88,.85];
  if(y>h*.56&&y<h-2&&y%3==0&&x>1&&x<w-2&&g[y*w+x]>.28)return[88,172,82,.8];return b(x,y)}};
-export const linen=cloth([150,142,116],{folds:.45,rent:1.4}),rags=cloth([84,78,62],{folds:.5,rent:2}),gown=cloth([98,80,92],{folds:.5,band:0}),
+export const linen=cloth([98,92,74],{folds:.45,rent:1.4}),rags=cloth([58,52,40],{folds:.5,rent:2}),gown=cloth([68,50,66],{folds:.5,band:0}),
  black=hair([50,46,36]),brown=hair([74,52,38]),grey=hair([108,100,82]);
-export const oldrope=Z.rope([128,108,76]);
+export const oldrope=Z.rope([88,72,50]);
 /** Tendon and drawn skin: long pale fibres with shadow between them. */
-export const sinew=paint(c=>{const{w,h,r}=c,long=h>=w,o=Math.floor(r()*4);c.fill((x,y)=>sh([150,128,122],[1.2,.9,.66,1.02][((long?x:y)+o+(r()<.1?1:0))%4]*(.95+r()*.1)))},{amp:.55});
+export const sinew=paint(c=>{const{w,h,r}=c,long=h>=w,o=Math.floor(r()*4);c.fill((x,y)=>sh([108,66,68],[1.16,.94,.76,1][((long?x:y)+o+(r()<.1?1:0))%4]*(.95+r()*.1)))},{amp:.55});
 /** Skin that has swollen until it split: dark wounds with pale lips, bone showing in one, and in a few a green light
  * from far down inside. n: wounds to a face; glow: how likely one of them is lit. */
 export const split=(base,{n=1,glow=0,long=false}={})=>(f,w,h,r,c)=>{const b=base(f,w,h,r,c),cuts=[];
  if(f!='down'&&w>2&&h>3)for(let i=0;i<n;i++){const len=long?Math.max(3,Math.round(h*(.6+r()*.35))):2+Math.floor(r()*Math.min(h-2,7)),y=1+Math.floor(r()*Math.max(1,h-len-1));cuts.push({x:1+r()*(w-3),y,len,lean:(r()-.5)*.45,wide:.55+r()*.8,lit:r()<glow,bare:r()<.3})}
  return(x,y)=>{for(const q of cuts){const t=(y-q.y)/q.len;if(t<0||t>1)continue;const d=Math.abs(x-(q.x+(y-q.y)*q.lean)),o=q.wide*Math.sin(t*Math.PI)+.25;
-   if(d<o){if(q.lit&&d<.9&&t>.25&&t<.75)return[104,204,94,.9];return q.bare&&t>.4&&t<.65?[176,166,136,0]:[46,24,32,0]}if(d<o+.6)return[134,110,116,0]}return b(x,y)}};
+   if(d<o){if(q.lit&&d<.9&&t>.25&&t<.75)return[104,204,94,.9];return q.bare&&t>.4&&t<.65?[156,140,108,0]:d<o*.45?[46,10,16,0]:[...(d<o*.75?RED:WET),0]}if(d<o+.6)return[132,82,78,0]}return b(x,y)}};
 /** A sleeper's face: closed lids as two short lines, the shadow of a nose, a quiet mouth. */
 export const sleeper=(base,{open=0}={})=>(f,w,h,r,c)=>{const b=base(f,w,h,r,c);if(f!='north')return b;const ey=Math.round(h*.42),mx=Math.floor(w/2);return(x,y)=>{const v=b(x,y),ex=Math.min(x,w-1-x),k=a=>[...sh(v.slice(0,3),a),0];
  if(y==ey&&ex>=1&&ex<=2)return k(.42);if(y==ey-1&&ex<=2)return k(.74);if(y==ey+1&&ex<=1)return k(.8);if((x==mx||x==mx-1&&w%2==0)&&y>ey&&y<ey+3)return k(1.14);if(y==ey+3&&Math.abs(x-(w-1)/2)<1.2)return k(.7);

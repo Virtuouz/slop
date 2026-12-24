@@ -892,6 +892,31 @@ public final class GravelordGameTest implements FabricGameTest {
         player.teleportTo(helper.getLevel(), at.x, at.y, at.z, 0, 0);
     }
 
+    /** The Grave of Nations draws itself together before it does anything. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void theGraveOfNationsArrivesAndThenStopsArriving(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = spawn(helper, EntityType.ZOMBIE, Tier.NETHER_STAR, TITLE);
+        boss.setPos(bottom(helper, new BlockPos(4, 2, 4)));
+        Behaviors.arrive(boss);
+        helper.runAfterDelay(
+                10,
+                () -> {
+                    helper.assertTrue("spawn".equals(move(boss)), "move " + move(boss));
+                });
+        helper.runAfterDelay(
+                80,
+                () -> {
+                    helper.assertTrue("".equals(move(boss)), "move " + move(boss));
+                    boss.discard();
+                    helper.succeed();
+                });
+    }
+
+    private static String move(Mob mob) {
+        return BossPoses.pose(mob, Keywords.GRAVELORD).move();
+    }
+
     private static Mob boss(GameTestHelper helper, BlockPos pos, String... moves) {
         Mob boss = spawn(helper, EntityType.ZOMBIE, Tier.NETHERITE, TITLE);
         boss.setPos(bottom(helper, pos));

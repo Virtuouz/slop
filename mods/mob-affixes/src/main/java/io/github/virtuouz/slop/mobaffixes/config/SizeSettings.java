@@ -75,7 +75,7 @@ public record SizeSettings(double scale, double width, double height) {
         // where the scaled vanilla box already fits it. MINIBOSS_SPEC.md has the numbers for the
         // bodies still to come.
         boss(all, "creeper", of(1, 1.1, 1.25, 1.5, 2.2, 3.5), of(2.3, 0), of(3.6, 0));
-        boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.8, 5), of(3, 5));
+        boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(3.5, 3.3), of(3, 5));
         boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.2, 5.5), of(3.4, 8.4));
         boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(0, 2.8), of(0, 4.5));
         boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.8, 0), of(2.7, 0));
@@ -96,6 +96,12 @@ public record SizeSettings(double scale, double width, double height) {
      */
     private static final List<Resize> RESIZED =
             List.of(
+                    // The Charnel Titan is lower and wider than the old body.
+                    new Resize(
+                            "minecraft:zombie",
+                            Tier.NETHERITE,
+                            new SizeSettings(2.2, 2.8, 5),
+                            new SizeSettings(2.2, 3.5, 3.3)),
                     // The Grave of Nations has its own body.
                     new Resize(
                             "minecraft:zombie",

@@ -30,15 +30,18 @@ function aim(m,pose,name,from,to){const set=x=>pose[name]={...pose[name],r:x};
 /** pose(t, k, state) gives the pose of that moment as {bone: {r, p}}. */
 function bake(m,len,loop,fps,pose){const N=Math.ceil(len*fps-1e-6),keys={},state={};
  // a loop is run once before, so that its first frame follows on from its last
- if(loop)for(let k=0;k<N;k++){pose(len*k/N,state);m.pose=null}
+ if(loop===true)for(let k=0;k<N;k++){pose(len*k/N,state);m.pose=null}
  for(let k=0;k<=N;k++){const t=+(len*k/N).toFixed(4),P=pose(t,state);m.pose=null;
   for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch))((keys[b]??={})[c]??=[]).push([t,c=='s'?fix(v):v.map(fix)])}
  for(const ch of Object.values(keys))for(const c of Object.keys(ch)){const ks=ch[c];
   // whole turns don't matter, and a channel that never changes is one key
   for(let i=1;c=='r'&&i<ks.length;i++)ks[i][1]=ks[i][1].map((v,j)=>v-360*Math.round((v-ks[i-1][1][j])/360));
   if(ks.every(([,v])=>JSON.stringify(v)==JSON.stringify(ks[0][1])))ch[c]=[ks[0],[len,ks[0][1]]]}
- return{length:len,...(loop?{loop:'loop'}:{}),keys}}
+ return{length:len,loop:loop=='hold'?'hold':loop?'loop':'once',keys}}
 
+/** A direction for a chain from this bone, so raised that what hangs rest away from its pivot stays on the floor. */
+function onFloor(m,pose,name,dir,rest,low){m.pose=pose;const p=apply(m.matrix(bone(m,name)),bone(m,name).pivot),len=Math.hypot(...rest),d=Math.hypot(...dir),u=dir.map(v=>v/d),
+  min=Math.max(-1,Math.min(.6,(low-p[1])/len));if(u[1]>=min)return dir;const flat=Math.hypot(u[0],u[2])||1,k=Math.sqrt(1-min*min)/flat;return[u[0]*k,min,u[2]*k]}
 const mix=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
 /** A point that moves through [time, point] stops, easing into each. */
 const way=(...ks)=>t=>{let i=ks.findIndex(k=>k[0]>t);if(i<0)return ks.at(-1)[1];if(!i)return ks[0][1];const[a,x]=ks[i-1],[b,y]=ks[i];return mix(x,y,ease((t-a)/(b-a)))};
@@ -77,7 +80,7 @@ export function animateTitan(m){
   for(const i of[3,4])extra['dead_'+i]={r:[heave*5,heave*(i==3?7:-9),0],p:[0,drop*1.2,heave*3]};
   return solve({torso:{r:[-drop*7+2,sin(u*TAU)*6,roll]},head:[drop*6,-sin(u*TAU)*5,-roll*.8],extra,hands:{right:hand('right',1),left:hand('left',-1)}},s)});
  // the right fist goes up over his head and comes down like a falling stone. Strike 0.6
- A.cleave=bake(m,1.6,false,30,(t,s)=>{const hit=t>=.6,hand=way([0,HANDS.right],[.14,[26,26,-22]],[.4,[22,74,-4]],[.48,[20,76,2]],[.6,[9,4,-42]],[1.05,[9,4,-42]],[1.3,[24,18,-32]],[1.6,HANDS.right])(t);
+ A.cleave=bake(m,1.6,false,30,(t,s)=>{const hit=t>=.6,hand=way([0,HANDS.right],[.14,[26,26,-22]],[.4,[22,74,-4]],[.48,[20,76,2]],[.6,[8,4,-40]],[1.05,[8,4,-40]],[1.3,[24,18,-32]],[1.6,HANDS.right])(t);
   const pitch=track([0,0],[.42,13],[.48,14],[.6,-13],[.72,-15],[1.05,-11],[1.6,0])(t),twist=track([0,0],[.45,-16],[.6,9],[1.05,7],[1.6,0])(t),shake=knock(t,.6);
   const extra={body:{p:[0,shake*2.5-Math.max(0,track([0,0],[.55,0],[.62,3],[1.1,2],[1.6,0])(t)),track([0,0],[.45,3],[.6,-5],[1.1,-4],[1.6,0])(t)]},grave:{r:[shake*9,0,0]}};
   return solve({torso:{r:[pitch,twist,pitch*.25]},head:[track([0,0],[.45,-9],[.6,12],[1.1,9],[1.6,0])(t),-twist*.7,0],extra,hands:{right:hand,left:way([0,HANDS.left],[.4,[-23,3,-27]],[.6,[-24,3,-22]],[1.6,HANDS.left])(t)},
@@ -97,6 +100,42 @@ export function animateTitan(m){
   const pitch=track([0,0],[.6,7],[1.3,10],[1.5,-11],[1.85,-9],[2.4,0])(t),twist=track([0,0],[.6,12],[1.3,24],[1.5,-20],[1.85,-16],[2.4,0])(t),shake=knock(t,1.5);
   const extra={body:{p:[0,shake*1.5,track([0,0],[1.3,4],[1.5,-6],[1.9,-4],[2.4,0])(t)]},grave:{r:[shake*6,0,sin(spin)*2]}};
   return solve({torso:{r:[pitch,twist,-twist*.3]},head:[-pitch*.5,-twist*.8,0],extra,hands:{left:at,right:way([0,HANDS.right],[.6,[26,3,-20]],[1.5,[24,3,-30]],[2.4,HANDS.right])(t)},chain:{left:dir}},s)});
+ // ---- the other moves. Without the stone, while it lies on the ground, the grave bone is gone
+ const rest={grave:{s:0}},both=(x,y,z)=>({right:[x,y,z],left:[-x,y,z]});
+ A.hurt=bake(m,.4,false,30,(t,s)=>{const k=track([0,0],[.08,1],[.4,0])(t);
+  return solve({torso:{r:[k*5,k*3,-k*3],p:[0,-k*.5,k*1.5]},head:[-k*9,k*5,k*8],extra:{grave:{r:[k*5,0,-k*6]}}},s)});
+ // everything gives at once and lies down on itself. Over in 0.9 s
+ A.death=bake(m,.9,'hold',30,(t,s)=>{const k=ease(Math.min(1,t/.7)),land=knock(t,.62,.28),extra=chains(stir(t,.9,1),t,.9,6);
+  extra.body={p:[0,-12*k+land*1.5,-4*k]};for(const[n,sg]of[['right',1],['left',-1]])extra['leg_'+n]={r:[0,sg*14*k,0]};extra.grave={r:[-6*k+land*6,0,16*k]};
+  return solve({torso:{r:[-24*k,8*k,15*k]},head:[38*k,-10*k,42*k],extra,hands:{right:mix(HANDS.right,[33,3,-22],k),left:mix(HANDS.left,[-30,3,-30],k)}},s)});
+ // both hands go into the earth, take hold of the dead and drag them up. Strike 1.5
+ A.grasping_dead=bake(m,2.3,false,20,(t,s)=>{const x=way([0,HANDS.right],[.45,[24,44,-22]],[.8,[11,2,-38]],[1.3,[11,2,-36]],[1.5,[17,36,-34]],[1.75,[18,34,-32]],[2.3,HANDS.right])(t),sh=tremble(t,.8,1.35,7);
+  const pitch=track([0,0],[.45,8],[.8,-12],[1.3,-14],[1.5,12],[1.8,9],[2.3,0])(t),extra=stir(t,2.3,1.6);extra.body={p:[sh,track([0,0],[.8,-3],[1.3,-4],[1.5,1],[2.3,0])(t),0]};
+  return solve({torso:{r:[pitch,sh*3,0]},head:[track([0,0],[.8,14],[1.3,18],[1.5,-12],[2.3,0])(t),0,sh*8],extra,hands:{right:[x[0]+sh*1.5,x[1],x[2]],left:[-x[0]+sh*1.5,x[1],x[2]]}},s)});
+ // he beats the stone on his own back, twice, and then rears and roars. Strike 1
+ A.enrage=bake(m,1.8,false,24,(t,s)=>{const x=way([0,HANDS.right],[.35,[30,52,-8]],[.55,[9,52,4]],[.68,[24,58,-4]],[.8,[9,52,4]],[1,[42,60,-12]],[1.45,[42,58,-12]],[1.8,HANDS.right])(t),sh=tremble(t,1,1.45,11),
+   hit=knock(t,.55,.2)+knock(t,.8,.2),extra=stir(t,1.8,2);extra.body={p:[sh,track([0,0],[.8,0],[1,4],[1.45,3],[1.8,0])(t),0]};extra.grave={r:[hit*10,0,hit*6]};
+  return solve({torso:{r:[track([0,0],[.55,9],[.8,9],[1,20],[1.45,17],[1.8,0])(t)+hit*3,sh*4,0]},head:[track([0,0],[.55,14],[.85,16],[1,-20],[1.45,-16],[1.8,0])(t),sh*6,sh*10],extra,
+   hands:{right:x,left:[-x[0],x[1],x[2]]}},s)});
+ // the chains give way: the stone slides, hangs, and is gone at 1
+ A.stone_falls=bake(m,1.2,false,30,(t,s)=>{const slip=track([0,0],[.35,.25],[.7,.5],[1,1],[1.2,1])(t),sh=tremble(t,.1,1,9),extra=chains(stir(t,1.2,2),t,1.2,9);
+  extra.grave={r:[-30*slip+sh*5,0,16*slip+sh*4],p:[0,-6*slip,7*slip],s:t<1?1:0};extra.body={p:[sh,track([0,0],[.7,-3],[1,-1],[1.2,2])(t),track([0,0],[1,3],[1.2,-2])(t)]};
+  return solve({torso:{r:[track([0,0],[.7,11],[1,8],[1.2,-7])(t),sh*4,6*slip*(t<1?1:0)]},head:[track([0,0],[.7,-14],[1.2,9])(t),sh*7,sh*9],extra},s)});
+ A.unburdened=bake(m,1.4,true,14,(t,s)=>{const b=sin(t/1.4*TAU),extra=chains(stir(t,1.4,1),t,1.4,4);extra.grave=rest.grave;
+  return solve({torso:{r:[-6+b*3,0,b],p:[0,b*.8,0]},head:[8-b*5,b*4,6],extra},s)});
+ A.unburdened_walk=bake(m,1.6,true,14,(t,s)=>{const u=t/1.6,hand=(n,sg)=>{const[y,z]=stride(u+(sg>0?0:.5),26,13);return[HANDS[n][0],3+y,HANDS[n][2]+z]};
+  const roll=sin(u*TAU)*5,extra=chains(stir(t,1.6,1),t,1.6,8);extra.grave=rest.grave;extra.body={p:[sin(u*TAU)*1.6,sin(u*TAU*2),0]};
+  for(const[n,sg]of[['right',1],['left',-1]]){extra['leg_'+n]={r:[0,sin(u*TAU+sg)*8,0]};extra['shin_'+n]={r:[0,sin(u*TAU+sg-1.2)*10,0]}}
+  return solve({torso:{r:[-4,sin(u*TAU)*7,roll]},head:[5,-sin(u*TAU)*5,-roll*.8],extra,hands:{right:hand('right',1),left:hand('left',-1)}},s)});
+ // no stone to hide behind: both fists. Strike 0.6
+ A.unburdened_cleave=bake(m,1.45,false,30,(t,s)=>{const x=way([0,HANDS.right],[.4,[21,72,-6]],[.48,[20,76,-2]],[.6,[8,4,-40]],[1,[8,4,-40]],[1.45,HANDS.right])(t),shake=knock(t,.6),extra=stir(t,1.45,1);
+  extra.grave=rest.grave;extra.body={p:[0,shake*2.5-track([0,0],[.55,0],[.62,3],[1,2],[1.45,0])(t),track([0,0],[.45,3],[.6,-5],[1,-4],[1.45,0])(t)]};
+  return solve({torso:{r:[track([0,0],[.42,17],[.48,18],[.6,-15],[1,-12],[1.45,0])(t),0,0]},head:[track([0,0],[.45,-12],[.6,14],[1,10],[1.45,0])(t),0,0],extra,hands:{right:x,left:[-x[0],x[1],x[2]]}},s)});
+ // bent double, both hands on the stone behind, and it is heaved up over him: done at 1.5
+ A.stone_lift=bake(m,1.5,false,20,(t,s)=>{const x=way([0,HANDS.right],[.4,[17,8,8]],[.9,[20,48,8]],[1.3,[13,56,8]],[1.5,HANDS.right])(t),sh=tremble(t,.4,1.3,8),extra=chains(stir(t,1.5,1.5),t,1.5,7);
+  extra.grave=rest.grave;extra.body={p:[sh,track([0,0],[.4,-6],[1,-5],[1.35,0],[1.5,-1])(t),0]};
+  return solve({torso:{r:[track([0,0],[.4,-13],[.9,6],[1.3,14],[1.5,0])(t),sh*4,0]},head:[track([0,0],[.4,18],[1.3,-10],[1.5,0])(t),0,sh*8],extra,hands:{right:x,left:[-x[0],x[1],x[2]]}},s)});
+ A.walk.steps=[.04,1.04];A.unburdened_walk.steps=[.04,.84];
  return m}
 
 // ---------------------------------------------------------------- the Grave of Nations
@@ -119,7 +158,8 @@ export function animateCentipede(m){
   for(const g of limbs){const[dy,dz]=o.gait?.(g)??[0,0];
    s[g.up]=reach(m,P,g.up,g.low,g.tip,[g.rest[0],g.rest[1]+dy,g.rest[2]+dz],s[g.up])}
   for(const n of['right','left'])s[n]=reach(m,P,'arm_'+n,'forearm_'+n,hands[n],o.hands?.[n]??hands[n],s[n]);
-  aim(m,P,'chain_left',[chain.left],[o.chain??chain.left]);aim(m,P,'chain_left_2',[chain.end],[o.chain??chain.end]);
+  const a=bone(m,'chain_left').pivot,b=bone(m,'chain_left_2').pivot,v=b.map((x,i)=>x-a[i]),w=[4,-1,29];
+  aim(m,P,'chain_left',[v],[onFloor(m,P,'chain_left',o.chain??v,v,6)]);aim(m,P,'chain_left_2',[w],[onFloor(m,P,'chain_left_2',o.chainEnd??o.chain??w,w,7)]);
   return P};
  const reachers=(extra,a,amp)=>{for(const[b,ph]of[['seg_6_reach_right',0],['seg_9_reach_left',2.4]])extra[b]={r:[sin(a+ph)*14*amp,Math.cos(a+ph)*11*amp,sin(a*2+ph)*7*amp]};return extra};
  const A=m.anims={};
@@ -134,13 +174,13 @@ export function animateCentipede(m){
    gait:g=>stride(u+g.i*.17+(g.side>0?0:.5),g.high?8:16,g.high?5:7),
    hands:{right:[hands.right[0],hands.right[1]+sin(a)*4,hands.right[2]+Math.cos(a)*7],left:[hands.left[0],hands.left[1]-sin(a)*4,hands.left[2]-Math.cos(a)*7]},chain:[-3+sin(a)*3,-9,9]},s)});
  // it draws up to twice your height and comes down on you with both hands. Strike 0.6
- A.cleave=bake(m,1.6,false,30,(t,s)=>{const up=track([0,0],[.44,1],[.5,1.06],[.6,-1],[1.05,-.86],[1.6,0])(t),R=up>0?[up*9,up*9,up*8]:[up*24,up*24,up*18],shake=knock(t,.6);
-  const hand=sg=>way([0,sg>0?hands.right:hands.left],[.42,[sg*27,104,-6]],[.49,[sg*28,108,-1]],[.6,[sg*13,6,-50]],[1.05,[sg*13,6,-50]],[1.6,sg>0?hands.right:hands.left])(t);
+ A.cleave=bake(m,1.6,false,30,(t,s)=>{const up=track([0,0],[.44,1],[.5,1.06],[.6,-1],[1.05,-.86],[1.6,0])(t),R=up>0?[up*9,up*9,up*8]:[up*34,up*34,up*26],shake=knock(t,.6);
+  const hand=sg=>way([0,sg>0?hands.right:hands.left],[.42,[sg*27,104,-6]],[.49,[sg*28,108,-1]],[.6,[sg*9,14,-24]],[1.05,[sg*9,14,-24]],[1.6,sg>0?hands.right:hands.left])(t);
   return solve({rear:R.map(v=>v+shake*2),torso:[up*(up>0?10:28),0,0],head:[track([0,0],[.45,-14],[.6,24],[1.05,18],[1.6,0])(t),0,0],hands:{right:hand(1),left:hand(-1)},
-   extra:reachers({},t*9,1)},s)});
+   extra:reachers({},t*9,1),chain:t<.3?undefined:t<.5?[0,.4,1]:t<.6?mix([0,1,0],[.3,-.8,-.55],ease((t-.5)/.1)):t<1.15?[.3,-.8,-.55]:undefined,chainEnd:t>=.56&&t<1.15?[.45,-.1,-.9]:undefined},s)});
  // it stands as high as it can, arms wide, the whole length trembling; then plunges hands and face to the earth. Strike 2
- A.raise_dead=bake(m,2.75,false,20,(t,s)=>{const up=track([0,0],[1,1],[1.82,1.15],[2,-1],[2.35,-.9],[2.75,0])(t),sh=tremble(t,.8,1.82,7),R=up>0?[up*10,up*9,up*7]:[up*25,up*26,up*19],shake=knock(t,2,.55);
-  const hand=sg=>way([0,sg>0?hands.right:hands.left],[.5,[sg*34,62,-18]],[1.05,[sg*40,100,-10]],[1.82,[sg*38,108,-4]],[2,[sg*17,4,-46]],[2.35,[sg*17,4,-46]],[2.75,sg>0?hands.right:hands.left])(t);
+ A.raise_dead=bake(m,2.75,false,20,(t,s)=>{const up=track([0,0],[1,1],[1.82,1.15],[2,-1],[2.35,-.9],[2.75,0])(t),sh=tremble(t,.8,1.82,7),R=up>0?[up*10,up*9,up*7]:[up*34,up*34,up*26],shake=knock(t,2,.55);
+  const hand=sg=>way([0,sg>0?hands.right:hands.left],[.5,[sg*34,62,-18]],[1.05,[sg*40,100,-10]],[1.82,[sg*38,108,-4]],[2,[sg*17,10,-28]],[2.35,[sg*17,10,-28]],[2.75,sg>0?hands.right:hands.left])(t);
   return solve({rear:R.map((v,i)=>v+sh*(2-i*.3)+shake*2),torso:[up*(up>0?9:28),sh*5,0],head:[track([0,0],[1,-12],[1.82,-18],[2,28],[2.35,22],[2.75,0])(t),0,sh*11],hands:{right:hand(1),left:hand(-1)},
    gait:g=>{const v=Math.max(0,tremble(t-g.i*.05,.7,1.9,4));return[v*5,0]},extra:reachers({},t*7,1.6)},s)});
  // the chain arm swings the weight round over the head and throws it out flat. Strike 1.5
@@ -150,4 +190,42 @@ export function animateCentipede(m){
   const lean=track([0,0],[.6,6],[1.3,8],[1.5,-9],[1.85,-7],[2.4,0])(t),twist=track([0,0],[.6,14],[1.3,26],[1.5,-22],[1.85,-18],[2.4,0])(t);
   return solve({rear:[lean*.6,lean*.7,lean*.6],torso:[lean,twist,0],head:[-lean*.6,-twist*.85,0],chain:dir,extra:reachers({},t*5,.8),
    hands:{left:[hand[0]+Math.cos(spin)*r,hand[1],hand[2]+sin(spin)*r],right:way([0,hands.right],[.6,[24,56,-28]],[1.5,[26,42,-30]],[2.4,hands.right])(t)}},s)});
+ // ---- the other moves
+ const gone={grave:{s:0}},pair=(x,y,z)=>({right:[x,y,z],left:[-x,y,z]}),mirror=x=>({right:x,left:[-x[0],x[1],x[2]]}),rs=()=>[hands.right[0],hands.right[1],hands.right[2]];
+ A.hurt=bake(m,.4,false,30,(t,s)=>{const k=track([0,0],[.08,1],[.4,0])(t);
+  return solve({rear:[k*4,k*4,k*3],torso:[k*7,k*5,-k*4],head:[-k*10,k*6,k*10],extra:{grave:{r:[k*4,0,-k*5]}}},s)});
+ // the reared part drops along its whole length and the face turns into the earth. Over in 0.9 s
+ A.death=bake(m,.9,'hold',30,(t,s)=>{const k=ease(Math.min(1,t/.7)),land=knock(t,.64,.26),extra=reachers({},t*8,1-k);
+  return solve({rear:[-30*k+land*3,-32*k+land*3,-24*k],torso:[-30*k,10*k,14*k],head:[30*k,-12*k,44*k],extra,
+   hands:{right:mix(hands.right,[30,13,-34],k),left:mix(hands.left,[-32,13,-22],k)},gait:g=>[0,g.side*0-6*k]},s)});
+ // it lies down on its hands, takes hold of what is under the earth and rears with it. Strike 1.5
+ A.grasping_dead=bake(m,2.3,false,20,(t,s)=>{const x=way([0,rs()],[.45,[26,80,-20]],[.8,[13,9,-44]],[1.3,[13,9,-40]],[1.5,[22,66,-30]],[1.75,[23,62,-28]],[2.3,rs()])(t),sh=tremble(t,.8,1.35,7),
+   up=track([0,0],[.45,.4],[.8,-1],[1.3,-1],[1.5,.9],[1.8,.7],[2.3,0])(t),R=up>0?[up*9,up*9,up*8]:[up*30,up*30,up*22];
+  return solve({rear:R.map(v=>v+sh*2),torso:[up*(up>0?10:26),sh*5,0],head:[track([0,0],[.8,18],[1.3,22],[1.5,-16],[2.3,0])(t),0,sh*10],hands:mirror(x),extra:reachers({},t*7,1.4)},s)});
+ // it beats the stone on its back with both hands, twice, and screams upright. Strike 1
+ A.enrage=bake(m,1.8,false,24,(t,s)=>{const x=way([0,rs()],[.35,[32,94,-8]],[.55,[10,84,6]],[.68,[26,96,-6]],[.8,[10,84,6]],[1,[42,100,-14]],[1.45,[42,96,-14]],[1.8,rs()])(t),sh=tremble(t,1,1.45,11),hit=knock(t,.55,.2)+knock(t,.8,.2),
+   up=track([0,0],[.55,.4],[.85,.4],[1,1.2],[1.45,1],[1.8,0])(t);
+  return solve({rear:[up*9+sh*2,up*9,up*7],torso:[up*9+hit*4,sh*6,0],head:[track([0,0],[.55,14],[.85,16],[1,-24],[1.45,-20],[1.8,0])(t),sh*8,sh*12],hands:mirror(x),
+   gait:g=>[Math.max(0,tremble(t-g.i*.05,.9,1.5,4))*5,0],extra:{...reachers({},t*9,2),grave:{r:[hit*8,0,hit*5]}}},s)});
+ A.stone_falls=bake(m,1.2,false,30,(t,s)=>{const slip=track([0,0],[.35,.25],[.7,.5],[1,1],[1.2,1])(t),sh=tremble(t,.1,1,9);
+  return solve({rear:[track([0,0],[.7,5],[1.2,-7])(t),track([0,0],[.7,5],[1.2,-7])(t),0],torso:[track([0,0],[.7,10],[1.2,-8])(t),sh*5,7*slip*(t<1?1:0)],head:[track([0,0],[.7,-14],[1.2,9])(t),sh*8,sh*10],
+   extra:{...reachers({},t*9,1.6),grave:{r:[-24*slip+sh*5,0,18*slip+sh*4],p:[0,-4*slip,8*slip],s:t<1?1:0}}},s)});
+ A.unburdened=bake(m,1.4,true,14,(t,s)=>{const b=sin(t/1.4*TAU);
+  return solve({rear:[b*1.6-5,b*1.6-5,b],torso:[-4+b*4,b*2,0],head:[7-b*6,b*5,7],extra:{...reachers({},t/1.4*TAU,1),...gone}},s)});
+ A.unburdened_walk=bake(m,1,true,20,(t,s)=>{const u=t,a=u*TAU;
+  return solve({rear:[sin(a*2)*2.6-4,sin(a*2-.8)*2.8-4,sin(a*2-1.6)*2.4],torso:[sin(a*2-2)*3,sin(a)*8,sin(a)*4],head:[-sin(a*2-2)*2,-sin(a)*6,0],extra:{...reachers({},a,1.4),...gone},
+   gait:g=>stride(u+g.i*.17+(g.side>0?0:.5),g.high?8:16,g.high?5:7),hands:{right:[hands.right[0],hands.right[1]+sin(a)*5,hands.right[2]+Math.cos(a)*9],left:[hands.left[0],hands.left[1]-sin(a)*5,hands.left[2]-Math.cos(a)*9]}},s)});
+ // Strike 0.6, both hands where the blow lands
+ A.unburdened_cleave=bake(m,1.45,false,30,(t,s)=>{const up=track([0,0],[.44,1],[.5,1.06],[.6,-1],[1,-.86],[1.45,0])(t),R=up>0?[up*9,up*9,up*8]:[up*34,up*34,up*26],shake=knock(t,.6),
+   x=way([0,rs()],[.42,[26,104,-6]],[.49,[27,108,-1]],[.6,[9,12,-44]],[1,[9,12,-44]],[1.45,rs()])(t);
+  return solve({rear:R.map(v=>v+shake*2),torso:[up*(up>0?10:28),0,0],head:[track([0,0],[.45,-14],[.6,24],[1,18],[1.45,0])(t),0,0],hands:mirror(x),
+   chain:t<.3?undefined:t<.5?[0,.4,1]:t<1.1?[.3,-.8,-.55]:undefined,extra:{...reachers({},t*9,1),...gone}},s)});
+ A.stone_lift=bake(m,1.5,false,20,(t,s)=>{const x=way([0,rs()],[.4,[22,30,8]],[.9,[24,86,10]],[1.3,[14,94,10]],[1.5,rs()])(t),sh=tremble(t,.4,1.3,8),up=track([0,0],[.4,-.8],[.9,.3],[1.3,.8],[1.5,0])(t),R=up>0?[up*9,up*9,up*7]:[up*26,up*26,up*18];
+  return solve({rear:R,torso:[up*16,sh*5,0],head:[track([0,0],[.4,20],[1.3,-12],[1.5,0])(t),0,sh*10],hands:mirror(x),extra:{...reachers({},t*7,1.4),...gone}},s)});
+ // it arrives: a heap of the dead that draws itself up, and only then finds you. 2.5 s
+ A.spawn=bake(m,2.5,false,24,(t,s)=>{const low=track([0,1],[.45,1],[1.5,-.2],[1.75,-.25],[2.5,0])(t),k=Math.max(0,low),up=Math.max(0,-low),sh=tremble(t,.2,1.5,6),snap=track([0,0],[1.55,0],[1.68,1],[2.1,1],[2.5,0])(t);
+  const x=way([0,[22,15,-30]],[.7,[24,15,-36]],[1.1,[26,30,-34]],[1.6,[36,84,-16]],[2,[35,82,-16]],[2.5,rs()])(t);
+  return solve({rear:[-30*k+up*30,-32*k+up*28,-24*k+up*20],torso:[-30*k+up*34+sh*3,sh*6,12*k],head:[34*k-up*24-snap*6,snap*-10,40*k+snap*18+sh*8],hands:mirror(x),
+   gait:g=>{const v=tremble(t-g.i*.07,.1,1.6,5);return[Math.max(0,v)*6,-5*k]},extra:reachers({},t*9,.4+1.6*(1-k))},s)});
+ A.walk.steps=[.03,.63];A.unburdened_walk.steps=[.03,.53];
  return m}
