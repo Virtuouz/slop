@@ -1,0 +1,444 @@
+package io.github.virtuouz.slop.combat.impl;
+
+import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.api.Guard;
+import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
+import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The server's side of blocking. A weapon's block is raised by the engine's message, a shield's by
+ * vanilla's own item use. Both are timed by when the server heard of them, so a changed game gains
+ * nothing by what it claims or how fast it clicks.
+ */
+public final class Blocks {
+    /** The speed modifier while blocking with a weapon. */
+    public static final ResourceLocation SLOW =
+            ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "block");
+
+    /** As long as vanilla protects from a hit, one attacker counts as one hit. */
+    private static final int SAME_HIT_TICKS = 10;
+
+    /** More raises and lowerings than this within a second are dropped unread. */
+    private static final int MOST_MESSAGES = 60;
+
+    private static final long NEVER = Long.MIN_VALUE / 2;
+
+    private static final Map<UUID, State> PLAYERS = new HashMap<>();
+
+    private Blocks() {}
+
+    /** One player's guard. */
+    private static final class State {
+        // The player blocking with a weapon, or null while no weapon's block is up.
+        @Nullable ServerPlayer weapon;
+        int number;
+        int slot;
+        @Nullable Item item;
+        // When the guard, weapon or shield, last went up, and whether that may be perfect.
+        long raisedAt = NEVER;
+        boolean fresh;
+        long loweredAt = NEVER;
+        long brokenUntil = NEVER;
+        // Who was blocked when, so that one attack counts once.
+        final Map<UUID, Long> blocked = new HashMap<>();
+        long messagesSince = NEVER;
+        int messages;
+    }
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(
+                server -> server.getPlayerList().getPlayers().forEach(Blocks::tick));
+        // The state stays, so that leaving neither mends a broken guard nor allows a perfect block.
+        ServerPlayConnectionEvents.DISCONNECT.register(
+                (handler, server) -> drop(handler.player, false));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> PLAYERS.clear());
+    }
+
+    private static State state(ServerPlayer player) {
+        return PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
+    }
+
+    /** Whether a weapon's block is up. */
+    public static boolean isUp(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null && state.weapon == player;
+    }
+
+    /** A player's game asks to raise or lower a weapon's block. */
+    public static void request(ServerPlayer player, int number, boolean up) {
+        State state = state(player);
+        long now = now(player);
+        if (now - state.messagesSince >= 20) {
+            state.messagesSince = now;
+            state.messages = 0;
+        }
+        // Lowering is always heard: it can only cost the player.
+        if (!up) {
+            drop(player, false);
+        } else if (++state.messages <= MOST_MESSAGES) {
+            player.resetLastActionTime();
+            raise(player, number);
+        }
+    }
+
+    /** Raises a weapon's block, if the player may. Returns whether it is up. */
+    public static boolean raise(ServerPlayer player, int number) {
+        State state = state(player);
+        long now = now(player);
+        if (state.weapon == player) {
+            // Already up: asking again doesn't time it anew.
+            state.number = number;
+            return true;
+        }
+        ItemStack stack = player.getMainHandItem();
+        if (!canBlock(player)
+                || player.isUsingItem()
+                || now < state.brokenUntil
+                || Rolls.isRolling(player)
+                || Swings.swinging(player)
+                || guard(player, stack) == null) {
+            reply(player, number, (int) Math.max(0, state.brokenUntil - now));
+            return false;
+        }
+        state.weapon = player;
+        state.number = number;
+        state.slot = player.getInventory().selected;
+        state.item = stack.getItem();
+        raised(player);
+        slow(player, CombatConfig.get().block().moveSpeed());
+        return true;
+    }
+
+    /**
+     * Ends the player's block, a weapon's or a shield's, for whatever else stops blocking, such as
+     * a roll.
+     */
+    public static void lower(ServerPlayer player) {
+        drop(player, true);
+        if (player.isUsingItem() && isShield(player.getUseItem())) {
+            player.stopUsingItem();
+        }
+    }
+
+    /**
+     * A roll began and has ended any block. One that was up, or only just lowered, counts as
+     * lowered when the roll ends: the roll is longer than the rest between blocks, and holding the
+     * button through it mustn't give a perfect block.
+     */
+    static void rolled(ServerPlayer player, long ticks) {
+        State state = state(player);
+        long now = now(player);
+        if (!BlockRules.fresh(now, state.loweredAt, CombatConfig.get().block().rearmSeconds())) {
+            state.loweredAt = now + ticks;
+        }
+    }
+
+    /** Puts a weapon's block down. */
+    private static void drop(ServerPlayer player, boolean tell) {
+        State state = PLAYERS.get(player.getUUID());
+        if (state == null || state.weapon == null) {
+            return;
+        }
+        slow(state.weapon, 1);
+        state.weapon = null;
+        lowered(player);
+        if (tell) {
+            reply(player, state.number, (int) Math.max(0, state.brokenUntil - now(player)));
+        }
+    }
+
+    /** A guard went up: the start of the time in which a block is perfect. */
+    public static void raised(ServerPlayer player) {
+        State state = state(player);
+        long now = now(player);
+        state.raisedAt = now;
+        // A shield can be taken up during a roll, but that is no timing.
+        state.fresh =
+                !Rolls.isRolling(player)
+                        && BlockRules.fresh(
+                                now, state.loweredAt, CombatConfig.get().block().rearmSeconds());
+        state.blocked.values().removeIf(at -> now - at >= SAME_HIT_TICKS);
+    }
+
+    /** A guard went down. */
+    public static void lowered(ServerPlayer player) {
+        State state = state(player);
+        // Not earlier than a roll has put it.
+        state.loweredAt = Math.max(state.loweredAt, now(player));
+    }
+
+    public static boolean isShield(ItemStack stack) {
+        return !stack.isEmpty() && stack.getUseAnimation() == UseAnim.BLOCK;
+    }
+
+    private static void tick(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        if (state != null && state.weapon != null && !holds(state, player)) {
+            drop(player, true);
+        }
+    }
+
+    private static boolean holds(State state, ServerPlayer player) {
+        return state.weapon == player
+                && canBlock(player)
+                && !player.isUsingItem()
+                && player.getInventory().selected == state.slot
+                && player.getMainHandItem().getItem() == state.item;
+    }
+
+    private static boolean canBlock(ServerPlayer player) {
+        return player.isAlive()
+                && !player.isRemoved()
+                && !player.isSpectator()
+                && !player.isSleeping();
+    }
+
+    @Nullable
+    private static Guard guard(ServerPlayer player, ItemStack stack) {
+        return DualWielding.of(player)
+                .map(DualWielding.Pair::weapon)
+                .or(() -> Movesets.of(player.registryAccess(), stack))
+                .flatMap(found -> found.moveset().block())
+                .orElse(null);
+    }
+
+    /**
+     * What a block does to a hit, asked where vanilla asks its shield.
+     *
+     * @param shield whether vanilla's shield takes it
+     * @param amount the damage before armor, and after it what a weapon's block leaves
+     * @return whether nothing gets through, as for a shield
+     */
+    public static boolean hit(
+            ServerPlayer player, DamageSource source, boolean shield, Amount amount) {
+        BlockSettings settings = CombatConfig.get().block();
+        if (!shield && player.isBlocking() && settings.shieldAngle() > 180) {
+            shield = stops(player, source, settings.shieldAngle());
+        }
+        State state = PLAYERS.get(player.getUUID());
+        if (shield) {
+            shieldHit(player, source, amount.get(), state, settings);
+            return true;
+        }
+        if (state == null || state.weapon == null || !holds(state, player)) {
+            return false;
+        }
+        return weaponHit(player, source, amount, state, settings);
+    }
+
+    private static void shieldHit(
+            ServerPlayer player,
+            DamageSource source,
+            float damage,
+            @Nullable State state,
+            BlockSettings settings) {
+        if (state == null || !counts(player, source, damage, 0) || !first(player, source, state)) {
+            return;
+        }
+        if (BlockRules.perfect(
+                now(player), state.raisedAt, state.fresh, settings.shieldPerfectSeconds())) {
+            perfect(player, source, damage, settings);
+            return;
+        }
+        // A shield never breaks, as in vanilla: it takes what stamina there is.
+        double cost = BlockRules.cost(settings, damage) * settings.shieldCostFactor();
+        Staminas.spend(player, Math.min(cost, Staminas.get(player)));
+        CombatSignals.BLOCK.invoker().onBlock(player, source, damage);
+    }
+
+    private static boolean weaponHit(
+            ServerPlayer player,
+            DamageSource source,
+            Amount amount,
+            State state,
+            BlockSettings settings) {
+        Guard guard = guard(player, player.getMainHandItem());
+        // Weapons don't stop explosions.
+        if (guard == null
+                || source.is(DamageTypeTags.IS_EXPLOSION)
+                || !stops(player, source, guard.angle())) {
+            return false;
+        }
+        float damage = amount.get();
+        if (BlockRules.perfect(
+                now(player), state.raisedAt, state.fresh, settings.perfectSeconds())) {
+            if (counts(player, source, damage, 0) && first(player, source, state)) {
+                perfect(player, source, damage, settings);
+            }
+            return true;
+        }
+        float left = (float) (damage * (1 - guard.reduction()));
+        if (!counts(player, source, damage, left) || !first(player, source, state)) {
+            amount.set(left);
+            return false;
+        }
+        float prevented = damage - left;
+        if (!Staminas.spend(player, BlockRules.cost(settings, prevented))) {
+            state.brokenUntil = now(player) + BlockRules.ticks(settings.guardBreakSeconds());
+            guardBroke(player);
+            drop(player, true);
+            return false;
+        }
+        amount.set(left);
+        sound(player, SoundEvents.SHIELD_BLOCK, 0.8F, 1.4F);
+        particles(player, source, ParticleTypes.CRIT, 6, 0.15);
+        CombatSignals.BLOCK.invoker().onBlock(player, source, prevented);
+        return false;
+    }
+
+    /** What ignores vanilla's shields ignores every block. */
+    private static boolean stops(ServerPlayer player, DamageSource source, double angle) {
+        Vec3 from = source.getSourcePosition();
+        return !source.is(DamageTypeTags.BYPASSES_SHIELD)
+                && !(source.getDirectEntity() instanceof AbstractArrow arrow
+                        && arrow.getPierceLevel() > 0)
+                && from != null
+                && BlockRules.inFront(
+                        player.calculateViewVector(0, player.getYHeadRot()),
+                        player.position(),
+                        from,
+                        angle);
+    }
+
+    /**
+     * False for a hit that vanilla ignores anyway, because it follows another too closely: such a
+     * hit costs nothing and sets nothing off.
+     *
+     * @param left what the block would let through
+     */
+    private static boolean counts(
+            ServerPlayer player, DamageSource source, float damage, float left) {
+        return player.invulnerableTime <= 10
+                || source.is(DamageTypeTags.BYPASSES_COOLDOWN)
+                || (left > 0 ? left : damage)
+                        > ((LivingEntityAccessor) player).slop_combat$lastHurt();
+    }
+
+    /** Whether this attacker wasn't just blocked, noting it for next time. */
+    private static boolean first(ServerPlayer player, DamageSource source, State state) {
+        Entity by =
+                source.getDirectEntity() != null ? source.getDirectEntity() : source.getEntity();
+        if (by == null) {
+            return true;
+        }
+        long now = now(player);
+        Long last = state.blocked.get(by.getUUID());
+        if (last != null && now - last < SAME_HIT_TICKS) {
+            return false;
+        }
+        state.blocked.put(by.getUUID(), now);
+        return true;
+    }
+
+    private static void perfect(
+            ServerPlayer player, DamageSource source, float prevented, BlockSettings settings) {
+        sound(player, SoundEvents.ANVIL_LAND, 0.35F, 2F);
+        sound(player, SoundEvents.AMETHYST_BLOCK_HIT, 1.5F, 1.6F);
+        particles(player, source, ParticleTypes.ELECTRIC_SPARK, 16, 0.4);
+        particles(player, source, ParticleTypes.END_ROD, 3, 0.12);
+        CombatSignals.PERFECT_BLOCK.invoker().onBlock(player, source, prevented);
+        if (source.getEntity() instanceof Mob mob && settings.perfectStagger() > 0) {
+            Stagger.add(mob, player, settings.perfectStagger());
+        }
+    }
+
+    private static void guardBroke(ServerPlayer player) {
+        sound(player, SoundEvents.SHIELD_BREAK, 1F, 0.7F);
+        ItemStack weapon = player.getMainHandItem();
+        particles(
+                player, null, new ItemParticleOption(ParticleTypes.ITEM, weapon.copy()), 16, 0.15);
+        particles(player, null, ParticleTypes.LARGE_SMOKE, 6, 0.03);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        player.serverLevel()
+                .playSound(
+                        null,
+                        player.getX(),
+                        player.getEyeY(),
+                        player.getZ(),
+                        sound,
+                        SoundSource.PLAYERS,
+                        volume,
+                        pitch);
+    }
+
+    /** A burst just in front of the player, toward where the hit came from if it is known. */
+    private static void particles(
+            ServerPlayer player,
+            @Nullable DamageSource source,
+            ParticleOptions particle,
+            int count,
+            double speed) {
+        Vec3 from = source == null ? null : source.getSourcePosition();
+        Vec3 way =
+                from == null
+                        ? player.getLookAngle()
+                        : from.subtract(player.position()).multiply(1, 0, 1).normalize();
+        Vec3 at = player.getEyePosition().add(way.scale(1.3)).add(0, -0.55, 0);
+        player.serverLevel().sendParticles(particle, at.x, at.y, at.z, count, 0.1, 0.1, 0.1, speed);
+    }
+
+    private static void slow(ServerPlayer player, double speed) {
+        AttributeInstance attribute = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (attribute == null) {
+            return;
+        }
+        if (speed >= 1) {
+            attribute.removeModifier(SLOW);
+        } else {
+            attribute.addOrUpdateTransientModifier(
+                    new AttributeModifier(
+                            SLOW, speed - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    private static long now(ServerPlayer player) {
+        return player.server.getTickCount();
+    }
+
+    private static void reply(ServerPlayer player, int number, int brokenTicks) {
+        if (ServerPlayNetworking.canSend(player, GuardMessage.TYPE)) {
+            ServerPlayNetworking.send(player, new GuardMessage(number, brokenTicks));
+        }
+    }
+
+    /** The damage of the hit being blocked. */
+    public interface Amount {
+        float get();
+
+        void set(float amount);
+    }
+}

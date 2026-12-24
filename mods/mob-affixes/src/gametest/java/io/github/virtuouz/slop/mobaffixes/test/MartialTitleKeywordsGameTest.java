@@ -7,6 +7,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
+import io.github.virtuouz.slop.mobaffixes.behavior.Values;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -77,7 +78,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 320, batch = PLAYERS)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 460, batch = PLAYERS)
     public void cataclysmSurvivesItsBlastAndRests(GameTestHelper helper) {
         Creeper boss =
                 creeper(
@@ -119,11 +120,17 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(!Behaviors.isAttacking(boss), "resting");
                     same(helper, 0, clouds(helper, boss).size(), "no blast while resting");
+                });
+        // Burnt out after the blast, it has no fire to blow up with until then.
+        int again = readyAgain(fuse()) + 2;
+        helper.runAtTickTime(
+                PLAYER_READY + again,
+                () -> {
                     Cooldowns.start(boss, CATACLYSM, 0);
                     boss.ignite();
                 });
         helper.runAtTickTime(
-                PLAYER_READY + 234,
+                PLAYER_READY + again + fuse() + 10,
                 () -> {
                     same(helper, 1, clouds(helper, boss).size(), "it blows up again");
                     clouds(helper, boss).forEach(AreaEffectCloud::discard);
@@ -393,7 +400,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
     }
 
     /** Alone in its batch, because the rule counts for the whole world. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 280, batch = "martial_griefing")
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 380, batch = "martial_griefing")
     public void cataclysmBlastFollowsMobGriefing(GameTestHelper helper) {
         Creeper boss = creeper(helper, GRIEF_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
         BlockPos block = POS.above(GRIEF_HEIGHT).east();
@@ -403,8 +410,9 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         boolean before = rule.get();
         rule.set(false, level.getServer());
         helper.runAtTickTime(2, boss::ignite);
+        int lit = readyAgain(2 + fuse()) + 4;
         helper.runAtTickTime(
-                170,
+                lit,
                 () -> {
                     boolean kept = !level.getBlockState(helper.absolutePos(block)).isAir();
                     rule.set(true, level.getServer());
@@ -413,7 +421,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     boss.ignite();
                 });
         helper.runAtTickTime(
-                242,
+                lit + fuse() + 10,
                 () -> {
                     rule.set(before, level.getServer());
                     helper.assertTrue(
@@ -423,6 +431,23 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     boss.discard();
                     helper.succeed();
                 });
+    }
+
+    /** The Cataclysm's warning, which is as long as it takes to walk out of the blast. */
+    private static int fuse() {
+        return new Values(Keywords.WALKING_CATACLYSM).ticks("cataclysm_windup_seconds");
+    }
+
+    /**
+     * When it may blow up again after a blast due at this tick: it is burnt out from 8 ticks later
+     * at the latest, and pauses once that is over.
+     */
+    private static int readyAgain(int blast) {
+        Values values = new Values(Keywords.WALKING_CATACLYSM);
+        return blast
+                + 8
+                + values.ticks("vulnerable_seconds")
+                + Math.max(20, values.ticks("pause_seconds"));
     }
 
     /** A miniboss's hit would kill most mobs outright. */

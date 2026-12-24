@@ -1,0 +1,14 @@
+{
+  "size": 1,
+  "strikes": {},
+  "speeds": {
+    "walk": 3.875,
+    "run": 8.75
+  },
+  "tracking": {
+    "bone": "look",
+    "range": 24,
+    "yaw": 130,
+    "pitch": 35
+  }
+}

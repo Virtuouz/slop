@@ -1,0 +1,9 @@
+{
+  "trigger": "slop_weapons:hit",
+  "conditions": [{ "type": "slop_weapons:target_has_blood" }],
+  "actions": [{ "type": "slop_weapons:damage_over_time", "amount": "$strength", "seconds": 3, "max_stacks": 6 }],
+  "price": { "type": "damage_per_second" },
+  "share": [0.08, 0.14],
+  "types": "#slop_weapons:any",
+  "weight": 10
+}

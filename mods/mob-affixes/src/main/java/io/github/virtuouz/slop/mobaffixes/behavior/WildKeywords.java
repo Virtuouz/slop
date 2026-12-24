@@ -208,7 +208,7 @@ final class WildKeywords {
         ServerLevel level = (ServerLevel) mob.level();
         for (Mob ally : Effects.alliesNear(mob, values.get("range"))) {
             if (ally.getHealth() < ally.getMaxHealth()) {
-                ally.heal((float) values.get("heal"));
+                ally.heal(Fight.flatHeal(ally, values.get("heal")));
                 level.sendParticles(
                         ParticleTypes.HEART,
                         ally.getX(),

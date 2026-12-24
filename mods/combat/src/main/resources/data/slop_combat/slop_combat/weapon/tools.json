@@ -1,0 +1,9 @@
+{
+  "items": [
+    "#minecraft:pickaxes",
+    "#minecraft:shovels",
+    "#minecraft:hoes"
+  ],
+  "moveset": "slop_combat:none",
+  "priority": -10
+}

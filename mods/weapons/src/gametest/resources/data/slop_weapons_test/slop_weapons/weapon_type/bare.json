@@ -1,0 +1,8 @@
+{
+  "item": "minecraft:shears",
+  "attack_speed": 1.6,
+  "damage_factor": 1.0,
+  "blades": "#slop_weapons_test:nothing",
+  "handles": "#slop_weapons_test:nothing",
+  "weight": 0
+}

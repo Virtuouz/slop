@@ -1,15 +1,21 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.config.Pick;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +37,8 @@ class MoveSet implements Behavior {
             AttachmentRegistry.create(SlopMobAffixes.id("specials_done"));
     private static final AttachmentType<Boolean> EXPOSURE_ASKED =
             AttachmentRegistry.create(SlopMobAffixes.id("exposure_asked"));
+    private static final AttachmentType<Boolean> STAGGERED =
+            AttachmentRegistry.create(SlopMobAffixes.id("staggered"));
 
     /** Gives one mob another state than its title's, for tests of the engine. */
     static final AttachmentType<Supplier<Exposure>> STAND_IN =
@@ -59,6 +67,12 @@ class MoveSet implements Behavior {
         this.reference = size;
     }
 
+    /** Until when it is still arriving. {@link #DUE} from its spawn to its first tick. */
+    private static final AttachmentType<Long> ARRIVING =
+            AttachmentRegistry.create(SlopMobAffixes.id("arriving"));
+
+    private static final long DUE = -1;
+
     static void register() {
         // Loading the class registers the attachments.
     }
@@ -66,6 +80,11 @@ class MoveSet implements Behavior {
     /** While this is true the mob stands still and its normal AI waits. */
     public static boolean isAttacking(Mob mob) {
         return mob.hasAttached(ATTACK);
+    }
+
+    /** The move that is running, for tests. */
+    static @Nullable Attack running(Mob mob) {
+        return mob.getAttached(ATTACK);
     }
 
     static boolean isEnraged(Mob mob) {
@@ -76,8 +95,11 @@ class MoveSet implements Behavior {
         return mob.hasAttached(EXPOSED);
     }
 
-    /** It is in a weak state that holds it where it is. */
+    /** It is in a weak state that holds it where it is, or has yet to finish arriving. */
     static boolean isHeld(Mob mob) {
+        if (mob.hasAttached(ARRIVING)) {
+            return true;
+        }
         Exposure exposure = mob.getAttached(EXPOSED);
         return exposure != null && exposure.control() == Exposure.Control.HELD;
     }
@@ -106,12 +128,59 @@ class MoveSet implements Behavior {
     }
 
     /**
+     * For a boss that doesn't count: the move that brings its state, used next when its stagger bar
+     * is full.
+     */
+    @Nullable
+    protected Move exposingMove() {
+        return null;
+    }
+
+    /**
      * A special move ran to its end, for bosses that show how close their weak state is.
      *
      * @param done how many since the last state
      * @param limit how many it takes, which is less when enraged
      */
     protected void specialFinished(Mob mob, Values values, int done, int limit) {}
+
+    /**
+     * How long one that has just appeared takes to arrive. Meanwhile it plays {@code spawn}, stands
+     * where it is, uses no move and can't be hurt.
+     */
+    protected int arrivalTicks(Mob mob) {
+        return 0;
+    }
+
+    /** It has started to arrive, for its sounds. */
+    protected void arriving(Mob mob) {}
+
+    /** It has just appeared in the world, as opposed to having been loaded again. */
+    final void arrive(Mob mob) {
+        if (arrivalTicks(mob) > 0) {
+            mob.setAttached(ARRIVING, DUE);
+        }
+    }
+
+    /** Whether it is arriving, which is all it does then. */
+    private boolean stillArriving(Mob mob) {
+        Long until = mob.getAttached(ARRIVING);
+        if (until == null) {
+            return false;
+        }
+        long now = mob.level().getGameTime();
+        if (until == DUE) {
+            int ticks = arrivalTicks(mob);
+            mob.setAttached(ARRIVING, now + ticks);
+            BossPoses.play(mob, "spawn", ticks);
+            arriving(mob);
+        } else if (now >= until) {
+            mob.removeAttached(ARRIVING);
+            BossPoses.stop(mob);
+            return false;
+        }
+        return true;
+    }
 
     /** The boss's own protection or weakness. A weak state may switch it off. */
     protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
@@ -120,6 +189,10 @@ class MoveSet implements Behavior {
 
     @Override
     public final double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+        // Nothing but what kills outright.
+        if (mob.hasAttached(ARRIVING) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return 0;
+        }
         Exposure exposure = mob.getAttached(EXPOSED);
         if (exposure == null) {
             return ownDamageMultiplier(mob, source, values);
@@ -133,7 +206,11 @@ class MoveSet implements Behavior {
     }
 
     final double growth(Mob mob) {
-        return mob.getAttributeValue(Attributes.SCALE) / reference;
+        double scale = mob.getAttributeValue(Attributes.SCALE);
+        // Down to its skull it is as large a boss as before, or its guards' leash would shrink.
+        AttributeModifier skull =
+                mob.getAttribute(Attributes.SCALE).getModifier(Behaviors.UNSTRUNG_SIZE);
+        return (skull == null ? scale : scale / (1 + skull.amount())) / reference;
     }
 
     static void hurtWhileExposed(Mob mob, DamageSource source) {
@@ -141,6 +218,18 @@ class MoveSet implements Behavior {
         if (exposure != null) {
             exposure.wounded(source);
         }
+    }
+
+    /** The fight is over: no move goes on, and the count towards its weak state starts again. */
+    void calm(Mob mob) {
+        Attack attack = mob.getAttached(ATTACK);
+        if (attack != null) {
+            end(attack);
+        }
+        mob.removeAttached(SPECIALS_DONE);
+        mob.removeAttached(EXPOSURE_ASKED);
+        mob.removeAttached(STAGGERED);
+        mob.removeAttached(ROAR_DUE);
     }
 
     /** Ends the weak state of a mob that died or is being unloaded. */
@@ -153,6 +242,9 @@ class MoveSet implements Behavior {
 
     @Override
     public void tick(Mob mob, Values values) {
+        if (stillArriving(mob)) {
+            return;
+        }
         long now = mob.level().getGameTime();
         Exposure exposure = mob.getAttached(EXPOSED);
         if (exposure != null && now - exposure.lastTick > 1) {
@@ -223,25 +315,105 @@ class MoveSet implements Behavior {
                 || !Cooldowns.ready(mob, PAUSE)) {
             return;
         }
+        Move exposing = exposingDue(mob);
+        if (exposing != null) {
+            // Though it is resting, and whether or not anybody is near.
+            startNow(exposing, mob, values);
+            return;
+        }
         List<Move> special = new ArrayList<>();
         List<Move> basic = new ArrayList<>();
+        // Whom each move that could be used would be aimed at.
+        Map<Move, List<LivingEntity>> aims = new HashMap<>();
+        List<LivingEntity> fighters = Picks.fighters(mob);
         for (Move move : moves) {
-            if ((exposure == null || move.isBasic())
-                    && Cooldowns.ready(mob, key(move))
-                    && move.suits(mob, target, values)) {
-                (move.isBasic() ? basic : special).add(move);
+            if ((exposure == null || move.isBasic()) && Cooldowns.ready(mob, key(move))) {
+                List<LivingEntity> aim = aims(mob, target, move, values, fighters);
+                if (!aim.isEmpty()) {
+                    aims.put(move, aim);
+                    (move.isBasic() ? basic : special).add(move);
+                }
             }
         }
         List<Move> best = special.isEmpty() ? basic : special;
-        if (!best.isEmpty() && mob.hasLineOfSight(target)) {
-            start(best.get(mob.getRandom().nextInt(best.size())), mob, values, target);
+        if (!best.isEmpty()) {
+            Move move = best.get(mob.getRandom().nextInt(best.size()));
+            startAt(move, mob, values, target, aims.get(move));
         }
+    }
+
+    /** Those a move could be aimed at, best first. See {@link Picks#candidates}. */
+    private List<LivingEntity> aims(
+            Mob mob, LivingEntity main, Move move, Values values, List<LivingEntity> fighters) {
+        return Picks.candidates(
+                mob,
+                main,
+                pick(mob, move, values),
+                fighters,
+                foe -> move.suits(mob, foe, values),
+                foe -> mark(mob, foe, values),
+                prefersMarked(move),
+                move.name(),
+                values);
+    }
+
+    /** A weak state decides for itself whom it turns to. */
+    private static Pick pick(Mob mob, Move move, Values values) {
+        return isExposed(mob) ? Pick.MAIN : Picks.of(values, move.name());
+    }
+
+    /** Starts a move aimed as its setting says, at one of those it could be aimed at. */
+    private void startAt(
+            Move move,
+            Mob mob,
+            Values values,
+            @Nullable LivingEntity main,
+            List<LivingEntity> aims) {
+        Pick pick = pick(mob, move, values);
+        LivingEntity aim = Picks.draw(mob, pick, aims);
+        start(move, mob, values, aim != null ? aim : main, main, aims);
+    }
+
+    /**
+     * For a move that is used whether anybody suits it or not: the mob's target, if nobody does.
+     */
+    private void startNow(Move move, Mob mob, Values values) {
+        LivingEntity main = mob.getTarget();
+        List<LivingEntity> aims =
+                main == null || isExposed(mob)
+                        ? List.of()
+                        : aims(mob, main, move, values, Picks.fighters(mob));
+        startAt(move, mob, values, main, aims);
+    }
+
+    /** How much the boss has marked this one, above 0 if it has. */
+    protected double mark(Mob mob, LivingEntity foe, Values values) {
+        return 0;
+    }
+
+    /** Whether a move goes for someone marked whatever its setting says. */
+    protected boolean prefersMarked(Move move) {
+        return false;
     }
 
     private boolean exposureDue(Mob mob, Values values) {
         return exposesByCount()
-                && mob.getAttachedOrElse(SPECIALS_DONE, 0) >= exposureLimit(mob, values)
+                && (mob.hasAttached(STAGGERED)
+                        || mob.getAttachedOrElse(SPECIALS_DONE, 0) >= exposureLimit(mob, values))
                 && Cooldowns.ready(mob, GAP);
+    }
+
+    /** The move a full stagger bar has made due, or null. */
+    private @Nullable Move exposingDue(Mob mob) {
+        return !isExposed(mob) && mob.hasAttached(STAGGERED) && Cooldowns.ready(mob, GAP)
+                ? exposingMove()
+                : null;
+    }
+
+    /** Whether this boss has a weak state at all. */
+    final boolean hasState(Mob mob) {
+        Supplier<Exposure> standIn = mob.getAttached(STAND_IN);
+        return (standIn != null ? standIn.get() : newExposure()) != null;
     }
 
     private static int exposureLimit(Mob mob, Values values) {
@@ -258,9 +430,11 @@ class MoveSet implements Behavior {
         }
         mob.removeAttached(SPECIALS_DONE);
         mob.removeAttached(EXPOSURE_ASKED);
+        mob.removeAttached(STAGGERED);
         mob.getNavigation().stop();
         mob.setAttached(EXPOSED, exposure);
         exposure.start(this, mob, values);
+        WeakStates.STARTED.invoker().onChange(mob);
         return true;
     }
 
@@ -271,6 +445,7 @@ class MoveSet implements Behavior {
         // Before its end, which may skip the rest.
         rest(mob, values);
         exposure.finish(ending);
+        WeakStates.ENDED.invoker().onChange(mob);
     }
 
     private static void rest(Mob mob, Values values) {
@@ -292,7 +467,7 @@ class MoveSet implements Behavior {
         }
         for (Move move : name.equals(Enrage.NAME) ? List.of(enrage) : moves) {
             if (move.name().equals(name) && (!isExposed(mob) || mayUse(move, mob))) {
-                start(move, mob, values, mob.getTarget());
+                startNow(move, mob, values);
                 return true;
             }
         }
@@ -305,15 +480,16 @@ class MoveSet implements Behavior {
             return false;
         }
         // No special moves in a weak state, or once one is due.
+        Move exposing = exposingDue(mob);
         if (isExposed(mob)
                 ? !mayUse(move, mob)
                 : !move.isBasic()
                         && move != enrage
-                        && exposureDue(mob, values)
-                        && (mob.hasAttached(STAND_IN) || newExposure() != null)) {
+                        && move != exposing
+                        && (exposing != null || exposureDue(mob, values) && hasState(mob))) {
             return false;
         }
-        start(move, mob, values, mob.getTarget());
+        startNow(move, mob, values);
         return true;
     }
 
@@ -329,14 +505,20 @@ class MoveSet implements Behavior {
                     && move.isBasic()
                     && !isAttacking(mob)
                     && Cooldowns.ready(mob, key(move))) {
-                start(move, mob, values, target);
+                start(move, mob, values, target, target, List.of());
                 return true;
             }
         }
         return false;
     }
 
-    private static void start(Move move, Mob mob, Values values, @Nullable LivingEntity target) {
+    private static void start(
+            Move move,
+            Mob mob,
+            Values values,
+            @Nullable LivingEntity target,
+            @Nullable LivingEntity main,
+            List<LivingEntity> aims) {
         Exposure exposure = mob.getAttached(EXPOSED);
         double speed = exposure != null && move.isBasic() ? exposure.basicSpeed() : 1;
         Attack attack = new Attack(move, mob, values, target, speed);
@@ -345,8 +527,10 @@ class MoveSet implements Behavior {
         mob.getNavigation().stop();
         int cooldown = values.ticks(move.name() + "_cooldown_seconds");
         Cooldowns.start(mob, key(move), (int) Math.round(cooldown / speed));
-        BossPoses.play(mob, move.name(), attack.windUp);
-        move.begin(attack);
+        if (pick(mob, move, values) == Pick.ALL) {
+            attack.spread = aims;
+        }
+        attack.start(main);
     }
 
     static String key(Move move) {
@@ -358,6 +542,10 @@ class MoveSet implements Behavior {
             end(attack);
             count(attack.move, attack.mob, values);
         }
+    }
+
+    static int movesDone(Mob mob) {
+        return mob.getAttachedOrElse(SPECIALS_DONE, 0);
     }
 
     static void countMoves(Mob mob, int done) {
@@ -376,7 +564,7 @@ class MoveSet implements Behavior {
     private static void end(Attack attack) {
         Mob mob = attack.mob;
         mob.removeAttached(ATTACK);
-        attack.move.end(attack);
+        attack.end();
         BossPoses.stop(mob);
         rest(mob, attack.values);
     }
@@ -385,9 +573,20 @@ class MoveSet implements Behavior {
     public void onDeath(Mob mob, DamageSource source, Values values) {
         Attack attack = mob.removeAttached(ATTACK);
         if (attack != null) {
-            attack.move.end(attack);
+            attack.end();
         }
         BossPoses.stop(mob);
+    }
+
+    /**
+     * Its stagger bar is full, which makes its weak state due: after the move it is making and no
+     * sooner than the usual time after the last one. A boss that doesn't count moves uses its
+     * {@link #exposingMove} next.
+     */
+    static void staggered(Mob mob) {
+        if (!isExposed(mob)) {
+            mob.setAttached(STAGGERED, true);
+        }
     }
 
     /** A move asks for the weak state to start as soon as the move is over. */

@@ -232,24 +232,51 @@ function scream(){const open=(t,w)=>({t,torso:[20+w,w*.5],neck:14,drop:.6,bend:8
   {soul:{s:[[0,1],[.4,.8],[.85,.5],[1,2.4],[1.2,1.8],[1.35,2.2],[1.8,1]]},jaw:R([[0,0,0,0],[.85,0,0,0],[1,40,0,0],[1.12,34,0,0],[1.2,42,0,0],[1.28,34,0,0],[1.36,42,0,0],[1.5,30,0,0],[1.8,0,0,0]]),
    head:R([[0,0,0,0],[.85,-14,0,0],[1,16,0,0],[1.12,14,7,3],[1.2,16,-7,-3],[1.28,14,6,3],[1.36,16,-6,-3],[1.5,12,0,0],[1.8,0,0,0]])}))}
 
+// ---- unstrung: he falls apart, only the crowned skull is left, then the bones knit again
+const fallen=death();
+// Every bone of the heap at once: u is how far fallen, from 0 (standing) to 1 (the heap).
+const at=u=>{m.anims={d:fallen};return m.sample('d',u)};
+function knit(length,steps){ // steps: [time, how far fallen]
+ const U=t=>{let i=steps.findIndex(k=>k[0]>t);if(i<0)return steps.at(-1)[1];if(!i)return steps[0][1];const[a,z]=[steps[i-1],steps[i]];return a[1]+(z[1]-a[1])*(t-a[0])/(z[0]-a[0])};
+ const keys={},n=Math.round(length/.05);
+ for(let i=0;i<=n;i++){const t=+(i*length/n).toFixed(4);for(const[b,ch]of Object.entries(at(U(t))))for(const[c,v]of Object.entries(ch))((keys[b]??={})[c]??=[]).push([t,v])}
+ return{length,loop:'once',keys}}
+function collapse(){const a=knit(1,[[0,0],[.15,0],[1,1]]);a.loop='hold';return a}
+function rebuild(length,steps){const a=knit(length,steps),end=length;
+ a.keys.head={r:[[0,[12,0,30]],[end*.8,[-10,0,-8]],[end,[0,0,0]]]};
+ a.keys.soul={s:[[0,0],[end*.6,.4],[end*.92,2],[end,1]]};
+ a.keys.jaw=R([[0,20,0,0],[end*.75,4,0,0],[end*.9,34,0,0],[end,0,0,0]]);return a}
+// The game shrinks him to unstrung_height (0.3), so the skull is drawn far larger. Everything but
+// the head hangs under "body", so that shrinks to nearly nothing and the head is scaled back up.
+function skull(length,frames){ // frames: [time, height, tilt, nod, jaw]
+ const tiny=.001,big=3.3,still=v=>[[0,v],[length,v]];
+ const keys={body:{s:still(tiny),p:frames.map(([t,y])=>[t,[0,y-14,0]])},head:{s:still(big/tiny),r:frames.map(([t,,z,x])=>[t,[x,0,z]])},jaw:R(frames.map(([t,,,,j])=>[t,j,0,0])),
+  antler_left:{s:still(.36)},antler_right:{s:still(.36)},leg_left:{s:still(0)},leg_right:{s:still(0)},soul:{s:still(0)},arrow:{s:still(0)}};
+ return{length,loop:'loop',keys}}
 const walkArm={arm_left:{r:wave(1,a=>[-a*8,0,0])},forearm_left:{r:wave(1,a=>[-a*3,0,0])},bow:{r:wave(1,a=>[a*11,0,0])},arm_right:{r:wave(1,a=>[a*22,0,0])},forearm_right:{r:wave(1,a=>[8+a*8,0,0]).map(([t,v])=>[t,v])}};
 walkArm.forearm_right={r:wave(1,a=>[a*10,0,0])};
 const legs={};for(const[n,s]of[['left',1],['right',-1]]){legs['leg_'+n]={r:wave(1,a=>[a*28*s,0,0])};legs['shin_'+n]={r:wave(1,(a,c)=>[-4-Math.max(0,c*s)*34+4*(1-Math.max(0,c*s))*0,0,0])}}
 const swayCape=(T,amp,back,ph)=>{const o={};CAPES.forEach((n,i)=>{const w=(k,off)=>wave(T,(a,c)=>{const v=a*Math.cos(off)+c*Math.sin(off);return[-back*k-v*amp*k,0,v*amp*.35]});
  o['cape_'+n]={r:w(1,i*1.7+ph)};o['cape_'+n+'_low']={r:w(.9,i*1.7+ph-1.2)}});return o};
-m.anims={
+const unstrung={collapse:collapse(),
+ rebuild:rebuild(1.5,[[0,1],[.45,1],[1.3,0],[1.5,0]]),
+ rebuild_cracked:rebuild(4,[[0,1],[.6,1],[1.3,.4],[1.55,.92],[2.3,.3],[2.6,.85],[3.6,0],[4,0]]),
+ unstrung:skull(.4,[[0,0,-9,-6,0],[.1,9,0,-12,28],[.2,13,9,-4,6],[.3,8,0,4,30],[.4,0,-9,-6,0]]),
+ // panting between bursts, with chattering teeth: the moment to strike
+ unstrung_rest:skull(.8,[[0,0,0,0,2],[.1,0,3,2,26],[.2,0,0,0,2],[.3,0,-3,2,24],[.4,1,0,-4,2],[.5,0,7,-8,26],[.6,0,9,-8,4],[.7,0,4,-4,22],[.8,0,0,0,2]])};
+m.anims={...unstrung,
  idle:{length:3,loop:'loop',keys:merge(swayCape(3,2.6,1,0),noArrow(3),{torso:{r:wave(3,a=>[a*1.6,0,0])},neck:{r:wave(3,a=>[-a*1.6,0,0])},head:{r:wave(3,(a,c)=>[0,0,a*2.5])},jaw:{r:wave(3,a=>[3+a*3,0,0])},
   arm_left:{r:wave(3,a=>[0,0,a*1.5])},bow:{r:wave(3,a=>[0,0,-a*1.5])},arm_right:{r:wave(3,(a,c)=>[c*2,0,-a*2])},forearm_right:{r:wave(3,a=>[a*5,0,0])},soul:{s:wave(3,a=>1+a*.18)},tabard:{r:wave(3,a=>[a*2,0,0])}})},
  walk:{length:1,loop:'loop',keys:merge(legs,walkArm,swayCape(1,5,14,0),noArrow(1),{body:{p:wave(1,(a,c)=>[0,Math.abs(c)*.9-.8,0]),r:wave(1,a=>[0,a*4,0])},torso:{r:wave(1,(a,c)=>[-4,-a*6,0])},neck:{r:wave(1,a=>[3,a*2,0])},tabard:{r:wave(1,a=>[14+Math.abs(a)*16,0,0])},soul:{s:wave(1,a=>1+a*.12)}})},
  hurt:{length:.4,loop:'once',keys:merge(capeKeys([[0,0],[.1,-4,4],[.25,10,3],[.4,0]]),noArrow(.4),{torso:R([[0,0,0,0],[.1,13,0,7],[.4,0,0,0]]),neck:R([[0,0,0,0],[.1,6,0,0],[.4,0,0,0]]),head:R([[0,0,0,0],[.1,10,-14,8],[.4,0,0,0]]),jaw:R([[0,0,0,0],[.1,22,0,0],[.4,0,0,0]]),
   arm_right:R([[0,0,0,0],[.1,-14,0,-18],[.4,0,0,0]]),arm_left:R([[0,0,0,0],[.1,-8,0,9],[.4,0,0,0]]),soul:{s:[[0,1],[.1,1.8],[.4,1]]}})},
- death:death(),
+ death:fallen,
  aimed_arrow:shot({length:1.8,strike:1,raise:.35,full:.88,elev:0,anchor:[.5,33.5,-3],reach:13,yaw:58,lean:1,neck:0,hips:9}),
  royal_guard:guard(),
  arrow_rain:shot({length:2.3,strike:1.5,raise:.55,full:1.3,elev:62,anchor:[5,31,-4],reach:13.5,yaw:36,lean:10,neck:8,hips:14}),
  soul_lance:lance(),
  bone_prison:prison(),
  enrage:scream()};
-finish(m,{box:[11.5,38],strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5,soul_lance:1.5,bone_prison:1.5,enrage:1},scale:7.4,cy:24,frameScale:3.3});
+finish(m,{box:[11.5,38],strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5,soul_lance:1.5,bone_prison:1.5,enrage:1,collapse:1,rebuild:1.5,rebuild_cracked:4},scale:7.4,cy:24,frameScale:3.3});
 // the arrow only exists during the shots (every animation scales it to 0 otherwise), so hide it in the rest preview too
 m.pose={arrow:{s:0}};m.sheet('out/bone_sovereign.sheet.png',[[180,8],[215,12],[270,8],[0,10],[150,-8,{dark:1,bg:[14,15,20]}],[190,4,{scale:7.4*1.7,cy:24*1.45}]].map(([y,p,o])=>[y,p,{scale:7.4,cy:24,...o}]),480,480,3);m.pose=null;
