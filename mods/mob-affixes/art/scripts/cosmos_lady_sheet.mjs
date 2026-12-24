@@ -8,9 +8,9 @@ function panel(W,H,yaw,label,{scale=3,px=true,o={},t=1,pitch=5,dragon}={}){const
  scene(b,W,H,items,{yaw,pitch,scale,base,...o});if(label)text(b,W,label,W/2,H-28,3);return b}
 ideasSheet(OUT+'cosmos_lady_ideas.png');
 {const W=2000,H=1520,o=new Uint8ClampedArray(W*H*4);[[215,'THREE QUARTER'],[180,'FRONT'],[270,'SIDE'],[0,'BACK']].forEach(([yaw,l],i)=>blit(o,W,panel(1000,760,yaw,l,{o:DAY}),1000,i%2*1000,Math.floor(i/2)*760));save(OUT+'cosmos_lady.png',W,H,o)}
-// head and upper body
-{const W=1800,H=900,o=new Uint8ClampedArray(W*H*4),S=9,cy=166;
- [[180,'FRONT'],[215,'THREE QUARTER']].forEach(([yaw,l],i)=>{const b=new Uint8ClampedArray(900*900*4);scene(b,900,900,[{m:M,x:450/S,anim:'idle',t:1}],{yaw,pitch:2,scale:S,base:450+cy*S,bg:[92,98,108],floor:[92,98,108]});text(b,900,l,450,872,3);blit(o,W,b,900,i*900,0)});save(OUT+'cosmos_lady_close.png',W,H,o)}
+// head and upper body, and the face of the late phase
+{const W=2400,H=900,o=new Uint8ClampedArray(W*H*4),S=9,cy=170;
+ [[180,'FRONT','idle',1],[215,'THREE QUARTER','idle',1],[180,'LATE PHASE, THE CRACK OPENS','open',3]].forEach(([yaw,l,anim,t],i)=>{const b=new Uint8ClampedArray(800*900*4);scene(b,800,900,[{m:M,x:400/S,anim,t}],{yaw,pitch:2,scale:S,base:420+cy*S,bg:[92,98,108],floor:[92,98,108]});text(b,800,l,400,872,3);blit(o,W,b,800,i*800,0)});save(OUT+'cosmos_lady_close.png',W,H,o)}
 // night, and as a player on the ground sees her
 {const W=2000,H=1100,o=new Uint8ClampedArray(W*H*4);blit(o,W,panel(1100,1100,212,'NIGHT',{scale:4.2,o:NIGHT}),1100,0,0);
  const b=new Uint8ClampedArray(900*1100*4);scene(b,900,1100,[{m:M,anim:'idle',t:9.5}],{cam:{eye:[-55,27,-250],at:[0,122,0],fov:58},...NIGHT});text(b,900,'FROM THE GROUND, WHEN SHE NOTICES YOU',450,1070,3);blit(o,W,b,900,1100,0);save(OUT+'cosmos_lady_night.png',W,H,o)}
@@ -19,4 +19,4 @@ ideasSheet(OUT+'cosmos_lady_ideas.png');
 // next to the dragon's hit box
 {const W=1600,H=760,scale=2.6,o=new Uint8ClampedArray(W*H*4),base=H-50;scene(o,W,H,[{m:P,x:30},{m:M,x:150,anim:'idle',t:1}],{yaw:180,pitch:0,scale,base,...DAY});
  const x=Math.round(290*scale)+40;box(o,W,x,base-Math.round(128*scale),x+Math.round(256*scale),base);
- text(o,W,'ENDER DRAGON, HIT BOX',x+333,base-190,2,[220,190,240]);text(o,W,'16 x 16 x 8 BLOCKS',x+333,base-165,2,[220,190,240]);text(o,W,'PLAYER',30*scale,H-30,2);text(o,W,'COSMOS LADY, 15 BLOCKS',150*scale,H-30,2);save(OUT+'cosmos_lady_scale.png',W,H,o)}
+ text(o,W,'ENDER DRAGON, HIT BOX',x+333,base-190,2,[220,190,240]);text(o,W,'16 x 16 x 8 BLOCKS',x+333,base-165,2,[220,190,240]);text(o,W,'PLAYER',30*scale,H-30,2);text(o,W,'COSMOS LADY, 14 BLOCKS',150*scale,H-30,2);save(OUT+'cosmos_lady_scale.png',W,H,o)}

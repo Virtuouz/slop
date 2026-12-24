@@ -1,7 +1,7 @@
 // Helpers for the cosmos lady drafts: see-through (cut out) pixels, struts, and true-size sheets.
 // A painter may return glow < 0 for a pixel that is fully clear. No half transparency anywhere.
 import fs from'node:fs';import{Model,FACES,png,rng}from'./lib.mjs';
-export{Model,png,rng};
+export{Model,FACES,png,rng};
 
 // lib.mjs lists the corners of down faces the wrong way round, which would hide them
 const quads=Model.prototype.quads;Model.prototype.quads=function(){return quads.call(this).map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];

@@ -38,7 +38,7 @@ export function orreryIdea(){const m=mk('c'),y=150;
  return m.pack()}
 
 export function ideasSheet(file){const scale=2.6,W=2200,H=780,base=H-60,o=new Uint8ClampedArray(W*H*4);
- const list=[['PLAYER 1.8',player(),16],['A SPIRE, 15 BLOCKS',spireIdea(),150],['B RIFT, 12 BLOCKS',riftIdea(),200],['C ORRERY, 16 BLOCKS',orreryIdea(),194]];
+ const list=[['PLAYER 1.8',player(),16],['A SPIRE, 14 BLOCKS',spireIdea(),150],['B RIFT, 12 BLOCKS',riftIdea(),200],['C ORRERY, 16 BLOCKS',orreryIdea(),194]];
  let x=40;const items=[],labels=[];for(const[n,m,w]of list){items.push({m,x:x+w/2});labels.push([n,(x+w/2)*scale]);x+=w+14}
  scene(o,W,H,items,{yaw:200,pitch:5,scale,base});
  const dx=Math.round(x*scale);box(o,W,dx,base-Math.round(128*scale),Math.min(W-6,dx+Math.round(256*scale)),base);
