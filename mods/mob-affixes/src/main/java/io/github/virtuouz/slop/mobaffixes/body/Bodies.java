@@ -42,9 +42,10 @@ public final class Bodies {
     private static final AttachmentType<Mob> PART_OF =
             AttachmentRegistry.create(SlopMobAffixes.id("part_of"));
 
-    // By title. Only the Nether Star tier: Netherite keeps walking.
+    // At most this often, while it changes.
     private static final int TELL_TICKS = 2;
 
+    // By title. Only the Nether Star tier: Netherite keeps walking.
     private static final Map<Keyword, Supplier<Body>> KINDS =
             Map.of(
                     Keywords.ARCHSUMMONER, Hover::new,
