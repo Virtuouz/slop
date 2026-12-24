@@ -6,20 +6,47 @@
   },
   "strikes": {
     "aimed_arrow": 1,
+    "royal_guard": 2,
     "arrow_rain": 1.5,
-    "soul_lance": 1.5
+    "soul_lance": 1.5,
+    "bone_prison": 1.5,
+    "enrage": 1,
+    "collapse": 1,
+    "rebuild": 1.5,
+    "rebuild_cracked": 4
   },
   "warnings": {
     "default": [
       [
-        "warn_spine"
+        "warn_spine_0",
+        "warn_spine_1",
+        "warn_spine_2"
       ],
       [
-        "warn_skull"
+        "warn_skull_0",
+        "warn_skull_1",
+        "warn_eyes"
       ],
       [
         "warn_heart",
         "warn_arrow"
+      ]
+    ],
+    "soul_lance": [
+      [
+        "warn_lance"
+      ],
+      [
+        "warn_lance_fire",
+        "warn_spine_0",
+        "warn_spine_1",
+        "warn_spine_2"
+      ],
+      [
+        "warn_lance_star",
+        "warn_skull_0",
+        "warn_skull_1",
+        "warn_eyes"
       ]
     ]
   },

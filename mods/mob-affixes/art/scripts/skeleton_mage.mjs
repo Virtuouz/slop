@@ -211,7 +211,8 @@ function caster(){const t=3,m=make('skeleton_diamond',256,64,.9),sk=BONE,hipY=17
 
 // ---- Netherite: the master is the bow. His spine arches from the ground to his own hanging skull, strung with magic.
 /** The plane of the great bow: u runs forward and to the bow side, so that the curve shows from the front too. */
-const BEND=-56;
+// The string, the face and the reaching arms are on the side he faces, the bow of his spine behind them.
+const BEND=-124;
 export function master(){const m=make('skeleton_netherite',512,65),t=4,sk=OLD;
  // (u forward along the bow's plane, y up, v sideways)
  const P=(u,y,v=0)=>{const d=[Math.sin(BEND*Math.PI/180),-Math.cos(BEND*Math.PI/180)],p=[-d[1],d[0]];return[d[0]*u+p[0]*v,y,d[1]*u+p[1]*v]};
@@ -281,8 +282,9 @@ export function master(){const m=make('skeleton_netherite',512,65),t=4,sk=OLD;
  for(const[n,end]of[['top',top],['bottom',bot]]){m.bone('string_'+n,'bow',end);const at=(k,d)=>end.map((v,i)=>v+(nock[i]-v)*k+(i==0?d:0));
   path(m,'string_'+n,[end,at(.34,.7),at(.68,-.5),nock],.7,string,'string');path(m,'string_'+n,[at(.08,0),at(.34,-.6),at(.68,.6),at(.95,0)],.45,string,'string_strand');
   for(const[k,dy,d]of[[.22,3,1.6],[.5,-3,-1.4],[.8,2,1]]){const a=at(k,0),b=at(k+.09,d);bar(m,'string_'+n,a,[b[0],b[1]+dy*.5,b[2]],.35,string,'fray');}}
- m.bone('arrow','bow',nock);bar(m,'arrow',nock,P(27,46),1.6,wood([196,168,120],{runes:1}),'arrow_shaft');C('arrow',P(29,46),[4,4,6],heart,'arrow_head',{rot:[0,yaw,45]});
- for(const d of[-1,1])bar(m,'arrow',P(-13,45+d*.5),P(-19,45+d*4),[1,2],cloth(ROSE,{patch:0}),'fletching');
+ m.bone('arrow','bow',nock);bar(m,'arrow',P(8,46),P(-40,45),1.6,wood([196,168,120],{runes:1}),'arrow_shaft');
+ for(const[i,[u,w]]of[[-41,7],[-44,5],[-47,3],[-49,1]].entries())C('arrow',P(u,45),[w,w,3],heart,i?'arrow_barb':'arrow_head',{rot:[0,yaw,0]});
+ for(const d of[-1,1])bar(m,'arrow',P(2,45.8+d*.5),P(8,46+d*4),[1,2],cloth(ROSE,{patch:0}),'fletching');
  // pages and shards still circle him, slowly
  m.bone('orbit','body',P(0,50));
  for(const[i,[u,y,v]]of[[16,70,-14],[-18,30,13],[22,24,10],[-6,84,12],[18,82,6]].entries()){const n='orbit_'+i;m.bone(n,'orbit',P(u,y,v));C(n,P(u,y,v),[5,7,1],page,'page',{rot:[i*13-20,i*71,i*31%50-25]});}

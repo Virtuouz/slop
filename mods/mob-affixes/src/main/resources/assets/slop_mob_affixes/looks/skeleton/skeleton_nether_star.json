@@ -6,8 +6,14 @@
   },
   "strikes": {
     "aimed_arrow": 1,
+    "royal_guard": 2,
     "arrow_rain": 1.5,
-    "soul_lance": 1.5
+    "soul_lance": 1.5,
+    "bone_prison": 1.5,
+    "enrage": 1,
+    "collapse": 1,
+    "rebuild": 1.5,
+    "rebuild_cracked": 4
   },
   "warnings": {
     "default": [
@@ -21,6 +27,22 @@
         "warn_skull",
         "warn_string_top",
         "warn_string_bottom"
+      ]
+    ],
+    "soul_lance": [
+      [
+        "warn_hump_3",
+        "warn_hump_2"
+      ],
+      [
+        "warn_hump_1",
+        "warn_hump_0",
+        "warn_maw"
+      ],
+      [
+        "warn_antler_left",
+        "warn_antler_right",
+        "warn_skull"
       ]
     ]
   },
