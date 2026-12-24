@@ -982,6 +982,55 @@
         "seal_seconds": 1.0,
         "seal_radius": 0.9
       }
+    },
+    "curse_touch": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "curse_max": 2.0,
+        "curse_mark_seconds": 8.0,
+        "curse_damage_per_mark": 0.15
+      }
+    },
+    "lesser_hex": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "lesser_hex_windup_seconds": 1.5,
+        "lesser_hex_cooldown_seconds": 12.0,
+        "lesser_hex_pause_seconds": 3.0,
+        "lesser_hex_damage": 3.0,
+        "lesser_hex_range": 12.0,
+        "lesser_hex_radius": 2.5,
+        "lesser_hex_effect_seconds": 4.0
+      }
+    },
+    "lantern_thread": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "lantern_thread_windup_seconds": 1.5,
+        "lantern_thread_cooldown_seconds": 16.0,
+        "lantern_thread_pause_seconds": 3.0,
+        "lantern_thread_damage": 1.5,
+        "lantern_thread_range": 8.0,
+        "lantern_thread_seconds": 2.0,
+        "lantern_thread_interval_seconds": 0.5,
+        "lantern_thread_curse_max": 3.0,
+        "lantern_thread_curse_mark_seconds": 8.0,
+        "lantern_thread_curse_damage_per_mark": 0.15
+      }
+    },
+    "ash_step": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "ash_step_windup_seconds": 0.5,
+        "ash_step_cooldown_seconds": 10.0,
+        "ash_step_pause_seconds": 3.0,
+        "ash_step_range": 3.0,
+        "ash_step_distance": 5.0
+      }
     }
   },
   "sizes": {
