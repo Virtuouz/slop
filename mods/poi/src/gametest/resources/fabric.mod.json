@@ -5,6 +5,9 @@
   "name": "Slop POI tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["io.github.virtuouz.slop.poi.test.DataPackGameTest"]
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.poi.test.DataPackGameTest",
+      "io.github.virtuouz.slop.poi.test.SiteGameTest"
+    ]
   }
 }
