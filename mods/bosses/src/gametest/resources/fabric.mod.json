@@ -11,6 +11,7 @@
       "io.github.virtuouz.slop.bosses.test.GroupGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
+      "io.github.virtuouz.slop.bosses.test.ForceFieldGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetCommandGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetEndGameTest",

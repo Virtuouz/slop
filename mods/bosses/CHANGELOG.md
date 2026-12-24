@@ -14,6 +14,7 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
 - Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
   in reach, and takes her farewell before she dies.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
+- Force fields, places that pull, push or lift, for the fights to come. `/slop_bosses field place slop_bosses:doom` tries one.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
