@@ -99,6 +99,16 @@ Once a model has been edited by hand in Blockbench, don't run its script again.
    mob it can target in range it fights from where it is. Film a walk by moving it with `tp` every tick, and
    test that it walks with a game test (`GiantsGameTest`).
 
+## Footsteps, camera shake and arriving
+
+- **Footsteps.** Give a walk the times its feet come down, `walk.steps = [0.1, 0.57]` in seconds, before
+  `gecko()` writes it. On each, a client makes a low step and dust, and shakes the view within 12 blocks
+  (`camera_shake` in the client settings). Loudness and shake go by the mob's scale, full from 3.5.
+- **Arriving.** In the boss's `MoveSet`, override `arrivalTicks(mob)` with how long it takes (0 for a tier
+  that doesn't) and `arriving(mob)` with its sounds and particles. Put `"spawn": <seconds>`, the same
+  length, in the look's `strikes` and make a `spawn` animation. Meanwhile it stands still, uses no move and
+  can't be hurt. This happens when it appears by itself or by `/affix spawn`, not when it is loaded again.
+
 ## Materials and helpers
 
 All in `scripts/kit.mjs`. A material paints one face of a cube.
