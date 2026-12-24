@@ -275,8 +275,6 @@ final class CataclysmMoves extends MoveSet {
      * from fire. Water keeps it out for longer.
      */
     private static final class BurntOut extends Exposure {
-        // Time to see what happened before any fire can end it.
-        private static final int SETTLE = 20;
         private static final int LOOK_EVERY = 10;
         // How close to its body counts as touching.
         private static final double TOUCH = 0.3;
@@ -291,6 +289,7 @@ final class CataclysmMoves extends MoveSet {
         private @Nullable Path path;
         private int douses;
         private int dousedUntil;
+        private Vec3 coldAt = Vec3.ZERO;
 
         @Override
         Control control() {
@@ -310,6 +309,7 @@ final class CataclysmMoves extends MoveSet {
                 fear[i] = mob.getPathfindingMalus(FEARED[i]);
                 mob.setPathfindingMalus(FEARED[i], 0);
             }
+            coldAt = mob.position();
             snuff();
             glow(0);
             loop("burnout");
@@ -320,13 +320,13 @@ final class CataclysmMoves extends MoveSet {
         }
 
         /**
-         * It draws the last heat out of the ground: its own fire close by goes out. Fire farther
-         * off, and any that isn't its own, stays.
+         * It draws the last heat out of the ground: its own fire close to where it went cold goes
+         * out. Fire farther off, and any that isn't its own, stays.
          */
         private void snuff() {
             double within = grown(values.get("burnt_out_snuff_radius"));
             for (Embers ground : embers()) {
-                for (Vec3 spot : ground.snuff(mob.position(), within)) {
+                for (Vec3 spot : ground.snuff(coldAt, within)) {
                     Vec3 at = spot.add(0, 0.3, 0);
                     Fx.burst(level(), ParticleTypes.LARGE_SMOKE, at, 8, 0.3, 0.02);
                     Fx.burst(level(), ParticleTypes.CAMPFIRE_COSY_SMOKE, at, 1, 0.2, 0.01);
@@ -341,7 +341,12 @@ final class CataclysmMoves extends MoveSet {
             if (wet && age >= dousedUntil) {
                 douse();
             }
-            if (age >= SETTLE && !wet && touchesFire()) {
+            // For a moment its own fire can't help it: what still lands close by goes out too.
+            boolean grace = age <= values.ticks("burnt_out_grace_seconds");
+            if (grace) {
+                snuff();
+            }
+            if (!wet && (touchesFire() || !grace && touchesOwnFire())) {
                 breakOpen();
                 return;
             }
@@ -383,6 +388,11 @@ final class CataclysmMoves extends MoveSet {
                     return true;
                 }
             }
+            return !level().getEntitiesOfClass(LivingEntity.class, box, this::isTorch).isEmpty();
+        }
+
+        /** Its ember pools and the ground it left burning. */
+        private boolean touchesOwnFire() {
             for (Embers ground : embers()) {
                 for (Vec3 spot : ground.spots()) {
                     Vec3 away = mob.position().subtract(spot);
@@ -393,7 +403,7 @@ final class CataclysmMoves extends MoveSet {
                     }
                 }
             }
-            return !level().getEntitiesOfClass(LivingEntity.class, box, this::isTorch).isEmpty();
+            return false;
         }
 
         private boolean isTorch(LivingEntity other) {

@@ -11,6 +11,8 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -281,20 +283,70 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 SPIT + 180, () -> helper.assertTrue(cold[1], "never reached the pool"));
     }
 
-    /** The last move's own ground goes out with it, so it isn't lit again at once. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
-    public void aLungeThatEmptiesItsHeatDoesNotRelightIt(GameTestHelper helper) {
-        Fight fight = walled(helper, "lunge", new BlockPos(4, 2, 1), new BlockPos(4, 2, 6));
+    /**
+     * A long leap: the start of its trail stays alight, but can't light it again for three seconds.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = BURNT)
+    public void aLongLungeAsItsLastMoveDoesNotRelightItAtOnce(GameTestHelper helper) {
+        // Corner to corner, a little over nine blocks.
+        Fight fight = Fight.of(helper, "lunge", false);
+        fight.boss.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(0, 2, 0))));
+        fight.cow.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(7, 2, 6))));
         fight.boss.setNoAi(false);
         TestExposure.movesDone(fight.boss, 4);
-        int strike = START + 30;
         // Where it will land is fixed by now: nobody is left there to burn.
         helper.runAtTickTime(
-                strike - 4,
+                START + 26,
                 () -> {
-                    Vec3 aside = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 2)));
+                    Vec3 aside = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 6)));
                     fight.cow.teleportTo(aside.x, aside.y, aside.z);
                 });
+        // In the second tick it is cold, it is put back on the far part of its own trail.
+        List<Vec3> flown = new ArrayList<>();
+        int[] cold = {0};
+        helper.onEachTick(() -> {
+            if (!Behaviors.isExposed(fight.boss)) {
+                if (cold[0] == 0) {
+                    flown.add(fight.boss.position());
+                    return;
+                }
+                helper.assertTrue(cold[0] >= 60, "relit after " + cold[0] + " ticks");
+                fight.finish();
+                return;
+            }
+            if (++cold[0] == 2) {
+                Vec3 landed = fight.boss.position();
+                // In flight and well beyond the snuff radius, so fire is left there.
+                Vec3 far =
+                        flown.stream()
+                                .filter(at -> at.y > fight.boss.getY() + 0.5)
+                                .filter(at -> horizontal(at, landed) > 6)
+                                .findFirst()
+                                .orElse(null);
+                helper.assertTrue(far != null, "it leapt far enough to leave fire");
+                fight.boss.setPos(far.x, landed.y, far.z);
+                fight.boss.setNoAi(true);
+            }
+            helper.assertTrue(cold[0] < 80, "the far part of the trail still burns");
+        });
+    }
+
+    private static double horizontal(Vec3 a, Vec3 b) {
+        return a.subtract(b).horizontalDistance();
+    }
+
+    /** Its gobs are still in the air as it goes cold: they go out where they land. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = BURNT)
+    public void anEmberSpitAsItsLastMoveDoesNotRelightItAtOnce(GameTestHelper helper) {
+        Fight fight = walled(helper, "ember_spit", new BlockPos(4, 2, 1), new BlockPos(4, 2, 5));
+        // Or the gob sets it alight, and a burning creature is fire of another kind.
+        fight.cow.setInvulnerable(true);
+        fight.boss.setNoAi(false);
+        TestExposure.movesDone(fight.boss, 4);
+        coldForThreeSeconds(helper, fight);
+    }
+
+    private static void coldForThreeSeconds(GameTestHelper helper, Fight fight) {
         int[] cold = {0};
         helper.onEachTick(() -> {
             if (Behaviors.isExposed(fight.boss)) {
@@ -320,7 +372,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     helper.assertTrue(Behaviors.startMove(fight.boss, "vulnerable"), "the command");
                 });
         helper.runAtTickTime(
-                STAMP + 70,
+                STAMP + 110,
                 () -> {
                     helper.assertTrue(Behaviors.isExposed(fight.boss), "it went out");
                     fight.finish();
@@ -339,12 +391,16 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     helper.assertTrue(Behaviors.startMove(fight.boss, "vulnerable"), "the command");
                     fight.boss.setPos(crack);
                 };
-        helper.runAtTickTime(STAMP + 30, goCold);
+        // Two objects: the helper keeps only one time for each.
+        helper.runAtTickTime(STAMP + 30, goCold::run);
         helper.runAtTickTime(
-                STAMP + 60,
+                STAMP + 80,
+                () -> helper.assertTrue(Behaviors.isExposed(fight.boss), "not in the grace"));
+        helper.runAtTickTime(
+                STAMP + 100,
                 () -> helper.assertTrue(!Behaviors.isExposed(fight.boss), "relit by the ground"));
         // The flames last eight seconds from the stamp.
-        helper.runAtTickTime(STAMP + 180, goCold);
+        helper.runAtTickTime(STAMP + 180, goCold::run);
         helper.runAtTickTime(
                 STAMP + 220,
                 () -> {
@@ -565,20 +621,18 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
 
         /** Checks once on the tick it relights, and again when the flare has struck. */
         void whenRelit(Runnable then, Runnable after) {
-            boolean[] seen = {false, false};
+            boolean[] seen = {false};
             helper.onEachTick(() -> {
-                boolean cold = Behaviors.isExposed(boss);
-                if (!seen[0]) {
-                    seen[0] = cold;
-                } else if (!cold && !seen[1]) {
-                    seen[1] = true;
+                // It is told to go cold on tick 2, and fire at its side ends that at once.
+                if (helper.getTick() > 3 && !Behaviors.isExposed(boss) && !seen[0]) {
+                    seen[0] = true;
                     then.run();
                     helper.runAfterDelay(10, after);
                 }
             });
             // Running out would end it too, so it has to come well before.
             helper.runAtTickTime(
-                    90, () -> helper.assertTrue(seen[1], "never found the fire and relit"));
+                    90, () -> helper.assertTrue(seen[0], "never found the fire and relit"));
         }
 
         void assertNear(double x, double z, String what) {

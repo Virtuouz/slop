@@ -700,6 +700,7 @@
         "heat": 5.0,
         "smoulder_seconds": 8.0,
         "burnt_out_snuff_radius": 5.0,
+        "burnt_out_grace_seconds": 3.0,
         "burnout_crawl_speed": 0.6,
         "burnout_search_range": 16.0,
         "burnout_relight_radius": 3.0,
