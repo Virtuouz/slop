@@ -228,6 +228,7 @@ public final class AffixCommand {
                 MobSpawnType.COMMAND,
                 null);
         AffixedMobs.assign(mob, request.tier(), keywords, false);
+        Behaviors.arrive(mob);
         level.addFreshEntityWithPassengers(mob);
         AffixedMobs.breakOut(level, mob);
         source.sendSuccess(() -> text("spawn.success", "Spawned %s", mob.getDisplayName()), true);
