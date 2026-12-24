@@ -16,21 +16,22 @@
   in the config sets whom each move picks. Iron and Diamond mobs now and then aim a ranged ability
   at another player (`<ability>_other_chance`). Alone, fights are as before.
 - The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
-  witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
-  `config/slop_mob_affixes_client.json` to try the placeholders. Their walks follow the mob's real
+  witches and evokers. With GeckoLib installed they are on from Leather to Diamond, and
+  `tier_looks` in `config/slop_mob_affixes_client.json` turns them off. A file that already says
+  `false` stays that way. Their walks follow the mob's real
   speed, and small details are left out from far away (`detail_distance`). Further away still, mobs
   from Leather to Diamond look like vanilla ones (`look_distance`).
 - Creepers from Leather to Diamond have their own looks, with their own walks, warnings, fuse and
-  death (with `tier_looks` on).
+  death.
 - Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
-  falls off, and one that lies in its grave and gets up again (with `tier_looks` on). It is heard
+  falls off, and one that lies in its grave and gets up again. It is heard
   getting up a little earlier than before.
 - Spiders from Leather to Diamond have their own looks: many-legged things that wear a person's face,
-  with their own walks, climbing, warnings and death (with `tier_looks` on). Cave spiders stay as
+  with their own walks, climbing, warnings and death. Cave spiders stay as
   they are.
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
-  each throw and drinks her potions (with `tier_looks` on).
+  each throw and drinks her potions.
 - A raid captain that is an evoker with its own look carries its banner on its back.
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.

@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -789,6 +791,17 @@ public final class BoneSovereignGameTest implements FabricGameTest {
         Mob cow = cow(helper, AHEAD);
         cow.setInvulnerable(true);
         start(helper, boss, cow, "royal_guard");
+        // Called guards roll keywords and shoot past each other. A stray arrow can float one or
+        // blink it off the floor, so make them plain and unarmed before they draw.
+        helper.runAtTickTime(
+                45,
+                () -> {
+                    helper.assertTrue(!Summons.of(boss).isEmpty(), "guards called");
+                    for (Mob guard : Summons.of(boss)) {
+                        AffixedMobs.assign(guard, Tier.NONE, List.of(), true);
+                        guard.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                    }
+                });
         helper.runAtTickTime(
                 70,
                 () -> {
