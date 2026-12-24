@@ -51,14 +51,19 @@ public final class BossModels {
                     new Look(
                             "silk_tyrant",
                             1.2F,
-                            Map.of(
-                                    "slash", 0.5F,
-                                    "web_pounce", 1.5F,
-                                    "silk_spit", 1F,
-                                    "silk_lash", 1.5F,
-                                    "ambush", 1F,
-                                    "ambush_drop", 1.5F,
-                                    "enrage", 1F)),
+                            Map.ofEntries(
+                                    Map.entry("slash", 0.5F),
+                                    Map.entry("web_pounce", 1.5F),
+                                    Map.entry("silk_spit", 1F),
+                                    Map.entry("silk_lash", 1.5F),
+                                    Map.entry("ambush", 1F),
+                                    Map.entry("ambush_drop", 1.5F),
+                                    Map.entry("cocoon_spin", 1.5F),
+                                    Map.entry("cocoon_heal", 0.2F),
+                                    Map.entry("cocoon_torn", 0.4F),
+                                    Map.entry("cocoon_rise", 0.4F),
+                                    Map.entry("cocoon_burst", 0.1F),
+                                    Map.entry("enrage", 1F))),
                     new Look(
                             "void_herald",
                             1.1F,
