@@ -10,6 +10,8 @@
     "CreeperAccessor",
     "CreeperMixin",
     "EnderManMixin",
+    "EntityMixin",
+    "InteractionMixin",
     "LivingEntityMixin",
     "MeleeAttackGoalMixin",
     "MobMixin",

@@ -10,8 +10,6 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,12 +44,12 @@ class MoveSet implements Behavior {
 
     private final Enrage enrage;
     private final List<Move> moves;
-    private final AttributeModifier size;
     private final double reference;
 
     /**
-     * @param size how much larger than the normal mob it is, to fit its model. Distances in weak
-     *     states are meant for this size: see {@link Exposure#grown}.
+     * @param size how much larger than the normal mob the one was that its distances are meant for,
+     *     which is also the size its model is drawn at. They grow from there with the boss: see
+     *     {@link Reach} and {@link Exposure#grown}.
      * @param enrage plays once when its health falls below the limit
      * @param moves one of those that suit is picked at random. Basic attacks fill the gaps.
      */
@@ -59,11 +57,6 @@ class MoveSet implements Behavior {
         this.enrage = enrage;
         this.moves = moves;
         this.reference = size;
-        this.size =
-                new AttributeModifier(
-                        SlopMobAffixes.id("boss_size"),
-                        size - 1,
-                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     static void register() {
@@ -135,6 +128,10 @@ class MoveSet implements Behavior {
         return own * exposure.damageMultiplier(source);
     }
 
+    final double designSize() {
+        return reference;
+    }
+
     final double growth(Mob mob) {
         return mob.getAttributeValue(Attributes.SCALE) / reference;
     }
@@ -156,10 +153,6 @@ class MoveSet implements Behavior {
 
     @Override
     public void tick(Mob mob, Values values) {
-        AttributeInstance scale = mob.getAttribute(Attributes.SCALE);
-        if (scale != null && !scale.hasModifier(size.id())) {
-            scale.addTransientModifier(size);
-        }
         long now = mob.level().getGameTime();
         Exposure exposure = mob.getAttached(EXPOSED);
         if (exposure != null && now - exposure.lastTick > 1) {
@@ -189,6 +182,7 @@ class MoveSet implements Behavior {
         } else {
             choose(mob, values);
         }
+        Giants.closeIn(mob, exposure == null && attack == null);
     }
 
     private static void updateRage(Mob mob, Values values) {
@@ -347,6 +341,7 @@ class MoveSet implements Behavior {
         double speed = exposure != null && move.isBasic() ? exposure.basicSpeed() : 1;
         Attack attack = new Attack(move, mob, values, target, speed);
         mob.setAttached(ATTACK, attack);
+        Giants.busy(mob);
         mob.getNavigation().stop();
         int cooldown = values.ticks(move.name() + "_cooldown_seconds");
         Cooldowns.start(mob, key(move), (int) Math.round(cooldown / speed));

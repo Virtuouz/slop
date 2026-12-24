@@ -116,7 +116,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void minibossesDontBurnInDaylight(GameTestHelper helper) {
-        // The tests before this one may have taken the whole day.
+        // The time runs on from test to test, so it could be night by now.
         helper.setDayTime(6000);
         Mob boss = spawn(helper, EntityType.ZOMBIE, Tier.NETHERITE);
         // The sun sets one alight only by chance, and now and then misses one for all this time.
