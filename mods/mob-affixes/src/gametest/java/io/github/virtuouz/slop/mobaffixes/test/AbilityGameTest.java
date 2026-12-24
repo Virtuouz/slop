@@ -117,6 +117,7 @@ public final class AbilityGameTest implements FabricGameTest {
                         d.unlocks(),
                         d.minibosses(),
                         d.cosmetics(),
+                        d.aggro(),
                         d.tiers(),
                         d.rewards(),
                         keywords);
