@@ -1,12 +1,17 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -18,11 +23,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The Walking Cataclysm: a creeper that survives its own blasts. */
+/**
+ * The Walking Cataclysm: a creeper that survives its own blasts, and is burnt out for a while after
+ * the big one.
+ */
 final class CataclysmMoves extends MoveSet {
     static final double SIZE = 1.15;
 
     private static final Cataclysm CATACLYSM = new Cataclysm();
+    private static final AttachmentType<Boolean> BURNT_OUT =
+            AttachmentRegistry.create(SlopMobAffixes.id("burnt_out"));
 
     CataclysmMoves() {
         super(
@@ -61,6 +71,11 @@ final class CataclysmMoves extends MoveSet {
     @Override
     public boolean replaceBlast(Creeper creeper, Values values) {
         return true; // it only blows up through its move
+    }
+
+    @Override
+    public double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+        return mob.hasAttached(BURNT_OUT) ? values.get("burnout_damage_multiplier") : 1;
     }
 
     /** Damage falls off with distance. The creeper itself is the source, so it isn't hurt. */
@@ -186,8 +201,8 @@ final class CataclysmMoves extends MoveSet {
 
     private static final class Cataclysm extends Move {
         private static final int PULSES = 2;
-        // The pulse animation still runs this long after its burst.
-        private static final int PULSE_END = 6;
+        // A blast's animation still runs this long after its burst.
+        private static final int BLAST_END = 6;
 
         private Cataclysm() {
             super("cataclysm", 20);
@@ -252,13 +267,68 @@ final class CataclysmMoves extends MoveSet {
             return Math.max(10, attack.values.ticks("pulse_windup_seconds"));
         }
 
+        /** Ticks after the main blast until it slumps: after the pulses, if there are any. */
+        private static int slumpsAt(Attack attack) {
+            return (pulses(attack) ? interval(attack) * PULSES : 0) + BLAST_END;
+        }
+
+        private static int slumpTicks(Attack attack) {
+            // Attack.ticks would put the move's name in front.
+            String name = pulses(attack) ? "burnout_enraged_seconds" : "burnout_seconds";
+            return Math.max(1, attack.values.ticks(name));
+        }
+
         @Override
         int recovery(Attack attack) {
-            return pulses(attack) ? interval(attack) * PULSES + PULSE_END : super.recovery(attack);
+            return slumpsAt(attack) + slumpTicks(attack);
+        }
+
+        /** Its fire is spent: it sags, smoking, and can be hurt much worse. */
+        private static void slump(Attack attack, int tick) {
+            Creeper creeper = (Creeper) attack.mob;
+            ServerLevel level = attack.level();
+            Vec3 core = core(creeper);
+            int ticks = slumpTicks(attack);
+            if (tick == 0) {
+                creeper.setAttached(BURNT_OUT, true);
+                creeper.setSwellDir(-1);
+                BossPoses.play(creeper, "burnout", ticks);
+                Fx.sound(level, core, SoundEvents.FIRE_EXTINGUISH, 3, 0.5);
+                Fx.sound(level, core, SoundEvents.BEACON_DEACTIVATE, 2, 0.6);
+                Fx.burst(level, ParticleTypes.LARGE_SMOKE, core, 40, 0.5, 0.06);
+            }
+            if (tick % 3 == 0) {
+                Fx.column(level, ParticleTypes.LARGE_SMOKE, core, 1.2, 0.4, 3, 0.01);
+                Fx.burst(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, core, 1, 0.2, 0.01);
+                Fx.burst(level, ParticleTypes.ASH, core, 12, 0.8, 0);
+                // Cold, dead coals where the fire was.
+                Fx.burst(level, Fx.EMBER.shade(1.5), core, 4, 0.3, 0);
+            }
+            if (tick % 16 == 8) {
+                Fx.sound(level, core, SoundEvents.LAVA_EXTINGUISH, 1.5, 0.5);
+                Fx.sound(level, core, SoundEvents.CREEPER_HURT, 1, 0.3);
+            }
+            if (tick == ticks - 10) {
+                // The core catches again: get clear.
+                Fx.sound(level, core, SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.7);
+            }
+            if (tick > ticks - 10) {
+                suck(level, core, 2, 5);
+            }
+        }
+
+        @Override
+        void end(Attack attack) {
+            attack.mob.removeAttached(BURNT_OUT);
         }
 
         @Override
         void follow(Attack attack, int tick) {
+            int slump = tick - slumpsAt(attack);
+            if (slump >= 0) {
+                slump(attack, slump);
+                return;
+            }
             if (tick % 3 == 0) {
                 // Ash keeps falling where it went off.
                 Vec3 above = attack.mob.position().add(0, 2, 0);
@@ -427,98 +497,148 @@ final class CataclysmMoves extends MoveSet {
         }
     }
 
-    /** A stream of fire from its split jaw that starts to one side and sweeps onto the target. */
-    private static final class MagmaBreath extends BeamMove {
+    /**
+     * A short, wide cone of fire from its split jaw. It stops turning well before it strikes and
+     * stays put, so the way out is to the side or behind.
+     */
+    private static final class MagmaBreath extends Move {
+        private static final int LOCK_TICKS = 10;
+        private static final int HURT_TICKS = 10;
+        // The animation still runs this long after the fire stops.
+        private static final int TAIL = 16;
+
         private MagmaBreath() {
-            super("magma_breath", 16);
+            super("magma_breath", TAIL);
         }
 
         @Override
-        Vec3 origin(Mob mob) {
-            return mouth(mob);
+        boolean suits(Mob mob, LivingEntity target, Values values) {
+            return mob.distanceTo(target) <= values.get("magma_breath_range");
         }
 
-        /** Which side it starts on. Nothing is stored: it follows from when the move began. */
-        private static Vec3 swept(Attack attack) {
-            double side = (attack.start & 1) == 0 ? 1 : -1;
-            return Aim.fan(attack.aim, side * attack.get("sweep_degrees"));
+        @Override
+        int recovery(Attack attack) {
+            return attack.ticks("seconds") + TAIL;
+        }
+
+        @Override
+        boolean facesTarget(Attack attack, int tick) {
+            return tick <= attack.windUp - LOCK_TICKS;
         }
 
         @Override
         void begin(Attack attack) {
+            aim(attack);
             attack.mob.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.6F);
             attack.mob.playSound(SoundEvents.BLAZE_AMBIENT, 2, 0.4F);
         }
 
-        @Override
-        void warn(Attack attack, int tick) {
-            super.warn(attack, tick);
-            suck(attack.level(), mouth(attack.mob), 1.8, 4);
-            if (tick % 6 == 1) {
-                Fx.sound(
-                        attack.level(),
-                        attack.mob.position(),
-                        SoundEvents.FIRE_AMBIENT,
-                        3,
-                        0.5 + (double) tick / attack.windUp);
-            }
+        /** Level with the ground, toward the target. */
+        private static void aim(Attack attack) {
+            Vec3 way =
+                    attack.reachable()
+                            ? attack.target.position().subtract(attack.mob.position())
+                            : Vec3.directionFromRotation(0, attack.mob.getYRot());
+            attack.aim = way.multiply(1, 0, 1).normalize();
         }
 
-        /** A line where the stream will start, and on the ground the way it will sweep. */
+        /** A point on the ground of the cone: from -1 at one edge to 1 at the other. */
+        private static Vec3 spot(Attack attack, double across, double far) {
+            Vec3 way = Aim.fan(attack.aim, across * attack.get("angle_degrees") / 2);
+            return attack.mob.position().add(way.scale(far));
+        }
+
         @Override
-        void showAim(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            double reach = from.distanceTo(to);
-            Vec3 start = swept(attack);
-            Vec3 end = Aim.stop(attack.mob, from, from.add(start.scale(reach)));
-            Fx.line(level, ParticleTypes.SMALL_FLAME, from, end, 0.8);
-            if (tick % 4 != 0) {
-                return;
+        void warn(Attack attack, int tick) {
+            if (tick <= attack.windUp - LOCK_TICKS && attack.reachable()) {
+                aim(attack);
             }
-            double far = Math.min(reach, attack.get("range"));
-            for (int i = 0; i <= 10; i++) {
-                Vec3 way = start.lerp(attack.aim, i / 10.0).multiply(1, 0, 1).normalize();
-                Vec3 at = Aim.ground(attack.mob, from.add(way.scale(far * 0.7)));
-                Fx.dot(level, Fx.EMBER.dust(1.6), at.add(0, 0.15, 0));
+            ServerLevel level = attack.level();
+            suck(level, mouth(attack.mob), 1.8, 4);
+            if (tick % 4 == 1) {
+                double range = attack.get("range");
+                for (double far = 1; far <= range; far += 0.6) {
+                    for (int edge = -1; edge <= 1; edge += 2) {
+                        Vec3 at = Aim.ground(attack.mob, spot(attack, edge, far));
+                        Fx.dot(level, Fx.EMBER.dust(1.6), at.add(0, 0.15, 0));
+                    }
+                }
+                for (int i = -4; i <= 4; i++) {
+                    Vec3 at = Aim.ground(attack.mob, spot(attack, i / 4.0, range));
+                    Fx.dot(level, ParticleTypes.SMALL_FLAME, at.add(0, 0.2, 0));
+                }
+            }
+            if (tick % 6 == 1) {
+                double pitch = 0.5 + (double) tick / attack.windUp;
+                Fx.sound(level, attack.mob.position(), SoundEvents.FIRE_AMBIENT, 3, pitch);
             }
         }
 
         @Override
         void strike(Attack attack) {
-            attack.aim = swept(attack);
             attack.mob.playSound(SoundEvents.ENDER_DRAGON_SHOOT, 2, 0.5F);
-            super.strike(attack);
+            pour(attack, 0);
         }
 
         @Override
-        void show(Attack attack, Vec3 from, Vec3 to, int tick) {
+        void follow(Attack attack, int tick) {
+            if (tick < attack.ticks("seconds")) {
+                pour(attack, tick);
+            }
+        }
+
+        private static void pour(Attack attack, int tick) {
+            Mob mob = attack.mob;
             ServerLevel level = attack.level();
             var random = level.getRandom();
-            double length = from.distanceTo(to);
-            for (int i = 0; i < 22; i++) {
-                // Denser near the mouth, wider further out.
-                double along = random.nextDouble();
-                Vec3 at = from.lerp(to, along).offsetRandom(random, (float) (0.15 + along * 0.6));
-                Fx.fling(level, ParticleTypes.FLAME, at, attack.aim.scale(0.12));
+            Vec3 mouth = mouth(mob);
+            double range = attack.get("range");
+            for (int i = 0; i < 12; i++) {
+                Vec3 to =
+                        spot(attack, random.nextDouble() * 2 - 1, range)
+                                .add(0, random.nextDouble() - 0.3, 0);
+                Vec3 way = to.subtract(mouth);
+                // Fire near the mouth, and more that flies the length of the cone.
+                Fx.fling(level, ParticleTypes.FLAME, mouth, way.scale(0.07));
+                Vec3 at = mouth.lerp(to, random.nextDouble());
+                Fx.fling(level, ParticleTypes.FLAME, at, way.scale(0.02));
             }
-            if (tick % 2 == 0) {
-                Fx.line(level, Fx.EMBER.fading(2.2), from, to, 0.7);
-                Vec3 middle = from.lerp(to, 0.6);
-                Fx.burst(level, ParticleTypes.LARGE_SMOKE, middle, 4, 0.5, 0.02);
-                Fx.burst(level, ParticleTypes.LAVA, to, 2, 0.3, 0);
-                if (length < attack.get("range")) {
-                    Fx.burst(level, ParticleTypes.SMALL_FLAME, to, 8, 0.4, 0.04);
+            if (tick % 3 == 0) {
+                for (int i = 0; i < 4; i++) {
+                    Vec3 at =
+                            spot(
+                                    attack,
+                                    random.nextDouble() * 2 - 1,
+                                    1 + random.nextDouble() * (range - 1));
+                    Fx.burst(level, ParticleTypes.LAVA, at.add(0, 0.2, 0), 1, 0.2, 0);
+                    Fx.burst(level, ParticleTypes.LARGE_SMOKE, at.add(0, 0.8, 0), 2, 0.3, 0.02);
                 }
             }
             if (tick % 5 == 0) {
-                Fx.sound(level, from, SoundEvents.FIRECHARGE_USE, 2, 0.5);
-                Fx.sound(level, from.lerp(to, 0.5), SoundEvents.BLAZE_BURN, 3, 0.6);
+                Fx.sound(level, mouth, SoundEvents.FIRECHARGE_USE, 2, 0.5);
+                Fx.sound(level, mouth.add(attack.aim.scale(3)), SoundEvents.BLAZE_BURN, 3, 0.6);
             }
+            burn(attack);
         }
 
-        @Override
-        void burned(Attack attack, LivingEntity victim) {
-            victim.igniteForSeconds((float) attack.get("fire_seconds"));
+        private static void burn(Attack attack) {
+            Mob mob = attack.mob;
+            double range = attack.get("range");
+            double half = Math.toRadians(attack.get("angle_degrees") / 2);
+            Vec3 inside = core(mob);
+            for (LivingEntity victim :
+                    Foes.in(mob, mob.getBoundingBox().inflate(range + 1, 2, range + 1))) {
+                Vec3 to = victim.position().subtract(mob.position()).multiply(1, 0, 1);
+                Vec3 middle = victim.getBoundingBox().getCenter();
+                if (to.length() <= range
+                        && Math.abs(victim.getY() - mob.getY()) < 2
+                        && Math.acos(Mth.clamp(to.normalize().dot(attack.aim), -1, 1)) <= half
+                        && Aim.stop(mob, inside, middle).equals(middle)
+                        && attack.mayHurt(victim, HURT_TICKS)
+                        && Foes.hurt(mob, victim, attack.get("damage"), false)) {
+                    victim.igniteForSeconds((float) attack.get("fire_seconds"));
+                }
+            }
         }
     }
 
@@ -569,6 +689,7 @@ final class CataclysmMoves extends MoveSet {
                     Vec3 at = spot.add(0, 0.15, 0);
                     Fx.ring(level, ParticleTypes.SMALL_FLAME, at, attack.get("zone_radius"), 14, 0);
                     Fx.dot(level, Fx.EMBER.dust(2), at);
+                    Fx.ring(level, Fx.EMBER.dust(1.5), at, attack.get("zone_radius"), 14, 0.22);
                 }
                 Fx.sound(level, attack.mob.position(), SoundEvents.LAVA_POP, 3, 0.5);
             }

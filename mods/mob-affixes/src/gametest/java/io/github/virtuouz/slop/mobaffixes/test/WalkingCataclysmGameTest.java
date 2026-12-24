@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,8 +41,22 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 BREATH + 45,
                 () -> {
-                    helper.assertTrue(fight.lost() > 0, "the stream swept over it");
+                    helper.assertTrue(fight.lost() > 0, "in the fire");
                     helper.assertTrue(fight.cow.isOnFire(), "set on fire");
+                    fight.finish();
+                });
+    }
+
+    /** It doesn't turn once it has locked: beside it is safe. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void magmaBreathDoesNotFollow(GameTestHelper helper) {
+        Fight fight = Fight.of(helper, "magma_breath", false);
+        helper.runAtTickTime(BREATH - 6, () -> fight.move(2.5, 1.2));
+        helper.runAtTickTime(BREATH + 20, () -> fight.move(-2.5, 1));
+        helper.runAtTickTime(
+                BREATH + 45,
+                () -> {
+                    fight.unhurt("outside the cone");
                     fight.finish();
                 });
     }
@@ -78,7 +93,50 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 });
     }
 
+    /** Spent after the big blast: slumped for three seconds, and it takes far more damage. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void cataclysmLeavesItBurntOut(GameTestHelper helper) {
+        burnout(helper, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250)
+    public void enragedBurnoutComesLaterAndIsShorter(GameTestHelper helper) {
+        burnout(helper, true);
+    }
+
+    private static void burnout(GameTestHelper helper, boolean enraged) {
+        Fight fight = Fight.of(helper, "cataclysm", enraged);
+        // High up and alone, so that the blast reaches nothing.
+        fight.boss.setPos(
+                fight.boss.getX(), fight.boss.getY() + (enraged ? 60 : 30), fight.boss.getZ());
+        fight.boss.setNoGravity(true);
+        // The roar comes first when enraged, then a pause.
+        int lit = enraged ? START + 58 : START;
+        int blast = lit + 40;
+        helper.runAtTickTime(lit, ((Creeper) fight.boss)::ignite);
+        int slump = blast + (enraged ? 66 : 6);
+        int ticks = enraged ? 40 : 60;
+        helper.runAtTickTime(
+                blast - 3, () -> near(helper, 10, fight.damageFrom(10), "not burnt out yet"));
+        helper.runAtTickTime(
+                slump + 5,
+                () -> {
+                    same(helper, "burnout", fight.animation(), "animation");
+                    near(helper, 17.5, fight.damageFrom(10), "vulnerable");
+                });
+        helper.runAtTickTime(
+                slump + ticks - 4,
+                () -> helper.assertTrue(Behaviors.isAttacking(fight.boss), "still slumped"));
+        helper.runAtTickTime(
+                slump + ticks + 4,
+                () -> {
+                    helper.assertTrue(!Behaviors.isAttacking(fight.boss), "up again");
+                    near(helper, 10, fight.damageFrom(10), "no longer vulnerable");
+                    fight.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
     public void emberSpitLeavesPoolsThatBurnOut(GameTestHelper helper) {
         Fight fight = Fight.of(helper, "ember_spit", false);
         float[] health = {0};
@@ -90,18 +148,18 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     health[0] = fight.cow.getHealth();
                 });
         helper.runAtTickTime(
-                SPIT + 65,
+                SPIT + 130,
                 () -> {
                     helper.assertTrue(fight.cow.getHealth() < health[0], "the pool burns on");
                 });
         helper.runAtTickTime(
-                SPIT + 120,
+                SPIT + 200,
                 () -> {
                     fight.cow.clearFire();
                     health[0] = fight.cow.getHealth();
                 });
         helper.runAtTickTime(
-                SPIT + 150,
+                SPIT + 230,
                 () -> {
                     near(helper, health[0], fight.cow.getHealth(), "the pool is gone");
                     fight.finish();
@@ -237,6 +295,16 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
 
         float lost() {
             return full - cow.getHealth();
+        }
+
+        /** Health lost to magic, which armor doesn't stop. */
+        float damageFrom(float amount) {
+            boss.invulnerableTime = 0;
+            float before = boss.getHealth();
+            boss.hurt(helper.getLevel().damageSources().magic(), amount);
+            float lost = before - boss.getHealth();
+            boss.setHealth(before);
+            return lost;
         }
 
         void unhurt(String what) {

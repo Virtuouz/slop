@@ -477,14 +477,14 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     clouds(helper, boss).forEach(AreaEffectCloud::discard);
                 });
         helper.runAtTickTime(
-                100,
+                130,
                 () -> {
                     Cooldowns.start(boss, CATACLYSM, 0);
                     boss.ignite();
                 });
-        helper.runAtTickTime(120, () -> boss.hurt(level.damageSources().generic(), 10000));
+        helper.runAtTickTime(150, () -> boss.hurt(level.damageSources().generic(), 10000));
         helper.runAtTickTime(
-                160,
+                190,
                 () -> {
                     helper.assertTrue(!boss.isAlive(), "dead");
                     same(helper, 0, clouds(helper, boss).size(), "a dead boss doesn't explode");
@@ -505,7 +505,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         rule.set(false, level.getServer());
         helper.runAtTickTime(2, boss::ignite);
         helper.runAtTickTime(
-                90,
+                130,
                 () -> {
                     boolean kept = !level.getBlockState(helper.absolutePos(block)).isAir();
                     rule.set(true, level.getServer());
@@ -514,7 +514,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     boss.ignite();
                 });
         helper.runAtTickTime(
-                140,
+                180,
                 () -> {
                     rule.set(before, level.getServer());
                     helper.assertTrue(
