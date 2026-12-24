@@ -269,6 +269,9 @@ Every field is optional, but the file must be there.
 }
 ```
 
+Animations and `strikes` carry over to higher looks. Everything else in a settings file counts for
+that look only, since each model has its own bones.
+
 | Field | Meaning |
 | --- | --- |
 | `size` | The size the model is drawn at, compared to the vanilla mob: the number in the table of #33. The game scales the model by the mob's real size divided by this, so the body always fits the hitbox. 16 pixels are one block on every tier |
@@ -335,6 +338,9 @@ Looped unless said otherwise. A missing one is simply not played.
 | `carry` | An enderman holding a block. Plays on top |
 | `swell` | A creeper's fuse, stretched to last exactly the real fuse. Plays on top |
 | a mark's name | While the server's mark is set. Plays on top |
+
+The server can play any animation listed in `strikes` with `BossPoses.play(mob, name, ticks)`,
+such as a boss's arrival (`spawn`), and `warnings` work for it too.
 
 The game itself does the creeper's swelling and white flashing (timed to the real fuse, also for
 Unstable), the blue shell of a charged creeper, the red flash when hurt, flames, shaking while

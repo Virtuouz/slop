@@ -48,7 +48,10 @@ final class LookFiles {
         String name = path.substring(path.lastIndexOf('/') + 1, path.length() - ".json".length());
         try (Reader reader = resources.openAsReader(file)) {
             Settings settings = new Gson().fromJson(reader, Settings.class);
-            if (settings != null && exists(LookSpec.geo("look/" + folder(name)))) {
+            // Another pack's stray file without a mob and a tier in its name is left alone.
+            if (settings != null
+                    && name.indexOf('_') > 0
+                    && exists(LookSpec.geo("look/" + folder(name)))) {
                 looks.put(name, settings);
             }
         } catch (IOException | JsonParseException e) {

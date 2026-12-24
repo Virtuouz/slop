@@ -5,9 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
@@ -89,10 +87,8 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
             float swelling = creeper.getSwelling(partialTick);
             flash = (int) (swelling * 10) % 2 == 0 ? 0 : Mth.clamp(swelling, 0.5F, 1);
         }
-        LivingEntity living = mob;
         return OverlayTexture.pack(
-                OverlayTexture.u(flash),
-                OverlayTexture.v(living.hurtTime > 0 || living.deathTime > 0));
+                OverlayTexture.u(flash), OverlayTexture.v(mob.hurtTime > 0 || mob.deathTime > 0));
     }
 
     /** As the normal mobs do while they turn into another one. */
@@ -101,7 +97,6 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         Mob mob = getCurrentEntity();
         return super.isShaking(boss)
                 || mob instanceof Zombie zombie && zombie.isUnderWaterConverting()
-                || mob instanceof Skeleton skeleton && skeleton.isFreezeConverting()
-                || mob instanceof AbstractSkeleton frozen && frozen.isFullyFrozen();
+                || mob instanceof Skeleton skeleton && skeleton.isFreezeConverting();
     }
 }

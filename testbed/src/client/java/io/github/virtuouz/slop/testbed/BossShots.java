@@ -35,8 +35,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>{@code slop.shots} is a list of steps separated by semicolons, each a tick and then a command
  * or {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
- * <ticks>} logs how long frames take over those ticks, and {@code config <mod> <json>} writes and
- * loads a mod's settings file.
+ * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
+ * {@code config <mod> <json>} writes and loads a mod's settings file.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -48,6 +48,7 @@ public final class BossShots implements ClientModInitializer {
     private String measuring;
     private int measureUntil;
     private long lastFrame;
+    private long cpuBefore;
     private int tick = -SETTLE_TICKS;
 
     @Override
@@ -97,12 +98,15 @@ public final class BossShots implements ClientModInitializer {
     private void report() {
         Collections.sort(frames);
         double mean = frames.stream().mapToDouble(f -> f).average().orElse(0);
+        // Processor time of all threads, which other programs on the computer disturb far less.
+        double cpu = (processorTime() - cpuBefore) / 1e6 / Math.max(1, frames.size());
         LOGGER.info(
-                "measured {}: {} frames, median {} ms, mean {} ms",
+                "measured {}: {} frames, median {} ms, mean {} ms, processor {} ms a frame",
                 measuring,
                 frames.size(),
                 frames.isEmpty() ? 0 : frames.get(frames.size() / 2),
-                mean);
+                mean,
+                cpu);
         frames.clear();
         measuring = null;
     }
@@ -113,6 +117,7 @@ public final class BossShots implements ClientModInitializer {
             measuring = parts[1];
             measureUntil = tick + Integer.parseInt(parts[2]);
             lastFrame = 0;
+            cpuBefore = processorTime();
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {
@@ -126,6 +131,10 @@ public final class BossShots implements ClientModInitializer {
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
         }
+    }
+
+    private static long processorTime() {
+        return ProcessHandle.current().info().totalCpuDuration().orElseThrow().toNanos();
     }
 
     private static void configure(String[] parts) {
