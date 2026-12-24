@@ -42,7 +42,21 @@ public final class BossCommand {
                         .then(bone("hide", true))
                         .then(bone("show", false))
                         .then(prop())
-                        .then(FollowerCommand.followers()));
+                        .then(FollowerCommand.followers())
+                        .then(move()));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> move() {
+        return Commands.literal("move")
+                .then(
+                        Commands.argument("move", StringArgumentType.word())
+                                .executes(context -> {
+                                    Boss boss = nearest(context.getSource());
+                                    String move = StringArgumentType.getString(context, "move");
+                                    return boss != null && boss.behavior().perform(boss, move)
+                                            ? 1
+                                            : 0;
+                                }));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> spawn() {

@@ -7,6 +7,20 @@ import net.minecraft.nbt.CompoundTag;
  * world gets its own object. All of this runs on the server.
  */
 public class BossBehavior {
+    /** Whether it walks up to its target. */
+    public boolean chases(Boss boss) {
+        return true;
+    }
+
+    /**
+     * Starts one of its moves by name, for operators and tests.
+     *
+     * @return false if it has none of that name or can't now
+     */
+    public boolean perform(Boss boss, String move) {
+        return false;
+    }
+
     /** Every tick, also while it arrives or is weak. */
     public void tick(Boss boss) {}
 

@@ -144,6 +144,7 @@ final class BossAnimatable implements GeoReplacedEntity {
                     state.getController().forceAnimationReset();
                 }
                 blend(state, shown.animation());
+                state.setControllerSpeed(shown.animationPace());
                 return state.setAndContinue(held(name));
             }
         }

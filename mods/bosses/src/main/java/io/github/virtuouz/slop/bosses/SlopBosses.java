@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.bosses.pillar.Pillars;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
@@ -31,6 +32,7 @@ public final class SlopBosses implements ModInitializer {
         BossConfig.register();
         Bosses.register();
         FollowerKinds.register();
+        Pillars.register();
         JoinCheck.register();
         ShakeMessage.register();
         CommandRegistrationCallback.EVENT.register(

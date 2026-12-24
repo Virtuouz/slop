@@ -3,10 +3,12 @@ package io.github.virtuouz.slop.bosses.client;
 import io.github.virtuouz.slop.bosses.LargeEntities;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
+import io.github.virtuouz.slop.bosses.client.render.PillarRenderer;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.bosses.pillar.Pillars;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
@@ -20,6 +22,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientSettings.load();
         EntityRendererRegistry.register(Bosses.partType(), NoopRenderer::new);
+        EntityRendererRegistry.register(Pillars.type(), PillarRenderer::new);
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LargeEntities.remove(entity));
         ClientPlayNetworking.registerGlobalReceiver(

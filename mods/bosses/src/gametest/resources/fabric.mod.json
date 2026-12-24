@@ -11,7 +11,8 @@
       "io.github.virtuouz.slop.bosses.test.GroupGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
-      "io.github.virtuouz.slop.bosses.test.FollowerGameTest"
+      "io.github.virtuouz.slop.bosses.test.FollowerGameTest",
+      "io.github.virtuouz.slop.bosses.test.MorwennaGameTest"
     ]
   }
 }
