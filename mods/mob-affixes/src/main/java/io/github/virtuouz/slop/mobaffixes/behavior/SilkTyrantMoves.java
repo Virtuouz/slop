@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -9,18 +10,26 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The Silk Tyrant: a bloated spider that snares, spits and carries its brood on its back. */
+/**
+ * The Silk Tyrant: a hunter of whoever is caught. A foe standing in a cobweb or slowed by her silk
+ * is prey: pale threads cling to it, she goes for it first, and her slash and pounce hurt it more.
+ */
 final class SilkTyrantMoves extends MoveSet {
     static final double SIZE = 1.2;
+
+    // On the foe, while the slowness from her silk lasts.
+    private static final String SNARED = "silk_tyrant.snared";
+    private static final String CAUGHT_CUE = "silk_tyrant.caught";
+    private static final int PREY_TICKS = 4;
 
     private static final Fx.Theme SILK = Fx.SILK;
     private static final ParticleOptions COBWEB =
@@ -35,8 +44,65 @@ final class SilkTyrantMoves extends MoveSet {
                         new WebPounce(),
                         new SilkSpit(),
                         new SilkLash(),
-                        new VenomVolley(),
-                        new Broodburst()));
+                        new Ambush()));
+    }
+
+    @Override
+    public void tick(Mob mob, Values values) {
+        if (mob.tickCount % PREY_TICKS == 0) {
+            hunt(mob, values);
+        }
+        super.tick(mob, values);
+    }
+
+    /** Whether it is caught. Milk ends the slowness, and with it this. */
+    private static boolean isPrey(LivingEntity foe) {
+        if (!Cooldowns.ready(foe, SNARED) && foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+            return true;
+        }
+        return BlockPos.betweenClosedStream(foe.getBoundingBox().deflate(1.0E-4))
+                .anyMatch(pos -> foe.level().getBlockState(pos).is(Blocks.COBWEB));
+    }
+
+    /** What to multiply the damage of a slash or a pounce on this foe by. */
+    private static double preyBonus(LivingEntity foe, Values values) {
+        return isPrey(foe) ? values.get("prey_damage_multiplier") : 1;
+    }
+
+    /** Shows who is caught, and turns to the nearest of them. */
+    private static void hunt(Mob mob, Values values) {
+        ServerLevel level = (ServerLevel) mob.level();
+        LivingEntity nearest = null;
+        AABB around = mob.getBoundingBox().inflate(values.get("prey_range"));
+        for (LivingEntity foe : Foes.in(mob, around)) {
+            if (!isPrey(foe)) {
+                continue;
+            }
+            cling(level, foe, mob.tickCount);
+            if (Cooldowns.use(foe, CAUGHT_CUE, 60)) {
+                Fx.sound(level, foe.position(), SoundEvents.TRIPWIRE_CLICK_ON, 2, 0.5);
+                Fx.sound(level, foe.position(), SoundEvents.SPIDER_AMBIENT, 1.5, 1.6);
+            }
+            if (mob.hasLineOfSight(foe)
+                    && (nearest == null || mob.distanceToSqr(foe) < mob.distanceToSqr(nearest))) {
+                nearest = foe;
+            }
+        }
+        // Not in the middle of a move, which was aimed at someone already.
+        if (nearest != null && !isAttacking(mob)) {
+            mob.setTarget(nearest);
+        }
+    }
+
+    /** Pale threads that tie it to the ground. */
+    private static void cling(ServerLevel level, LivingEntity foe, int tick) {
+        Vec3 foot = foe.position().add(0, 0.05, 0);
+        Vec3 middle = foot.add(0, foe.getBbHeight() * 0.6, 0);
+        for (int i = 0; i < 3; i++) {
+            double angle = tick * 0.02 + Math.PI * 2 * i / 3;
+            Fx.line(level, SILK.dust(1.1), middle, Fx.around(foot, 1.2, angle), 0.25);
+        }
+        Fx.burst(level, ParticleTypes.WHITE_ASH, middle, 4, 0.3, 0);
     }
 
     /** Where its fangs are. */
@@ -44,7 +110,7 @@ final class SilkTyrantMoves extends MoveSet {
         return Aim.point(mob, 1.0, 0.65, 0);
     }
 
-    /** Where the cocoons sit. */
+    /** Where the cocoons sit, and where its threads come from. */
     private static Vec3 back(Mob mob) {
         return Aim.point(mob, -0.8, 1.35, 0);
     }
@@ -118,9 +184,12 @@ final class SilkTyrantMoves extends MoveSet {
             for (LivingEntity foe : Foes.in(mob, mob.getBoundingBox().inflate(far + 1))) {
                 Vec3 to = foe.position().subtract(mob.position()).multiply(1, 0, 1).normalize();
                 if (AreaAttacks.inReach(mob, foe, attack.get("reach"))
-                        && to.dot(front) >= ARC
+                        // Or under her, such as right after an ambush.
+                        && (to.dot(front) >= ARC
+                                || foe.getBoundingBox().intersects(mob.getBoundingBox()))
                         && mob.hasLineOfSight(foe)
-                        && AreaAttacks.melee(mob, foe, attack.get("damage"))) {
+                        && AreaAttacks.melee(
+                                mob, foe, attack.get("damage") * preyBonus(foe, attack.values))) {
                     Vec3 middle = foe.getBoundingBox().getCenter();
                     Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, middle, 6, 0.2, 0.1);
                 }
@@ -167,14 +236,8 @@ final class SilkTyrantMoves extends MoveSet {
             }
             ServerLevel level = attack.level();
             Vec3 mark = attack.spot.add(0, 0.15, 0);
-            double radius = attack.get("radius");
             if (tick % 3 == 1) {
-                Fx.ring(level, SILK.dust(1.2), mark, radius, 24, 0);
-                Fx.ring(level, SILK.shade(1), mark, radius * 0.55, 12, 0);
-                for (int i = 0; i < 8; i++) {
-                    Vec3 end = Fx.around(mark, radius, Math.PI * i / 4);
-                    Fx.line(level, SILK.dust(0.7), mark, end, radius / 4);
-                }
+                mark(level, attack.spot, attack.get("radius"));
             }
             if (tick % 6 == 1) {
                 Fx.line(level, SILK.dust(0.5), back(attack.mob), mark, 0.6);
@@ -204,13 +267,6 @@ final class SilkTyrantMoves extends MoveSet {
             double speed = Math.min(way.length() / REACH, MAX_SPEED);
             mob.setDeltaMovement(way.normalize().scale(speed).add(0, HEIGHT, 0));
             mob.hasImpulse = true;
-        }
-
-        private static boolean overGround(Mob mob, Vec3 spot) {
-            return mob.level()
-                            .clip(Aim.clip(spot.add(0, 0.5, 0), spot.subtract(0, 3, 0), mob))
-                            .getType()
-                    != HitResult.Type.MISS;
         }
 
         /** Fills air at, under and then around the spot until enough webs are placed. */
@@ -254,29 +310,49 @@ final class SilkTyrantMoves extends MoveSet {
                 Fx.burst(level, SILK.fading(1.5), middle, 4, 0.5, 0);
                 return;
             }
-            land(attack);
-        }
-
-        private static void land(Attack attack) {
-            Mob mob = attack.mob;
-            ServerLevel level = attack.level();
-            Vec3 foot = mob.position();
-            double radius = attack.get("radius");
             // It digs in where it lands, and doesn't slide on past the mark.
             mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
-            sound(attack, SoundEvents.RAVAGER_STEP, 2, 0.6);
-            sound(attack, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 2, 0.5);
-            Fx.debris(level, foot, 50, radius * 0.5);
-            Fx.ring(level, SILK.fading(1.8), foot.add(0, 0.2, 0), radius, 28, 0);
-            Fx.shockwave(level, ParticleTypes.POOF, foot.add(0, 0.2, 0), 20, 0.3);
-            Fx.burst(level, COBWEB, foot.add(0, 0.4, 0), 30, radius * 0.4, 0.1);
-            for (LivingEntity victim : Foes.within(mob, foot, radius, 2)) {
-                if (mob.hasLineOfSight(victim)
-                        && Foes.hurt(mob, victim, attack.get("damage"), true)) {
-                    Foes.push(victim, foot, 0.5, 0.25);
-                }
+            slam(attack, "web_pounce");
+        }
+    }
+
+    /** Comes down on whatever is within this move's radius of where she is. */
+    private static void slam(Attack attack, String move) {
+        Mob mob = attack.mob;
+        ServerLevel level = attack.level();
+        Vec3 foot = mob.position();
+        double radius = attack.values.get(move + "_radius");
+        sound(attack, SoundEvents.RAVAGER_STEP, 2, 0.6);
+        sound(attack, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 2, 0.5);
+        Fx.debris(level, foot, 50, radius * 0.5);
+        Fx.ring(level, SILK.fading(1.8), foot.add(0, 0.2, 0), radius, 28, 0);
+        Fx.shockwave(level, ParticleTypes.POOF, foot.add(0, 0.2, 0), 20, 0.3);
+        Fx.burst(level, COBWEB, foot.add(0, 0.4, 0), 30, radius * 0.4, 0.1);
+        for (LivingEntity victim : Foes.within(mob, foot, radius, 2)) {
+            double damage = attack.values.get(move + "_damage") * preyBonus(victim, attack.values);
+            if (mob.hasLineOfSight(victim) && Foes.hurt(mob, victim, damage, true)) {
+                Foes.push(victim, foot, 0.5, 0.25);
             }
         }
+    }
+
+    /** A spider's web drawn on the ground. */
+    private static void mark(ServerLevel level, Vec3 spot, double radius) {
+        Vec3 mark = spot.add(0, 0.15, 0);
+        Fx.ring(level, SILK.dust(1.2), mark, radius, 24, 0);
+        Fx.ring(level, SILK.shade(1), mark, radius * 0.55, 12, 0);
+        for (int i = 0; i < 8; i++) {
+            Vec3 end = Fx.around(mark, radius, Math.PI * i / 4);
+            Fx.line(level, SILK.dust(0.7), mark, end, radius / 4);
+        }
+    }
+
+    /** Whether there is a floor under a spot, so that she never goes over a drop. */
+    private static boolean overGround(Mob mob, Vec3 spot) {
+        return mob.level()
+                        .clip(Aim.clip(spot.add(0, 0.5, 0), spot.subtract(0, 3, 0), mob))
+                        .getType()
+                != HitResult.Type.MISS;
     }
 
     /** One heavy glob of silk that drags at whoever it hits. */
@@ -354,6 +430,7 @@ final class SilkTyrantMoves extends MoveSet {
             splat();
             if (Foes.hurt(caster, victim, damage, true)) {
                 Effects.give(victim, MobEffects.MOVEMENT_SLOWDOWN, slowTicks, slowLevel, caster);
+                Cooldowns.start(victim, SNARED, slowTicks);
             }
         }
 
@@ -369,160 +446,41 @@ final class SilkTyrantMoves extends MoveSet {
         }
     }
 
-    /**
-     * A razor strand that whips in an arc through where the target stood. {@code turn_degrees} is
-     * how far a tick it may also bend after the target.
-     */
-    private static final class SilkLash extends BeamMove {
+    /** A razor strand that sweeps an arc just above the ground. Jump over it. */
+    private static final class SilkLash extends Move {
+        private static final int LOCK_TICKS = 8;
+        private static final double STRAND_HEIGHT = 0.35;
+
         private SilkLash() {
-            super("silk_lash", 12);
+            // The animation recovers for 0.6 s after the sweep.
+            super("silk_lash", 0);
         }
 
         @Override
-        Vec3 origin(Mob mob) {
-            return Aim.point(mob, 1.0, 0.95, 0);
-        }
-
-        @Override
-        void begin(Attack attack) {
-            sound(attack, SoundEvents.SPIDER_AMBIENT, 2, 0.5);
-        }
-
-        @Override
-        void warn(Attack attack, int tick) {
-            // How far out to draw the arc. It stops moving when the aim does.
-            if (tick <= attack.windUp - 8 && attack.reachable()) {
-                attack.spot = attack.target.position();
-            }
-            super.warn(attack, tick);
-            Fx.gather(attack.level(), ParticleTypes.END_ROD, origin(attack.mob), 1.5, 1);
-            if (tick % 6 == 1) {
-                // The strand being drawn tighter.
-                sound(attack, SoundEvents.TRIPWIRE_CLICK_ON, 2, 0.5 + tick * 0.04);
-            }
-        }
-
-        /** The edge it starts from, and the arc it will cross. */
-        @Override
-        void showAim(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            double half = attack.get("sweep_degrees") / 2;
-            Vec3 first = from.add(Aim.fan(to.subtract(from), -half));
-            Fx.line(level, SILK.dust(0.5), from, Aim.stop(attack.mob, from, first), 0.7);
-            if (tick % 4 != 0) {
-                return;
-            }
-            // As far out as the target was when the aim locked.
-            double far =
-                    Math.min(attack.spot.distanceTo(attack.mob.position()), attack.get("range"));
-            Vec3 way = attack.aim.scale(far);
-            for (double turn = -half; turn <= half; turn += 6) {
-                Vec3 at = from.add(Aim.fan(way, turn));
-                Fx.dot(level, SILK.shade(1.2), Aim.stop(attack.mob, from, at));
-            }
-        }
-
-        @Override
-        void strike(Attack attack) {
-            // From here on the spot holds the middle of the sweep, as a direction.
-            attack.spot = attack.aim;
-            attack.aim = swept(attack, 0);
-            sound(attack, SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.5, 1.6);
-            sound(attack, SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.5);
-            super.strike(attack);
-        }
-
-        @Override
-        void follow(Attack attack, int tick) {
-            if (tick < attack.ticks("seconds")) {
-                attack.aim = swept(attack, tick);
-                if (tick % 6 == 0) {
-                    sound(attack, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5, 0.7);
-                }
-            }
-            super.follow(attack, tick);
-        }
-
-        /** From its own right to its left. */
-        private static Vec3 swept(Attack attack, int tick) {
-            double part = (double) tick / Math.max(1, attack.ticks("seconds") - 1);
-            return Aim.fan(attack.spot, attack.get("sweep_degrees") * (part - 0.5));
-        }
-
-        @Override
-        void show(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            Vec3 way = to.subtract(from);
-            Vec3 side = Fx.side(way.normalize());
-            int points = Math.max(1, (int) (way.length() / 0.35));
-            for (int i = 0; i <= points; i++) {
-                double part = (double) i / points;
-                // A ripple runs out along the whip, and both ends stay put.
-                double bend = Math.sin(part * Math.PI) * Math.sin(part * 9 - tick * 1.4) * 0.25;
-                Vec3 at = from.add(way.scale(part)).add(side.scale(bend));
-                Fx.dot(level, SILK.dust(0.9), at);
-            }
-            Fx.burst(level, ParticleTypes.SWEEP_ATTACK, to, 1, 0, 0);
-            Fx.burst(level, COBWEB, to, 4, 0.2, 0.05);
-            Fx.burst(level, ParticleTypes.WHITE_ASH, from.lerp(to, 0.6), 6, 0.8, 0);
-        }
-
-        @Override
-        void burned(Attack attack, LivingEntity victim) {
-            Vec3 middle = victim.getBoundingBox().getCenter();
-            Fx.burst(attack.level(), ParticleTypes.DAMAGE_INDICATOR, middle, 8, 0.25, 0.15);
-            sound(attack, SoundEvents.TRIDENT_HIT, 1.5, 1.4);
-        }
-    }
-
-    /** A fan of poison globs. More of them once it is enraged. */
-    private static final class VenomVolley extends Move {
-        private static final int LOCK_TICKS = 6;
-        private static final double GRAVITY = 0.03;
-
-        private VenomVolley() {
-            super("venom_volley", 16);
+        int recovery(Attack attack) {
+            return attack.ticks("seconds") + 12;
         }
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
             double distance = mob.distanceTo(target);
-            return distance >= values.get("venom_volley_min_range")
-                    && distance <= values.get("venom_volley_range");
+            return distance >= values.get("silk_lash_min_range")
+                    && distance <= values.get("silk_lash_range") - 1;
         }
 
         @Override
         void begin(Attack attack) {
             lock(attack);
-            sound(attack, SoundEvents.SPIDER_HURT, 1.5, 0.5);
+            sound(attack, SoundEvents.SPIDER_AMBIENT, 2, 0.5);
         }
 
+        /** Holds the middle of the arc, level, as a direction. */
         private static void lock(Attack attack) {
-            if (attack.reachable()) {
-                attack.spot = attack.target.getBoundingBox().getCenter();
-            }
-        }
-
-        @Override
-        void warn(Attack attack, int tick) {
-            if (tick <= attack.windUp - LOCK_TICKS) {
-                lock(attack);
-            }
-            ServerLevel level = attack.level();
-            Vec3 from = mouth(attack.mob);
-            Fx.burst(level, ParticleTypes.ITEM_SLIME, from, 3, 0.2, 0.02);
-            Fx.burst(level, ParticleTypes.SNEEZE, from, 2, 0.15, 0.01);
-            if (tick % 4 == 1) {
-                // The ground it will spray.
-                Vec3 way = attack.spot.subtract(from).multiply(1, 0, 1);
-                double half = attack.get("spread_degrees") / 2;
-                Vec3 foot = attack.mob.position().add(0, 0.2, 0);
-                for (double turn = -half; turn <= half; turn += half / 2) {
-                    Vec3 end = foot.add(Aim.fan(way, turn));
-                    Fx.line(level, Fx.TOXIC.shade(1.2), foot.lerp(end, 0.3), end, 0.8);
-                }
-                sound(attack, SoundEvents.SLIME_SQUISH, 1.5, 0.5 + tick * 0.03);
-            }
+            Vec3 way =
+                    attack.reachable()
+                            ? attack.target.position().subtract(attack.mob.position())
+                            : attack.aim;
+            attack.aim = way.multiply(1, 0, 1).normalize();
         }
 
         @Override
@@ -531,128 +489,254 @@ final class SilkTyrantMoves extends MoveSet {
         }
 
         @Override
+        void warn(Attack attack, int tick) {
+            if (tick <= attack.windUp - LOCK_TICKS) {
+                lock(attack);
+            }
+            Fx.gather(attack.level(), ParticleTypes.END_ROD, mouth(attack.mob), 1.5, 1);
+            if (tick % 6 == 1) {
+                // The strand being drawn tighter.
+                sound(attack, SoundEvents.TRIPWIRE_CLICK_ON, 2, 0.5 + tick * 0.04);
+            }
+            if (tick % 4 != 0) {
+                return;
+            }
+            // The strand waits at the edge it starts from, and the ground shows how far it goes.
+            double half = attack.get("sweep_degrees") / 2;
+            double range = attack.get("range");
+            strand(attack, -half, SILK.dust(1.4), 0.4);
+            strand(attack, half, SILK.dust(0.9), 0.7);
+            for (double turn = -half; turn <= half; turn += 7) {
+                Vec3 end = attack.mob.position().add(Aim.fan(attack.aim, turn).scale(range));
+                Fx.dot(attack.level(), SILK.dust(1.8), low(attack.mob, end));
+            }
+        }
+
+        /** A point at strand height over the ground there. */
+        private static Vec3 low(Mob mob, Vec3 at) {
+            return Aim.ground(mob, at).add(0, STRAND_HEIGHT, 0);
+        }
+
+        /** The strand, at this many degrees from the middle of the arc. */
+        private static void strand(
+                Attack attack, double turn, ParticleOptions particle, double spacing) {
+            Mob mob = attack.mob;
+            Vec3 way = Aim.fan(attack.aim, turn);
+            Vec3 start = mob.position().add(way.scale(1)).add(0, STRAND_HEIGHT, 0);
+            Vec3 last = start;
+            // In pieces of a block, so that it follows the ground.
+            for (double out = 2; out <= attack.get("range"); out++) {
+                Vec3 next = low(mob, mob.position().add(way.scale(out)));
+                if (attack.level().clip(Aim.clip(last, next, mob)).getType()
+                        != HitResult.Type.MISS) {
+                    break;
+                }
+                Fx.line(attack.level(), particle, last, next, spacing);
+                last = next;
+            }
+        }
+
+        @Override
         void strike(Attack attack) {
-            Vec3 from = mouth(attack.mob);
-            Vec3 way = attack.spot.subtract(from);
-            Vec3 flat = way.multiply(1, 0, 1);
-            double speed = attack.get("speed");
-            // Lobbed, so the middle glob comes down where the target was.
-            double ticks = Math.max(1, flat.length() / speed);
-            double up = way.y / ticks + GRAVITY * (ticks + 1) / 2;
-            int globs = attack.whole(isEnraged(attack.mob) ? "enraged_globs" : "globs");
-            double spread = attack.get("spread_degrees");
-            for (int i = 0; i < globs; i++) {
-                double turn = globs == 1 ? 0 : spread * ((double) i / (globs - 1) - 0.5);
-                Vec3 velocity = Aim.fan(flat.normalize(), turn).scale(speed).add(0, up, 0);
-                new VenomGlob(attack, from, velocity).launch();
-            }
-            sound(attack, SoundEvents.LLAMA_SPIT, 2, 0.7);
-            sound(attack, SoundEvents.SLIME_ATTACK, 2, 0.5);
-            Fx.burst(attack.level(), ParticleTypes.ITEM_SLIME, from, 25, 0.3, 0.1);
-        }
-    }
-
-    private static final class VenomGlob extends Bolt {
-        private final double damage;
-        private final int poisonTicks;
-        private final int poisonLevel;
-
-        private VenomGlob(Attack attack, Vec3 from, Vec3 velocity) {
-            super(attack.mob, from, velocity);
-            damage = attack.get("damage");
-            poisonTicks = attack.ticks("poison_seconds");
-            poisonLevel = attack.whole("poison_level");
-            gravity = VenomVolley.GRAVITY;
+            sound(attack, SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.5, 1.6);
+            sound(attack, SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.5);
+            sweep(attack, 0);
         }
 
         @Override
-        protected void trail(Vec3 from, Vec3 to) {
-            Fx.burst(level, Fx.TOXIC.fading(1.4), to, 3, 0.08, 0);
-            Fx.burst(level, ParticleTypes.ITEM_SLIME, to, 2, 0.1, 0);
-        }
-
-        @Override
-        protected void hit(LivingEntity victim) {
-            splat();
-            if (Foes.hurt(caster, victim, damage, true)) {
-                Effects.give(victim, MobEffects.POISON, poisonTicks, poisonLevel, caster);
+        void follow(Attack attack, int tick) {
+            if (tick <= attack.ticks("seconds")) {
+                if (tick % 6 == 0) {
+                    sound(attack, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5, 0.7);
+                }
+                sweep(attack, tick);
             }
         }
 
-        @Override
-        protected void land() {
-            splat();
-        }
+        /** From its own right to its left. Cuts whoever the strand passed over in this tick. */
+        private static void sweep(Attack attack, int tick) {
+            Mob mob = attack.mob;
+            ServerLevel level = attack.level();
+            double arc = attack.get("sweep_degrees");
+            int ticks = Math.max(1, attack.ticks("seconds"));
+            double turn = arc * ((double) tick / ticks - 0.5);
+            double before = tick == 0 ? -arc : arc * ((double) (tick - 1) / ticks - 0.5);
+            strand(attack, turn, SILK.dust(1.1), 0.35);
+            double range = attack.get("range");
+            Vec3 tip = low(mob, mob.position().add(Aim.fan(attack.aim, turn).scale(range * 0.8)));
+            Fx.burst(level, ParticleTypes.SWEEP_ATTACK, tip, 1, 0, 0);
+            Fx.burst(level, COBWEB, tip, 4, 0.2, 0.05);
 
-        private void splat() {
-            Fx.burst(level, ParticleTypes.ITEM_SLIME, position, 12, 0.25, 0.05);
-            Fx.burst(level, ParticleTypes.SNEEZE, position, 8, 0.3, 0.02);
-            Fx.sound(level, position, SoundEvents.SLIME_SQUISH_SMALL, 1, 0.6);
+            for (LivingEntity victim : Foes.in(mob, mob.getBoundingBox().inflate(range + 1))) {
+                Vec3 to = victim.position().subtract(mob.position()).multiply(1, 0, 1);
+                double out = to.horizontalDistance();
+                // The angle from the middle, growing toward its left like the sweep does.
+                double angle =
+                        Math.toDegrees(
+                                Math.atan2(
+                                        attack.aim.z * to.x - attack.aim.x * to.z,
+                                        attack.aim.dot(to)));
+                // The edges of the arc count for a target that is only partly inside.
+                double edge = Math.toDegrees(Math.atan2(victim.getBbWidth() / 2, out));
+                if (Math.abs(angle) > arc / 2 + edge) {
+                    continue;
+                }
+                angle = Mth.clamp(angle, -arc / 2, arc / 2);
+                if (out > range || angle <= before || angle > turn) {
+                    continue;
+                }
+                Vec3 ground = Aim.ground(mob, victim.position());
+                boolean over = victim.getY() - ground.y >= attack.get("jump_height");
+                Vec3 from = mob.position().add(0, 0.5, 0);
+                boolean covered =
+                        level.clip(Aim.clip(from, ground.add(0, STRAND_HEIGHT, 0), mob)).getType()
+                                != HitResult.Type.MISS;
+                if (!over && !covered && Foes.hurt(mob, victim, attack.get("damage"), true)) {
+                    Vec3 shins = victim.position().add(0, 0.3, 0);
+                    Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, shins, 8, 0.25, 0.15);
+                    sound(attack, SoundEvents.TRIDENT_HIT, 1.5, 1.4);
+                }
+            }
         }
     }
 
-    /** The cocoons on its back split and its young crawl out. */
-    private static final class Broodburst extends Move {
-        private Broodburst() {
-            super("broodburst", 20);
+    /**
+     * Runs up a thread and vanishes. After {@code hidden_seconds} of creaking she drops on a mark,
+     * which is the {@code ambush_drop} animation.
+     */
+    private static final class Ambush extends Move {
+        // She shows again this long before she lands, as the animation starts to fall.
+        private static final int FALL_TICKS = 8;
+        private static final int LANDING = 16;
+
+        private Ambush() {
+            super("ambush", 0);
+        }
+
+        /** Ticks after the strike before the drop begins. */
+        private static int hidden(Attack attack) {
+            String time = isEnraged(attack.mob) ? "enraged_hidden_seconds" : "hidden_seconds";
+            return Math.max(1, attack.ticks(time));
+        }
+
+        private static int drop(Attack attack) {
+            return Math.max(FALL_TICKS + 1, attack.values.ticks("ambush_drop_windup_seconds"));
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            // Enraging in the middle must not change the plan, so it is decided at the strike.
+            return attack.spots.size() < 2
+                    ? Integer.MAX_VALUE / 2
+                    : (int) attack.spots.get(1).x + drop(attack) + LANDING;
         }
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return mob.distanceTo(target) <= values.get("broodburst_range")
-                    && Summons.of(mob).size() < values.whole("broodburst_max");
+            return mob.onGround() && mob.distanceTo(target) <= values.get("ambush_range");
         }
 
         @Override
         void begin(Attack attack) {
-            sound(attack, SoundEvents.SILVERFISH_AMBIENT, 2, 0.5);
+            sound(attack, SoundEvents.SPIDER_AMBIENT, 2, 1.4);
         }
 
         @Override
         void warn(Attack attack, int tick) {
-            ServerLevel level = attack.level();
-            Vec3 cocoons = back(attack.mob);
-            Fx.burst(level, ParticleTypes.ITEM_COBWEB, cocoons, 1 + tick / 10, 0.35, 0.02);
-            Fx.gather(level, ParticleTypes.WHITE_ASH, cocoons, 2, 2);
-            if (tick % Math.max(3, 10 - tick / 5) == 0) {
-                // Something is moving in there, faster and faster.
-                sound(attack, SoundEvents.TURTLE_EGG_CRACK, 2, 0.5 + tick * 0.02);
-                sound(attack, SoundEvents.SILVERFISH_STEP, 2, 0.6);
-                Fx.ring(level, SILK.dust(1), attack.mob.position().add(0, 0.2, 0), 1.6, 16, tick);
+            if (tick % 2 == 0) {
+                thread(attack.level(), attack.mob.position(), 1 + tick * 0.4);
             }
+            if (tick % 5 == 1) {
+                sound(attack, SoundEvents.SPIDER_STEP, 2, 0.6 + tick * 0.04);
+            }
+        }
+
+        private static void thread(ServerLevel level, Vec3 foot, double height) {
+            Fx.line(level, SILK.dust(0.7), foot.add(0, 0.3, 0), foot.add(0, height, 0), 0.4);
         }
 
         @Override
         void strike(Attack attack) {
-            Mob mob = attack.mob;
-            ServerLevel level = attack.level();
-            Vec3 cocoons = back(mob);
-            sound(attack, SoundEvents.TURTLE_EGG_HATCH, 3, 0.5);
-            sound(attack, SoundEvents.SLIME_ATTACK, 2, 0.5);
-            sound(attack, SoundEvents.SILVERFISH_HURT, 2, 0.6);
-            Fx.burst(level, COBWEB, cocoons, 60, 0.6, 0.2);
-            Fx.burst(level, ParticleTypes.ITEM_SLIME, cocoons, 20, 0.4, 0.1);
-            Fx.burst(level, SILK.fading(2), cocoons, 25, 0.6, 0);
-            Summons.call(
-                    mob,
-                    EntityType.CAVE_SPIDER,
-                    attack.whole("count"),
-                    attack.whole("max"),
-                    spider -> crawlOut(mob, spider));
+            // Where it went up, and how long it stays there.
+            attack.spots.add(attack.mob.position());
+            attack.spots.add(new Vec3(hidden(attack), 0, 0));
+            attack.mob.setInvisible(true);
+            sound(attack, SoundEvents.FISHING_BOBBER_RETRIEVE, 2, 0.5);
+            Vec3 middle = attack.mob.getBoundingBox().getCenter();
+            Fx.burst(attack.level(), ParticleTypes.POOF, middle, 20, 0.6, 0.03);
+            Fx.burst(attack.level(), COBWEB, middle, 30, 0.7, 0.1);
         }
 
-        /** Drops it off the back, if there is room there. */
-        private static void crawlOut(Mob mob, CaveSpider spider) {
-            Vec3 found = spider.position();
-            Vec3 way = Vec3.directionFromRotation(0, mob.getYRot() + 180);
-            way = Aim.fan(way, (mob.getRandom().nextDouble() - 0.5) * 160);
-            Vec3 cocoons = back(mob);
-            spider.setPos(cocoons);
-            if (mob.level().noCollision(spider) && mob.hasLineOfSight(spider)) {
-                spider.setDeltaMovement(way.scale(0.3).add(0, 0.3, 0));
-            } else {
-                spider.setPos(found);
+        @Override
+        void follow(Attack attack, int tick) {
+            Mob mob = attack.mob;
+            ServerLevel level = attack.level();
+            int hidden = (int) attack.spots.get(1).x;
+            int land = hidden + drop(attack);
+            int lock = land - Math.max(FALL_TICKS, attack.values.ticks("ambush_drop_lock_seconds"));
+            if (tick > land) {
+                return;
             }
+            // Its effects changing would show it again.
+            mob.setInvisible(tick < land - FALL_TICKS);
+
+            if (tick < hidden) {
+                Vec3 up = attack.spots.getFirst();
+                if (tick % 3 == 0) {
+                    thread(level, up, 9);
+                    Vec3 high = up.add(0, 5, 0);
+                    Fx.burst(level, ParticleTypes.WHITE_ASH, high, 8, 0.6, 0);
+                }
+                if (tick % 8 == 1) {
+                    Fx.sound(level, up.add(0, 4, 0), SoundEvents.LADDER_STEP, 3, 0.5);
+                    Fx.sound(level, up.add(0, 4, 0), SoundEvents.SPIDER_STEP, 2, 0.5);
+                }
+                return;
+            }
+            if (tick == hidden) {
+                attack.spot = Aim.ground(mob, mob.position());
+                BossPoses.play(mob, "ambush_drop", drop(attack));
+                sound(attack, SoundEvents.SPIDER_AMBIENT, 2, 0.5);
+            }
+            if (tick <= lock && attack.reachable()) {
+                Vec3 under = Aim.ground(mob, attack.target.position());
+                if (overGround(mob, under)) {
+                    attack.spot = under;
+                }
+            }
+            if (tick == lock) {
+                moveOver(mob, attack.spot);
+                attack.spot = mob.position();
+                sound(attack, SoundEvents.TRIPWIRE_CLICK_OFF, 3, 0.5);
+                Fx.sound(level, attack.spot, SoundEvents.SPIDER_HURT, 2, 0.5);
+            }
+            if (tick % 2 == 0 && tick < land) {
+                mark(level, attack.spot, attack.values.get("ambush_drop_radius"));
+                // The thread she comes down on. It turns solid once the mark holds still.
+                double spacing = tick < lock ? 1 : 0.4;
+                Fx.line(
+                        level,
+                        SILK.dust(0.8),
+                        attack.spot.add(0, 1, 0),
+                        attack.spot.add(0, 9, 0),
+                        spacing);
+            }
+            if (tick == land) {
+                slam(attack, "ambush_drop");
+            }
+        }
+
+        /** Puts her on the spot if she fits there. Otherwise she comes down where she went up. */
+        private static void moveOver(Mob mob, Vec3 spot) {
+            Vec3 way = spot.subtract(mob.position());
+            if (mob.level().noCollision(mob, mob.getBoundingBox().move(way).deflate(0.01))) {
+                mob.teleportTo(spot.x, spot.y, spot.z);
+            }
+        }
+
+        @Override
+        void end(Attack attack) {
+            attack.mob.setInvisible(attack.mob.hasEffect(MobEffects.INVISIBILITY));
         }
     }
 
