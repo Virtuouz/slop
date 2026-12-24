@@ -1,0 +1,35 @@
+{
+  "size": 1.3,
+  "strikes": {
+    "rift_step": 1.5,
+    "stray_orb": 1,
+    "glance": 1.5,
+    "undertow": 1.5
+  },
+  "speeds": {
+    "walk": 3.875,
+    "run": 8.75
+  },
+  "tracking": {
+    "bone": "look",
+    "range": 24,
+    "yaw": 130,
+    "pitch": 35
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_1"
+      ],
+      [
+        "warn_2"
+      ],
+      [
+        "warn_3"
+      ],
+      [
+        "warn_4"
+      ]
+    ]
+  }
+}
