@@ -6,73 +6,72 @@ import fs from'node:fs';import{pathToFileURL}from'node:url';
 import{Cut,png,sh,mix,stone}from'./fever_moth_lib.mjs';
 import{wave,R,P}from'./kit.mjs';
 
-// ---- colors
-const INK=[22,16,26],BRUISE=[78,42,94],PLUM=[122,62,128],SICK=[176,200,58],OLIVE=[104,112,46],DUST=[166,150,150],PALE=[214,204,168],
- FUR=[150,136,152],HOLE=null;
+// ---- colors. SICK is bright and kept for the wing eyes, the palms and deep in the maw.
+const INK=[20,13,23],PLUM=[50,30,54],BRUISE=[76,50,82],MAUVE=[118,94,116],SICK=[180,204,66],DULL=[104,104,66],OLIVE=[82,82,50],PALE=[196,186,154],
+ FUR=[130,118,132],SKIN=[178,166,184],HOLE=null;
 const hash=(x,y,s=0)=>{let n=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s,69069)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
 
 // ---- materials
-/** Armor plates: bands with a lit upper lip and a dark gap under it, ridged down the middle. seam: poison in the gaps. */
-const chitin=(base,{band=4,seam=0,ridge=1}={})=>(f,w,h,r)=>{const o=Math.floor(r()*band),g=[...Array(w*h)].map(()=>r());return(x,y)=>{const i=y*w+x,
- b=(y+o+(Math.abs(x-(w-1)/2)>w/4?1:0))%band;let k=.95+g[i]*.1;
- if(b==0&&h>2)k*=1.34;else if(b==band-1&&h>2){if(seam&&g[i]<seam)return[...sh(SICK,.75+g[i]),.55];k*=.68}
- if(ridge&&w>3){const c=Math.abs(x-(w-1)/2);if(c<.8)k*=1.12;else if(x==0||x==w-1)k*=.84}
- if(f=='down')k*=.7;return[...sh(base,k),0]}};
+/** Large smooth plates: a soft sheen across, one lit lip on top and a shadow under it. */
+const chitin=base=>(f,w,h,r)=>(x,y)=>{let k=1.12-.24*(y/(h||1));const u=w>1?x/(w-1):.5;
+ if(w>2){if(Math.abs(u-.32)<.18)k*=1.14;else if(x==0||x==w-1)k*=.82}if(h>3){if(y==0)k*=1.28;else if(y==h-1)k*=.6;else if(h>8&&y==(h>>1))k*=.74}
+ if(f=='down')k*=.7;return[...sh(base,k*(.97+r()*.06)),0]};
 /** Moth fur: short strands, pale tips. rag: the lower edge falls apart into single hairs. */
 const fur=(base,{rag=1}={})=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),len=[...Array(w)].map(()=>rag&&h>3?Math.floor(r()*r()*h*.7):0),col=[...Array(w)].map((_,i)=>i%2?.93:1.06);
  return(x,y)=>{if(f!='up'&&f!='down'&&y>=h-len[x])return HOLE;const s=hash(x,(y+x*2)/3,w*31+h);let k=col[x]*(.91+s*.18);if(f=='down')k*=.65;
-  return[...sh(mix(base,BRUISE,Math.min(.5,y/h*.6)),k),.09]}};
+  return[...sh(mix(base,PLUM,Math.min(.6,y/h*.7)),k),.07]}};
 const pale=(base=PALE)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>{let c=mix(base,[120,96,80],g[y*w+x]*.18+y/h*.35);if(h>3&&y%4==3)c=sh(c,.82);if(x==0&&w>1)c=sh(c,1.08);if(x==w-1&&w>1)c=sh(c,.85);return[...c,0]}};
-/** Compound eye: small facets, a dull sick light, a darker pupil area low on the inside. */
-const eye=(f,w,h,r)=>(x,y)=>{if(f!='north'&&f!='east'&&f!='west')return[...sh(INK,1.6),0];if(x==1&&y==1&&f=='north')return[244,255,206,1];
- const q=y/(h-1||1),rim=y==h-1||(f=='north'&&(x==0||x==w-1)&&y!=1);if(rim)return[...sh(OLIVE,.45),.2];const c=q<.35?SICK:q<.7?[214,232,92]:OLIVE;return[...sh(c,(x+y)%2?1:.86),q<.7?.9:.5]};
+/** Her face, painted on the front of the head: heavy lids over two large dark moth eyes, a small shut mouth,
+ *  thin cracks running down from the eyes. S skin, s shade, D dark eye, g glint, L lid, c crack, m mouth, h hair. */
+const FACE=['hhhhhhhhh','hhhhhhhhh','hhSSSSShh','sLLSSSLLs','sDDLSLDDs','sDgDSDgDs','sfDDSDDfs','SScSSSSSS','sScSSSScs','sSScSSScs','ssSsmsSss','hssSSSssh','hhssssshh'];
+const face=(f,w,h,r)=>(x,y)=>{if(f!='north'){const hair=f=='up'||f=='south'||y<3;return[...sh(hair?PLUM:SKIN,(hair?1:.66)*(.94+r()*.1)),hair?0:.06]}
+ const ch=FACE[y]?.[x]||'S',c={S:SKIN,s:sh(SKIN,.76),f:[142,104,140],D:[24,14,30],g:[206,196,226],L:sh(SKIN,.55),c:[92,70,102],m:[96,50,86],h:PLUM}[ch];return[...sh(c,.98+r()*.04),ch=='g'?.6:ch=='h'?0:.12]};
 const glow=(base,k=1)=>(f,w,h,r)=>(x,y)=>[...sh(base,.7+r()*.45),k];
-/** Belly of the grub: rolled rings, sick green in the folds, with dark pores. */
-const belly=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>{const b=y%4,i=y*w+x;let c=mix([166,150,106],[148,126,94],g[i]);c=sh(c,[1.18,1.04,.92,.7][b]);
- if(b==2&&(x%3==1))c=sh(c,.7);if(x==0||x==w-1)c=sh(c,.8);return[...c,0]}};
-/** Back and flanks of the grub: purple-black rings, a broken yellow band and a row of breathing holes. */
-const grub=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>{const i=y*w+x,b=y%5;let c=b==4?sh(mix(BRUISE,INK,.35),.95+g[i]*.1):sh(mix([118,122,52],[104,106,50],g[i]),[1.24,1.08,.96,.82][b]);
- if(f=='south'){const m=Math.abs(x-(w-1)/2);if(m<1.2&&b<4)c=sh(BRUISE,.9+g[i]*.3);else if(m>w/2-2.2&&b<2)c=sh(PLUM,.95)}
- if((f=='east'||f=='west')&&b==2&&x>1&&x<w-2&&x%4<2)return[...sh(x%4?SICK:PALE,.95),.6];
- return[...c,0]}};
+/** Belly of the grub: rolled rings of dirty bone. */
+const belly=(f,w,h,r)=>(x,y)=>{let c=sh([128,112,88],[1.16,1.02,.9,.66][y%4]*(.96+r()*.08));if(x==0||x==w-1)c=sh(c,.75);return[...c,0]};
+/** Back and flanks of the grub: dull olive plates with a dark ridge and a dark lower band. */
+const grub=(f,w,h,r)=>(x,y)=>{let k=1.14-.34*(y/(h||1));if(y==0)k*=1.2;let c=OLIVE;if(y>=h-2)c=PLUM;else if(f=='south'&&Math.abs(x-(w-1)/2)<1.6)c=PLUM;else if(x==0||x==w-1)k*=.72;
+ else if(x%5==2&&y%5==2)c=INK;return[...sh(c,k*(.95+r()*.1)),0]};
+/** Swollen wet flesh bulging out between the plates: dark, with a few long wet highlights. */
+const swell=(f,w,h,r)=>{const col=[...Array(w)].map(()=>r());return(x,y)=>{let k=[.8,1.15,1,.7,.55][Math.min(4,y)];if(x%3==0)k*=.72;
+ const wet=y==1&&col[x]>.62&&f!='down';return[...sh(wet?[188,150,160]:[96,42,62],wet?1:k*(.95+r()*.1)),wet?.12:0]}};
 /** Stinging hairs: a see-through comb of bristles with pale, lit tips. */
-const bristle=(f,w,h,r)=>{const top=[...Array(w)].map((_,i)=>i%2?h:Math.floor(r()*h*.55));return(x,y)=>{if(y<top[x])return HOLE;const t=y-top[x];return t<2?[...sh(SICK,1.1),.45]:[...sh(y>h-3?[60,40,66]:PALE,.55+hash(x,y)*.4),0]}};
+const bristle=(f,w,h,r)=>{const top=[...Array(w)].map((_,i)=>i%2?h:Math.floor(r()*h*.55));return(x,y)=>{if(y<top[x])return HOLE;const t=y-top[x];return t<2?[...sh(DULL,1.25),0]:[...sh(y>h-3?PLUM:PALE,.5+hash(x,y)*.25),0]}};
 /** A feathered antenna: a stem with combed barbs, the whole a see-through leaf. side: which edge the stem runs on. */
 const feather=(flip)=>(f,w,h,r)=>(x,y)=>{const X=(f=='north'?flip<0:flip>0)?x:w-1-x,t=1-y/(h-1),stem=1+t*t*(w-4),d=X-stem,
- wide=Math.sin(Math.min(1,t*.92+.08)*Math.PI)*w*.55+1;if(Math.abs(d)<.9)return[...sh(PALE,.8+t*.3),0];
- if(Math.abs(d)>wide||(y+Math.round(Math.abs(d)*.7))%3==2)return HOLE;return[...sh(Math.abs(d)>wide-1.6?SICK:mix(PALE,[134,110,86],Math.abs(d)/wide),.85+hash(x,y)*.25),Math.abs(d)>wide-1.6?.35:0]};
-const tooth=(f,w,h,r)=>(x,y)=>[...mix([224,214,178],[112,84,66],h>1?y/(h-1)*.9+r()*.1:r()*.5),0];
-const throat=(f,w,h,r)=>(x,y)=>{const d=Math.hypot(x-(w-1)/2,y-(h-1)/2)/(w/2);if(d<.38)return[...sh(SICK,1.15),1];const ringed=Math.floor(d*4.5)%2;return ringed?[...sh([128,44,82],.8+r()*.4),0]:[...PALE,d<.7?.25:0]};
-const flesh=(f,w,h,r)=>(x,y)=>{let k=(y%3==0?1.35:y%3==2?.6:1)*(.85+r()*.3);if(x%4==1)k*=.75;return[...sh([136,48,86],1+(k-1)*.55),y%3==2&&r()<.25?.6:0]};
+ wide=Math.sin(Math.min(1,t*.92+.08)*Math.PI)*w*.55+1;if(Math.abs(d)<.9)return[...sh(PALE,.78+t*.22),0];
+ if(Math.abs(d)>wide||(y+Math.round(Math.abs(d)*.7))%3==2)return HOLE;return[...sh(mix(PALE,[112,96,78],Math.abs(d)/wide),.9+hash(x,y)*.15),0]};
+const tooth=(f,w,h,r)=>(x,y)=>[...mix([206,196,166],[108,80,66],h>1?y/(h-1)*.9+r()*.1:r()*.5),0];
+/** Deep in the maw: the one bright thing of the tail. */
+const throat=(f,w,h,r)=>(x,y)=>{const d=Math.hypot(x-(w-1)/2,y-(h-1)/2)/(w/2);if(d<.36)return[...sh(SICK,1.12),1];if(d<.55)return[...sh(SICK,.55),.6];return[...sh([92,28,48],Math.floor(d*5)%2?1.2:.8),0]};
+const flesh=(f,w,h,r)=>(x,y)=>{let k=(y%4==0?1.3:y%4==3?.66:1)*(.95+r()*.1);if(x==(w>>1))k*=.7;return[...sh([134,46,62],k),.07]};
 
 // ---- wings: flat see-through sheets, painted from one shape in the wing's own plane
 const inside=(pts,x,y)=>{let k=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[a,b]=pts[i],[c,d]=pts[j];if(b>y!=d>y&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k};
 const near=(x,y,[a,b],[c,d])=>{const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1)));return Math.hypot(x-a-(c-a)*t,y-b-(d-b)*t)};
 const WINGS={
  fore:{z:6.6,split:22,out:[[0,-3],[6,7],[15,16],[29,24],[45,31],[54,32],[50,26],[53,21],[46,18],[50,10],[41,9],[42,1],[33,2],[31,-7],[23,-4],[17,-10],[10,-6],[3,-8]],
-  veins:[[[0,0],[27,20],[52,31]],[[0,0],[24,12],[48,19]],[[0,0],[22,5],[47,9]],[[0,0],[18,-1],[31,-6]],[[0,-1],[9,-5],[17,-9]]],spot:[33,13,8.6]},
+  veins:[[[0,0],[27,20],[52,31]],[[0,0],[24,12],[48,19]],[[0,0],[22,5],[47,9]],[[0,0],[18,-1],[31,-6]],[[0,-1],[9,-5],[17,-9]]],spot:[32,13,10.5],holes:[[46,26,1.8],[22,-9,2.2],[43,8,1.4]]},
  hind:{z:7.6,split:15,out:[[0,3],[13,6],[26,3],[34,-6],[29,-9],[32,-16],[23,-19],[23,-27],[28,-35],[34,-46],[29,-47],[22,-40],[17,-30],[14,-21],[7,-22],[5,-14],[0,-10]],
-  veins:[[[0,0],[18,1],[32,-6]],[[0,0],[17,-7],[29,-15]],[[0,-2],[15,-22],[24,-37],[32,-46]],[[0,-3],[6,-13],[9,-20]]],spot:[18,-9,6.4]},
+  veins:[[[0,0],[18,1],[32,-6]],[[0,0],[17,-7],[29,-15]],[[0,-2],[15,-22],[24,-37],[32,-46]],[[0,-3],[6,-13],[9,-20]]],spot:[19,-10,8.4],holes:[[27,-33,2],[9,-17,1.6]]},
  veil:{z:5.4,split:9,out:[[0,2],[9,0],[17,-7],[13,-9],[19,-18],[13,-16],[15,-27],[8,-18],[5,-21],[0,-8]],veins:[[[0,0],[10,-7],[17,-17]],[[0,0],[9,-13],[14,-25]]]}};
-/** Color of one wing texel at (u outward, v up), or a hole. seed: tears differ from wing to wing. */
+/** Color of one wing texel at (u outward, v up), or a hole. seed: the fraying differs from wing to wing. */
 function scaleDust(W,u,v,seed){
  if(!inside(W.out,u,v))return HOLE;
  let edge=1e9;for(let i=1;i<W.out.length;i++)edge=Math.min(edge,near(u,v,W.out[i-1],W.out[i]));
- const n=.5+(hash(u*3,v*3,seed)-.5)*.3,torn=hash(u*3,v*3,seed+1),coarse=hash(Math.floor(u/3),Math.floor(v/3),seed+7);
- // holes eaten out of the outer half, and a frayed rim
- if(u>16&&hash(Math.floor(u/2),Math.floor(v/2),seed+3)>.965)return HOLE;
- if(edge<1.1&&torn>.55&&u>9)return HOLE;
+ const n=hash(u*3,v*3,seed),torn=hash(u*3,v*3,seed+1),soft=hash(Math.floor(u/6),Math.floor(v/6),seed+7);
+ for(const[a,b,q]of W.holes||[])if(Math.hypot(u-a,v-b)<q+n*.8-.4)return HOLE;
+ if(u>9&&(edge<1&&torn>.4||edge<2&&torn>.9))return HOLE;
  let vein=1e9;for(const line of W.veins)for(let i=1;i<line.length;i++)vein=Math.min(vein,near(u,v,line[i-1],line[i]));
- if(W.spot){const[cx,cy,rad]=W.spot,d=Math.hypot(u-cx,(v-cy)*1.12)+(n-.5)*.7;
-  if(d<rad){const q=d/rad;if(q<.3){return Math.hypot(u-cx+1.4,v-cy-1.6)<1.2?[240,250,190,1]:[...sh(INK,.7),0]}
-   if(q<.56)return[...sh(SICK,.85+n*.35),.9];if(q<.72)return[...sh(INK,.9+n*.5),0];if(q<.88)return[...sh(PALE,.82+n*.25),.2];return[...sh(BRUISE,.6+n*.4),0]}}
- if(vein<.75)return[...sh(u<14?[46,26,50]:[58,34,62],.8+n*.4),0];
- if(edge<1.6)return[...sh(PALE,.7+n*.2),.14];
- if(edge<3.4){const dot=((Math.floor(u/3)+Math.floor(v/3))&3)==0;return[...sh(dot?SICK:[46,28,54],.85+n*.3),dot?.45:0]}
- // zigzag bands of dust, as on a night moth
- const rr=Math.hypot(u,v*1.25)+Math.abs(((u*.55+v*.9)%7+7)%7-3.5)*1.5+(coarse-.5)*3,band=Math.floor(rr/5.2)%5,
-  c=[[112,84,112],[140,124,130],[90,70,98],[120,112,92],[104,90,106]][band];
- let k=.8+n*.4;const lip=(rr/5.2)%1;if(lip<.2)k*=.76;else if(lip>.82)k*=1.12;if(vein<1.7)k*=1.1;
+ if(W.spot){const[cx,cy,rad]=W.spot,q=Math.hypot(u-cx,(v-cy)*1.08)/rad;
+  if(q<1.3){if(q<.32)return Math.hypot(u-cx+1.5,v-cy-1.8)<1.3?[236,244,200,.8]:[...INK,0];
+   if(q<.6)return[...sh(SICK,.94+n*.1),.6];if(q<.82)return[...INK,0];if(q<1.02)return[...sh(PALE,.95+n*.08),.1];return[...sh(PLUM,.8),0]}}
+ let k=.95+n*.1;
+ if(edge<1.7)return[...sh(PALE,.62*k),0];
+ const rr=Math.hypot(u,v*1.2)+(soft-.5)*2.5;
+ let c=rr<11?PLUM:rr<27?MAUVE:rr<31?PLUM:rr<43?[100,90,86]:BRUISE;
+ if(edge<5)c=PLUM;
+ if(vein<.7&&u>3)c=sh(c,.68);else if(vein<1.6)k*=1.08;
  return[...sh(c,k),0]}
 const wingMat=(W,s,sx,sy,seed)=>(f,w,h,r,c)=>(x,y)=>{const X=f=='north'?c.from[0]+w-1-x+.5:c.from[0]+x+.5,Y=c.from[1]+h-1-y+.5;return scaleDust(W,s*(X-sx),Y-sy,seed)};
 
@@ -80,11 +79,12 @@ const wingMat=(W,s,sx,sy,seed)=>(f,w,h,r,c)=>(x,y)=>{const X=f=='north'?c.from[0
 const rad=Math.PI/180;
 // The tail is posed by the path it should take: joints in model units, then the way the second head points.
 const PATHS={
- rest:[[0,35,4],[4,31,15],[11,35,26],[19,46,31],[27,60,30],[32,74,24],[34,83,13],[34,86,0],[-.1,-.5,-.86]],
- look:[[0,35,4],[4,31,15],[11,35,26],[19,46,31],[27,60,30],[32,74,24],[35,83,13],[36,86,0],[.5,-.3,-.81]],
- coil:[[0,35,4],[4,31,15],[11,35,27],[18,47,34],[24,61,36],[28,76,32],[30,88,23],[30,94,11],[-.1,-.2,-.97]],
+ rest:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[24,92,19],[25,98,5],[-.12,-.3,-.95]],
+ look:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[26,92,19],[27,98,5],[.48,-.24,-.85]],
+ coil:[[0,35,4],[4,30,15],[10,33,27],[15,44,35],[19,57,38],[23,72,35],[26,85,27],[26,92,14],[-.1,-.15,-.98]],
  bite:[[0,35,4],[5,32,16],[15,35,22],[24,43,16],[28,48,4],[27,47,-10],[23,42,-22],[18,36,-32],[-.35,-.35,-.87]],
- keep:[[0,35,4],[2,31,17],[4,40,28],[5,53,31],[6,67,29],[6,80,24],[5,89,13],[3,92,0],[-.06,-.62,-.78]]};
+ // drawn in behind her back while the wings are shut
+ keep:[[0,35,4],[3,27,13],[11,29,19],[14,40,23],[7,50,24],[-5,50,23],[-11,40,21],[-4,33,19],[1,.3,0]]};
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /** Local rotations (ZYX, degrees) of the seven segments and the head. The back of the grub stays outward. */
 function pose(path){const pts=path.slice(0,8),dirs=[...pts.slice(1).map((p,i)=>sub(p,pts[i])),path[8]];
@@ -101,10 +101,6 @@ const TAIL=['tail1','tail2','tail3','tail4','tail5','tail6','tail7','tail_head']
 const axis=(k,a)=>{const c=Math.cos(a*rad),s=Math.sin(a*rad);return k=='y'?[[c,0,-s],[0,1,0],[s,0,c]]:[[c,s,0],[-s,c,0],[0,0,1]]},  // columns
  times=(P,W)=>W.map(w=>[0,1,2].map(i=>P[0][i]*w[0]+P[1][i]*w[1]+P[2][i]*w[2])),back=P=>[0,1,2].map(i=>P.map(c=>c[i]));
 const euler=W=>[Math.atan2(W[1][2],W[2][2])/rad,Math.asin(Math.max(-1,Math.min(1,-W[0][2])))/rad,Math.atan2(W[0][1],W[0][0])/rad];
-/** Keyframe offsets that hang a wing down (more at the tip) and turn it about her. */
-function hang(m,inner,outer,s,droop1,droop2,wrap){const at=d=>times(axis('y',s*wrap),axis('z',-s*d)),W1=at(droop1);
- return[[inner,euler(W1)],[outer,euler(times(back(W1),at(droop2)))]].map(([n,e])=>[n,e.map((v,i)=>+(v-m.bones.find(b=>b.name==n).rotation[i]).toFixed(2))])}
-
 /** A bar from a to b. */
 function strut(m,bone,a,b,th,mat,name=bone){const d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d),mid=a.map((v,i)=>(v+b[i])/2),h=Math.max(1,Math.round(l)),t=Math.max(1,Math.round(th));
  m.cube(bone,[mid[0]-t/2,mid[1]-h/2,mid[2]-t/2],[t,h,t],mat,{name,rot:[Math.asin(d[2]/l)/rad,0,Math.atan2(-d[0],d[1])/rad]})}
@@ -113,98 +109,86 @@ function thorn(m,bone,a,mid,tip,mat=pale(),th=2){strut(m,bone,a,mid,th,mat);stru
 
 export function fever(){const m=new Cut('fever_moth',512,512,83);
  const B=(n,p,pivot,rot)=>{m.bone(n,p,pivot,rot);return n},C=(b,from,size,mat,o)=>m.cube(b,from,size,mat,o);
- const dark=chitin(mix(BRUISE,INK,.6),{seam:.4}),plate=chitin([50,28,64],{band:5,seam:.25}),limbm=chitin([42,30,52],{band:4,ridge:0}),edge=chitin([80,48,90],{band:3});
+ const limbm=chitin([44,28,48]),plate=chitin([58,36,62]),edge=chitin([78,54,80]);
  B('root',null,[0,0,0]);B('body','root',[0,36,0]);
- // hips and abdomen: banded plates, no shape of a body under them
- C('body',[-6,31,-3],[12,6,8],plate);C('body',[-4,37,-3],[8,5,7],dark);
- // thorax: a carapace with a keel
- B('chest','body',[0,42,1]);C('chest',[-6,41,-4],[12,9,9],plate);C('chest',[-4,42,-5],[8,8,1],chitin([96,54,104],{band:3,seam:.5}));
- C('chest',[-1,41,-6],[2,9,2],edge);C('chest',[-3,48,-6],[6,3,2],glow(SICK,.7),{name:'gland'});
- // fur mantle and collar
- const tuft=(x,y,z,w,h,rx,rz,ry=0,name='collar')=>C('chest',[x-w/2,y-h,z-1],[w,h,2],fur(FUR),{rot:[rx,ry,rz],pivot:[x,y,z],name});
- for(let i=0;i<10;i++){const a=i/10*2*Math.PI+.31,x=Math.sin(a),z=Math.cos(a);tuft(x*6.5,54,z*5+.5,6,8,-z*32,x*32,a/rad)}
- for(let i=0;i<8;i++){const a=i/8*2*Math.PI,x=Math.sin(a),z=Math.cos(a);tuft(x*4,57,z*3.4+.5,4,6,-z*26,x*26,a/rad)}
- for(const s of[-1,1]){C('chest',[s*8-3.5,48,-3],[7,6,7],fur(mix(FUR,PALE,.18)),{rot:[0,0,-s*14]});
-  thorn(m,'chest',[s*9,53,1],[s*13,58,3],[s*14,64,4]);thorn(m,'chest',[s*7,53,3],[s*9,59,6],[s*8,63,8])}
- // neck and head
- B('neck','chest',[0,52,0]);C('neck',[-2,51,-2],[4,5,4],limbm);
- B('head','neck',[0,56,0]);
- C('head',[-4,55,-4],[8,9,8],chitin([54,36,68],{band:4}));
- C('head',[-1,58,-5],[2,7,1],pale(),{name:'face_ridge'});C('head',[-3,62,-5],[6,2,1],pale([196,182,150]),{name:'brow'});
- for(const s of[-1,1]){C('head',[s*2.6-2,57,-5.6],[4,5,3],eye,{name:'eye',rot:[0,s*-16,s*14]});C('head',[s*4.2-1,54,-4],[2,5,3],pale([170,150,126]),{name:'cheek',rot:[0,0,-s*16]})}
- C('head',[-4,56,4],[8,9,2],fur(mix(FUR,BRUISE,.3),{rag:0}),{name:'nape'});
- // long pale fur that falls behind the shoulders like hair
- B('mane','head',[0,62,4]);C('mane',[-6,45,5],[12,18,1],fur(mix(FUR,PALE,.35)),{rot:[8,0,0]});
- for(const s of[-1,1])C('mane',[s*5-2,48,2],[4,15,3],fur(mix(FUR,PALE,.2)),{rot:[6,0,s*9]});
- // split jaw with the coiled tongue between
- B('jaw','head',[0,56,-3]);for(const s of[-1,1]){thorn(m,'jaw',[s*3,56,-4],[s*3,52,-6],[s*.6,50,-6],pale([190,168,130]))}
- B('tongue_fine','jaw',[0,55,-5]);{const pt=[[0,55,-5],[0,52,-6.5],[0,49.5,-7],[0,48,-6],[0,49,-4.8],[0,50,-5.5]];for(let i=1;i<pt.length;i++)strut(m,'tongue_fine',pt[i-1],pt[i],1,limbm)}
- // crown of pale coral, low between the antennae
- B('crown_fine','head',[0,64,0]);
- for(const s of[-1,1]){thorn(m,'crown_fine',[s*1,63,-2],[s*2,69,-3],[s*1.5,73,-2]);thorn(m,'crown_fine',[s*3,63,0],[s*6,68,0],[s*6.5,74,1]);
-  strut(m,'crown_fine',[s*5,67,0],[s*9,69,-1],1,pale());thorn(m,'crown_fine',[s*3,62,3],[s*7,64,5],[s*10,68,7]);strut(m,'crown_fine',[s*2,68,-3],[s*4,71,-4],1,pale())}
- for(const s of[-1,1]){const n=B(s<0?'antenna_right':'antenna_left','head',[s*3,64,-1],[-8,0,-s*34]);
-  C(n,[s<0?s*3-11:s*3-1,64,-1],[12,22,0],feather(s),{name:'antenna'})}
- // arms: thorned forearms, long claws with a dart held between them
- for(const s of[-1,1]){const side=s<0?'right':'left',x=s*9;
-  const a=B('arm_'+side,'chest',[x,49,0],[14,0,s*30]);C(a,[x-2,39,-2],[4,11,4],limbm);C(a,[x-3,46,-3],[6,4,6],edge,{name:'pauldron',rot:[0,0,s*12]});
-  thorn(m,a,[x+s*2,48,0],[x+s*6,49,1],[x+s*8,54,2]);
-  const f=B('forearm_'+side,a,[x,39,0],[62,0,-s*8]);C(f,[x-2,28,-2],[4,12,4],chitin([50,34,62],{band:5,seam:.3}));C(f,[x-3,29,-3],[6,6,6],edge,{name:'cuff'});
-  thorn(m,f,[x+s*2,36,1],[x+s*5,40,4],[x+s*5,45,5]);thorn(m,f,[x+s*2,32,1],[x+s*6,34,3],[x+s*7,39,4]);thorn(m,f,[x,35,2],[x,38,6],[x,43,8]);
-  const h=B('hand_'+side,f,[x,28,0],[-16,0,0]);C(h,[x-2,24,-2],[4,4,3],limbm);
-  for(let i=0;i<3;i++){const dx=(i-1)*2;thorn(m,h,[x+dx*.8,25,-1],[x+dx*1.7,20,-2],[x+dx*1.5,16,-4],pale(),1)}
-  thorn(m,h,[x-s*2,27,-1],[x-s*4,24,-3],[x-s*3,21,-5],pale(),1);C(h,[x-1,19,-5],[2,5,2],glow(SICK,.95),{name:'dart',rot:[35,0,0]})}
- // legs: armored thighs, shins grown into blades; one knee drawn up
- for(const s of[-1,1]){const side=s<0?'right':'left',x=s*3.5,up=s<0?18:0;
-  const t=B('leg_'+side,'body',[x,34,0],[30+up,0,s*5]);C(t,[x-3,21,-3],[6,14,6],plate);C(t,[x-3.5,29,-3.5],[7,4,7],fur(mix(FUR,BRUISE,.4)),{name:'thigh_fur'});
-  const k=B('shin_'+side,t,[x,22,0],[-52-up,0,0]);C(k,[x-2,9,-2],[4,14,4],limbm);C(k,[x-2.5,13,-3],[5,9,3],edge,{name:'greave'});
-  thorn(m,k,[x,22,-2],[x,25,-6],[x,30,-7]);thorn(m,k,[x+s*2,19,0],[x+s*4,15,2],[x+s*4,7,3]);thorn(m,k,[x,18,2],[x,15,6],[x,9,7]);
-  const ft=B('foot_'+side,k,[x,9,0],[14,0,0]);C(ft,[x-1.5,3,-2],[3,7,3],edge);thorn(m,ft,[x,4,-1],[x,-1,-3],[x,-7,-3],pale(),2);thorn(m,ft,[x,6,1],[x,3,4],[x,0,5],pale(),1)}
+ C('body',[-4.5,31,-3],[9,7,6],plate);C('body',[-3,37,-2.5],[6,6,5],limbm);
+ B('chest','body',[0,42,1]);C('chest',[-4.5,42,-3.5],[9,11,7],plate);C('chest',[-1,43,-4.5],[2,9,1],edge,{name:'keel'});
+ const tuft=(x,y,z,w,h,rx,rz,ry=0,bone='chest',name='collar',base=FUR)=>C(bone,[x-w/2,y-h,z-1],[w,h,2],fur(base),{rot:[rx,ry,rz],pivot:[x,y,z],name});
+ for(let i=0;i<10;i++){const a=i/10*2*Math.PI+.31,x=Math.sin(a),z=Math.cos(a);tuft(x*5,55,z*4+.5,6,8,-z*36,x*36,a/rad)}
+ for(let i=0;i<6;i++){const a=i/6*2*Math.PI+.52,x=Math.sin(a),z=Math.cos(a);tuft(x*2.6,56.5,z*2.4+.3,4,4,-z*30,x*30,a/rad,'chest','ruff',mix(FUR,PALE,.25))}
+ for(let i=0;i<8;i++){const a=i/8*2*Math.PI,x=Math.sin(a),z=Math.cos(a);tuft(x*4.6,36,z*3.4,5,6,-z*22,x*22,a/rad,'body','hip_fur',mix(FUR,PLUM,.4))}
+ for(const s of[-1,1])thorn(m,'chest',[s*6,53,2],[s*11,59,4],[s*11,67,6]);
+ // a long slender neck out of the collar
+ B('neck','chest',[0,53,0]);C('neck',[-1.5,52,-1.5],[3,10,3],chitin(sh(SKIN,.7)));
+ // her face: narrow, the chin narrower still, framed by dark hair and long pale fur
+ B('head','neck',[0,61,0]);
+ C('head',[-4.5,61,-4],[9,13,7],face);
+ for(const s of[-1,1])C('head',[s*4.6-1,60,-3.6],[2,14,6],fur(PLUM),{name:'hair',rot:[0,0,s*3]});
+ C('head',[-5,71,-4.4],[10,4,8],fur(PLUM),{name:'hairline'});
+ B('mane','head',[0,73,3]);C('mane',[-6,50,4],[12,23,1],fur(mix(FUR,PALE,.3)),{rot:[9,0,0]});
+ for(const s of[-1,1])C('mane',[s*5-2,54,1],[4,20,3],fur(mix(FUR,PALE,.12)),{rot:[6,0,s*7]});
+ // the proboscis, coiled away behind her mouth until she breathes
+ B('tongue_fine','head',[0,63,-1]);{const pt=[[0,63,-1],[0,63,-3],[0,65,-3],[0,65,-1.5],[0,64,-1.5]];for(let i=1;i<pt.length;i++)strut(m,'tongue_fine',pt[i-1],pt[i],1,limbm)}
+ B('crown_fine','head',[0,74,0]);
+ for(const s of[-1,1]){thorn(m,'crown_fine',[s*1.5,74,-2],[s*2.5,80,-3],[s*2,84,-2]);thorn(m,'crown_fine',[s*4,73,0],[s*7,78,0],[s*7.5,84,1]);thorn(m,'crown_fine',[s*3,73,3],[s*7,75,5],[s*10,79,7])}
+ for(const s of[-1,1]){const n=B(s<0?'antenna_right':'antenna_left','head',[s*3,74,-1],[-8,0,-s*36]);
+  C(n,[s<0?s*3-11:s*3-1,74,-1],[12,22,0],feather(s),{name:'antenna'})}
+ // arms: long and thin, two long thorns, fur at the wrists, a dart in each palm
+ for(const s of[-1,1]){const side=s<0?'right':'left',x=s*7;
+  const a=B('arm_'+side,'chest',[x,50,0],[12,0,s*28]);C(a,[x-1.5,37,-1.5],[3,14,3],limbm);C(a,[x-2.5,47,-2.5],[5,4,5],edge,{name:'pauldron',rot:[0,0,s*12]});
+  const f=B('forearm_'+side,a,[x,37,0],[58,0,-s*8]);C(f,[x-1.5,23,-1.5],[3,15,3],chitin([58,38,62]));
+  thorn(m,f,[x+s,34,1],[x+s*4,39,5],[x+s*4,50,6]);thorn(m,f,[x+s,29,1],[x+s*4,32,5],[x+s*6,41,7]);
+  for(let i=0;i<4;i++){const q=i*Math.PI/2;tuft(x+Math.sin(q)*1.6,27,Math.cos(q)*1.6,4,4,-Math.cos(q)*20,Math.sin(q)*20,q/rad,f,'wrist_fur',mix(FUR,PALE,.2))}
+  const h=B('hand_'+side,f,[x,23,0],[-14,0,0]);C(h,[x-1.5,19,-1.5],[3,4,2],limbm);
+  for(let i=0;i<3;i++){const dx=(i-1)*1.6;thorn(m,h,[x+dx*.7,19.5,-.5],[x+dx*1.7,14,-1.5],[x+dx*1.4,10,-3.5],pale(),1)}
+  thorn(m,h,[x-s*1.5,22,-1],[x-s*3.5,19,-2.5],[x-s*2.5,16,-4],pale(),1);C(h,[x-1,19.5,-2.5],[2,3,1],glow(SICK,.9),{name:'palm'})}
+ // legs: long, smooth plates, a blade from knee and heel; one knee drawn up
+ for(const s of[-1,1]){const side=s<0?'right':'left',x=s*3,up=s<0?18:0;
+  const t=B('leg_'+side,'body',[x,34,0],[28+up,0,s*5]);C(t,[x-2,17,-2],[4,18,4],plate);
+  const k=B('shin_'+side,t,[x,18,0],[-50-up,0,0]);C(k,[x-1.5,0,-1.5],[3,19,3],limbm);C(k,[x-2,4,-2.5],[4,13,2],edge,{name:'greave'});
+  thorn(m,k,[x,18,-2],[x,22,-7],[x,31,-8]);thorn(m,k,[x+s,9,1],[x+s*2,7,6],[x+s*3,-4,8]);
+  const ft=B('foot_'+side,k,[x,0,0],[14,0,0]);C(ft,[x-1,-6,-1.5],[2,7,3],edge);thorn(m,ft,[x,-5,-.5],[x,-10,-2.5],[x,-17,-2.5],pale(),2)}
  // shroud of dead wing scales from the hips
  const sash=(bone,x,y,z,w,h,rot,base)=>C(bone,[x-w/2,y-h,z],[w,h,0],(f,W,H,r)=>{const len=[...Array(W)].map(()=>Math.floor(r()*H*.4));return(i,j)=>{if(j>=H-len[i]||(j>H*.4&&hash(i,j/2,W+H)>.9))return HOLE;
-   const b=(j+Math.abs(i-(W>>1)))%6;let k=(.95+hash(i,j,9)*.1)*[1.25,1.06,.98,.94,.86,.72][b];if(i==0||i==W-1)return[...sh(base,1.5),0];return[...sh(b==2&&hash(i,j,4)>.6?OLIVE:base,k),0]}},{rot,pivot:[x,y,z]});
- B('shroud_front','body',[0,36,-4]);sash('shroud_front',0,37,-4.2,8,13,[10,0,0],PLUM);B('shroud_front2','shroud_front',[0,24,-4]);sash('shroud_front2',0,25,-6.4,6,11,[4,0,0],BRUISE);
- B('shroud_back','body',[0,36,4]);sash('shroud_back',0,37,4.5,12,24,[-14,0,0],BRUISE);
- for(const s of[-1,1]){const n=B('shroud_'+(s<0?'right':'left'),'body',[s*6,36,0]);sash(n,s*6,37,-1,7,19,[0,90,0],PLUM);m.bones.at(-1).cubes.at(-1).rotation=[0,s*75,-s*14]}
+   const b=(j+Math.abs(i-(W>>1)))%6;let k=(.95+hash(i,j,9)*.1)*[1.25,1.06,.98,.94,.86,.72][b];if(i==0||i==W-1)return[...sh(base,1.5),0];return[...sh(base,k),0]}},{rot,pivot:[x,y,z]});
+ B('shroud_front','body',[0,36,-4]);sash('shroud_front',0,37,-4,7,15,[10,0,0],BRUISE);B('shroud_front2','shroud_front',[0,22,-4]);sash('shroud_front2',0,23,-6.6,5,14,[4,0,0],PLUM);
+ B('shroud_back','body',[0,36,4]);sash('shroud_back',0,37,4,10,30,[-14,0,0],PLUM);
+ for(const s of[-1,1]){const n=B('shroud_'+(s<0?'right':'left'),'body',[s*5,36,0]);sash(n,s*5,37,-1,7,24,[0,90,0],BRUISE);m.bones.at(-1).cubes.at(-1).rotation=[0,s*75,-s*14]}
  // wings, three pairs
- const ROOT={fore:[4,49],hind:[4,44],veil:[3,38]},TILT={fore:4,hind:-4,veil:-6};
+ const ROOT={fore:[3,49],hind:[3,44],veil:[3,38]},TILT={fore:4,hind:-4,veil:-6};
  let seed=1;for(const[kind,W]of Object.entries(WINGS))for(const s of[-1,1]){const side=s<0?'right':'left',sx=s*ROOT[kind][0],sy=ROOT[kind][1],
    u0=0,u1=Math.max(...W.out.map(p=>p[0])),v0=Math.min(...W.out.map(p=>p[1])),v1=Math.max(...W.out.map(p=>p[1])),mat=wingMat(W,s,sx,sy,seed+=11);
   const inner=B(`wing_${kind}_${side}`,kind=='veil'?'body':'chest',[sx,sy,W.z],[0,-s*(kind=='veil'?22:10),s*TILT[kind]]),outer=B(`wing_${kind}_tip_${side}`,inner,[sx+s*W.split,sy,W.z],[0,-s*8,0]);
   const sheet=(bone,a,b)=>C(bone,[s>0?sx+a:sx-b,sy+v0,W.z],[b-a,v1-v0,0],mat,{name:'wing'});sheet(inner,u0,W.split);sheet(outer,W.split,u1);
   if(kind!='veil'){// chitin spars along the upper edge
    const pts=(kind=='fore'?[[0,-1],[7,7],[15,15],[22,19],[30,24],[44,30],[53,31.5]]:[[0,2],[13,5],[25,2.5],[33,-5]]).map(([u,v])=>[sx+s*u,sy+v,W.z]);
-   for(let i=1;i<pts.length;i++){const bone=Math.abs(pts[i][0]-sx)<=W.split+.5?inner:outer;strut(m,bone,pts[i-1],pts[i],kind=='fore'&&i<4?2:1,limbm,'spar')}
-   if(kind=='fore')thorn(m,outer,[sx+s*23,sy+19.5,W.z],[sx+s*24,sy+25,W.z-2],[sx+s*27,sy+29,W.z-3])}}
+   for(let i=1;i<pts.length;i++){const bone=Math.abs(pts[i][0]-sx)<=W.split+.5?inner:outer;strut(m,bone,pts[i-1],pts[i],kind=='fore'&&i<4?2:1,limbm,'spar')}}}
  // the tail: her own grub body. Built straight up from the small of the back, then bent bone by bone.
  const rest=pose(PATHS.rest);
  let parent='body',y=35;
- for(let i=0;i<7;i++){const n=`tail${i+1}`,L=rest.len[i],H=Math.round(L),w=[8,9,10,10,9,9,8][i],d=w-1;
+ for(let i=0;i<7;i++){const n=`tail${i+1}`,L=rest.len[i],H=Math.round(L),w=[7,8,9,11,12,13,14][i],d=w-1;
   B(n,parent,[0,y,4],rest.rot[i]);parent=n;
-  C(n,[-w/2,y-1,4-d/2],[w,H+2,d],grub,{name:'ring'});C(n,[-w/2+1,y,4-d/2-1.5],[w-2,H,2],belly,{name:'belly'});
-  C(n,[-w/2-1,y+L-4,4-d/2+1],[w+2,3,d],chitin(mix(BRUISE,INK,.4),{band:3,seam:.5,ridge:0}),{name:'collar_ring'});
+  C(n,[-w/2,y+1,4-d/2],[w,H-1,d],grub,{name:'plate'});C(n,[-w/2+1,y,4-d/2-1.5],[w-2,H,2],belly,{name:'belly'});
+  C(n,[-w/2-1,y+L-2,4-d/2-1],[w+2,5,d+2],swell,{name:'swell'});
   const h=B(`tail${i+1}_hair_fine`,n,[0,y+L/2,4+d/2]);
-  C(h,[0,y,4+d/2-1],[0,H,6],(f,W,H,r)=>{const p=bristle(f,H,W,r);return(x,y)=>p(y,f=='east'?x:W-1-x)},{name:'crest'});
-  for(const s of[-1,1])C(h,[s*(w/2+3)-3,y+H-8,4],[6,7,0],bristle,{name:'tuft',rot:[-12,0,-s*62]})
+  C(h,[0,y,4+d/2-1],[0,H,5],(f,W,H,r)=>{const p=bristle(f,H,W,r);return(x,y)=>p(y,f=='east'?x:W-1-x)},{name:'crest'});
+  if(i>2)for(const s of[-1,1])C(h,[s*(w/2+2)-3,y+H-9,4],[6,7,0],bristle,{name:'tuft',rot:[-12,0,-s*62]});
   y+=L}
- // the second head: blind, two painted false eyes, and a maw of four petals
+ // the second head: blind, and a maw of four broad petals that hangs half open
  B('tail_head',parent,[0,y,4],rest.rot[7]);
- C('tail_head',[-7,y-1,-2],[14,12,12],grub,{name:'skull'});C('tail_head',[-5,y,-3.5],[10,9,2],belly,{name:'chin'});C('tail_head',[-8,y+3,-1],[16,4,11],chitin(mix(BRUISE,INK,.4),{band:4,seam:.4}),{name:'hood'});
- const spot=(f,w,h,r)=>(x,y)=>{const d=Math.hypot(x-(w-1)/2,y-(h-1)/2)/(w/2);if(d>1.12)return HOLE;if(d<.34)return Math.hypot(x-w*.32,y-h*.32)<1?[240,250,190,1]:[...INK,0];if(d<.62)return[...sh(SICK,.9+r()*.2),.85];return d<.85?[...INK,0]:[...PALE,.2]};
- C('tail_head',[-7,y+1,10.6],[6,7,0],spot,{name:'false_eye'});C('tail_head',[1,y+1,10.6],[6,7,0],spot,{name:'false_eye'});
- for(const s of[-1,1]){C('tail_head',[s*9.2-3.5,y+2,4],[7,8,0],bristle,{name:'cheek_hair',rot:[0,0,-s*78]});thorn(m,'tail_head',[s*5,y+8,9],[s*9,y+10,13],[s*10,y+17,14])}
- B('throat','tail_head',[0,y+11,4]);C('throat',[-6,y+10,-2],[12,2,12],throat);
- // inner ring of small teeth round the throat
- for(let i=0;i<10;i++){const a=i/10*2*Math.PI,x=Math.sin(a),z=Math.cos(a);strut(m,'throat',[x*4.6,y+11.5,4+z*4.6],[x*2.8,y+15,4+z*2.8],1,tooth)}
- const petal=chitin(mix(BRUISE,INK,.25),{band:4,seam:.35});
- for(const[name,dx,dz]of[['up',0,1],['down',0,-1],['left',1,0],['right',-1,0]]){const px=dx*6,pz=4+dz*6,n=B('jaw_'+name,'tail_head',[px,y+11,pz],[-dz*16,0,dx*-16]);
-  const slab=(off,y0,h,w,mat,nm)=>{const sx=dx?3:w,sz=dz?3:w;C(n,[dx*off+(dx?-1.5:-w/2),y0,4+dz*off+(dz?-1.5:-w/2)],[sx,h,sz],mat,{name:nm})};
-  slab(5.8,y+10,7,10,petal,'petal');slab(4.8,y+16,5,7,petal,'petal_mid');slab(3.4,y+20,4,3,pale([178,160,124]),'petal_tip');
-  const inw=(off,y0,h,w)=>{const sx=dx?1:w,sz=dz?1:w;C(n,[dx*off+(dx?-.5:-w/2),y0,4+dz*off+(dz?-.5:-w/2)],[sx,h,sz],flesh,{name:'gum'})};inw(4,y+11,6,8);inw(3.1,y+16,4,5);
-  // teeth along both edges, hooking inward
-  for(let k=0;k<3;k++)for(const e of[-1,1]){const off=4.4-k*.7,wid=4.6-k*1.1,a=[dx*off+(dz?e*wid:0),y+12.5+k*4,4+dz*off+(dx?e*wid:0)];
-   strut(m,n,a,[a[0]-dx*3.2,a[1]+1.6,a[2]-dz*3.2],1,tooth)}
-  thorn(m,n,[dx*6.5,y+13,4+dz*6.5],[dx*11,y+15,4+dz*11],[dx*11.5,y+22,4+dz*11.5])}
+ C('tail_head',[-9,y-1,-4],[18,14,15],grub,{name:'skull'});C('tail_head',[-6,y,-5.5],[12,11,2],belly,{name:'chin'});C('tail_head',[-10,y+4,-2],[20,6,14],swell,{name:'jowl'});
+ for(const s of[-1,1]){C('tail_head',[s*11.5-3.5,y+2,4],[7,9,0],bristle,{name:'cheek_hair',rot:[0,0,-s*78]});thorn(m,'tail_head',[s*6,y+9,10],[s*11,y+12,15],[s*12,y+20,16])}
+ B('throat','tail_head',[0,y+13,4]);C('throat',[-8,y+12,-3],[16,2,14],throat);
+ for(let i=0;i<10;i++){const a=i/10*2*Math.PI,x=Math.sin(a),z=Math.cos(a);strut(m,'throat',[x*6,y+13.5,4+z*5.5],[x*3.8,y+18,4+z*3.4],1,tooth)}
+ const petal=chitin([70,44,66]);
+ for(const[name,dx,dz]of[['up',0,1],['down',0,-1],['left',1,0],['right',-1,0]]){const hx=dx*8,hz=dz*7,n=B('jaw_'+name,'tail_head',[hx,y+13,4+hz],[dz*26,0,-dx*26]);
+  // a petal: a broad base, a narrower middle and a hooked tip, lined with raw flesh
+  const slab=(off,y0,h,w,t,mat,nm)=>{const sx=dx?t:w,sz=dz?t:w,o=off+(dz?-1:0);C(n,[dx*o-sx/2,y0,4+dz*o-sz/2],[sx,h,sz],mat,{name:nm})};
+  const W=dx?13:15;
+  slab(7.6,y+12,9,W,2,petal,'petal');slab(6.4,y+20,7,W-4,2,petal,'petal_mid');slab(4.6,y+26,5,4,2,pale([158,142,112]),'petal_tip');
+  slab(6.2,y+13,8,W-2,1,flesh,'gum');slab(5.2,y+20,6,W-6,1,flesh,'gum');
+  for(let k=0;k<3;k++)for(const e of[-1,1]){const off=5.6-k*.7-(dz?1:0),wid=W/2-.8-k*1.6,a=[dx*off+(dz?e*wid:0),y+15+k*5,4+dz*off+(dx?e*wid:0)];
+   strut(m,n,a,[a[0]-dx*3.6,a[1]+2,a[2]-dz*3.6],1,tooth)}}
  anims(m);m.pack();
  // stand her so that the lowest foot hangs 8 units over the ground
  const low=Math.min(...m.quads().filter(q=>/foot|shin/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
@@ -236,14 +220,25 @@ function anims(m){
  // the shroud: wings close round her, knees up, head bowed; only the tail keeps watch
  const Q={length:1,loop:'hold',keys:{}},close=(b,...v)=>Q.keys[b]=R([[0,0,0,0],[1,...v]]);
  for(const[s,side]of[[-1,'right'],[1,'left']]){
-  // each wing leaves its root, hangs down and is turned until its width lies across her front
-  for(const[kind,droop1,droop2,wrap,off,grow]of[['fore',78,85,s<0?141:147,[12,16,-8],1.2],['hind',68,80,s<0?-46:-54,[9,-1,-9],1.15],['veil',66,88,92,[3,0,3],1]]){
-   const inner=`wing_${kind}_${side}`;for(const[bone,v]of hang(m,inner,`wing_${kind}_tip_${side}`,s,droop1,droop2,wrap))close(bone,...v);
-   Q.keys[inner].p=[[0,[0,0,0]],[1,[s*off[0],off[1],off[2]]]];Q.keys[inner].s=[[0,1],[1,grow]]}
-  close('arm_'+side,-6,0,-s*30);close('forearm_'+side,-14,0,-s*30);close('leg_'+side,26,0,-s*4);close('shin_'+side,-34,0,0);close('antenna_'+side,42,0,s*24)}
- close('head',26,0,0);close('neck',8,0,0);close('chest',6,0,0);
- tailTo('keep').forEach((v,i)=>close(TAIL[i],...v));
- m.anims={idle:{length:T,loop:'loop',keys:idle},tail_strike:S,cocoon:Q}}
+  // wings: flat panels before her. U: where the wing's length points, V: its width. x, y, z: where the root goes.
+  // The fore pair crosses over in front at two depths, the hind pair lies behind it as an apron over the legs.
+  const a=12*rad,out=[s*Math.cos(a),0,Math.sin(a)];
+  for(const[kind,U,V,x,y,z,grow]of[['fore',[0,1,0],out,-s*2,20,s<0?-21:-16,1.15],['hind',[-s,0,0],[0,1,0],s*22,38,s<0?-9:-8,1.15],['veil',[0,-1,0],[-s,0,0],s*13,58,9,1]]){
+   const inner=`wing_${kind}_${side}`,bone=m.bones.find(b=>b.name==inner),tip=m.bones.find(b=>b.name==`wing_${kind}_tip_${side}`);
+   const X=U.map(v=>v*s),e=euler([X,V,cross(X,V)]).map((v,i)=>+(v-bone.rotation[i]).toFixed(2));close(inner,...e);close(tip.name,...tip.rotation.map(v=>-v));
+   Q.keys[inner].p=[[0,[0,0,0]],[1,[x-bone.pivot[0],y-bone.pivot[1],z-bone.pivot[2]]]];Q.keys[inner].s=[[0,1],[1,grow]]}
+  close('arm_'+side,-10,0,-s*28);close('forearm_'+side,-40,0,-s*6);close('leg_'+side,-18,0,-s*6);close('shin_'+side,30,0,0);close('antenna_'+side,80,0,s*30);
+  Q.keys['antenna_'+side].s=[[0,1],[1,.3]];close('shroud_'+side,0,0,s*10)}
+ close('head',20,0,0);close('neck',6,0,0);
+ // she sinks into her own collar and draws her legs up, so that only the false face is left
+ const move=(b,c,v)=>Q.keys[b]={...Q.keys[b],[c]:[[0,c=='s'?1:[0,0,0]],[1,v]]};
+ move('neck','p',[0,-13,3]);move('crown_fine','s',.35);move('mane','s',.7);
+ for(const side of['right','left']){move('leg_'+side,'p',[0,9,3]);move('leg_'+side,'s',.72)}
+ tailTo('keep').forEach((v,i)=>close(TAIL[i],...v));Q.keys.tail1.s=[[0,1],[1,.5]];
+ // the breath: the proboscis unrolls out of her mouth, head forward
+ const V={length:1.6,loop:'once',keys:{}},v=(b,c,out)=>V.keys[b]={...V.keys[b],[c]:[[0,c=='s'?1:[0,0,0]],[.4,out],[1.2,out],[1.6,c=='s'?1:[0,0,0]]]};
+ v('tongue_fine','p',[0,-1,-5]);v('tongue_fine','s',3);v('head','r',[-10,0,0]);v('neck','r',[14,0,0]);v('jaw_up','r',[30,0,0]);v('jaw_down','r',[-30,0,0]);v('jaw_left','r',[0,0,30]);v('jaw_right','r',[0,0,-30]);
+ m.anims={breath:V,idle:{length:T,loop:'loop',keys:idle},tail_strike:S,cocoon:Q}}
 
 if(import.meta.url==pathToFileURL(process.argv[1]).href){const m=fever(),dir=new URL('../drafts/new_bosses/fever_moth/',import.meta.url).pathname;fs.mkdirSync(dir,{recursive:true});
  for(const[k,A]of Object.entries(m.anims))for(const[b,ch]of Object.entries(A.keys)){if(!m.bones.some(x=>x.name==b))throw Error(k+': '+b);for(const ks of Object.values(ch))ks.forEach((x,i)=>{if(i&&x[0]<=ks[i-1][0]||x[0]>A.length+1e-6)throw Error(`${k} ${b} ${x[0]}`)})}
