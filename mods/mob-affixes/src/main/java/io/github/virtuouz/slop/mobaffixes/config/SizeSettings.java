@@ -79,7 +79,7 @@ public record SizeSettings(double scale, double width, double height) {
         boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.2, 5.5), of(3, 4));
         boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(3.5, 2.8), of(6, 4.2));
         boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 3.1), of(1.8, 0), of(1.6, 9));
-        boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.2, 0), of(3.4, 0));
+        boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(3, 5.2), of(5.1, 5.5));
         boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(3, 4.9), of(2.9, 0));
         all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));
         return all;
@@ -135,7 +135,17 @@ public record SizeSettings(double scale, double width, double height) {
                             new SizeSettings(3.4, 3.4, 8.4),
                             new SizeSettings(3.4, 3, 4)),
                     spider(Tier.NETHERITE, 2.6, 2.8, 3.5, 2.8),
-                    spider(Tier.NETHER_STAR, 4.2, 4.5, 6, 4.2));
+                    spider(Tier.NETHER_STAR, 4.2, 4.5, 6, 4.2),
+                    new Resize(
+                            "minecraft:witch",
+                            Tier.NETHERITE,
+                            new SizeSettings(2.1, 2.2, 0),
+                            new SizeSettings(2.1, 3, 5.2)),
+                    new Resize(
+                            "minecraft:witch",
+                            Tier.NETHER_STAR,
+                            new SizeSettings(3.2, 3.4, 0),
+                            new SizeSettings(3.2, 5.1, 5.5)));
 
     /** The spider bosses had the vanilla width until their own bodies came. */
     private static Resize spider(

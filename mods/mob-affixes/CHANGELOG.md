@@ -9,6 +9,11 @@
 - The Marrow King and the Ossuary Leviathan have new models with their own idle, movement and
   three shots. The Leviathan has its body, which swims in the ground and takes 2.5 s to heave itself
   out; its hitbox is now 3 by 4 blocks, and older configs that kept the old numbers get the new ones.
+- The Blight Matron and the Mother of Plagues have their own models: a tall stilt-walking matron, and
+  a woman rising out of a chimera. Their hitboxes fit them; older configs get the new sizes where the
+  old ones were left as they were. Every move
+  has its own animation and green fire that builds up on her body, and their effects start where her
+  body shows them. The Mother takes 3 s to arrive.
 - The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
   own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
   configs that still have the old size get the new one). Both take 2.5 s to arrive, during which they
