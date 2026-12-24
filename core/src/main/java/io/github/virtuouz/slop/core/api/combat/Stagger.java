@@ -8,6 +8,7 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 
@@ -71,6 +72,11 @@ public final class Stagger {
             @Override
             public void onFull(Mob mob) {
                 Guard.run(source, () -> target.onFull(mob));
+            }
+
+            @Override
+            public ServerBossEvent bossBar(Mob mob) {
+                return Guard.get(source, () -> target.bossBar(mob), null);
             }
         };
     }
