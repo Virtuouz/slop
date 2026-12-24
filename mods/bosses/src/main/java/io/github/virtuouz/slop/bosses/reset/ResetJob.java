@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.LongSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -68,6 +69,9 @@ final class ResetJob {
 
     /** How long players can be in the dimension before an unloaded chunk is given up. */
     private static final int GIVE_UP_TICKS = 20 * 60;
+
+    /** Tells the nanoseconds that a tick's share of the work is measured by. */
+    static LongSupplier clock = System::nanoTime;
 
     private record Tile(int x, int z, double along, double away) {
         long chunk() {
@@ -184,12 +188,12 @@ final class ResetJob {
     }
 
     void tick(double millis, int maxStacks) {
-        long start = System.nanoTime();
+        long start = clock.getAsLong();
         long deadline = start + (long) (millis * 1_000_000);
         stackQuota = maxStacks;
         ticks++;
         waiting = false;
-        while (!finished && System.nanoTime() < deadline) {
+        while (!finished && clock.getAsLong() < deadline) {
             if (current < 0 && !next()) {
                 break;
             }
@@ -203,7 +207,7 @@ final class ResetJob {
                 break;
             }
         }
-        long took = System.nanoTime() - start;
+        long took = clock.getAsLong() - start;
         totalNanos += took;
         maxTickNanos = Math.max(maxTickNanos, took);
     }
@@ -278,7 +282,7 @@ final class ResetJob {
                     if (!clear(chunk, pos.immutable(), state)) {
                         return false;
                     }
-                    if (System.nanoTime() >= deadline) {
+                    if (clock.getAsLong() >= deadline) {
                         cell++;
                         return false;
                     }
@@ -287,7 +291,7 @@ final class ResetJob {
             }
             cell = 0;
             layer--;
-            if (System.nanoTime() >= deadline) {
+            if (clock.getAsLong() >= deadline) {
                 return false;
             }
         }
