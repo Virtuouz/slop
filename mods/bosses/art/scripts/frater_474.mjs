@@ -1,12 +1,12 @@
-// Frater 474, miniboss of Da'at, concept model. A silent ritual brother in a heavy dark robe; close up something in
+// Frater 474, miniboss of Da'at. A silent ritual brother in a heavy dark robe; close up something in
 // there is running. Under the hood a ring of light, over it a long wax-pale cloth whose eye holes are not where the
 // light is; the robe is open and shows a corridor, not a body; one sleeve holds a hand too many; two shadow brothers
-// repeat him late, and one of them is you (models of their
-// own: frater_474_brother.mjs and frater_474_mirror.mjs). The brothers are models of their own
-// (frater_474_brother.mjs, frater_474_mirror.mjs). 16 units = 1 block, about 3.5 blocks to the hood tip. Facing -Z, +X is
-// his right.
-import fs from'node:fs';
-import{Model,FACES,png,sh,mix,h2,strut,at}from'./frater_474_lib.mjs';
+// repeat him late, and one of them is you. The brothers are models of their own
+// (frater_474_brother.mjs, frater_474_mirror.mjs) with the same animation names. 16 units = 1 block, about 3.5 blocks to the hood tip. Facing -Z, +X is
+// his right. node frater_474.mjs writes the game files (name: frater).
+import{Model,sh,mix,h2,strut,at,ship}from'./frater_474_lib.mjs';
+import{realpathSync}from'node:fs';
+import{fileURLToPath}from'node:url';
 
 // ---- painters
 export const out=(c,f,g=0)=>[...sh(c,f=='down'?.6:f=='up'?1.12:1),g];
@@ -30,16 +30,16 @@ export const robe=({traces=1,hem=0,count=0,inner,k=1}={})=>(f,w,h,r,c)=>{const s
   if(seg==8&&t>0&&t<3)return t==2?[...mix(DIM,LIGHT,.7),.8]:[...sh(DIM,.72),.4]}
  return out(col,f)}};
 /** Wax-pale linen: creases, a stitched edge, a torn lower rim. */
-export const linen=({holes,ring,torn,k=1}={})=>(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>{
+export const linen=({holes,ring,torn,k=1,from=0,fade=0,seed}={})=>(f,w,h,r,c)=>{const s=seed??seedOf(c);return(x,y)=>{
  if(torn&&y>h-1-Math.floor(h2(x+s,3)*4))return[0,0,0,-1];
- let v=k*[1.04,1,.93,.98,1.01,.89][(x+Math.floor(Math.sin(y*.17+x)*.8)+6)%6];if(h2(x+s,y*3)<.13)v*=.86;if(y>h*.75)v*=1-.3*h2(x,y>>1);
+ const Y=y+from;let v=k*[1.04,1,.93,.98,1.01,.89][(x+Math.floor(Math.sin(Y*.17+x)*.8)+6)%6];if(h2(x+s,Y*3)<.13)v*=.86;if(fade&&y>h*.55)v*=1-.3*h2(x,Y>>1);
  if(x==0||x==w-1)return out(sh(y%3?SICK:WAX,.75*k),f);if((x==2||x==w-3)&&y%4<2)return out(sh(WAX,.55*k),f);
  if(f=='north'&&holes)for(const hx of[w*.28,w*.72-1]){const dx=x-Math.round(hx),dy=y-holes;
   if(dx>=0&&dx<2&&dy>=0&&dy<2)return[...VOID,0];if(dx>=-1&&dx<3&&dy>=-1&&dy<3)return out(sh(WAX,(x+y)%2?.45:.72),f)}
- if(f=='north'&&ring){ // eleven points in a ring, the eleventh missing
-  const cx=(w-1)/2,cy=ring;for(let i=1;i<11;i++){const a=i/11*2*Math.PI,px=Math.round(cx-.5+Math.sin(a)*5.6),py=Math.round(cy-.5-Math.cos(a)*5.6);if(x>=px&&x<px+2&&y>=py&&y<py+2)return out(CLOTH,f)}
+ if(f=='north'&&ring){ // eleven points in a ring, the eleventh missing: single points, so that they never make a face
+  const cx=(w-1)/2,cy=ring;for(let i=0;i<11;i++){const a=i/11*2*Math.PI;if(i!=2&&x==Math.round(cx+Math.sin(a)*4.6)&&y==Math.round(cy-Math.cos(a)*4.6))return out(CLOTH,f)}
   }
- return out(sh(WAX,v),f,.04)}};
+ return out(sh(WAX,f=='up'||f=='down'?.9*v:v),'side')}};
 /** The light that shows through the weave, below and beside the eye holes. */
 const shine=(f,w,h)=>(x,y)=>{if(f!='north')return[0,0,0,-1];const dx=x-(w-1)/2,dy=y-(h-1)/2,d=Math.hypot(dx,dy)/(w/2),a=(Math.atan2(dx,-dy)/(2*Math.PI)+1)%1,n=h2(x*3,y*7);
  if(d>.3&&a>.86&&a<.97)return[0,0,0,-1];if(d>.66&&d<.9)return[...LIGHT,1];if(d>.5&&d<1.08&&n<.4)return[...mix(LIGHT,WAX,.45),.7];if(d<.17)return[...LIGHT,1];return[0,0,0,-1]};
@@ -55,7 +55,7 @@ export const black=(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>h2(x+s,y*5)<.015
 export const lined=(face,k)=>{const a=robe(),b=silk(k);return(f,w,h,r,c)=>f==face?b(f,w,h,r,c):a(f,w,h,r,c)};
 export const by=(face,A,B)=>(f,w,h,r,c)=>(f==face?A:B)(f,w,h,r,c);
 
-const m=new Model('frater_474',512,512,474);
+const m=new Model('frater_474',512,128,474);
 const B=(n,p,v,r)=>m.bone(n,p,v,r),C=(b,p,s,mat,o)=>at(m,b,p,s,mat,o),S=(b,a,z,th,mat,name,dz)=>strut(m,b,a,z,th,mat,name,dz);
 const fine=(b,p,s,mat,o={})=>{C(b,p,s,mat,o);m.bones.find(q=>q.name==b).cubes.at(-1).px=2};
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -71,83 +71,87 @@ ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a),sq=dz>0?.95:.72,P=(rad,y)=>[dx*rad,y,d
  slab('skirt'+i,top,knee,5,robe({inner:'south',k:i%2?.86:1}),(i%2)*.3);
  slab('hem'+i,knee,hem,6,robe({inner:'south',hem:1,count:((i+6)%13)%11+1,k:i%2?.86:1}),(i%2)*.4)});
 // the two lips of the opening: a sick yellow seam
-for(const s of[-1,1]){S('skirt'+(s<0?0:12),[-s*1.7,28,-5.2],[-s*3,14,-6.4],1,silk(.9),'lip');S('hem'+(s<0?0:12),[-s*3,14,-6.4],[-s*4.6,1,-8.6],1,silk(.9),'lip')}
+for(const s of[-1,1]){S('skirt'+(s<0?0:12),[-s*3,28,-4.8],[-s*3.6,14,-6.2],1,silk(.9),'lip');S('hem'+(s<0?0:12),[-s*3.6,14,-6.2],[-s*4.8,1,-8.6],1,silk(.9),'lip')}
 
 // ---- inside: not a body, a corridor that goes further than the robe is deep
-B('depth','hips',[0,14,0]);
+B('depth','frater',[0,14,0]);
 for(let k=0;k<4;k++){B('frame'+k,'depth',[0,14,-4+2*k]);const hb=3.8-k*.8,ht=1.7-k*.33,y0=1+k*2.4,y1=26-k*4,z=-4+2*k,g=[1,.7,.48,.34][k],edge=(f,w,h)=>(x,y)=>[...sh(LIGHT,g*(f=='north'?((x+y)%7?.92:.6):.4)),[.9,.75,.6,.5][k]];
  for(const s of[-1,1])S('frame'+k,[s*hb,y0,z],[s*ht,y1,z],1,edge,'door');S('frame'+k,[-ht,y1,z],[ht,y1,z],1,edge,'door');S('frame'+k,[-hb,y0,z],[hb,y0,z],1,edge,'door')}
 C('depth',[0,14,4.2],[11,28,1],black,{name:'far'});C('depth',[0,12,3.4],[1,2,1],light(),{name:'far_one'});
 
 // ---- feet, bare and wax pale, with nothing above them
-for(const s of[-1,1]){C('frater',[s*3.6,1,-6.5],[3,2,5],wax(.92),{rot:[0,s*-8,0],name:'foot'});B('toes'+(s<0?'l':'r')+'_fine','frater',[s*4,1,-9]);
- for(let i=0;i<3;i++)C('toes'+(s<0?'l':'r')+'_fine',[s*4+i-1,.6,-9.6+Math.abs(i-1)*.3],[1,1,2],wax(1-i*.06),{name:'toe'})}
+const side=s=>s<0?'left':'right';
+for(const s of[-1,1]){const n='foot_'+side(s),toes='toes_'+side(s)+'_fine';B(n,'frater',[s*3.6,2,-4]);C(n,[s*3.6,1,-6.5],[3,2,5],wax(.92),{rot:[0,s*-8,0],name:'foot'});B(toes,n,[s*4,1,-9]);
+ for(let i=0;i<3;i++)C(toes,[s*4+i-1,.6,-9.6+Math.abs(i-1)*.3],[1,1,2],wax(1-i*.06),{name:'toe'})}
 
 // ---- torso: two halves that breathe round the slot
-B('torso','hips',[0,27,0]);
-for(const[s,n]of[[-1,'l'],[1,'r']]){B('chest_'+n,'torso',[s*5,33,1]);C('chest_'+n,[s*4,33,0],[5,13,8],by(s<0?'east':'west',black,robe()),{name:'chest'});
- S('chest_'+n,[s*5.6,39,-4.6],[s*1.7,27,-4.4],1,silk(.9),'lip');C('chest_'+n,[s*4.6,28,0],[5,2,9],robe({traces:0,k:.6}),{name:'girdle'});
+B('torso','frater',[0,27,0]);
+for(const[s,n]of[[-1,'left'],[1,'right']]){B('chest_'+n,'torso',[s*5,33,1]);C('chest_'+n,[s*4,33,0],[5,13,8],by(s<0?'east':'west',black,robe()),{name:'chest'});
+ S('chest_'+n,[s*5.6,39,-4.6],[s*3.2,27,-4.4],1,silk(.9),'lip');C('chest_'+n,[s*4.6,28,0],[5,2,9],robe({traces:0,k:.6}),{name:'girdle'});
  for(const[y,z]of[[31,-4.4],[35,-4.4]])C('chest_'+n,[s*3.2,y,z],[2,1,1],glass(),{name:'clasp'})}
-C('torso',[0,33,2.5],[3,13,3],by('north',black,robe()));C('torso',[0,39,0],[13,2,8],robe({traces:0}));
+B('mantle','torso',[0,39,0]);
+C('mantle',[0,33,2.5],[3,13,3],by('north',black,robe()));C('mantle',[0,39,0],[13,2,8],robe({traces:0}));
 // capelet, with his number across the shoulders
 const number=(f,w,h,r,c)=>{const base=robe({traces:0,k:.5})(f,w,h,r,c);return(x,y)=>{if(f=='south'){const i=x-Math.floor((w-17)/2),j=y-2;if(i>=0&&i<17&&j>=0&&j<7&&i%6<5){const g=NUM['474'[Math.floor(i/6)]],px=i%6;
    if(g[j][px]=='X'){const n=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>g[j+b]?.[px+a]=='X').length;return n<2?[...LIGHT,1]:[...mix(DIM,LIGHT,.6),.9]}}}return base(x,y)}};
-C('torso',[0,36.5,5],[19,9,2],number,{rot:[-6,0,0],name:'mantle'});
-for(const s of[-1,1]){C('torso',[s*8.6,38,0],[5,2,10],robe(),{rot:[0,0,s*-28],name:'mantle'});C('torso',[s*10.4,35.4,0],[2,6,9],lined(s<0?'east':'west',.7),{rot:[0,0,s*18],name:'mantle'});
- C('torso',[s*6.4,37,-4.6],[6,5,1],robe({k:.9}),{rot:[0,0,s*-14],name:'mantle'});C('torso',[s*6.6,34.4,-4.9],[6,1,1],silk(),{rot:[0,0,s*-14],name:'mantle_edge'})}
+C('mantle',[0,36.5,5],[19,9,2],number,{rot:[-6,0,0],name:'mantle'});
+for(const s of[-1,1]){C('mantle',[s*8.6,38,0],[5,2,10],robe(),{rot:[0,0,s*-28],name:'mantle'});C('mantle',[s*10.4,35.4,0],[2,6,9],lined(s<0?'east':'west',.7),{rot:[0,0,s*18],name:'mantle'});
+ C('mantle',[s*6.4,37,-4.6],[6,5,1],robe({k:.9}),{rot:[0,0,s*-14],name:'mantle'});C('mantle',[s*6.6,34.4,-4.9],[6,1,1],silk(),{rot:[0,0,s*-14],name:'mantle_edge'})}
 
 // ---- head: a peaked hood round a dark hollow, and the ring where a face should be
-B('head','torso',[0,41,0]);
-C('head',[0,45.5,5],[12,13,2],robe());C('head',[0,45,3.6],[10,11,1],black,{name:'hollow'});
-for(const s of[-1,1]){C('head',[s*5.8,45.5,0],[2,12,10],by(s<0?'east':'west',black,robe()),{rot:[0,0,s*4]});C('head',[s*3.4,52.2,0],[7,2,11],robe(),{rot:[0,0,s*-24]});
- C('head',[s*5.6,45.3,-5.3],[1,11,1],silk(),{rot:[0,0,s*4],name:'rim'});S('head',[s*5.3,50.8,-5.4],[0,53,-6],1,silk(),'rim')}
-C('head',[0,51,.5],[9,1,9],black,{name:'hollow'});
-S('head',[0,52,-1],[0,53,4],4,robe(),'peak',5);S('head',[0,53,4],[0,51,9],3,robe(),'peak',3);S('head',[0,51,9],[0,46,11],1,robe(),'peak',1);
+B('look','torso',[0,41,0]);B('head','look',[0,41,0]);B('hood','head',[0,45,3]);
+C('hood',[0,45.5,5],[12,13,2],robe());C('hood',[0,45,3.6],[10,11,1],black,{name:'hollow'});
+for(const s of[-1,1]){C('hood',[s*5.8,45.5,0],[2,12,10],by(s<0?'east':'west',black,robe()),{rot:[0,0,s*4]});C('hood',[s*3.4,52.2,0],[7,2,11],robe(),{rot:[0,0,s*-24]});
+ C('hood',[s*5.6,45.3,-5.3],[1,11,1],silk(),{rot:[0,0,s*4],name:'rim'});S('hood',[s*5.3,50.8,-5.4],[0,53,-6],1,silk(),'rim')}
+C('hood',[0,51,.5],[9,1,9],black,{name:'hollow'});
+S('hood',[0,52,-1],[0,53,4],4,robe(),'peak',5);S('hood',[0,53,4],[0,50,8.5],3,robe(),'peak',5);S('hood',[0,50.5,8],[0,45,8],2,robe(),'peak',3);S('hood',[0,46,8],[0,40,7],1,robe({k:.8}),'peak',2);
 B('halo','head',[1.4,44,-2.6]);
 {const P=i=>[1.4+Math.cos(i/12*2*Math.PI)*4.8,44+Math.sin(i/12*2*Math.PI)*4.8,-2.6];for(let i=0;i<12;i++)S('halo',P(i),P(i+1),1,light(),'ring')}
-C('halo',[1.4,44,-2.4],[2,2,1],light(),{rot:[0,0,45],name:'ring_eye'});
+B('halo_eye','head',[1.4,44,-2.4]);C('halo_eye',[1.4,44,-2.4],[2,2,1],light(),{rot:[0,0,45],name:'ring_eye'});
 // the long cloth, in three lengths
-B('cloth','head',[0,50,-5.8]);B('cloth_mid','cloth',[0,40,-6]);B('cloth_tip','cloth_mid',[0,32,-6.2]);
-fine('cloth',[0,45,-5.8],[8,10,1],linen({holes:8}),{name:'veil'});
-fine('cloth_mid',[0,36,-6],[8,8,1],linen({k:.97}),{name:'veil'});
-fine('cloth_tip',[0,28,-6.2],[8,8,1],linen({ring:7,torn:1,k:.95}),{name:'veil'});
+B('cloth','head',[0,50,-5.8]);B('cloth_mid','cloth',[0,40,-6]);B('cloth_tip','cloth_mid',[0,32,-6.4]);
+fine('cloth',[0,45,-5.8],[8,10,1],linen({holes:8,seed:5}),{name:'veil'});
+fine('cloth_mid',[0,36,-6],[8,8,1],linen({from:20,seed:5}),{name:'veil'});
+fine('cloth_tip',[0,28,-6.6],[8,8,1],linen({ring:7,torn:1,from:36,fade:1,seed:5}),{name:'veil'});
 fine('cloth',[0,50,-6],[10,2,1],linen({k:.8}),{name:'band'});
 B('gaze','cloth',[1.2,41,-6.6]);fine('gaze',[1.2,41,-6.6],[6,6,0],shine,{name:'gaze'});
 // lappets of the same linen behind the cloth edges
-for(const s of[-1,1])S('head',[s*4.6,50,-5],[s*6.6,40,-4.6],2,linen({k:.7}),'lappet',1);
+for(const s of[-1,1])S('hood',[s*4.6,50,-5],[s*6.6,40,-4.6],2,linen({k:.7}),'lappet',1);
 
 // ---- arms: the right hand raised, the left held open below; wide sleeves lined in old yellow silk
-const ARM={r:{Sh:[8,38,0],E:[14.5,30,-1],W:[13,35,-10]},l:{Sh:[-8,38,0],E:[-14,28.5,-2],W:[-11.5,27.5,-11]}};
+const ARM={right:{Sh:[8,38,0],E:[14.5,30,-1],W:[13,35,-10]},left:{Sh:[-8,38,0],E:[-14,28.5,-2],W:[-11.5,27.5,-11]}};
 function hand(bone,fbone,W,f,t,P,k=1,len=[6,7,6.5,5],curl=[.4,1,1.8,2.6]){
  const at3=(a,b,c=0)=>W.map((v,i)=>v+f[i]*a+t[i]*b+P[i]*c);
  S(bone,at3(-1,0),at3(3.5,0),4,wax(k),'palm',2);
  for(let i=0;i<4;i++){const b=1.8-i*1.25,a=at3(3.2,b),mid=at3(3.2+len[i]*.55,b*1.25,curl[i]*.4),end=at3(3.2+len[i],b*1.45,curl[i]*1.3);S(fbone,a,mid,1,wax(k*1.05),'finger');S(fbone,mid,end,1,wax(k*.92),'finger')}
  S(fbone,at3(1,1.8),at3(3.5,4,.8),1,wax(k),'thumb');S(fbone,at3(3.5,4,.8),at3(5.8,4.2,2),1,wax(k*.9),'thumb')}
 const nz=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
-for(const[n,A]of Object.entries(ARM)){const s=n=='r'?1:-1,{Sh,E,W}=A,d=W.map((v,i)=>v-E[i]),yaw=Math.atan2(d[0],d[2])*180/Math.PI,pitch=-Math.atan2(d[1],Math.hypot(d[0],d[2]))*180/Math.PI;
+for(const[n,A]of Object.entries(ARM)){const s=n=='right'?1:-1,{Sh,E,W}=A,d=W.map((v,i)=>v-E[i]),yaw=Math.atan2(d[0],d[2])*180/Math.PI,pitch=-Math.atan2(d[1],Math.hypot(d[0],d[2]))*180/Math.PI;
  B('arm_'+n,'torso',Sh);B('forearm_'+n,'arm_'+n,E);B('sleeve_'+n,'forearm_'+n,E);B('hand_'+n,'forearm_'+n,W);B('fingers_'+n+'_fine','hand_'+n,W);
- S('arm_'+n,Sh,lerp(Sh,E,1.1),5,robe(),'upper',6);S('forearm_'+n,E,lerp(E,W,.95),3,robe({k:.7}),'fore',3);
+ S('arm_'+n,Sh,lerp(Sh,E,1.1),5,robe(),'upper',6);S('forearm_'+n,E,lerp(E,W,n=='right'?.78:.95),3,robe({k:.7}),'fore',3);
  // the bell: two walls that deepen toward the wrist, lined inside, closed at the elbow
  const side=nz([d[2],0,-d[0]]);
- [[.16,7],[.42,11],[.68,16],[.9,21]].forEach(([t,D],i)=>{const p=lerp(E,W,t),off=2.2+i*.9;
+ [[.16,7],[.42,11],[.68,16],[.9,21]].forEach(([t,D],i)=>{
+  // the roof of the raised sleeve stops short of the wrist, where it would cut through the palm
+  const roof=lerp(E,W,n=='right'&&i==3?.8:t);const p=lerp(E,W,t),off=2.2+i*.9;
   for(const q of[-1,1]){const x=p.map((v,k)=>v+side[k]*off*q);x[1]=p[1]+2-D/2;C('sleeve_'+n,x,[1,D,4],lined(q>0?'west':'east',1),{rot:[0,yaw,0],name:'sleeve'});
    C('sleeve_'+n,[x[0],p[1]+2-D,x[2]],[1,1,4],silk(1.15),{rot:[0,yaw,0],name:'sleeve_edge'})}
-  C('sleeve_'+n,[p[0],p[1]+2.4,p[2]],[Math.round(off*2),1,4],robe(),{rot:[0,yaw,0],name:'sleeve_top'})});
+  C('sleeve_'+n,[roof[0],roof[1]+2.4,roof[2]],[Math.round(off*2),1,4],robe(),{rot:[0,yaw,0],name:'sleeve_top'})});
  // the dark of the sleeve, so that the mouth has a depth to hide things in
  {const p=lerp(E,W,.55);C('sleeve_'+n,[p[0],p[1]-5.5,p[2]],[7,15,1],silk(.3),{rot:[0,yaw,0],name:'sleeve_dark'})}
  {const p=lerp(E,W,.14);C('sleeve_'+n,[p[0],p[1]-1.5,p[2]],[4,7,1],silk(.6),{rot:[0,yaw,0],name:'sleeve_back'})}
  // hands: the raised one points two fingers up, the lower one lies open
- if(n=='r')hand('hand_r','fingers_r_fine',W,nz([0,1,-.25]),[-1,0,0],[0,-.25,-1],1,[7,7.5,3,2.5],[0,0,3,3]);
- else hand('hand_l','fingers_l_fine',W,nz([.3,0,-1]),nz([1,0,.3]),[0,1,0],1,[6,7,6.5,5],[1,1.4,2,2.6]);
+ if(n=='right')hand('hand_right','fingers_right_fine',W,nz([0,1,-.25]),[-1,0,0],[0,-.25,-1],1,[7,7.5,3,2.5],[0,0,3,3]);
+ else hand('hand_left','fingers_left_fine',W,nz([.3,0,-1]),nz([1,0,.3]),[0,1,0],1,[6,7,6.5,5],[1,1.4,2,2.6]);
  A.d=d;A.side=side}
 // one hand too many: it comes out of the right sleeve and holds the lining open from inside
 // (the hem of each bell, so that there is something to hold)
 for(const[n,A]of Object.entries(ARM)){const p=lerp(A.E,A.W,.9),dd=nz([A.d[0],0,A.d[2]]);for(const q of[-1,1]){const x=[p[0]+A.side[0]*4.9*q+dd[0]*2.1,p[1]-8.5,p[2]+A.side[2]*4.9*q+dd[2]*2.1];
  C('sleeve_'+n,x,[1,21,1],silk(.8),{rot:[0,Math.atan2(A.d[0],A.d[2])*180/Math.PI,0],name:'hem'})}}
-{const{E,W}=ARM.r,p=lerp(E,W,.9),dd=nz([ARM.r.d[0],0,ARM.r.d[2]]),sd=ARM.r.side,
+{const{E,W}=ARM.right,p=lerp(E,W,.9),dd=nz([ARM.right.d[0],0,ARM.right.d[2]]),sd=ARM.right.side,
   /** A point by the inner hem: q in from the wall toward the middle of the sleeve, f out of the mouth. */
   H=(q,y,f)=>[p[0]+sd[0]*(4.9-q)+dd[0]*(2.1+f),y,p[2]+sd[2]*(4.9-q)+dd[2]*(2.1+f)];
- B('third','forearm_r',H(2,23,-3));B('third_fingers_fine','third',H(1.2,23,0));
+ B('third','forearm_right',H(2,23,-3));B('third_fingers_fine','third',H(1.2,23,0));
  // one smooth skin for the whole hand, the fingers close together with a soft crease under each
  const skin=(f,w,h)=>(x,y)=>out(sh(WAX,y==h-1&&h>1?.56:.66),f,.06);
  S('third',H(2.8,22.3,-1.6),H(1.5,22.3,0),1,skin,'palm',4);
@@ -165,42 +169,86 @@ CORDS.forEach((p,k)=>{const n=p.length-1,half=Math.floor(n/2),a='cord'+k,b='cord
 for(let i=0;i<10;i++){const a=62+i*26.2,[dx,dz]=dirOf(a),p=[dx*7.6,27,dz*7.6*(dz>0?.95:.72)];B('drop'+i+'_fine','hips',p);const L=3+(i*7)%5;
  S('drop'+i+'_fine',p,[p[0]+dx*1.6,p[1]-L,p[2]+dz*1.6],1,glass(),'thread');C('drop'+i+'_fine',[p[0]+dx*1.6,p[1]-L-1,p[2]+dz*1.6],[1,2,1],light(LIGHT,.9),{name:'drop'})}
 
-// ---- animations. He stands; the head carries no keys in idle, so that the game keeps it on the viewer.
-// Lights only swell slowly, nothing flashes.
-export const L=8,TAU=2*Math.PI,wave=(a,cycles=1,ph=0,n=12)=>[...Array(n*cycles+1)].map((_,i)=>[+(L*i/(n*cycles)).toFixed(4),a.map(v=>v*Math.sin((i/n+ph)*TAU))]);
+// ---- animations. Attacks come with the fight. The head carries no keys except in `behind`, and `look` none at all,
+// so that the game keeps him facing the viewer. Lights only swell and move slowly, nothing flashes.
+const TAU=2*Math.PI,round=v=>+v.toFixed(4);
+/** A sine over a loop of len seconds. */
+export const wave=(len,a,cycles=1,ph=0,n=8)=>[...Array(n*cycles+1)].map((_,i)=>[round(len*i/(n*cycles)),a.map(v=>v*Math.sin((i/n+ph)*TAU))]);
+/** Keys at [time, value] that rest at `rest` before and after. */
+export const once=(len,rest,...ks)=>[[0,rest],...ks,[len,rest]];
 /** A pose that is wound up to, struck, held from 1.4 s to 2.9 s and let go. */
 export const strike=(wind,held)=>[[0,[0,0,0]],[.8,wind],[1.1,wind],[1.4,held],[2.9,held],[4,[0,0,0]]];
+export const L=12,V=.7,A_=.9,ONE=[1,1,1],NONE=[0,0,0],SLIT=[.05,1.04,.3];
+/** Scale keys that draw a part away between a and b, through a thin upright slit. */
+export const away=(a,b,slit=SLIT)=>({s:[[0,ONE],...(a?[[a,ONE]]:[]),[round((a+b)/2+(b-a)/4),slit],[b,NONE],...(b<V?[[V,NONE]]:[])]});
+/** And that let it be there again: from nothing at a to whole at b. */
+export const back=(a,b,slit=SLIT)=>({s:[[0,NONE],...(a?[[a,NONE]]:[]),[round((a+b)/2),slit],[b,ONE],...(b<A_?[[A_,ONE]]:[])]});
 /** His attack, also used by the brother in the robe. */
-export const GESTURE={arm_r:{r:strike([-18,0,-8],[34,0,34])},forearm_r:{r:strike([12,0,0],[30,0,6])},hand_r:{r:strike([20,0,0],[-25,0,0])},
- arm_l:{r:strike([-18,0,8],[46,0,-16])},forearm_l:{r:strike([20,0,0],[6,0,0])},hand_l:{r:strike([0,0,0],[68,0,0])},
- torso:{r:strike([7,0,0],[-6,0,0])},fingers_l_fine:{r:strike([-30,0,0],[10,0,0])}};
-const keys={};
-ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);keys['skirt'+i]={r:wave([-dz*2.6,0,dx*2.6],2,i%2*.04)};keys['hem'+i]={r:wave([-dz*1.8,0,dx*1.8],2,-.12)}});
-for(const[s,n]of[[-1,'l'],[1,'r']])keys['chest_'+n]={r:wave([0,s*-3.5,s*1.2],2)};
-for(let k=0;k<4;k++)keys['frame'+k]={p:wave([0,.5*k,0],1,k*.2)};
-keys.halo={r:[[0,[0,0,0]],[L,[0,0,60]]],s:wave([1,0,0],1,0,8).map(([t,v])=>[t,1+v[0]*.05])};
-keys.gaze={p:[[0,[0,0,0]],[2,[-2,1,0]],[3.5,[-2,1,0]],[5,[.3,-3,0]],[6.5,[.3,-3,0]],[L,[0,0,0]]]};
-keys.cloth={r:wave([-1.6,0,0],2)};keys.cloth_mid={r:wave([-2,0,0],2,-.08)};keys.cloth_tip={r:wave([-2.6,0,0],2,-.2)};
-keys.fingers_l_fine={r:wave([5,0,0],2)};keys.third_fingers_fine={s:wave([1,0,0],1,.3).map(([t,v])=>[t,1+v[0]*.04])};
-CORDS.forEach((_,k)=>{keys['cord'+k]={r:wave([1.4,0,1.6],1,k*.23)};keys['cord'+k+'_tip']={r:wave([2,0,2.6],1,k*.23-.2)}});
-for(let i=0;i<10;i++)keys['drop'+i+'_fine']={r:wave([4,0,4],1,i*.1)};
+export const GESTURE={arm_right:{r:strike([-18,0,-8],[34,0,34])},forearm_right:{r:strike([12,0,0],[30,0,6])},hand_right:{r:strike([20,0,0],[-25,0,0])},
+ arm_left:{r:strike([-18,0,8],[46,0,-16])},forearm_left:{r:strike([20,0,0],[6,0,0])},hand_left:{r:strike([0,0,0],[68,0,0])},
+ torso:{r:strike([7,0,0],[-6,0,0])},fingers_left_fine:{r:strike([-30,0,0],[10,0,0])}};
+/** What all of them do while he moves: he hangs a finger's breadth over the ground and doesn't step. */
+export const GLIDE={len:4,up:1.3};
+
+// Idle: nearly nothing. Each wrong thing happens once in twelve seconds, at its own time.
+const idle={};
+for(const[s,n]of[[-1,'left'],[1,'right']])idle['chest_'+n]={r:wave(L,[0,s*-2,s*.7],3)};
+for(let k=1;k<4;k++)idle['frame'+k]={p:wave(L,[0,0,.45*k],1,k*.2)};
+// the ring turns a quarter, which brings it onto itself
+idle.halo={r:[[0,[0,0,0]],[L,[0,0,90]]]};
+// the light behind the cloth goes to look somewhere, stays, and comes back
+idle.gaze={p:once(L,[0,0,0],[2,[0,0,0]],[2.6,[-2,1,0]],[5.6,[-2,1,0]],[6.2,[0,0,0]])};
+// he stands still and the cloth is breathed in
+idle.cloth_mid={r:once(L,[0,0,0],[7,[0,0,0]],[8.1,[-6,0,0]],[8.6,[-6,0,0]],[9.3,[0,0,0]])};
+idle.cloth_tip={r:once(L,[0,0,0],[7.2,[0,0,0]],[8.3,[4,0,0]],[8.6,[4,0,0]],[9.5,[0,0,0]])};
+idle.fingers_left_fine={r:once(L,[0,0,0],[3.4,[0,0,0]],[4.4,[16,0,0]],[4.6,[16,0,0]],[5.4,[0,0,0]])};
+// the third hand takes a better grip
+idle.third={p:once(L,[0,0,0],[10,[0,0,0]],[10.35,[0,.3,0]],[10.7,[0,-.9,0]])};
+idle.third_fingers_fine={s:once(L,ONE,[10,ONE],[10.35,[1.25,1,1.25]],[10.7,ONE])};
+CORDS.forEach((_,k)=>{idle['cord'+k]={r:wave(L,[.8,0,.9],1,k*.23)};idle['cord'+k+'_tip']={r:wave(L,[1.2,0,1.6],1,k*.23-.2)}});
+for(let i=0;i<10;i++)idle['drop'+i+'_fine']={r:wave(L,[2,0,2],2,i*.1)};
+
+// Moving: the robe and the cords trail, the feet hang, and the cloth alone stays upright, as if it were not moving.
+const walk={frater:{p:wave(GLIDE.len,[0,.3,0],1).map(([t,v])=>[t,[0,GLIDE.up+v[1],0]])},torso:{r:wave(GLIDE.len,[.5,0,0],1,.25).map(([t,v])=>[t,[v[0]-3,0,0]])},
+ cloth:{r:wave(GLIDE.len,[.5,0,0],1,.25).map(([t,v])=>[t,[3-v[0],0,0]])},halo:{r:[[0,[0,0,0]],[GLIDE.len,[0,0,30]]]}};
+ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a),w=(amp,ph)=>wave(GLIDE.len,[amp,0,amp*.3],1,ph);
+ walk['skirt'+i]={r:w(.6,i*.08).map(([t,v])=>[t,[v[0]-3,0,v[2]]])};walk['hem'+i]={r:w(1.2,i*.08-.2).map(([t,v])=>[t,[v[0]-4-(dz<0?1:0),0,v[2]]])}});
+for(const n of['left','right'])walk['foot_'+n]={r:[[0,[-16,0,0]],[GLIDE.len,[-16,0,0]]]};
+CORDS.forEach((_,k)=>{walk['cord'+k]={r:wave(GLIDE.len,[1,0,1],1,k*.23).map(([t,v])=>[t,[v[0]+6,0,v[2]]])};walk['cord'+k+'_tip']={r:wave(GLIDE.len,[2,0,2],1,k*.23-.2).map(([t,v])=>[t,[v[0]+8,0,v[2]]])}});
+
+// Seen for long: nothing moves at all.
+const watched={frater:{p:[[0,[0,0,0]],[1,[0,0,0]]]}};
+
+// Gone: the small things first, then the robe draws into the line of its own opening. The corridor is left standing,
+// then the hood, the cloth a moment longer, and last of all the ring.
+const vanish={};
+CORDS.forEach((_,k)=>vanish['cord'+k]=away(0,.16,[.6,.6,.6]));
+for(let i=0;i<10;i++)vanish['drop'+i+'_fine']=away(0,.12,[.5,.5,.5]);
+vanish.third={...away(0,.12,[.3,.3,.3]),p:[[0,[0,0,0]],[.12,[2,0,0]],[V,[2,0,0]]]};
+for(const n of['left','right']){vanish['foot_'+n]=away(.08,.22);vanish['arm_'+n]=away(.1,.34);vanish['chest_'+n]=away(.16,.4)}
+vanish.hips=away(.14,.4);vanish.mantle=away(.2,.42);vanish.depth=away(.34,.5,[.15,1,1]);vanish.hood=away(.36,.5);
+vanish.cloth=away(.48,.6);vanish.halo_eye=away(.6,V,[1.4,1.4,1]);vanish.halo=away(.56,.68,[1.2,1.2,1]);
+// There again: the ring, then the face, then all of him at once. The third hand is late.
+const appear={};
+appear.halo=back(0,.14,[.6,.6,1]);appear.halo_eye=back(0,.08,[.6,.6,1]);appear.cloth=back(.16,.24);appear.hood=back(.22,.3);
+for(const b of['hips','mantle','depth','chest_left','chest_right','arm_left','arm_right','foot_left','foot_right'])appear[b]=back(.24,.34);
+CORDS.forEach((_,k)=>appear['cord'+k]=back(.34+k*.04,.6+k*.04,[.5,.5,.5]));
+for(let i=0;i<10;i++)appear['drop'+i+'_fine']=back(.34,.5,[.5,.5,.5]);
+appear.third={s:[[0,NONE],[.66,NONE],[.9,ONE]],p:[[0,[2,0,0]],[.66,[2,0,0]],[.9,[0,0,0]]]};
+
 const gesture={...GESTURE,halo:{s:[[0,1],[1.1,.85],[2,1.3],[2.9,1.3],[4,1]]},cloth:{r:strike([-3,0,0],[14,0,0])},cloth_mid:{r:strike([-3,0,0],[10,0,0])},cloth_tip:{r:strike([-3,0,0],[14,0,0])}};
 CORDS.forEach((p,k)=>{const q=Math.sign(p.at(-1)[0]||1);gesture['cord'+k]={r:strike([0,0,q*6],[0,0,q*(k<2?-9:-3)])}});
 ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);gesture['skirt'+i]={r:strike([dz*3,0,-dx*3],[-dz*6,0,dx*6])}});
 // late phase: the cloth is drawn in once, then lifts, and there is only the ring
 const lift=(a,b)=>[[0,[0,0,0]],[.7,a],[1,a],[2.2,b],[4,b]];
-m.anims={idle:{length:L,loop:'loop',keys},gesture:{length:4,loop:'once',keys:gesture},
+m.anims={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',keys:watched},walk:{length:GLIDE.len,loop:'loop',keys:walk},
+ vanish:{length:V,loop:'hold',keys:vanish},appear:{length:A_,loop:'once',keys:appear},gesture:{length:4,loop:'once',keys:gesture},
  cloth_lift:{length:4,loop:'hold',keys:{cloth:{r:lift([-4,0,0],[112,0,0])},cloth_mid:{r:lift([-5,0,0],[30,0,0])},cloth_tip:{r:lift([-6,0,0],[20,0,0])},
   halo:{p:[[0,[0,0,0]],[1,[0,0,0]],[2.6,[-1.4,0,-3]],[4,[-1.4,0,-3]]],s:[[0,1],[1,.9],[2.6,1.45],[4,1.45]]},
-  arm_r:{r:lift([0,0,0],[-8,0,14])},arm_l:{r:lift([0,0,0],[-4,0,-14])}}},
+  halo_eye:{p:[[0,[0,0,0]],[1,[0,0,0]],[2.6,[-1.4,0,-3]],[4,[-1.4,0,-3]]]},
+  arm_right:{r:lift([0,0,0],[-8,0,14])},arm_left:{r:lift([0,0,0],[-4,0,-14])}}},
  behind:{length:3,loop:'hold',keys:{head:{r:[[0,[0,0,0]],[2,[0,180,0]],[3,[0,180,0]]]},gaze:{p:[[0,[0,0,0]],[2,[-1,1,0]]]}}}};
 
-for(const b of m.bones)for(const c of b.cubes)if(c.size.some(v=>Math.abs(v*(c.px||1)-Math.round(v*(c.px||1)))>1e-6))throw Error('broken size '+b.name+' '+c.size);
-m.pack();
+m.pack();m.id='frater';
 export default m;
-
-const dir=new URL('../drafts/new_bosses/frater_474/',import.meta.url).pathname;fs.mkdirSync(dir,{recursive:true});
-for(const A of Object.values(m.anims))for(const b of Object.keys(A.keys))if(!m.bones.some(x=>x.name==b))throw Error('no bone '+b);
-fs.writeFileSync(dir+'frater_474.bbmodel',JSON.stringify(m.bbmodel()));fs.writeFileSync(dir+'frater_474.geo.json',JSON.stringify(m.geo()));fs.writeFileSync(dir+'frater_474.animation.json',JSON.stringify(m.gecko()));
-fs.writeFileSync(dir+'frater_474.png',png(m.tw,m.th,m.tex));fs.writeFileSync(dir+'frater_474_glowmask.png',png(m.tw,m.th,m.glow));
-console.log('bounds',JSON.stringify(m.bounds()),'boxes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'texture rows',m.used);
+if(realpathSync(process.argv[1])==fileURLToPath(import.meta.url))ship(m);

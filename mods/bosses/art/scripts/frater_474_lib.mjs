@@ -1,6 +1,8 @@
 // Helpers for the Frater 474 drafts (copied from the cosmos lady drafts): see-through pixels, struts, true-size sheets.
-// A painter may return glow < 0 for a pixel that is fully clear. No half transparency anywhere.
-import fs from'node:fs';import{Model,FACES,png,rng}from'./lib.mjs';
+// A painter may return glow < 0 for a pixel that is fully clear. No half transparency anywhere, and none in the
+// glowmask either: GeckoLib takes a glowing pixel out of the texture and draws it with the mask's opacity, so a
+// faint one would be a hole in the game. A glow from .3 up is written solid, less is none.
+import fs from'node:fs';import{Model,FACES,png,rng}from'../../../mob-affixes/art/scripts/lib.mjs';
 export{Model,FACES,png,rng};
 
 // lib.mjs lists the corners of down faces the wrong way round, which would hide them
@@ -12,7 +14,7 @@ Model.prototype.pack=function(){const cs=this.bones.flatMap(b=>b.cubes),dim=c=>[
  let x=0,y=0,row=0;for(const c of[...cs].sort((a,b)=>dim(b)[1]-dim(a)[1])){const[w,h]=dim(c);if(x+w>this.tw){x=0;y+=row;row=0}if(y+h>this.th)throw Error('texture full');c.uv=[x,y];x+=w;row=Math.max(row,h)}
  this.used=y+row;
  for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=F.r(...c.size).map(t=>Math.round(t*(c.px||1)));if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const[r,g,b,gl]=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
-  if(gl<0)continue;this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this};
+  if(gl<0)continue;this.tex.set([r,g,b,255],k);if(gl>=.3)this.glow.set([r,g,b,255],k)}}return this};
 const unit=Model.prototype.quads;Model.prototype.quads=function(){const cs=this.bones.flatMap(b=>b.cubes.flatMap(c=>Object.values(FACES).filter(F=>{const r=F.r(...c.size);return r[2]&&r[3]}).map(()=>c)));
  return unit.call(this).map((q,i)=>{const c=cs[i],k=c.px;return k?{...q,uv:[c.uv[0]+(q.uv[0]-c.uv[0])*k,c.uv[1]+(q.uv[1]-c.uv[1])*k,q.uv[2]*k,q.uv[3]*k].map(Math.round)}:q})};
 /** Per-face rectangles [x, y, w, h] of a fine cube. */
@@ -21,6 +23,35 @@ const fine=m=>m.bones.flatMap(b=>b.cubes).filter(c=>c.px);
 const geo=Model.prototype.geo;Model.prototype.geo=function(){const g=geo.call(this),F=fine(this);for(const b of g['minecraft:geometry'][0].bones)for(const q of b.cubes){const c=F.find(c=>c.uv===q.uv);if(c)q.uv=Object.fromEntries(rects(c).map(([f,x,y,w,h])=>[f,f=='up'?{uv:[x+w,y+h],uv_size:[-w,-h]}:f=='down'?{uv:[x+w,y],uv_size:[-w,h]}:{uv:[x,y],uv_size:[w,h]}]))}return g};
 const bb=Model.prototype.bbmodel;Model.prototype.bbmodel=function(){const m=bb.call(this),F=fine(this);for(const e of m.elements){const c=F.find(c=>c.uv===e.uv_offset);if(!c)continue;e.box_uv=false;
  for(const[f,x,y,w,h]of rects(c))e.faces[f].uv=f=='up'?[x+w,y+h,x,y]:f=='down'?[x+w,y,x,y+h]:[x,y,x+w,y+h]}return m};
+
+
+// Scale may be one number or [x, y, z]: a part that draws into a slit needs the second.
+const V=v=>Array.isArray(v)?v:[v,v,v];
+const sample=Model.prototype.sample;Model.prototype.sample=function(name,t){const A=this.anims[name];if(A.loop=='loop')t=((t%A.length)+A.length)%A.length;const o={};
+ for(const[b,ch]of Object.entries(A.keys)){o[b]={};for(const[c,ks]of Object.entries(ch)){let i=ks.findIndex(k=>k[0]>t);const[a,z]=i<0?[ks.at(-1),ks.at(-1)]:[ks[Math.max(0,i-1)],ks[i]],f=a===z?0:Math.max(0,(t-a[0])/(z[0]-a[0]));
+  const from=c=='s'?V(a[1]):a[1],to=c=='s'?V(z[1]):z[1];o[b][c]=from.map((v,k)=>v+(to[k]-v)*f)}}return o};
+const matrix=Model.prototype.matrix;Model.prototype.matrix=function(b){const P=this.pose?.[b.name];if(!P||P.s===undefined)return matrix.call(this,b);
+ // the lib's matrix for this bone without scale, then the scale about its pivot
+ const k=V(P.s),pose=this.pose;this.pose={...pose,[b.name]:{...P,s:undefined}};const m=matrix.call(this,b);this.pose=pose;
+ const p=b.pivot,S=[0,1,2].flatMap(i=>[0,1,2].map(j=>m[i*4+j]*k[j]).concat(0));for(let i=0;i<3;i++)S[i*4+3]=m[i*4+3]+[0,1,2].reduce((n,j)=>n+m[i*4+j]*p[j]*(1-k[j]),0);return S};
+const gecko=Model.prototype.gecko;Model.prototype.gecko=function(){const anims=this.anims;
+ // the lib writes one number for scale: hand it the first, then put all three in
+ this.anims=Object.fromEntries(Object.entries(anims).map(([n,A])=>[n,{...A,keys:Object.fromEntries(Object.entries(A.keys).map(([b,ch])=>[b,ch.s?{...ch,s:ch.s.map(([t,v])=>[t,V(v)[0]])}:ch]))}]));
+ const g=gecko.call(this);this.anims=anims;for(const[name,A]of Object.entries(anims))for(const[b,ch]of Object.entries(A.keys))if(ch.s)
+  g.animations[name].bones[b].scale=Object.fromEntries(ch.s.map(([t,v])=>[t.toFixed(4).replace(/0{1,3}$/,''),{vector:V(v).map(x=>+x.toFixed(3))}]));return g};
+const bbm=Model.prototype.bbmodel;Model.prototype.bbmodel=function(){const m=bbm.call(this);for(const A of m.animations)for(const a of Object.values(A.animators))for(const k of a.keyframes)if(k.channel=='scale'&&Array.isArray(k.data_points[0].x)){const[x,y,z]=k.data_points[0].x;k.data_points=[{x,y,z}]}return m};
+
+/** Every key names a bone, and times only go up. */
+export function check(m){const names=new Set(m.bones.map(b=>b.name));for(const b of m.bones){if(b.parent&&!names.has(b.parent))throw Error(m.id+': no parent '+b.parent);for(const c of b.cubes)if(c.size.some(v=>!Number.isInteger(v)))throw Error(m.id+' '+b.name+': broken size '+c.size)}
+ for(const[n,A]of Object.entries(m.anims))for(const[b,ch]of Object.entries(A.keys)){if(!names.has(b)||b=='look')throw Error(`${m.id} ${n}: ${b}`);for(const ks of Object.values(ch))ks.forEach((x,i)=>{if(i&&x[0]<=ks[i-1][0]||x[0]>A.length+1e-6)throw Error(`${m.id} ${n} ${b} ${x[0]}`)})}}
+const ASSETS=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname,ART=new URL('../',import.meta.url).pathname;
+export function put(file,data){fs.mkdirSync(file.slice(0,file.lastIndexOf('/')),{recursive:true});fs.writeFileSync(file,data)}
+/** The game's files of one model and its Blockbench file. */
+export function ship(m,{texture=true,anims=true}={}){check(m);const g=m.geo(),d=g['minecraft:geometry'][0].description;Object.assign(d,{visible_bounds_width:6,visible_bounds_height:5,visible_bounds_offset:[0,2,0]});
+ put(`${ASSETS}geo/entity/${m.id}.geo.json`,JSON.stringify(g));if(anims)put(`${ASSETS}animations/entity/${m.id}.animation.json`,JSON.stringify(m.gecko()));
+ if(texture){put(`${ASSETS}textures/entity/${m.id}.png`,png(m.tw,m.th,m.tex));put(`${ASSETS}textures/entity/${m.id}_glowmask.png`,png(m.tw,m.th,m.glow))}
+ put(`${ART}${m.id}.bbmodel`,JSON.stringify(m.bbmodel()));
+ console.log(m.id,'bounds',JSON.stringify(m.bounds()),'boxes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'texture',m.tw,m.th,'used rows',m.used)}
 
 export const cl=v=>Math.max(0,Math.min(255,v)),sh=(c,k)=>c.map(v=>cl(v*k)),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,t)));
 export const h2=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
