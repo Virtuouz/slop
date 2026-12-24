@@ -91,6 +91,10 @@ final class BossModel extends GeoModel<BossAnimatable> {
         if (!(state.getData(DataTickets.ENTITY) instanceof Boss boss) || boss.isDeadOrDying()) {
             return;
         }
+        if (boss.kind().weak().headStill()
+                && (boss.isWeak() || boss.animation().equals("weak_end"))) {
+            return;
+        }
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
         for (String name : HEAD_BONES) {
             getBone(name)
