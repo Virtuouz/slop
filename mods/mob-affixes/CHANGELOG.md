@@ -1,5 +1,11 @@
 # Unreleased
 
+- Bosses are much tougher: 900 HP in Netherite (was 300) and in Nether Star (was 600), so that a
+  lone player in full Netherite gear needs a few minutes. Healing and damage limits that are shares
+  of a boss's health were lowered to match, the zombie boss's weak state comes sooner and lasts
+  longer, and the witch's curses and lantern now give back at most `curse_heal_cap_percent` of her
+  health. A config keeps the values you changed, and the old defaults move to the new ones. README
+  says how to make bosses easier again.
 - Fixed wrong-colored and half see-through spots on the Iron and Diamond skeleton looks.
 - With Slop Combat installed, Netherite and Nether Star bosses have a stagger bar. A full one brings
   their weak state sooner, and makes the creeper boss use its great blast next. Its size is

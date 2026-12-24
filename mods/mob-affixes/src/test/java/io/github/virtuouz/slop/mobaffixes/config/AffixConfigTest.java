@@ -142,12 +142,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(3, config.version());
+        assertEquals(4, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -283,7 +283,7 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         String upgraded = Files.readString(dir.resolve("test.json"));
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         AffixConfig config = file.get();
         // Weapons are added once.
         assertTrue(file.load());
@@ -347,6 +347,35 @@ class AffixConfigTest {
             assertEquals(old, Files.readString(dir.resolve("test.json")));
             assertFalse(Files.exists(dir.resolve("test.json.old")));
         }
+    }
+
+    /** Version 4 made the bosses tougher. */
+    @Test
+    void oldBalanceDefaultsMoveAndTheOwnersValuesStay() throws IOException {
+        String old =
+                """
+                {"config_version": 3,
+                 "tiers": {"netherite": {"health": 300}, "nether_star": {"health": 700}},
+                 "keywords": {
+                   "gravelord": {"values": {"vulnerable_seconds": 6, \
+                "vulnerable_after_moves": 8}},
+                   "hexmother": {"values": {"curse_heal_per_mark": 0.4}},
+                   "silk_tyrant": {"values": {"cocoon_break_percent": 20}}},
+                 "rewards": {"nether_star": [{"item": "stick", "min": 1, "max": 1}]}}\
+                """;
+        var file = file(old);
+        assertTrue(file.load());
+        assertEquals(old, Files.readString(dir.resolve("test.json.old")));
+        AffixConfig config = file.get();
+        assertEquals(4, config.version());
+        assertEquals(900, config.tiers().miniboss(Tier.NETHERITE).health());
+        assertEquals(700, config.tiers().miniboss(Tier.NETHER_STAR).health());
+        assertEquals(9, config.value(Keywords.GRAVELORD, "vulnerable_seconds"));
+        assertEquals(8, config.value(Keywords.GRAVELORD, "vulnerable_after_moves"));
+        assertEquals(0.1, config.value(Keywords.HEXMOTHER, "curse_heal_per_mark"));
+        assertEquals(20, config.value(Keywords.SILK_TYRANT, "cocoon_break_percent"));
+        // The weapons of version 3 aren't added a second time.
+        assertEquals(1, config.rewards().get(Tier.NETHER_STAR).size());
     }
 
     @Test

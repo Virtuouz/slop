@@ -88,6 +88,8 @@ public final class BalanceGameTest implements FabricGameTest {
     // A netherite sword is ready again after this.
     private static final int SWING = 13;
 
+    // More health than this within a tick is the lantern's tether, not the curses.
+    private static final float TETHER = 1.5F;
     // Of the boss's hits that a block can stop, this many are blocked perfectly.
     private static final double PERFECT_BLOCKS = 0.25;
     // Who fights which boss, for the blocks.
@@ -171,6 +173,7 @@ public final class BalanceGameTest implements FabricGameTest {
         int ready;
         int number;
         boolean open;
+        boolean taking;
         boolean wasExposed;
         int starts;
         int exposedTicks;
@@ -325,7 +328,13 @@ public final class BalanceGameTest implements FabricGameTest {
         }
         fight.wasExposed = exposed;
         fight.last = boss.position();
-        fight.healed += Math.max(0, boss.getHealth() - fight.health);
+        float gained = boss.getHealth() - fight.health;
+        fight.healed += Math.max(0, gained);
+        if (gained >= TETHER
+                && fight.job.cell.style.plays
+                && fight.job.cell.boss.name.equals("witch")) {
+            stepAway(fight, tick);
+        }
         float before = boss.getHealth();
         if (boss.isAlive()) {
             act(level, fight, tick, exposed);
@@ -365,6 +374,19 @@ public final class BalanceGameTest implements FabricGameTest {
                 !boss.isAlive());
     }
 
+    /**
+     * The witch's lantern has latched on, which her health jumping shows. A player who plays well
+     * gets out of its reach, and loses the time that takes.
+     */
+    private static void stepAway(Fight fight, int tick) {
+        Vec3 way = fight.middle.subtract(fight.boss.position()).multiply(1, 0, 1);
+        way = way.lengthSqr() < 1 ? new Vec3(1, 0, 0) : way.normalize();
+        Vec3 spot = fight.boss.position().add(way.scale(16));
+        fight.player.teleportTo(spot.x, fight.middle.y, spot.z);
+        fight.open = false;
+        fight.ready = Math.max(fight.ready, tick + 30);
+    }
+
     /** The player stands by the boss and uses the swing if it is ready and they are that quick. */
     private static void act(ServerLevel level, Fight fight, int tick, boolean exposed) {
         Mob boss = fight.boss;
@@ -380,6 +402,8 @@ public final class BalanceGameTest implements FabricGameTest {
         if (tick < fight.ready) {
             return;
         }
+        // The combat engine refuses a swing while the last one lasts. Whether the player takes
+        // this one is decided once, not again on every tick it is refused.
         if (style == Style.WELL_WITH_MILK) {
             var curse = player.getEffect(MobEffects.UNLUCK);
             // Three marks of eight seconds: time to drink, which takes 32 ticks.
@@ -389,7 +413,8 @@ public final class BalanceGameTest implements FabricGameTest {
                 return;
             }
         }
-        if (fight.random.nextDouble() >= (exposed ? style.inside : style.outside)) {
+        if (!fight.taking
+                && fight.random.nextDouble() >= (exposed ? style.inside : style.outside)) {
             fight.ready = tick + SWING;
             return;
         }
@@ -416,6 +441,9 @@ public final class BalanceGameTest implements FabricGameTest {
                         : AttackMessage.LIGHT)) {
             fight.number++;
             fight.open = true;
+            fight.taking = false;
+        } else {
+            fight.taking = true;
         }
     }
 

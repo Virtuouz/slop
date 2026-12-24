@@ -102,7 +102,7 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Crimson Matriarch, Thousandfold Maw (spider) | Hunts whoever is caught in silk, for 60% more damage. Wraps herself in a cocoon to heal | Stay out of webs, drink milk against the slowness, and jump over the lash. Tear the cocoon open before she heals: fire stops the healing |
 | Rift Colossus, Star-Eater (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield. When its eye seals shut it hunts by sound: hit it, then sneak aside |
 | Crimson Pontiff, Sleeping God (evoker) | Patterns of fangs, pages and turning beams, behind a ward that lasts while its followers live. Then the grimoire chains him to his knees and throws his followers back, and they walk to him to be sacrificed (Blood Price) | Stand in the gaps, walk with the beams, and kill the followers first. While he kneels, split between hitting him and stopping the walkers |
-| Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
+| Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her, up to a tenth of her health in all. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
 
 With Slop Combat installed, each of them also has a stagger bar under its boss bar. Heavy attacks
@@ -112,6 +112,13 @@ goes cold after it. Attacks count as before, and whichever comes first starts th
 is 150 points in Netherite and 250 in Nether Star (`stagger_bar` in `tiers`) for one player, and
 Slop Combat makes it larger for a group. Without Slop Combat fights are unchanged, and players still
 need no mod.
+
+Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
+lone player in full Netherite gear without Slop Combat. To make them easier again, lower three values
+in the config: `tiers.netherite.health` and `tiers.nether_star.health` (900 each, 300 and 600 before),
+and `keywords.hexmother.values.curse_heal_cap_percent` (10), which is what the witch can heal back.
+What tears a cocoon or cracks a skull is a share of health, so it follows along. Health applies to
+bosses that spawn afterwards.
 
 ## Commands
 

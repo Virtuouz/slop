@@ -14,8 +14,8 @@ Add original models, animations and move sets to the seven titled minibosses in 
 
 | Tier | Health | Melee damage | Armor / toughness | Ranged and magic damage |
 | --- | --- | --- | --- | --- |
-| Netherite | 300 HP | 30 | 16 / 8 | x2 starting multiplier |
-| Nether Star | 600 HP | 50 | 24 / 14 | x3 starting multiplier |
+| Netherite | 900 HP | 30 | 16 / 8 | x2 starting multiplier |
+| Nether Star | 900 HP | 50 | 24 / 14 | x3 starting multiplier |
 
 - Target on Normal against full Protection IV netherite: a melee hit takes about 2.5 hearts (Netherite) or 5.5 (Nether Star).
 - No blast may one-shot that player from full health.
@@ -190,7 +190,7 @@ record, saved with the boss.
 
 ### Vulnerability states
 
-After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
+After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it. The zombie boss needs only 3, and also 3 when enraged.
 
 With Slop Combat, a full stagger bar (`stagger_bar` of the tier, 150 and 250) makes the state due as well. The running move finishes, the 25 s still count, the move count goes on, and whichever comes first starts the state, after which both start over. For the creeper the Cataclysm is its next move, though it is still resting. Nothing fills the bar during a weak state or while the boss can't be hurt. Every state fires the core's `WeakStates.STARTED` and `ENDED` once.
 
@@ -200,7 +200,7 @@ With Slop Combat, a full stagger bar (`stagger_bar` of the tier, 150 and 250) ma
 
 The creeper doesn't count moves like the others. Each special move spends 1 of its `heat` (5), and its glow dims with it. The Cataclysm spends all of it, so the state follows every blast, after the pulses when enraged. The 25 s gap between states doesn't apply.
 
-- For 8 s its core is dark and it takes x1.75 damage. It crawls, at `burnout_crawl_speed` (0.6), to the nearest fire it can walk to within `burnout_search_range` (16, and never past `burnout_search_max_range`, 24), looking every `burnout_search_seconds` (0.5; at Nether Star every `burnout_nether_star_search_seconds`, 1): fire, a lit campfire, lava, magma, its own ember pools, the ground Lunge and Fissure leave burning, or a burning mob or player. That ground shows flames for `smoulder_seconds` (8) and harms nobody. Without one it crawls at its target, or at the nearest player.
+- For 7 s its core is dark and it takes x1.5 damage. It crawls, at `burnout_crawl_speed` (0.6), to the nearest fire it can walk to within `burnout_search_range` (16, and never past `burnout_search_max_range`, 24), looking every `burnout_search_seconds` (0.5; at Nether Star every `burnout_nether_star_search_seconds`, 1): fire, a lit campfire, lava, magma, its own ember pools, the ground Lunge and Fissure leave burning, or a burning mob or player. That ground shows flames for `smoulder_seconds` (8) and harms nobody. Without one it crawls at its target, or at the nearest player.
 - **Snuffed:** as it goes cold, its own pools and burning ground within `burnt_out_snuff_radius` (5) of it, at most `burnt_out_snuff_max_radius` (8) however large it is, go out in grey smoke. Those farther off stay, and so does any other fire.
 - **Grace:** for the first `burnt_out_grace_seconds` (3) nothing relights it, whatever the fire, so there is always an opening. It may crawl to fire in that time. After it every fire counts, burning players included. Its own pools and ground that land or burn that close to where it went cold during the grace go out too.
 - **Size:** the snuff radius, search range and touching reach grow with the boss: the numbers here are for a creeper 1.15 times its normal size, so they are about 1.9 times as far at Netherite and 3 times at Nether Star, up to the limits above.
@@ -210,22 +210,22 @@ The creeper doesn't count moves like the others. Each special move spends 1 of i
 
 #### Blood Price (the Crimson Pontiff and the Sleeping God)
 
-The chains of the grimoire pull him to his knees inside a ring of dark red light. It lasts at most 9 s (`vulnerable_seconds`), he is held in place, takes x1.6 damage (`vulnerable_damage_multiplier`) and has no ward, even while followers live.
+The chains of the grimoire pull him to his knees inside a ring of dark red light. It lasts at most 9 s (`vulnerable_seconds`), he is held in place, takes x1.5 damage (`vulnerable_damage_multiplier`) and has no ward, even while followers live.
 
 - When the chains snap, their jerk throws every follower outward to 8 blocks from him (`price_throw_blocks`), so that each has a way to walk back and can be chosen. A wall or a drop deeper than 3 blocks stops the throw short.
 - The followers he called within 24 blocks (`price_call_range`) then stop fighting and walk to him (`price_walk_speed` 0.8), vexes too. Red threads lead from each to him and turn bright close to the ring. They can be hurt, knocked back and killed.
 - From 2.5 s on (`price_first_seconds`) the book takes those inside the ring (`price_ring_radius` 2.5), at most one a second (`price_gap_seconds`), so that a flock can't end the state at once. A sacrificed follower drops nothing.
-- Each one heals him by 4% of his maximum health (`price_heal_percent`) and shortens the state by 1.5 s (`price_shorten_seconds`), though never to under half a second. All sacrifices together heal at most 25% (`price_heal_cap_percent`) for as long as he lives, also after a restart.
-- While no follower is left in range, the book takes 1% of his maximum health a second (`price_own_blood_percent`). This stops at 1 health.
+- Each one heals him by 2% of his maximum health (`price_heal_percent`) and shortens the state by 1.5 s (`price_shorten_seconds`), though never to under half a second. All sacrifices together heal at most 12% (`price_heal_cap_percent`) for as long as he lives, also after a restart.
+- While no follower is left in range, the book takes 0.5% of his maximum health a second (`price_own_blood_percent`). This stops at 1 health.
 - When it ends, the followers that are left fight again.
 
-**Cocoon (spider).** She hunts all fight, and that costs her. All numbers are `cocoon_*` settings, apart from `vulnerable_seconds` (6) and `vulnerable_damage_multiplier` (1.5).
+**Cocoon (spider).** She hunts all fight, and that costs her. All numbers are `cocoon_*` settings, apart from `vulnerable_seconds` (6) and `vulnerable_damage_multiplier` (2).
 
 - **Spinning, 1.5 s.** She backs away up to 4 blocks from the nearest player, never over a drop, and wraps herself in silk. Normal damage.
-- **Cocoon, 6 s.** She stays put, takes x1.5 damage and heals 3% of her maximum health each second, with a pulse of light. A hit stops the healing for 1 s. While burning she doesn't heal, and hits count double toward tearing it.
-- **Torn open** by damage adding up to 8% of her maximum health, from everyone together: she lies on her back for 3 s, takes x1.75 and can't heal.
+- **Cocoon, 6 s.** She stays put, takes x2 damage and heals 1.5% of her maximum health each second, with a pulse of light. A hit stops the healing for 1 s. While burning she doesn't heal, and hits count double toward tearing it.
+- **Torn open** by damage adding up to 4% of her maximum health, from everyone together: she lies on her back for 3 s, takes x1.75 and can't heal.
 - **Left alone** it bursts: webs on up to 6 free spots within 4 blocks, which last 5 s, and she attacks at once.
-- Her cocoons give back at most 30% of her maximum health in all, which is saved with her.
+- Her cocoons give back at most 15% of her maximum health in all, which is saved with her.
 
 Without the mod it is a still spider inside a shell of web particles: silk winds up around her, a heartbeat sounds, each heal flares the shell and raises the boss bar, scraps and a rising pitch mark each hit, and stars circle her while she is down.
 
@@ -235,7 +235,7 @@ The chains of the gravestone creak more with each special move, then snap. After
 
 - At most 12 s. He fights on with Cleave only, 25% faster.
 - Aimed hits from the rear arc of 140 degrees do x2 instead of x0.3. All other hits are normal.
-- After 6 s he walks back to the stone and heaves it up for 1.5 s, his back to whoever he fights. Every blow to his back adds 0.5 s. That ends the state.
+- After 9 s he walks back to the stone and heaves it up for 1.5 s, his back to whoever he fights. Every blow to his back adds 0.5 s. That ends the state.
 - If he gets no nearer for 3 s, the chains drag the stone back and the state ends.
 
 The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none grows with the number of players (see Group fights for the turn).
@@ -252,13 +252,15 @@ In a group the loudest wins (a hit, then running and fighting, then walking), an
 
 #### The Reckoning (Blight Matron, Mother of Plagues)
 
-Her curses feed her. When the lantern goes out, every one of them comes home.
+Her curses feed her: each heals her by `curse_heal_per_mark` (0.1) a second, and her lantern's tether
+drinks from her victim. Together they give back at most `curse_heal_cap_percent` (10) of her maximum
+health for as long as she lives, also after a restart. When the lantern goes out, every one of them comes home.
 
 - **Seen coming:** her lantern burns lower with each special move. It is also a green flame by her right shoulder, about a block tall while full and a little shorter and narrower with each move, so it can be read from 12 blocks without the mod. It flickers and smokes when one move or none is left.
 - **The start:** it goes out. Every curse on players within `reckoning_range` (24) tears loose and flies back to her as a green wisp from above their head, and they are cleansed. Drinking milk just before wastes the opening.
 - **The opening:** for 7 s she takes x1.25 damage, plus `reckoning_per_curse` (0.15) for each curse that returned, up to `reckoning_max_multiplier` (2.5). The curses of all players add up and circle her head as green orbs, one for each, so the opening can be counted. With none it still happens, at x1.25. Nothing heals her meanwhile.
 - **She only flees,** screaming: she runs from whoever is nearest, and every `reckoning_step_seconds` (2), the first after 1 s, she Smoke Steps away, at most `reckoning_step_range` (6) blocks, only to where she could stand and see from where she was. A cornered one stays. A step leaves no cloud, but a trail of smoke with a green head pointing where she went. After each one she stands panting for `reckoning_breath_seconds` (0.8), which is the moment to strike.
-- **Rushing in isn't free:** each `reckoning_health_step` (10%) of her maximum health lost knocks a curse off her and makes her drop a potion (`reckoning_cloud_radius` 2.5, `reckoning_cloud_seconds` 3, `reckoning_cloud_damage` 2 a second), which starts to hurt a second after it breaks.
+- **Rushing in isn't free:** each `reckoning_health_step` (5%) of her maximum health lost knocks a curse off her and makes her drop a potion (`reckoning_cloud_radius` 2.5, `reckoning_cloud_seconds` 3, `reckoning_cloud_damage` 2 a second), which starts to hurt a second after it breaks.
 - **The end:** for the last `reckoning_relight_seconds` (1.5) she stands still and relights the lantern.
 - What she threw before the state still lands, but curses nobody while it lasts. The curses are gone for good, also if she dies.
 - Of two witch bosses, the first to reckon takes every curse there is.
@@ -267,4 +269,4 @@ Her curses feed her. When the lantern goes out, every one of them comes home.
 
 His bones clatter into a heap in 1 s, and the boss itself becomes his crowned skull: 0.29 of his height (`unstrung_height`) and as wide as it looks. For 8 s it has no attacks and flees from the nearest player (or whatever he was fighting) in runs of 1.6 s at 0.42 speed with rests of 0.8 s, chattering and laughing, and never more than 14 blocks from the heap. It takes x2 damage, arrows work even while guards live, and the guards put themselves between it and its pursuer. It can't be knocked back. If two or more players have it surrounded it leaps out through the widest gap, at most every 3 s; one player alone never causes that.
 
-The bones then fly to the skull and he stands up there in 1.5 s, taking normal damage. Damage doesn't turn him while he is a skull; on his feet again he goes for whoever hurt him most, or else the nearest player. His guards walk after the skull: one that is stuck far behind is only brought back once he has rebuilt. If the state has cost him 12% of his maximum health (`unstrung_crack_percent`), the crown cracks: standing up takes 4 s and he keeps taking x2. He never stands up inside a block: where there is no room for him, he breaks out as when he spawns, or where nothing may be broken moves to a place that fits. The skull is 1.3 blocks high at Netherite and 2 at Nether Star, and the distances of the chase are the same for both. A skull that is stuck, in lava or far off its leash turns up at the heap again.
+The bones then fly to the skull and he stands up there in 1.5 s, taking normal damage. Damage doesn't turn him while he is a skull; on his feet again he goes for whoever hurt him most, or else the nearest player. His guards walk after the skull: one that is stuck far behind is only brought back once he has rebuilt. If the state has cost him 5% of his maximum health (`unstrung_crack_percent`), the crown cracks: standing up takes 4 s and he keeps taking x2. He never stands up inside a block: where there is no room for him, he breaks out as when he spawns, or where nothing may be broken moves to a place that fits. The skull is 1.3 blocks high at Netherite and 2 at Nether Star, and the distances of the chase are the same for both. A skull that is stuck, in lava or far off its leash turns up at the heap again.

@@ -36,8 +36,8 @@ Tier names are for config and code only. They are never shown in the mob’s nam
 | Gold | 8% | 2 | 0 | Yellow | x1.35 | x1.2 | x1 | x2 |
 | Iron | 3% | 2 | 1 | Gray | x1.75 | x1.35 | x1.15 | x4 |
 | Diamond | 0.9% | 2 | 2 | Aqua | x3 | x1.6 | x1.4 | x8 |
-| Netherite | 0.09% | 2 miniboss + up to 2 normal | 0 | Dark red | 300 HP | 30 | x2 | x30 |
-| Nether Star | 0.01% | 2 miniboss + 3 normal | 0 | Light purple | 600 HP | 50 | x3 | x60 |
+| Netherite | 0.09% | 2 miniboss + up to 2 normal | 0 | Dark red | 900 HP | 30 | x2 | x30 |
+| Nether Star | 0.01% | 2 miniboss + 3 normal | 0 | Light purple | 900 HP | 50 | x3 | x60 |
 
 None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. An ability slot that no ability fills gets another keyword instead. See “Lesser abilities” in section 6.
 
@@ -313,5 +313,5 @@ Made for the tier ladder. These win over the numbers and names elsewhere in this
 
 - Higher tiers are more common than in 0.1.0, so that players meet them, and each kill gives less. 10,000 mobs give at most twice the iron, diamonds and scrap that they did.
 - A reward has a `chance` from 0 to 1, 1 if left out.
-- The config has a `config_version`. An older file is copied to `slop_mob_affixes.json.old`, its `tiers` and `rewards` are reset to the new defaults, everything else is kept, and the log says so.
+- The config has a `config_version`. An older file is copied to `slop_mob_affixes.json.old`, its `tiers` and `rewards` are reset to the new defaults, everything else is kept, and the log says so. That is for files from before version 2. Later ones keep their own values, and only settings that still have an old default move to the new one.
 - Mobs saved by an older version keep their tier, keywords, stats and name. Only titled minibosses are renamed, to their new title. Old kill log entries keep their text.

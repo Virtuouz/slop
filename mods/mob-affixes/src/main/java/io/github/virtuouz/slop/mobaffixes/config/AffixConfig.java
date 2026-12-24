@@ -38,11 +38,12 @@ public record AffixConfig(
 
     /**
      * Raise the number when an older file has something to take over. Files from before version 2
-     * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
-     * that version 3 added.
+     * get new {@code tiers} and {@code rewards}. Later ones keep theirs. Before version 3 they get
+     * the weapons that it added, and before version 4 the values that still have an old default
+     * move to the new one.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(3, Set.of("tiers", "rewards"), 2, Reward::addWeapons);
+            new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, OldDefaults::takeOver);
 
     public static final AffixConfig DEFAULT =
             new AffixConfig(
