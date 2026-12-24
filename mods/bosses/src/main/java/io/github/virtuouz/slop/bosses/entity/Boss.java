@@ -1,0 +1,1237 @@
+package io.github.virtuouz.slop.bosses.entity;
+
+import io.github.virtuouz.slop.bosses.config.BossConfig;
+import io.github.virtuouz.slop.bosses.config.BossSettings;
+import io.github.virtuouz.slop.bosses.config.GroupRules;
+import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.bosses.fight.Loot;
+import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
+import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Any of the bosses. What they share is here: the arrival, phases, the weak state, the boss bar, a
+ * group's fight, the parts of a large body and the way home. A boss's own fight is its {@link
+ * BossBehavior}, and what else tells them apart its {@link BossKind}.
+ */
+public class Boss extends Monster implements Animated {
+    private static final EntityDataAccessor<String> LOOK =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> STAGE =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> ANIMATION =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> ANIMATION_SERIAL =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> LOOP =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> IDLE =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> WALK =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> HIDDEN =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> WEAK =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
+    // Of its own box at scale 1, or 0 for as high as its kind.
+    private static final EntityDataAccessor<Float> HEIGHT =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> JUMPS =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FAREWELL =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> GONE =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> ARRIVING =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
+
+    private static final double MOST_HEALTH = 1024;
+    private static final int THINK_TICKS = 10;
+    private static final int BAR_TICKS = 5;
+    private static final int PHASE_TICKS = 30;
+    private static final int WEAK_END_TICKS = 20;
+    // How fast parts go to where the weak state has them, unless its kind says how long it takes.
+    private static final double BOW_SPEED = 0.8;
+    // As far as this it walks home; from farther off, or after this long, it is put there.
+    private static final double WALK_HOME = 32;
+    private static final int WALK_HOME_TICKS = 300;
+    private static final double SHAKE_RADIUS = 48;
+    // A player's game draws it from this far, if the server tells of it.
+    private static final double DRAWN_FROM = 512;
+
+    private final BossKind kind;
+    private final BossBehavior behavior;
+    private final Fight fight = new Fight();
+    private final List<BossPart> parts = new ArrayList<>();
+    private final List<BossProp> props = new ArrayList<>();
+    // Where parts are now and where they are going, for those a fight has moved.
+    private final Map<String, Vec3> partAt = new LinkedHashMap<>();
+    private final Map<String, Move> partMoves = new LinkedHashMap<>();
+    @Nullable private ServerBossEvent bar;
+    @Nullable private Component barName;
+    @Nullable private GroupRules testRules;
+    @Nullable private Vec3 home;
+    private float homeYaw;
+    private boolean prepared;
+    private int arrivalLeft;
+    private int weakLeft;
+    private int goneLeft;
+    // How far the parts are on their way to the weak pose, from 0 to 1.
+    private double bent;
+    private long noWeakBefore;
+    private boolean staggered;
+    private int phase;
+    private int animationLeft;
+    private int homeTicks;
+
+    private record Move(Vec3 to, double speed) {}
+
+    private final StaggerTarget stagger =
+            new StaggerTarget() {
+                @Override
+                public double capacity(Mob mob) {
+                    return isAlive() && !isArriving() && !isGone() && !isWeak()
+                            ? settings().staggerBar()
+                            : 0;
+                }
+
+                @Override
+                public void onFull(Mob mob) {
+                    staggered = true;
+                }
+
+                @Override
+                @Nullable
+                public ServerBossEvent bossBar(Mob mob) {
+                    return bar;
+                }
+            };
+
+    @SuppressWarnings("this-escape") // as every entity of the game does
+    public Boss(EntityType<? extends Boss> type, Level level) {
+        super(type, level);
+        kind = Bosses.kind(type);
+        behavior = kind.behavior().get();
+        setPersistenceRequired();
+    }
+
+    static AttributeSupplier.Builder attributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 100)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1)
+                .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FOLLOW_RANGE, 64);
+    }
+
+    public BossKind kind() {
+        return kind;
+    }
+
+    public BossBehavior behavior() {
+        return behavior;
+    }
+
+    public BossSettings settings() {
+        return kind.settings();
+    }
+
+    public GroupRules rules() {
+        return testRules != null ? testRules : BossConfig.get().group();
+    }
+
+    /** Other rules than the config's, for this one boss. For tests. */
+    public void setRules(@Nullable GroupRules rules) {
+        testRules = rules;
+    }
+
+    public Fight fight() {
+        return fight;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LOOK, "");
+        builder.define(STAGE, 0);
+        builder.define(ANIMATION, "");
+        builder.define(ANIMATION_SERIAL, 0);
+        builder.define(LOOP, "");
+        builder.define(IDLE, "idle");
+        builder.define(WALK, "walk");
+        builder.define(HIDDEN, "");
+        builder.define(WEAK, false);
+        builder.define(HEIGHT, 0F);
+        builder.define(ARRIVING, false);
+        builder.define(GONE, false);
+        builder.define(FAREWELL, false);
+        builder.define(JUMPS, 0);
+    }
+
+    // Set up
+
+    /** Takes the config's numbers and this place as its own, and starts to arrive. */
+    private void prepare() {
+        if (prepared) {
+            return;
+        }
+        prepared = true;
+        BossSettings settings = settings();
+        getAttribute(Attributes.SCALE).setBaseValue(settings.scale());
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(settings.health(), MOST_HEALTH));
+        getAttribute(Attributes.ARMOR).setBaseValue(settings.armor());
+        setHealth(getMaxHealth());
+        refreshDimensions();
+        home = position();
+        homeYaw = getYRot();
+        if (kind.rooted()) {
+            setNoGravity(true);
+        }
+        arrivalLeft = ticks(settings.arrivalSeconds());
+        if (arrivalLeft > 0) {
+            entityData.set(ARRIVING, true);
+            play("spawn", arrivalLeft);
+        }
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(
+            ServerLevelAccessor level,
+            DifficultyInstance difficulty,
+            MobSpawnType reason,
+            @Nullable SpawnGroupData data) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
+        prepare();
+        return result;
+    }
+
+    private static int ticks(double seconds) {
+        return (int) Math.round(seconds * 20);
+    }
+
+    // What players see
+
+    @Override
+    public String look() {
+        return entityData.get(LOOK);
+    }
+
+    public void setLook(String look) {
+        entityData.set(LOOK, look);
+    }
+
+    /** Which of its model's stages shows, from 0. See {@link Look}. */
+    @Override
+    public int stage() {
+        return entityData.get(STAGE);
+    }
+
+    public void setStage(int stage) {
+        entityData.set(STAGE, Math.clamp(stage, 0, 16));
+    }
+
+    /** Plays an animation of its model once, which lasts this long. */
+    public void play(String animation, int ticks) {
+        entityData.set(ANIMATION, animation);
+        entityData.set(ANIMATION_SERIAL, entityData.get(ANIMATION_SERIAL) + 1);
+        animationLeft = Math.max(1, ticks);
+    }
+
+    @Override
+    public String animation() {
+        return entityData.get(ANIMATION);
+    }
+
+    @Override
+    public int animationSerial() {
+        return entityData.get(ANIMATION_SERIAL);
+    }
+
+    /** An animation to repeat instead of idle and walking, or empty for none. */
+    public void loop(String animation) {
+        entityData.set(LOOP, animation);
+    }
+
+    @Override
+    public String loop() {
+        return entityData.get(LOOP);
+    }
+
+    /**
+     * Other animations for standing and walking, such as for hovering and flying. Getting into the
+     * air and down again is for the fight to {@link #play}.
+     */
+    public void setGait(String idle, String walk) {
+        entityData.set(IDLE, idle);
+        entityData.set(WALK, walk);
+    }
+
+    @Override
+    public String idleAnimation() {
+        return entityData.get(IDLE);
+    }
+
+    @Override
+    public String walkAnimation() {
+        return entityData.get(WALK);
+    }
+
+    /** Stops or starts drawing a bone and all on it, such as a lantern's flame. */
+    public void hideBone(String bone, boolean hidden) {
+        entityData.set(HIDDEN, Bones.with(entityData.get(HIDDEN), bone, hidden));
+    }
+
+    @Override
+    public Set<String> hiddenBones() {
+        return Bones.read(entityData.get(HIDDEN));
+    }
+
+    @Override
+    public boolean isDying() {
+        return isDeadOrDying();
+    }
+
+    @Override
+    public boolean isFlinching() {
+        return hurtTime > 0;
+    }
+
+    /**
+     * Puts a further model in the arena, wearing one of the kind's looks and scaled as the boss is.
+     * Null if nothing is loaded there.
+     */
+    @Nullable
+    public BossProp addProp(String look, Vec3 at, float yaw) {
+        if (level().isClientSide || !level().isLoaded(BlockPos.containing(at))) {
+            return null;
+        }
+        BossProp prop = Bosses.propType().create(level());
+        prop.belongTo(this, look);
+        prop.moveTo(at.x, at.y, at.z, yaw, 0);
+        level().addFreshEntity(prop);
+        props.removeIf(Entity::isRemoved);
+        props.add(prop);
+        return prop;
+    }
+
+    /** The further models it has in its arena now. */
+    public List<BossProp> props() {
+        props.removeIf(Entity::isRemoved);
+        return List.copyOf(props);
+    }
+
+    /** Another name on the boss bar, or null for its own. */
+    public void setBarName(@Nullable Component name) {
+        barName = name;
+        updateBar();
+    }
+
+    /** Shakes the view of the players around it. */
+    public void shake(float strength, int ticks) {
+        ShakeMessage.send(
+                (ServerLevel) level(),
+                position(),
+                SHAKE_RADIUS * Math.max(1, getScale()),
+                strength,
+                ticks);
+    }
+
+    // States
+
+    /** It can't be hurt and does nothing yet. */
+    public boolean isArriving() {
+        return entityData.get(ARRIVING);
+    }
+
+    /** In its weak state: held still, and every hit counts for more. */
+    public boolean isWeak() {
+        return entityData.get(WEAK);
+    }
+
+    /**
+     * Puts it elsewhere at once. Players' games would otherwise show it gliding there, which a boss
+     * that sank here and rises there must not.
+     */
+    public void jumpTo(Vec3 to) {
+        getNavigation().stop();
+        teleportTo(to.x, to.y, to.z);
+        entityData.set(JUMPS, entityData.get(JUMPS) + 1);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (HEIGHT.equals(key)) {
+            // A box that changes size may be moved by the game to make room. It stays put.
+            Vec3 at = position();
+            refreshDimensions();
+            setPos(at);
+        }
+        // The place arrives just before this, and the game has started to glide there.
+        if (JUMPS.equals(key) && level().isClientSide && tickCount > 0) {
+            setPos(lerpTargetX(), lerpTargetY(), lerpTargetZ());
+            setOldPosAndRot();
+        }
+    }
+
+    /**
+     * Takes it out of the world for a moment, as for a move that sinks away and rises elsewhere: it
+     * isn't drawn, can't be hit or hurt, and doesn't walk. Its fight goes on and can move it
+     * meanwhile. It comes back by itself after this long, or with {@link #comeBack}.
+     */
+    public void vanish(int ticks) {
+        if (level().isClientSide || !isAlive() || ticks <= 0) {
+            return;
+        }
+        endWeak();
+        goneLeft = ticks;
+        entityData.set(GONE, true);
+        getNavigation().stop();
+        removeParts();
+    }
+
+    public void comeBack() {
+        goneLeft = 0;
+        entityData.set(GONE, false);
+    }
+
+    /** Vanished for a moment. */
+    public boolean isGone() {
+        return entityData.get(GONE);
+    }
+
+    /** Which phase it is in, from 0. */
+    public int phase() {
+        return phase;
+    }
+
+    /** Starts the weak state for the time in the settings. */
+    public boolean expose() {
+        return expose(ticks(settings().weakSeconds()));
+    }
+
+    public boolean expose(int ticks) {
+        if (level().isClientSide
+                || !isAlive()
+                || isArriving()
+                || isGone()
+                || isWeak()
+                || ticks <= 0) {
+            return false;
+        }
+        weakLeft = ticks;
+        staggered = false;
+        entityData.set(WEAK, true);
+        getNavigation().stop();
+        behavior.weakStarted(this);
+        WeakStates.STARTED.invoker().onChange(this);
+        updateBar();
+        return true;
+    }
+
+    private void endWeak() {
+        if (!isWeak()) {
+            return;
+        }
+        weakLeft = 0;
+        noWeakBefore = level().getGameTime() + ticks(settings().weakMinGapSeconds());
+        entityData.set(WEAK, false);
+        // Not every model has one.
+        if (animation().isEmpty()) {
+            int ticks = kind.weak().endTicks();
+            play("weak_end", ticks > 0 ? ticks : WEAK_END_TICKS);
+        }
+        behavior.weakEnded(this);
+        WeakStates.ENDED.invoker().onChange(this);
+        updateBar();
+    }
+
+    /** A step of the parts to where the weak state has them, or back. */
+    private void bend() {
+        int ticks = isWeak() ? kind.weak().startTicks() : kind.weak().endTicks();
+        if (ticks <= 0) {
+            double farthest =
+                    kind.weak().parts().stream()
+                            .mapToDouble(to -> distance(to.name(), to))
+                            .max()
+                            .orElse(0);
+            ticks = Math.max(1, (int) Math.ceil(farthest / BOW_SPEED));
+        }
+        bent = Math.clamp(bent + (isWeak() ? 1.0 : -1.0) / ticks, 0, 1);
+    }
+
+    /**
+     * The height of its own box follows the bend, as the parts do. It only grows into room that is
+     * free, so that it doesn't get up into a ceiling.
+     */
+    private void crouch() {
+        float low = kind.weak().height();
+        if (low <= 0) {
+            return;
+        }
+        float now = entityData.get(HEIGHT) > 0 ? entityData.get(HEIGHT) : kind.height();
+        float wanted = Mth.lerp((float) bent, kind.height(), low);
+        if (wanted > now) {
+            AABB box = getBoundingBox();
+            AABB above =
+                    new AABB(
+                            box.minX,
+                            box.maxY,
+                            box.minZ,
+                            box.maxX,
+                            box.minY + wanted * getScale(),
+                            box.maxZ);
+            if (!level().noBlockCollision(this, above.deflate(1.0E-6))) {
+                return;
+            }
+        }
+        if (wanted != now) {
+            entityData.set(HEIGHT, wanted);
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        EntityDimensions usual = super.getDefaultDimensions(pose);
+        // Also asked before the kind is set.
+        float height = kind == null ? 0 : entityData.get(HEIGHT);
+        if (height <= 0) {
+            return usual;
+        }
+        return EntityDimensions.scalable(usual.width(), height)
+                .withEyeHeight(usual.eyeHeight() * height / usual.height());
+    }
+
+    private double distance(String name, PartSpec to) {
+        return kind.parts().stream()
+                .filter(spec -> spec.name().equals(name))
+                .mapToDouble(spec -> offset(spec).distanceTo(offset(to)))
+                .findFirst()
+                .orElse(0);
+    }
+
+    /** What the combat engine asks of its stagger bar, or null if it has none. */
+    @Nullable
+    public StaggerTarget staggerTarget() {
+        return settings().staggerBar() > 0 ? stagger : null;
+    }
+
+    // Each tick
+
+    @Override
+    public void tick() {
+        if (!level().isClientSide) {
+            prepare();
+        }
+        super.tick();
+        if (kind.rooted()) {
+            yBodyRot = getYRot();
+        }
+        if (!level().isClientSide && isAlive()) {
+            serverTick();
+        }
+    }
+
+    private void serverTick() {
+        if (animationLeft > 0 && --animationLeft == 0) {
+            entityData.set(ANIMATION, "");
+        }
+        if (arrivalLeft > 0) {
+            if (--arrivalLeft == 0) {
+                entityData.set(ARRIVING, false);
+                shake(1, 20);
+                behavior.arrived(this);
+            }
+        } else {
+            if (goneLeft > 0 && --goneLeft == 0) {
+                comeBack();
+            }
+            if (weakLeft > 0 && --weakLeft == 0) {
+                endWeak();
+            }
+            if (staggered && !isWeak() && level().getGameTime() >= noWeakBefore) {
+                staggered = false;
+                behavior.staggered(this);
+            }
+            updatePhase();
+            think();
+        }
+        if (kind.rooted()) {
+            turn();
+        }
+        behavior.tick(this);
+        bend();
+        crouch();
+        placeParts();
+        if (tickCount % BAR_TICKS == 0 || bar == null) {
+            updateBar();
+        }
+    }
+
+    private void updatePhase() {
+        // Not while it heals by itself, or it would pass the same threshold again after a reset.
+        if (!fight.engaged()) {
+            return;
+        }
+        float share = getHealth() / getMaxHealth();
+        // A little slack, as health is a float.
+        int passed =
+                (int)
+                        settings().phaseHealth().stream()
+                                .filter(threshold -> share <= threshold + 1.0E-4)
+                                .count();
+        if (passed > phase) {
+            phase = passed;
+            play("phase", PHASE_TICKS);
+            shake(0.7F, PHASE_TICKS);
+            behavior.phaseChanged(this, phase);
+        }
+    }
+
+    /** The fight, and what to do without one. */
+    private void think() {
+        long now = level().getGameTime();
+        GroupRules rules = rules();
+        BossSettings settings = settings();
+        long patience = ticks(rules.calmSeconds());
+        if (fight.engaged() && fight.unseen(now) > patience + 2 * THINK_TICKS) {
+            // It was away, unloaded, for longer than it waits.
+            heal(healPerTick() * (fight.unseen(now) - patience));
+            giveUp();
+        }
+        if (tickCount % THINK_TICKS == 0) {
+            notice(settings.aggroRange());
+            if (fight.engaged()) {
+                if (!fight.present(this, settings.calmRange()).isEmpty()) {
+                    fight.seen(now);
+                    fight.grow(this, settings.calmRange(), rules);
+                } else if (fight.unseen(now) >= patience) {
+                    giveUp();
+                }
+            }
+            setTarget(fight.choose(this, settings.calmRange(), getTarget()));
+        }
+        if (!fight.engaged() && getHealth() < getMaxHealth()) {
+            heal(healPerTick());
+        }
+        if (getTarget() != null) {
+            getLookControl().setLookAt(getTarget(), 10, 40);
+        }
+        move();
+    }
+
+    private float healPerTick() {
+        return (float) (getMaxHealth() * rules().healPercent() / 100 / 20);
+    }
+
+    private void notice(double range) {
+        for (Player player : level().players()) {
+            if (player instanceof ServerPlayer near
+                    && near.isAlive()
+                    && !near.isCreative()
+                    && !near.isSpectator()
+                    && distanceToSqr(near) <= range * range
+                    && hasLineOfSight(near)) {
+                fight.join(near.getUUID(), level().getGameTime());
+            }
+        }
+    }
+
+    /** Nobody is left: everything the fight changed is undone, and it goes home. */
+    public void giveUp() {
+        fight.clear();
+        comeBack();
+        phase = 0;
+        staggered = false;
+        endWeak();
+        noWeakBefore = 0;
+        barName = null;
+        partMoves.clear();
+        partAt.clear();
+        bent = 0;
+        loop("");
+        setGait("idle", "walk");
+        entityData.set(HIDDEN, "");
+        props.forEach(Entity::discard);
+        props.clear();
+        setStage(0);
+        setTarget(null);
+        getNavigation().stop();
+        homeTicks = 0;
+        behavior.reset(this);
+        updateBar();
+    }
+
+    /** Where it belongs, once it has been anywhere. */
+    @Nullable
+    public Vec3 home() {
+        return home;
+    }
+
+    private void move() {
+        if (isNoAi() || isWeak()) {
+            return;
+        }
+        if (fight.engaged()) {
+            // With nobody to go to it stays, until someone is back or it gives up.
+            if (!kind.rooted() && getTarget() != null) {
+                if (distanceTo(getTarget()) <= 3 + getBbWidth()) {
+                    getNavigation().stop();
+                } else if (tickCount % THINK_TICKS == 0) {
+                    getNavigation().moveTo(getTarget(), 1);
+                }
+            }
+            return;
+        }
+        if (home == null) {
+            return;
+        }
+        double across = position().subtract(home).horizontalDistance();
+        if (across <= (kind.rooted() ? 0.1 : 1.5) && Math.abs(getY() - home.y) < 4) {
+            if (homeTicks > 0) {
+                homeTicks = 0;
+                getNavigation().stop();
+                setYRot(homeYaw);
+                setYBodyRot(homeYaw);
+                setYHeadRot(homeYaw);
+            }
+            return;
+        }
+        homeTicks++;
+        if (kind.rooted() || across > WALK_HOME || homeTicks > WALK_HOME_TICKS) {
+            returnAtOnce();
+        } else if (homeTicks % THINK_TICKS == 1) {
+            getNavigation().moveTo(home.x, home.y, home.z, 1);
+        }
+    }
+
+    /** Only into a loaded chunk: otherwise it waits for a player to come near its place. */
+    private boolean returnAtOnce() {
+        if (home == null || !level().isLoaded(BlockPos.containing(home))) {
+            return false;
+        }
+        teleportTo(home.x, home.y, home.z);
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+        return true;
+    }
+
+    private void turn() {
+        if (isArriving() || isWeak()) {
+            return;
+        }
+        float goal = getYRot();
+        if (getTarget() != null) {
+            Vec3 to = getTarget().position().subtract(position());
+            goal = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
+        } else if (!fight.engaged()) {
+            goal = homeYaw;
+        }
+        setYRot(Mth.approachDegrees(getYRot(), goal, kind.turnDegrees()));
+        yBodyRot = getYRot();
+    }
+
+    // Parts
+
+    /** The hitboxes beyond its own. */
+    public List<BossPart> parts() {
+        return List.copyOf(parts);
+    }
+
+    boolean has(BossPart part) {
+        return parts.contains(part);
+    }
+
+    @Nullable
+    public BossPart part(String name) {
+        return parts.stream().filter(part -> part.partName().equals(name)).findFirst().orElse(null);
+    }
+
+    /**
+     * Moves a part, such as a hand that comes down to the players.
+     *
+     * @param to right, up and ahead, as in {@link PartSpec}
+     * @param blocksPerTick how fast, at scale 1
+     */
+    public void movePart(String name, Vec3 to, double blocksPerTick) {
+        partMoves.put(name, new Move(to, blocksPerTick));
+    }
+
+    /** Sends a part back to where it belongs. */
+    public void resetPart(String name, double blocksPerTick) {
+        kind.parts().stream()
+                .filter(spec -> spec.name().equals(name))
+                .forEach(spec -> movePart(name, offset(spec), blocksPerTick));
+    }
+
+    private static Vec3 offset(PartSpec spec) {
+        return new Vec3(spec.right(), spec.up(), spec.ahead());
+    }
+
+    private void placeParts() {
+        if (kind.parts().isEmpty() || isGone()) {
+            return;
+        }
+        parts.removeIf(Entity::isRemoved);
+        float scale = getScale();
+        Vec3 front = Vec3.directionFromRotation(0, yBodyRot);
+        for (PartSpec spec : kind.parts()) {
+            Vec3 at = partAt.getOrDefault(spec.name(), offset(spec));
+            Move move = partMoves.get(spec.name());
+            if (move != null) {
+                Vec3 left = move.to.subtract(at);
+                at =
+                        left.length() <= move.speed
+                                ? move.to
+                                : at.add(left.normalize().scale(move.speed));
+                partAt.put(spec.name(), at);
+            }
+            // The weak pose goes over wherever the part is otherwise.
+            PartSpec weak = weakSpec(spec.name());
+            float width = spec.width();
+            float height = spec.height();
+            if (weak != null) {
+                at = at.lerp(offset(weak), bent);
+                width = (float) Mth.lerp(bent, width, weak.width());
+                height = (float) Mth.lerp(bent, height, weak.height());
+            }
+            Vec3 spot =
+                    position()
+                            .add(front.scale(at.z * scale))
+                            .add(-front.z * at.x * scale, at.y * scale, front.x * at.x * scale);
+            BossPart part = part(spec.name());
+            if (part == null) {
+                // One put where no chunk is would be lost.
+                if (!level().isLoaded(BlockPos.containing(spot))) {
+                    continue;
+                }
+                part = Bosses.partType().create(level());
+                part.belongTo(this, spec.name());
+                part.size(width * scale, height * scale);
+                part.moveTo(spot.x, spot.y, spot.z, 0, 0);
+                parts.add(part);
+                level().addFreshEntity(part);
+            } else {
+                part.size(width * scale, height * scale);
+                if (!part.position().equals(spot)) {
+                    part.setPos(spot);
+                }
+            }
+        }
+    }
+
+    @Nullable
+    private PartSpec weakSpec(String name) {
+        return kind.weak().parts().stream()
+                .filter(spec -> spec.name().equals(name))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void removeParts() {
+        parts.forEach(Entity::discard);
+        parts.clear();
+    }
+
+    // Boss bar
+
+    @Nullable
+    public ServerBossEvent bossBar() {
+        return bar;
+    }
+
+    private void updateBar() {
+        if (level().isClientSide || !isAlive() || !prepared) {
+            return;
+        }
+        Component name = barName != null ? barName : getDisplayName();
+        if (bar == null) {
+            bar = new ServerBossEvent(name, kind.barColor(), BossEvent.BossBarOverlay.PROGRESS);
+        }
+        bar.setName(name);
+        bar.setColor(isWeak() ? BossEvent.BossBarColor.WHITE : kind.barColor());
+        bar.setProgress(Math.clamp(getHealth() / getMaxHealth(), 0F, 1F));
+        double range = settings().barRange();
+        List<ServerPlayer> fighting = fight.present(this, settings().calmRange());
+        List<ServerPlayer> here = ((ServerLevel) level()).players();
+        for (ServerPlayer player : here) {
+            if (distanceToSqr(player) <= range * range || fighting.contains(player)) {
+                bar.addPlayer(player);
+            } else {
+                bar.removePlayer(player);
+            }
+        }
+        // Those who left the level or the game.
+        List.copyOf(bar.getPlayers()).stream()
+                .filter(player -> !here.contains(player))
+                .forEach(bar::removePlayer);
+    }
+
+    private void removeBar() {
+        if (bar != null) {
+            bar.removeAllPlayers();
+            bar = null;
+        }
+    }
+
+    // Damage and death
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return super.isInvulnerableTo(source)
+                || (isArriving() || isGone()) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || source.is(DamageTypes.IN_WALL)
+                || source.is(DamageTypes.CRAMMING)
+                || source.is(DamageTypes.DROWN);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        ServerPlayer player = attacker(source);
+        if (player != null && !level().isClientSide && !isInvulnerableTo(source)) {
+            // First, as the group's size decides what this hit is worth.
+            fight.join(player.getUUID(), level().getGameTime());
+            fight.seen(level().getGameTime());
+        }
+        return super.hurt(source, amount);
+    }
+
+    @Nullable
+    private static ServerPlayer attacker(DamageSource source) {
+        Entity by = source.getEntity();
+        if (by instanceof OwnableEntity pet) {
+            by = pet.getOwner();
+        }
+        return by instanceof ServerPlayer player ? player : null;
+    }
+
+    /** How many times each point of its health counts. */
+    public double toughness() {
+        return Math.max(1, settings().health() / MOST_HEALTH) * fight.group();
+    }
+
+    @Override
+    protected float getDamageAfterMagicAbsorb(DamageSource source, float amount) {
+        float damage = super.getDamageAfterMagicAbsorb(source, amount);
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return damage;
+        }
+        double weak = isWeak() ? settings().weakDamageMultiplier() : 1;
+        return (float) (damage / toughness() * weak);
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = getHealth();
+        super.actuallyHurt(source, amount);
+        ServerPlayer player = attacker(source);
+        float lost = before - Math.max(0, getHealth());
+        if (player != null && lost > 0) {
+            fight.dealt(player.getUUID(), lost);
+            fight.grow(this, settings().calmRange(), rules());
+        }
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!level().isClientSide) {
+            endWeak();
+            comeBack();
+            behavior.died(this);
+            removeParts();
+            removeBar();
+            // A flying boss falls: its death is posed on the ground.
+            if (!kind.rooted()) {
+                setNoGravity(false);
+            }
+            entityData.set(FAREWELL, kind.farewellTicks() > 0 && !dead);
+        }
+        super.die(source);
+    }
+
+    /** Defeated, and taking its farewell before its death. */
+    public boolean isFarewell() {
+        return entityData.get(FAREWELL);
+    }
+
+    /**
+     * It stays as long as its farewell and its death take to show. It was defeated when its health
+     * ran out: the drops are out, nothing hurts it, and it does nothing any more, also after a
+     * restart.
+     */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (!level().isClientSide() && deathTime >= kind.farewellTicks()) {
+            entityData.set(FAREWELL, false);
+        }
+        if (deathTime >= kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds()))
+                && !level().isClientSide()
+                && !isRemoved()) {
+            level().broadcastEntityEvent(this, EntityEvent.POOF);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    protected void dropFromLootTable(DamageSource source, boolean hitByPlayer) {
+        Loot.drop(this, source);
+    }
+
+    @Override
+    protected int getBaseExperienceReward() {
+        return settings().xp();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide) {
+            removeParts();
+            removeBar();
+        }
+        super.remove(reason);
+    }
+
+    /** Its chunk was unloaded, or the server stops. Its parts go by themselves. */
+    public void unloaded() {
+        removeBar();
+        if (isWeak() && !level().isClientSide) {
+            // The state is saved and goes on when it is back; whoever reacted to it lets go.
+            WeakStates.ENDED.invoker().onChange(this);
+        }
+    }
+
+    // Staying
+
+    @Override
+    public void checkDespawn() {
+        // Never: not for distance, and not on peaceful.
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || isArriving() || isGone() || isWeak();
+    }
+
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
+        return false;
+    }
+
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force) {
+        return false;
+    }
+
+    @Override
+    protected void onBelowWorld() {
+        if (!returnAtOnce()) {
+            super.onBelowWorld();
+        }
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !kind.rooted() && !isGone() && super.isPushable();
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isGone() && super.isPickable();
+    }
+
+    @Override
+    public boolean isAttackable() {
+        return !isGone() && super.isAttackable();
+    }
+
+    @Override
+    public boolean isAffectedByPotions() {
+        return !isGone() && super.isAffectedByPotions();
+    }
+
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !isGone() && super.canBeSeenAsEnemy();
+    }
+
+    /** Which also leaves out its shadow. */
+    @Override
+    public boolean isInvisible() {
+        return isGone() || super.isInvisible();
+    }
+
+    @Override
+    public void push(Entity other) {
+        if (!kind.rooted()) {
+            super.push(other);
+        }
+    }
+
+    @Override
+    public void push(double x, double y, double z) {
+        if (!kind.rooted()) {
+            super.push(x, y, z);
+        }
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return !kind.rooted() && super.isPushedByFluid();
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (kind.rooted()) {
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        super.travel(input);
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        // Asked before the fields of this class are set.
+        if (!Bosses.kind(getType()).rooted()) {
+            return super.createBodyControl();
+        }
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {}
+        };
+    }
+
+    // Drawing
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        double half = kind.drawnWidth() * getScale() / 2;
+        return new AABB(
+                getX() - half,
+                getY() - 1,
+                getZ() - half,
+                getX() + half,
+                getY() + kind.drawnHeight() * getScale(),
+                getZ() + half);
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < DRAWN_FROM * DRAWN_FROM;
+    }
+
+    // Saving
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (!prepared) {
+            return;
+        }
+        CompoundTag own = new CompoundTag();
+        own.putDouble("home_x", home.x);
+        own.putDouble("home_y", home.y);
+        own.putDouble("home_z", home.z);
+        own.putFloat("home_yaw", homeYaw);
+        own.putInt("arrival", arrivalLeft);
+        own.putInt("weak", weakLeft);
+        own.putInt("gone", goneLeft);
+        own.putLong("no_weak_before", noWeakBefore);
+        own.putBoolean("staggered", staggered);
+        own.putInt("phase", phase);
+        own.putString("look", look());
+        own.putInt("stage", stage());
+        own.putString("loop", loop());
+        own.putString("idle", idleAnimation());
+        own.putString("walk", walkAnimation());
+        own.putString("hidden", entityData.get(HIDDEN));
+        if (barName != null) {
+            own.putString(
+                    "bar_name", Component.Serializer.toJson(barName, level().registryAccess()));
+        }
+        fight.save(own);
+        behavior.save(own);
+        tag.put("slop_boss", own);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (!tag.contains("slop_boss")) {
+            return;
+        }
+        CompoundTag own = tag.getCompound("slop_boss");
+        prepared = true;
+        home = new Vec3(own.getDouble("home_x"), own.getDouble("home_y"), own.getDouble("home_z"));
+        homeYaw = own.getFloat("home_yaw");
+        arrivalLeft = own.getInt("arrival");
+        weakLeft = own.getInt("weak");
+        goneLeft = own.getInt("gone");
+        noWeakBefore = own.getLong("no_weak_before");
+        staggered = own.getBoolean("staggered");
+        phase = own.getInt("phase");
+        setLook(own.getString("look"));
+        setStage(own.getInt("stage"));
+        loop(own.getString("loop"));
+        setGait(own.getString("idle"), own.getString("walk"));
+        entityData.set(HIDDEN, own.getString("hidden"));
+        barName =
+                own.contains("bar_name")
+                        ? Component.Serializer.fromJson(
+                                own.getString("bar_name"), level().registryAccess())
+                        : null;
+        entityData.set(ARRIVING, arrivalLeft > 0);
+        entityData.set(WEAK, weakLeft > 0);
+        entityData.set(GONE, goneLeft > 0);
+        fight.load(own);
+        entityData.set(FAREWELL, isDeadOrDying() && deathTime < kind.farewellTicks());
+        behavior.load(own);
+        // Its arrival goes on, with the animation from the start.
+        if (arrivalLeft > 0) {
+            play("spawn", arrivalLeft);
+        }
+    }
+}

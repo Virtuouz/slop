@@ -1,0 +1,50 @@
+package io.github.virtuouz.slop.bosses;
+
+import io.github.virtuouz.slop.bosses.command.BossCommand;
+import io.github.virtuouz.slop.bosses.config.BossConfig;
+import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.BossPart;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.net.JoinCheck;
+import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
+import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class SlopBosses implements ModInitializer {
+    public static final String MOD_ID = "slop_bosses";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    @Override
+    public void onInitialize() {
+        BossConfig.register();
+        Bosses.register();
+        JoinCheck.register();
+        ShakeMessage.register();
+        Scenes.register();
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, access, environment) -> BossCommand.register(dispatcher));
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            LargeEntities.remove(entity);
+            if (entity instanceof Boss boss) {
+                boss.unloaded();
+            }
+        });
+        // What a fighting mod needs, through the core. Without one, nothing asks.
+        EnemyHitboxes.register(entity -> entity instanceof BossPart);
+        WeakStates.register(id("boss"), entity -> entity instanceof Boss boss && boss.isWeak());
+        Stagger.register(id("boss"), mob -> mob instanceof Boss boss ? boss.staggerTarget() : null);
+    }
+}

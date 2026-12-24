@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_bosses_test",
+  "version": "1.0.0",
+  "name": "Slop Bosses tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.bosses.test.SharedGameTest",
+      "io.github.virtuouz.slop.bosses.test.HitboxGameTest",
+      "io.github.virtuouz.slop.bosses.test.GroupGameTest",
+      "io.github.virtuouz.slop.bosses.test.SavingGameTest",
+      "io.github.virtuouz.slop.bosses.test.SetupGameTest",
+      "io.github.virtuouz.slop.bosses.test.SceneGameTest"
+    ]
+  }
+}
