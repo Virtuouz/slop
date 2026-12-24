@@ -44,14 +44,7 @@ public final class ExposureGameTest implements FabricGameTest {
         // Basic attacks and the roar come in between, and don't count.
         Deque<String> moves =
                 new ArrayDeque<>(
-                        List.of(
-                                "cleave",
-                                "grasping_dead",
-                                "grasping_dead",
-                                "enrage",
-                                "cleave",
-                                "grasping_dead",
-                                "grasping_dead"));
+                        List.of("cleave", "grasping_dead", "enrage", "cleave", "grasping_dead"));
         boolean[] last = {false};
         int[] idle = {0};
         helper.onEachTick(() -> {
@@ -61,15 +54,15 @@ public final class ExposureGameTest implements FabricGameTest {
             if (!moves.isEmpty()) {
                 Behaviors.startMove(boss, moves.remove());
             } else if (++idle[0] == 30) {
-                // Four specials, and the pause after the last one is over.
-                same(helper, 0, state.begun, "not after four");
+                // Two specials, and the pause after the last one is over.
+                same(helper, 0, state.begun, "not after two");
                 Behaviors.startMove(boss, "grasping_dead");
                 last[0] = true;
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(last[0], "the fifth");
-            same(helper, 1, state.begun, "after five");
+            helper.assertTrue(last[0], "the third");
+            same(helper, 1, state.begun, "after three");
             boss.discard();
         });
     }
@@ -106,10 +99,10 @@ public final class ExposureGameTest implements FabricGameTest {
         Mob boss = boss(helper);
         TestExposure state = TestExposure.give(boss);
         state.ticks = 40;
-        helper.runAtTickTime(2, () -> TestExposure.movesDone(boss, 4));
-        helper.runAtTickTime(6, () -> same(helper, 0, state.begun, "four are too few"));
-        helper.runAtTickTime(8, () -> TestExposure.movesDone(boss, 5));
-        helper.runAtTickTime(12, () -> same(helper, 1, state.begun, "five"));
+        helper.runAtTickTime(2, () -> TestExposure.movesDone(boss, 2));
+        helper.runAtTickTime(6, () -> same(helper, 0, state.begun, "two are too few"));
+        helper.runAtTickTime(8, () -> TestExposure.movesDone(boss, 3));
+        helper.runAtTickTime(12, () -> same(helper, 1, state.begun, "three"));
         // It ended at tick 49, so the next can't start before 549.
         helper.runAtTickTime(60, () -> TestExposure.movesDone(boss, 9));
         helper.runAtTickTime(540, () -> same(helper, 1, state.begun, "too soon"));
