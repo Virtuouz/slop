@@ -1490,13 +1490,13 @@
         },
         "netherite": {
           "scale": 2.1,
-          "width": 2.2,
-          "height": 0.0
+          "width": 3.0,
+          "height": 5.2
         },
         "nether_star": {
           "scale": 3.2,
-          "width": 3.4,
-          "height": 0.0
+          "width": 5.1,
+          "height": 5.5
         }
       },
       "minecraft:evoker": {
