@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
 import io.github.virtuouz.slop.bosses.entity.Animated;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
 import java.util.HashMap;
 import java.util.Map;
@@ -129,7 +130,11 @@ final class BossAnimatable implements GeoReplacedEntity {
         state.setControllerSpeed(1);
         int stage = shown.stage();
         if (shown.isDying()) {
-            return hold(state, "death", stage);
+            boolean farewell =
+                    entity instanceof Boss boss
+                            && boss.isFarewell()
+                            && model.animation(this, "farewell", stage) != null;
+            return hold(state, farewell ? "farewell" : "death", stage);
         }
         if (!shown.animation().isEmpty()) {
             String name = model.animation(this, shown.animation(), stage);
