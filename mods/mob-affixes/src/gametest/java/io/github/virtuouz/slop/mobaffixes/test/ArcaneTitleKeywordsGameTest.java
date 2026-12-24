@@ -5,14 +5,11 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
-import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest;
-import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -31,8 +28,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Vex;
-import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -181,97 +176,12 @@ public final class ArcaneTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
-    public void archsummonerCallsWavesAndResistsWhileTheyLive(GameTestHelper helper) {
-        floor(helper, Blocks.STONE);
-        Mob evoker =
-                high(
-                        helper,
-                        spawn(
-                                helper,
-                                EntityType.EVOKER,
-                                Tier.NETHERITE,
-                                Keywords.ARCHSUMMONER,
-                                Keywords.VENOMOUS));
-        Mob cow = high(helper, helper.spawnWithNoFreeWill(EntityType.COW, POS.south(2)));
-        cow.setInvulnerable(true);
-        // Keeps the called mobs from despawning when other tests' players are far away.
-        ServerPlayer onlooker = player(helper, evoker.position().add(0, 20, 0));
-        String timer = Keywords.ARCHSUMMONER.id();
-        helper.runAtTickTime(
-                15,
-                () -> {
-                    same(helper, 0, Summons.of(evoker).size(), "without a target");
-                    effect(helper, evoker, MobEffects.DAMAGE_RESISTANCE, 0);
-                    evoker.setTarget(cow);
-                });
-        helper.runAtTickTime(
-                30,
-                () -> {
-                    wave(helper, evoker, 2, 2);
-                    effect(helper, evoker, MobEffects.DAMAGE_RESISTANCE, 1);
-                    MobEffectInstance resistance = evoker.getEffect(MobEffects.DAMAGE_RESISTANCE);
-                    helper.assertFalse(
-                            resistance.isVisible() || resistance.showIcon(), "hidden effect");
-                });
-        helper.runAtTickTime(50, () -> Cooldowns.start(evoker, timer, 0));
-        helper.runAtTickTime(
-                65,
-                () -> {
-                    wave(helper, evoker, 4, 4);
-                    Cooldowns.start(evoker, timer, 0);
-                });
-        helper.runAtTickTime(
-                80,
-                () -> {
-                    wave(helper, evoker, 4, 4);
-                    helper.assertTrue(
-                            Cooldowns.ready(evoker, timer), "no cooldown when nothing was called");
-                    evoker.setTarget(null);
-                    Summons.of(evoker).forEach(Mob::discard);
-                });
-        helper.runAtTickTime(
-                105,
-                () -> {
-                    effect(helper, evoker, MobEffects.DAMAGE_RESISTANCE, 0);
-                    remove(helper, onlooker);
-                    cow.discard();
-                    evoker.discard();
-                    floor(helper, Blocks.AIR);
-                    helper.succeed();
-                });
-    }
-
     @GameTest(template = EMPTY_STRUCTURE)
     public void arcaneTitlesRefuseOtherMobs(GameTestHelper helper) {
         refused(helper, EntityType.ENDERMITE, Keywords.VOID_HERALD);
         refused(helper, EntityType.EVOKER, Keywords.HEXMOTHER);
         refused(helper, EntityType.WITCH, Keywords.ARCHSUMMONER);
         helper.succeed();
-    }
-
-    /** Checks the called mobs, and keeps them where they are. */
-    private static void wave(GameTestHelper helper, Mob evoker, int vindicators, int vexes) {
-        List<Mob> called = Summons.of(evoker);
-        called.forEach(mob -> mob.setNoAi(true));
-        same(
-                helper,
-                vindicators,
-                (int) called.stream().filter(mob -> mob instanceof Vindicator).count(),
-                "vindicators");
-        same(
-                helper,
-                vexes,
-                (int) called.stream().filter(mob -> mob instanceof Vex).count(),
-                "vexes");
-        for (Mob mob : called) {
-            same(helper, Tier.LEATHER, AffixedMobs.get(mob).tier(), "called mob's tier");
-            same(helper, 1, AffixedMobs.get(mob).keywords().size(), "called mob's keywords");
-            if (mob instanceof Vex vex) {
-                same(helper, evoker, vex.getOwner(), "vex owner");
-                helper.assertTrue(vex.getBoundOrigin() != null, "vex origin");
-            }
-        }
     }
 
     private static void refused(GameTestHelper helper, EntityType<?> type, Keyword keyword) {

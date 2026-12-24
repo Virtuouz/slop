@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -14,6 +15,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -27,7 +29,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** The Archsummoner: a blood priest who fights with his chained grimoire and his flock. */
+/**
+ * The Archsummoner: a blood priest with a chained grimoire. His congregation wards him, and his
+ * attacks are shapes with safe places in them rather than shots at someone.
+ */
 final class ArchsummonerMoves extends MoveSet {
     static final double SIZE = 1.25;
 
@@ -41,8 +46,8 @@ final class ArchsummonerMoves extends MoveSet {
     // The evoker's own AI only flees or strolls, so it has to be told to come closer.
     private static final int WALK_TICKS = 10;
     private static final double WALK_SPEED = 0.6;
-    // The resistance lasts twice this, so it ends within a second of the last mob dying.
-    private static final int CHECK_TICKS = 10;
+    // The resistance lasts four times this, so it ends soon after the last mob dies.
+    private static final int WARD_TICKS = 5;
 
     /** Set while an enraged one owes a fang ring rather than a line. */
     private static final AttachmentType<Boolean> RING_NEXT =
@@ -64,18 +69,8 @@ final class ArchsummonerMoves extends MoveSet {
     @Override
     public void tick(Mob mob, Values values) {
         super.tick(mob, values);
-        if (Cooldowns.use(mob, "archsummoner.check", CHECK_TICKS)) {
-            int resistance = values.whole("dark_congregation_resistance_level");
-            if (resistance > 0 && !Summons.of(mob).isEmpty()) {
-                mob.addEffect(
-                        new MobEffectInstance(
-                                MobEffects.DAMAGE_RESISTANCE,
-                                CHECK_TICKS * 2,
-                                resistance - 1,
-                                false,
-                                false,
-                                false));
-            }
+        if (Cooldowns.use(mob, "archsummoner.ward", WARD_TICKS)) {
+            ward(mob, values);
         }
         LivingEntity target = mob.getTarget();
         if (!isAttacking(mob)
@@ -87,6 +82,55 @@ final class ArchsummonerMoves extends MoveSet {
                 && Cooldowns.use(mob, "archsummoner.walk", WALK_TICKS)) {
             mob.getNavigation().moveTo(target, WALK_SPEED);
         }
+    }
+
+    /** While any he called still lives he is harder to hurt, and a red thread shows why. */
+    private static void ward(Mob mob, Values values) {
+        int resistance = values.whole("dark_congregation_resistance_level");
+        List<Mob> servants = Summons.of(mob);
+        if (resistance <= 0 || servants.isEmpty()) {
+            return;
+        }
+        mob.addEffect(
+                new MobEffectInstance(
+                        MobEffects.DAMAGE_RESISTANCE,
+                        WARD_TICKS * 4,
+                        resistance - 1,
+                        false,
+                        false,
+                        false));
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 heart = mob.getBoundingBox().getCenter();
+        for (Mob servant : servants) {
+            Vec3 other = servant.getBoundingBox().getCenter();
+            Fx.line(level, BLOOD.dust(0.6), heart, other, 0.6);
+            // A bright bead runs along the thread toward him.
+            double along = level.getGameTime() % 20 / 20.0;
+            Fx.dot(level, BLOOD.dust(1.6), other.lerp(heart, along));
+        }
+        Fx.ring(level, BLOOD.dust(0.8), heart, 0.9, 10, level.getGameTime() * 0.1);
+    }
+
+    @Override
+    public void onHurt(Mob mob, DamageSource source, Values values) {
+        if (!Summons.of(mob).isEmpty()
+                && values.whole("dark_congregation_resistance_level") > 0
+                && Cooldowns.use(mob, "archsummoner.clink", WARD_TICKS * 2)) {
+            ServerLevel level = (ServerLevel) mob.level();
+            Vec3 heart = mob.getBoundingBox().getCenter();
+            Fx.burst(level, BLOOD.dust(1.8), heart, 25, 0.6, 0);
+            Fx.sound(level, heart, SoundEvents.SHIELD_BLOCK, 1, 0.5);
+        }
+    }
+
+    private static float yawOf(Vec3 way) {
+        return (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+    }
+
+    private static void turnTo(Mob mob, float yaw) {
+        mob.setYRot(yaw);
+        mob.setYHeadRot(yaw);
+        mob.setYBodyRot(yaw);
     }
 
     /** Where the open grimoire floats while he reads from it. */
@@ -106,11 +150,14 @@ final class ArchsummonerMoves extends MoveSet {
         Fx.star(level, particle, flat, radius, 5, 2, 0.6, phase);
     }
 
-    /** A row of bites toward the target, or for an enraged one now and then rings around it. */
+    /**
+     * Rows of bites in a fan, with room to stand between them. An enraged one now and then opens
+     * rings around himself instead, with room between those.
+     */
     private static final class FangLine extends Move {
         private static final int LOCK_TICKS = 8;
         private static final double GAP = 1.25;
-        private static final int RING_STEP_TICKS = 4;
+        private static final int RING_STEP_TICKS = 5;
 
         private record Fang(Vec3 at, int delay) {}
 
@@ -139,59 +186,60 @@ final class ArchsummonerMoves extends MoveSet {
                     mob.setAttached(RING_NEXT, true);
                 }
             }
-            aim(attack);
+            fangs(attack);
             Fx.sound(attack.level(), mob.position(), SoundEvents.EVOKER_PREPARE_ATTACK, 2, 0.6);
         }
 
-        private static void aim(Attack attack) {
-            if (attack.reachable()) {
-                attack.spot = attack.target.position();
-            }
-            fangs(attack);
-        }
-
-        /** Works out where the bites will come and keeps the places in the attack. */
-        private static void fangs(Attack attack) {
+        /** Works out where the bites will come and how long after the strike. */
+        private static List<Fang> fangs(Attack attack) {
             Mob mob = attack.mob;
+            List<Fang> fangs = new ArrayList<>();
             attack.spots.clear();
             if (attack.hurt.contains(mob)) {
-                Vec3 center = Aim.ground(mob, attack.spot);
-                attack.spots.add(center);
-                double radius = attack.get("ring_radius");
-                for (int i = 0; i < 6; i++) {
-                    attack.spots.add(
-                            Aim.ground(mob, Fx.around(center, radius / 2, Math.PI * i / 3)));
+                for (int ring = 1; ring <= attack.whole("rings"); ring++) {
+                    double radius = attack.get("ring_gap") * ring;
+                    int count = (int) (Math.PI * 2 * radius / GAP);
+                    for (int i = 0; i < count; i++) {
+                        Vec3 at = Fx.around(mob.position(), radius, Math.PI * 2 * i / count + ring);
+                        add(mob, attack, fangs, at, (ring - 1) * RING_STEP_TICKS);
+                    }
                 }
-                for (int i = 0; i < 11; i++) {
-                    attack.spots.add(
-                            Aim.ground(mob, Fx.around(center, radius, Math.PI * 2 * i / 11)));
-                }
-                return;
+                return fangs;
             }
             Vec3 way = attack.spot.subtract(mob.position()).multiply(1, 0, 1).normalize();
             if (way.lengthSqr() < 0.5) {
                 way = Vec3.directionFromRotation(0, mob.getYRot());
             }
-            Vec3 at = mob.position();
+            int rows = attack.whole("rows");
             int count = (int) (attack.get("range") / GAP);
-            for (int i = 0; i < count; i++) {
-                Vec3 next = mob.position().add(way.scale(1.2 + i * GAP));
-                at = Aim.ground(mob, new Vec3(next.x, at.y, next.z));
-                attack.spots.add(at);
+            for (int row = 0; row < rows; row++) {
+                Vec3 along = Aim.fan(way, (row - (rows - 1) / 2.0) * attack.get("row_degrees"));
+                for (int i = 0; i < count; i++) {
+                    Vec3 at = mob.position().add(along.scale(1.2 + i * GAP));
+                    add(mob, attack, fangs, at, i);
+                }
             }
+            return fangs;
+        }
+
+        private static void add(Mob mob, Attack attack, List<Fang> fangs, Vec3 at, int delay) {
+            Vec3 ground = Aim.ground(mob, at);
+            attack.spots.add(ground);
+            fangs.add(new Fang(ground, delay));
         }
 
         @Override
         void warn(Attack attack, int tick) {
-            if (tick <= attack.windUp - LOCK_TICKS) {
-                if (tick % 2 == 0) {
-                    aim(attack);
+            if (tick <= attack.windUp - LOCK_TICKS && tick % 2 == 0) {
+                if (attack.reachable()) {
+                    attack.spot = attack.target.position();
                 }
+                fangs(attack);
             }
             ServerLevel level = attack.level();
             if (tick % 4 == 1) {
                 for (Vec3 spot : attack.spots) {
-                    Fx.ring(level, BLOOD.dust(0.9), above(spot, 0.15), 0.35, 5, tick * 0.3);
+                    Fx.ring(level, BLOOD.dust(0.9), above(spot, 0.15), 0.3, 3, tick * 0.3);
                 }
             }
             Fx.gather(level, ParticleTypes.CRIMSON_SPORE, book(attack.mob), 1.2, 2);
@@ -200,15 +248,10 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void strike(Attack attack) {
             Mob mob = attack.mob;
-            boolean ring = attack.hurt.contains(mob);
-            List<Fang> fangs = new ArrayList<>();
-            for (int i = 0; i < attack.spots.size(); i++) {
-                int delay = ring ? (i == 0 ? 0 : i <= 6 ? 1 : 2) * RING_STEP_TICKS : i;
-                fangs.add(new Fang(attack.spots.get(i), delay));
-            }
+            List<Fang> fangs = fangs(attack);
             ServerLevel level = attack.level();
             Fx.sound(level, mob.position(), SoundEvents.EVOKER_CAST_SPELL, 2, 0.6);
-            // One at a time, so that none come after he dies.
+            // One after another, so that none come after he dies.
             Spells.cast(
                     mob,
                     new Spells.Spell() {
@@ -245,8 +288,8 @@ final class ArchsummonerMoves extends MoveSet {
             Vec3 way = at.subtract(mob.position());
             float yaw = (float) Mth.atan2(way.z, way.x);
             level.addFreshEntity(new EvokerFangs(level, at.x, at.y, at.z, yaw, 0, mob));
-            Fx.burst(level, BLOOD.fading(1.2), above(at, 0.3), 5, 0.2, 0);
-            Fx.debris(level, at, 4, 0.2);
+            Fx.burst(level, BLOOD.fading(1.2), above(at, 0.3), 4, 0.2, 0);
+            Fx.debris(level, at, 3, 0.2);
         }
     }
 
@@ -420,83 +463,161 @@ final class ArchsummonerMoves extends MoveSet {
         }
     }
 
-    /** A braided ray of blood out of the open book. */
-    private static final class CrimsonVerdict extends BeamMove {
+    /**
+     * Two beams of blood, out of his front and his back, that turn like the hands of a clock. Walk
+     * with them, or get behind something.
+     */
+    private static final class CrimsonVerdict extends Move {
+        private static final int LOCK_TICKS = 10;
+        private static final int HURT_TICKS = 10;
+        private static final int TAIL_TICKS = 16;
+        // Low enough to catch whoever stands, too high to jump.
+        private static final double HEIGHT = 1.1;
+
         private CrimsonVerdict() {
-            super("crimson_verdict", 16);
+            super("crimson_verdict", 0);
         }
 
         @Override
-        Vec3 origin(Mob mob) {
-            return book(mob);
+        int recovery(Attack attack) {
+            return attack.ticks("seconds") + TAIL_TICKS;
+        }
+
+        @Override
+        boolean suits(Mob mob, LivingEntity target, Values values) {
+            return mob.distanceTo(target) <= values.get("crimson_verdict_range");
         }
 
         @Override
         void begin(Attack attack) {
-            Fx.sound(attack.level(), attack.mob.position(), SoundEvents.BOOK_PAGE_TURN, 3, 0.5);
-            Fx.sound(
-                    attack.level(),
-                    attack.mob.position(),
-                    SoundEvents.EVOKER_PREPARE_ATTACK,
-                    2.5,
-                    0.5);
+            // Which way the hands go round.
+            attack.spot = new Vec3(attack.mob.getRandom().nextBoolean() ? 1 : -1, 0, 0);
+            start(attack);
+            Vec3 at = attack.mob.position();
+            Fx.sound(attack.level(), at, SoundEvents.BOOK_PAGE_TURN, 3, 0.5);
+            Fx.sound(attack.level(), at, SoundEvents.EVOKER_PREPARE_ATTACK, 2.5, 0.5);
+        }
+
+        private static int turns(Attack attack) {
+            return (int) attack.spot.x;
+        }
+
+        /** The front hand starts to one side of the target and comes round to it. */
+        private static void start(Attack attack) {
+            Vec3 way =
+                    attack.reachable()
+                            ? attack.target.position().subtract(attack.mob.position())
+                            : Vec3.directionFromRotation(0, attack.mob.getYRot());
+            way = way.multiply(1, 0, 1).normalize();
+            attack.aim = Aim.fan(way, turns(attack) * attack.get("start_degrees"));
+        }
+
+        @Override
+        boolean facesTarget(Attack attack, int tick) {
+            return false; // he faces along the front hand
         }
 
         @Override
         void warn(Attack attack, int tick) {
-            super.warn(attack, tick);
-            Vec3 from = origin(attack.mob);
-            Fx.gather(attack.level(), ParticleTypes.CRIMSON_SPORE, from, 2, 3);
-            Fx.burst(attack.level(), BLOOD.fading(0.5 + tick * 0.05), from, 3, 0.15, 0);
-            if (tick % 8 == 0) {
-                Fx.sound(
-                        attack.level(),
-                        from,
-                        SoundEvents.RESPAWN_ANCHOR_CHARGE,
-                        1.5,
-                        0.5 + tick * 0.015);
+            if (tick <= attack.windUp - LOCK_TICKS) {
+                start(attack);
             }
-        }
-
-        @Override
-        void showAim(Attack attack, Vec3 from, Vec3 to, int tick) {
-            Fx.line(attack.level(), BLOOD.dust(0.6), from, to, 0.7);
+            turnTo(attack.mob, yawOf(attack.aim));
+            ServerLevel level = attack.level();
+            Vec3 heart = above(attack.mob.position(), HEIGHT);
+            for (int hand = 1; hand >= -1; hand -= 2) {
+                Vec3 way = attack.aim.scale(hand);
+                if (tick % 4 == 1) {
+                    Fx.line(level, BLOOD.dust(0.7), heart.add(way), end(attack, heart, way), 0.8);
+                }
+                // Sparks run ahead of the hand, showing which way it will turn.
+                double ahead = -turns(attack) * (tick % 10) * 5.0;
+                Fx.dot(
+                        level,
+                        ParticleTypes.SOUL_FIRE_FLAME,
+                        heart.add(Aim.fan(way, ahead).scale(4)));
+            }
+            Fx.gather(level, ParticleTypes.CRIMSON_SPORE, book(attack.mob), 2, 3);
+            if (tick % 8 == 0) {
+                Fx.sound(level, heart, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.5, 0.5 + tick * 0.015);
+            }
         }
 
         @Override
         void strike(Attack attack) {
             Fx.sound(
                     attack.level(), attack.mob.position(), SoundEvents.WARDEN_SONIC_BOOM, 1.2, 0.6);
-            Fx.burst(attack.level(), BLOOD.fading(2.5), origin(attack.mob), 20, 0.4, 0);
-            super.strike(attack);
+            Fx.burst(attack.level(), BLOOD.fading(2.5), book(attack.mob), 20, 0.4, 0);
+            burn(attack, 0);
         }
 
         @Override
-        void show(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            if (tick % 2 == 0) {
-                Fx.line(level, BLOOD.dust(1.6), from, to, 0.5);
-            } else {
-                Fx.helix(level, BLOOD.fading(1.1), from, to, 0.35, 0.7, 2, tick * 0.6);
+        void follow(Attack attack, int tick) {
+            if (tick >= attack.ticks("seconds")) {
+                return;
             }
-            Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, to, 2, 0.2, 0.1);
-            Fx.burst(level, ParticleTypes.SMOKE, to, 3, 0.2, 0.02);
-            Fx.burst(level, ParticleTypes.CRIMSON_SPORE, from.lerp(to, 0.5), 3, 1, 0);
+            attack.aim = Aim.fan(attack.aim, -turns(attack) * attack.get("turn_degrees"));
+            turnTo(attack.mob, yawOf(attack.aim));
+            burn(attack, tick);
+        }
+
+        private static Vec3 end(Attack attack, Vec3 heart, Vec3 way) {
+            return Aim.stop(attack.mob, heart, heart.add(way.scale(attack.get("range"))));
+        }
+
+        private static void burn(Attack attack, int tick) {
+            Mob mob = attack.mob;
+            ServerLevel level = attack.level();
+            Vec3 heart = above(mob.position(), HEIGHT);
+            double width = attack.get("width") / 2;
+            for (int hand = 1; hand >= -1; hand -= 2) {
+                Vec3 way = attack.aim.scale(hand);
+                Vec3 from = heart.add(way.scale(0.6));
+                Vec3 to = end(attack, heart, way);
+                if (tick % 2 == 0) {
+                    Fx.line(level, BLOOD.dust(1.3), from, to, 0.6);
+                } else if (tick % 4 == 1) {
+                    Fx.helix(level, BLOOD.fading(0.9), from, to, 0.3, 1, 2, tick * 0.6);
+                }
+                Fx.burst(level, ParticleTypes.SMOKE, to, 2, 0.2, 0.02);
+                // From his middle, so that nobody can hide inside the robe.
+                for (LivingEntity victim : Foes.in(mob, new AABB(heart, to).inflate(width + 1))) {
+                    AABB box = victim.getBoundingBox().inflate(width);
+                    if ((box.contains(heart) || box.clip(heart, to).isPresent())
+                            && attack.mayHurt(victim, HURT_TICKS)
+                            && Foes.hurt(mob, victim, attack.get("damage"), false)) {
+                        Fx.burst(
+                                level,
+                                ParticleTypes.DAMAGE_INDICATOR,
+                                victim.getBoundingBox().getCenter(),
+                                4,
+                                0.2,
+                                0.1);
+                    }
+                }
+            }
+            // A clock that ticks.
             if (tick % 10 == 0) {
-                Fx.sound(level, from, SoundEvents.FIRECHARGE_USE, 1.5, 0.5);
-                Fx.sound(level, from, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6);
+                Fx.sound(level, heart, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 3, 0.5);
+                Fx.sound(level, heart, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6);
             }
         }
     }
 
-    /** Pages torn from the grimoire, sharp as razors, in waves. */
+    /**
+     * Pages torn from the grimoire in a wide fan with gaps. The next fan fills those gaps, so step
+     * aside between them.
+     */
     private static final class GrimoirePages extends Move {
-        private static final int WAVE_TICKS = 8;
+        // Longer than the moment a hurt victim can't be hurt again.
+        private static final int WAVE_TICKS = 12;
         private static final int LAST_RECOVERY = 14;
-        private static final int PAGES = 3;
+        private static final int LOCK_TICKS = 8;
+        // Where they leave him: low enough that none sail over someone's head.
+        private static final double HEIGHT = 1.2;
 
         private GrimoirePages() {
-            super("grimoire_pages", LAST_RECOVERY + WAVE_TICKS);
+            super("grimoire_pages", 0);
         }
 
         private static int waves(Attack attack) {
@@ -521,54 +642,76 @@ final class ArchsummonerMoves extends MoveSet {
         }
 
         @Override
+        boolean facesTarget(Attack attack, int tick) {
+            return tick <= attack.windUp - LOCK_TICKS; // the whole pattern keeps one middle
+        }
+
+        @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            Vec3 from = book(attack.mob);
-            // Loose pages circle the book before they are thrown.
-            if (tick % 2 == 0) {
-                for (int i = 0; i < PAGES; i++) {
-                    double angle = tick * 0.35 + Math.PI * 2 * i / PAGES;
-                    Fx.dot(level, PAPER.dust(1.4), Fx.around(from, 0.8, angle));
+            Vec3 from = origin(attack.mob);
+            if (tick <= attack.windUp - LOCK_TICKS) {
+                middle(attack);
+            }
+            // The lanes of the first fan.
+            if (tick % 4 == 1) {
+                for (Vec3 way : lanes(attack, 0)) {
+                    Fx.line(level, PAPER.dust(0.6), from.add(way), from.add(way.scale(4)), 0.8);
                 }
-                Fx.burst(level, BLOOD.dust(0.8), from, 2, 0.3, 0);
             }
             if (tick % 5 == 0) {
                 Fx.sound(level, from, SoundEvents.BOOK_PAGE_TURN, 2, 0.8 + tick * 0.02);
             }
         }
 
+        private static Vec3 origin(Mob mob) {
+            return Aim.point(mob, 1, HEIGHT, 0);
+        }
+
+        /** Toward the target, rising or falling only as far as the ground between them does. */
+        private static void middle(Attack attack) {
+            Vec3 way =
+                    attack.reachable()
+                            ? attack.target.position().subtract(attack.mob.position())
+                            : Vec3.directionFromRotation(0, attack.mob.getYRot());
+            double flat = Math.max(1, way.horizontalDistance());
+            attack.aim = new Vec3(way.x / flat, way.y / flat, way.z / flat);
+        }
+
+        /** Every other fan is turned by half a step, into the gaps of the one before. */
+        private static List<Vec3> lanes(Attack attack, int wave) {
+            int pages = attack.whole("pages") - wave % 2;
+            double spread = attack.get("spread_degrees");
+            List<Vec3> lanes = new ArrayList<>();
+            for (int i = 0; i < pages; i++) {
+                lanes.add(Aim.fan(attack.aim, (i - (pages - 1) / 2.0) * spread));
+            }
+            return lanes;
+        }
+
         @Override
         void strike(Attack attack) {
-            volley(attack);
+            volley(attack, 0);
         }
 
         @Override
         void follow(Attack attack, int tick) {
-            if (tick % WAVE_TICKS == 0 && tick < WAVE_TICKS * waves(attack)) {
-                volley(attack);
+            int wave = tick / WAVE_TICKS;
+            if (tick % WAVE_TICKS == 0 && wave < waves(attack)) {
+                volley(attack, wave);
             }
         }
 
-        @Override
-        boolean facesTarget(Attack attack, int tick) {
-            return tick < attack.windUp + WAVE_TICKS * (waves(attack) - 1);
-        }
-
-        private static void volley(Attack attack) {
+        private static void volley(Attack attack, int wave) {
             Mob mob = attack.mob;
-            Vec3 from = book(mob);
-            if (attack.reachable()) {
-                attack.aim = Aim.at(from, attack.target);
-            }
+            Vec3 from = origin(mob);
             double speed = attack.get("speed");
-            double spread = attack.get("spread_degrees");
-            for (int i = 0; i < PAGES; i++) {
-                Vec3 way = Aim.fan(attack.aim, (i - PAGES / 2) * spread).scale(speed);
-                Page page = new Page(mob, from, way, attack.get("damage"));
+            for (Vec3 way : lanes(attack, wave)) {
+                Page page = new Page(mob, from, way.scale(speed), attack.get("damage"));
                 page.life = (int) Math.ceil(attack.get("range") * 1.25 / speed);
                 page.launch();
             }
-            Fx.sound(attack.level(), from, SoundEvents.PLAYER_ATTACK_SWEEP, 2, 1.4);
+            Fx.sound(attack.level(), from, SoundEvents.PLAYER_ATTACK_SWEEP, 2, 1.4 - wave * 0.2);
             Fx.sound(attack.level(), from, SoundEvents.BOOK_PAGE_TURN, 3, 1.2);
             Fx.burst(attack.level(), PAPER_SCRAP, from, 10, 0.2, 0.12);
         }
@@ -584,11 +727,12 @@ final class ArchsummonerMoves extends MoveSet {
             @Override
             protected void trail(Vec3 from, Vec3 to) {
                 // A flat sheet that tumbles as it flies, with a red edge.
-                Vec3 side = Fx.side(velocity.normalize()).scale(0.35);
-                Vec3 tilt = side.add(0, Math.sin(age * 1.1) * 0.3, 0);
-                Fx.line(level, PAPER.dust(1.1), to.subtract(tilt), to.add(tilt), 0.18);
-                Fx.dot(level, BLOOD.dust(1), from.lerp(to, 0.3));
-                Fx.burst(level, PAPER_SCRAP, to, 2, 0.1, 0.02);
+                Vec3 side = Fx.side(velocity.normalize()).scale(0.3);
+                Vec3 tilt = side.add(0, Math.sin(age * 1.1) * 0.25, 0);
+                Fx.line(level, PAPER.dust(1.1), to.subtract(tilt), to.add(tilt), 0.3);
+                if (age % 2 == 0) {
+                    Fx.dot(level, BLOOD.dust(1), from);
+                }
             }
 
             @Override
@@ -602,15 +746,16 @@ final class ArchsummonerMoves extends MoveSet {
 
             @Override
             protected void fade() {
-                Fx.burst(level, PAPER_SCRAP, position, 6, 0.1, 0.05);
+                Fx.burst(level, PAPER_SCRAP, position, 4, 0.1, 0.05);
             }
         }
     }
 
-    /** A turning pentagram under the target that erupts and feeds him. */
+    /**
+     * A great pentagram around himself. Its lines and its ring erupt, and the spaces between them
+     * are safe.
+     */
     private static final class BloodSigil extends Move {
-        // He has a second to get out from the middle once it stops.
-        private static final int LOCK_TICKS = 22;
         private static final int LINGER_TICKS = 10;
         private static final double HEIGHT = 3;
 
@@ -620,39 +765,71 @@ final class ArchsummonerMoves extends MoveSet {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return mob.distanceTo(target) <= values.get("blood_sigil_range");
+            return mob.distanceTo(target) <= values.get("blood_sigil_radius");
         }
 
         @Override
         void begin(Attack attack) {
-            attack.spot = Aim.ground(attack.mob, attack.spot);
+            attack.spot = Aim.ground(attack.mob, attack.mob.position());
+            // Turned differently each time. It follows the clock, so it can be worked out.
+            double turn = Math.toRadians(attack.start * 37 % 72);
+            attack.aim = new Vec3(Math.cos(turn), 0, Math.sin(turn));
+            // The five chords and the ring, as the ends of straight pieces.
+            double radius = attack.get("radius");
+            for (int i = 0; i < 5; i++) {
+                attack.spots.add(point(attack, radius, turn + Math.PI * 2 * i / 5));
+                attack.spots.add(point(attack, radius, turn + Math.PI * 2 * (i + 2) / 5));
+            }
+            int pieces = 40;
+            for (int i = 0; i < pieces; i++) {
+                attack.spots.add(point(attack, radius, Math.PI * 2 * i / pieces));
+                attack.spots.add(point(attack, radius, Math.PI * 2 * (i + 1) / pieces));
+            }
             Fx.sound(attack.level(), attack.spot, SoundEvents.EVOKER_PREPARE_WOLOLO, 2.5, 0.5);
             Fx.sound(attack.level(), attack.spot, SoundEvents.BELL_RESONATE, 2, 0.7);
+        }
+
+        private static Vec3 point(Attack attack, double radius, double angle) {
+            return above(Fx.around(attack.spot, radius, angle), 0.15);
+        }
+
+        /** Both edges of every line, at their true width. */
+        private static void draw(Attack attack, ParticleOptions particle, double spacing) {
+            double half = attack.get("width") / 2;
+            for (int i = 0; i < attack.spots.size(); i += 2) {
+                Vec3 from = attack.spots.get(i);
+                Vec3 to = attack.spots.get(i + 1);
+                Vec3 side = Fx.side(to.subtract(from).normalize()).scale(half);
+                Fx.line(attack.level(), particle, from.add(side), to.add(side), spacing);
+                Fx.line(attack.level(), particle, from.subtract(side), to.subtract(side), spacing);
+            }
+        }
+
+        /** Something at every step along every line. */
+        private static void along(Attack attack, double step, Consumer<Vec3> action) {
+            for (int i = 0; i < attack.spots.size(); i += 2) {
+                Vec3 from = attack.spots.get(i);
+                Vec3 to = attack.spots.get(i + 1);
+                int count = Math.max(1, (int) Math.round(from.distanceTo(to) / step));
+                for (int j = 0; j < count; j++) {
+                    action.accept(from.lerp(to, (j + 0.5) / count));
+                }
+            }
         }
 
         @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            boolean locked = tick > attack.windUp - LOCK_TICKS;
-            if (!locked && attack.reachable()) {
-                attack.spot = Aim.ground(attack.mob, attack.target.position());
+            // Drawn in place, as dust lingers. It flares shortly before it erupts.
+            boolean soon = tick > attack.windUp - 12;
+            if (tick % 10 == 1) {
+                draw(attack, BLOOD.dust(soon ? 1.4 : 0.9), 0.8);
             }
-            double radius = attack.get("radius");
-            // Glows brighter once it has stopped. It turns slowly, as dust lingers and a fast
-            // star would blur into a disc.
-            if (tick % 6 == 1) {
-                sigil(level, BLOOD.dust(locked ? 1.2 : 0.8), attack.spot, radius, tick * 0.006);
-            }
-            Fx.burst(level, ParticleTypes.CRIMSON_SPORE, above(attack.spot, 0.5), 3, radius / 2, 0);
-            if (locked) {
-                Fx.gather(level, ParticleTypes.SOUL_FIRE_FLAME, above(attack.spot, 0.3), 2, 2);
-                Fx.burst(
-                        level,
-                        ParticleTypes.DAMAGE_INDICATOR,
-                        above(attack.spot, 0.2),
-                        1,
-                        radius / 2,
-                        0.1);
+            if (soon && tick % 3 == 0) {
+                along(
+                        attack,
+                        3,
+                        at -> Fx.dot(level, ParticleTypes.SOUL_FIRE_FLAME, above(at, 0.1)));
             }
             if (tick % 10 == 0) {
                 Fx.sound(level, attack.spot, SoundEvents.WARDEN_HEARTBEAT, 2.5, 0.6 + tick * 0.015);
@@ -665,45 +842,45 @@ final class ArchsummonerMoves extends MoveSet {
             ServerLevel level = attack.level();
             Vec3 spot = attack.spot;
             double radius = attack.get("radius");
-            Fx.column(level, BLOOD.fading(2.5), spot, 6, radius, 110, 0);
-            Fx.column(level, ParticleTypes.DAMAGE_INDICATOR, spot, 3, radius, 30, 0.2);
-            Fx.column(level, ParticleTypes.LARGE_SMOKE, spot, 4, radius, 30, 0.05);
-            Fx.burst(level, ParticleTypes.SOUL, above(spot, 1.5), 16, radius / 2, 0.08);
-            Fx.shockwave(level, ParticleTypes.CRIMSON_SPORE, above(spot, 0.3), 24, 0.4);
+            double width = attack.get("width");
+            along(attack, 1.2, at -> Fx.column(level, BLOOD.fading(2), at, 3, width * 0.6, 6, 0));
             Fx.debris(level, spot, 40, radius / 2);
             Fx.sound(level, spot, SoundEvents.GENERIC_EXPLODE.value(), 1.5, 0.5);
             Fx.sound(level, spot, SoundEvents.WITHER_SHOOT, 1.5, 0.5);
-            for (LivingEntity victim : Foes.within(mob, spot, radius, HEIGHT)) {
-                if (Foes.hurt(mob, victim, attack.get("damage"), true)
-                        && victim instanceof Player) {
-                    drain(attack, victim);
+            for (LivingEntity victim : Foes.within(mob, spot, radius + width, HEIGHT)) {
+                if (onLine(attack, victim.position(), width / 2)) {
+                    Foes.hurt(mob, victim, attack.get("damage"), true);
                 }
             }
         }
 
-        /** Life flows from the victim back to him. */
-        private static void drain(Attack attack, LivingEntity victim) {
-            Mob mob = attack.mob;
-            mob.heal((float) attack.get("heal"));
-            Vec3 from = victim.getBoundingBox().getCenter();
-            Vec3 to = mob.getBoundingBox().getCenter();
-            Fx.crackle(attack.level(), BLOOD.dust(1.2), from, to, 0.5, 0.5);
-            Fx.burst(attack.level(), ParticleTypes.HEART, above(to, 1.5), 3, 0.4, 0);
+        private static boolean onLine(Attack attack, Vec3 at, double half) {
+            for (int i = 0; i < attack.spots.size(); i += 2) {
+                Vec3 from = attack.spots.get(i);
+                Vec3 way = attack.spots.get(i + 1).subtract(from).multiply(1, 0, 1);
+                Vec3 off = at.subtract(from).multiply(1, 0, 1);
+                double share = Mth.clamp(off.dot(way) / way.lengthSqr(), 0, 1);
+                if (off.subtract(way.scale(share)).length() <= half) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         @Override
         void follow(Attack attack, int tick) {
-            if (tick <= LINGER_TICKS && tick % 2 == 0) {
-                double radius = attack.get("radius");
-                Fx.column(
-                        attack.level(),
-                        BLOOD.fading(2),
-                        above(attack.spot, tick * 0.3),
-                        3,
-                        radius,
-                        30,
-                        0);
-                sigil(attack.level(), BLOOD.shade(1), attack.spot, radius, 0);
+            if (tick <= LINGER_TICKS && tick % 3 == 0) {
+                along(
+                        attack,
+                        4,
+                        at ->
+                                Fx.burst(
+                                        attack.level(),
+                                        ParticleTypes.LARGE_SMOKE,
+                                        above(at, tick * 0.15),
+                                        1,
+                                        0.2,
+                                        0.01));
             }
         }
     }
