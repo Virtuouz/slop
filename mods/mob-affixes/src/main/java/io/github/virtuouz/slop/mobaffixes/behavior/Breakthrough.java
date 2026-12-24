@@ -310,6 +310,7 @@ public final class Breakthrough {
         private final AABB body;
         private final RandomSource random;
         private final List<BlockPos> gone = new ArrayList<>();
+        private int loose = SlopMobAffixes.CONFIG.get().sizes().looseBlocksPerSpawn();
 
         private Opening(
                 ServerLevel level,
@@ -367,7 +368,8 @@ public final class Breakthrough {
 
         /**
          * Lets the neighbors of a taken block react. Those that can't stay without it, such as
-         * torches and plants, go the same way, and sand falls and water flows.
+         * torches and plants, go the same way, and sand falls and water flows. Past the cap, as
+         * with a tall column of vines, what is left updates as the game would have it.
          */
         private void settle(BlockPos from) {
             Deque<BlockPos> changed = new ArrayDeque<>();
@@ -382,6 +384,12 @@ public final class Breakthrough {
                     }
                     BlockState after = Block.updateFromNeighbourShapes(state, level, next);
                     if (after.isAir() || !after.canSurvive(level, next)) {
+                        if (loose == 0) {
+                            level.getBlockState(pos)
+                                    .updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
+                            break;
+                        }
+                        loose--;
                         take(next, state);
                         changed.add(next);
                     } else if (after != state) {

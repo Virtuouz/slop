@@ -108,7 +108,9 @@ A config from an older version is copied to `slop_mob_affixes.json.old` when it 
   or a block entity, unbreakable blocks, anything as blast-resistant as obsidian, or blocks in the
   `slop_mob_affixes:boss_spawn_proof` tag. To stop it, turn `mobGriefing` off or set
   `sizes.break_blocks_to_spawn` to false. It then looks for room up to 24 blocks away, and is a
-  Diamond mob if there is none. `sizes.blast_resistance_limit` sets how much it may break through.
+  Diamond mob if there is none. With breaking off, only about two in three to four in five
+  Nether Star spiders, creepers and skeletons on the surface find room. `sizes.blast_resistance_limit` sets how much it may break through, and
+  `sizes.loose_blocks_per_spawn` how many torches, vines and the like may go with it.
 - Open graves are forgotten when the server restarts.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't

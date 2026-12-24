@@ -38,27 +38,16 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
     static Arena at(ServerLevel level, int number, int halfWidth) {
         BlockPos floor = new BlockPos(200_000 + number * 128, HEIGHT, ROW);
         Arena arena = new Arena(level, floor, halfWidth);
-        arena.chunks(true);
+        TestMobs.keepTicking(level, arena.chunks());
         arena.fill(-halfWidth, 0, -halfWidth, halfWidth, 0, halfWidth, Blocks.BEDROCK);
         arena.fill(-halfWidth, 1, -halfWidth, halfWidth, 10, halfWidth, Blocks.AIR);
         return arena;
     }
 
-    private void chunks(boolean forced) {
+    private List<ChunkPos> chunks() {
         ChunkPos from = new ChunkPos(floor.offset(-halfWidth, 0, -halfWidth));
         ChunkPos to = new ChunkPos(floor.offset(halfWidth, 0, halfWidth));
-        ChunkPos.rangeClosed(from, to)
-                .forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, forced));
-        if (!forced) {
-            return;
-        }
-        // Mobs only tick in a chunk whose neighbors are there too. Left to load by themselves,
-        // those can take longer than a whole test on a busy machine.
-        for (int x = from.x - 2; x <= to.x + 2; x++) {
-            for (int z = from.z - 2; z <= to.z + 2; z++) {
-                level.getChunk(x, z);
-            }
-        }
+        return ChunkPos.rangeClosed(from, to).toList();
     }
 
     void fill(int x1, int y1, int z1, int x2, int y2, int z2, Block block) {
@@ -100,6 +89,6 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
         for (Mob mob : mobs) {
             mob.discard();
         }
-        chunks(false);
+        chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
     }
 }

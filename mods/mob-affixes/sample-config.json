@@ -941,6 +941,7 @@
   "sizes": {
     "break_blocks_to_spawn": true,
     "blast_resistance_limit": 1200.0,
+    "loose_blocks_per_spawn": 256,
     "mobs": {
       "minecraft:creeper": {
         "leather": {

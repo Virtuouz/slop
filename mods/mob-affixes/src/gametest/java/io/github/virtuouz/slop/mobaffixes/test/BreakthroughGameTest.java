@@ -124,6 +124,44 @@ public final class BreakthroughGameTest implements FabricGameTest {
                 });
     }
 
+    /** A tall column of vines on a block that is torn away, more than the cap lets it take. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "break_loose_cap")
+    public void stopsFollowingLooseBlocksAtTheCap(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Arena arena = Arena.at(level, ARENAS + 30, 16);
+        arena.fill(0, 3, 0, 0, 3, 0, Blocks.STONE);
+        arena.fill(0, 4, 0, 0, 43, 0, Blocks.TWISTING_VINES_PLANT);
+        arena.fill(0, 44, 0, 0, 44, 0, Blocks.TWISTING_VINES);
+        Mob mob = EntityType.ZOMBIE.create(level);
+        mob.moveTo(arena.spot(0.5, 0.5));
+        mob.setNoAi(true);
+        mob.setPersistenceRequired();
+        AffixedMobs.assign(mob, Tier.NETHER_STAR, List.of(), false);
+        level.addFreshEntity(mob);
+        AffixConfig was = SlopMobAffixes.CONFIG.get();
+        SizeRules sizes = was.sizes();
+        SlopMobAffixes.CONFIG.save(
+                with(was, new SizeRules(true, sizes.blastResistanceLimit(), 16, sizes.mobs())));
+        try {
+            AffixedMobs.breakOut(level, mob);
+        } finally {
+            SlopMobAffixes.CONFIG.save(was);
+        }
+        int left = 0;
+        for (int y = 4; y <= 44; y++) {
+            left += state(arena, 0, y, 0).isAir() ? 0 : 1;
+        }
+        same(helper, 41 - 16, left, "vines left at once");
+        // The game takes them from there, one a tick.
+        helper.runAtTickTime(
+                100,
+                () -> {
+                    helper.assertTrue(state(arena, 0, 44, 0).isAir(), "the rest gave way");
+                    arena.close(mob);
+                    helper.succeed();
+                });
+    }
+
     /** Torches go without dropping, and sand over the opening falls. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void looseThingsFollowWithoutDrops(GameTestHelper helper) {
@@ -212,7 +250,12 @@ public final class BreakthroughGameTest implements FabricGameTest {
     public void breaksNothingWhenTurnedOff(GameTestHelper helper) {
         AffixConfig was = SlopMobAffixes.CONFIG.get();
         SizeRules sizes = was.sizes();
-        SizeRules off = new SizeRules(false, sizes.blastResistanceLimit(), sizes.mobs());
+        SizeRules off =
+                new SizeRules(
+                        false,
+                        sizes.blastResistanceLimit(),
+                        sizes.looseBlocksPerSpawn(),
+                        sizes.mobs());
         SlopMobAffixes.CONFIG.save(with(was, off));
         searchesInstead(helper, ARENAS + 28, () -> SlopMobAffixes.CONFIG.save(was));
     }
