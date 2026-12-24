@@ -950,6 +950,59 @@
         "blood_sigil_width": 1.2,
         "blood_sigil_damage": 12.0
       }
+    },
+    "cinder_spit": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "cinder_spit_windup_seconds": 1.0,
+        "cinder_spit_cooldown_seconds": 10.0,
+        "cinder_spit_pause_seconds": 3.0,
+        "cinder_spit_damage": 4.0,
+        "cinder_spit_min_range": 5.0,
+        "cinder_spit_range": 14.0,
+        "cinder_spit_flight_seconds": 1.2,
+        "cinder_spit_zone_radius": 1.0,
+        "cinder_spit_zone_seconds": 3.0,
+        "cinder_spit_zone_damage": 0.35,
+        "cinder_spit_fire_seconds": 1.0
+      }
+    },
+    "cinder_dash": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "cinder_dash_windup_seconds": 1.5,
+        "cinder_dash_cooldown_seconds": 12.0,
+        "cinder_dash_pause_seconds": 3.0,
+        "cinder_dash_damage": 4.0,
+        "cinder_dash_min_range": 5.0,
+        "cinder_dash_max_range": 9.0,
+        "cinder_dash_fire_seconds": 1.0
+      }
+    },
+    "lesser_fissure": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "lesser_fissure_windup_seconds": 1.5,
+        "lesser_fissure_cooldown_seconds": 14.0,
+        "lesser_fissure_pause_seconds": 3.0,
+        "lesser_fissure_damage": 6.0,
+        "lesser_fissure_min_range": 3.0,
+        "lesser_fissure_range": 8.0,
+        "lesser_fissure_radius": 1.1,
+        "lesser_fissure_lift": 0.3
+      }
+    },
+    "second_fuse": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health": 0.3,
+        "burnt_out_seconds": 4.0,
+        "damage_multiplier": 1.5
+      }
     }
   },
   "unlocks": {

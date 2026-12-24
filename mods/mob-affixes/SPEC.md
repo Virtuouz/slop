@@ -120,7 +120,16 @@ Abilities are weaker versions of a boss’s moves. Each belongs to one mob and o
 
 #### Creeper
 
-None yet.
+Smaller and quieter forms of the Bloodfire Behemoth’s moves, answered the same way.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `cinder_spit` | Iron | 1 s, 10 s | One slow ember glob at a target 5 to 14 blocks away: 4 damage and 1 s on fire. It leaves a pool of radius 1 for 3 s that does 0.35 every half second, without setting anyone alight |
+| `cinder_dash` | Iron | 1.5 s, 12 s | A leap at a marked spot 5 to 9 blocks away: 4 damage and 1 s on fire. Its normal fuse lights where it lands, and goes out as usual if the player gets away. Never with Unstable |
+| `lesser_fissure` | Diamond | 1.5 s, 14 s | One straight crack, 8 blocks long from the edge of its body, that erupts for 6 damage. It never forks |
+| `second_fuse` | Diamond | passive, once | It survives its first blast with 30% of its health, then stands burnt out for 4 s, taking x1.5 damage and deaf to flint and steel. The next blast kills it |
+
+The blast that `second_fuse` survives is the usual one: a charged creeper’s is twice as large, and Miasma leaves its cloud.
 
 #### Zombie
 
