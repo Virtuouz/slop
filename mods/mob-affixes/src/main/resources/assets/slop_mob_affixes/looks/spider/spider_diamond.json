@@ -1,0 +1,59 @@
+{
+  "size": 1.6,
+  "strikes": {
+    "ceiling_drop": 1.5
+  },
+  "warnings": {
+    "silk_strand": [
+      [
+        "silk_a"
+      ],
+      [
+        "silk_b"
+      ]
+    ],
+    "snare_leap": [
+      [
+        "silk_a"
+      ],
+      [
+        "silk_b"
+      ]
+    ],
+    "ceiling_drop": [
+      [
+        "silk_a"
+      ],
+      [
+        "silk_b"
+      ]
+    ]
+  },
+  "parts": {
+    "brood_wrap": {
+      "show": [
+        "wrap"
+      ]
+    },
+    "wrap_torn": {
+      "show": [
+        "rags"
+      ]
+    },
+    "playing_ceiling_drop": {
+      "show": [
+        "dragline"
+      ]
+    }
+  },
+  "speeds": {
+    "walk": 4,
+    "climb": 4
+  },
+  "tracking": {
+    "bone": "mask",
+    "range": 8,
+    "yaw": 30,
+    "pitch": 15
+  }
+}

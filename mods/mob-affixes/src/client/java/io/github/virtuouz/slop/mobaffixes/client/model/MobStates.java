@@ -95,12 +95,17 @@ final class MobStates {
     /** What replaces standing and walking, or null. */
     @Nullable
     static RawAnimation doing(
-            @Nullable Entity entity, BossAnimations boss, LookSpec look, BossGeoModel model) {
+            @Nullable Entity entity,
+            boolean walking,
+            BossAnimations boss,
+            LookSpec look,
+            BossGeoModel model) {
         if (entity == null) {
             return null;
         }
         for (String state : List.of("drinking", "casting", "drawing", "climbing")) {
-            if (!is(entity, state)) {
+            // A witch drinks on the way, so her legs go on. See carry below.
+            if (!is(entity, state) || walking && state.equals("drinking")) {
                 continue;
             }
             String name =
@@ -219,15 +224,20 @@ final class MobStates {
         return PlayState.STOP;
     }
 
+    /** What the arms do while the legs walk on. */
     private static PlayState carry(
             AnimationState<BossAnimations> state, BossAnimations boss, BossGeoModel model) {
         Entity entity = state.getData(DataTickets.ENTITY);
         // An ability moves the arms itself.
-        return entity != null
-                        && !moving(entity)
-                        && is(entity, "carrying")
-                        && model.has(boss, "carry")
-                ? state.setAndContinue(RawAnimation.begin().thenLoop("carry"))
+        if (entity == null || moving(entity)) {
+            return PlayState.STOP;
+        }
+        String name =
+                is(entity, "carrying")
+                        ? "carry"
+                        : state.isMoving() && is(entity, "drinking") ? "drink" : null;
+        return name != null && model.has(boss, name)
+                ? state.setAndContinue(RawAnimation.begin().thenLoop(name))
                 : PlayState.STOP;
     }
 

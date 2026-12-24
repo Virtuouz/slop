@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -534,6 +535,24 @@ final class SpiderAbilities {
             return mob.isAlive() && mob.hasAttached(State.UNTIL);
         }
 
+        /** Its look shows the wrap while it heals, and the rags of it from then on. */
+        private static void show(Mob mob, boolean wrapped) {
+            MobLooks.mark(mob, ID, wrapped);
+            MobLooks.mark(mob, "wrap_torn", !wrapped);
+        }
+
+        private static void unwrap(Mob mob) {
+            mob.removeAttached(State.UNTIL);
+            AbilityMoves.release(mob);
+            show(mob, false);
+        }
+
+        @Override
+        public void onDeath(Mob mob, DamageSource source, Values values) {
+            // Its animation would go on over the death.
+            MobLooks.mark(mob, ID, false);
+        }
+
         @Override
         public void tick(Mob mob, Values values) {
             Long until = mob.getAttached(State.UNTIL);
@@ -541,16 +560,21 @@ final class SpiderAbilities {
                 wrapped(mob, values, until);
                 return;
             }
+            if (Tally.get(mob, USED) > 0) {
+                // Marks aren't saved, so the rags are shown again after loading.
+                MobLooks.mark(mob, "wrap_torn", true);
+                return;
+            }
             // It finishes what it is doing first, such as coming down from a drop.
             if (mob.getHealth() >= mob.getMaxHealth() * values.get("health")
-                    || AbilityMoves.isBusy(mob)
-                    || Tally.get(mob, USED) > 0) {
+                    || AbilityMoves.isBusy(mob)) {
                 return;
             }
             Tally.add(mob, USED);
             int ticks = values.ticks("wrap_seconds");
             mob.setAttached(State.UNTIL, mob.level().getGameTime() + ticks);
             AbilityMoves.hold(mob, ticks);
+            show(mob, true);
             ServerLevel level = (ServerLevel) mob.level();
             Fx.sound(level, mob.position(), SoundEvents.SPIDER_AMBIENT, 1, 0.5);
             Fx.sound(level, mob.position(), SoundEvents.COBWEB_PLACE, 1.5, 0.6);
@@ -572,8 +596,7 @@ final class SpiderAbilities {
                 Fx.sound(level, middle, SoundEvents.WARDEN_HEARTBEAT, 1.2, 1.4);
             }
             if (left <= 0) {
-                mob.removeAttached(State.UNTIL);
-                AbilityMoves.release(mob);
+                unwrap(mob);
                 Fx.sound(level, mob.position(), SoundEvents.COBWEB_BREAK, 1, 0.7);
                 Fx.burst(level, cobweb(), mob.getBoundingBox().getCenter(), 20, 0.6, 0.1);
             }
@@ -596,8 +619,7 @@ final class SpiderAbilities {
             if (!isWrapped(mob) || damage < values.get("break_damage")) {
                 return;
             }
-            mob.removeAttached(State.UNTIL);
-            AbilityMoves.release(mob);
+            unwrap(mob);
             ServerLevel level = (ServerLevel) mob.level();
             Vec3 middle = mob.getBoundingBox().getCenter();
             Fx.sound(level, middle, SoundEvents.COBWEB_BREAK, 2, 0.5);

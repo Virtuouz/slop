@@ -9,7 +9,8 @@ if [ -z "$2" ]; then
     node "$1.mjs"
     mkdir -p $assets ../looks
     cp -r out/assets/. $assets/
-    cp -r out/looks/. ../looks/
+    # A script may write its .bbmodel files there itself.
+    [ ! -d out/looks ] || cp -r out/looks/. ../looks/
     exit
 fi
 node "$1.mjs"
