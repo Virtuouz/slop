@@ -45,7 +45,7 @@ export function edge(m,color,cover,seed,skip=()=>false){m.pose=null;const r=rng(
   const edges=[[w,i=>[i,0],i=>[(i+.5)/w,0]],[h,i=>[w-1,i],i=>[1,(i+.5)/h]],[w,i=>[i,h-1],i=>[(i+.5)/w,1]],[h,i=>[0,i],i=>[0,(i+.5)/h]]];
   const height=([n,,at])=>on(q,...at(0))[1]+on(q,...at(n-1))[1],[n,px,at]=edges.reduce((a,b)=>height(b)>height(a)+.01?b:a);let lit=r()<cover;
   for(let i=0;i<n;i++){if(r()<.25)lit=r()<cover;const p=on(q,...at(i));if(!lit||p[1]<(top.get(cell(p))??-1e9)-3)continue;
-   const[x,y]=px(i),k=((ty+y)*m.tw+tx+x)*4,c=r()<.15?color.map(v=>Math.min(255,v*1.4)):color;if(m.tex[k+3]){m.tex.set([...c,255],k);m.glow.set([...c,255],k)}}}}
+   const[x,y]=px(i),k=((ty+y)*m.tw+tx+x)*4,c=r()<.15?color.map(v=>Math.min(255,Math.round(v*1.25))):color;if(m.tex[k+3]){m.tex.set([...c,255],k);m.glow.set([...c,255],k)}}}}
 
 /** The same edge down the sides of the long thin pieces, or the limbs are lost at night. */
 export function rim(m,color,seed){const r=rng(seed);
@@ -61,13 +61,22 @@ export function crest(m,match,color,seed){const all=new Map(m.bones.map(b=>[b,b.
 export function faceEdge(m){for(const[s,n]of[[1,'right'],[-1,'left']])for(const c of m.bones.find(b=>b.name=='head_'+n).cubes){
  const k=/^(rim|face)_(\d+)$/.exec(c.name);if(!k||!(+k[2]<5||+k[2]>13))continue;const[w,h,d]=c.size,[u,v]=c.uv,x=s>0?0:w-1;
  for(let y=0;y<h;y++){const i=((v+d+y)*m.tw+u+d+x)*4;if(!m.tex[i+3])continue;const col=[0,1,2].map(q=>Math.round(m.tex[i+q]*.3+[212,206,236][q]*.7));m.tex.set([...col,255],i);m.glow.set([...col.map(q=>Math.round(q*.62)),255],i)}}}
+/** The skull's outline from the side and from behind: two pixels down the back of each side, the two outer columns
+ * seen from behind, and one along the front profile. Dim. */
+export function backEdge(m,color){for(const[s,n]of[[1,'right'],[-1,'left']])for(const c of m.bones.find(b=>b.name=='head_'+n).cubes){
+ const back=/^(skull|deep)_/.test(c.name),front=/^(rim|face)_\d/.test(c.name);if(!back&&!front)continue;const[w,h,d]=c.size,[u,v]=c.uv;
+ // the outer side face, its columns counted from the back; then the face behind
+ const side=k=>s>0?k:d+w+d-1-k,columns=back?[side(0),side(1),2*d+w+(s>0?w-1:0),2*d+w+(s>0?w-2:1)]:[side(d-1)];
+ for(let y=0;y<h;y++)for(const x of columns){const i=((v+d+y)*m.tw+u+x)*4;if(!m.tex[i+3])continue;m.tex.set([...color,255],i);m.glow.set([...color,255],i)}}}
 /** Gives each hand's claws a bone of their own, so that they can close. */
 export function claws(m){for(const n of['right','left']){const hand=m.bones.find(b=>b.name=='hand_'+n),p=hand.pivot,
  thumb=c=>/^thumb_/.test(c.name)||c.name.startsWith('claw_'+n+'3'),all=hand.cubes.filter(c=>/^(claw|thumb)_/.test(c.name));
  hand.cubes=hand.cubes.filter(c=>!all.includes(c));
  for(const[b,mine]of[['claws_'+n,all.filter(c=>!thumb(c))],['thumb_'+n,all.filter(thumb)]]){const at=mine[0].pivot;m.bone(b,'hand_'+n,[p[0],at[1],at[2]]);m.bones.at(-1).cubes=mine}
  const glint=m.bones.find(b=>b.name=='warn_claws_'+n);if(glint)glint.parent='claws_'+n}}
-export function writeLook(m,settings){solidGlow(m);edge(m,[150,130,210],.95,31,b=>/^(warn|heart)/.test(b));rim(m,[104,88,156],47);
+export function writeLook(m,settings){solidGlow(m);// A glowing pixel replaces the one under it and is as bright by day as by night, so these are kept dark:
+ // by day they sit in the skin, and only the night around them brings them out.
+ edge(m,[92,78,140],.95,31,b=>/^(warn|heart)/.test(b));rim(m,[68,56,108],47);
  const names=new Set(m.bones.map(b=>b.name));
  for(const b of Object.values(settings.warnings).flat(2))if(!names.has(b))throw Error(`${m.id}: no bone ${b}`);
  for(const k of Object.keys(settings.strikes))if(!m.anims[k])throw Error(`${m.id}: no animation ${k}`);

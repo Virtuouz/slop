@@ -1,6 +1,6 @@
 // The Nether Star form, the Star-Eater: tall, starved and too still.
 import{Model,sh,mix}from'./kit.mjs';
-import{fingers,strands,warnings,clawLight,heart,claws,crest,faceEdge}from'./enderman_boss_kit.mjs';
+import{fingers,strands,warnings,clawLight,heart,claws,crest,faceEdge,backEdge}from'./enderman_boss_kit.mjs';
 import{starMoves}from'./enderman_boss_moves.mjs';
 import{V,VD,sky,solid}from'./enderman_lib.mjs';
 import{skin,cloth,lining,sheen,ribs,bonem,pale,tip,strut,chain,drape,fray,veins,burn,shard,HERALD_CLOTH}from'./enderman_parts.mjs';
@@ -156,6 +156,6 @@ export function starved(){
  veins(m,/^(sleeve|foot)_/,{share:.5,faces:around,min:3});
  veins(m,/^drape_\w+_top$/,{share:.3,faces:['north','south'],min:8});
  burn(m,/^drape_\w+_end$/,.4);
- claws(m);faceEdge(m);crest(m,/^(shoulder|bridge|skull)_/,[206,198,240],83);
+ claws(m);faceEdge(m);crest(m,/^(shoulder|bridge|skull)_/,[206,198,240],83);backEdge(m,[124,112,170]);
  m.anims=starMoves(m);return m}
 
