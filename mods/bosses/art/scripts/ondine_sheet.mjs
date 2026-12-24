@@ -46,3 +46,9 @@ strip('land','land',[0,.4,.85,1.2],{yaw:130},['LAND: HOVERS','BRAKES','KNEES TAK
 for(const[name,times,words,o]of[['pose_tail_bite',[0,.15,.3,.5],'BITE',{yaw:130,scale:3,at:[0,60,-25]}],['pose_tail_reach',[0,.15,.3,.5],'REACH',{yaw:100,scale:2.9,at:[0,60,-28]}],
   ['pose_tail_swallow',[.55,.8,1.05,1.3],'SWALLOW',{yaw:100,scale:4,at:[0,70,8]}],['pose_shroud',[0,.35,.7,1],'SHROUD',{yaw:190,scale:3.6}]])
  strip(name,name,times,o,times.map((_,i)=>words+' '+(i+1)));
+strip('spawn','spawn',[.6,1.3,1.6,2.5],{yaw:200,scale:3.5},['ARRIVE: COCOON','BURSTS','WIDE OPEN','STANDS']);
+strip('hurt','hurt',[0,.1,.2,.45],{yaw:205,scale:4.2},['HURT: BEFORE','FLINCH','RECOILS','BACK']);
+strip('weak','weak',[0,.9,1.8,2.55],{yaw:205,scale:4.2,at:[10,30,8]},['WEAK: DOWN','BREATHES IN','BREATHES OUT','SHUDDERS']);
+strip('weak_side','weak',[0,.9,1.8,2.55],{yaw:100,scale:4,at:[0,30,8]},['WEAK, SIDE 1','2','3','4']);
+strip('phase','phase',[0,.5,.85,1.3],{yaw:195,scale:3.3},['CHANGE: HOVERS','DRAWS IN','THROWS OPEN','SETTLES']);
+strip('death','death',[0,.18,.55,.9],{yaw:205,scale:3.6,at:[14,45,8]},['DEATH: STANDS','JOLT','GIVES WAY','LIES']);

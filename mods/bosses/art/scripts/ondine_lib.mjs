@@ -16,11 +16,13 @@ export class Cut extends Model{
   this.used=y+row;
   for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);let last=[40,30,48];for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
    if(!t){this.tex.set([...last,0],k);continue}last=t.slice(0,3);const[r,g,b,gl]=t;this.tex.set([r,g,b,255],k);if(gl>=.5)this.glow.set([...[r,g,b].map(v=>v*(.55+.45*gl)),255],k)}}return this}
- quads(){const old=this.cubes().map(c=>c.size);this.cubes().forEach((c,i)=>c.uvs=Object.values(FACES).map(F=>this.rect(c,F)));
-  // lib's quads lays the faces out one texel to the unit; put each cube's own rectangles in instead
-  const out=[];for(const b of this.bones)for(const c of b.cubes){const one=Object.assign(Object.create(Model.prototype),{bones:this.bones.map(q=>({...q,cubes:q===b?[c]:[]})),pose:this.pose,uvList:c});
-   let k=0;const fs=Object.values(FACES),kept=fs.map((F,i)=>i).filter(i=>{const[,,w,h]=fs[i].r(...c.size);return w&&h});
-   for(const q of Model.prototype.quads.call(one)){const[u,v,w,h]=c.uvs[kept[k++]];out.push({...q,uv:[c.uv[0]+u,c.uv[1]+v,w,h]})}}
+ // lib.mjs's quads lays faces out one texel to the unit and drops every face under one unit wide, such as her
+ // fingers and nose; this one keeps them and reads each cube's own rectangles
+ quads(){const out=[],fs=Object.values(FACES);for(const b of this.bones)for(const c of b.cubes){
+   // a bone of the cube's own turns it about its pivot, under the bone it belongs to
+   const M=this.matrix({name:' ',parent:b.name,pivot:c.pivot,rotation:c.rotation}),at=v=>[0,1,2].map(i=>M[i*4]*v[0]+M[i*4+1]*v[1]+M[i*4+2]*v[2]+M[i*4+3]),o=at([0,0,0]);
+   for(const F of fs){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=F.c.map(q=>at(q.map((t,i)=>c.from[i]+t*c.size[i]+(t*2-1)*c.inflate)));
+    out.push({p,n:at(F.n).map((t,i)=>t-o[i]),uv:[c.uv[0]+u,c.uv[1]+v,w,h],b:b.name})}}
   // lib.mjs lists the corners of down faces the wrong way round, which would hide them
   return out.map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
    return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}

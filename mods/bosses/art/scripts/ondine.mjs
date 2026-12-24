@@ -26,7 +26,10 @@ const pale=(base=PALE)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(
 const world=fn=>(f,w,h,r,c)=>{const q=FACES[f].c;return(i,j)=>{const a=(i+.5)/w,b=(j+.5)/h,p=[0,1,2].map(k=>c.from[k]+c.size[k]*(q[0][k]+(q[1][k]-q[0][k])*a+(q[3][k]-q[0][k])*b));
  if(c.rotation&&c.rotation[2]){const t=c.rotation[2]*Math.PI/180,x=p[0]-c.pivot[0],y=p[1]-c.pivot[1];p[0]=c.pivot[0]+x*Math.cos(t)-y*Math.sin(t);p[1]=c.pivot[1]+x*Math.sin(t)+y*Math.cos(t)}return fn(p[0],p[1],p[2],f,i,j)}};
 const FLESH=[226,205,204],ASH=[164,140,126],DOWN=[228,221,208];
-const skin=(k=1,glow=.14)=>(f,w,h,r)=>(x,y)=>{const e=w>3&&(x==0||x==w-1)?.9:1;return[...sh(FLESH,k*e*(.99+r()*.02)*(f=='down'?.72:1)),glow]};
+/** Her skin was painted to glow faintly. The game's glow mask cannot say faintly, so the paint itself is this much
+ *  lighter, which by day looks as approved. */
+const LIFT_SKIN=1.08,LIFT_FACE=1.13;
+const skin=(k=1,glow=.14)=>(f,w,h,r)=>(x,y)=>{const e=w>3&&(x==0||x==w-1)?.9:1;return[...sh(FLESH,LIFT_SKIN*k*e*(.99+r()*.02)*(f=='down'?.72:1)),glow]};
 /** Her face, four texels to the unit, 34 wide, from y 76.25 down to the chin at 64.5: a calm oval, softly rounded cheeks,
  *  a soft jaw and a small round chin. Level brows, open dreaming eyes under gentle lids with a yellow-green rim, a soft
  *  closed mouth, a faint fever, moth down at the temples. Painted by position, so that the boxes read as one surface. */
@@ -61,7 +64,7 @@ const face=world((X,Y,Z,f)=>{const col=Math.max(0,Math.min(33,Math.floor((4.25-X
  else if((f=='east'||f=='west')&&Z>-2.25+Math.max(0,70-Y)*.6&&Y>68.5)c=hairCol(Math.floor(Z*4)+60,.9+hash(Math.floor(Z*4),row,2)*.1);
  // moth down at the temples
  if(u<4&&row>9&&row<23&&n>.62+u*.09)to(DOWN,.4);
- if(f=='east'||f=='west')c=sh(c,.93);if(f=='down')c=sh(c,.7);return[...c,g]});
+ if(f=='east'||f=='west')c=sh(c,.93);if(f=='down')c=sh(c,.7);return[...sh(c,LIFT_FACE),g]});
 
 /** Hair on the head: fine strands from the parting down, ash fawn, paler where the down is mixed in. */
 const hairCol=(x,k)=>{const t=hash(x,3,17);return sh(t>.86?[214,204,190]:t>.6?[180,157,140]:t>.25?ASH:[132,110,104],k)};
@@ -140,8 +143,13 @@ const wingMat=(W,s,sx,sy,seed)=>(f,w,h,r,c)=>(x,y)=>{const X=f=='north'?c.from[0
 /** How far she lies forward in flight, about the middle of her hips; a path drawn for flight is turned back by it. */
 export const LEAN=27;
 const rad=Math.PI/180;
-function trail(path){const c=Math.cos(LEAN*rad),s=Math.sin(LEAN*rad),turn=([x,y,z])=>[x,c*y-s*z,s*y+c*z];
+function trail(path,lean=LEAN){const c=Math.cos(lean*rad),s=Math.sin(lean*rad),turn=([x,y,z])=>[x,c*y-s*z,s*y+c*z];
  return path.map((p,i)=>i==8?turn(p):turn([p[0],p[1]-36,p[2]]).map((v,k)=>k==1?v+36:v))}
+/** A path from the small of her back that takes these seven ways in turn, the head looking the last way. */
+function waved(ways,head){const out=[[0,35,4]],len=[13,13,14,15,16,15,14];
+ ways.forEach((w,i)=>{const l=Math.hypot(...w);out.push(out[i].map((v,k)=>+(v+w[k]/l*len[i]).toFixed(2)))});return[...out,head]}
+/** How far her body tips forward when she is down on her knees. */
+export const SLUMP=16;
 const PATHS={
  rest:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[24,92,19],[25,98,5],[-.12,-.3,-.95]],
  look:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[26,92,19],[27,98,5],[.48,-.24,-.85]],
@@ -149,8 +157,11 @@ const PATHS={
  bite:[[0,35,4],[5,32,16],[15,35,22],[24,43,16],[28,48,4],[27,47,-10],[23,42,-22],[18,36,-32],[-.35,-.35,-.87]],
  // stretched out past her side as far as it goes
  reach:[[0,35,4],[7,33,13],[17,36,13],[27,41,6],[32,44,-6],[32,43,-21],[28,39,-36],[23,34,-50],[-.25,-.28,-.93]],
- // streaming behind her in flight, the head riding over her back. Given as it looks from outside (see LEAN)
- fly:trail([[0,35,4],[3,29,16],[8,27,29],[14,29,42],[20,35,53],[26,45,59],[30,57,58],[31,68,51],[-.2,-.2,-.96]]),
+ // streaming far out behind her in flight in a loose wave, the neck lifted at its end so that the maw can look about.
+ // Given as it looks from outside (see LEAN)
+ fly:trail(waved([[.05,-.55,.83],[.22,-.3,.93],[.25,.12,.96],[.12,.42,.9],[-.08,.25,.96],[-.2,-.18,.96],[-.12,.3,.95]],[-.1,.35,-.93])),
+ // lying on the floor beside her when she is down, her body sunk and tipped forward
+ slump:trail([[0,35,4],[4,31,16],[11,27,27],[20,25,36],[31,25,40],[42,25,35],[46,25,22],[45,25,8],[-.1,-.05,-1]],SLUMP),
  // drawn in behind her back while the wings are shut
  keep:[[0,35,4],[3,27,13],[11,29,19],[14,40,23],[7,50,24],[-5,50,23],[-11,40,21],[-4,33,19],[1,.3,0]]};
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -220,8 +231,13 @@ export function ondine({vision=false}={}){VISION=vision;const m=new Cut('ondine'
  // the proboscis, coiled away behind her lips until she breathes
  B('tongue_fine','head',[0,66.75,-1]);{const pt=[[0,67,-1],[0,67,-2.5],[0,68.5,-2.5],[0,68.5,-1],[0,67.8,-1]];for(let i=1;i<pt.length;i++)strut(m,'tongue_fine',pt[i-1],pt[i],1,limbm)}
  // a low crown of pale coral, and the antennae
- B('crown_fine','head',[0,77,0]);
- for(const s of[-1,1]){strut(m,'crown_fine',[s*1.5,77,-2],[s*2.5,81.5,-3],2,pale());strut(m,'crown_fine',[s*2.5,80,-3],[s*2,84,-2],1,pale());strut(m,'crown_fine',[s*4,76,0],[s*6.7,79.5,0],2,pale());strut(m,'crown_fine',[s*6.2,78.5,0],[s*7,83,1],1,pale())}
+ B('crown','head',[0,77,0]);
+ // the band sits above the hairline, over the hair, and every branch starts inside it
+ {const gold=pale([168,152,116]),bar=(x,y,z,s)=>C('crown',[x-s[0]/2,y,z-s[2]/2],s,gold,{px:2,name:'band'});
+  bar(0,77.25,-4.75,[11,1.5,1]);bar(0,77.25,4.5,[11,1.5,1]);for(const s of[-1,1])bar(s*5.25,77.25,-.125,[1,1.5,9])}
+ for(const s of[-1,1]){strut(m,'crown',[s*1.5,77.5,-4.75],[s*2.5,81.5,-4.2],2,pale());strut(m,'crown',[s*2.5,80.5,-4.2],[s*2,84.5,-2.8],1,pale());
+  strut(m,'crown',[s*4.9,77.5,-1],[s*6.8,80.5,-.5],2,pale());strut(m,'crown',[s*6.5,79.8,-.5],[s*7.2,83.5,.8],1,pale())}
+ strut(m,'crown',[0,77.5,-4.75],[0,80.5,-4.6],1,pale());
  for(const s of[-1,1]){const n=B(s<0?'antenna_right':'antenna_left','head',[s*3,77,0],[-10,0,-s*40]);
   C(n,[s<0?s*3-11:s*3-1,77,0],[12,20,0],feather(s),{name:'antenna',px:2})}
  // ---- arms: sleeves of silk to the elbow, bare forearms, five fingers. One hand lifted as if to show what is on it,
@@ -234,7 +250,7 @@ export function ondine({vision=false}={}){VISION=vision;const m=new Cut('ondine'
   const h=B('hand_'+side,f,[x,34.75,0],P.h);B('cast_'+side,h,[x,30.5,-1]);box(h,x,32,0,[2.5,3,1],skin(1,.24),{name:'palm'});
   C(h,[x-.5,32.5,-.75],[1,1.5,.5],glow(SICK,.9),{px:2,name:'dust'});
   // four fingers, each a little more curled than the last, and the thumb on the side of her body's middle... away
-  [[-.95,2.75,8],[-.3,3.25,13],[.35,3,19],[1,2.25,26]].forEach(([dx,l,c],i)=>C(h,[x+s*dx-.25,32.25-l,-.25],[.5,l,.5],skin(i%2?.95:1.02,.24),{px:4,name:'finger',rot:[c,0,s*dx*3],pivot:[x+s*dx,32.25,0]}));
+  [[-.95,2.75,8],[-.3,3.25,13],[.35,3,19],[1,2.25,26]].forEach(([dx,l,c],i)=>C(h,[x+s*dx-.25,32.25-l,-.25],[.5,l,.5],skin(i%2?.9:1.02,.24),{px:4,name:'finger',rot:[c,0,s*dx*3],pivot:[x+s*dx,32.25,0]}));
   C(h,[x-s*1.6-.25,31.75,-.5],[.5,2.5,.75],skin(.97,.24),{px:4,name:'thumb',rot:[14,0,-s*30],pivot:[x-s*1.3,34,0]})}
  // ---- legs under the close gown: clearly a woman's to the knee, one bent; from the knee down they thin into shell
  // and end in long pale points
@@ -326,11 +342,11 @@ function poses(m){
  close('head',20,0,0);close('neck',6,0,0);
  // she sinks into her own collar and draws her legs up, so that only the false face is left
  const move=(b,c,v)=>Q.keys[b]={...Q.keys[b],[c]:[[0,c=='s'?1:[0,0,0]],[1,v]]};
- move('neck','p',[0,-13,3]);move('crown_fine','s',.35);move('mane','s',.7);
+ move('neck','p',[0,-13,3]);move('crown','s',.35);move('mane','s',.7);
  for(const side of['right','left']){move('leg_'+side,'p',[0,9,3]);move('leg_'+side,'s',.72)}
  {const way=tailTo('coil');tailTo('keep').forEach((v,i)=>Q.keys[TAIL[i]]=R([[0,0,0,0],[.5,...way[i]],[1,...v]]));}Q.keys.tail1.s=[[0,1],[1,.5]];
   // how far the head turns when it looks its own way
- m.gaze=tailTo('look')[7];m.trail=tailTo('fly');
+ m.gaze=tailTo('look')[7];m.trail=tailTo('fly');m.slump=tailTo('slump');
  m.anims={pose_tail_bite:bite,pose_tail_reach:reach,pose_tail_swallow:swallow,pose_shroud:Q}}
 
 if(import.meta.url==pathToFileURL(process.argv[1]).href){const m=ondine(),R_=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;

@@ -1,9 +1,9 @@
 // How Ondine moves (issue 165). She is modelled as she hovers, so `hover` starts from the model at rest.
 // idle and walk stand her on the points of her feet; hover and fly are the air; takeoff and land join the two.
 // Her flight is slow and dreamy. The tail behind her never is: it looks elsewhere, tastes the air, snaps and swallows.
-// Attacks are not here: they come with the fight.
-import{LEAN}from'./ondine.mjs';
-import{ease,track}from'../../../mob-affixes/art/scripts/boss_kit.mjs';
+// spawn, hurt, weak, phase and death are the names the mod asks for. Attacks are not here: they come with the fight.
+import{LEAN,SLUMP}from'./ondine.mjs';
+import{ease,track,tremble}from'../../../mob-affixes/art/scripts/boss_kit.mjs';
 
 const TAU=2*Math.PI,DEG=180/Math.PI,sin=(x,lag=0)=>Math.sin(TAU*(x-lag)),fix=v=>+v.toFixed(3);
 const SIDES=[[1,'right'],[-1,'left']];
@@ -94,7 +94,9 @@ function fly(m,L,t){const x=t/FLY,P={};
  drift(P,x,{trail:24,amp:1.4});r(P,'shroud_front',-8);
  // the tail streams out behind to balance her, and its head rides above, watching the way
  m.trail.forEach((v,i)=>r(P,i<7?'tail'+(i+1):'tail_head',...v));
- tail(P,m,t,FLY,{sway:1.5,gaze:.55});return P}
+ tail(P,m,t,FLY,{sway:1.2,gaze:.7});
+ // the wave runs down it from her back to the maw, which casts about over her shoulder and under
+ for(let i=1;i<=7;i++)r(P,'tail'+i,7*sin(x,i*.14),0,6*sin(x,i*.14+.25));r(P,'tail_head',10*sin(x,.2),24*sin(x,.55));return P}
 
 const UP=1.2;
 /** Off the ground: she sinks with her wings raised, beats once, hangs, and the points leave the floor. */
@@ -116,6 +118,77 @@ function land(m,L,t){
  if(t<=.65){const u=ease(t/.65),P=mix(hover(m,L,0),touch(t,0),u);return brake(P,Math.sin(Math.PI*u*.8))}
  const k=t<.85?ease((t-.65)/.2):1-ease((t-.85)/(UP-.85));return brake(touch(t,k),Math.sin(Math.PI*.8)*Math.max(0,1-(t-.65)/.4))}
 
+// ---- what happens to her
+
+/** From one pose to the next through [seconds, pose] points, easing in and out of each. */
+const through=(t,...ks)=>{const i=ks.findIndex(k=>k[0]>t);if(i<0)return ks.at(-1)[1];if(!i)return ks[0][1];const[a,A]=ks[i-1],[b,B]=ks[i];return mix(A,B,ease((t-a)/(b-a)))};
+const copy=P=>mix(P,{},0),jaws=(P,a)=>{r(P,'jaw_up',a);r(P,'jaw_down',-a);r(P,'jaw_right',0,0,-a);r(P,'jaw_left',0,0,a)};
+
+/** Everything flung open: wings spread high and wide, arms out, head back, the maw gaping. */
+function flare(m,L){const P=hover(m,L,0);
+ for(const[s,side]of SIDES){for(const[kind,f]of[['fore',1],['hind',.8],['veil',.7]]){r(P,`wing_${kind}_${side}`,0,s*14*f,s*24*f);r(P,`wing_${kind}_tip_${side}`,0,s*10,s*6);add(P,`wing_${kind}_${side}`,'s',1+.12*f)}
+  r(P,'arm_'+side,-8,0,s*34);r(P,'hand_'+side,-20,0,s*12);r(P,'antenna_'+side,-18,0,s*10);r(P,'shroud_'+side,-14,0,s*24);r(P,'leg_'+side,-8);r(P,`leg_${side}_lower`,-14)}
+ r(P,'forearm_left',-80);p(P,'body',0,5,0);r(P,'body',8);r(P,'chest',6);r(P,'neck',6);r(P,'head',12,-8,-5);r(P,'mane',-16);r(P,'shroud_back',-26);r(P,'shroud_front',16);
+ r(P,'tail1',-6,0,10);r(P,'tail2',-8,0,6);r(P,'tail4',5);r(P,'tail_head',-14);jaws(P,30);return P}
+
+/** Her cocoon pose, but with the tail small at her back instead of wound round: opening from there never takes it
+ * through her. */
+function shut(m,size){const P=copy(m.sample('pose_shroud',1));for(const b of Object.keys(P))if(b.startsWith('tail'))delete P[b];P.tail1={s:size};return P}
+/** She is there as a closed cocoon that sinks and stirs, bursts it, and comes down onto her points. */
+const SPAWN=2.5;
+function spawn(m,L,t){
+ const closed=mix(hover(m,L,0),shut(m,.3),1),open=flare(m,L),stand=idle(m,L,0);
+ const P=copy(through(t,[0,closed],[1.15,closed],[1.45,open],[1.75,open],[SPAWN,stand]));
+ p(P,'body',0,track([0,16],[1.15,4],[1.45,4],[1.75,3],[SPAWN,0])(t),0);
+ // something moves inside before it opens
+ const k=tremble(t,.45,1.15,9);for(const[s,side]of SIDES){r(P,'wing_fore_'+side,0,s*4*k,0);r(P,'wing_hind_'+side,0,-s*3*k,0)}r(P,'body',0,0,2*k);
+ // the maw finds its bearings and tastes the air once the rest is still
+ const j=track([1.7,0],[1.95,22],[2.05,-8],[2.25,0])(t);jaws(P,j);return P}
+
+/** A flinch, played over whatever she is doing: only what the other animations can spare for a moment. */
+function hurt(m,L,t){const k=track([0,0],[.1,1],[.2,.7],[.45,0])(t),P={};
+ r(P,'chest',15*k,9*k,0);r(P,'neck',12*k);r(P,'head',11*k,4,-12*k);r(P,'mane',-10*k);for(const[s,side]of SIDES)r(P,'antenna_'+side,-18*k,0,s*9*k);
+ r(P,'tongue_fine',-6*k);jaws(P,26*k);for(let i=1;i<=7;i++)add(P,`tail${i}_swell`,'s',1+.18*k);return P}
+
+/** How far the body sinks to bring her to her knees. */
+const KNEEL=-37;
+/** Down: on her knees, bowed, wings spread on the floor behind her and the tail lying beside her. */
+function slumped(m,L){const P={};
+ p(P,'body',0,KNEEL,0);r(P,'body',-SLUMP,0,3);r(P,'chest',-12,4,0);r(P,'neck',-4);r(P,'head',0,5,11);
+ for(const[s,side]of SIDES){plant(m,P,L,side,side=='left'?.3:.6,side=='left'?23:27);
+  for(const[kind,droop,back,tip]of[['fore',33,44,8],['hind',0,52,0],['veil',5,48,0]]){r(P,`wing_${kind}_${side}`,0,-s*back,-s*droop);r(P,`wing_${kind}_tip_${side}`,0,s*8,-s*tip)}
+  r(P,'antenna_'+side,-38,0,-s*24);
+  // the long tails of the lower wings lie folded short, or they would stand in the floor
+  add(P,'wing_hind_'+side,'s',.82);r(P,'shroud_'+side,-10,0,s*30);add(P,'shroud_'+side,'s',.5)}
+ r(P,'arm_left',8,0,-14);r(P,'forearm_left',-108,0,20);r(P,'arm_right',14,0,8);r(P,'forearm_right',-12);r(P,'hand_left',-10);r(P,'hand_right',-25);
+ r(P,'mane',14);r(P,'shroud_back',-66);add(P,'shroud_back','s',.55);r(P,'shroud_front',52);add(P,'shroud_front','s',.45);add(P,'shroud_front2','s',.6);
+ m.slump.forEach((v,i)=>r(P,i<7?'tail'+(i+1):'tail_head',...v));jaws(P,-10);return P}
+
+const WEAK=3.6;
+function weak(m,L,t){const x=t/WEAK,P=slumped(m,L);
+ // slow heavy breaths, a shudder in between, and a mouth that will not close
+ const b=sin(x*2),k=tremble(t,2.3,2.9,8)*(t<2.9?1:0);
+ r(P,'chest',2.5*b+2*k);r(P,'neck',1.5*sin(x*2,.15));r(P,'head',2*sin(x,.2),0,2*k);
+ for(const[s,side]of SIDES){r(P,'wing_fore_'+side,0,0,s*(1.5*b+4*k));r(P,'wing_hind_'+side,0,s*2*b,0);r(P,'hand_'+side,3*k)}
+ jaws(P,12+10*sin(x,.1));r(P,'tail_head',0,4*sin(x),0);for(let i=1;i<=7;i++)add(P,`tail${i}_swell`,'s',1+.1*Math.max(0,sin(x*2,i*.08)));return P}
+
+/** A change of phase: she draws into herself, then throws everything open. */
+const PHASE=1.5;
+function phase(m,L,t){const rest=hover(m,L,0),inward=mix(rest,shut(m,.3),.42),open=flare(m,L);
+ // the head stays where a head belongs
+ delete inward.neck?.p;
+ const P=copy(through(t,[0,rest],[.45,inward],[.55,inward],[.8,open],[1.1,open],[PHASE,rest]));
+ const k=tremble(t,.8,1.15,10)*(t<1.15?1:0);r(P,'chest',2.5*k);r(P,'head',0,3*k,0);for(const[s,side]of SIDES)r(P,'wing_fore_'+side,0,s*3*k,0);
+ for(let i=1;i<=7;i++){const q=t-.3-(7-i)*.08;add(P,`tail${i}_swell`,'s',1+(q>0&&q<.3?.45*Math.sin(q/.3*Math.PI):0))}return P}
+
+/** At most 0.9 seconds: a jolt, then everything gives way at once. */
+const DEATH=.9;
+function death(m,L,t){const jolt=mix(idle(m,L,0),flare(m,L),.45),down=slumped(m,L);
+ r(down,'body',-4,0,7);r(down,'chest',-8);r(down,'head',-10,0,8);jaws(down,30);
+ const P=copy(through(t,[0,idle(m,L,0)],[.18,jolt],[DEATH,down]));
+ // the tail thrashes once on its way to the floor
+ const k=track([.2,0],[.4,1],[.6,-.4],[.75,0])(t);r(P,'tail3',-16*k,0,10*k);r(P,'tail5',-20*k);r(P,'tail_head',-24*k);return P}
+
 function bake(m,L,len,loop,pose,hz=10){const N=Math.round(len*hz),keys={};
  const frames=[...Array(N+1)].map((_,i)=>{const t=fix(len*i/N);return[t,pose(m,L,loop=='loop'&&i==N?0:t)]});
  const bones=new Set(frames.flatMap(([,P])=>Object.keys(P)));
@@ -127,6 +200,7 @@ function bake(m,L,len,loop,pose,hz=10){const N=Math.round(len*hz),keys={};
 export function animate(m){const L=legs(m);
  const a={idle:bake(m,L,4.8,'loop',idle),walk:bake(m,L,WALK,'loop',walk,20),hover:bake(m,L,HOVER,'loop',hover),fly:bake(m,L,FLY,'loop',fly),
   takeoff:bake(m,L,UP,'hold',takeoff,20),land:bake(m,L,UP,'hold',land,20)};
- a.walk.steps=[0,WALK/2];m.anims={...a,...m.anims};return m}
+ a.walk.steps=[0,WALK/2];m.anims={...a,...m.anims};
+ Object.assign(m.anims,{spawn:bake(m,L,SPAWN,'hold',spawn,20),hurt:bake(m,L,.45,'once',hurt,20),weak:bake(m,L,WEAK,'loop',weak),phase:bake(m,L,PHASE,'once',phase,20),death:bake(m,L,DEATH,'hold',death,20)});return m}
 /** Blocks a second the moving animations are made for. */
 export const SPEEDS={walk:+(2*STRIDE/(STANCE*WALK)/16).toFixed(2),fly:4.5};
