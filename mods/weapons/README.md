@@ -151,6 +151,26 @@ In `config/slop_weapons.json`, under `other_weapons`: `enabled`, `chest_chance`,
 type). Items in the tag `slop_weapons:no_roll` never roll. Turning it off stops new rolls; rolled
 weapons keep theirs. An effect's own `other_weapons` number scales it further.
 
+## Tooltips
+
+With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name, tier and
+rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
+with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
+draws it.
+
+Rolled weapons, vanilla's and other mods' too, get a frame for their rarity, and tier V and the
+named weapons one that moves (`animate` in Slop Tooltips' settings stops it). The frames are
+ordinary tooltip styles in `assets/slop_weapons/tooltip_styles`, so a resource pack can change
+them. A weapon wears the first of these that exists:
+
+| Style | For |
+|---|---|
+| `<namespace>:named/<name>` | The named weapon with this ID |
+| `slop_weapons:tier/5` | Tier V |
+| `<namespace>:rarity/<name>` | The rarity with this ID |
+
+`node mods/weapons/art/tooltips.mjs` draws them.
+
 ## Effects
 
 A rolled weapon gets as many effects as its rarity says. Their cost comes out of its damage, so

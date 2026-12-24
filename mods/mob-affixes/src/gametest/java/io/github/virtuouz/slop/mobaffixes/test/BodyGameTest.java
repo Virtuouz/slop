@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.body.Body;
 import io.github.virtuouz.slop.mobaffixes.body.Hover;
 import io.github.virtuouz.slop.mobaffixes.body.Slot;
+import io.github.virtuouz.slop.mobaffixes.body.Stilts;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -75,14 +76,17 @@ public final class BodyGameTest implements FabricGameTest {
         Bodies.allow(mob);
     }
 
-    /** Until its model is in the game, a boss is as large as before and has no body. */
+    /**
+     * Until its model is in the game, a boss is as large as before and has no body. The spider's is
+     * in, so it has its stilts and its new size.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_off")
     public void nothingChangesBeforeTheModels(GameTestHelper helper) {
         Arena arena = Arena.at(helper.getLevel(), ARENAS + 9, 40);
-        // Skeleton, spider: width and height, 0 where not checked. The zombie's, enderman's and
+        // Spider: width and height, 0 where not checked. The zombie's, skeleton's, enderman's and
         // evoker's models are in, so they have their new sizes.
-        int[] kinds = {2, 3};
-        double[][] boxes = {{3.4, 8.4}, {0, 4.5}};
+        int[] kinds = {3};
+        double[][] boxes = {{6, 4.2}};
         Mob[] bosses = new Mob[kinds.length];
         for (int i = 0; i < kinds.length; i++) {
             bosses[i] = arena.boss(Arena.Boss.ALL.get(kinds[i]), Tier.NETHER_STAR, -32 + 16 * i, 0);
@@ -93,7 +97,12 @@ public final class BodyGameTest implements FabricGameTest {
                     for (int i = 0; i < bosses.length; i++) {
                         Mob boss = bosses[i];
                         String name = boss.getType().toShortString();
-                        helper.assertTrue(Bodies.of(boss) == null, name + " has a body");
+                        if (kinds[i] == 3) {
+                            helper.assertTrue(
+                                    Bodies.of(boss) instanceof Stilts, name + " has no stilts");
+                        } else {
+                            helper.assertTrue(Bodies.of(boss) == null, name + " has a body");
+                        }
                         if (boxes[i][0] > 0) {
                             near(helper, boxes[i][0], boss.getBbWidth(), name + " width");
                         }

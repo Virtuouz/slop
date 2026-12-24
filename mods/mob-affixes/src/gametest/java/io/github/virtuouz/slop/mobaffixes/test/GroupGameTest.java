@@ -274,17 +274,17 @@ public final class GroupGameTest implements FabricGameTest {
                 40,
                 () -> {
                     left.remove(left.players.get(1), Party.Gone.DIES);
-                    // 12% of 300 is 36, or 79 for three and 58 for two.
-                    three.take(whole, three.players.get(0), 70);
-                    left.take(cracked, left.players.get(0), 50);
+                    // 5% of 900 is 45, or 99 for three and 72 for two.
+                    three.take(whole, three.players.get(0), 90);
+                    left.take(cracked, left.players.get(0), 60);
                     helper.runAtTickTime(41, () -> {});
                 });
-        helper.runAtTickTime(45, () -> left.take(cracked, left.players.get(0), 12));
+        helper.runAtTickTime(45, () -> left.take(cracked, left.players.get(0), 15));
         helper.runAtTickTime(
                 235,
                 () -> {
-                    helper.assertFalse(Behaviors.isExposed(whole), "70 didn't crack it for three");
-                    helper.assertTrue(Behaviors.isExposed(cracked), "62 did for two");
+                    helper.assertFalse(Behaviors.isExposed(whole), "90 didn't crack it for three");
+                    helper.assertTrue(Behaviors.isExposed(cracked), "75 did for two");
                     three.end();
                     left.end();
                 });
@@ -308,15 +308,15 @@ public final class GroupGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 40,
                 () -> {
-                    // 8% of 300 is 24, or 53 for three and 38 for two.
-                    three.take(boss, three.players.get(1), 30);
+                    // 4% of 900 is 36, or 79 for three and 58 for two.
+                    three.take(boss, three.players.get(1), 45);
                     helper.assertFalse(torn(boss), "one player's worth");
                     leaver.remove(leaver.players.get(1), Party.Gone.CHANGES_WORLD);
-                    leaver.take(second, leaver.players.get(0), 30);
+                    leaver.take(second, leaver.players.get(0), 45);
                     helper.assertFalse(torn(second), "still what two needed");
-                    three.take(boss, three.players.get(2), 25);
+                    three.take(boss, three.players.get(2), 37);
                     helper.assertTrue(torn(boss), "all together tore it");
-                    leaver.take(second, leaver.players.get(0), 10);
+                    leaver.take(second, leaver.players.get(0), 15);
                     helper.assertTrue(torn(second), "the one left finishes it");
                     three.end();
                     leaver.end();

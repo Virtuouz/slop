@@ -59,7 +59,7 @@ const beastSkin=(f,w,h,r,cube)=>{const P=at3(f,w,h,cube);return(x,y)=>{const p=P
   return lamp([...sh(c,f=='down'?.6:1),g>.4?.07:.025],p)}};
 const hide=beastSkin,limbSkin=beastSkin;
 /** Skin lying in folds: wavy creases with a lighter lip above each. */
-const folds=(f,w,h,r,cube)=>{const q=hide(f,w,h,r,cube);return(x,y)=>{const c=q(x,y),k=(y+Math.round(Math.sin(x*.7+w)*1.2)+40)%4;return[...sh(c,k==0?.55:k==1?1.18:1),c[3]]}};
+const folds=(f,w,h,r,cube)=>{const q=hide(f,w,h,r,cube);return(x,y)=>{const c=q(x,y),k=(y+Math.round(Math.sin(x*.7+w)*1.2)+40)%4;return[...sh(c.slice(0,3),k==0?.55:k==1?1.18:1),c[3]]}};
 /** Half rotten: large dull patches where the skin has gone, darker at their edges. */
 const rotten=(f,w,h,r,cube)=>{const q=hide(f,w,h,r,cube),P=at3(f,w,h,cube);return(x,y)=>{const c=q(x,y),p=P(x,y);c.splice(0,3,...mix(c.slice(0,3),[128,100,92],.45));
   const n=Math.sin(p[0]*.37+1)+Math.sin(p[1]*.45+p[2]*.2)+Math.sin(p[2]*.31+2);

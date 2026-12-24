@@ -1,0 +1,48 @@
+{
+  "background": [
+    "#fc0b0a0e",
+    "#fc121015"
+  ],
+  "border": [
+    "#ff6a666e",
+    "#ff38353c"
+  ],
+  "accent": "#c468d8",
+  "frame": {
+    "art": {
+      "texture": "slop_tooltips:textures/tooltip/epic_frame.png",
+      "accent_texture": "slop_tooltips:textures/tooltip/epic_frame_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    }
+  },
+  "divider": "#ff6a666e",
+  "item_picture": true,
+  "crest": {
+    "art": {
+      "texture": "slop_tooltips:textures/tooltip/epic_crest.png",
+      "accent_texture": "slop_tooltips:textures/tooltip/epic_crest_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    },
+    "width": 40,
+    "height": 13,
+    "rise": 9
+  },
+  "foot": {
+    "art": {
+      "texture": "slop_tooltips:textures/tooltip/epic_foot.png",
+      "accent_texture": "slop_tooltips:textures/tooltip/epic_foot_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    },
+    "width": 24,
+    "height": 8,
+    "rise": 4
+  },
+  "match": {
+    "rarities": [
+      "epic"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+package io.github.virtuouz.slop.bosses.entity;
+
+import net.minecraft.nbt.CompoundTag;
+
+/**
+ * What a boss does that the others don't: its fight. A kind names the class, and each boss in the
+ * world gets its own object. All of this runs on the server.
+ */
+public class BossBehavior {
+    /** Every tick, also while it arrives or is weak. */
+    public void tick(Boss boss) {}
+
+    /** It has finished arriving. */
+    public void arrived(Boss boss) {}
+
+    /**
+     * Its health fell to the next threshold of the settings.
+     *
+     * @param phase how many it has passed, from 1
+     */
+    public void phaseChanged(Boss boss, int phase) {}
+
+    /** Its stagger bar is full and no weak state has been for a while. */
+    public void staggered(Boss boss) {
+        boss.expose();
+    }
+
+    public void weakStarted(Boss boss) {}
+
+    /** Also when it dies in the state. */
+    public void weakEnded(Boss boss) {}
+
+    /** It was defeated, and only its death is left to show. Stop whatever still attacks. */
+    public void died(Boss boss) {}
+
+    /** Nobody was left, and it gave up. Undo what the fight changed. */
+    public void reset(Boss boss) {}
+
+    /** For what has to survive a restart. */
+    public void save(CompoundTag tag) {}
+
+    public void load(CompoundTag tag) {}
+}
