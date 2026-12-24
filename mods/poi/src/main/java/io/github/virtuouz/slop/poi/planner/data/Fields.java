@@ -48,7 +48,7 @@ public final class Fields {
     }
 
     /** An object with these fields and no others. */
-    static <A> Codec<A> strict(MapCodec<A> fields) {
+    public static <A> Codec<A> strict(MapCodec<A> fields) {
         Codec<A> codec = fields.codec();
         return new Codec<>() {
             @Override

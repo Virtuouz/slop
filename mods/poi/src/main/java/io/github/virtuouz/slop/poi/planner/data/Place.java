@@ -10,6 +10,22 @@ import java.util.List;
 public interface Place {
     SpotFacts spot();
 
+    /** The space of the spot's room, or null while there is none yet. */
+    default Space space() {
+        return null;
+    }
+
+    /**
+     * A room as laid out, or as the layout step is about to lay it out.
+     *
+     * @param width blocks inside along x, and {@code length} along z
+     * @param floor the storey: 0 is the entrance's, below it counts down
+     * @param outerWall whether a side of it has the open air beyond
+     * @param largest whether no room has more floor
+     */
+    record Space(
+            int width, int length, int height, int floor, boolean outerWall, boolean largest) {}
+
     /** Every spot, at the position of its id. */
     List<SpotFacts> all();
 
