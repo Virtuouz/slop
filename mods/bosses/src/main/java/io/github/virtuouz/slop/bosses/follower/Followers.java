@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.follower;
 
+import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ public final class Followers {
     private float reviveTaken;
     private int revivePause;
     private long tickedAt = Long.MIN_VALUE / 2;
+    @Nullable private FollowerConfig testConfig;
 
     public Followers(Boss boss) {
         this.boss = boss;
@@ -63,12 +65,24 @@ public final class Followers {
         return entity == boss || entity instanceof Follower follower && follower.boss() == boss;
     }
 
-    private TroopSettings settings() {
-        return BossConfig.get().followers().troop(boss.kind().name());
+    private FollowerConfig config() {
+        return testConfig != null ? testConfig : BossConfig.get().followers();
     }
 
-    private static FollowerSettings settings(FollowerKind kind) {
-        return kind.numbers().apply(BossConfig.get().followers());
+    /**
+     * Other numbers than the config's, for this one boss. For tests; how many there are is only
+     * asked before its first tick.
+     */
+    public void setConfig(@Nullable FollowerConfig config) {
+        testConfig = config;
+    }
+
+    private TroopSettings settings() {
+        return config().troop(boss.kind().name());
+    }
+
+    private FollowerSettings settings(FollowerKind kind) {
+        return kind.numbers().apply(config());
     }
 
     private static int ticks(double seconds) {
@@ -215,7 +229,7 @@ public final class Followers {
         if (boss.isArriving() && slot.state == Slot.State.UP) {
             follower.play("spawn", ticks(boss.settings().arrivalSeconds()));
         } else if (slot.rising > 0) {
-            follower.play("spawn", slot.rising);
+            follower.play(risingAnimation(slot), slot.rising);
         }
     }
 
@@ -361,6 +375,7 @@ public final class Followers {
 
     private void raise(Slot slot, double share) {
         // Gone ones come back beside the boss, the dead where they lie.
+        slot.revived = slot.state == Slot.State.DOWN;
         if (slot.state == Slot.State.AWAY) {
             slot.at = beside(slot);
             remove(slot);
@@ -376,8 +391,13 @@ public final class Followers {
             follower.setDown(false);
             follower.setShielded(true);
             follower.setHealth(slot.health);
-            follower.play("spawn", slot.rising);
+            follower.play(risingAnimation(slot), slot.rising);
         }
+    }
+
+    /** A model without {@code revive} plays {@code spawn} instead. */
+    private static String risingAnimation(Slot slot) {
+        return slot.revived ? "revive" : "spawn";
     }
 
     /** Defeats the one with this number in {@link #describe}, from 1. */
@@ -651,6 +671,8 @@ public final class Followers {
         }
         CompoundTag tag = own.getCompound("followers");
         mustered = true;
+        // First, as full health depends on it.
+        extra = tag.getInt("extra");
         for (Tag each : tag.getList("slots", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) each;
             // A kind that is no more is left out.
@@ -658,11 +680,19 @@ public final class Followers {
                     .filter(kind -> kind.name().equals(entry.getString("kind")))
                     .forEach(kind -> {
                         Slot slot = new Slot(kind, entry.getInt("number"));
-                        slot.load(entry);
+                        if (!slot.load(entry)) {
+                            SlopBosses.LOGGER.warn(
+                                    "A follower {} of {} had the unknown state {}: it is up again",
+                                    kind.name(),
+                                    boss.kind().name(),
+                                    entry.getString("state"));
+                            slot.health = maxHealth(kind);
+                            slot.since = 0;
+                            slot.rising = 0;
+                        }
                         slots.add(slot);
                     });
         }
-        extra = tag.getInt("extra");
         turnPause = tag.getInt("turn_pause");
         held = tag.getInt("held");
         staying = tag.getInt("staying");

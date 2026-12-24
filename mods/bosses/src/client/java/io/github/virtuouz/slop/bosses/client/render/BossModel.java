@@ -73,8 +73,12 @@ final class BossModel extends GeoModel<BossAnimatable> {
                 return candidate;
             }
         }
-        // The arrival goes by either name.
-        return name.equals("spawn") ? animation(boss, "arrival", stage) : null;
+        // The arrival goes by either name, and one without a way to get up again arrives anew.
+        return switch (name) {
+            case "revive" -> animation(boss, "spawn", stage);
+            case "spawn" -> animation(boss, "arrival", stage);
+            default -> null;
+        };
     }
 
     /** Whether two animations it has move a bone in common. */

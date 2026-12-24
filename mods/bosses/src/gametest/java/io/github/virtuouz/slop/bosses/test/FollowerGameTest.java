@@ -3,12 +3,15 @@ package io.github.virtuouz.slop.bosses.test;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.Follower;
+import io.github.virtuouz.slop.bosses.follower.FollowerConfig;
+import io.github.virtuouz.slop.bosses.follower.FollowerSettings;
 import io.github.virtuouz.slop.bosses.follower.Followers;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -92,6 +95,7 @@ public final class FollowerGameTest implements FabricGameTest {
                 () -> {
                     Follower shade = one(scene, SHADE);
                     scene.check(!shade.isDown(), "Back");
+                    scene.check(!shade.animation().equals("revive"), "It arrives anew");
                     scene.near(shade.getHealth(), 20, 0.01, "Whole");
                     scene.check(one(scene, GUARD).isDown(), "The guard stays down");
                     scene.end();
@@ -138,11 +142,100 @@ public final class FollowerGameTest implements FabricGameTest {
                     scene.check(!guard.isDown(), "Up again");
                     scene.near(guard.getHealth(), 15, 0.01, "With half its health");
                     scene.check(guard.isShielded(), "Safe while it rises");
+                    scene.check(guard.animation().equals("revive"), "Gets up");
                 });
         scene.after(
                 Scene.ARRIVED + 310,
                 () -> {
                     scene.check(!one(scene, GUARD).isShielded(), "Risen");
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void allTheDeadAreRevivedAtOnce(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 111);
+        ServerPlayer player = scene.player(0, 18);
+        Boss broken = scene.still("placeholder", -12, 0);
+        Boss[] restarted = {scene.still("placeholder", 8, 0)};
+        three(broken);
+        three(restarted[0]);
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    for (Boss boss : List.of(broken, restarted[0])) {
+                        Followers followers = boss.followers();
+                        scene.check(followers.count() == 4, "Three guards and a shade");
+                        for (int number = 1; number <= 3; number++) {
+                            scene.check(followers.defeat(number), "Defeated");
+                        }
+                        scene.check(followers.reviveAll(), "Starts");
+                        scene.check(followers.reviving().size() == 3, "For all three");
+                    }
+                });
+        scene.after(
+                Scene.ARRIVED + 20,
+                () -> {
+                    scene.hit(broken, player, 20);
+                    scene.check(!broken.followers().isReviving(), "Broken off");
+                    reload(scene, restarted);
+                });
+        scene.after(
+                Scene.ARRIVED + 23,
+                () -> scene.check(restarted[0].followers().reviving().size() == 3, "Goes on"));
+        scene.after(
+                Scene.ARRIVED + 75,
+                () -> {
+                    scene.check(broken.followers().up() == 1, "None got up");
+                    scene.check(restarted[0].followers().up() == 4, "All got up");
+                    List<Follower> guards =
+                            restarted[0].followers().all().stream()
+                                    .filter(f -> f.kind().name().equals(GUARD))
+                                    .toList();
+                    scene.check(guards.size() == 3, "Three: " + guards.size());
+                    guards.forEach(f -> scene.near(f.getHealth(), 15, 0.01, "Half health"));
+                    scene.end();
+                });
+    }
+
+    private static void three(Boss boss) {
+        FollowerConfig usual = FollowerConfig.DEFAULT;
+        boss.followers()
+                .setConfig(
+                        new FollowerConfig(
+                                usual.placeholder(),
+                                new FollowerSettings(3, 30, 25, 0.5, 10),
+                                usual.placeholderShade()));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void anUnknownSavedStateDoesNoHarm(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 112);
+        Boss boss = scene.still("placeholder", 0, 0);
+        Boss[] back = new Boss[1];
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    boss.followers().defeat(1);
+                    CompoundTag saved = new CompoundTag();
+                    boss.saveWithoutId(saved);
+                    boss.discard();
+                    saved.getCompound("slop_boss")
+                            .getCompound("followers")
+                            .getList("slots", Tag.TAG_COMPOUND)
+                            .getCompound(0)
+                            .putString("state", "NAPPING");
+                    back[0] = Bosses.type("placeholder").create(scene.level);
+                    back[0].load(saved);
+                    back[0].setNoAi(true);
+                    scene.level.addFreshEntity(back[0]);
+                    scene.keep(back[0]);
+                });
+        scene.after(
+                Scene.ARRIVED + 3,
+                () -> {
+                    scene.check(back[0].followers().up() == 2, "Both up");
+                    scene.near(one(scene, GUARD).getHealth(), 30, 0.01, "Whole");
                     scene.end();
                 });
     }
@@ -281,10 +374,16 @@ public final class FollowerGameTest implements FabricGameTest {
     }
 
     private static void restart(Scene scene, Boss[] boss) {
+        reload(scene, boss);
+        // The new one has not ticked yet.
+        scene.check(there(scene).isEmpty(), "They leave with it");
+    }
+
+    /** Puts a boss into the world as it was saved, in place of the one there. */
+    private static void reload(Scene scene, Boss[] boss) {
         CompoundTag saved = new CompoundTag();
         boss[0].saveWithoutId(saved);
         boss[0].discard();
-        scene.check(there(scene).isEmpty(), "They leave with it");
         Boss loaded = Bosses.type("placeholder").create(scene.level);
         loaded.load(saved);
         loaded.setNoAi(true);

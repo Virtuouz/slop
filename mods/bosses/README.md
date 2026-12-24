@@ -132,8 +132,9 @@ To add a follower kind:
    field if it is the boss's first. In the file they are under `followers`.
 3. **What it does:** a subclass of `FollowerBehavior`. Ask `takeTurn` before an attack, so that
    only so many attack at once.
-4. Its name in the language file, and its model files. The animations are a boss's; `spawn` also
-   plays when it rises, and `death` when it goes down.
+4. Its name in the language file, and its model files. The animations are a boss's; `death` plays
+   when it goes down, `revive` when it is revived (from the last pose of `death`; without one,
+   `spawn`) and `spawn` when it comes back from being away.
 
 The boss's `BossBehavior` drives them with `boss.followers()`: `revive` or `reviveAll` (with
 `reviveEnded` telling how it went) and `hold` for a great attack.

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.follower;
 
+import java.util.Arrays;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -22,6 +23,8 @@ final class Slot {
     // Down or away for so long, or what is left of rising.
     int since;
     int rising;
+    // It last got up from its remains, and didn't come back from being away.
+    boolean revived;
     float health;
     Vec3 at = Vec3.ZERO;
     float yaw;
@@ -47,6 +50,7 @@ final class Slot {
         tag.putString("state", state.name());
         tag.putInt("since", since);
         tag.putInt("rising", rising);
+        tag.putBoolean("revived", revived);
         tag.putFloat("health", health);
         tag.putDouble("x", at.x);
         tag.putDouble("y", at.y);
@@ -57,8 +61,16 @@ final class Slot {
         return tag;
     }
 
-    void load(CompoundTag tag) {
-        state = State.valueOf(tag.getString("state"));
+    /** False if the state is one there is no such thing as; it is then up. */
+    boolean load(CompoundTag tag) {
+        String saved = tag.getString("state");
+        State found =
+                Arrays.stream(State.values())
+                        .filter(value -> value.name().equals(saved))
+                        .findFirst()
+                        .orElse(null);
+        state = found == null ? State.UP : found;
+        revived = tag.getBoolean("revived");
         since = tag.getInt("since");
         rising = tag.getInt("rising");
         health = tag.getFloat("health");
@@ -66,5 +78,6 @@ final class Slot {
         yaw = tag.getFloat("yaw");
         look = tag.getString("look");
         name = tag.getString("name");
+        return found != null;
     }
 }

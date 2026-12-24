@@ -14,7 +14,8 @@ import net.minecraft.world.phys.Vec3;
  * @param name of the entity {@code slop_bosses:<name>}
  * @param boss the name of the boss it follows
  * @param fallTicks how long its {@code death} takes to show
- * @param riseTicks how long it rises, with its {@code rise} or {@code spawn}, and can't be hurt
+ * @param riseTicks how long it rises and can't be hurt, with {@code revive} from its remains (or
+ *     {@code spawn} if the model has none) and with {@code spawn} when it was away
  * @param near it walks back to its boss from farther than this
  * @param looks its models by name, as a boss's; {@code ""} is the one it starts with
  * @param places where it is put beside its boss, one for each of its number, as right, up and ahead
