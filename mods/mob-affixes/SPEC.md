@@ -146,7 +146,14 @@ While it lies in its grave it has no AI, so it neither moves nor turns into a dr
 
 #### Skeleton
 
-None yet.
+Smaller and quieter forms of the Marrow King’s moves, answered the same way. Only skeletons have them, not strays, wither skeletons or bogged. It raises its bow, or the arms that hold something else, before each one. Ranges are measured across the ground from the edge of the skeleton’s body to the edge of the target’s.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `piercing_arrow` | Iron | 1 s, 12 s | A thin line follows a target 3 to 20 blocks away and locks 0.3 s before the shot. The arrow goes through everyone on it for 5 damage. A sidestep, a shield or any block stops it |
+| `rib_snare` | Iron | 1.2 s, 12 s | A ring of radius 1.6 marks a target within 3 blocks, with one 80 degree side open. The ribs rise, hold whoever is inside with Slowness I and snap shut 1.2 s later for 4 damage. Leave the ring before it rises, or through the gap |
+| `lesser_rain` | Diamond | 1.5 s, 14 s | Arrows fall on a marked circle of radius 2.5 for 2 s, 2 damage every half second, on a target 4 to 16 blocks away. A roof within 3 blocks over your head shelters you |
+| `bone_squire` | Diamond | 1.5 s, 30 s | Calls one plain skeleton with an iron helmet, never more than one at a time. While it lives, what is shot or thrown does the caller half damage. A thread joins the two |
 
 #### Spider
 

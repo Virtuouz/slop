@@ -39,9 +39,9 @@ final class BoneSovereignMoves extends MoveSet {
     static final double SIZE = 1.2;
 
     // Old bone, for the ribs and skulls that the cold glow alone wouldn't show.
-    private static final ParticleOptions BONE =
+    static final ParticleOptions BONE =
             new DustParticleOptions(Vec3.fromRGB24(0xD8D0B8).toVector3f(), 1.6F);
-    private static final ParticleOptions BONE_CHIPS =
+    static final ParticleOptions BONE_CHIPS =
             new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
 
     private static final ResourceLocation WARD = SlopMobAffixes.id("bone_ward");
@@ -78,10 +78,7 @@ final class BoneSovereignMoves extends MoveSet {
     /** While a guard of his lives, nothing shot or thrown can harm him. */
     @Override
     protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
-        boolean shot =
-                source.is(DamageTypeTags.IS_PROJECTILE)
-                        || source.getDirectEntity() instanceof Projectile;
-        if (!shot || Summons.of(mob).isEmpty()) {
+        if (!isShot(source) || Summons.of(mob).isEmpty()) {
             return 1;
         }
         double let = values.get("ward_projectile_multiplier");
@@ -100,6 +97,12 @@ final class BoneSovereignMoves extends MoveSet {
             Fx.sound(level, at, SoundEvents.SHIELD_BLOCK, 1, 1.6);
         }
         return let;
+    }
+
+    /** Shot or thrown, which is what a ward is against. */
+    static boolean isShot(DamageSource source) {
+        return source.is(DamageTypeTags.IS_PROJECTILE)
+                || source.getDirectEntity() instanceof Projectile;
     }
 
     /** Shows the ward and keeps the guards close. */
@@ -178,7 +181,7 @@ final class BoneSovereignMoves extends MoveSet {
     }
 
     /** An arrow that only hits foes, is never saved, and doesn't litter the ground for long. */
-    private static final class RoyalArrow extends Arrow {
+    static final class RoyalArrow extends Arrow {
         private final Mob caster;
         private final boolean harmless;
         private final int flightTicks;
@@ -186,7 +189,7 @@ final class BoneSovereignMoves extends MoveSet {
         /**
          * @param flightTicks when it vanishes if it hasn't hit anything
          */
-        private RoyalArrow(Mob caster, Vec3 from, boolean harmless, int flightTicks) {
+        RoyalArrow(Mob caster, Vec3 from, boolean harmless, int flightTicks) {
             super(caster.level(), caster, new ItemStack(Items.ARROW), null);
             this.caster = caster;
             this.harmless = harmless;
@@ -379,7 +382,7 @@ final class BoneSovereignMoves extends MoveSet {
     }
 
     /** Arrows fall on a marked circle, a few waves of them. */
-    private static final class ArrowRain extends Move {
+    static final class ArrowRain extends Move {
         private static final int LOCK_TICKS = 12;
 
         private ArrowRain() {
@@ -447,10 +450,13 @@ final class BoneSovereignMoves extends MoveSet {
                             attack.spot,
                             attack.get("radius"),
                             attack.get("damage"),
-                            attack.whole("waves")));
+                            attack.whole("waves"),
+                            1,
+                            true));
         }
 
-        private static final class Downpour implements Spells.Spell {
+        /** The waves that fall on a marked circle. Also the skeleton's lesser rain. */
+        static final class Downpour implements Spells.Spell {
             private static final int WAVE_TICKS = 10; // no shorter than a victim's hurt time
             private static final int FALL_TICKS = 6;
             private static final double HEIGHT = 9;
@@ -463,15 +469,30 @@ final class BoneSovereignMoves extends MoveSet {
             private final double radius;
             private final double damage;
             private final int waves;
+            private final double size;
+            private final boolean isHit;
             private int age;
 
-            private Downpour(Mob caster, Vec3 center, double radius, double damage, int waves) {
+            /**
+             * @param size how large its particles are and how loud it is, 1 for the boss
+             * @param isHit whether a wave sets off the mob's hit keywords
+             */
+            Downpour(
+                    Mob caster,
+                    Vec3 center,
+                    double radius,
+                    double damage,
+                    int waves,
+                    double size,
+                    boolean isHit) {
                 this.caster = caster;
                 this.level = (ServerLevel) caster.level();
                 this.center = center;
                 this.radius = radius;
                 this.damage = damage;
                 this.waves = waves;
+                this.size = size;
+                this.isHit = isHit;
             }
 
             @Override
@@ -479,7 +500,7 @@ final class BoneSovereignMoves extends MoveSet {
                 age++;
                 Vec3 mark = center.add(0, 0.15, 0);
                 if (age % 3 == 0) {
-                    Fx.ring(level, Fx.COLD.dust(1.3), mark, radius, (int) (radius * 8), 0);
+                    Fx.ring(level, Fx.COLD.dust(1.3 * size), mark, radius, (int) (radius * 8), 0);
                 }
                 int wave = age / WAVE_TICKS;
                 if (age % WAVE_TICKS == WAVE_TICKS - FALL_TICKS && wave < waves) {
@@ -506,18 +527,30 @@ final class BoneSovereignMoves extends MoveSet {
                     arrow.shoot(0, -1, 0, 1.5F, 3);
                     level.addFreshEntity(arrow);
                 }
-                Fx.sound(level, center, SoundEvents.ARROW_SHOOT, 2, 0.6);
+                Fx.sound(level, center, SoundEvents.ARROW_SHOOT, 2 * size, 0.6);
             }
 
             private void land() {
-                Fx.sound(level, center, SoundEvents.ARROW_HIT, 2.5, 0.5);
-                Fx.burst(level, ParticleTypes.SOUL, center.add(0, 0.4, 0), 10, radius / 2.5, 0.02);
-                Fx.burst(level, Fx.COLD.fading(1.5), center.add(0, 0.6, 0), 20, radius / 2.5, 0);
-                Fx.debris(level, center, 25, radius / 2.5);
+                Fx.sound(level, center, SoundEvents.ARROW_HIT, 2.5 * size, 0.5);
+                Fx.burst(
+                        level,
+                        ParticleTypes.SOUL,
+                        center.add(0, 0.4, 0),
+                        (int) (10 * size),
+                        radius / 2.5,
+                        0.02);
+                Fx.burst(
+                        level,
+                        Fx.COLD.fading(1.5 * size),
+                        center.add(0, 0.6, 0),
+                        (int) (20 * size),
+                        radius / 2.5,
+                        0);
+                Fx.debris(level, center, (int) (25 * size), radius / 2.5);
                 for (LivingEntity victim : Foes.within(caster, center, radius, 3)) {
                     Vec3 head = victim.getEyePosition();
                     if (Aim.stop(caster, head, head.add(0, ROOF, 0)).y >= head.y + ROOF - 0.01) {
-                        Foes.hurt(caster, victim, damage, true);
+                        Foes.hurt(caster, victim, damage, isHit);
                     }
                 }
             }
