@@ -16,14 +16,17 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 /**
  * An effect: {@code data/<pack>/slop_weapons/effect/<name>.json}. Either it has a trigger and
- * actions, or it is a stat boost with an attribute.
+ * actions, or it is a stat boost with an attribute, or it makes its weapon one-handed.
  *
  * @param requires a mod without which it isn't rolled and sleeps
  * @param types a tag of weapon types it fits, with {@code #}; without one it fits all
  * @param maximum the most strength; points above it stay with the damage
  * @param cooldown seconds between two times it acts for one player
  * @param otherWeapons how much of its strength it has on other mods' and vanilla weapons, next to
- *     what the config gives all effects there
+ *     what the config gives all effects there. One that makes a weapon one-handed can't be halved:
+ *     there this says how often it rolls instead
+ * @param oneHanded whether its weapon can be held in one hand. Only two-handed weapons roll it, and
+ *     only with Slop Combat
  */
 public record EffectData(
         Optional<Trigger> trigger,
@@ -39,7 +42,8 @@ public record EffectData(
         Optional<String> types,
         int weight,
         Optional<String> requires,
-        double otherWeapons) {
+        double otherWeapons,
+        boolean oneHanded) {
     /** The part of the budget it takes, rolled between the two. */
     public record Share(double min, double max) {
         static final Codec<Share> CODEC =
@@ -122,7 +126,10 @@ public record EffectData(
                                             .forGetter(EffectData::requires),
                                     DataCodecs.number("other_weapons", 0, 4)
                                             .optionalFieldOf("other_weapons", 1.0)
-                                            .forGetter(EffectData::otherWeapons))
+                                            .forGetter(EffectData::otherWeapons),
+                                    Codec.BOOL
+                                            .optionalFieldOf("one_handed", false)
+                                            .forGetter(EffectData::oneHanded))
                             .apply(i, EffectData::new));
 
     public static final Codec<EffectData> CODEC =
@@ -141,10 +148,18 @@ public record EffectData(
                     "types",
                     "weight",
                     "requires",
-                    "other_weapons");
+                    "other_weapons",
+                    "one_handed");
 
     private static DataResult<EffectData> check(EffectData effect) {
-        if (effect.attribute.isPresent()) {
+        if (effect.oneHanded) {
+            if (effect.trigger.isPresent()
+                    || !effect.actions.isEmpty()
+                    || effect.attribute.isPresent()) {
+                return DataResult.error(
+                        () -> "one_handed: such an effect has nothing else that it does");
+            }
+        } else if (effect.attribute.isPresent()) {
             if (effect.operation.isEmpty()) {
                 return DataResult.error(() -> "operation: missing for a stat boost");
             }

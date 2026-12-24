@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.api;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
+import io.github.virtuouz.slop.core.api.combat.DualWield;
 import java.util.Optional;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -31,13 +32,18 @@ public final class Movesets {
                 .or(() -> CombatData.choose(registries, stack))
                 .flatMap(id ->
                         get(registries, id)
-                                .map(moveset -> new Found(id, held(moveset, stack, override))));
+                                .map(moveset ->
+                                        new Found(id, held(registries, moveset, stack, override))));
     }
 
     // What the server's owner or the stack itself says about the hands it takes.
-    private static Moveset held(Moveset moveset, ItemStack stack, Overrides.Item override) {
+    private static Moveset held(
+            RegistryAccess registries, Moveset moveset, ItemStack stack, Overrides.Item override) {
         boolean both = override.twoHanded().orElse(moveset.twoHanded());
-        return moveset.withTwoHanded(both && !stack.getOrDefault(Dual.oneHanded(), Boolean.FALSE));
+        return moveset.withTwoHanded(
+                both
+                        && !stack.getOrDefault(Dual.oneHanded(), Boolean.FALSE)
+                        && !DualWield.madeOneHanded(registries, stack));
     }
 
     public static Optional<Moveset> get(RegistryAccess registries, ResourceLocation id) {

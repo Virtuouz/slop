@@ -409,7 +409,8 @@ core's `CombatSignals.ROLL` once, on the server.
 
 `DualWielding.of(player)` tells the pair a player fights with. `DualWielding.ALLOW` adds a rule for
 who may (register it on both sides), `DualWielding.grip()` is the grip attribute and
-`DualWielding.oneHanded()` the component. The core's `DualWield.paired` and `DualWield.striking`
+`DualWielding.oneHanded()` the component. A mod without this one adds a rule for one-handed stacks
+with the core's `DualWield.oneHandedWhen`, as Slop Weapons does for its effect and gem. The core's `DualWield.paired` and `DualWield.striking`
 tell other mods the same without this mod: during a hit of a pair, the striking weapon reads as the
 main hand's item and the other as the off hand's.
 

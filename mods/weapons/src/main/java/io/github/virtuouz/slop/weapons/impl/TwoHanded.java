@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * While a two-handed weapon is in the main hand, the off hand does nothing: no shield, food, blocks
@@ -18,7 +19,9 @@ public final class TwoHanded {
     private TwoHanded() {}
 
     public static boolean blocksOffHand(LivingEntity entity) {
-        return entity.getMainHandItem().getItem() instanceof WeaponItem weapon
+        ItemStack main = entity.getMainHandItem();
+        return main.getItem() instanceof WeaponItem weapon
+                && !Weapons.oneHanded(entity.registryAccess(), main)
                 && WeaponRegistries.typeOf(entity.registryAccess(), weapon)
                         .map(WeaponType::twoHanded)
                         .orElse(false);

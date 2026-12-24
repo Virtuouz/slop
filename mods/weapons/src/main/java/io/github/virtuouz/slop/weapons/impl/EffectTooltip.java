@@ -32,6 +32,9 @@ final class EffectTooltip {
     }
 
     private static Component describe(EffectData effect, double strength) {
+        if (effect.oneHanded()) {
+            return Component.translatable("tooltip.slop_weapons.one_handed");
+        }
         if (effect.attribute().isPresent()) {
             boolean part =
                     effect.operation().orElseThrow() != AttributeModifier.Operation.ADD_VALUE;
