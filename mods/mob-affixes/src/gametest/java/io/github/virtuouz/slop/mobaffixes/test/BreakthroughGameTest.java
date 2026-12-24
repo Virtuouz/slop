@@ -170,16 +170,16 @@ public final class BreakthroughGameTest implements FabricGameTest {
         arena.fill(-1, 2, -1, 1, 2, -1, Blocks.TORCH);
         arena.fill(1, 0, 1, 1, 0, 1, Blocks.DIRT);
         arena.fill(1, 1, 1, 1, 1, 1, Blocks.DANDELION);
-        arena.fill(0, 8, 0, 0, 8, 0, Blocks.STONE);
-        arena.fill(0, 9, 0, 0, 9, 0, Blocks.SAND);
-        arena.fill(0, 7, 0, 0, 7, 0, Blocks.STONE);
+        // Inside the body, which always gives way. Above it only most blocks do.
+        arena.fill(0, 4, 0, 0, 5, 0, Blocks.STONE);
+        arena.fill(0, 6, 0, 0, 6, 0, Blocks.SAND);
         Mob mob = appear(arena, EntityType.ZOMBIE, Tier.NETHER_STAR, 0.5, 0.5);
         helper.runAtTickTime(
                 APPEARED,
                 () -> {
                     helper.assertTrue(state(arena, 0, 2, -1).isAir(), "torch");
-                    helper.assertTrue(state(arena, 0, 7, 0).isAir(), "stone overhead");
-                    helper.assertFalse(state(arena, 0, 9, 0).is(Blocks.SAND), "sand hangs");
+                    helper.assertTrue(state(arena, 0, 5, 0).isAir(), "stone overhead");
+                    helper.assertFalse(state(arena, 0, 6, 0).is(Blocks.SAND), "sand hangs");
                     helper.assertTrue(drops(arena).isEmpty(), "drops " + drops(arena));
                     arena.close(mob);
                     helper.succeed();
