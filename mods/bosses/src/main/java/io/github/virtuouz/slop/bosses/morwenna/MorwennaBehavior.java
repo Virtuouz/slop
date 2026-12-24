@@ -97,15 +97,6 @@ public final class MorwennaBehavior extends BossBehavior {
 
     @Override
     public boolean perform(Boss boss, String name) {
-        io.github.virtuouz.slop.bosses.SlopBosses.LOGGER.warn(
-                name,
-                move,
-                teleport.isMoving(),
-                boss.isArriving(),
-                boss.isWeak(),
-                boss.isGone(),
-                fighters(boss).size(),
-                boss.blockPosition());
         if (move != Move.NONE || teleport.isMoving() || !free(boss)) {
             return false;
         }
