@@ -1,0 +1,127 @@
+package io.github.virtuouz.slop.bosses.config;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.List;
+
+/** {@code config/slop_bosses.json}. */
+public record BossConfig(GroupRules group, Numbers bosses) {
+    private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
+
+    /** A field for each boss, so that each has its own defaults. */
+    public record Numbers(
+            BossSettings aveline,
+            BossSettings morwenna,
+            BossSettings celophane,
+            BossSettings ondine,
+            BossSettings frater,
+            BossSettings placeholder) {
+
+        static final Numbers DEFAULT =
+                new Numbers(
+                        big(600, 8, TWO_PHASES, 48, 32, 64, 3),
+                        big(800, 8, TWO_PHASES, 48, 32, 64, 1),
+                        big(1500, 10, TWO_PHASES, 128, 64, 128, 1),
+                        big(700, 6, TWO_PHASES, 64, 32, 64, 1),
+                        new BossSettings(
+                                300,
+                                4,
+                                1,
+                                2.5,
+                                List.of(0.5),
+                                6,
+                                1.5,
+                                25,
+                                150,
+                                150,
+                                3,
+                                4,
+                                48,
+                                32,
+                                64,
+                                1),
+                        new BossSettings(
+                                200,
+                                0,
+                                1,
+                                2.5,
+                                TWO_PHASES,
+                                6,
+                                1.5,
+                                25,
+                                150,
+                                0,
+                                0,
+                                0,
+                                48,
+                                32,
+                                64,
+                                1));
+
+        private static BossSettings big(
+                double health,
+                double armor,
+                List<Double> phases,
+                double bar,
+                double aggro,
+                double calm,
+                double death) {
+            return new BossSettings(
+                    health, armor, 1, 2.5, phases, 6, 1.5, 25, 250, 500, 4, 5, bar, aggro, calm,
+                    death);
+        }
+
+        static final Codec<Numbers> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        boss("aveline", DEFAULT.aveline)
+                                                .forGetter(Numbers::aveline),
+                                        boss("morwenna", DEFAULT.morwenna)
+                                                .forGetter(Numbers::morwenna),
+                                        boss("celophane", DEFAULT.celophane)
+                                                .forGetter(Numbers::celophane),
+                                        boss("ondine", DEFAULT.ondine).forGetter(Numbers::ondine),
+                                        boss("frater", DEFAULT.frater).forGetter(Numbers::frater),
+                                        boss("placeholder", DEFAULT.placeholder)
+                                                .forGetter(Numbers::placeholder))
+                                .apply(i, Numbers::new));
+
+        private static com.mojang.serialization.MapCodec<BossSettings> boss(
+                String name, BossSettings defaults) {
+            return Settings.setting(name, BossSettings.codec(defaults), defaults);
+        }
+    }
+
+    public static final BossConfig DEFAULT = new BossConfig(GroupRules.DEFAULT, Numbers.DEFAULT);
+
+    static final Codec<BossConfig> CODEC =
+            RecordCodecBuilder.create(i ->
+                    i.group(
+                                    Settings.setting("group", GroupRules.CODEC, DEFAULT.group)
+                                            .forGetter(BossConfig::group),
+                                    Settings.setting("bosses", Numbers.CODEC, DEFAULT.bosses)
+                                            .forGetter(BossConfig::bosses))
+                            .apply(i, BossConfig::new));
+
+    private static ConfigFile<BossConfig> file;
+
+    public static void register() {
+        file = ConfigFile.register(SlopBosses.MOD_ID, CODEC, DEFAULT);
+    }
+
+    public static BossConfig get() {
+        return file.get();
+    }
+
+    static Codec<Double> number(double min, double max) {
+        return Codec.DOUBLE.validate(value ->
+                value >= min && value <= max
+                        ? DataResult.success(value)
+                        : DataResult.error(
+                                () -> "must be from " + min + " to " + max + ", but is " + value));
+    }
+}
