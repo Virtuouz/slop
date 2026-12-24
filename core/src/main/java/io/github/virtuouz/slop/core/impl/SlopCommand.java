@@ -8,7 +8,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
-/** {@code /slop reload} reads every Slop config file again. */
+/** {@code /slop reload} reads every Slop config file again; {@link FactCommand} has the rest. */
 public final class SlopCommand {
     private SlopCommand() {}
 
@@ -18,7 +18,8 @@ public final class SlopCommand {
                         .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(
                                 Commands.literal("reload")
-                                        .executes(context -> reload(context.getSource()))));
+                                        .executes(context -> reload(context.getSource())))
+                        .then(FactCommand.create()));
     }
 
     private static int reload(CommandSourceStack source) {

@@ -1,7 +1,7 @@
 # Slop
 
 Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a shared library
-(`slop_core`) and, under `mods/`, one folder per feature mod.
+([`slop_core`](core/README.md)) and, under `mods/`, one folder per feature mod.
 
 - [Mob Affixes](mods/mob-affixes/README.md): hostile mobs with prefixes, suffixes and miniboss tiers
 - [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger
