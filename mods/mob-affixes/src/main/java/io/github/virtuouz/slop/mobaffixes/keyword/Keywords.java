@@ -564,6 +564,17 @@ public final class Keywords {
                     .value("blood_sigil_radius", 7)
                     .value("blood_sigil_width", 1.2)
                     .value("blood_sigil_damage", 12)
+                    .value("vulnerable_seconds", 9)
+                    .value("vulnerable_damage_multiplier", 1.6)
+                    .value("price_heal_percent", 4)
+                    .value("price_heal_cap_percent", 25)
+                    .value("price_shorten_seconds", 1.5)
+                    .value("price_own_blood_percent", 1)
+                    .value("price_walk_speed", 0.8)
+                    .value("price_ring_radius", 2.5)
+                    .value("price_call_range", 24)
+                    .value("price_first_seconds", 2.5)
+                    .value("price_gap_seconds", 1)
                     .add();
 
     static {

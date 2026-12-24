@@ -89,6 +89,7 @@ public final class BossModels {
                                     "crimson_verdict", 1.5F,
                                     "grimoire_pages", 1F,
                                     "blood_sigil", 2F,
+                                    "price_paid", 0.3F,
                                     "enrage", 1F)));
 
     private BossModels() {}

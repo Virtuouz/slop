@@ -13,6 +13,8 @@
   turns it off, and `/affix inspect` shows the list.
 - Zombies that a mob calls no longer come as chicken jockeys, which stayed behind on their chicken.
 - `/affix move` makes a titled miniboss use one of its moves.
+- The Crimson Pontiff and the Sleeping God can be caught paying their Blood Price: chained to
+  their knees without their ward, while those they called walk to them to be sacrificed.
 - Iron and Diamond creepers have their own abilities, weaker forms of the Bloodfire Behemoth's: a
   Cinder Husk spits embers or leaps at you, and a Furnace Abomination cracks the ground and survives
   its first blast.

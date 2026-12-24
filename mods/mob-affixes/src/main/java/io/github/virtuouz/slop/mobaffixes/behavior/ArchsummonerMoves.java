@@ -1,11 +1,15 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -21,6 +25,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.EvokerFangs;
@@ -64,6 +69,12 @@ final class ArchsummonerMoves extends MoveSet {
                         new CrimsonVerdict(),
                         new GrimoirePages(),
                         new BloodSigil()));
+        Paid.register();
+    }
+
+    @Override
+    protected Exposure newExposure() {
+        return new BloodPrice();
     }
 
     @Override
@@ -74,6 +85,7 @@ final class ArchsummonerMoves extends MoveSet {
         }
         LivingEntity target = mob.getTarget();
         if (!isAttacking(mob)
+                && !isExposed(mob)
                 && target != null
                 && target.level() == mob.level()
                 && Effects.canAffect(target)
@@ -153,6 +165,272 @@ final class ArchsummonerMoves extends MoveSet {
         Vec3 flat = above(spot, 0.15);
         Fx.ring(level, particle, flat, radius, (int) (radius * 9), phase);
         Fx.star(level, particle, flat, radius, 5, 2, 0.6, phase);
+    }
+
+    /** What sacrifices have healed him by, which is limited for as long as he lives. */
+    private static final class Paid {
+        private static final AttachmentType<Float> HEALTH =
+                AttachmentRegistry.createPersistent(
+                        SlopMobAffixes.id("archsummoner_paid"), Codec.FLOAT);
+
+        private static void register() {
+            // Loading the class registers the attachment, before any saved one is read.
+        }
+    }
+
+    /**
+     * The grimoire collects. Chains hold him on his knees while those he called walk to him to be
+     * sacrificed, and with none left it takes his own blood.
+     */
+    private static final class BloodPrice extends Exposure {
+        private static final int WALK_TICKS = 10;
+        private static final int DRAIN_TICKS = 20;
+        // Long enough for the second bell, however many reach him.
+        private static final int LAST_TICKS = 10;
+        // A vex flies this many blocks a tick at a walking speed of 1.
+        private static final double VEX_SPEED = 0.15;
+        // From the ring, how near a follower's thread turns bright.
+        private static final double CLOSE = 3;
+        private static final Fx.Theme THREAD = new Fx.Theme(0x9C1218, 0x3A0508);
+
+        private final Set<Mob> walkers = new LinkedHashSet<>();
+        private int nextAt;
+
+        @Override
+        Control control() {
+            return Control.HELD;
+        }
+
+        // The only place it begins. A hovering body would sink here.
+        @Override
+        void begin() {
+            nextAt = values.ticks("price_first_seconds");
+            // The ward goes at once, not when its effect runs out.
+            mob.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+            loop("blood_price");
+            Vec3 at = mob.position();
+            Fx.sound(level(), at, SoundEvents.CHAIN_BREAK, 3, 0.5);
+            Fx.sound(level(), at, SoundEvents.ANVIL_LAND, 1, 0.5);
+            Fx.sound(level(), at, SoundEvents.EVOKER_PREPARE_SUMMON, 2.5, 0.5);
+            Fx.debris(level(), at, 30, grown(1));
+            walk(0);
+            draw(0);
+        }
+
+        @Override
+        void tick(int age) {
+            List<Mob> followers = followers();
+            walk(age);
+            if (age >= nextAt) {
+                sacrifice(age, followers);
+            }
+            if (age % DRAIN_TICKS == 0 && followers().isEmpty()) {
+                drain();
+            }
+            draw(age);
+        }
+
+        // The only place it ends. A hovering body would rise here.
+        @Override
+        void end(Ending ending) {
+            release();
+            if (ending == Ending.RAN_OUT) {
+                playAfter("price_paid", 6, 30);
+                Vec3 at = mob.position();
+                Fx.sound(level(), at, SoundEvents.CHAIN_FALL, 3, 0.6);
+                Fx.sound(level(), at, SoundEvents.BOOK_PAGE_TURN, 3, 0.5);
+                Fx.burst(level(), PAPER_SCRAP, book(), 15, 0.4, 0.1);
+            }
+        }
+
+        /** Those he called who are near enough to hear the book. */
+        private List<Mob> followers() {
+            double range = values.get("price_call_range");
+            return Summons.of(mob).stream()
+                    .filter(servant -> servant.level() == mob.level())
+                    .filter(servant -> mob.distanceTo(servant) <= range)
+                    .toList();
+        }
+
+        private boolean inRing(Mob servant) {
+            Vec3 off = servant.position().subtract(mob.position());
+            return off.horizontalDistance() <= grown(values.get("price_ring_radius"))
+                    && Math.abs(off.y) <= grown(3);
+        }
+
+        /** They stop fighting and come to him. Hitting one still knocks it back. */
+        private void walk(int age) {
+            double speed = values.get("price_walk_speed");
+            for (Mob servant : followers()) {
+                boolean isNew = walkers.add(servant);
+                Steering.hold(servant);
+                servant.setTarget(null);
+                servant.setAggressive(false);
+                boolean there = inRing(servant);
+                if (servant instanceof Vex vex) {
+                    fly(vex, there ? 0 : speed * VEX_SPEED);
+                } else if (there) {
+                    servant.getNavigation().stop();
+                } else if (isNew || age % WALK_TICKS == 0) {
+                    servant.getNavigation().moveTo(mob.getX(), mob.getY(), mob.getZ(), speed);
+                }
+            }
+        }
+
+        /** A vex has no path to follow, so its flight is set each tick. */
+        private void fly(Vex vex, double speed) {
+            vex.setIsCharging(false);
+            MoveControl control = vex.getMoveControl();
+            if (control.hasWanted()) {
+                control.setWantedPosition(vex.getX(), vex.getY(), vex.getZ(), 0);
+            }
+            if (vex.hurtTime > 0) {
+                return; // thrown back
+            }
+            Vec3 way = above(mob.position(), grown(0.8)).subtract(vex.position()).normalize();
+            vex.setDeltaMovement(way.scale(speed));
+            float yaw = yawOf(way);
+            vex.setYRot(yaw);
+            vex.setYBodyRot(yaw);
+        }
+
+        /** The nearest one in the ring dies there, one at a time. */
+        private void sacrifice(int age, List<Mob> followers) {
+            Mob servant =
+                    followers.stream()
+                            .filter(this::inRing)
+                            .min(Comparator.comparingDouble(mob::distanceToSqr))
+                            .orElse(null);
+            if (servant == null) {
+                return;
+            }
+            nextAt = age + values.ticks("price_gap_seconds");
+            Vec3 foot = servant.position();
+            Vec3 heart = mob.getBoundingBox().getCenter();
+            // Gone rather than killed, so that it drops nothing and nothing of its own goes off.
+            walkers.remove(servant);
+            servant.discard();
+            Fx.column(level(), BLOOD.fading(2), foot, 2.5, 0.6, 24, 0);
+            Fx.burst(level(), ParticleTypes.SOUL, above(foot, 1), 10, 0.3, 0.05);
+            Fx.line(level(), BLOOD.dust(2.5), above(foot, 1), heart, 0.25);
+            Fx.sound(level(), foot, SoundEvents.EVOKER_FANGS_ATTACK, 2, 0.6);
+            Fx.sound(level(), foot, SoundEvents.SOUL_ESCAPE.value(), 4, 0.6);
+            heal();
+            int shorten = values.ticks("price_shorten_seconds");
+            setRemaining(Math.max(Math.min(remaining(), LAST_TICKS), remaining() - shorten));
+        }
+
+        private void heal() {
+            float max = mob.getMaxHealth();
+            float paid = mob.getAttachedOrElse(Paid.HEALTH, 0F);
+            double left = max * values.get("price_heal_cap_percent") / 100 - paid;
+            double amount = Math.min(left, max * values.get("price_heal_percent") / 100);
+            if (amount <= 0) {
+                return;
+            }
+            float before = mob.getHealth();
+            mob.heal((float) amount);
+            if (mob.getHealth() > before) {
+                mob.setAttached(Paid.HEALTH, paid + mob.getHealth() - before);
+                Fx.burst(
+                        level(), ParticleTypes.HEART, above(mob.position(), grown(2.4)), 3, 0.5, 0);
+                Fx.sound(level(), mob.position(), SoundEvents.GENERIC_DRINK, 2, 0.5);
+            }
+        }
+
+        /** Not damage: armor and hit effects have no say, and it never takes the last point. */
+        private void drain() {
+            float health = mob.getHealth();
+            if (health <= 1) {
+                return;
+            }
+            double blood = mob.getMaxHealth() * values.get("price_own_blood_percent") / 100;
+            mob.setHealth((float) Math.max(1, health - blood));
+            Vec3 heart = above(mob.position(), grown(1.2));
+            Fx.line(level(), BLOOD.fading(2), heart, book(), 0.2);
+            Fx.burst(level(), ParticleTypes.DAMAGE_INDICATOR, heart, 8, 0.3, 0.1);
+            Fx.sound(level(), heart, SoundEvents.WARDEN_HEARTBEAT, 3, 0.8);
+        }
+
+        /** Where the grimoire hangs in the animation, above and before him. */
+        private Vec3 book() {
+            return Aim.point(mob, grown(0.7), grown(3.4), 0);
+        }
+
+        private void draw(int age) {
+            ServerLevel level = level();
+            Vec3 foot = mob.position();
+            double radius = grown(values.get("price_ring_radius"));
+            if (age % 4 == 0) {
+                int points = (int) (radius * 14);
+                Fx.ring(level, BLOOD.fading(1.8), above(foot, 0.15), radius, points, 0);
+                Fx.ring(
+                        level,
+                        BLOOD.shade(2),
+                        above(foot, 0.15),
+                        radius * 0.85,
+                        points,
+                        age * 0.05);
+                Fx.burst(level, ParticleTypes.CRIMSON_SPORE, above(foot, 0.5), 8, radius / 2, 0);
+                // The chains, from the book to his wrists.
+                for (int side = -1; side <= 1; side += 2) {
+                    Vec3 wrist = Aim.point(mob, 0, grown(2), side * grown(1.1));
+                    Fx.line(level, IRON.dust(1), book(), wrist, 0.18);
+                }
+            }
+            // Its pages burn.
+            if (age % 2 == 0) {
+                Fx.burst(level, ParticleTypes.SMALL_FLAME, book(), 3, 0.25, 0.01);
+                Fx.burst(level, PAPER_SCRAP, book(), 1, 0.2, 0.05);
+            }
+            if (age % 6 == 0) {
+                Fx.burst(level, ParticleTypes.SMOKE, above(book(), 0.3), 4, 0.2, 0.02);
+            }
+            if (age % 20 == 10) {
+                Fx.sound(level, foot, SoundEvents.CHAIN_HIT, 2, 0.5);
+            }
+            if (age % 4 == 0) {
+                threads(radius);
+            }
+        }
+
+        private void threads(double radius) {
+            Vec3 heart = above(mob.position(), grown(1.2));
+            for (Mob servant : followers()) {
+                Vec3 from = servant.getBoundingBox().getCenter();
+                double distance = from.subtract(mob.position()).horizontalDistance();
+                if (distance <= radius + grown(CLOSE)) {
+                    Fx.line(level(), BLOOD.dust(1.6), from, heart, 0.35);
+                } else {
+                    Fx.line(level(), THREAD.dust(0.8), from, heart, 0.7);
+                }
+            }
+        }
+
+        /** Sends those still alive back to the fight. */
+        private void release() {
+            LivingEntity prey = mob.getTarget();
+            if (prey == null
+                    || prey.isRemoved() // a player who left
+                    || prey.level() != mob.level()
+                    || !Effects.canAffect(prey)) {
+                prey =
+                        Aggro.fight(mob).stream()
+                                .findFirst()
+                                .map(Aggro.Fighter::player)
+                                .orElse(null);
+            }
+            for (Mob servant : walkers) {
+                if (servant.isAlive() && !servant.isRemoved()) {
+                    servant.getNavigation().stop();
+                    if (prey != null) {
+                        servant.setTarget(prey);
+                        servant.setAggressive(true);
+                    }
+                }
+            }
+            walkers.clear();
+        }
     }
 
     /**

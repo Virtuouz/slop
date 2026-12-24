@@ -20,6 +20,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.VoidHeraldGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HexmotherGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ArchsummonerGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.BloodPriceGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MoveBalanceGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ExposureGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",

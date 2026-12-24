@@ -914,8 +914,8 @@
         "vulnerable_after_moves": 5.0,
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
-        "vulnerable_seconds": 7.0,
-        "vulnerable_damage_multiplier": 1.75,
+        "vulnerable_seconds": 9.0,
+        "vulnerable_damage_multiplier": 1.6,
         "approach_range": 10.0,
         "fang_line_windup_seconds": 1.0,
         "fang_line_cooldown_seconds": 3.0,
@@ -959,7 +959,16 @@
         "blood_sigil_cooldown_seconds": 18.0,
         "blood_sigil_radius": 7.0,
         "blood_sigil_width": 1.2,
-        "blood_sigil_damage": 12.0
+        "blood_sigil_damage": 12.0,
+        "price_heal_percent": 4.0,
+        "price_heal_cap_percent": 25.0,
+        "price_shorten_seconds": 1.5,
+        "price_own_blood_percent": 1.0,
+        "price_walk_speed": 0.8,
+        "price_ring_radius": 2.5,
+        "price_call_range": 24.0,
+        "price_first_seconds": 2.5,
+        "price_gap_seconds": 1.0
       }
     },
     "cinder_spit": {
