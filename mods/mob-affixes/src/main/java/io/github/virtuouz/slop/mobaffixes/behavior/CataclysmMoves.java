@@ -93,6 +93,21 @@ final class CataclysmMoves extends MoveSet {
         return true; // it only blows up through its move
     }
 
+    /** The World-Ender hauls itself up out of a cold heap. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? 50 : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Fx.sound(level, mob.position(), SoundEvents.ROOTED_DIRT_BREAK, 3, 0.5);
+        Fx.sound(level, mob.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 3, 0.5);
+        Fx.debris(level, mob.position(), 80, mob.getBbWidth() / 2);
+        Fx.burst(level, ParticleTypes.LARGE_SMOKE, core(mob), 60, mob.getBbWidth() / 4, 0.02);
+    }
+
     @Override
     protected Exposure newExposure() {
         return new BurntOut();
@@ -165,7 +180,9 @@ final class CataclysmMoves extends MoveSet {
 
     /** The core between its ribs, where it gathers its fire. */
     private static Vec3 core(Mob mob) {
-        return Aim.point(mob, 0.15, 0.95, 0);
+        // Higher in the Behemoth's ribs than in the others'.
+        boolean behemoth = AffixedMobs.get(mob).tier() == Tier.NETHERITE;
+        return Aim.point(mob, 0.15, behemoth ? 1.15 : 1, 0);
     }
 
     /** Where its jaw is as it spits. A wall in between stops it there. */

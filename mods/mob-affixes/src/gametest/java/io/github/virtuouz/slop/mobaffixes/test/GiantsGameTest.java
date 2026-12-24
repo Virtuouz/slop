@@ -62,7 +62,7 @@ public final class GiantsGameTest implements FabricGameTest {
         Arena arena = Arena.at(helper.getLevel(), ARENAS, 12);
         Tier[] tiers = {Tier.LEATHER, Tier.DIAMOND, Tier.NETHERITE, Tier.NETHER_STAR};
         double[] scales = {1, 1.5, 2.2, 3.5};
-        double[] widths = {0.6, 0.9, 2.3, 3.6};
+        double[] widths = {0.6, 0.9, 3.5, 5.8};
         for (int i = 0; i < tiers.length; i++) {
             Mob creeper = EntityType.CREEPER.create(helper.getLevel());
             creeper.moveTo(arena.spot(0, 0));

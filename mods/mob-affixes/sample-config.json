@@ -1330,12 +1330,12 @@
         },
         "netherite": {
           "scale": 2.2,
-          "width": 2.3,
+          "width": 3.5,
           "height": 0.0
         },
         "nether_star": {
           "scale": 3.5,
-          "width": 3.6,
+          "width": 5.8,
           "height": 0.0
         }
       },

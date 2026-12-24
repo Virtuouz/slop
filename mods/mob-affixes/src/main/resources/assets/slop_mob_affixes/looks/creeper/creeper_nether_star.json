@@ -8,100 +8,125 @@
     "cataclysm": 2,
     "pulse": 1.5,
     "magma_breath": 1.5,
-    "fissure": 1.5
+    "fissure": 1.5,
+    "lunge": 1.5,
+    "ember_spit": 1,
+    "headbutt": 0.5,
+    "enrage": 1,
+    "relight": 1.25,
+    "spawn": 2.5
   },
   "warnings": {
     "default": [
       [
         "warn_mouth",
-        "warn_jaw"
+        "warn_jaw",
+        "warn_fire_1"
       ],
       [
-        "warn_ribs"
-      ],
-      [
-        "warn_chimney_1"
-      ],
-      [
+        "warn_ribs",
+        "warn_fire_2",
+        "warn_chimney_1",
         "warn_chimney_2"
       ],
       [
-        "warn_chimney_3"
-      ],
-      [
+        "warn_fire_3",
+        "warn_chimney_3",
         "warn_chimney_4"
       ]
     ],
     "fuse": [
       [
-        "warn_core"
+        "warn_core",
+        "warn_fire_1"
       ],
       [
-        "warn_ribs"
-      ],
-      [
-        "warn_chimney_1"
-      ],
-      [
+        "warn_ribs",
+        "warn_fire_2",
+        "warn_chimney_1",
         "warn_chimney_2"
       ],
       [
-        "warn_chimney_3"
-      ],
-      [
-        "warn_chimney_4"
-      ],
-      [
+        "warn_fire_3",
+        "warn_chimney_3",
+        "warn_chimney_4",
         "warn_mouth",
         "warn_jaw"
       ]
     ],
     "cataclysm": [
       [
-        "warn_core"
+        "warn_core",
+        "warn_fire_1"
       ],
       [
-        "warn_ribs"
-      ],
-      [
-        "warn_chimney_1"
-      ],
-      [
+        "warn_ribs",
+        "warn_fire_2",
+        "warn_chimney_1",
         "warn_chimney_2"
       ],
       [
-        "warn_chimney_3"
-      ],
-      [
-        "warn_chimney_4"
-      ],
-      [
+        "warn_fire_3",
+        "warn_chimney_3",
+        "warn_chimney_4",
         "warn_mouth",
         "warn_jaw"
       ]
     ],
     "pulse": [
       [
-        "warn_core"
+        "warn_core",
+        "warn_fire_1"
       ],
       [
-        "warn_ribs"
-      ],
-      [
-        "warn_chimney_1"
-      ],
-      [
+        "warn_ribs",
+        "warn_fire_2",
+        "warn_chimney_1",
         "warn_chimney_2"
       ],
       [
-        "warn_chimney_3"
-      ],
-      [
-        "warn_chimney_4"
-      ],
+        "warn_fire_3",
+        "warn_chimney_3",
+        "warn_chimney_4",
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "headbutt": [
       [
         "warn_mouth",
         "warn_jaw"
+      ]
+    ],
+    "relight": [
+      [
+        "warn_core",
+        "warn_fire_1"
+      ],
+      [
+        "warn_ribs",
+        "warn_fire_2",
+        "warn_chimney_1",
+        "warn_chimney_2"
+      ],
+      [
+        "warn_fire_3",
+        "warn_chimney_3",
+        "warn_chimney_4",
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "spawn": [
+      [],
+      [
+        "warn_mouth",
+        "warn_jaw"
+      ],
+      [
+        "warn_fire_1",
+        "warn_fire_2",
+        "warn_fire_3"
       ]
     ]
   },

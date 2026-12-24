@@ -2,6 +2,9 @@
 
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
+- Netherite and Nether Star creepers are 3.5 and 5.8 blocks wide, as wide as their new bodies.
+  Older configs that still have the old widths get these.
+- The World-Ender takes 2.5 s to haul itself up when it appears, and can't be hurt meanwhile.
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
   followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and

@@ -2,7 +2,7 @@
 // shapes the owner approved. Writes their looks to out/ (install.sh creeper_bosses copies them).
 // +X is the mob's right. The jaws are never animated: they hang open and still.
 import{Model,tooth}from'./kit.mjs';
-import{strut,knuckle,lumps as clots}from'./boss_kit.mjs';
+import{strut,knuckle,lumps as clots,embers}from'./boss_kit.mjs';
 import{rim,bank,face,ground,writeLook,soot,fire}from'./creeper_lib.mjs';
 import{crust,grain,banded,furnace,tongue}from'./creeper_boss_skin.mjs';
 import{animate,SPEEDS}from'./creeper_boss_anims.mjs';
@@ -15,6 +15,15 @@ function plume(m,n,x,y,z,s,h,o){m.bone('warn_chimney_'+n,'torso',[x+s/2,y+h,z+s/
  // two sheets of flame crossed over the mouth, high enough to be seen past the shoulders
  const w=s+1,mid=s/2,high=Math.round(s*2.4);
  T([x+mid-w/2,y+h-.5,z+mid-.5],[w,high,1]);T([x+mid-.5,y+h-.5,z+mid-w/2],[1,high,w]);}
+/** The fire that bursts out of the chest and the back, three sizes that come on one after another: the warning seen
+ * from furthest. Each is crossed sheets, so that it has a body from every side. chest and back: [y, z, sizes]. */
+function blaze(m,chest,back){for(let i=0;i<3;i++){const b='warn_fire_'+(i+1);m.bone(b,'torso',[0,chest.y,chest.z]);
+  const T=(f,s,o={})=>m.cube(b,f,s,tongue,{name:b,...o}),[w,h]=chest.sizes[i],[d,tall]=back.sizes[i];
+  T([-w/2,chest.y,chest.z-i*.5],[w,h,1]);
+  for(const s of[-1,1])T([s*w*.3-w*.2,chest.y-2,chest.z+1],[Math.round(w*.4),Math.round(h*.75),1],{rot:[0,s*50,s*-8]});
+  T([-.5,back.y,back.z-d/2],[1,tall,d]);
+  for(const s of[-1,1])T([s*w*.25-.5,back.y-3,back.z-d*.3],[1,Math.round(tall*.7),Math.round(d*.7)],{rot:[0,s*28,s*14]});
+  T([-w*.3,back.y-2,back.z+d*.2],[Math.round(w*.6),Math.round(tall*.8),1]);}}
 /** A curved rib through a list of points, on both sides. */
 const ribs=(m,bone,pts,th,mat)=>{for(const s of[-1,1])for(let i=1;i<pts.length;i++)strut(m,bone,[s*pts[i-1][0],pts[i-1][1],pts[i-1][2]],[s*pts[i][0],pts[i][1],pts[i][2]],th,mat)};
 export function behemoth(){const m=make('creeper_netherite',5);
@@ -70,7 +79,8 @@ export function behemoth(){const m=make('creeper_netherite',5);
  m.cube('warn_mouth',[-5,13,-31.5],[10,3,7],furnace(1),{name:'warn_mouth'});m.cube('warn_mouth',[-4,9,-30],[8,4,1],tongue,{name:'warn_mouth'});
  for(const x of[-6,4])m.cube('warn_mouth',[x,13.2,-33],[2,1,1],furnace(1),{name:'warn_mouth'});
  m.bone('warn_jaw','jaw_right',[0,13,-28]);m.cube('warn_jaw',[-6,11,-36.6],[12,2,1],furnace(1),{name:'warn_jaw'});m.cube('warn_jaw',[-5,12.6,-34],[10,1,9],furnace(1),{name:'warn_jaw'});
- return ground(m.pack())}
+ blaze(m,{y:25,z:-15,sizes:[[14,18],[26,34],[38,52]]},{y:41,z:12,sizes:[[18,12],[30,28],[42,46]]});
+ return glowing(ground(m.pack()))}
 export function worldEnder(){const m=make('creeper_nether_star',9);
  m.bone('body','root',[0,30,24]).bone('torso','body',[0,34,24]).bone('core','torso',[0,46,0]).bone('neck','torso',[0,58,-6]).bone('look','neck',[0,44,-30]).bone('head','look',[0,44,-30],[4,0,3]);
  const T=(f,s,mat,o={})=>m.cube('torso',f,s,mat,o);
@@ -133,14 +143,20 @@ export function worldEnder(){const m=make('creeper_nether_star',9);
  // embers along both lips, in front of the teeth, where they are seen from low down
  m.cube('warn_mouth',[-14,27.5,-53.6],[28,2,1],furnace(1),{name:'warn_mouth'});
  m.bone('warn_jaw','jaw',[0,10,-55]);m.cube('warn_jaw',[-19,7,-59.8],[38,2,1],furnace(1),{name:'warn_jaw',rot:[0,0,3]});m.cube('warn_jaw',[-18,9.4,-57.5],[36,1,6],furnace(1),{name:'warn_jaw',rot:[0,0,3]});
- return ground(m.pack())}
-
-const ORDER=['warn_mouth','warn_jaw','warn_ribs'],stacks=n=>[...Array(n)].map((_,i)=>['warn_chimney_'+(i+1)]);
-/** The settings file of TIERS.md. The mouth, the ribs, then the chimneys; a fuse climbs from the core to the jaw. */
+ blaze(m,{y:42,z:-13,sizes:[[22,28],[38,50],[54,72]]},{y:56,z:18,sizes:[[30,22],[46,44],[60,66]]});
+ return glowing(ground(m.pack()))}
+/** The night outline: dim embers on the upper edges, none on the parts that are fire or a warning already. */
+const glowing=m=>embers(m,[168,88,44],.72,31,b=>b.startsWith('warn')||b=='core');
+const stacks=(from,to)=>[...Array(to-from)].map((_,i)=>'warn_chimney_'+(from+i+1));
+/** The settings file of TIERS.md. Three stages, the chest and back fire larger at each; a fuse climbs to the jaw. */
 export function settings(star){
- const n=star?4:3,warn=[['warn_mouth','warn_jaw'],['warn_ribs'],...stacks(n)],fuse=[['warn_core'],['warn_ribs'],...stacks(n),['warn_mouth','warn_jaw']];
- return{size:star?3.5:2.2,shadow:star?3.2:2,speeds:{walk:SPEEDS[+star]},strikes:{cataclysm:2,pulse:1.5,magma_breath:1.5,fissure:1.5},
-  warnings:{default:warn,fuse,cataclysm:fuse,pulse:fuse},parts:{}};
+ const n=star?4:3,half=Math.ceil(n/2),
+  warn=[['warn_mouth','warn_jaw','warn_fire_1'],['warn_ribs','warn_fire_2',...stacks(0,half)],['warn_fire_3',...stacks(half,n)]],
+  fuse=[['warn_core','warn_fire_1'],['warn_ribs','warn_fire_2',...stacks(0,half)],['warn_fire_3',...stacks(half,n),'warn_mouth','warn_jaw']];
+ return{size:star?3.5:2.2,shadow:star?3.2:2,speeds:{walk:SPEEDS[+star]},strikes:{cataclysm:2,pulse:1.5,magma_breath:1.5,fissure:1.5,lunge:1.5,ember_spit:1,headbutt:.5,enrage:1,relight:1.25,spawn:2.5},
+  warnings:{default:warn,fuse,cataclysm:fuse,pulse:fuse,
+  // a blow and the catching of its fire aren't made of fire
+  headbutt:[['warn_mouth','warn_jaw']],relight:fuse,spawn:[[],['warn_mouth','warn_jaw'],['warn_fire_1','warn_fire_2','warn_fire_3']]},parts:{}};
 }
 export const boss=star=>{const m=star?worldEnder():behemoth();animate(m,star);return m};
 if(process.argv[1].endsWith('creeper_bosses.mjs'))for(const star of[false,true])writeLook(boss(star),settings(star));
