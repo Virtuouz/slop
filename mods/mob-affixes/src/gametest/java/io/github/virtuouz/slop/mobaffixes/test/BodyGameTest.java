@@ -7,6 +7,8 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.body.Body;
 import io.github.virtuouz.slop.mobaffixes.body.Slot;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -24,12 +26,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -49,6 +54,58 @@ public final class BodyGameTest implements FabricGameTest {
     private static final Arena.Boss EVOKER = Arena.Boss.ALL.get(6);
 
     /**
+     * A Nether Star boss with the size and body its title gets once its model is in the game. The
+     * numbers are those next to {@code Bodies.MODELLED}.
+     */
+    private static Mob bodied(Arena arena, Arena.Boss kind, double x, double z) {
+        Mob mob = arena.boss(kind, Tier.NETHER_STAR, x, z);
+        shape(mob, kind);
+        return mob;
+    }
+
+    private static void shape(Mob mob, Arena.Boss kind) {
+        if (kind.title() == Keywords.GRAVELORD) {
+            Sizes.pin(mob, 3.4, 3, 5);
+        } else if (kind.title() == Keywords.BONE_SOVEREIGN) {
+            Sizes.pin(mob, 3.4, 3, 4);
+        } else if (kind.title() == Keywords.VOID_HERALD) {
+            Sizes.pin(mob, 3.1, 1.6, 9);
+        }
+        Bodies.allow(mob);
+    }
+
+    /** Until its model is in the game, a boss is as large as before and has no body. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_off")
+    public void nothingChangesBeforeTheModels(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 9, 40);
+        // Zombie, skeleton, spider, enderman, evoker: width and height, 0 where not checked.
+        int[] kinds = {1, 2, 3, 4, 6};
+        double[][] boxes = {{4.3, 7.7}, {3.4, 8.4}, {0, 4.5}, {2.7, 0}, {2.9, 0}};
+        Mob[] bosses = new Mob[kinds.length];
+        for (int i = 0; i < kinds.length; i++) {
+            bosses[i] = arena.boss(Arena.Boss.ALL.get(kinds[i]), Tier.NETHER_STAR, -32 + 16 * i, 0);
+        }
+        helper.runAtTickTime(
+                20,
+                () -> {
+                    for (int i = 0; i < bosses.length; i++) {
+                        Mob boss = bosses[i];
+                        String name = boss.getType().toShortString();
+                        helper.assertTrue(Bodies.of(boss) == null, name + " has a body");
+                        if (boxes[i][0] > 0) {
+                            near(helper, boxes[i][0], boss.getBbWidth(), name + " width");
+                        }
+                        if (boxes[i][1] > 0) {
+                            near(helper, boxes[i][1], boss.getBbHeight(), name + " height");
+                        }
+                        near(helper, arena.spot(0, 0).y, boss.getY(), name + " on the floor");
+                    }
+                    arena.close(bosses);
+                    helper.succeed();
+                });
+    }
+
+    /**
      * A step up and down, a wall with its only gap far to one side, then a chasm and water. The
      * boss has no goals: it goes where its navigation is sent.
      */
@@ -59,7 +116,7 @@ public final class BodyGameTest implements FabricGameTest {
         arena.fill(-20, -1, 14, 20, -1, 18, Blocks.BEDROCK);
         arena.fill(-20, 0, 14, 20, 0, 18, Blocks.WATER);
         cow[0] = arena.victim(0, 25);
-        Mob boss = arena.boss(kind, Tier.NETHER_STAR, 0, -22);
+        Mob boss = bodied(arena, kind, 0, -22);
         TestMobs.onlyMoves(boss, kind.title());
         return boss;
     }
@@ -139,7 +196,7 @@ public final class BodyGameTest implements FabricGameTest {
         // A trench.
         arena.fill(-20, 0, 6, 20, 0, 6, Blocks.AIR);
         Mob cow = arena.victim(0, 16);
-        Mob boss = arena.boss(ENDERMAN, Tier.NETHER_STAR, 0, -20);
+        Mob boss = bodied(arena, ENDERMAN, 0, -20);
         TestMobs.onlyMoves(boss, ENDERMAN.title());
         near(helper, 9, boss.getBbHeight(), "height");
         near(helper, 1.6, boss.getBbWidth(), "width");
@@ -179,7 +236,7 @@ public final class BodyGameTest implements FabricGameTest {
         arena.fill(6, 1, -4, 16, 11, -4, Blocks.AIR);
         arena.fill(-20, 0, 6, 20, 0, 6, Blocks.AIR);
         Mob cow = arena.victim(0, 16);
-        Mob boss = arena.boss(kind, Tier.NETHER_STAR, 0, -22);
+        Mob boss = bodied(arena, kind, 0, -22);
         TestMobs.onlyMoves(boss, kind.title());
         return new Mob[] {boss, cow};
     }
@@ -287,7 +344,7 @@ public final class BodyGameTest implements FabricGameTest {
         Arena arena = Arena.at(helper.getLevel(), ARENAS + 5, 30);
         arena.fill(-8, 1, -28, 8, 3, -6, Blocks.STONE);
         Mob cow = arena.victim(0, 20);
-        Mob boss = arena.boss(ZOMBIE, Tier.NETHER_STAR, 0, -12);
+        Mob boss = bodied(arena, ZOMBIE, 0, -12);
         boss.moveTo(arena.spot(0, -12).add(0, 3, 0));
         TestMobs.onlyMoves(boss, ZOMBIE.title());
         double floor = arena.spot(0, 0).y;
@@ -318,9 +375,9 @@ public final class BodyGameTest implements FabricGameTest {
     public void noPartIsLeftBehind(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Arena arena = Arena.at(level, ARENAS + 6, 30);
-        Mob dies = arena.boss(ZOMBIE, Tier.NETHER_STAR, -20, 0);
-        Mob unloads = arena.boss(SPIDER, Tier.NETHER_STAR, 0, 0);
-        Mob leaves = arena.boss(EVOKER, Tier.NETHER_STAR, 20, 0);
+        Mob dies = bodied(arena, ZOMBIE, -20, 0);
+        Mob unloads = bodied(arena, SPIDER, 0, 0);
+        Mob leaves = bodied(arena, EVOKER, 20, 0);
         List<Interaction> old = new ArrayList<>();
         CompoundTag saved = new CompoundTag();
         CompoundTag savedSpider = new CompoundTag();
@@ -354,6 +411,7 @@ public final class BodyGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(old.stream().allMatch(Interaction::isRemoved), "all gone");
                     loaded[0] = (Mob) EntityType.loadEntityRecursive(savedSpider, level, e -> e);
+                    shape(loaded[0], SPIDER);
                     level.addFreshEntity(loaded[0]);
                 });
         helper.runAtTickTime(
@@ -418,7 +476,7 @@ public final class BodyGameTest implements FabricGameTest {
         arena.fill(-20, 0, -6, 20, 0, 6, Blocks.AIR);
         arena.fill(-1, 0, -6, 1, 0, 6, Blocks.STONE);
         Mob cow = arena.victim(0, 20);
-        Mob boss = arena.boss(SKELETON, Tier.NETHER_STAR, 0, -20);
+        Mob boss = bodied(arena, SKELETON, 0, -20);
         TestMobs.onlyMoves(boss, SKELETON.title());
         boolean[] there = sendTo(helper, boss, cow, 5);
         double floor = arena.spot(0, 0).y;
@@ -487,7 +545,10 @@ public final class BodyGameTest implements FabricGameTest {
                     helper.assertTrue(arrow.getDeltaMovement().z > 0, "and flew on, not back");
                     arrows.forEach(Arrow::discard);
                     heal(boss);
-                    potion(arena, Bodies.parts(boss).getLast().position().add(1.8, 1, 0));
+                    potion(
+                            arena,
+                            Items.SPLASH_POTION,
+                            Bodies.parts(boss).getLast().position().add(1.8, 1, 0));
                 });
         helper.runAtTickTime(
                 125,
@@ -496,8 +557,44 @@ public final class BodyGameTest implements FabricGameTest {
                     // Harming does 6, less by protection from magic if any.
                     helper.assertTrue(lost > 0 && lost <= 6.01, "a potion at the tail: " + lost);
                 });
+        List<ThrownTrident> tridents = new ArrayList<>();
         helper.runAtTickTime(
-                150,
+                130,
+                () -> {
+                    heal(boss);
+                    tridents.add(trident(arena));
+                });
+        helper.runAtTickTime(
+                145,
+                () -> {
+                    float lost = boss.getMaxHealth() - boss.getHealth();
+                    // A thrown trident does 8, less by armor.
+                    helper.assertTrue(lost > 0 && lost <= 8.01, "a trident in the tail: " + lost);
+                    helper.assertTrue(
+                            tridents.getFirst().getDeltaMovement().z <= 0, "and it stopped there");
+                    tridents.getFirst().discard();
+                    heal(boss);
+                    // Beside the tail, far outside the cloud's reach of the boss itself.
+                    potion(
+                            arena,
+                            Items.LINGERING_POTION,
+                            Bodies.parts(boss).getLast().position().add(1.8, 1, 0));
+                });
+        // The cloud waits half a second, and reaches the same mob again a second later.
+        helper.runAtTickTime(
+                165,
+                () -> {
+                    float lost = boss.getMaxHealth() - boss.getHealth();
+                    // A cloud's harming does half of 6.
+                    helper.assertTrue(lost > 0 && lost <= 3.01, "a lingering potion: " + lost);
+                    helper.getLevel()
+                            .getEntitiesOfClass(
+                                    AreaEffectCloud.class,
+                                    Bodies.parts(boss).getLast().getBoundingBox().inflate(4))
+                            .forEach(AreaEffectCloud::discard);
+                });
+        helper.runAtTickTime(
+                175,
                 () -> {
                     List<Interaction> parts = Bodies.parts(boss);
                     boss.kill();
@@ -576,9 +673,18 @@ public final class BodyGameTest implements FabricGameTest {
         return arrow;
     }
 
-    private static void potion(Arena arena, Vec3 at) {
+    private static ThrownTrident trident(Arena arena) {
+        Vec3 from = arena.spot(0, -15).add(0, 1, 0);
+        ThrownTrident trident = EntityType.TRIDENT.create(arena.level());
+        trident.setPos(from);
+        trident.shoot(0, 0, 1, 2, 0);
+        arena.level().addFreshEntity(trident);
+        return trident;
+    }
+
+    private static void potion(Arena arena, Item kind, Vec3 at) {
         ThrownPotion potion = new ThrownPotion(arena.level(), at.x, at.y, at.z);
-        ItemStack stack = new ItemStack(Items.SPLASH_POTION);
+        ItemStack stack = new ItemStack(kind);
         stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.HARMING));
         potion.setItem(stack);
         potion.setDeltaMovement(0, -0.6, 0);

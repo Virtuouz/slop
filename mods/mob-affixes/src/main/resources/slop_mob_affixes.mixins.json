@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractArrowMixin",
+    "AreaEffectCloudMixin",
     "AggroDamageMixin",
     "AggroIgniteMixin",
     "AggroTargetMixin",

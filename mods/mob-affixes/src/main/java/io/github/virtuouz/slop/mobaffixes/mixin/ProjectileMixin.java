@@ -19,8 +19,6 @@ abstract class ProjectileMixin {
         if (hit instanceof EntityHitResult entity) {
             Mob mob = Bodies.owner(entity.getEntity());
             if (mob != null) {
-                System.out.println(
-                        +mob.getHealth() + " " + mob.invulnerableTime + " " + mob.tickCount);
                 return new EntityHitResult(mob, hit.getLocation());
             }
         }

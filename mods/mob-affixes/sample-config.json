@@ -1466,8 +1466,8 @@
         },
         "nether_star": {
           "scale": 3.4,
-          "width": 3.0,
-          "height": 5.0
+          "width": 4.3,
+          "height": 7.7
         }
       },
       "minecraft:skeleton": {
@@ -1498,8 +1498,8 @@
         },
         "nether_star": {
           "scale": 3.4,
-          "width": 3.0,
-          "height": 4.0
+          "width": 3.4,
+          "height": 8.4
         }
       },
       "minecraft:spider": {
@@ -1561,9 +1561,9 @@
           "height": 0.0
         },
         "nether_star": {
-          "scale": 3.1,
-          "width": 1.6,
-          "height": 9.0
+          "scale": 2.6,
+          "width": 2.7,
+          "height": 0.0
         }
       },
       "minecraft:witch": {

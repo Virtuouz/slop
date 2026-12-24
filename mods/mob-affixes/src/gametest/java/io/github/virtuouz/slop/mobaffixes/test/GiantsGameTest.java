@@ -4,7 +4,6 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
-import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
@@ -190,8 +189,7 @@ public final class GiantsGameTest implements FabricGameTest {
             if (boss.getBoundingBox().inflate(1.5).intersects(cow.getBoundingBox())) {
                 there[0] = true;
                 boss.getNavigation().stop();
-                // On the ground, even where the boss floats over it.
-                cow.moveTo(Bodies.foot(boss).add(0, 0, boss.getBbWidth() / 2 + 0.7));
+                cow.moveTo(boss.position().add(0, 0, boss.getBbWidth() / 2 + 0.7));
                 boss.lookAt(cow, 360, 90);
                 boss.setYBodyRot(boss.getYRot());
                 boss.setTarget(cow);

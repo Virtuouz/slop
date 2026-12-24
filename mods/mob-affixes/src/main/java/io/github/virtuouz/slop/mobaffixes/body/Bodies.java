@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -26,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -44,6 +46,20 @@ public final class Bodies {
 
     // At most this often, while it changes.
     private static final int TELL_TICKS = 2;
+
+    // Titles whose final model is in the game. Hits have to match what players see, so no body is
+    // active before: each boss model issue (#34 to #39) adds its title here. In the same change it
+    // moves its Nether Star line in SizeSettings to these numbers:
+    //   #34 Grave of Nations: zombie box 3 wide, 5 high (scale stays 3.4)
+    //   #35 Ossuary Leviathan: skeleton box 3 wide, 4 high (scale stays 3.4)
+    //   #37 Star-Eater: enderman scale 3.1, box 1.6 wide, 9 high
+    // Config files that exist keep their old boxes unless AffixConfig.UPGRADE resets them. The
+    // Thousandfold Maw (#36) and the Sleeping God (#39) keep the sizes they have.
+    private static final Set<Keyword> MODELLED = Set.of();
+
+    // A test asks for a mob's body although its model isn't in the game.
+    private static final AttachmentType<Boolean> ALLOWED =
+            AttachmentRegistry.create(SlopMobAffixes.id("body_allowed"));
 
     // By title. Only the Nether Star tier: Netherite keeps walking.
     private static final Map<Keyword, Supplier<Body>> KINDS =
@@ -131,6 +147,11 @@ public final class Bodies {
         return new BodyPose(mob.getId(), body.sink(), body.drop(), body.path(mob));
     }
 
+    /** Gives this mob its title's body although its model isn't in the game yet. For tests. */
+    public static void allow(Mob mob) {
+        mob.setAttached(ALLOWED, true);
+    }
+
     /** Gives a mob this body, in place of any it had. For the kinds here and for tests. */
     public static Body give(Mob mob, Body body) {
         remove(mob);
@@ -178,15 +199,17 @@ public final class Bodies {
     @Nullable
     private static Supplier<Body> kind(Mob mob) {
         MobAffixes affixes = AffixedMobs.get(mob);
-        if (affixes.tier() != Tier.NETHER_STAR
-                // A test gave it another size, and works with a single box.
-                || Sizes.isPinned(mob)
-                || !SlopMobAffixes.CONFIG.get().bodies().enabled()) {
+        if (affixes.tier() != Tier.NETHER_STAR || !SlopMobAffixes.CONFIG.get().bodies().enabled()) {
+            return null;
+        }
+        boolean allowed = mob.hasAttached(ALLOWED);
+        // A mob that a test gave another size works with a single box.
+        if (!allowed && Sizes.isPinned(mob)) {
             return null;
         }
         for (Keyword keyword : affixes.keywords()) {
             Supplier<Body> kind = KINDS.get(keyword);
-            if (kind != null) {
+            if (kind != null && (allowed || MODELLED.contains(keyword))) {
                 return kind;
             }
         }
@@ -289,6 +312,23 @@ public final class Bodies {
             }
         }
         return result;
+    }
+
+    /** Whichever of a mob and its parts is closest across the ground. */
+    public static Entity nearest(Entity from, LivingEntity to) {
+        Entity best = to;
+        if (to instanceof Mob mob && mob.getAttached(BODY) instanceof Body body) {
+            for (Interaction part : body.parts) {
+                if (across(from, part) < across(from, best)) {
+                    best = part;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double across(Entity from, Entity to) {
+        return from.position().subtract(to.position()).horizontalDistanceSqr();
     }
 
     /** The distance to the nearest of a mob and its parts, squared. */
