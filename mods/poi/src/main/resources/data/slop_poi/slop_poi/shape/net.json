@@ -1,0 +1,8 @@
+{
+  "branch_from": "anywhere",
+  "branch_length": { "min": 1, "max": 4 },
+  "max_depth": 14,
+  "loop_kinds": { "open": 3, "shortcut": 2, "secret": 1 },
+  "locks": { "min": 0, "max": 2 },
+  "secrets": { "min": 0, "max": 2 }
+}

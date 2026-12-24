@@ -41,7 +41,8 @@ public final class BossCommand {
                         .then(stage())
                         .then(bone("hide", true))
                         .then(bone("show", false))
-                        .then(prop()));
+                        .then(prop())
+                        .then(FollowerCommand.followers()));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> spawn() {
@@ -201,7 +202,7 @@ public final class BossCommand {
         return 1;
     }
 
-    private static Boss nearest(CommandSourceStack source) {
+    static Boss nearest(CommandSourceStack source) {
         Vec3 at = source.getPosition();
         Boss nearest =
                 StreamSupport.stream(source.getLevel().getAllEntities().spliterator(), false)
