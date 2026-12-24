@@ -8,7 +8,7 @@ import com.google.gson.JsonPrimitive;
 final class OldDefaults {
     private OldDefaults() {}
 
-    /** Version 8 made the bosses tougher, and changed their weak states to go with it. */
+    /** Version 10 made the bosses tougher, and changed their weak states to go with it. */
     static void forget(JsonObject file) {
         forget(file, 300, "tiers", "netherite", "health");
         forget(file, 600, "tiers", "nether_star", "health");

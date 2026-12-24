@@ -211,7 +211,8 @@ function caster(){const t=3,m=make('skeleton_diamond',256,64,.9),sk=BONE,hipY=17
 
 // ---- Netherite: the master is the bow. His spine arches from the ground to his own hanging skull, strung with magic.
 /** The plane of the great bow: u runs forward and to the bow side, so that the curve shows from the front too. */
-const BEND=-56;
+// The string, the face and the reaching arms are on the side he faces, the bow of his spine behind them.
+const BEND=-124;
 export function master(){const m=make('skeleton_netherite',512,65),t=4,sk=OLD;
  // (u forward along the bow's plane, y up, v sideways)
  const P=(u,y,v=0)=>{const d=[Math.sin(BEND*Math.PI/180),-Math.cos(BEND*Math.PI/180)],p=[-d[1],d[0]];return[d[0]*u+p[0]*v,y,d[1]*u+p[1]*v]};
@@ -257,8 +258,10 @@ export function master(){const m=make('skeleton_netherite',512,65),t=4,sk=OLD;
  for(let i=0;i<3;i++)bar(m,'jaw',[x-2+i*2,y-1,z-4],[x-3+i*3,y-10,z-6],.8,ribbon,'breath');
  // ---- his legs are the lower tip: broken, crossed out, standing on the points of the bones
  const feet={left:[[-7,21],[-2,13,9],[-13,6,7],[-8,.8,10]],right:[[-7,21],[-15,17,-7],[-10,8,-8],[-17,.8,-7]]};
- for(const[s,n]of S){const p=feet[n].map(a=>P(...a));m.bone('leg_'+n,'root',p[0]);path(m,'leg_'+n,[p[0],p[1]],4,bone_,'thigh');m.bone('shin_'+n,'leg_'+n,p[1]);path(m,'shin_'+n,[p[1],p[2],p[3]],[3,2.2],boneM(sk,{seep:1}),'shin');
-  C('shin_'+n,p[1],[5,5,5],boneM(BONE),'knee',{rot:[20,yaw,20]});for(const[du,dv]of[[5,-2],[3,4],[-4,1]])bar(m,'shin_'+n,[p[3][0],p[3][1]+1.4,p[3][2]],P(feet[n][3][0]+du,.6,feet[n][3][2]+dv),1.4,boneM(BONE),'toe');}
+ for(const[s,n]of S){const p=feet[n].map(a=>P(...a));const lower='leg_'+n+'_lower',foot='leg_'+n+'_foot';
+  m.bone('leg_'+n,'root',p[0]);path(m,'leg_'+n,[p[0],p[1]],4,bone_,'thigh');m.bone(lower,'leg_'+n,p[1]);path(m,lower,[p[1],p[2]],3,boneM(sk,{seep:1}),'shin');
+  m.bone(foot,lower,p[2]);path(m,foot,[p[2],p[3]],2.2,boneM(sk,{seep:1}),'shin');
+  C(lower,p[1],[5,5,5],boneM(BONE),'knee',{rot:[20,yaw,20]});for(const[du,dv]of[[5,-2],[3,4],[-4,1]])bar(m,foot,[p[3][0],p[3][1]+1.4,p[3][2]],P(feet[n][3][0]+du,.6,feet[n][3][2]+dv),1.4,boneM(BONE),'toe');}
  C('body',P(-7,21),[10,7,9],boneM(BONE),'pelvis',{rot:[0,yaw,24]});C('body',P(-6,24),[11,3,10],leather(COL.boots),'belt',{rot:[0,yaw,24]});
  // the satchel, grown fat with pages, spilling down to the ground
  const sa=P(-3,14,-7);C('body',sa,[11,12,9],leather(COL.satchel),'satchel',{rot:[0,yaw,8]});C('body',[sa[0],sa[1]+4.6,sa[2]],[12,5,10],leather(sh(COL.satchel,.72)),'satchel_flap',{rot:[0,yaw,8]});C('body',P(2,17,-11),[3,3,1],metal,'buckle',{rot:[0,yaw,0]});
@@ -279,8 +282,9 @@ export function master(){const m=make('skeleton_netherite',512,65),t=4,sk=OLD;
  for(const[n,end]of[['top',top],['bottom',bot]]){m.bone('string_'+n,'bow',end);const at=(k,d)=>end.map((v,i)=>v+(nock[i]-v)*k+(i==0?d:0));
   path(m,'string_'+n,[end,at(.34,.7),at(.68,-.5),nock],.7,string,'string');path(m,'string_'+n,[at(.08,0),at(.34,-.6),at(.68,.6),at(.95,0)],.45,string,'string_strand');
   for(const[k,dy,d]of[[.22,3,1.6],[.5,-3,-1.4],[.8,2,1]]){const a=at(k,0),b=at(k+.09,d);bar(m,'string_'+n,a,[b[0],b[1]+dy*.5,b[2]],.35,string,'fray');}}
- m.bone('arrow','bow',nock);bar(m,'arrow',nock,P(27,46),1.6,wood([196,168,120],{runes:1}),'arrow_shaft');C('arrow',P(29,46),[4,4,6],heart,'arrow_head',{rot:[0,yaw,45]});
- for(const d of[-1,1])bar(m,'arrow',P(-13,45+d*.5),P(-19,45+d*4),[1,2],cloth(ROSE,{patch:0}),'fletching');
+ m.bone('arrow','bow',nock);bar(m,'arrow',P(8,46),P(-40,45),1.6,wood([196,168,120],{runes:1}),'arrow_shaft');
+ for(const[i,[u,w]]of[[-41,7],[-44,5],[-47,3],[-49,1]].entries())C('arrow',P(u,45),[w,w,3],heart,i?'arrow_barb':'arrow_head',{rot:[0,yaw,0]});
+ for(const d of[-1,1])bar(m,'arrow',P(2,45.8+d*.5),P(8,46+d*4),[1,2],cloth(ROSE,{patch:0}),'fletching');
  // pages and shards still circle him, slowly
  m.bone('orbit','body',P(0,50));
  for(const[i,[u,y,v]]of[[16,70,-14],[-18,30,13],[22,24,10],[-6,84,12],[18,82,6]].entries()){const n='orbit_'+i;m.bone(n,'orbit',P(u,y,v));C(n,P(u,y,v),[5,7,1],page,'page',{rot:[i*13-20,i*71,i*31%50-25]});}
@@ -294,7 +298,7 @@ function finishOne(m,t){
  // those who walk stand on their feet: the bow in the hand doesn't count
  if(t<3){const low=Math.min(...m.quads().filter(q=>/^shin_/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
   for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]-low,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]-low,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]-low,c.pivot[2]]}}}
- else ground(m);animate(m,t);return m}
+ else ground(m);if(t<4)animate(m,t);return m}
 /** The animation script adds its hidden bones here, before the texture is packed. */
 export const hooks={};
 /** Idle and walk. Small on purpose: the draw and the casts belong to the game. */
@@ -315,5 +319,4 @@ function animate(m,t){const has=b=>m.bones.some(x=>x.name==b),only=k=>Object.fro
  if(t<3||t==4){const feet=new Set(m.bones.filter(b=>/^shin_/.test(b.name)).map(b=>b.name)),N=24,low=()=>Math.min(...m.quads().filter(q=>feet.has(q.b)).flatMap(q=>q.p.map(p=>p[1])));
   const lift=[...Array(N+1)].map((_,i)=>{const s=+(wl*i/N).toFixed(4);m.pose=m.sample('walk',s);return[s,[0,-low(),0]]});m.pose=null;m.anims.walk.keys.root={p:lift};}}
 export const skeleton=t=>t<3?walker(t):t==3?caster():master();
-// Leather to Diamond are written by skeleton_tiers.mjs, with their animations.
-if(process.argv[1].endsWith('skeleton_mage.mjs'))L.write(skeleton(4));
+// Leather to Diamond are written by skeleton_tiers.mjs, the Netherite master by skeleton_bosses.mjs.

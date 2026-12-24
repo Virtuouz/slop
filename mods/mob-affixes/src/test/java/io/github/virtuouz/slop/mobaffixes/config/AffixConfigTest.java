@@ -424,7 +424,7 @@ class AffixConfigTest {
         }
     }
 
-    /** Version 8 made the bosses tougher. */
+    /** Version 10 made the bosses tougher. */
     @Test
     void oldBalanceDefaultsMoveAndTheOwnersValuesStay() throws IOException {
         String old =

@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -850,8 +851,10 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 40,
                 () -> {
+                    helper.assertTrue(MobLooks.isMarked(boss, "wrapped"), "drawn as a cocoon");
                     hit(boss, 10);
                     same(helper, "cocoon_frayed", pose(boss).loop(), "fraying");
+                    helper.assertTrue(MobLooks.isMarked(boss, "cocoon_split_1"), "split");
                 });
         helper.runAtTickTime(
                 44,
@@ -859,6 +862,8 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                     near(helper, 20, hit(boss, 10), "the tearing hit");
                     same(helper, "cocoon_back", pose(boss).loop(), "on her back");
                     same(helper, "cocoon_torn", pose(boss).move(), "falling out");
+                    helper.assertTrue(!MobLooks.isMarked(boss, "wrapped"), "drawn as herself");
+                    helper.assertTrue(!MobLooks.isMarked(boss, "cocoon_split_1"), "whole again");
                     near(helper, 17.5, hit(boss, 10), "helpless");
                     torn[0] = boss.getHealth();
                 });
