@@ -13,6 +13,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -87,6 +88,25 @@ public final class GiantsGameTest implements FabricGameTest {
         walkAll(helper, Tier.NETHER_STAR, ARENAS + 8);
     }
 
+    /** Far from as tall as wide: a thin tower and a low, broad slab. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "giants_walk_shapes")
+    public void oddlyShapedBossesWalkAndHit(GameTestHelper helper) {
+        List<String> failed = new ArrayList<>();
+        double[][] shapes = {{1.2, 9}, {6, 1.6}};
+        for (int i = 0; i < shapes.length; i++) {
+            double[] box = shapes[i];
+            Arena.Boss zombie = Arena.Boss.ALL.get(1);
+            Consumer<Mob> shape = boss -> Sizes.pin(boss, 3.4, box[0], box[1]);
+            walk(helper, zombie, Tier.NETHER_STAR, ARENAS + 22 + i, "cleave", shape, failed);
+        }
+        helper.runAtTickTime(
+                680,
+                () -> {
+                    helper.assertTrue(failed.isEmpty(), "failed: " + failed);
+                    helper.succeed();
+                });
+    }
+
     /**
      * A step up, a step down and a wall with one gap, as wide as path finding counts the body. The
      * boss then hits what is at the edge of its body.
@@ -94,7 +114,8 @@ public final class GiantsGameTest implements FabricGameTest {
     private static void walkAll(GameTestHelper helper, Tier tier, int first) {
         List<String> failed = new ArrayList<>();
         for (int i = 0; i < Arena.Boss.ALL.size(); i++) {
-            walk(helper, Arena.Boss.ALL.get(i), tier, first + i, BASICS.get(i), failed);
+            Arena.Boss kind = Arena.Boss.ALL.get(i);
+            walk(helper, kind, tier, first + i, BASICS.get(i), boss -> {}, failed);
         }
         helper.runAtTickTime(
                 680,
@@ -110,9 +131,11 @@ public final class GiantsGameTest implements FabricGameTest {
             Tier tier,
             int number,
             String basic,
+            Consumer<Mob> shape,
             List<String> failed) {
         Arena arena = Arena.at(helper.getLevel(), number, 24);
         Mob boss = arena.boss(kind, tier, 0, -12);
+        shape.accept(boss);
         int gap = (int) Math.floor(boss.getBbWidth() + 1);
         int height = (int) Math.ceil(boss.getBbHeight()) + 1;
         // Two steps of one block: up onto a terrace and down again.
@@ -382,17 +405,19 @@ public final class GiantsGameTest implements FabricGameTest {
         return arena.level().getBlockState(arena.floor().offset(x, y, z));
     }
 
-    /** A pinned width stands in for any number in the config. */
+    /** Pinned numbers stand in for any in the config. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void aWidthIsOnlyANumber(GameTestHelper helper) {
         Arena arena = Arena.at(helper.getLevel(), ARENAS + 19, 8);
         Mob zombie = EntityType.ZOMBIE.create(helper.getLevel());
         zombie.moveTo(arena.spot(0, 0));
-        Sizes.pin(zombie, 2.2, 3.3);
+        Sizes.pin(zombie, 2.2, 3.3, 1.2);
         near(helper, 3.3, zombie.getBbWidth(), "width");
-        near(helper, 1.95 * 2.2, zombie.getBbHeight(), "height");
-        Sizes.pin(zombie, 2.2, 0);
+        near(helper, 1.2, zombie.getBbHeight(), "height");
+        near(helper, 1.74 * 1.2 / 1.95, zombie.getEyeHeight(), "eyes");
+        Sizes.pin(zombie, 2.2, 0, 0);
         near(helper, 0.6 * 2.2, zombie.getBbWidth(), "the scaled width");
+        near(helper, 1.95 * 2.2, zombie.getBbHeight(), "the scaled height");
         arena.close();
         helper.succeed();
     }

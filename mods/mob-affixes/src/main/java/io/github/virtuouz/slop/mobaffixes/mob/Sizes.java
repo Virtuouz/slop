@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * How large a mob of a tier is. The scale attribute does it, so players without the mod see it too.
- * A width of its own is only known to the server: see {@link HitProxy}.
+ * A hitbox of its own is only known to the server: see {@link HitProxy}.
  */
 public final class Sizes {
     private static final ResourceLocation SIZE = SlopMobAffixes.id("tier_size");
@@ -34,6 +34,9 @@ public final class Sizes {
     /** Saved, so that a loaded mob has its box before it ticks. */
     private static final AttachmentType<Double> WIDTH =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("width"), Codec.DOUBLE);
+
+    private static final AttachmentType<Double> HEIGHT =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("height"), Codec.DOUBLE);
 
     /** Gives one mob another size than the config's, for tests. */
     private static final AttachmentType<SizeSettings> PINNED =
@@ -60,16 +63,23 @@ public final class Sizes {
         return width == null ? 0 : width;
     }
 
+    /** The hitbox's own height in blocks, or 0 while it has none. */
+    public static double height(Mob mob) {
+        Double height = mob.getAttached(HEIGHT);
+        return height == null ? 0 : height;
+    }
+
     /** Gives it this size from now on, whatever the config says. For tests. */
-    public static void pin(Mob mob, double scale, double width) {
-        SizeSettings size = new SizeSettings(scale, width);
+    public static void pin(Mob mob, double scale, double width, double height) {
+        SizeSettings size = new SizeSettings(scale, width, height);
         mob.setAttached(PINNED, size);
         set(mob, size);
     }
 
-    /** Takes its own width away, to make it like a mob of an older version in tests. */
+    /** Takes its own hitbox away, to make it like a mob of an older version in tests. */
     public static void forget(Mob mob) {
         mob.removeAttached(WIDTH);
+        mob.removeAttached(HEIGHT);
         mob.refreshDimensions();
     }
 
@@ -142,16 +152,12 @@ public final class Sizes {
 
     private static AABB box(Mob mob, SizeSettings size, Vec3 at) {
         EntityDimensions vanilla = mob.getType().getDimensions();
-        double scale = size.scale() * mob.getAgeScale();
-        double width = size.width() > 0 ? size.width() : vanilla.width() * scale;
+        double age = mob.getAgeScale();
+        double width = size.width() > 0 ? size.width() * age : vanilla.width() * age * size.scale();
+        double height =
+                size.height() > 0 ? size.height() * age : vanilla.height() * age * size.scale();
         double half = width / 2;
-        return new AABB(
-                at.x - half,
-                at.y,
-                at.z - half,
-                at.x + half,
-                at.y + vanilla.height() * scale,
-                at.z + half);
+        return new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + height, at.z + half);
     }
 
     /** Nothing in the box. Unloaded places don't count as free, and aren't loaded to find out. */
@@ -178,11 +184,14 @@ public final class Sizes {
         }
         AttributeModifier current = scale.getModifier(SIZE);
         double amount = current == null ? 0 : current.amount();
-        return Math.abs(amount - (size.scale() - 1)) < 1.0E-6 && width(mob) == size.width();
+        return Math.abs(amount - (size.scale() - 1)) < 1.0E-6
+                && width(mob) == size.width()
+                && height(mob) == size.height();
     }
 
     private static void set(Mob mob, SizeSettings size) {
         mob.setAttached(WIDTH, size.width() > 0 ? size.width() : null);
+        mob.setAttached(HEIGHT, size.height() > 0 ? size.height() : null);
         modify(mob, Attributes.SCALE, size.scale() - 1, Operation.ADD_MULTIPLIED_TOTAL);
         // Bigger mobs have longer legs to land on.
         modify(
@@ -191,11 +200,12 @@ public final class Sizes {
                 Math.max(0, size.scale() - 1),
                 Operation.ADD_MULTIPLIED_TOTAL);
         mob.refreshDimensions();
-        double height = mob.getBbHeight();
+        // Tall or wide: either way it is too large to hop up every block.
+        double largest = Math.max(mob.getBbHeight(), mob.getBbWidth());
         AttributeInstance step = mob.getAttribute(Attributes.STEP_HEIGHT);
         if (step != null) {
             double wanted = SlopMobAffixes.CONFIG.get().giants().stepHeight();
-            double more = height > GIANT_HEIGHT ? Math.max(0, wanted - step.getBaseValue()) : 0;
+            double more = largest > GIANT_HEIGHT ? Math.max(0, wanted - step.getBaseValue()) : 0;
             modify(mob, Attributes.STEP_HEIGHT, more, Operation.ADD_VALUE);
         }
     }

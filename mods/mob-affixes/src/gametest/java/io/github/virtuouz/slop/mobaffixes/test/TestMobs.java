@@ -30,7 +30,7 @@ final class TestMobs {
         T mob = spawnFullSize(helper, type, tier, keywords);
         for (Keyword keyword : keywords) {
             if (!Behaviors.moveNames(keyword).isEmpty()) {
-                Sizes.pin(mob, Behaviors.designSize(keyword), 0);
+                Sizes.pin(mob, Behaviors.designSize(keyword), 0, 0);
             }
         }
         return mob;

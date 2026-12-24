@@ -23,21 +23,30 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
-    /** A width of its own, set for the mob's tier. See {@code Sizes}. */
+    /**
+     * A hitbox of its own, set for the mob's tier. See {@code Sizes}. What rides it keeps its seat,
+     * which is where players' games put it too.
+     */
     @ModifyReturnValue(
             method =
                     "getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;",
             at = @At("RETURN"))
-    private EntityDimensions slop_mob_affixes$ownWidth(EntityDimensions size) {
-        double width = (Object) this instanceof Mob mob ? Sizes.width(mob) : 0;
-        return width > 0
-                ? new EntityDimensions(
-                        (float) width,
-                        size.height(),
-                        size.eyeHeight(),
-                        size.attachments(),
-                        size.fixed())
-                : size;
+    private EntityDimensions slop_mob_affixes$ownBox(EntityDimensions size) {
+        if (!((Object) this instanceof Mob mob)) {
+            return size;
+        }
+        double width = Sizes.width(mob) * mob.getAgeScale();
+        double height = Sizes.height(mob) * mob.getAgeScale();
+        if (width == 0 && height == 0) {
+            return size;
+        }
+        float tall = height > 0 ? (float) height : size.height();
+        return new EntityDimensions(
+                width > 0 ? (float) width : size.width(),
+                tall,
+                size.eyeHeight() * tall / size.height(),
+                size.attachments(),
+                size.fixed());
     }
 
     /** Fabric can only cancel damage, not change it. */

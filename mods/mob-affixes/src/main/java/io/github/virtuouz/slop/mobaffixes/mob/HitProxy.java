@@ -10,9 +10,9 @@ import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.Mob;
 
 /**
- * Players' games work out a mob's hitbox from its type and scale, so a width of its own is unknown
+ * Players' games work out a mob's hitbox from its type and scale, so a hitbox of its own is unknown
  * to them. Vanilla interaction entities ride such a mob and fill its box, and hits and clicks on
- * them go to the mob. Nothing rides a mob that is as wide as its scale says.
+ * them go to the mob. Nothing rides a mob whose box is no larger than its scale says.
  *
  * <p>An interaction entity sits at the top of the mob, so it needs a negative height to reach down.
  * A second one covers what is above the point they ride at.
@@ -29,10 +29,14 @@ public final class HitProxy {
 
     /** Adds, resizes or removes them. Called every tick for mobs with a tier. */
     public static void sync(Mob mob) {
-        double width = Sizes.width(mob);
-        boolean wider = width > mob.getType().getDimensions().width() * mob.getScale() + 0.1;
+        float scale = mob.getScale();
+        double width = mob.getBbWidth();
+        // What players' games see is the vanilla box at its scale.
+        boolean larger =
+                width > mob.getType().getDimensions().width() * scale + 0.1
+                        || mob.getBbHeight() > mob.getType().getDimensions().height() * scale + 0.1;
         List<Entity> proxies = mob.getPassengers().stream().filter(HitProxy::is).toList();
-        if (!wider) {
+        if (!larger) {
             proxies.forEach(Entity::discard);
             return;
         }
@@ -42,6 +46,8 @@ public final class HitProxy {
         double above = mob.getBbHeight() - seat;
         if (above > 0.05) {
             fit(proxies.size() < 2 ? add(mob) : (Interaction) proxies.get(1), width, above);
+        } else if (proxies.size() > 1) {
+            proxies.get(1).discard();
         }
     }
 

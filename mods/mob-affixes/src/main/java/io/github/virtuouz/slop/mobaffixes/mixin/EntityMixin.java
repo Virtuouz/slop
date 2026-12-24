@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -20,7 +21,7 @@ abstract class EntityMixin {
                 && (vehicle instanceof Boat || vehicle instanceof AbstractMinecart)
                 && (Object) this instanceof Mob mob
                 && AffixedMobs.get(mob).tier() != Tier.NONE) {
-            return mob.getScale() <= 1.3F;
+            return mob.getScale() <= 1.3F && Sizes.width(mob) == 0;
         }
         return can;
     }

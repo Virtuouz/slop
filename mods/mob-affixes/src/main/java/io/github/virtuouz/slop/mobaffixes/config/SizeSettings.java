@@ -10,14 +10,17 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * How large one mob is at one tier.
+ * How large one mob is at one tier. The hitbox's two numbers stand on their own, so a boss may be
+ * much wider than it is tall, or the other way round.
  *
- * @param scale its size compared with the vanilla mob
+ * @param scale its size compared with the vanilla mob: of the model, and of the distances of a
+ *     boss's moves
  * @param width of its hitbox in blocks, which is as deep as it is wide. 0 is the vanilla width
  *     grown with {@code scale}.
+ * @param height of its hitbox in blocks. 0 is the vanilla height grown with {@code scale}.
  */
-public record SizeSettings(double scale, double width) {
-    public static final SizeSettings VANILLA = new SizeSettings(1, 0);
+public record SizeSettings(double scale, double width, double height) {
+    public static final SizeSettings VANILLA = new SizeSettings(1, 0, 0);
 
     /** The entry for every mob without one of its own. */
     public static final String OTHERS = "other";
@@ -40,7 +43,9 @@ public record SizeSettings(double scale, double width) {
                                     Settings.setting("scale", Codec.doubleRange(0.1, 16), 1.0)
                                             .forGetter(SizeSettings::scale),
                                     Settings.setting("width", Codec.doubleRange(0, 16), 0.0)
-                                            .forGetter(SizeSettings::width))
+                                            .forGetter(SizeSettings::width),
+                                    Settings.setting("height", Codec.doubleRange(0, 16), 0.0)
+                                            .forGetter(SizeSettings::height))
                             .apply(i, SizeSettings::new));
 
     /** Anything the file leaves out gets its default. */
@@ -62,37 +67,44 @@ public record SizeSettings(double scale, double width) {
 
     private static Map<String, Map<Tier, SizeSettings>> defaults() {
         Map<String, Map<Tier, SizeSettings>> all = new LinkedHashMap<>();
-        // Bosses are as wide as their bodies in the models. Widths of models still to come are
-        // estimates from their looks.
-        boss(all, "creeper", 4.6, 5.8, 1, 1.1, 1.25, 1.5, 2.2, 3.5);
-        boss(all, "zombie", 3.4, 6, 1, 1.1, 1.25, 1.5, 2.2, 3.4);
-        boss(all, "skeleton", 2.8, 5, 1, 1.1, 1.25, 1.5, 2.2, 3.4);
-        boss(all, "spider", 3.5, 6, 1, 1.1, 1.3, 1.6, 2.6, 4.2);
-        boss(all, "enderman", 1.6, 3, 1, 1.05, 1.15, 1.3, 1.8, 2.6);
-        boss(all, "witch", 2.6, 3, 1, 1.1, 1.25, 1.45, 2.1, 3.2);
-        boss(all, "evoker", 2, 3.7, 1, 1.1, 1.25, 1.45, 2.1, 3.2);
-        all.put(OTHERS, tiers(1, 1.05, 1.1, 1.2, 1.5, 2));
+        // One line per boss: the scale from Leather to Nether Star, then the width and height of
+        // the hitbox at Netherite and at Nether Star, after the bodies of the models.
+        boss(all, "creeper", of(1, 1.1, 1.25, 1.5, 2.2, 3.5), of(4.6, 3.74), of(5.8, 5.95));
+        boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(3.4, 4.29), of(6, 6.63));
+        boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.8, 4.378), of(5, 6.766));
+        boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(3.5, 2.34), of(6, 3.78));
+        boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.6, 5.22), of(3, 7.54));
+        boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.6, 4.095), of(3, 6.24));
+        boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2, 4.095), of(3.7, 6.24));
+        all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));
         return all;
     }
 
-    /** A mob with a boss variant. Up to Diamond it is as wide as its scale says. */
+    private static double[] of(double... numbers) {
+        return numbers;
+    }
+
+    /** A mob with a boss variant. Up to Diamond its hitbox is as its scale says. */
     private static void boss(
             Map<String, Map<Tier, SizeSettings>> all,
             String mob,
-            double netheriteWidth,
-            double netherStarWidth,
-            double... scales) {
+            double[] scales,
+            double[] netherite,
+            double[] netherStar) {
         Map<Tier, SizeSettings> tiers = tiers(scales);
-        tiers.compute(Tier.NETHERITE, (tier, size) -> new SizeSettings(size.scale, netheriteWidth));
-        tiers.compute(
-                Tier.NETHER_STAR, (tier, size) -> new SizeSettings(size.scale, netherStarWidth));
+        tiers.compute(Tier.NETHERITE, (tier, size) -> size.boxed(netherite));
+        tiers.compute(Tier.NETHER_STAR, (tier, size) -> size.boxed(netherStar));
         all.put(ResourceLocation.withDefaultNamespace(mob).toString(), tiers);
     }
 
-    private static Map<Tier, SizeSettings> tiers(double... scales) {
+    private SizeSettings boxed(double[] box) {
+        return new SizeSettings(scale, box[0], box[1]);
+    }
+
+    private static Map<Tier, SizeSettings> tiers(double[] scales) {
         Map<Tier, SizeSettings> result = new LinkedHashMap<>();
         for (int i = 0; i < TIERS.size(); i++) {
-            result.put(TIERS.get(i), new SizeSettings(scales[i], 0));
+            result.put(TIERS.get(i), new SizeSettings(scales[i], 0, 0));
         }
         return result;
     }
