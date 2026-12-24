@@ -44,7 +44,7 @@ final class Rewards {
     private static void drop(ServerLevel level, Mob mob, Player player) {
         MobAffixes affixes = AffixedMobs.get(mob);
         if (affixes.tier().isMiniboss() && SlopMobAffixes.CONFIG.get().cosmetics().trophies()) {
-            Trophies.create(affixes.keywords(), player.getName()).ifPresent(mob::spawnAtLocation);
+            Trophies.create(affixes, player.getName()).ifPresent(mob::spawnAtLocation);
         }
         for (Reward reward :
                 SlopMobAffixes.CONFIG.get().rewards().getOrDefault(affixes.tier(), List.of())) {
@@ -53,7 +53,7 @@ final class Rewards {
                 SlopMobAffixes.LOGGER.warn("The reward item {} doesn't exist", reward.item());
                 continue;
             }
-            int count = mob.getRandom().nextIntBetweenInclusive(reward.min(), reward.max());
+            int count = reward.roll(mob.getRandom());
             while (count > 0) {
                 ItemStack stack = new ItemStack(item.get());
                 stack.setCount(Math.min(count, stack.getMaxStackSize()));

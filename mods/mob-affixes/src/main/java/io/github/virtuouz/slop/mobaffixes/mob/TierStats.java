@@ -103,7 +103,7 @@ public final class TierStats {
                         * Behaviors.otherDamageMultiplier(mob)
                         * (tier.isMiniboss()
                                 ? config.tiers().miniboss(tier).otherDamage()
-                                : config.tiers().normal(tier).damage());
+                                : config.tiers().normal(tier).otherDamage());
         if (source.is(DamageTypeTags.IS_EXPLOSION)) {
             scaled = Math.min(scaled, config.maxBlastDamage());
             if (!tier.isMiniboss()) {

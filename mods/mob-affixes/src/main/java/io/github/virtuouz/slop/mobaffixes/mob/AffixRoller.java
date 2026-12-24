@@ -39,7 +39,8 @@ public final class AffixRoller {
             pick(Kind.MINIBOSS_PREFIX, mob, chosen).ifPresent(chosen::add);
             rollEnding(mob, chosen).ifPresent(chosen::add);
         }
-        int count = rollCount(tier);
+        // There are no abilities yet, so each ability slot is filled with one more keyword.
+        int count = rollCount(tier) + abilitySlots(tier);
         for (int slot = 0; slot < count; slot++) {
             List<Keyword> specific = new ArrayList<>();
             List<Keyword> universal = new ArrayList<>();
@@ -65,6 +66,12 @@ public final class AffixRoller {
                         .filter(k -> k.worksOn(mob) && enabled(k) && fits(k, others))
                         .toList();
         return titles.isEmpty() ? pick(Kind.MINIBOSS_ENDING, mob, others) : pick(titles);
+    }
+
+    private int abilitySlots(Tier tier) {
+        return tier == Tier.NONE || tier.isMiniboss()
+                ? 0
+                : config.tiers().normal(tier).abilitySlots();
     }
 
     private int rollCount(Tier tier) {

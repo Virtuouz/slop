@@ -17,7 +17,8 @@ public final class SlopMobAffixes implements ModInitializer {
     public static final String MOD_ID = "slop_mob_affixes";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final ConfigFile<AffixConfig> CONFIG =
-            ConfigFile.register(MOD_ID, AffixConfig.CODEC, AffixConfig.DEFAULT);
+            ConfigFile.register(
+                    MOD_ID, AffixConfig.CODEC, AffixConfig.DEFAULT, AffixConfig.UPGRADE);
 
     @Override
     public void onInitialize() {
