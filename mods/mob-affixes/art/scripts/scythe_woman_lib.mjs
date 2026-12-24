@@ -10,7 +10,7 @@ export function scene(o,W,H,items,{yaw=180,pitch=6,scale=4,base=H-20,dark=0,bg=[
  const q=2,w=W*q,h=H*q,z=new Float32Array(w*h).fill(-1e9),im=new Float32Array(w*h*3),gy=base*q;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)im.set(y<gy?bg:floor,(y*w+x)*3);
  const L=[.35,.8,.5],ln=Math.hypot(...L);
- for(const{m,x:ox,anim,t,show=[]}of items){m.pose=anim?m.sample(anim,t):null;
+ for(const{m,x:ox,anim,t,stage=1}of items){m.stage=stage;m.pose=anim?m.sample(anim,t):null;
   for(const{p,n,uv}of m.quads()){const s=p.map(v=>{const r=app([pitch,yaw],v);return[(ox+r[0])*scale*q,gy-r[1]*scale*q,r[2]]});const nv=app([pitch,yaw],n);
    const li=(.5+.5*Math.max(0,(nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2])/ln))*(dark?.24:1.15);
    for(const tri of[[0,1,2],[0,2,3]]){const[a,b,c]=tri.map(i=>s[i]),U=[[0,0],[1,0],[1,1],[0,1]],[ua,ub,uc]=tri.map(i=>U[i]);const D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(D<=1e-6)continue;
@@ -33,7 +33,7 @@ export const DAY={floor:[70,72,70]},NIGHT={dark:1,bg:[16,18,28],floor:[10,11,14]
 const span=(m,yaw)=>{const a=yaw*Math.PI/180,xs=m.quads().flatMap(q=>q.p.map(p=>Math.cos(a)*p[0]+Math.sin(a)*p[2]));return[Math.min(...xs),Math.max(...xs)]};
 /** Models side by side on one floor at one scale. items: [model, name, anim, time]. */
 export function line(items,{yaw=215,pitch=7,scale=7,H=460,W=1600,gap=5,label,foot=44,...o}={}){const b=new Uint8ClampedArray(W*H*4);
- const at=items.map(([m,name,anim,t=0])=>{m.pose=anim?m.sample(anim,t):null;const s=span(m,yaw);m.pose=null;return{m,name,anim,t,s}});
+ const at=items.map(([m,name,anim,t=0,stage=1])=>{m.stage=stage;m.pose=anim?m.sample(anim,t):null;const s=span(m,yaw);m.pose=null;return{m,name,anim,t,s,stage}});
  let x=(W/scale-at.reduce((k,i)=>k+i.s[1]-i.s[0]+gap,-gap))/2;
  for(const i of at){i.x=x-i.s[0];i.c=(x+(i.s[1]-i.s[0])/2)*scale;x+=i.s[1]-i.s[0]+gap}
  scene(b,W,H,at,{yaw,pitch,scale,base:H-foot,...o});for(const i of at)if(i.name)text(b,W,i.name,i.c,H-22,2);if(label)text(b,W,label,label.length*6+20,10,3);return b}
@@ -48,14 +48,15 @@ const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++)r.push(a[i*
 const turn=([x,y,z])=>{const R=Math.PI/180,a=Math.cos(x*R),b=Math.sin(x*R),c=Math.cos(y*R),d=Math.sin(y*R),e=Math.cos(z*R),f=Math.sin(z*R);return mul(mul([e,-f,0,0,f,e,0,0,0,0,1,0],[c,0,d,0,0,1,0,0,-d,0,c,0]),[1,0,0,0,0,a,-b,0,0,b,a,0])};
 const tr=p=>[1,0,0,p[0],0,1,0,p[1],0,0,1,p[2]],app3=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]+m[i*4+3]);
 export class Fine extends Model{
- cube(bone,from,size,mat,o={}){super.cube(bone,from,size,mat,o);this.bones.find(b=>b.name==bone).cubes.at(-1).px=o.px||2;return this}
+ cube(bone,from,size,mat,o={}){const px=o.px||2,snap=size.map(v=>v&&Math.max(1,Math.round(v*px+1e-6))/px);   // whole texels, about the same centre
+  from=from.map((v,i)=>v+(size[i]-snap[i])/2);size=snap;super.cube(bone,from,size,mat,o);this.bones.find(b=>b.name==bone).cubes.at(-1).px=o.px||2;return this}
  rect(c,F){return F.r(...c.size.map(v=>{const n=v*c.px;if(Math.abs(n-Math.round(n))>1e-6)throw Error('size '+c.name+' '+c.size);return Math.round(n)}))}
  pack(){const cs=this.bones.flatMap(b=>b.cubes),dim=c=>[2*(c.size[0]+c.size[2])*c.px,(c.size[1]+c.size[2])*c.px];
   let x=0,y=0,row=0;for(const c of[...cs].sort((a,b)=>dim(b)[1]-dim(a)[1])){const[w,h]=dim(c);if(x+w>this.tw){x=0;y+=row;row=0}if(y+h>this.th)throw Error('texture full');c.uv=[x,y];x+=w;row=Math.max(row,h)}
   this.used=y+row;
   for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
    if(!t)continue;const[r,g,b,gl]=t;this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this}
- quads(){const out=[];for(const b of this.bones){const M=this.matrix(b);for(const c of b.cubes){const m=mul(M,mul(mul(tr(c.pivot),turn(c.rotation)),tr(c.pivot.map(v=>-v))));
+ quads(){const out=[];for(const b of this.bones){if(+(/^growth_(\d)/.exec(b.name)?.[1]||0)>(this.stage??3))continue;const M=this.matrix(b);for(const c of b.cubes){const m=mul(M,mul(mul(tr(c.pivot),turn(c.rotation)),tr(c.pivot.map(v=>-v))));
   for(const F of Object.values(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=F.c.map(q=>app3(m,q.map((t,i)=>c.from[i]+t*c.size[i]+(t*2-1)*c.inflate))),o=app3(m,[0,0,0]),n=app3(m,F.n).map((t,i)=>t-o[i]);
    out.push({p,n,uv:[c.uv[0]+u,c.uv[1]+v,w,h],b:b.name})}}}
   return out.map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}

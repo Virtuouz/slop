@@ -1,5 +1,7 @@
 // Concept model: the pale woman with the scythe, a fast duelist. Draft only, nothing in the game.
-// A woman first: a face at four texels to the unit, a body at two, a fitted coat, trousers and boots.
+// A woman first: a face at four texels to the unit, a body at two, a closed bodice with a long split coat-skirt; below
+// the knee her legs run out into two points of dark horn. A growth spreads over her in three stages: the bones named
+// growth_1*, growth_2* and growth_3* are shown one after another (stage 3 shows all three).
 // 16 units are one block. She faces -Z, +X is her right. The scythe hangs on its own bone under the root, so that it
 // can change hands, be thrown or be left standing; grip_right and grip_left mark where it sits in a fist.
 import fs from'node:fs';import{png,FACES}from'./lib.mjs';import{sh,mix}from'./kit.mjs';import{Fine}from'./scythe_woman_lib.mjs';
@@ -38,141 +40,185 @@ const cord=(f,w,h,r)=>(x,y)=>[...sh((y+x/2|0)%3?[66,46,38]:[40,30,28],.95+r()*.1
 const iron=(edge=1)=>(f,w,h,r)=>{const g=grid(w,h,r);return(x,y)=>{let c=sh([66,66,76],(x<2?1.28:.96)+g[y*w+x]*.1);if(g[y*w+x]>.94)c=[88,62,52];
  if((f=='east'||f=='west')&&edge){const u=Math.abs(x-(f=='east'?w-1:0));if((edge>0?u:w-1-u)<2)return g[y*w+x]>.08?[168,200,214,.45]:[110,76,66,0]}return[...dim(c,f),0]}};
 const shroud=(base)=>tails(base,1);
-/** Hair on the head: fine strands that run from the top down. */
-const scalp=(glow=.08)=>(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>[1.04,.93,1,.86,1.07,.97,.8][(i*3+Math.floor(r()*2))%7]);
- return(x,y)=>{let k=col[x]*(f=='down'?.6:1);if(f=='up')k=col[x]*1.04;else if(y<2)k*=1.06;let c=sh([206,220,228],k*(.98+r()*.04));if(k<.9)c=mix(c,[122,150,170],.3);return[...c,glow]}};
-/** The fringe, 24 by 20 texels. Each lock: [root x, root y, tip x, tip y, width at the root]. */
-const LOCKS=[[10,0,1,15,6],[9,0,4,10,4],[11,0,8,8,3.5],[13,0,19,9,5],[15,0,22.5,16,5],[3,0,0,19,4],[21,0,23.5,19,4]];
+/** Hair on the head: fine strands that run from the top down, pale blue-green with a faint light of their own. */
+const HAIRC=[190,228,228],HAIRD=[104,168,178];
+const scalp=(glow=.24)=>(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>[1.05,.93,1,.85,1.08,.97,.8][(i*3+Math.floor(r()*2))%7]);
+ return(x,y)=>{let k=col[x]*(f=='down'?.7:1);if(f=='up')k=col[x]*1.04;let c=sh(HAIRC,k*(.98+r()*.04));if(k<.9)c=mix(c,HAIRD,.4);return[...c,glow]}};
+/** The fringe, 24 by 20 texels: each lock [root x, root y, tip x, tip y, width]. Long over the overgrown half. */
+const LOCKS=[[10,0,1,17,5],[9,0,3,9,4],[10,0,6,8,3],[11,0,14,11,4],[12,0,19.5,15,5],[13,0,21.5,19,4],[3,0,0,19,4],[21,0,23.5,19,3.5]];
 const fringe=()=>(x,y)=>{let best=null;for(const[i,[ax,ay,bx,by,wd]]of LOCKS.entries()){if(y>by)continue;const t=y/by,c=ax+(bx-ax)*t*t*.6+(bx-ax)*t*.4,half=wd/2*(1-t*t)+.3,u=(x+.5-c)/half;
-  if(Math.abs(u)<=1){const k=(u<-.35?1.07:u>.45?.8:.96)*(i%2?.97:1.02);let col=sh([210,224,231],k);if(k<.9)col=mix(col,[118,148,168],.3);if(t>.75)col=mix(col,[132,198,198],.5);best=[...col,.12]}}
- return best||(y<3?[...sh([206,220,228],.96+(x%3)*.03),.1]:null)};
-/** Loose locks and fringe, see-through between the strands. end(u, r): where the strand at u (0..1) ends, 0..1 of the height. */
+  if(Math.abs(u)<=1){const k=(u<-.35?1.07:u>.45?.82:.97)*(i%2?.97:1.02);let col=sh(HAIRC,k);if(k<.9)col=mix(col,HAIRD,.35);if(t>.7)col=mix(col,[108,212,204],.55);best=[...col,.26]}}
+ return best||(y<3?[...sh(HAIRC,.96+(x%3)*.03),.24]:null)};
 const locks=end=>(f,w,h,r)=>{const L=[...Array(w)].map((_,i)=>end(w>1?i/(w-1):.5,r,i)*h),col=[...Array(w)].map((_,i)=>[1.05,.9,1,.82,1.09,.95][(i*5+1)%6]);
- return(x,y)=>{if(y>=L[x])return null;const low=y>L[x]-h*.18;let c=sh([208,222,230],col[x]*(.97+r()*.06));if(col[x]<.92)c=mix(c,[118,148,168],.35);if(low)c=mix(c,[128,198,198],.5);return[...c,.1]}};
-/** One long tail, painted as one piece over all its segments. from/to: where this segment lies along the tail. */
+ return(x,y)=>{if(y>=L[x])return null;const low=y>L[x]-h*.22;let c=sh(HAIRC,col[x]*(.97+r()*.06));if(col[x]<.92)c=mix(c,HAIRD,.4);if(low)c=mix(c,[96,210,200],.6);return[...c,low?.45:.26]}};
+/** One long tail, painted as one piece over all its segments. from/to: where this segment lies along the tail.
+ * dark: the same strands, taken by the growth. */
 const HAIR=[...Array(40)].map((_,i)=>{const k=Math.sin(i*91.7)*43758.5453;return k-Math.floor(k)});
-const strands=(from,to,length,side)=>(f,w,h,r)=>(x,y)=>{const s=(from+(to-from)*(y+.5)/h)/length,c=(f=='south'||f=='west'?w-1-x:x)+(f=='east'||f=='west'?11:0)+(side<0?5:0),n=HAIR[c%40],m=HAIR[(c*7+3)%40];
+const strands=(from,to,length,side,dark)=>(f,w,h,r)=>(x,y)=>{const s=(from+(to-from)*(y+.5)/h)/length,c=(f=='south'||f=='west'?w-1-x:x)+(f=='east'||f=='west'?11:0)+(side<0?5:0),n=HAIR[c%40],m=HAIR[(c*7+3)%40];
  const mid=(w-1)/2,u=Math.abs(x-mid)/(mid||1);
- if(s>1-u*.38-n*.34)return null;                                          // every strand has its own end; the outer ones stop first
- if(s>.52&&(c%3==1&&n<.8||s>.74&&c%2))return null;                        // they part toward the tip
- if(s>.3&&c%5==2&&m<.45)return null;
- const k=[1.04,.9,1,.8,1.08,.95,.87][(c*3+(c>>2))%7];let col=sh([206,221,230],k*(.98+r()*.04));if(k<.9)col=mix(col,[112,146,166],.35);
- const t=cl((s-.45)/.5,0,1);col=mix(col,[104,196,192],t*.85);return[...col,.08+t*t*.45]};
+ if(s>1-u*.34-n*.3)return null;                                           // every strand has its own end; the outer ones stop first
+ if(s>.64&&(c%3==1&&n<.7||s>.82&&c%2))return null;                        // they part toward the tip
+ if(s>.42&&c%5==2&&m<.4)return null;
+ const k=[1.05,.92,1,.82,1.09,.96,.87][(c*3+(c>>2))%7];
+ if(dark){if(s>.72+n*.2)return null;const vein=c%7==3&&((y>>1)+c)%5<2;return vein&&(y>>3)%3==1?[232,112,36,.85]:[...sh([44,30,42],k*(c%4==0?1.7:1)),0]}
+ let col=sh(HAIRC,k*(.98+r()*.04));if(k<.9)col=mix(col,HAIRD,.45);const t=cl((s-.4)/.55,0,1);col=mix(col,[84,208,198],t*.9);return[...col,.24+t*.4]};
 
 // ---------------------------------------------------------------- her face, four texels to the unit
 // As the viewer sees it: left of the picture is her right. 20 texels wide, from the hairline (y 45) to the chin.
-const ART=['','','','','','','',
- '....................','..bbbbb......bbbbb..','......bb....bb......','...ssss......ssss...','..LLLLLL....LLLLLL..',
- '...wtpTw....wApaw...','...swTTs....saaas...','...uuuus..n.suuuu...','....uu....n.........','..........n.........',
- '.s.......n.n.....s..','.ss.....o..o....ss..','..ss....lllll...s...','...s...MMMMMM..s....','.......mmhhmm.......',
- '........ssss........','....................','....................'];
-const SKIN=[228,212,205],KEY={'.':SKIN,s:[212,193,192],u:[190,162,174],n:[188,166,168],o:[138,108,116],b:[112,100,112],L:[46,32,40],w:[238,236,234],
- t:[84,188,180],T:[40,112,116],p:[20,16,22],A:[255,214,110],a:[240,146,30],l:[150,86,96],M:[96,50,62],m:[174,108,114],h:[198,138,140]};
-/** The crust: a thin dark vein from the jaw over her left cheek to the eye, and one branch under it. */
-const CRUST=[[[12.5,24],[15,21.5],[17.5,19],[18.6,16],[18.4,12.5],[17.6,10],[16,7]],[[18.4,15],[16,15.6],[14.5,17]],[[17.5,19],[15.5,18.6]]];
+const ART=['','','','','','','','',
+ '...bbbb......bbbb...',
+ '..b..............b..',
+ '..LLLLL......LLLLL..',
+ '.LLwTTwL....LwBBwLL.',
+ '...wtqtw....waqaw...',
+ '...wtptw....wapaw...',
+ '....uuu......uuu....',
+ '..rr.....n......rr..',
+ '..rr.....n......rr..',
+ '.........no.........',
+ '....................',
+ '........llll........',
+ '.......MMMMMM.......',
+ '........mhhm........',
+ '.........ss.........','',''];
+const SKIN=[232,216,212],KEY={'.':SKIN,s:[214,194,196],u:[198,172,184],n:[206,184,184],o:[150,118,128],b:[122,128,140],L:[40,26,38],w:[242,240,240],
+ q:[250,255,255],t:[88,200,190],T:[36,104,112],p:[18,16,24],B:[190,96,20],A:[255,214,110],a:[248,152,32],r:[230,192,194],l:[174,96,112],M:[112,54,72],m:[190,110,122],h:[218,150,154]};
+const cell=(X,Y)=>[cl(Math.floor((2.5-X)*4),0,19),cl(Math.floor((45+DY-Y)*4),0,24)];
+const EYES=(col,row)=>row>=11&&row<=13&&(col>=4&&col<=6||col>=13&&col<=15);
+const face=world((X,Y,Z,f)=>{const[col,row]=cell(X,Y);let ch=f=='north'?ART[row]?.[col]||'.':'.';let c=KEY[ch]||SKIN,g=.42;
+ if(ch=='a'||ch=='A'||ch=='B')g=1;else if(ch=='t')g=.55;else if(ch=='q')g=.9;else if(ch=='.'){if(Math.abs(col-9.5)>7.5||row>22)c=mix(c,KEY.s,.7)}
+ if(f=='east'||f=='west')c=sh(c,.92);if(f=='down')c=sh(c,.74);return[...c,g]});
+/** The growth on her face, one layer per stage: a patch at the eye; jaw, cheek and temple; then her whole left half. */
+const FACE_RUNS=[null,
+ [[[17.5,9],[18,12],[17,15],[16,17]],[[18,11],[16.5,10],[14,9]],[[17,15],[14.5,15.5]]],
+ [[[12,24],[15,21.5],[17.5,19],[18.5,15],[19,9],[17,5],[15,3]],[[17.5,19],[14,18],[13,16]],[[18.5,15],[15,16]],[[19,9],[14,7.5],[11.5,9]]],
+ [[[10.5,24],[12,20],[11,17],[11.5,13]],[[13,16],[11,14],[9.5,11],[8,9],[6,6]],[[14,9],[11,5],[11.5,1]],[[14,19],[9,23],[6,24]]]];
 const near=(x,y,[a,b],[c,d])=>{const t=cl(((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);return Math.hypot(x-a-(c-a)*t,y-b-(d-b)*t)};
-const face=world((X,Y,Z,f)=>{const col=cl(Math.floor((2.5-X)*4),0,19),row=cl(Math.floor((45-Y)*4),0,24);
- let d=9;for(const[i,line]of CRUST.entries())for(let k=1;k<line.length;k++)d=Math.min(d,near(col+.5,row+.5,line[k-1],line[k])+(i?.35:0));
- const eye=row>=11&&row<=13&&col>=12&&col<=16;
- if(!eye&&X<0&&(d<.95||f=='west'&&Y<41.5)){const n=(col*13+row*7)%19;return n==0&&f=='north'?[196,92,34,.6]:n<5?[64,46,52,0]:[40,29,36,0]}
- let ch=f=='north'?ART[row]?.[col]||'.':'.';let c=KEY[ch]||SKIN,g=.38;
- if(ch=='A'||ch=='a')g=1;else if(ch=='t')g=.45;else if(ch=='.'){const side=Math.abs(col-9.5);if(side>7.5)c=mix(c,KEY.s,.8);if(row>22)c=mix(c,KEY.s,.6);}
- if(!eye&&d<1.9&&X<0)c=mix(c,[134,104,116],.55);
- if(f=='east'||f=='west')c=sh(c,.9);if(f=='up')c=sh(c,.96);if(f=='down')c=sh(c,.72);return[...c,g]});
+const TAR=[34,24,32],HORNL=[112,76,76],CRACK=[255,128,34];
+const faceGrowth=stage=>world((X,Y,Z,f)=>{const[col,row]=cell(X,Y);if(EYES(col,row)||X>1.4&&stage<3)return null;
+ let d=9;for(const line of FACE_RUNS[stage])for(let k=1;k<line.length;k++)d=Math.min(d,near(col+.5,row+.5,line[k-1],line[k]));
+ // the last stage fills her left half, ragged toward the middle
+ const solid=stage==3&&X<-.55-((row*7)%5)*.12&&!(row>=19&&row<=21&&col<14);
+ if(!solid&&d>(stage==1?1.15:1.05))return null;const n=(col*13+row*7+stage*5)%17;
+ if(d<.55&&n<3&&f=='north')return[...CRACK,.95];if(!solid&&d>.75)return[...HORNL,0];return[...(n<6?[62,44,52]:TAR),0]});
+/** Burnt root and tar in thin branching runs over her body, one set per stage, in the model's own front plane.
+ * A run is [points..., width at the start]; it thins to its end. */
+const RUNS=[null,
+ [[[-2.5,35.5],[-1.2,34],[-1.6,32],[-.4,31],1.1],[[-3,35],[-4,33],[-3,31],[-3.8,29],.9],[[-2.5,35.5],[-.6,35.8],[.2,36.6],.7],[[-1.6,32],[-2.8,31],[-2.6,29.5],.6]],
+ [[[-3.8,29],[-2.8,27],[-4,24.5],[-3,22.5],[-3.8,20],.9],[[-4,33],[-2.5,32],[-4,28],.6],[[-.4,31],[-1.4,29],[-.2,27],[-1.6,24.5],[-.8,22],1],[[-1.4,29],[-2.6,27],[-2.2,24],.7],[[.2,36.6],[-.6,38],[-.2,39],.6],[[-1.2,34],[.4,33],[1,31.5],.7]],
+ [[[1,31.5],[.4,29],[1.8,27],[.8,24],[2.4,21],.9],[[-.2,27],[1.4,26],[2.6,24],.7],[[.4,33],[2,34],[3,33],.8],[[-1.6,24.5],[-3.2,22],[-2,18],[-3.6,15],1],[[-.8,22],[.2,19],[-1,16],.8],[[-2.6,29.5],[-1,28],[-2.4,26],.9],[[-3,35],[-1.8,33],[-3,30],[-1.2,28],1.2],[[1,31.5],[3,29],[3.8,26],[3,23],.7]]];
+const runsAt=(u,y,stages)=>{let d=9,w=0;for(const i of stages)for(const run of RUNS[i]){const pts=run.slice(0,-1),wd=run.at(-1);for(let k=1;k<pts.length;k++){const e=near(u,y,pts[k-1],pts[k]),here=wd*(1-.6*(k-1)/(pts.length-1));if(e/here<d){d=e/here;w=here}}}return d};
+const veins=stage=>world((x,y,z,f,i,j)=>{const u=f=='east'||f=='west'?x+z*.7:x,v=y-DY,d=runsAt(u+Math.sin(v*2.3)*.22,v,[stage]);if(d>.82)return null;
+ const n=(Math.floor(u*4)*5+Math.floor(v*2)*11)%13;if(d<.28&&n<stage)return[...CRACK,.9];if(d>.55)return[...HORNL,.06];return[...TAR,0]});
+/** The same stuff where it stands off her: twisted, black, a warm edge, a glowing split now and then. */
+const root=(f,w,h,r)=>{const g=grid(w,h,r);return(x,y)=>{const i=y*w+x;if(g[i]>.965&&w>1)return[...CRACK,.85];return[...dim(sh(x==0?HORNL:TAR,.85+g[i]*.3),f),0]}};
+const rag=(f,w,h,r)=>{const cut=[...Array(w)].map((_,i)=>h*(.35+.65*r())*(i%3==2?.6:1));return(x,y)=>y>cut[x]||(x*3+y)%11==0?null:(x+(y>>2))%9==4?[190,80,30,.6]:[...sh([42,28,38],1+(x%3)*.12),0]};
+/** Dark horn: her legs below the knee. A long lit ridge down the front, fine growth rings. */
+const horn=world((x,y,z,f)=>{const a=Math.abs(x)-1.5;let c=[78,58,68];if(f=='north'&&Math.abs(a)<.3)c=[186,156,158];else if(f=='east'||f=='west')c=[98,74,82];
+ if(Math.floor(y*2)%5==0)c=sh(c,.72);if(y<4)c=mix(c,[204,184,170],(4-y)/4);if(f=='down')c=sh(c,.6);return[...c,0]});
 
 // ---------------------------------------------------------------- rig
+const DY=1;
 export function build(){
-const m=new Fine('scythe_woman',1024,512,84);
+const m=new Fine('scythe_woman',1024,1024,84);
 const B=(n,p,v)=>m.bone(n,p,v),C=(b,f,s,mat,o)=>m.cube(b,f,s,mat,o);
 /** A box centred on x and z. */
 const box=(b,x,y,z,s,mat,o)=>C(b,[x-s[0]/2,y,z-s[2]/2],s,mat,o);
-/** A fine thorn in two pieces, bending on to its tip. */
-const hook=(b,x,y,z,[l1,l2],[rx,,rz],[bx,,bz])=>{C(b,[x-.5,y,z-.5],[1,l1,1],thorn,{rot:[rx,0,rz],pivot:[x,y,z],inflate:-.25});
- const a=rx*Math.PI/180,c=rz*Math.PI/180,k=l1-.3,q=[x-Math.sin(c)*Math.cos(a)*k,y+Math.cos(c)*Math.cos(a)*k,z+Math.sin(a)*k];C(b,[q[0]-.25,q[1],q[2]-.25],[.5,l2,.5],thorn,{rot:[rx+bx,0,rz+bz],pivot:q})};
+/** Boxes of her body over which the growth runs. */
+const covered=[],body=(b,x,y,z,s,mat,o)=>{box(b,x,y,z,s,mat,o);covered.push(m.bones.find(q=>q.name==b).cubes.at(-1))};
 B('root',null,[0,0,0]);B('hips','root',[0,23.5,0]);
-box('hips',0,22.5,0,[5.5,3,3.5],coat);box('hips',0,24.5,0,[5,3,3.5],coat);
+body('hips',0,23,0,[4,2,3],coat);body('hips',0,24.5,0,[3.5,2,2.75],coat);
 B('waist','hips',[0,26.5,0]);
-box('waist',0,26,0,[4.5,5,3],coat);box('waist',0,26.5,0,[5,1,3.5],leather([66,46,40]));box('waist',0,26.5,-1.8,[1,1,.5],leather([120,92,70]));
-B('chest','waist',[0,30.5,0]);
-box('chest',0,30,0,[5.5,3,3.5],coat);box('chest',0,32.5,0,[6.5,3,4],coat);box('chest',0,35,0,[7.5,1,3.5],coat);box('chest',0,36,0,[5,.5,3],coat);
-C('chest',[-.25,36,-1.75],[.5,.5,.5],cold);C('chest',[1,31.5,-2],[1.5,.5,.5],cold);                                      // throat, ribs
-// a high collar, open at the front so that chin and throat are free
-for(const s of[-1,1]){C('chest',[s*1.6-.25,36,-1.25],[.5,3,3],coat,{rot:[0,0,-s*12],pivot:[s*1.6,36,0]});C('chest',[s*1.5-.5,34.5,-2.25],[1,2.5,.5],coat,{rot:[0,0,-s*24]})}
-box('chest',0,36,1.5,[3.5,3,.5],coat);
-B('neck','chest',[0,36.5,0]);box('neck',0,36,0,[2,3.5,2],skin(.95,.1));
+body('waist',0,26,0,[3,4,2.5],coat);box('waist',0,26,0,[3.5,1,3],leather([66,46,48]));box('waist',0,26,-1.6,[1,1,.5],leather([134,108,96]));
+B('chest','waist',[0,30,0]);
+body('chest',0,29.5,0,[3.5,2,2.75],coat);body('chest',0,31,0,[4.5,2.5,3.25],coat);body('chest',0,33,0,[5,2,3],coat);
+body('chest',0,34.5,0,[5.5,.5,2.5],coat);for(const s of[-1,1])C('chest',[s*1.9-1.25,34.6,-1.25],[2.5,1,2.5],coat,{rot:[0,0,-s*20]});       // sloping shoulders
+C('chest',[-.25,34.75,-1.75],[.5,.5,.5],cold);C('chest',[.5,31.5,-1.9],[1,.5,.5],cold);                                   // throat, ribs
+for(const s of[-1,1])C('chest',[s*1.1-.25,35.25,-1],[.5,2,2.25],coat,{rot:[0,0,-s*16],pivot:[s*1.1,35.25,0]});box('chest',0,35.25,1.25,[2.5,2.25,.5],coat);  // collar
+C('chest',[-2,32.6,-1.85],[2.5,.5,.5],leather([78,60,70]),{rot:[0,0,-34]});C('chest',[-.5,32.6,-1.9],[2.5,.5,.5],leather([78,60,70]),{rot:[0,0,34]});   // crossed neckline
+B('neck','chest',[0,36,0]);body('neck',0,35,0,[1.5,4.5,1.75],skin(.95,.2));
 
 // ---- head
 B('head','neck',[0,39,0]);
-const slab=(w,y,h,z)=>C('head',[-w/2,y,z],[w,h,.5-z],face,{px:4});
-slab(5,42.75,2.25,-2.5);slab(5,41.25,1.5,-2.25);slab(4.5,40.25,1,-2.5);slab(3.5,39.5,.75,-2.25);slab(2,39,.5,-2.25);slab(1.5,38.75,.25,-2);
-C('head',[-.25,40.5,-2.75],[.5,1.25,.5],skin(.97,.14),{px:4,rot:[-9,0,0],pivot:[0,41.75,-2.5]});                        // nose
-box('head',0,40.5,1.5,[5.5,4.5,3.5],scalp());box('head',0,39.5,1.6,[4.5,1,3],scalp());box('head',0,45,.2,[5,.5,5],scalp());box('head',0,45.5,.4,[3.5,.5,3.5],scalp());
-box('head',0,44.5,-1.9,[5.5,1,1.5],scalp());
-for(const s of[-1,1])C('head',[s*2.6-.25,40,0],[.5,5,2],scalp(),{inflate:.05});
-// the long fringe: five locks swept away from a parting, each running out to a point; the eyes stay free
+const SLABS=[[4.5,42.75,2,-2.5],[4.75,41.25,1.5,-2.25],[4.5,40.25,1,-2.5],[3.5,39.5,.75,-2.25],[2.25,39,.5,-2.25],[1.25,38.75,.25,-2]];
+const slab=(b,[w,y,h,z],mat,o)=>C(b,[-w/2,y,z],[w,h,.5-z],mat,{px:4,...o});
+for(const q of SLABS)slab('head',q,face);
+C('head',[-.25,40.75,-2.6],[.5,.75,.25],skin(.99,.3),{px:4,rot:[-9,0,0],pivot:[0,41.5,-2.5]});                          // a small nose
+for(const n of[1,2,3]){B(`growth_${n}_face`,'head',[0,39,0]);for(const q of SLABS)slab(`growth_${n}_face`,q,faceGrowth(n),{inflate:.02+n*.02})}
+box('head',0,40.5,1.4,[5,4.5,3.5],scalp());box('head',0,39.5,1.5,[4,1,3],scalp());box('head',0,45,.1,[4.5,.5,4.5],scalp());box('head',0,45.5,.3,[3,.5,3],scalp());
+box('head',0,44.5,-1.9,[5,1,1.5],scalp());
+for(const s of[-1,1])C('head',[s*2.4-.25,40,0],[.5,5,2],scalp(),{inflate:.05});
 C('head',[-3,40.5,-2.85],[6,5,0],fringe,{px:4,name:'fringe'});
-for(const s of[-1,1]){C('head',[s*2.6-.25,40.75,-.9],[.5,1.25,.75],skin(.9,.14),{px:4,name:'ear'});C('head',[s*2.95,38,-1.6],[0,7,1],locks((u,r)=>.6+r()*.4),{name:'sideburn'})}
-for(const s of[-1,1]){                                                                                                    // loose strands that frame the face
- C('head',[s*2.95-.5,34,-2.45],[1,10.5,0],locks((u,r)=>.55+r()*.45),{rot:[-4,0,s*4],pivot:[s*2.75,44.5,-2.55],name:'lock'});
- box('head',s*2,43,3,[1.5,1.5,1.5],cord)}
+for(const s of[-1,1]){C('head',[s*2.4-.25,40.75,-.9],[.5,1.25,.75],skin(.9,.3),{px:4,name:'ear'});C('head',[s*2.7,37,-1.6],[0,8,1],locks((u,r)=>.6+r()*.4),{name:'sideburn'});
+ C('head',[s*2.7-.75,33,-2.45],[1.5,11.5,0],locks((u,r,i)=>i==1?1:.6+r()*.35),{rot:[-4,0,s*3],pivot:[s*2.6,44.5,-2.55],name:'lock'});
+ box('head',s*2.75,43.5,1,[1.5,2,2],leather([44,30,40]))}
 
-// ---- arms
+// ---- arms: slim, a flared cuff, a small hand
 for(const[side,s]of[['right',1],['left',-1]]){
- const x=4.4*s;
- B('arm_'+side,'chest',[x,35,0]);
- box('arm_'+side,x,33.5,0,[2.5,2.5,3],coat);box('arm_'+side,x,27.5,0,[2,7,2.5],cloth2([60,51,59]));box('arm_'+side,x,27,0,[2,1.5,2],cloth2([56,47,55]));
+ const x=3.4*s;
+ B('arm_'+side,'chest',[x,34.25,0]);
+ body('arm_'+side,x,33,0,[2,2,2.25],coat);body('arm_'+side,x,27.5,0,[1.5,6,1.75],cloth2([66,54,66]));
  B('forearm_'+side,'arm_'+side,[x,28,0]);
- box('forearm_'+side,x,23.5,0,[2,5,2],cloth2([58,49,57]));box('forearm_'+side,x,21,0,[1.5,3,2],leather());box('forearm_'+side,x,20,0,[1,1.5,1.5],skin(.95));
- // the hand: palm outside the shaft, four fingers under it and up its far side, the thumb over it
+ body('forearm_'+side,x,24,0,[1.5,4.5,1.5],cloth2([64,52,64]));body('forearm_'+side,x,21.5,0,[2,3,2],cloth2([74,58,68],3));box('forearm_'+side,x,20,0,[1,1.5,1],skin(.95,.2));
  B('hand_'+side,'forearm_'+side,[x,20.5,0]);
- const y=20.5,h=skin(1,.1);
- C('hand_'+side,[x+(s>0?.5:-1.5),y-3.5,-1.25],[1,4,2.5],leather([46,34,36]));
+ const y=20.5,h=skin(1,.22);
+ C('hand_'+side,[x+(s>0?.75:-1.25),y-3.5,-1],[.5,3.5,2],h);
  B('f1_'+side,'hand_'+side,[x+s*.9,y-3.25,0]);B('f2_'+side,'f1_'+side,[x-s*1,y-3.25,0]);
- for(let i=0;i<4;i++){const z=-1.25+i*.65,l=[0,.5,.5,-.5][i];
-  C('f1_'+side,[x+(s>0?-1:-1),y-3.5,z],[2,.5,.5],skin(i%2?.92:1,.1));C('f2_'+side,[x-s*1.1-.25,y-3.5,z],[.5,2+l,.5],skin(i%2?.9:.98,.1))}
- B('thumb_'+side,'hand_'+side,[x+s*.9,y-.9,-1]);C('thumb_'+side,[x+(s>0?-1:-1),y-1.25,-1.5],[2,.5,1],h);
+ for(let i=0;i<4;i++){const z=-1+i*.5,l=[0,.5,.5,-.5][i];
+  C('f1_'+side,[x-1,y-3.5,z],[2,.5,.5],skin(i%2?.9:1,.22));C('f2_'+side,[x-s*1.1-.25,y-3.5,z],[.5,2+l,.5],skin(i%2?.88:.98,.22))}
+ B('thumb_'+side,'hand_'+side,[x+s*.9,y-.9,-.75]);C('thumb_'+side,[x-1,y-1.25,-1.25],[2,.5,.5],h);
  B('grip_'+side,'hand_'+side,[x,y-2.2,0]);
 }
-// ---- the growth: thin lacquer plates lying close along the left shoulder and arm, a few fine thorns at their ends
-B('pauldron_left','chest',[-4,35,0]);
-C('pauldron_left',[-5.5,36,-1.75],[3,.5,3.5],lacquer,{rot:[0,0,14]});C('pauldron_left',[-6.25,35,-1.75],[2.5,.5,3.5],lacquer,{rot:[0,0,40]});
-C('pauldron_left',[-6,33.5,-2],[.5,2.5,4],lacquer,{rot:[0,0,8]});C('pauldron_left',[-4.5,33.5,-2.25],[2.5,2.5,.5],lacquer,{rot:[0,0,16]});C('pauldron_left',[-3.75,35.5,-2.25],[2,1.5,.5],lacquer,{rot:[0,0,-24]});
-hook('pauldron_left',-5.6,36,.5,[3,2.5],[20,0,40],[12,0,-34]);hook('pauldron_left',-4.8,36.3,1.2,[2.5,2],[40,0,16],[20,0,-20]);
-for(const[y,z]of[[31.5,0],[29.5,.25],[27.5,0]])C('arm_left',[-5.9,y,-1.5+z],[.5,3,3],lacquer,{rot:[0,0,-7]});
-for(const[y,w]of[[25.5,3],[23.5,2.5],[21.5,2]])C('forearm_left',[-5.75,y,-1.25],[.5,3,w],lacquer,{rot:[0,0,-8]});
-C('forearm_left',[-5.4,23,-1.5],[2,4,.5],lacquer,{rot:[0,0,6]});
-hook('arm_left',-5.6,29,.8,[2,1.5],[30,0,52],[10,0,-30]);hook('forearm_left',-5.5,25,.8,[2,1.5],[36,0,44],[14,0,-28]);hook('forearm_left',-5.4,23,.9,[2,1.5],[52,0,36],[10,0,-20]);
-
-// ---- legs: trousers into tall boots
+// ---- the split coat-skirt: long panels behind, at the sides and at both front edges
+const chain=(name,x,y,z,parts,base,side)=>{let p='hips',top=y;parts.forEach(([w,h],i)=>{const n=name+'_'+(i+1),end=i==parts.length-1;B(n,p,[x,top,z]);
+ C(n,[x-w/2,top-h-.5,z-.25],[w,h+1,.5],tails(base,end?1:0),{inflate:i%2?-.05:0});
+ if(side)C(n,[x+side*w/2-.25,top-h-.5,z-.25-w*.5],[.5,h+1,w],tails(base,end?1:0));p=n;top-=h})};
+chain('shroud_right',1.2,25.5,1.7,[[2.5,4.5],[3,4.5],[3.5,4],[3.5,4]],[74,56,72]);
+chain('shroud_left',-1.2,25.5,1.9,[[2.5,4.5],[3,4.5],[3.5,4],[3.5,3.5]],[62,48,64]);
+chain('rag_right',2.3,25.5,.6,[[1.5,5],[2,5],[2,4.5]],[80,62,76],1);
+chain('rag_left',-2.3,25.5,.8,[[1.5,5],[2,5],[2,4]],[58,44,58],-1);
+chain('front_right',2.3,25.5,-1.4,[[1,4],[1.5,4],[1.5,3.5]],[90,70,82]);
+chain('front_left',-2.3,25.5,-1.5,[[1,4],[1.5,3.5],[1,3.5]],[78,60,74]);
+// ---- two heavy tails of hair tied high at the sides of her head
+const LEN=[4,5,7,8,8,7,6],WIDE=[2.5,4.5,6,6.5,6,5,3.5],total=LEN.reduce((a,b)=>a+b);
 for(const[side,s]of[['right',1],['left',-1]]){
- const x=1.6*s,dark=cloth2([50,42,48],7);
- B('leg_'+side,'hips',[x,23.5,0]);
- box('leg_'+side,x,18,0,[3,6.5,3],dark);box('leg_'+side,x,12,0,[2.5,6.5,2.5],dark);
- B('shin_'+side,'leg_'+side,[x,12.5,0]);
- box('shin_'+side,x,11,0,[2,2.5,2],dark);box('shin_'+side,x,6,.1,[2.5,5.5,2.5],leather());box('shin_'+side,x,1.5,0,[2,5,2],leather());box('shin_'+side,x,10.5,0,[3,1,3],leather([74,54,46]));
- if(s>0)C('shin_right',[x-.5,12,-1.5],[1,.5,.5],cold);
- B('foot_'+side,'shin_'+side,[x,2,0]);
- box('foot_'+side,x,0,-1,[2.5,1.5,4],leather([46,36,36]));box('foot_'+side,x,.5,.2,[2.5,2,2.5],leather());box('foot_'+side,x,0,-3.3,[1.5,1,1],leather([46,36,36]));
-}
-// ---- the torn coat tails from the hips: they lie against the back and sides, the front stays open
-const chain=(name,parent,x,y,z,parts,base)=>{let p=parent,top=y;parts.forEach(([w,h],i)=>{const n=name+'_'+(i+1),end=i==parts.length-1;B(n,p,[x,top,z]);
- C(n,[x-w/2,top-h-.5,z-.25],[w,h+1,.5],tails(base,end?1:0),{inflate:i%2?-.06:0});p=n;top-=h})};
-chain('shroud_right','hips',1.5,26.5,1.9,[[3.5,6],[4,6],[4,6],[3.5,5]],[66,52,60]);
-chain('shroud_left','hips',-1.5,26.5,2.1,[[3.5,6],[4,6],[3.5,6],[3,5]],[56,44,52]);
-chain('rag_right','hips',3.2,26.5,.8,[[2.5,6],[2.5,6],[2.5,6]],[70,56,62]);
-chain('rag_left','hips',-3.2,26.5,1,[[2.5,6],[2.5,7],[2,6]],[50,40,48]);
-chain('tabard','hips',2.2,26.5,-1.9,[[2,4],[1.5,5]],[84,66,70]);
-// ---- two long tails of hair, tied high at the back of the head and close to it, painted as one fall each
-const LEN=[3,5,6,7,7,7,6],WIDE=[2.5,3.5,4.5,5,5,4.5,4],total=LEN.reduce((a,b)=>a+b);
-for(const[side,s]of[['right',1],['left',-1]]){
- const x=2.4*s,y=43.6,z=3.2;let p='head',top=y,at=0;
+ const x=3*s,y=44.5,z=1;let p='head',top=y,at=0;
  LEN.forEach((h,i)=>{const n=i<6?`tail_${side}_${i+1}`:`tail_${side}_tip`;B(n,p,[x,top,z]);const over=i?1.5:0,w=WIDE[i];
-  const paint=strands(at-over,at+h+1,total+1,s);
-  C(n,[x-w/2,top-h-1,z],[w,h+1+over,0],paint,{name:'hair'});
-  if(i<6)C(n,[x,top-h-1,z-(w-1)/2],[0,h+1+over,w-1],paint,{name:'hair_side',rot:[0,s*(i%2?16:-10),0],pivot:[x,top,z]});
-  if(i>0&&i<5)C(n,[x-w/2+.5,top-h-1,z+.6],[w-1,h+1+over,0],strands(at-over,at+h+1,total+1,-s),{name:'hair_back',rot:[0,s*24,0],pivot:[x,top,z]});
+  const layer=(dark,bone,extra)=>{const q=k=>strands(at-over,at+h+1,total+1,k,dark);
+   C(bone,[x-w/2,top-h-1,z],[w,h+1+over,0],q(s),{name:'hair',inflate:(i%2?.06:.02)+extra});
+   C(bone,[x,top-h-1,z-(w-1)/2],[0,h+1+over,w-1],q(s),{name:'hair_side',rot:[0,s*(i%2?16:-12),0],pivot:[x,top,z],inflate:extra});
+   if(i>0&&i<6)C(bone,[x-w/2+.5,top-h-1,z+.8],[w-1,h+1+over,0],q(-s),{name:'hair_back',rot:[0,s*28,0],pivot:[x,top,z],inflate:extra});
+   if(i>0&&i<5)C(bone,[x-w/2+.5,top-h-1,z-.8],[w-1,h+1+over,0],q(-s),{name:'hair_front',rot:[0,-s*28,0],pivot:[x,top,z],inflate:extra})};
+  layer(false,n,0);
+  if(s<0){B(`growth_2_hair_${i+1}`,n,[x,top,z]);layer(true,`growth_2_hair_${i+1}`,.09)}
   p=n;top-=h;at+=h});
 }
+// ---- the growth over her body: flat runs on the clothes first
+const bone=n=>m.bones.find(q=>q.name==n);
+for(const n of[1,2,3])for(const c of covered){const b=c.name,[x,y,z]=c.from,[w,h,d]=c.size;
+ let hit=false;for(let i=0;i<=4&&!hit;i++)for(let j=0;j<=4;j++){const px=x+w*i/4,py=y+h*j/4;if(runsAt(px,py,[n])<1.1||runsAt(px+z*.7,py,[n])<1.1||runsAt(px+(z+d)*.7,py,[n])<1.1){hit=true;break}}
+ if(!hit)continue;const g=`growth_${n}_${b}`;if(!bone(g))B(g,b,[...bone(b).pivot]);C(g,[...c.from],[...c.size],veins(n),{inflate:.04+n*.03,rot:[...c.rotation],pivot:[...c.pivot]})}
+/** ... and where it stands off her: a crooked run of bars from point to point, thinning to a thorn. */
+const branch=(stage,on,pts,th=1,mat=root)=>{const g=`growth_${stage}_${on}`;if(!bone(g))B(g,on,[...bone(on).pivot]);
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=b.map((v,k)=>v-a[k]),l=Math.hypot(...d),mid=a.map((v,k)=>(v+b[k])/2),H=Math.round((l+.4)*2)/2,t=Math.max(.5,Math.round(th*(1-(i-1)/(pts.length-.6))*2)/2);
+  C(g,[mid[0]-t/2,mid[1]-H/2,mid[2]-t/2],[t,H,t],mat,{rot:[Math.asin(d[2]/l)*180/Math.PI,0,Math.atan2(-d[0],d[1])*180/Math.PI]})}};
+// stage 1: a few hooks at the left shoulder and temple
+branch(1,'arm_left',[[-4.2,34.5,0],[-5.2,36,.4],[-5,37.8,.8]],1);branch(1,'arm_left',[[-4,33.5,.8],[-5.6,34.2,1.6],[-6.6,35.6,2]],1);
+branch(1,'chest',[[-2.2,35,1],[-3.2,36.8,1.8],[-2.8,38,2.4]],1);branch(1,'head',[[-2.3,42,-1],[-3.4,43.2,-.4],[-3.2,44.8,.4]],.5);
+// stage 2: it runs down the arm and up the neck
+branch(2,'arm_left',[[-4,31,.5],[-5.4,30,1.2],[-6.2,31.4,2]],1);branch(2,'arm_left',[[-4,29,.6],[-5.6,27.6,1.6],[-5.6,25.6,2.6]],1);
+branch(2,'forearm_left',[[-4.2,26,.3],[-5.8,25,1],[-6.8,26.4,1.8]],1);branch(2,'forearm_left',[[-4.2,23,.6],[-5.4,21.6,1.4],[-5.2,19.6,2.2]],1);
+branch(2,'forearm_left',[[-4,22,-.8],[-4.8,20,-1.6],[-4.6,17.5,-1.8]],.5);branch(2,'neck',[[-1,36,.2],[-1.4,38,.8],[-2.2,39.6,1.2]],.5);
+branch(2,'head',[[-2.4,44,0],[-3.8,46.2,.6],[-3.4,48,1.4]],1);branch(2,'chest',[[-2,32,1.4],[-4,33,3],[-4.4,35.6,3.8]],1);
+// stage 3: thorns like a broken wing from the left shoulder blade, rags of tar between the spars
+branch(3,'chest',[[-1.5,34,1.8],[-7,43,4.6],[-14,52,6],[-21,50,7],[-24,41,8]],2.5);
+branch(3,'chest',[[-1.8,32.5,2],[-10,36,6],[-19,39.5,7.6],[-26,32,8.6],[-26.5,23,9]],2);
+branch(3,'chest',[[-1.5,31,2],[-8,29,6],[-13,23,8],[-12,15,8.6]],1.5);
+branch(3,'chest',[[-14,52,6],[-14.5,57.5,6.4]],1);branch(3,'chest',[[-21,50,7],[-27,53,7.4]],1);branch(3,'chest',[[-19,39.5,7.6],[-24.5,45,8]],1);
+branch(3,'chest',[[-26,32,8.6],[-31,29,8.8]],.5);branch(3,'chest',[[-7,43,4.6],[-5,49,5]],.5);branch(3,'chest',[[-13,23,8],[-18,20,8.4]],.5);
+for(const[x,y,z,w,h,a]of[[-11,37,5.8,6,10,14],[-17,38,7,6,12,-6],[-23,34,8,4,11,-20],[-9,28,6.4,5,7,24]])C('growth_3_chest',[x-w/2,y,z],[w,h,0],rag,{rot:[0,0,a],inflate:.03});
+branch(3,'head',[[-1.6,45,.6],[-2.6,48,1.2],[-4.6,49.6,2]],1);branch(3,'head',[[-2.5,40.5,-.6],[-4.2,40,-.4],[-5.4,41.6,0]],.5);
+branch(3,'hips',[[-1.8,24.5,.4],[-4,22.6,.6],[-5,18.5,1.2]],1);branch(3,'arm_right',[[4,33.5,.8],[5.2,35,1.6],[5,36.8,2.2]],.5);
 // the scythe, built upright around its lower grip
 const gx=11,gy=19,gz=-1;
 B('scythe','root',[gx,gy,gz]);
@@ -196,6 +242,25 @@ sc([-.5,37,.5],[1,3,6],iron(1),{rot:[-24,0,0],pivot:[0,38,1]});sc([-.5,35.5,3.5]
 B('scythe_rag_fine','scythe',[gx,gy+32,gz]);
 sc([.6,24,-.5],[1,8,2],shroud([96,52,46],{soot:1,hem:1}));m.bones.at(-1);
 {const c=m.bones.find(b=>b.name=='scythe'),r=c.cubes.pop(),b=m.bones.find(b=>b.name=='scythe_rag_fine');r.name=b.name;b.cubes.push(r)}
+// the growth takes the shaft and the head of the scythe
+const sg=(...p)=>branch(3,'scythe',p.map(([x,y,z])=>[gx+x,gy+y,gz+z]),1);
+for(const[y,a]of[[-10,0],[-4,2],[6,4],[18,1],[24,3],[28,5]]){const r=k=>[Math.cos(a+k*1.6)*1.3,y+k*2,Math.sin(a+k*1.6)*1.3];sg(r(0),r(1),r(2),r(3))}
+sg([0,34,0],[2,37,2],[2.6,41,3]);sg([0,37,1],[0,42,3],[0,43,7]);sg([0,38,-6],[0,43,-7],[0,45,-11]);sg([0,37,-14],[0,41,-17],[0,40,-21]);sg([0,30,0],[-2.4,31,1.5],[-3.6,28,2]);
+// everything above the hips stands one higher; then the legs
+for(const b of m.bones)if(b.name!='root'){b.pivot=[b.pivot[0],b.pivot[1]+DY,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+DY,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+DY,c.pivot[2]]}}
+for(const[side,s]of[['right',1],['left',-1]]){
+ const x=1.5*s,dark=cloth2([54,44,54],7);
+ B('leg_'+side,'hips',[x,24.5,0]);
+ box('leg_'+side,x,18.5,0,[2.5,6.5,2.5],dark);box('leg_'+side,x,12.5,0,[2,6.5,2],dark);
+ B('shin_'+side,'leg_'+side,[x,13,0]);
+ // one long point of horn from the knee to the ground
+ box('shin_'+side,x,10.5,0,[2.5,3,2.5],horn);box('shin_'+side,x,7,0,[2,4,2],horn);box('shin_'+side,x,4,0,[1.5,3.5,1.5],horn);box('shin_'+side,x,1.75,0,[1,2.75,1],horn);box('shin_'+side,x,0,0,[.5,2,.5],horn);
+ C('shin_'+side,[x-.5,12,-1.75],[1,3,.5],horn,{rot:[-16,0,0],pivot:[x,12,-1.5]});C('shin_'+side,[x+s*1.1-.25,9,0],[.5,3,.5],horn,{rot:[0,0,-s*18],pivot:[x+s*1,9,0]});
+ if(s>0)C('shin_right',[x-.5,12,-1.9],[1,.5,.5],cold);
+ B('tip_'+side,'shin_'+side,[x,0,0]);
+}
+// no two faces in one plane
+let k=0;for(const b of m.bones)for(const c of b.cubes)if(c.px<4)c.inflate=+(c.inflate+(k++%11)*.004).toFixed(3);
 m.pack();anims(m);return m}
 
 // ---------------------------------------------------------------- posing
@@ -225,68 +290,105 @@ function poser(m){
 
 const seq=(p,n)=>[...Array(n)].map((_,i)=>p+'_'+(i+1));
 const tail=s=>[...seq('tail_'+s,6),'tail_'+s+'_tip'];
-/** Poses the whole body from a description. Angles of spine and head are plain bone rotations. */
+const CHAINS={sr:['shroud_right',4],sl:['shroud_left',4],rr:['rag_right',3],rl:['rag_left',3],fr:['front_right',3],fl:['front_left',3]};
+/** Poses the whole body from a description. Angles of spine and head are plain bone rotations; a foot is the place of
+ * the tip of a leg. */
 function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient}=R;
- set('hips','p',d.hips);set('hips','r',d.hipsR);set('waist','r',d.waist);set('chest','r',d.chest);set('head','r',d.head);set('jaw','r',d.jaw||[0,0,0]);
- for(const s of['right','left']){const f=d.feet[s];reach('leg_'+s,'shin_'+s,'foot_'+s,f.at,f.pole||[s=='right'?.15:-.15,0,-1],-1);
-  const a=(f.pitch||0)*Math.PI/180,yw=(f.yaw||0)*Math.PI/180,fw=[-Math.sin(yw),0,-Math.cos(yw)];
-  orient('foot_'+s,basis([fw[0]*Math.sin(a),Math.cos(a),fw[2]*Math.sin(a)],[-fw[0]*Math.cos(a),Math.sin(a),-fw[2]*Math.cos(a)]))}
- // the scythe: where the lower grip is, where the shaft runs, where the blade points
- const u=unit(d.scythe.up),fwd=perp(d.scythe.blade,u),Z=mul(fwd,-1),g=d.scythe.at;
+ set('hips','p',d.hips);set('hips','r',d.hipsR);set('waist','r',d.waist);set('chest','r',d.chest);set('head','r',d.head);
+ for(const s of['right','left']){const f=d.feet[s];reach('leg_'+s,'shin_'+s,'tip_'+s,f.at,f.pole,-1)}
+ const u=unit(d.scythe.up),Z=mul(perp(d.scythe.blade,u),-1),g=d.scythe.at;
  set('scythe','p',sub(g,bone('scythe').pivot));orient('scythe',[cross(u,Z),u,Z]);
- for(const s of['right','left']){const h=d.hands[s],sx=s=='right'?1:-1,pole=h.pole||[sx*.7,-.2,1];
+ for(const s of['right','left']){const h=d.hands[s],sx=s=='right'?1:-1,pole=h.pole;
   if(h.grip!==undefined){const G=add(g,mul(u,h.grip));let fore=unit(sub(G,at('chest',bone('arm_'+s).pivot))),cols;
    for(let i=0;i<3;i++){cols=basis(perp(mul(fore,-1),u),u);const wrist=add(G,mul(cols[1],2.2));fore=reach('arm_'+s,'forearm_'+s,'hand_'+s,wrist,pole,1)}
    orient('hand_'+s,cols);for(const n of['f1_','f2_','thumb_'])set(n+s,'r',[0,0,0])}
-  else{const fore=reach('arm_'+s,'forearm_'+s,'hand_'+s,h.at,pole,1);aim('hand_'+s,h.dir||fore,pole);const k=h.open??1;set('f1_'+s,'r',[0,0,sx*72*k]);set('f2_'+s,'r',[0,0,sx*52*k]);set('thumb_'+s,'r',[0,0,sx*55*k])}}
- for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face||[0,.2,1]);
- for(const[n,k]of[['shroud_right','sr'],['shroud_left','sl']])drape(seq(n,4),d.cloth[k]);
- drape(seq('tabard',2),d.cloth.tab,[0,0,1]);drape(seq('rag_right',3),d.cloth.rr);drape(seq('rag_left',3),d.cloth.rl);
- drape(['scythe_rag_fine'],d.cloth.flag||[[0,-1,0]],[0,0,1]);
+  else{const fore=reach('arm_'+s,'forearm_'+s,'hand_'+s,h.at,pole,1);aim('hand_'+s,h.dir||fore,pole);const k=h.open??.8;set('f1_'+s,'r',[0,0,sx*72*k]);set('f2_'+s,'r',[0,0,sx*52*k]);set('thumb_'+s,'r',[0,0,sx*55*k])}}
+ for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face);
+ for(const[k,[n,c]]of Object.entries(CHAINS))drape(seq(n,c),d.cloth[k]);
+ drape(['scythe_rag_fine'],d.cloth.flag,[0,0,1]);
  const out=m.pose;m.pose=null;return out}
 
-const S=Math.sin,TAU=Math.PI*2;
-/** Waiting: her weight on the right leg, the left one loose, shoulders turned against the hips, the head tilted; the scythe
- * hangs low from her right hand and trails behind her. p runs 0..1 through one slow breath; the hair drifts. */
-const idle=p=>{const a=p*TAU,b=S(a),w=(i,k=1,o=0)=>S(a-i*.85+o)*k;
- return{hips:[1.3,-.5+b*.2,0],hipsR:[0,-8,-6],waist:[1+b*.5,4,4],chest:[-1-b*1.4,10,5],head:[4+b*.8,-14+S(a+1)*3,-11+S(a)*1.5],jaw:[0,0,0],
-  feet:{right:{at:[1.8,2,.8],yaw:-12},left:{at:[-3.6,2,-3.4],yaw:30,pole:[-.45,0,-1]}},
-  scythe:{at:[8.2,22+b*.3,-.6],up:[.42,-.36,.83],blade:[.8,.25,-.4]},
-  hands:{right:{grip:0,pole:[.7,0,1]},left:{at:[-6,20.6+b*.35,-1.6+S(a+.6)*.4],pole:[-.6,0,1],open:.8+S(a+1)*.12}},
-  tails:{face:[0,.1,1],
-   right:i=>[[.2,-.45,.87],[.45,-.95,.45],[.3+w(i,.06),-1,.25+w(i,.08,1.6)],[.04+w(i,.1),-1,.06+w(i,.1,1.6)],[-.04+w(i,.16),-1,.08+w(i,.14,1.6)],[.14+w(i,.24),-1,.2+w(i,.18,1.6)],[.34+w(i,.34),-.85,.32+w(i,.22,1.6)]][i],
-   left:i=>[[-.2,-.45,.87],[-.45,-.95,.45],[-.28+w(i,.06,2.4),-1,.28+w(i,.08,4)],[-.02+w(i,.1,2.4),-1,.1+w(i,.1,4)],[.06+w(i,.16,2.4),-1,.1+w(i,.14,4)],[-.14+w(i,.24,2.4),-1,.22+w(i,.18,4)],[-.34+w(i,.34,2.4),-.85,.34+w(i,.22,4)]][i]},
-  cloth:{sr:i=>[[.08,-1,.14],[.12,-1,.2+w(i,.06)],[.16+w(i,.05),-1,.3+w(i,.1)],[.24+w(i,.08),-.85,.45+w(i,.15)]][i],
-   sl:i=>[[-.08,-1,.16],[-.14,-1,.24+w(i,.07,1)],[-.24+w(i,.08,1),-1,.36+w(i,.12,1)],[-.4+w(i,.12,1),-.85,.5+w(i,.17,1)]][i],
-   tab:i=>[[.05,-1,-.14],[.08+w(i,.05),-1,-.04+w(i,.08)]][i],
-   rr:i=>[[.2,-1,0],[.18+w(i,.07),-1,.08],[.26+w(i,.12),-1,.2]][i],rl:i=>[[-.22,-1,0],[-.2+w(i,.06),-1,.1],[-.32+w(i,.12),-1,.24]][i],flag:[[w(0,.12),-1,.25]]}}};
-/** The wide swing: a long step, both hands on the shaft, the blade coming round low in front. Her tails are thrown the other way. */
-const swing={hips:[0,-4.5,-2],hipsR:[0,26,-4],waist:[-8,14,3],chest:[-12,22,6],head:[9,-44,-6],jaw:[10,0,0],
- feet:{right:{at:[6.5,2,7],yaw:-60,pitch:14},left:{at:[-6,2,-8.5],yaw:32,pole:[-.45,0,-1]}},
- scythe:{at:[-2.5,27,-7.5],up:[-.93,.02,-.36],blade:[.3,-.16,-.94]},
- hands:{left:{grip:13,pole:[-1,-.6,.5]},right:{grip:-2,pole:[.6,-1,-.1]}},
- tails:{face:[0,.6,1],
-  right:i=>[[1,.45,.25],[1,.2,.15],[.95,-.05,.1],[.9,-.25,-.15],[.75,-.3,-.45],[.5,-.2,-.8],[.2,.1,-1]][i],
-  left:i=>[[.2,.7,.75],[.55,.35,.8],[.8,.05,.6],[.9,-.2,.4],[.95,-.35,.15],[.9,-.45,-.2],[.7,-.4,-.55]][i]},
- cloth:{sr:[[.3,-1,.3],[.6,-.7,.4],[.85,-.4,.3],[.95,-.15,.05]],sl:[[.1,-1,.5],[.45,-.6,.65],[.8,-.3,.5]],tab:[[.2,-1,-.1],[.45,-.9,.05],[.7,-.6,.15]],
-  rr:[[.7,-.75,.1],[.9,-.45,.1]],rl:[[.1,-1,.35],[.4,-.85,.4],[.7,-.6,.35]],flag:[[.6,-.3,.7]]}};
-/** Low after a strike: sunk onto the left heel, the right leg stretched far out, the scythe trailing behind in the left hand, face raised. */
-const low={hips:[1,-13.5,0],hipsR:[3,-6,-4],waist:[-14,-2,4],chest:[-10,-2,5],head:[40,8,-6],jaw:[6,0,0],
- feet:{right:{at:[22,2,1],yaw:-70,pole:[.1,1,-.4]},left:{at:[-4,2,-5],yaw:24,pole:[-.8,.3,-.8]}},
- scythe:{at:[-11,10,10],up:[-.93,-.05,.36],blade:[-.3,-.2,-.93]},
- hands:{left:{grip:0,pole:[-.6,.8,-.1]},right:{at:[10,5,-10],dir:[.25,-.75,-.6],pole:[1,.6,.2],curl:[-20,0,8]}},
- tails:{face:[0,1,.3],
-  right:i=>[[1,.45,.3],[1,-.1,.35],[.8,-.6,.35],[.7,-.7,.25],[.85,-.5,.05],[1,-.25,-.2],[.9,0,-.45]][i],
-  left:i=>[[-.6,.7,.4],[-.7,.25,.65],[-.6,-.35,.7],[-.45,-.7,.55],[-.5,-.6,.6],[-.75,-.3,.55],[-.9,0,.4]][i]},
- cloth:{sr:[[.3,-.8,.5],[.5,-.6,.65],[.7,-.35,.65],[.85,-.2,.5]],sl:[[-.2,-.8,.6],[-.3,-.5,.8],[-.3,-.25,.9],[-.2,-.1,1]],tab:[[0,-1,-.45],[-.1,-.6,-.8]],
-  rr:[[.7,-.7,.1],[.9,-.4,.2],[1,-.15,.3]],rl:[[-.5,-.8,.3],[-.6,-.5,.65],[-.6,-.25,.75]],flag:[[0,-1,.3]]}};
+const S=Math.sin,C_=Math.cos,TAU=Math.PI*2;
+const list=(n,f)=>[...Array(n)].map((_,i)=>f(i));
+/** Coat and hair hanging at rest; w(i) is a slow wave that runs down a chain. */
+const hang=(w,a=1)=>({
+ tails:{face:[0,.15,1],
+  right:list(7,i=>[[.55,-.25,.75],[.22,-.95,.6],[.02+w(i,.05),-1,.4+w(i,.07,1.6)],[-.14+w(i,.09),-1,.25+w(i,.1,1.6)],[-.28+w(i,.14),-.95,.25+w(i,.12,1.6)],[-.45+w(i,.22),-.8,.3+w(i,.14,1.6)],[-.68+w(i,.3),-.5,.35+w(i,.18,1.6)]][i]),
+  left:list(7,i=>[[-.6,-.2,.75],[-.42,-.9,.5],[-.34+w(i,.06,2),-1,.3+w(i,.07,4)],[-.45+w(i,.1,2),-1,.2+w(i,.1,4)],[-.65+w(i,.15,2),-.8,.2+w(i,.12,4)],[-.88+w(i,.22,2),-.55,.25+w(i,.14,4)],[-1+w(i,.3,2),-.15+w(i,.15),.3]][i])},
+ cloth:{sr:list(4,i=>[.1+i*.03+w(i,.05),-1,.14+i*.07+w(i,.07)*a]),sl:list(4,i=>[-.14-i*.05+w(i,.06,1),-1,.16+i*.08+w(i,.08,1)]),
+  rr:list(3,i=>[.2+i*.04+w(i,.06),-1,w(i,.07)]),rl:list(3,i=>[-.26-i*.07+w(i,.07,2),-1,.05+w(i,.08,2)]),
+  fr:list(3,i=>[.14+i*.04+w(i,.04),-1,-.14+i*.05+w(i,.05)]),fl:list(3,i=>[-.18-i*.05+w(i,.04,1),-1,-.12+i*.05+w(i,.05,1)]),flag:[[w(0,.12),-1,.25]]}});
+/** Coat and hair thrown: every piece blends from hanging toward the direction d(i). */
+const blown=(dh,dc,k=1)=>{const h=hang(()=>0),mixd=(a,i)=>a.map((v,j)=>v+(dh(i)[j]-v)*Math.min(1,k));
+ return{tails:{face:[0,1,.2],right:h.tails.right.map(mixd),left:h.tails.left.map((a,i)=>a.map((v,j)=>v+([-1,1,1][j]*dh(i)[j]-v)*Math.min(1,k)))},
+  cloth:{...Object.fromEntries(Object.entries(h.cloth).map(([n,c])=>[n,c.map((a,i)=>{const s=/r$/.test(n)&&n!='flag'?(n[0]=='s'||n[0]=='r'||n[0]=='f'?1:1):1,t=dc(i,n);return a.map((v,j)=>v+(t[j]-v)*Math.min(1,k))})]))}}};
+/** Waiting: she stands on the two points, one a little ahead, and shifts her weight from one to the other. */
+const idle=p=>{const a=p*TAU,b=S(a),w=(i,k=1,o=0)=>S(a*2-i*.85+o)*k;
+ return{hips:[b*1.1,-.7+Math.abs(b)*.35,0],hipsR:[0,-10,-b*6],waist:[1,4,b*4.5],chest:[-2-S(a*2)*1.2,10,b*3],head:[3+S(a*2),-14+S(a+1)*4,-9-b*4],
+  feet:{right:{at:[2.4,Math.max(0,-b)*1.3,1.2],pole:[.1,0,-1]},left:{at:[-2.3,Math.max(0,b)*1.3,-3.2],pole:[-.35,0,-1]}},
+  scythe:{at:[7,23.5+S(a*2)*.3,-.6],up:[.42,-.36,.83],blade:[.8,.25,-.4]},
+  hands:{right:{grip:0,pole:[.7,0,1]},left:{at:[-5.6,21.6+S(a*2)*.35,-1.8+S(a+.6)*.5],pole:[-.6,0,1],open:.75+S(a+1)*.2}},
+  ...hang(w)}};
+/** Running: low and long on the points, the scythe dragging behind her, hair and coat streaming. p is one cycle. */
+const run=p=>{const a=p*TAU,leg=(o,x)=>{const q=(p+o)%1,st=q<.5,u=st?q*2:(q-.5)*2;return{at:[x,st?0:S(u*Math.PI)*7,st?-10+20*u:10-20*u],pole:[x*.1,.2,-1]}};
+ const wave=i=>[.12*S(a*2-i),.16*S(a*2-i*.9),0];
+ return{hips:[0,-4.6-C_(a*2)*.9,0],hipsR:[-8,S(a)*9,0],waist:[-16,-S(a)*7,0],chest:[-14,-S(a)*9,0],head:[30,S(a)*4,-4],
+  feet:{right:leg(0,1.6),left:leg(.5,-1.6)},
+  scythe:{at:[7.5,18+S(a*2)*.6,3],up:[.22,-.2,.95],blade:[.85,0,-.2]},
+  hands:{right:{grip:0,pole:[.8,.2,.8]},left:{at:[-6.5-S(a),24+C_(a)*2,-6+S(a)*4],pole:[-1,-.2,.6],open:.4}},
+  ...blown(i=>[[.5,.2,1],[.35,.1,1],[.3+wave(i)[0],wave(i)[1],1],[.25+wave(i)[0],wave(i)[1],1],[.2+wave(i)[0],-.08+wave(i)[1],1],[.2+wave(i)[0],-.15+wave(i)[1],1],[.2+wave(i)[0],-.2+wave(i)[1],1]][i],
+   (i,n)=>n=='flag'?[0,-.4,1]:n[0]=='f'?[0,-1,.35+i*.2]:[n.endsWith('r')||n=='rr'?.2:-.2,-.75+i*.18,.8+.1*S(a*2-i)],.95)}};
+/** The dash: she draws back and holds, then stabs forward in one glide and stops on a single point. */
+const DASH={
+ ready:{hips:[0,-7,3],hipsR:[-4,-24,0],waist:[-10,-10,0],chest:[-12,-16,0],head:[26,44,-8],
+  feet:{right:{at:[4,0,11],pole:[.4,.2,-1]},left:{at:[-2,0,-5],pole:[-.4,.1,-1]}},
+  scythe:{at:[6.5,21,7],up:[.3,.1,.95],blade:[1,.1,-.3]},hands:{right:{grip:0,pole:[1,-.2,.5]},left:{at:[-4,27,-8],pole:[-1,-.6,.2],open:.3}},...hang(()=>0),
+  tails:{...hang(()=>0).tails,right:hang(()=>0).tails.right.map((v,i)=>i>3?[v[0]-.2,v[1]*.55,v[2]+.35]:v)}},
+ glide:{hips:[0,-6.5,-4],hipsR:[-26,10,0],waist:[-22,4,0],chest:[-16,6,0],head:[54,-14,0],
+  feet:{right:{at:[1.5,3,16],pole:[.1,-.2,-1]},left:{at:[-1.5,7,14],pole:[-.1,-.2,-1]}},
+  scythe:{at:[3.5,24,-14],up:[0,.02,-1],blade:[1,-.1,0]},hands:{right:{grip:0,pole:[1,-.3,.6]},left:{grip:-13,pole:[-1,-.2,.6]}},
+  ...blown(i=>[[.45,.25,1],[.3,.1,1],[.22,.04,1],[.18,0,1],[.14,0,1],[.12,-.03,1],[.1,-.05,1]][i],(i,n)=>[n.endsWith('r')||n=='rr'?.15:-.15,-.4+i*.1,1])},
+ stop:{hips:[-1,-3.5,-3],hipsR:[-10,22,-4],waist:[-8,8,3],chest:[-6,12,4],head:[14,-30,-8],
+  feet:{right:{at:[7,8,12],pole:[.4,.6,-1]},left:{at:[-.5,0,-5],pole:[-.2,0,-1]}},
+  scythe:{at:[1,26,-13],up:[-.35,.06,-.94],blade:[.94,-.1,-.34]},hands:{right:{grip:0,pole:[1,-.6,.4]},left:{grip:-12,pole:[-1,-.4,.5]}},
+  ...blown(i=>[[.6,.4,-.2],[.6,.1,-.7],[.55,-.1,-.85],[.45,-.3,-.85],[.3,-.55,-.8],[.2,-.75,-.65],[.1,-.9,-.5]][i],(i,n)=>[n.endsWith('r')||n=='rr'?.4:-.4,-1+i*.1,-.5],.85)}};
+/** The slash: she winds up with her back half turned and holds, then turns once on the left point with her whole
+ * weight behind the blade. The turn itself is the root's. */
+const spinTails=(i,k)=>[[.9,.35,.2],[.95,.1,.35],[1,-.02,.5*k],[.9,-.08,.75*k],[.75,-.14,.9*k],[.6,-.2,1*k],[.45,-.25,1.1*k]][i];
+const SLASH={
+ ready:{hips:[0,-4,0],hipsR:[0,-30,0],waist:[-4,-20,0],chest:[-4,-28,0],head:[6,62,-6],
+  feet:{right:{at:[4.5,0,7],pole:[.5,0,-1]},left:{at:[-.3,0,-1],pole:[-.3,0,-1]}},
+  scythe:{at:[5,28,6],up:[.62,.3,.72],blade:[.7,-.1,-.7]},hands:{right:{grip:2,pole:[1,-.7,.4]},left:{grip:-9,pole:[-.4,-1,-.4]}},...hang(()=>0)},
+ spin:{hips:[0,-4.5,0],hipsR:[-8,6,-6],waist:[-6,6,4],chest:[-10,8,5],head:[12,-16,-8],
+  feet:{right:{at:[11,6,6],pole:[.6,.6,-.6]},left:{at:[-.2,0,0],pole:[-.4,0,-1]}},
+  scythe:{at:[7,27,-6],up:[.9,-.06,-.43],blade:[-.4,-.15,-.9]},hands:{right:{grip:6,pole:[.8,-1,.2]},left:{grip:-6,pole:[-1,-.6,.4]}},
+  ...blown(i=>spinTails(i,1),(i,n)=>[n.endsWith('r')||n=='rr'?1:-1,-.55+i*.12,.5])},
+ end:{hips:[0,-5,-1],hipsR:[-4,30,-3],waist:[-8,18,2],chest:[-8,26,3],head:[14,-52,-10],
+  feet:{right:{at:[9,0,6],pole:[.6,0,-.8]},left:{at:[-.5,0,-3],pole:[-.4,0,-1]}},
+  scythe:{at:[-3,24,-9],up:[-.9,-.12,-.4],blade:[.4,-.1,-.9]},hands:{left:{grip:6,pole:[-1,-.6,.4]},right:{grip:-6,pole:[.6,-1,-.2]}},
+  ...blown(i=>[[-.6,.35,.5],[-.8,.05,.4],[-.95,-.1,.15],[-.9,-.25,-.15],[-.75,-.4,-.4],[-.55,-.55,-.55],[-.35,-.7,-.6]][i],(i,n)=>[-.6,-.8+i*.12,.25],.9)}};
+/** Between two descriptions. */
+const between=(a,b,k)=>typeof a=='number'?a+(b-a)*k:Array.isArray(a)?a.map((v,i)=>between(v,b[i],k)):
+ Object.fromEntries(Object.keys({...a,...b}).map(n=>[n,n in a&&n in b?between(a[n],b[n],k):(k<.5?a:b)[n]??a[n]??b[n]]));
+/** Both hands keep the kind of hold of the first description. */
+const tween=(a,b,k)=>{const d=between(a,b,k);for(const s of['right','left']){const h=(k<.5?a:b).hands[s];if((a.hands[s].grip===undefined)!=(b.hands[s].grip===undefined))d.hands[s]=h}return d};
+const ease=k=>k*k*(3-2*k);
 
+/** frames: [time, description, yaw of the whole figure in degrees]. */
 function keys(m,frames,length,loop){const k={};let prev={};
- for(const[t,d]of frames){const P=pose(m,d);for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch)){const last=prev[b+c];
-   const w=c=='r'&&last?v.map((a,i)=>a-360*Math.round((a-last[i])/360)):v;prev[b+c]=w;((k[b]??={})[c]??=[]).push([+t.toFixed(4),w.map(x=>+x.toFixed(2))])}}
+ for(const[t,d,yaw]of frames){const P=pose(m,d);if(yaw!==undefined)P.root={r:[0,yaw,0]};for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch)){const last=prev[b+c];
+   const w=c=='r'&&last&&b!='root'?v.map((a,i)=>a-360*Math.round((a-last[i])/360)):v;prev[b+c]=w;((k[b]??={})[c]??=[]).push([+t.toFixed(4),w.map(x=>+x.toFixed(2))])}}
  return{length,loop,keys:k}}
-function anims(m){m.anims={idle:keys(m,[...Array(17)].map((_,i)=>[6*i/16,idle(i/16)]),6,'loop'),
- pose_swing:keys(m,[[0,swing]],1,'hold'),pose_low:keys(m,[[0,low]],1,'hold')}}
+/** A move through held poses: [time, pose, yaw], resampled twenty times a second. */
+function move(m,marks){const end=marks.at(-1)[0],n=Math.round(end*20);
+ return keys(m,list(n+1,i=>{const t=end*i/n,j=Math.max(1,marks.findIndex(q=>q[0]>=t-1e-6)),[t0,a,y0]=marks[j-1],[t1,b,y1]=marks[j],k=ease(Math.max(0,Math.min(1,(t-t0)/(t1-t0||1))));
+  return[t,tween(a,b,k),y0===undefined?undefined:y0+(y1-y0)*k]}),end,'hold')}
+function anims(m){const I=idle(0);
+ m.anims={idle:keys(m,list(25,i=>[6*i/24,idle(i/24)]),6,'loop'),
+  run:keys(m,list(17,i=>[.56*i/16,run((i/16)%1)]),.56,'loop'),
+  // drawn back and held from .2 to .55; the glide takes .35 s (the game moves her 6 blocks meanwhile)
+  dash:move(m,[[0,DASH.ready],[.55,DASH.ready],[.65,DASH.glide],[.85,DASH.glide],[.9,DASH.stop],[1.4,DASH.stop]]),
+  slash:move(m,[[0,SLASH.ready,-60],[.5,SLASH.ready,-70],[.65,SLASH.spin,60],[.75,SLASH.spin,210],[.85,SLASH.end,360],[1.4,SLASH.end,360]])}}
 
 export function write(m){const dir=new URL('../drafts/new_bosses/scythe_woman/',import.meta.url);fs.mkdirSync(dir,{recursive:true});
  const f=(n,d)=>fs.writeFileSync(new URL(n,dir),d);f('scythe_woman.bbmodel',JSON.stringify(m.bbmodel()));f('scythe_woman.geo.json',JSON.stringify(m.geo()));
