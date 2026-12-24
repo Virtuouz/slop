@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.dual.DualSettings;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.Set;
@@ -24,7 +25,8 @@ public record CombatConfig(
         double heavyHoldSeconds,
         RollConfig roll,
         BlockSettings block,
-        StaggerSettings stagger) {
+        StaggerSettings stagger,
+        DualSettings dual) {
     /** Version 2 made the roll faster. A roll the owner set up otherwise stays as it is. */
     static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(
@@ -46,7 +48,8 @@ public record CombatConfig(
                     0.3,
                     RollConfig.DEFAULT,
                     BlockSettings.DEFAULT,
-                    StaggerSettings.DEFAULT);
+                    StaggerSettings.DEFAULT,
+                    DualSettings.DEFAULT);
 
     public static final Codec<CombatConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -85,7 +88,9 @@ public record CombatConfig(
                                                     "stagger",
                                                     StaggerSettings.CODEC,
                                                     DEFAULT.stagger())
-                                            .forGetter(CombatConfig::stagger))
+                                            .forGetter(CombatConfig::stagger),
+                                    Settings.setting("dual", DualSettings.CODEC, DEFAULT.dual())
+                                            .forGetter(CombatConfig::dual))
                             .apply(i, CombatConfig::new));
 
     private static ConfigFile<CombatConfig> file;

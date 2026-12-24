@@ -1,9 +1,13 @@
 package io.github.virtuouz.slop.combat.impl.net;
 
+import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /** The engine's messages while playing. */
@@ -22,6 +26,19 @@ public final class Messages {
         PayloadTypeRegistry.playC2S().register(RollMessage.TYPE, RollMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(RollReply.TYPE, RollReply.CODEC);
         PayloadTypeRegistry.playS2C().register(RollSettingsMessage.TYPE, RollSettingsMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(DualSettingsMessage.TYPE, DualSettingsMessage.CODEC);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            String json = Overrides.written(CombatConfig.get().dual());
+            if (!ServerPlayNetworking.canSend(handler, DualSettingsMessage.TYPE)) {
+                return;
+            }
+            if (json.length() > DualSettingsMessage.LONGEST) {
+                SlopCombat.LOGGER.warn(
+                        "config/slop_combat.json: \"dual\" is too long to send to players");
+                return;
+            }
+            sender.sendPacket(new DualSettingsMessage(json));
+        });
         ServerPlayNetworking.registerGlobalReceiver(
                 RollMessage.TYPE,
                 (message, context) ->

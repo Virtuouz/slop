@@ -55,7 +55,7 @@ public final class ThirdPerson {
         if (shown.roll() >= 0) {
             tuck(model, (float) RollPose.tuck(shown.roll()));
         } else if (!player.isFallFlying() && !player.isVisuallySwimming()) {
-            arms(model, player, shown.frame(), shown.twoHanded(), partialTick);
+            arms(model, player, shown, partialTick);
         }
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
@@ -66,30 +66,55 @@ public final class ThirdPerson {
     }
 
     private static void arms(
-            PlayerModel<?> model, Player player, Frame frame, boolean both, float partialTick) {
-        if (frame == null || player.isUsingItem()) {
+            PlayerModel<?> model, Player player, PlayerPoses.Shown shown, float partialTick) {
+        Frame frame = shown.frame();
+        Frame other = shown.off();
+        if (frame == null && other == null || player.isUsingItem()) {
             return;
         }
         float side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        float weight = (float) frame.weight();
         ModelPart main = side > 0 ? model.rightArm : model.leftArm;
         ModelPart off = side > 0 ? model.leftArm : model.rightArm;
-        // The body turns, and the shoulders with it, as in vanilla's own swing.
-        model.body.yRot = side * (float) Math.toRadians(frame.twist()) * weight;
+        // The body turns, and the shoulders with it, as in vanilla's own swing. The off hand's
+        // weapon turns it the other way, so two that strike at once leave it square.
+        model.body.yRot = side * (turn(frame) - turn(other));
         model.rightArm.x = -(float) Math.cos(model.body.yRot) * 5;
         model.rightArm.z = (float) Math.sin(model.body.yRot) * 5;
         model.leftArm.x = -model.rightArm.x;
         model.leftArm.z = -model.rightArm.z;
+        // The weapon that leans furthest in sets the stance.
+        boolean mirrored = frame == null || other != null && lean(other) > lean(frame);
+        Frame leading = mirrored ? other : frame;
         if (!player.isCrouching() && !player.isPassenger()) {
-            stance(model, player, frame, side, weight, partialTick);
+            stance(
+                    model,
+                    player,
+                    leading,
+                    mirrored ? -side : side,
+                    (float) leading.weight(),
+                    partialTick);
         }
-        Vector3f aim = looking(model, frame.arm(), side);
-        point(main, aim, weight);
-        if (both) {
-            // The other hand takes the grip just behind the first.
-            Vector3f hand = new Vector3f(aim).mul(ARM - 1).add(main.x, main.y, main.z);
-            point(off, hand.sub(off.x, off.y, off.z).normalize(), weight);
+        if (frame != null) {
+            float weight = (float) frame.weight();
+            Vector3f aim = looking(model, frame.arm(), side);
+            point(main, aim, weight);
+            if (shown.twoHanded()) {
+                // The other hand takes the grip just behind the first.
+                Vector3f hand = new Vector3f(aim).mul(ARM - 1).add(main.x, main.y, main.z);
+                point(off, hand.sub(off.x, off.y, off.z).normalize(), weight);
+            }
         }
+        if (other != null) {
+            point(off, looking(model, other.arm(), -side), (float) other.weight());
+        }
+    }
+
+    private static float turn(Frame frame) {
+        return frame == null ? 0 : (float) (Math.toRadians(frame.twist()) * frame.weight());
+    }
+
+    private static double lean(Frame frame) {
+        return frame.lean() * frame.weight();
     }
 
     /**
@@ -212,17 +237,17 @@ public final class ThirdPerson {
             PoseStack poseStack,
             MultiBufferSource buffers,
             float partialTick) {
-        if (!(entity instanceof Player player)
-                || arm != player.getMainArm()
-                || stack.isEmpty()
-                || player.isUsingItem()) {
+        if (!(entity instanceof Player player) || stack.isEmpty() || player.isUsingItem()) {
             return;
         }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
-        if (shown == null || shown.frame() == null || shown.roll() >= 0) {
+        if (shown == null || shown.roll() >= 0) {
             return;
         }
-        Frame frame = shown.frame();
+        Frame frame = arm == player.getMainArm() ? shown.frame() : shown.off();
+        if (frame == null) {
+            return;
+        }
         boolean left = arm == HumanoidArm.LEFT;
         float side = left ? -1 : 1;
         ItemGrip item = ItemGrip.of(player, stack, context, left);

@@ -14,6 +14,9 @@
   have the old size get the new one). Both take 2 s to arrive, during which they can't be hurt.
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
+- Netherite and Nether Star creepers are 3.5 and 5.8 blocks wide, as wide as their new bodies.
+  Older configs that still have the old widths get these.
+- The World-Ender takes 2.5 s to haul itself up when it appears, and can't be hurt meanwhile.
 - Fixed wrong-colored and half see-through spots on the Iron and Diamond skeleton looks.
 - With Slop Combat installed, Netherite and Nether Star bosses have a stagger bar. A full one brings
   their weak state sooner, and makes the creeper boss use its great blast next. Its size is
@@ -47,6 +50,9 @@
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
   each throw and drinks her potions.
+- The Bloodfire Behemoth and the World-Ender have their own giant bodies, for everyone with
+  GeckoLib, with `tier_looks` on or off. Their flashing lasts as long as the great blast takes to
+  come.
 - A raid captain that is an evoker with its own look carries its banner on its back.
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.

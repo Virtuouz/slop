@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -92,6 +93,21 @@ final class CataclysmMoves extends MoveSet {
         return true; // it only blows up through its move
     }
 
+    /** The World-Ender hauls itself up out of a cold heap. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? 50 : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Fx.sound(level, mob.position(), SoundEvents.ROOTED_DIRT_BREAK, 3, 0.5);
+        Fx.sound(level, mob.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 3, 0.5);
+        Fx.debris(level, mob.position(), 80, mob.getBbWidth() / 2);
+        Fx.burst(level, ParticleTypes.LARGE_SMOKE, core(mob), 60, mob.getBbWidth() / 4, 0.02);
+    }
+
     @Override
     protected Move exposingMove() {
         return CATACLYSM;
@@ -169,12 +185,16 @@ final class CataclysmMoves extends MoveSet {
 
     /** The core between its ribs, where it gathers its fire. */
     private static Vec3 core(Mob mob) {
-        return Aim.point(mob, 0.15, 0.95, 0);
+        // Higher in the Behemoth's ribs than in the others'.
+        boolean behemoth = AffixedMobs.get(mob).tier() == Tier.NETHERITE;
+        return Aim.point(mob, 0.15, behemoth ? 1.15 : 1, 0);
     }
 
-    /** Where its split jaw is as it spits. A wall in between stops it there. */
+    /** Where its jaw is as it spits. A wall in between stops it there. */
     private static Vec3 mouth(Mob mob) {
-        return Aim.stop(mob, core(mob), Aim.point(mob, 1.05, 0.9, 0));
+        // The Behemoth and the World-Ender hang their heads low between their shoulders.
+        boolean low = AffixedMobs.get(mob).tier().isMiniboss();
+        return Aim.stop(mob, core(mob), Aim.point(mob, 1.1, low ? 0.42 : 0.9, 0));
     }
 
     // The creeper's lesser abilities use these too, smaller: a size of 1 is the boss's.
@@ -768,6 +788,9 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         void begin(Attack attack) {
+            // Its swelling and flashing take exactly as long as the blast takes to come.
+            ((CreeperAccessor) attack.mob).slop_mob_affixes$setFuse(attack.windUp);
+            MobLooks.update(attack.mob);
             attack.mob.playSound(SoundEvents.CREEPER_PRIMED, 2, 0.5F);
             attack.mob.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.5F);
         }

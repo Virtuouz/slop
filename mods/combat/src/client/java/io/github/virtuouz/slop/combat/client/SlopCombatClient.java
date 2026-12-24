@@ -2,8 +2,12 @@ package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
+import io.github.virtuouz.slop.combat.impl.dual.Overrides;
+import io.github.virtuouz.slop.combat.impl.net.DualSettingsMessage;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 public final class SlopCombatClient implements ClientModInitializer {
     @Override
@@ -11,6 +15,9 @@ public final class SlopCombatClient implements ClientModInitializer {
         // A receiver is what tells the server that this game has the engine.
         ClientConfigurationNetworking.registerGlobalReceiver(
                 JoinCheck.TYPE, (payload, context) -> {});
+        ClientPlayNetworking.registerGlobalReceiver(
+                DualSettingsMessage.TYPE, (message, context) -> Overrides.synced(message.json()));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Overrides.forget());
         // First, so that its clock has moved on when a swing or roll starts in the same tick.
         PlayerPoses.register();
         StaminaBar bar = StaminaBar.register();

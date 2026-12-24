@@ -194,6 +194,23 @@ class AffixConfigTest {
     }
 
     @Test
+    void onlyHitboxesTheOwnerNeverChangedGetTheNewWidth() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 3, "rewards": {"gold": []},
+                         "sizes": {"mobs": {"minecraft:creeper": {
+                           "netherite": {"scale": 2.2, "width": 2.3},
+                           "nether_star": {"scale": 3.5, "width": 4.0}}}}}\
+                        """);
+        assertTrue(file.load());
+        var sizes = file.get().sizes().mobs().get("minecraft:creeper");
+        assertEquals(3.5, sizes.get(Tier.NETHERITE).width());
+        assertEquals(4.0, sizes.get(Tier.NETHER_STAR).width());
+        assertEquals(List.of(), file.get().rewards().get(Tier.GOLD));
+    }
+
+    @Test
     void onlySizesLeftAtTheirOldDefaultAreChanged() {
         var file =
                 JsonParser.parseString(
