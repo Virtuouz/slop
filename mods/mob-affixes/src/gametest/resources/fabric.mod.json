@@ -28,6 +28,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.BloodPriceGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MoveBalanceGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ExposureGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.StaggerGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HitKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest",

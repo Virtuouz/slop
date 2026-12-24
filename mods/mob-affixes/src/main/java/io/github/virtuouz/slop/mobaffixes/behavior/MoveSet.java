@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.Pick;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -35,6 +36,8 @@ class MoveSet implements Behavior {
             AttachmentRegistry.create(SlopMobAffixes.id("specials_done"));
     private static final AttachmentType<Boolean> EXPOSURE_ASKED =
             AttachmentRegistry.create(SlopMobAffixes.id("exposure_asked"));
+    private static final AttachmentType<Boolean> STAGGERED =
+            AttachmentRegistry.create(SlopMobAffixes.id("staggered"));
 
     /** Gives one mob another state than its title's, for tests of the engine. */
     static final AttachmentType<Supplier<Exposure>> STAND_IN =
@@ -112,6 +115,15 @@ class MoveSet implements Behavior {
     /** False for a boss that only enters its state when a move asks with {@link Attack#expose}. */
     protected boolean exposesByCount() {
         return true;
+    }
+
+    /**
+     * For a boss that doesn't count: the move that brings its state, used next when its stagger bar
+     * is full.
+     */
+    @Nullable
+    protected Move exposingMove() {
+        return null;
     }
 
     /**
@@ -236,6 +248,12 @@ class MoveSet implements Behavior {
                 || !Cooldowns.ready(mob, PAUSE)) {
             return;
         }
+        Move exposing = exposingDue(mob);
+        if (exposing != null) {
+            // Though it is resting, and whether or not anybody is near.
+            startNow(exposing, mob, values);
+            return;
+        }
         List<Move> special = new ArrayList<>();
         List<Move> basic = new ArrayList<>();
         // Whom each move that could be used would be aimed at.
@@ -313,8 +331,22 @@ class MoveSet implements Behavior {
 
     private boolean exposureDue(Mob mob, Values values) {
         return exposesByCount()
-                && mob.getAttachedOrElse(SPECIALS_DONE, 0) >= exposureLimit(mob, values)
+                && (mob.hasAttached(STAGGERED)
+                        || mob.getAttachedOrElse(SPECIALS_DONE, 0) >= exposureLimit(mob, values))
                 && Cooldowns.ready(mob, GAP);
+    }
+
+    /** The move a full stagger bar has made due, or null. */
+    private @Nullable Move exposingDue(Mob mob) {
+        return !isExposed(mob) && mob.hasAttached(STAGGERED) && Cooldowns.ready(mob, GAP)
+                ? exposingMove()
+                : null;
+    }
+
+    /** Whether this boss has a weak state at all. */
+    final boolean hasState(Mob mob) {
+        Supplier<Exposure> standIn = mob.getAttached(STAND_IN);
+        return (standIn != null ? standIn.get() : newExposure()) != null;
     }
 
     private static int exposureLimit(Mob mob, Values values) {
@@ -331,9 +363,11 @@ class MoveSet implements Behavior {
         }
         mob.removeAttached(SPECIALS_DONE);
         mob.removeAttached(EXPOSURE_ASKED);
+        mob.removeAttached(STAGGERED);
         mob.getNavigation().stop();
         mob.setAttached(EXPOSED, exposure);
         exposure.start(this, mob, values);
+        WeakStates.STARTED.invoker().onChange(mob);
         return true;
     }
 
@@ -344,6 +378,7 @@ class MoveSet implements Behavior {
         // Before its end, which may skip the rest.
         rest(mob, values);
         exposure.finish(ending);
+        WeakStates.ENDED.invoker().onChange(mob);
     }
 
     private static void rest(Mob mob, Values values) {
@@ -378,12 +413,13 @@ class MoveSet implements Behavior {
             return false;
         }
         // No special moves in a weak state, or once one is due.
+        Move exposing = exposingDue(mob);
         if (isExposed(mob)
                 ? !mayUse(move, mob)
                 : !move.isBasic()
                         && move != enrage
-                        && exposureDue(mob, values)
-                        && (mob.hasAttached(STAND_IN) || newExposure() != null)) {
+                        && move != exposing
+                        && (exposing != null || exposureDue(mob, values) && hasState(mob))) {
             return false;
         }
         startNow(move, mob, values);
@@ -469,6 +505,17 @@ class MoveSet implements Behavior {
             attack.end();
         }
         BossPoses.stop(mob);
+    }
+
+    /**
+     * Its stagger bar is full, which makes its weak state due: after the move it is making and no
+     * sooner than the usual time after the last one. A boss that doesn't count moves uses its
+     * {@link #exposingMove} next.
+     */
+    static void staggered(Mob mob) {
+        if (!isExposed(mob)) {
+            mob.setAttached(STAGGERED, true);
+        }
     }
 
     /** A move asks for the weak state to start as soon as the move is over. */

@@ -1,5 +1,8 @@
 # Unreleased
 
+- With Slop Combat installed, Netherite and Nether Star bosses have a stagger bar. A full one brings
+  their weak state sooner, and makes the creeper boss use its great blast next. Its size is
+  `stagger_bar` in `tiers`.
 - With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
   Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
   keep their own rewards.

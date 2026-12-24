@@ -158,6 +158,8 @@ An Iron or Diamond ability with a range is aimed at another player one time in f
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
+With Slop Combat, a full stagger bar (`stagger_bar` of the tier, 150 and 250) makes the state due as well. The running move finishes, the 25 s still count, the move count goes on, and whichever comes first starts the state, after which both start over. For the creeper the Cataclysm is its next move, though it is still resting. Nothing fills the bar during a weak state or while the boss can't be hurt. Every state fires the core's `WeakStates.STARTED` and `ENDED` once.
+
 `behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
 
 #### Burnt Out (creeper)

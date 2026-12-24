@@ -75,6 +75,14 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
 
+With Slop Combat installed, each of them also has a stagger bar under its boss bar. Heavy attacks
+and perfect blocks fill it, and a full bar brings its weak state sooner: after the move it is making,
+and no sooner than 25 seconds after its last weak state. The creeper uses its great blast next, and
+goes cold after it. Attacks count as before, and whichever comes first starts the state. The bar
+is 150 points in Netherite and 250 in Nether Star (`stagger_bar` in `tiers`) for one player, and
+Slop Combat makes it larger for a group. Without Slop Combat fights are unchanged, and players still
+need no mod.
+
 ## Commands
 
 | Command | Who | What it does |
