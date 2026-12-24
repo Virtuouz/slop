@@ -14,6 +14,10 @@ public final class SlopCombatClient implements ClientModInitializer {
         // First, so that its clock has moved on when a swing or roll starts in the same tick.
         PlayerPoses.register();
         StaminaBar bar = StaminaBar.register();
-        ClientRolls.register(bar, ClientSwings.register(bar));
+        // First, so that its hold on the attack key comes before the swings'.
+        ClientBlocks.register(bar);
+        ClientSwings swings = ClientSwings.register(bar);
+        ClientBlocks.follow(swings);
+        ClientRolls.register(bar, swings);
     }
 }

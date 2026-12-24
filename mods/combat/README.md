@@ -1,7 +1,7 @@
 # Slop Combat
 
 A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. **So
-far it has light and heavy attacks, rolls and stamina.** Blocks and the bosses' stagger bars aren't
+far it has light and heavy attacks, rolls, stamina and blocks.** The bosses' stagger bars aren't
 built yet.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
@@ -73,10 +73,43 @@ refills it: leaving the game, dying, changing dimension and switching weapons do
 uses none. A small bar below the crosshair shows it while it isn't full, with a mark at the cost of
 a heavy attack. Below the mark the bar turns dull.
 
+## Blocking
+
+Hold the use key with a weapon to block. A click that would do something else does that instead:
+doors, chests, villagers and everything else you can use work as before, as do stripping logs with
+an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
+
+| | Weapon | Shield |
+|---|---|---|
+| Damage prevented | 60% | 100%, as in vanilla |
+| Angle in front | 120° | 180° |
+| Perfect if raised at most | 0.25 s before the hit | 0.35 s before the hit |
+| Stamina cost | 5 + 1 per point of damage prevented, at most 40 | half of that |
+
+- A **perfect block** takes no damage and costs no stamina, and counts 15 towards the attacker's
+  stagger.
+- After lowering, a raise within 0.5 s blocks but can't be perfect, so clicking fast doesn't help.
+- With too little stamina your weapon's **guard breaks**: the hit does full damage and you can't
+  block with a weapon for a second. A shield never breaks this way.
+- What goes through vanilla's shields goes through every block, and weapons don't stop explosions
+  either.
+- A weapon's part is taken off **before armor**, where vanilla's shield acts: armor then works on
+  the smaller hit and wears less.
+- While blocking you walk at half speed and can't swing, and you can't block during a swing.
+- Shields are vanilla's own, so axes disable them and attackers are pushed back as ever. They block
+  from the moment they are raised, not a quarter of a second later.
+- **Rolling** ends your block, also a shield's, and you can't block during a roll. Keep the use key
+  held and the block goes up again when the roll is over, but not as a perfect one: after a roll that
+  ended a block, the 0.5 s count from the roll's end. A hit the roll keeps off is no block and costs
+  nothing.
+- Each block has its sound and sparks, a perfect one and a broken guard their own. While a weapon
+  blocks, the stamina bar has a pale frame.
+- The server decides all of it, timed by when it heard of the raise.
+
 ## Stagger
 
 Heavy attacks report the moveset's `stagger` for each mob they hurt (sword 15, hammer 22.5, dagger
-9). Nothing keeps stagger bars yet.
+9), and perfect blocks report 15 for the attacker. Nothing keeps stagger bars yet.
 
 ## Settings
 
@@ -94,6 +127,21 @@ Heavy attacks report the moveset's `stagger` for each mob they hurt (sword 15, h
 | `roll_seconds` | How long a roll takes (0.1 to 2) | `0.6` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
 | `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.2` |
+
+The `block` setting holds the values of blocking:
+
+| In `block` | Meaning | Default |
+|---|---|---|
+| `cost_base`, `cost_per_damage`, `cost_max` | What a block costs | `5`, `1`, `40` |
+| `shield_cost_factor` | The part of it a shield pays (0 to 1) | `0.5` |
+| `shield_angle` | A shield's angle in front (180 to 360) | `180` |
+| `perfect_seconds`, `shield_perfect_seconds` | How long before a hit a perfect block is raised | `0.25`, `0.35` |
+| `rearm_seconds` | How soon after lowering a raise can't be perfect | `0.5` |
+| `guard_break_seconds` | How long a broken guard stays down | `1` |
+| `move_speed` | Speed while blocking with a weapon (0 to 1) | `0.5` |
+| `perfect_stagger` | Stagger a perfect block counts | `15` |
+
+A weapon's angle and the part it prevents are its moveset's `block`.
 
 Bare hands, items without a moveset (tools, bows, the trident) and servers without the mod behave
 exactly as in vanilla.

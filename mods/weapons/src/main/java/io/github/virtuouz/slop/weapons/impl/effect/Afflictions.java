@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,13 +17,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-/** Damage over time and slows that effects put on enemies. Nothing of it is saved. */
+/** Damage over time, slows and pins that effects put on enemies. Nothing of it is saved. */
 final class Afflictions {
     private static final int INTERVAL = 10;
     private static final ResourceLocation CHILL = EffectTypes.id("chill");
@@ -31,7 +40,26 @@ final class Afflictions {
     private static final List<Bleed> BLEEDS = new ArrayList<>();
     private static final Map<LivingEntity, Chill> CHILLS = new LinkedHashMap<>();
 
+    private static final ResourceLocation PINNED = EffectTypes.id("pinned");
+    private static final ParticleOptions SOIL =
+            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState());
+    // Further than this it was moved on purpose, such as by a teleport, and is let go.
+    private static final double MOST_DRIFT = 1.5;
+    private static final Map<LivingEntity, Hold> PINS = new LinkedHashMap<>();
+
     private Afflictions() {}
+
+    private static final class Hold {
+        private final Level level;
+        private final Vec3 at;
+        private int left;
+
+        private Hold(Level level, Vec3 at, int ticks) {
+            this.level = level;
+            this.at = at;
+            this.left = ticks;
+        }
+    }
 
     private static final class Bleed {
         private final LivingEntity target;
@@ -95,7 +123,88 @@ final class Afflictions {
         particles(target, ParticleTypes.SNOWFLAKE);
     }
 
+    /** No walking, jumping or being knocked away. */
+    static void pin(LivingEntity target, int ticks) {
+        if (ticks < 1) {
+            return;
+        }
+        modify(target, Attributes.MOVEMENT_SPEED, -1, true);
+        modify(target, Attributes.JUMP_STRENGTH, -1, true);
+        modify(target, Attributes.KNOCKBACK_RESISTANCE, 1, false);
+        if (target instanceof Mob mob) {
+            mob.getNavigation().stop();
+        }
+        Hold old = PINS.get(target);
+        Vec3 at = old == null ? target.position() : old.at;
+        PINS.put(target, new Hold(target.level(), at, ticks));
+        particles(target, SOIL, 0.1, 30);
+        target.level()
+                .playSound(
+                        null,
+                        target.blockPosition(),
+                        SoundEvents.ROOTED_DIRT_BREAK,
+                        SoundSource.PLAYERS,
+                        1.5F,
+                        0.6F);
+    }
+
+    private static void modify(
+            LivingEntity target, Holder<Attribute> attribute, double amount, boolean total) {
+        AttributeInstance instance = target.getAttribute(attribute);
+        if (instance != null) {
+            instance.addOrUpdateTransientModifier(
+                    new AttributeModifier(
+                            PINNED,
+                            amount,
+                            total
+                                    ? AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                                    : AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
+    private static void release(LivingEntity target) {
+        for (var attribute :
+                List.of(
+                        Attributes.MOVEMENT_SPEED,
+                        Attributes.JUMP_STRENGTH,
+                        Attributes.KNOCKBACK_RESISTANCE)) {
+            AttributeInstance instance = target.getAttribute(attribute);
+            if (instance != null) {
+                instance.removeModifier(PINNED);
+            }
+        }
+    }
+
+    /** Also stops mobs that fly or leap on their own, which no attribute does. */
+    private static void holdPins() {
+        for (var it = PINS.entrySet().iterator(); it.hasNext(); ) {
+            var entry = it.next();
+            LivingEntity target = entry.getKey();
+            Hold hold = entry.getValue();
+            Vec3 moved = target.position().subtract(hold.at);
+            if (--hold.left <= 0
+                    || !target.isAlive()
+                    || target.isRemoved()
+                    || target.level() != hold.level
+                    || moved.horizontalDistance() > MOST_DRIFT) {
+                release(target);
+                it.remove();
+                continue;
+            }
+            // A player's own game moves them, so for them the attributes have to do.
+            if (!(target instanceof ServerPlayer) && !target.isPassenger()) {
+                Vec3 speed = target.getDeltaMovement();
+                target.setDeltaMovement(0, Math.min(speed.y, 0), 0);
+                target.setPos(hold.at.x, Math.min(target.getY(), hold.at.y), hold.at.z);
+            }
+            if (hold.left % INTERVAL == 0) {
+                particles(target, SOIL, 0.1, 6);
+            }
+        }
+    }
+
     static void tick(MinecraftServer server) {
+        holdPins();
         Map<Victim, Double> damage = new HashMap<>();
         for (Iterator<Bleed> it = BLEEDS.iterator(); it.hasNext(); ) {
             Bleed bleed = it.next();
@@ -147,18 +256,25 @@ final class Afflictions {
     static void clear() {
         BLEEDS.clear();
         CHILLS.clear();
+        PINS.clear();
     }
 
     private static void particles(LivingEntity target, ParticleOptions particle) {
+        particles(target, particle, 0.6, 5);
+    }
+
+    /** {@code height} is the part of the target's height they come from. */
+    private static void particles(
+            LivingEntity target, ParticleOptions particle, double height, int count) {
         ((ServerLevel) target.level())
                 .sendParticles(
                         particle,
                         target.getX(),
-                        target.getY(0.6),
+                        target.getY(height),
                         target.getZ(),
-                        5,
+                        count,
                         target.getBbWidth() / 3,
-                        target.getBbHeight() / 4,
+                        target.getBbHeight() * height / 3,
                         target.getBbWidth() / 3,
                         0.01);
     }

@@ -78,6 +78,10 @@ public final class Rework {
         if (type.isEmpty()) {
             return refuse("no_weapon");
         }
+        // A named weapon is its recipe. Gems are the player's own, so those can be set.
+        if (Weapons.data(weapon).named().isPresent()) {
+            return refuse("named");
+        }
         Optional<Part> part = WeaponRegistries.get(registries, WeaponRegistries.PARTS, id);
         if (part.isEmpty()) {
             return refuse("unknown_part");

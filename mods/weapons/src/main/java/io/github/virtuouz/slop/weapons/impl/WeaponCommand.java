@@ -19,10 +19,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/** {@code /slopweapons give <tiers> [type]} gives the operator who runs it a rolled weapon. */
+/**
+ * {@code /slopweapons give <tiers> [type]} gives the operator who runs it a rolled weapon, {@code
+ * /slopweapons named <id>} a named one.
+ */
 public final class WeaponCommand {
     private static final String TIERS = "tiers";
     private static final String TYPE = "type";
+    private static final String NAMED = "id";
 
     private WeaponCommand() {}
 
@@ -32,7 +36,8 @@ public final class WeaponCommand {
                         Commands.literal("slopweapons")
                                 .requires(
                                         source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                .then(Commands.literal("give").then(tiers()))));
+                                .then(Commands.literal("give").then(tiers()))
+                                .then(Commands.literal("named").then(named()))));
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> tiers() {
@@ -58,6 +63,43 @@ public final class WeaponCommand {
                                                 Optional.of(
                                                         ResourceLocationArgument.getId(
                                                                 context, TYPE)))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> named() {
+        return Commands.argument(NAMED, ResourceLocationArgument.id())
+                .suggests((context, builder) ->
+                        SharedSuggestionProvider.suggestResource(
+                                context.getSource()
+                                        .registryAccess()
+                                        .lookupOrThrow(WeaponRegistries.NAMED)
+                                        .listElementIds()
+                                        .map(ResourceKey::location),
+                                builder))
+                .executes(context ->
+                        giveNamed(context, ResourceLocationArgument.getId(context, NAMED)));
+    }
+
+    private static int giveNamed(CommandContext<CommandSourceStack> context, ResourceLocation id)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<ItemStack> weapon =
+                NamedWeapons.create(id, source.registryAccess(), player.getRandom());
+        if (weapon.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.slop_weapons.give.nothing"));
+            return 0;
+        }
+        Component name = weapon.get().getDisplayName();
+        String tier = WeaponItem.roman(Tiers.of(Weapons.data(weapon.get()).score()));
+        if (!player.getInventory().add(weapon.get())) {
+            player.drop(weapon.get(), false);
+        }
+        source.sendSuccess(
+                () ->
+                        Component.translatable(
+                                "commands.slop_weapons.give", player.getDisplayName(), name, tier),
+                true);
+        return 1;
     }
 
     private static int give(

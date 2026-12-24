@@ -18,6 +18,14 @@ public interface Trigger {
         return 1;
     }
 
+    /**
+     * True if {@link #count} is of hits on one enemy: another enemy starts it over. Others caught
+     * in the same swing don't. Needs an event with a target.
+     */
+    default boolean sameEnemy() {
+        return false;
+    }
+
     /** True if nothing fires it without Slop Combat, so it isn't rolled and sleeps without. */
     default boolean needsEngine() {
         return false;

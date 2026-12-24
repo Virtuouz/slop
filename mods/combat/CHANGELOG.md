@@ -11,6 +11,11 @@
 - Stamina, shown as a small bar below the crosshair while it isn't full. It is kept by the server.
   Its values and the heavy attack's cost are in `config/slop_combat.json`.
 - Heavy attacks count towards stagger, and effects that wait for a heavy hit work.
+- Blocking: hold the use key with a weapon. It prevents 60% from the front, and a block raised just
+  before the hit takes no damage and staggers the attacker. It costs stamina, and with too little
+  the guard breaks. Whatever else a right click does, and what the off hand holds, comes first.
+- Shields block from the moment they are raised, can block perfectly, and cost half the stamina.
+- Effects that wait for a block or a perfect block work.
 - A swing takes only enemies along: monsters, attacking mobs and other players. Villagers, animals,
   golems and calm neutral mobs are hit only when you aim at them.
 - A swing costs the weapon durability once, however many it hits.
@@ -22,3 +27,4 @@
 - Rolling, on the R key: 25 stamina, 3.5 blocks in the direction you move, backward when standing
   still. No damage, knockback or effects in the first 0.3 seconds, whatever the attack; only the
   void and `/kill` get through. A roll calls off a swing until just before its hit.
+- A roll ends a block, and holding the button through it gives no perfect block.
