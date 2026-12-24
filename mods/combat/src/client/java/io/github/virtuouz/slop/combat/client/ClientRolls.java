@@ -59,6 +59,7 @@ public final class ClientRolls {
     private int moved;
     private boolean moving;
     private boolean sprinted;
+    private boolean halting;
     private Vec3 direction = Vec3.ZERO;
     private double factor;
 
@@ -131,6 +132,11 @@ public final class ClientRolls {
             return;
         }
         ticks++;
+        if (halting) {
+            // Nobody is steering: the last step doesn't slide on past the roll's distance.
+            halting = false;
+            player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
+        }
         if (player.onGround() || player.isInWater() || player.isInLava()) {
             groundedAt = ticks;
         }
@@ -206,6 +212,7 @@ public final class ClientRolls {
                 direction.x * speed, player.getDeltaMovement().y, direction.z * speed);
         if (moved >= settings.ticks()) {
             moving = false;
+            halting = player.input.forwardImpulse == 0 && player.input.leftImpulse == 0;
             // Who ran into the roll runs out of it, if they still press forward.
             if (sprinted && player.input.hasForwardImpulse()) {
                 player.setSprinting(true);
