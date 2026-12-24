@@ -11,3 +11,6 @@
   out of the damage and named in the tooltip.
 - Effects are data (trigger, conditions, actions), with an API for other mods, and a weapon skill
   key.
+- The weapon workbench: swap a weapon's blade or handle for its material.
+- A second blade and handle for each weapon: Cleaver Blade, Hook Blade, Grave Slab, Long Grip and
+  Short Haft.

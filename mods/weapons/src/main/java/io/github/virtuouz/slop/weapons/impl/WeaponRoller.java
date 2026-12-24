@@ -197,24 +197,10 @@ public final class WeaponRoller {
             Part.Slot slot,
             double room,
             RandomSource random) {
-        TagKey<Part> wanted =
-                slot == Part.Slot.BLADE ? type.value().blades() : type.value().handles();
-        var tag = TagKey.create(WeaponRegistries.PARTS, wanted.location());
         List<Entry<Part>> parts =
-                registries
-                        .lookup(WeaponRegistries.PARTS)
-                        .flatMap(lookup -> lookup.get(tag))
-                        .stream()
-                        .flatMap(holders -> holders.stream())
-                        .flatMap(holder ->
-                                holder.unwrapKey().stream()
-                                        .flatMap(key ->
-                                                holder.value().value().stream()
-                                                        .map(part ->
-                                                                new Entry<>(key.location(), part))))
-                        .filter(e -> e.value().slot() == slot)
-                        .filter(e -> e.value().share() <= room + 1e-9)
-                        .sorted(Comparator.comparing(Entry::id))
+                WeaponRegistries.fitting(registries, type.value(), slot).stream()
+                        .filter(fitting -> fitting.part().share() <= room + 1e-9)
+                        .map(fitting -> new Entry<>(fitting.id(), fitting.part()))
                         .toList();
         Optional<Entry<Part>> part = pick(parts, e -> e.value().weight(), random);
         if (part.isEmpty()) {
@@ -224,7 +210,10 @@ public final class WeaponRoller {
                             + " have no "
                             + slot.getSerializedName()
                             + ": #"
-                            + wanted.location()
+                            + (slot == Part.Slot.BLADE
+                                            ? type.value().blades()
+                                            : type.value().handles())
+                                    .location()
                             + " has no part that can be used");
         }
         return part;

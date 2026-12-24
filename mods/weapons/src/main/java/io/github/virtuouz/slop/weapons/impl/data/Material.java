@@ -12,11 +12,12 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * What a weapon is made of: {@code data/<pack>/slop_weapons/material/<name>.json}. It sets
- * durability, looks and what repairs the weapon, never power.
+ * durability, looks, what repairs the weapon and what reworking it takes, never power.
  *
  * @param items an item ID, or with {@code #} an item tag
+ * @param swapCost how many of them the workbench takes to swap a part
  */
-public record Material(String items, int durability, TextColor color) {
+public record Material(String items, int durability, TextColor color, int swapCost) {
     public boolean repairs(ItemStack stack) {
         if (items.startsWith("#")) {
             return stack.is(
@@ -51,9 +52,13 @@ public record Material(String items, int durability, TextColor color) {
                                                     .forGetter(Material::durability),
                                             TextColor.CODEC
                                                     .fieldOf("color")
-                                                    .forGetter(Material::color))
+                                                    .forGetter(Material::color),
+                                            Codec.intRange(0, 64)
+                                                    .optionalFieldOf("swap_cost", 4)
+                                                    .forGetter(Material::swapCost))
                                     .apply(i, Material::new)),
                     "items",
                     "durability",
-                    "color");
+                    "color",
+                    "swap_cost");
 }

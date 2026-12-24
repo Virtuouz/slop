@@ -21,8 +21,13 @@ Sword, dagger and hammer are in the Combat tab. A weapon given without anything 
 /give @s slop_weapons:hammer[slop_weapons:weapon={score:0.72,rarity:"slop_weapons:rare",material:"slop_weapons:bone",blade:"slop_weapons:maul_head",handle:"slop_weapons:long_handle"}]
 ```
 
-`sword` uses `straight_blade` and `dagger` uses `shiv_blade`, both with `short_grip`. The materials
-are `bone` and `iron`.
+The parts, each rolled as often as the other. The materials are `bone` and `iron`.
+
+| Weapon | Blades | Handles |
+|---|---|---|
+| Sword | `straight_blade`, `cleaver_blade` (slower, harder) | `short_grip`, `long_grip` (+0.25 reach, costs 4% power) |
+| Dagger | `shiv_blade`, `hook_blade` (slower, harder) | `short_grip`, `long_grip` |
+| Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` |
 
 - The hammer is two-handed: while it is in the main hand, the off hand does nothing.
 - With Slop Combat each has its own moveset, attached by data files in
@@ -50,6 +55,17 @@ left out or `"any"`:
 ```
 
 Other Slop mods ask for weapons through the core's `LootRequests`.
+
+## Weapon workbench
+
+Crafted from two iron ingots, a bone and five planks (two ingots and the bone in the top row, three
+planks under them, two planks as legs). An axe mines it quickest.
+
+Put a weapon in the upper slot and its material in the lower one, choose Blade or Handle, pick a
+part and press Swap. The old part breaks, and the swap takes 4 of the weapon's material. Score,
+rarity, effects and gems stay; damage, speed, reach and the effects' numbers are worked out again.
+The line under the slots says why something can't be done. A weapon without a material, such as one
+from a plain `/give`, can't be reworked.
 
 ## Effects
 
@@ -107,6 +123,8 @@ Other mods add triggers, conditions, actions and prices through
 `config/slop_weapons.json`, applied by `/slop reload`: `power_scale` (default 1) scales the power of
 every weapon, `max_share` (default 0.4) limits what effects and parts may cost. Weapons that already
 exist are updated when they are next in a player's inventory.
+
+A material's `swap_cost` (0 to 64, default 4) is what a swap takes at the workbench.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `part`, `material`, `rarity`,
 `effect` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
