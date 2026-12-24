@@ -2,17 +2,25 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.mobaffixes.client.ClientSettings;
+import io.github.virtuouz.slop.mobaffixes.mob.DetailDistance;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
@@ -28,6 +36,9 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     private final LookSpec look;
     // Reused for every face drawn. All drawing is on one thread.
     private final Vector3f normal = new Vector3f();
+    // The mobs that were last drawn without their small detail, and whether the one now drawn is.
+    private final Set<Mob> farAway = Collections.newSetFromMap(new WeakHashMap<>());
+    private boolean withoutDetail;
 
     BossRenderer(EntityRendererProvider.Context context, LookSpec look) {
         this(context, look, new BossGeoModel(look));
@@ -47,6 +58,39 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         }
         withScale(1 / look.size());
         shadowRadius = look.shadow();
+    }
+
+    private boolean isFar(Mob mob) {
+        boolean far =
+                DetailDistance.far(
+                        farAway.contains(mob),
+                        Minecraft.getInstance()
+                                .gameRenderer
+                                .getMainCamera()
+                                .getPosition()
+                                .distanceToSqr(mob.position()),
+                        // Bigger mobs are seen from further, as with the glow.
+                        ClientSettings.get().detailDistance() * Math.max(1, mob.getScale()));
+        if (far) {
+            farAway.add(mob);
+        } else {
+            farAway.remove(mob);
+        }
+        return far;
+    }
+
+    /** Bones ending in _fine hold small boxes that can't be seen from far away. */
+    @Override
+    public void renderCubesOfBone(
+            PoseStack pose,
+            GeoBone bone,
+            VertexConsumer buffer,
+            int light,
+            int overlay,
+            int color) {
+        if (!withoutDetail || !bone.getName().endsWith("_fine")) {
+            super.renderCubesOfBone(pose, bone, buffer, light, overlay, color);
+        }
     }
 
     /**
@@ -81,9 +125,16 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         }
     }
 
-    /** The death animation already ends on the ground. */
+    /**
+     * How far the body is turned over. GeckoLib asks this for the dying and for the sleeping: a
+     * death animation already ends on the ground, but a sleeping body has to be laid down.
+     */
     @Override
     protected float getDeathMaxRotation(BossAnimations boss) {
+        Mob mob = getCurrentEntity();
+        if (mob != null && mob.hasPose(Pose.SLEEPING) && !mob.isDeadOrDying()) {
+            return 90;
+        }
         return getGeoModel() instanceof BossGeoModel model && model.has(boss, "death") ? 0 : 90;
     }
 
@@ -111,7 +162,11 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         super.scaleModelForRender(
                 width, height, pose, boss, model, isReRender, partialTick, light, overlay);
         Mob mob = getCurrentEntity();
-        if (isReRender || look.boss()) {
+        if (isReRender) {
+            return;
+        }
+        withoutDetail = !look.boss() && isFar(mob);
+        if (look.boss()) {
             return;
         }
         if (mob.isBaby()) {

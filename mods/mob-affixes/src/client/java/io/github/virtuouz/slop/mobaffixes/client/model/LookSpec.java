@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param boss a boss's own model, drawn as it is, without what the looks of the tiers add
  * @param animations searched in this order for each animation
+ * @param speeds for a walk, run or climb, the blocks per second it was made for
  * @param standIns for a model without an animation such as {@code attack}, the one that is closest
  * @param anchors where held things go in a model without bones for them
  */
@@ -23,6 +24,7 @@ record LookSpec(
         float shadow,
         boolean glow,
         Map<String, Float> strikes,
+        Map<String, Float> speeds,
         Map<String, List<List<String>>> warnings,
         Map<String, Part> parts,
         @Nullable Tracking tracking,

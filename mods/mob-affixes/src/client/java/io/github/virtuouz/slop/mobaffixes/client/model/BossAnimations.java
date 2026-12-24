@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.Pace;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.world.entity.Entity;
@@ -21,6 +22,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 final class BossAnimations implements GeoReplacedEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
     private static final RawAnimation HURT = RawAnimation.begin().thenPlay("hurt");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     private static final float ENRAGED_SPEED = 1.6F;
@@ -55,25 +57,76 @@ final class BossAnimations implements GeoReplacedEntity {
     /** GeckoLib calls this once for each mob, so the controllers may remember things. */
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        int[] lastSerial = {0};
-        controllers.add(
-                new AnimationController<>(
-                        this, "body", BLEND_TICKS, state -> body(state, lastSerial)));
+        controllers.add(new Body(this));
         controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
         MobStates.register(controllers, this, look, model);
     }
 
-    private PlayState body(AnimationState<BossAnimations> state, int[] lastSerial) {
+    /** The controller for the whole body, and what it remembers of its mob. */
+    private static final class Body extends AnimationController<BossAnimations> {
+        private final Pace pace = new Pace();
+        private int lastSerial;
+        // Whether the speed follows the mob's, and so changes while the animation runs.
+        private boolean paced;
+        private double speedSoFar = 1;
+
+        Body(BossAnimations boss) {
+            super(
+                    boss,
+                    "body",
+                    BLEND_TICKS,
+                    state -> boss.body(state, (Body) state.getController()));
+        }
+
+        /**
+         * GeckoLib plays at the time since the start times the speed, so a new speed would jump to
+         * another moment of the animation. This moves the start so that it goes on from where it
+         * is.
+         */
+        @Override
+        protected double adjustTick(double tick) {
+            double speed = getAnimationSpeed();
+            if (paced && !shouldResetTick && speed != speedSoFar) {
+                tickOffset = tick - Math.max(tick - tickOffset, 0) * speedSoFar / speed;
+            }
+            speedSoFar = speed;
+            return super.adjustTick(tick);
+        }
+
+        /** Sets the speed by how fast the mob really goes, if the look says what the speed is. */
+        private void follow(
+                AnimationState<BossAnimations> state, LookSpec look, String gait, Entity entity) {
+            Float madeFor = look.speeds().get(gait);
+            if (madeFor == null || !(entity instanceof LivingEntity living)) {
+                return;
+            }
+            double x = entity.getX() - entity.xOld;
+            double y = gait.equals("climb") ? entity.getY() - entity.yOld : 0;
+            double z = entity.getZ() - entity.zOld;
+            // As large as it is drawn: a larger mob covers more ground with each step.
+            float drawn = living.getScale() / look.size() * (living.isBaby() ? 0.5F : 1);
+            state.setControllerSpeed(
+                    (float)
+                            pace.rate(
+                                    Math.sqrt(x * x + y * y + z * z) * 20,
+                                    madeFor * drawn,
+                                    entity.tickCount + state.getPartialTick()));
+            paced = true;
+        }
+    }
+
+    private PlayState body(AnimationState<BossAnimations> state, Body body) {
         Entity entity = state.getData(DataTickets.ENTITY);
         BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
         state.setControllerSpeed(1);
+        body.paced = false;
         if (entity instanceof LivingEntity living && living.isDeadOrDying()) {
             return state.setAndContinue(DEATH);
         }
         RawAnimation move = pose == null ? null : moves.get(pose.move());
         if (move != null && model.has(this, pose.move())) {
-            if (pose.serial() != lastSerial[0]) {
-                lastSerial[0] = pose.serial();
+            if (pose.serial() != body.lastSerial) {
+                body.lastSerial = pose.serial();
                 state.getController().forceAnimationReset();
             }
             // Changed wind-up times stretch the animation, so the strike still fits the damage.
@@ -88,12 +141,20 @@ final class BossAnimations implements GeoReplacedEntity {
         }
         RawAnimation doing = MobStates.doing(entity, this, look, model);
         if (doing != null) {
+            if (entity != null && MobStates.is(entity, "climbing")) {
+                body.follow(state, look, "climb", entity);
+            }
             return state.setAndContinue(doing);
         }
         if (pose != null && pose.enraged()) {
             state.setControllerSpeed(ENRAGED_SPEED);
         }
-        return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        if (!state.isMoving() || entity == null) {
+            return state.setAndContinue(IDLE);
+        }
+        boolean run = model.has(this, "run") && MobStates.is(entity, "angry");
+        body.follow(state, look, run ? "run" : "walk", entity);
+        return state.setAndContinue(run ? RUN : WALK);
     }
 
     private PlayState hurt(AnimationState<BossAnimations> state) {

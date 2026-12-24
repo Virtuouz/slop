@@ -136,6 +136,7 @@ public final class BossModels {
                     !toned,
                     look.strikes(),
                     Map.of(),
+                    Map.of(),
                     parts(name, toned),
                     null,
                     toned ? standIns : Map.of(),
