@@ -1,5 +1,11 @@
 # Unreleased
 
+- Bosses are much tougher: 900 HP in Netherite (was 300) and in Nether Star (was 600), so that a
+  lone player in full Netherite gear needs a few minutes. Healing and damage limits that are shares
+  of a boss's health were lowered to match, the zombie boss's weak state comes sooner and lasts
+  longer, and the witch's curses and lantern now give back at most `curse_heal_cap_percent` of her
+  health. A config keeps the values you changed, and the old defaults move to the new ones. README
+  says how to make bosses easier again.
 - The Marrow King and the Ossuary Leviathan have new models with their own idle, movement and
   three shots. The Leviathan has its body, which swims in the ground and takes 2.5 s to heave itself
   out; its hitbox is now 3 by 4 blocks, and older configs that kept the old numbers get the new ones.

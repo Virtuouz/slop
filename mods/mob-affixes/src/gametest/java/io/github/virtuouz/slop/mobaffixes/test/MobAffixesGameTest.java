@@ -69,7 +69,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
                 "Ancient Swift Zombie, the Charnel Titan",
                 loaded.getCustomName().getString(),
                 "name");
-        near(helper, 300, loaded.getMaxHealth(), "max health");
+        near(helper, 900, loaded.getMaxHealth(), "max health");
         near(helper, 200, loaded.getHealth(), "health");
         near(helper, 30, loaded.getAttributeValue(Attributes.ATTACK_DAMAGE), "damage");
         near(helper, 16, loaded.getAttributeValue(Attributes.ARMOR), "armor");
@@ -266,7 +266,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
         helper.assertTrue(
                 affixes.keywords().stream().noneMatch(Keyword::isSpecific), "dropped specific");
         same(helper, 3, affixes.keywords().size(), "keywords, with a new ending");
-        near(helper, 300, drowned.getHealth(), "health");
+        near(helper, 900, drowned.getHealth(), "health");
 
         Mob plain = spawn(helper, EntityType.ZOMBIE_VILLAGER, Tier.LEATHER, Keywords.SWIFT);
         Mob cured = plain.convertTo(EntityType.VILLAGER, false);
@@ -283,7 +283,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
         slime.moveTo(pos.x, pos.y, pos.z, 0, 0);
         AffixedMobs.assign(slime, Tier.NETHERITE, List.of(Keywords.ANCIENT), false);
         helper.getLevel().addFreshEntity(slime);
-        near(helper, 300, slime.getMaxHealth(), "health");
+        near(helper, 900, slime.getMaxHealth(), "health");
         slime.setHealth(0);
         slime.remove(Entity.RemovalReason.KILLED);
         List<Slime> pieces =

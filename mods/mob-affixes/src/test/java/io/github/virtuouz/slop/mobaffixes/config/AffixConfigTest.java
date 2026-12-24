@@ -424,6 +424,35 @@ class AffixConfigTest {
         }
     }
 
+    /** Version 10 made the bosses tougher. */
+    @Test
+    void oldBalanceDefaultsMoveAndTheOwnersValuesStay() throws IOException {
+        String old =
+                """
+                {"config_version": 3,
+                 "tiers": {"netherite": {"health": 300}, "nether_star": {"health": 700}},
+                 "keywords": {
+                   "gravelord": {"values": {"vulnerable_seconds": 6, \
+                "vulnerable_after_moves": 8}},
+                   "hexmother": {"values": {"curse_heal_per_mark": 0.4}},
+                   "silk_tyrant": {"values": {"cocoon_break_percent": 20}}},
+                 "rewards": {"nether_star": [{"item": "stick", "min": 1, "max": 1}]}}\
+                """;
+        var file = file(old);
+        assertTrue(file.load());
+        assertEquals(old, Files.readString(dir.resolve("test.json.old")));
+        AffixConfig config = file.get();
+        assertEquals(CURRENT, config.version());
+        assertEquals(900, config.tiers().miniboss(Tier.NETHERITE).health());
+        assertEquals(700, config.tiers().miniboss(Tier.NETHER_STAR).health());
+        assertEquals(8, config.value(Keywords.GRAVELORD, "vulnerable_seconds"));
+        assertEquals(8, config.value(Keywords.GRAVELORD, "vulnerable_after_moves"));
+        assertEquals(0.1, config.value(Keywords.HEXMOTHER, "curse_heal_per_mark"));
+        assertEquals(20, config.value(Keywords.SILK_TYRANT, "cocoon_break_percent"));
+        // The weapons of version 3 aren't added a second time.
+        assertEquals(1, config.rewards().get(Tier.NETHER_STAR).size());
+    }
+
     @Test
     void wrongWeaponEntriesAreRefused() throws IOException {
         for (String entry :

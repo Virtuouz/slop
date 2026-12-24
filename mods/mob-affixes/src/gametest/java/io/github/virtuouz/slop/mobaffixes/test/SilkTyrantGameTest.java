@@ -759,7 +759,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 45,
                 () -> {
-                    near(helper, 7.5, hit(named, 5), "in the cocoon");
+                    near(helper, 10, hit(named, 5), "in the cocoon");
                     counted.discard();
                     named.discard();
                     helper.succeed();
@@ -780,8 +780,8 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         kept.forEach(pos -> helper.setBlock(pos, Blocks.TORCH));
         Set<String> seen = moves(helper, boss);
         helper.runAtTickTime(40, () -> near(helper, 150, boss.getHealth(), "spinning heals none"));
-        helper.runAtTickTime(60, () -> near(helper, 159, boss.getHealth(), "one second"));
-        helper.runAtTickTime(80, () -> near(helper, 168, boss.getHealth(), "two seconds"));
+        helper.runAtTickTime(60, () -> near(helper, 163.5, boss.getHealth(), "one second"));
+        helper.runAtTickTime(80, () -> near(helper, 177, boss.getHealth(), "two seconds"));
         helper.runAtTickTime(
                 140,
                 () -> {
@@ -794,7 +794,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
                 154,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(boss), "burst");
-                    near(helper, 204, boss.getHealth(), "six heals");
+                    near(helper, 231, boss.getHealth(), "six heals");
                     helper.assertTrue(seen.contains("cocoon_burst"), "animation: " + seen);
                     same(helper, 6, websAround(helper).size(), "webs");
                     for (BlockPos pos : kept) {
@@ -826,12 +826,12 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         for (int tick = 35; tick < 140; tick += 15) {
             helper.runAtTickTime(tick, () -> hit(often, 0.5F));
         }
-        helper.runAtTickTime(60, () -> near(helper, 148.5, once.getHealth(), "not healing"));
-        helper.runAtTickTime(80, () -> near(helper, 157.5, once.getHealth(), "healing again"));
+        helper.runAtTickTime(60, () -> near(helper, 148, once.getHealth(), "not healing"));
+        helper.runAtTickTime(80, () -> near(helper, 161.5, once.getHealth(), "healing again"));
         helper.runAtTickTime(
                 140,
                 () -> {
-                    near(helper, 150 - 7 * 0.75, often.getHealth(), "never healed");
+                    near(helper, 150 - 7, often.getHealth(), "never healed");
                     once.discard();
                     often.discard();
                     helper.succeed();
@@ -847,7 +847,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         cocoon(helper, boss);
         float[] torn = new float[1];
         Set<String> seen = moves(helper, boss);
-        // 15 of the 24 it takes.
+        // 20 of the 36 it takes.
         helper.runAtTickTime(
                 40,
                 () -> {
@@ -859,7 +859,7 @@ public final class SilkTyrantGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 44,
                 () -> {
-                    near(helper, 15, hit(boss, 10), "the tearing hit");
+                    near(helper, 20, hit(boss, 10), "the tearing hit");
                     same(helper, "cocoon_back", pose(boss).loop(), "on her back");
                     same(helper, "cocoon_torn", pose(boss).move(), "falling out");
                     helper.assertTrue(!MobLooks.isMarked(boss, "wrapped"), "drawn as herself");
@@ -928,26 +928,26 @@ public final class SilkTyrantGameTest implements FabricGameTest {
     public void cocoonHealingIsCapped(GameTestHelper helper) {
         floor(helper);
         Mob first = boss(helper, new BlockPos(4, 2, 4));
-        first.setHealth(120);
+        first.setHealth(360); // above the 35% that enrages her
         cocoon(helper, first);
         Mob[] boss = {first};
         helper.runAtTickTime(
                 160,
                 () -> {
-                    near(helper, 174, boss[0].getHealth(), "one cocoon");
+                    near(helper, 441, boss[0].getHealth(), "one cocoon");
                     boss[0] = reload(helper, boss[0]);
                 });
         helper.runAtTickTime(180, () -> cocoon(helper, boss[0]));
         helper.runAtTickTime(
                 345,
                 () -> {
-                    near(helper, 210, boss[0].getHealth(), "capped at 90 in all");
+                    near(helper, 495, boss[0].getHealth(), "capped at 135 in all");
                     cocoon(helper, boss[0]);
                 });
         helper.runAtTickTime(
                 510,
                 () -> {
-                    near(helper, 210, boss[0].getHealth(), "nothing left");
+                    near(helper, 495, boss[0].getHealth(), "nothing left");
                     webs(helper).forEach(pos -> helper.setBlock(pos, Blocks.AIR));
                     boss[0].discard();
                     helper.succeed();
