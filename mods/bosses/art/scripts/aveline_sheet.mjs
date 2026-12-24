@@ -27,12 +27,13 @@ const FRAMES={idle:len=>[0,.25,.5,.75].map((p,i)=>[p*len,(p*len).toFixed(1)+' S'
 const YAW={idle:200,walk:232,run:262,dash:245,turn:200};
 const STORY={arrival:[[0,'KNEELS'],[1.2,'LOOKS UP'],[1.8,'RISES'],[2.5,'ON GUARD']],
  change_0_1:[[0,'BEFORE'],[.55,'HER EYE'],[1.2,'SLIPS'],[2.5,'AFTER']],change_1_2:[[.35,'DRAGGED'],[.95,'DOWN'],[1.7,'TRIES TO STAND'],[2.5,'CANNOT']],
- change_2_3:[[0,'BEFORE'],[1,'BENT BACK'],[1.55,'ON THE CLAW'],[2.5,'FALLEN']],death:[[.1,'STRUCK'],[.28,'IT LETS GO'],[.55,'HERSELF'],[.9,'DOWN']],
+ change_2_3:[[0,'BEFORE'],[1,'BENT BACK'],[1.55,'ON THE CLAW'],[2.5,'FALLEN']],death:[[0,'0.0'],[.2,'STRUCK 0.2'],[.65,'REELS 0.65'],[1.1,'IT LETS GO 1.1'],[1.6,'HERSELF 1.6'],[2.25,'GOES DOWN 2.25'],[2.6,'KNEELS 2.6'],[3,'HELD 3.0']],
  hurt:[[0,'BEFORE'],[.1,'HIT'],[.25,'HELD'],[.45,'BACK']],weak:[[0,'LOW'],[.33,'BREATH OUT'],[.65,'BREATH IN'],[1,'LOW']]};
 const TITLE={arrival:'ARRIVAL',death:'DEATH',change_0_1:'CHANGE 0 TO 1',change_1_2:'CHANGE 1 TO 2',change_2_3:'CHANGE 2 TO 3'};
 // her story: several frames of one stage, or of two while she changes
 for(const[name,A]of Object.entries(m.anims)){const kind=name.startsWith('change')?'change':name.split('_')[0];if(!['arrival','death','change','hurt','weak'].includes(kind)||!want(name,kind))continue;
  const[s,from]=stages(name),frames=STORY[name]??STORY[kind].map(([t,l])=>[kind=='weak'?t*A.length/2:t,l]);
- out(name,1900,[beside(475,frames.map(([t,label],i)=>{m.from=from;const p=panel(me(label,s,name,t),/^(arrival|weak_[01]|hurt_0|change_0_1)$/.test(name)?150:212,{H:500,scale:6.2,pitch:9,label:i?undefined:TITLE[name]??kind.toUpperCase()+' - '+NAME[s]});m.from=undefined;return p}))])}
+ const rows=[];for(let r=0;r<frames.length;r+=4)rows.push(frames.slice(r,r+4));
+ out(name,1900,rows.map((row,r)=>beside(475,row.map(([t,label],i)=>{m.from=from;const p=panel(me(label,s,name,t),/^(arrival|death|weak_[01]|hurt_0|change_0_1)$/.test(name)?160:212,{H:500,scale:6.2,pitch:9,label:i||r?undefined:TITLE[name]??kind.toUpperCase()+' - '+NAME[s]});m.from=undefined;return p}))))}
 for(const[name,A]of Object.entries(m.anims)){const[kind,s]=name.split('_');if(!FRAMES[kind]||!want(name,kind))continue;
  out(name,1900,[beside(475,FRAMES[kind](A.length).map(([t,label],i)=>panel(me(label,+s,name,t),YAW[kind],{H:460,scale:6.2,pitch:9,label:i?undefined:kind.toUpperCase()+' - '+NAME[+s]})))])}

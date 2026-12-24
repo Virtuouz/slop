@@ -50,16 +50,20 @@ function arrival(m){const stand=IDLE[0](0),kneel={...stand,...KNEEL};
  const proud=push(stand,{head:[7,0,0],chest:[5,0,0]});proud.hands={right:stand.hands.right,left:free(-8,26,5,.6)};
  const body=[[0,kneel],[.8,kneel],[1.15,up],[1.75,rise],[2.15,proud],[2.5,stand]];
  const rest={face:[0,.15,1],right:hang(STILL).tails.right,left:hang(STILL).tails.left};
- const flare={face:[0,.3,1],right:[[.8,.3,.4],[1,.25,.3],[1,.05,.35],[1,-.1,.35],[.95,-.25,.35],[.8,-.4,.4],[.6,-.6,.4]],left:[[-.8,.3,.4],[-1,.25,.3],[-1,.05,.35],[-1,-.1,.35],[-.95,-.25,.35],[-.8,-.4,.4],[-.6,-.6,.4]]};
+ const flare={face:[0,.3,1],right:[[.8,-.2,.4],[1,-.3,.3],[1,-.35,.35],[1,-.4,.35],[.95,-.5,.35],[.8,-.6,.4],[.6,-.75,.4]],left:[[-.8,-.2,.4],[-1,-.3,.3],[-1,-.35,.35],[-1,-.4,.35],[-.95,-.5,.35],[-.8,-.6,.4],[-.6,-.75,.4]]};
  return play(m,2.5,body,{hair:[[0,rest],[.9,rest],[1.35,AIM],[1.95,flare],[2.5,stand.tails]],coat:[[0,stand.cloth],[1.2,stand.cloth],[1.9,stream(0,0,.4).cloth],[2.5,stand.cloth]]})}
 
 // ---------------------------------------------------------------- hurt
-/** A short flinch out of each stage's own stance. */
-function hurt(m,s){const stand=IDLE[s](0),k=s==3?.8:1;
- const hit=push(stand,{hips:[.4,-1.2,1.8*k],chest:[11*k,7,-4],waist:[6*k,4,-2],head:[13*k,-10,9]});
- const hands={...hit.hands};if(hands.left.grip===undefined)hands.left={...hands.left,at:add(hands.left.at,[-3.5,2,2.5])};
- const flung={face:stand.tails.face,right:stand.tails.right.map((v,i)=>add(v,[.15*i/6,.25,-.5])),left:stand.tails.left.map((v,i)=>add(v,[-.15*i/6,.25,-.5]))};
- return play(m,.45,[[0,stand],[.1,{...hit,hands}],[.2,{...hit,hands}],[.45,stand]],{hair:[[0,stand.tails],[.15,flung],[.45,stand.tails]]})}
+/** A hard flinch out of each stage's own stance: struck backward and down, her head thrown aside, a step caught
+ * behind her. No bone is sized, so nothing on her goes on or off. */
+function hurt(m,s){const stand=IDLE[s](0),k=s==3?.75:1;
+ const hit=push(stand,{hips:[.8,-2.8,3.4*k],hipsR:[4*k,9,-4],chest:[22*k,13,-9],waist:[12*k,8,-5],head:[20*k,-20,17]});
+ const hands={...hit.hands};if(hands.left.grip===undefined)hands.left={...hands.left,at:add(hands.left.at,[-6,5,4]),open:1};
+ hit.feet={right:stand.feet.right,left:{...stand.feet.left,at:add(stand.feet.left.at,[-1,0,4])}};
+ hit.scythe={...stand.scythe,at:add(stand.scythe.at,s==3?[1,1,2]:[1.2,.8,2.5])};
+ const still={...hit,hands};const back={...stand,hips:add(stand.hips,[0,-.8,.8]),head:add(stand.head,[-7,4,-3])};
+ const flung={face:stand.tails.face,right:stand.tails.right.map((v,i)=>add(v,[.3*i/6,.1,-.9])),left:stand.tails.left.map((v,i)=>add(v,[-.3*i/6,.1,-.9]))};
+ return play(m,.55,[[0,stand],[.05,still],[.2,still],[.38,back],[.55,stand]],{hair:[[0,stand.tails],[.15,flung],[.55,stand.tails]]})}
 
 // ---------------------------------------------------------------- the weak state
 /** Tails lying slack, on the floor where they reach it. */
@@ -118,20 +122,26 @@ function third(m){const a=IDLE[2](0),b=IDLE[3](0);
  // on the way down the scythe comes over, not through the floor
  const swing={...between(arch,slam,.5),scythe:{at:[11,23,2],up:[.65,.55,-.5],blade:[.7,-.7,-.1]},hands:{right:holds(6,[1,.3,.4]),left:arch.hands.left}};
  const body=[[0,a],[.35,brace],[.75,arch],[1.25,arch],[1.38,swing],[1.5,slam],[1.75,slam],[2.1,roar],[2.5,b]];
- const up=stream(0,.9,1).tails,raised={face:[0,1,.2],right:AIM.right.map(v=>[v[0]+.3,Math.abs(v[1])+.6,.2]),left:AIM.left.map(v=>[v[0]-.3,Math.abs(v[1])+.6,.2])};
+ const up=stream(0,0,1).tails,raised={face:[0,1,.2],right:AIM.right.map(v=>[v[0]+.6,-.1,v[2]*.5+.2]),left:AIM.left.map(v=>[v[0]-.6,-.1,v[2]*.5+.2])};
  return play(m,2.5,body,{sizes:change(m,3,.55,1.45,.75),breathe:(d,t)=>t>.8&&t<1.25?push(d,{head:[S(t*40)*3,S(t*33)*5,0],chest:[S(t*36)*2,0,0]}):d,
   hair:[[0,a.tails],[.35,slack(a.tails)],[.75,raised],[1.25,raised],[1.55,up],[2.1,AIM],[2.5,b.tails]]})}
 
 // ---------------------------------------------------------------- death
-/** .9 s: the growth lets go and she stands up straight, herself; then her knees give. */
-function death(m){const a=IDLE[3](0),knight=IDLE[0](0);
- const lain={at:[13,1.6,2],up:[.1,0,-1],blade:[1,0,0]};
- const self={...knight,wing:[0,0,0],hips:[0,-.6,0],hipsR:[0,0,0],waist:[1,0,0],chest:[3,0,0],head:[2,0,4],
-  feet:{right:foot(2,0,.5,[.15,0,-1]),left:foot(-2,0,-1.5,[-.2,0,-1])},scythe:lain,hands:{right:free(7,23,-2,.3,[1,0,.6]),left:free(-1,31,-6,.5,[-1,-.7,0])}};
- const fall={...self,hips:[0,-11,2],hipsR:[-3,0,0],waist:[-6,0,0],chest:[-8,0,0],head:[-10,0,10],
-  feet:{right:foot(2.4,0,10,[.1,-.3,-1]),left:foot(-2.4,0,10,[-.1,-.3,-1])},hands:{right:free(7,13,-3,.4,[1,0,.5]),left:free(-7,13,-3,.4,[-1,0,.5])}};
- const drop={...between(a,self,.5),scythe:{at:[13,8,0],up:[.3,-.1,-.95],blade:[.95,.1,.3]},hands:{right:free(11,18,-5,.2,[1,0,.6]),left:free(-10,20,-6,.2)}};
- return play(m,.9,[[0,a],[.2,drop],[.4,self],[.62,self],[.9,fall]],{sizes:release(m,.05,.45),hair:[[0,a.tails],[.2,slack(a.tails)],[.45,knight.tails],[.65,knight.tails],[.9,slack(a.tails)]],coat:[[0,a.cloth],[.45,knight.cloth],[.9,knight.cloth]]})}
+/** 3 s. Struck, she reels; the growth lets go of her; she draws herself up as herself, sets the scythe upright as she
+ * did when she arrived, goes down on one knee behind it and bows her head. She stays so. */
+function death(m){const a=IDLE[3](0),knight=IDLE[0](0),oath={...knight,...KNEEL,wing:[0,0,0],scythe:{at:[10,21.3,-7],up:[.02,1,.03],blade:[.96,0,.28]},hands:{right:holds(3,[1,-.6,.3]),left:free(-.5,19,-6,.5,[-1,-.5,.2])}};
+ const struck=push(a,{hips:[0,-1,2.5],chest:[16,8,-6],waist:[8,4,0],head:[18,-12,12]});
+ const reel={...between(a,knight,.45),wing:[-6,0,-10],hips:[0,-6,1],chest:[-14,0,4],head:[-16,0,-8],scythe:{at:[11,21,-3],up:[.1,1,0],blade:[.95,0,.35]},
+  feet:{right:foot(3.5,0,4,[.4,0,-1]),left:foot(-3,0,-3,[-.4,0,-1])},hands:{right:holds(6,[1,-.4,.4]),left:free(-9,21,-6,.5,[-1,-.3,.4])}};
+ // herself again: she lifts her face
+ const self={...knight,wing:[0,0,0],hips:[0,-.3,0],hipsR:[0,-4,0],waist:[2,0,0],chest:[5,2,0],head:[12,0,0],
+  scythe:{at:[10,21.3,-5],up:[.02,1,0],blade:[.95,0,.35]},hands:{right:holds(7,[1,-.4,.5]),left:free(-2,31,-5,.3,[-1,-.6,.1])}};
+ const going={...between(self,oath,.55),head:[-8,0,0]};
+ const rest={...oath,head:[-27,-3,3],chest:[-13,2,0],waist:[-9,0,0],hips:[0,-10.6,3]};
+ const body=[[0,a],[.2,struck],[.65,reel],[.85,reel],[1.45,self],[1.8,self],[2.25,going],[2.6,oath],[3,rest]];
+ const hung=hang(STILL).tails;
+ return play(m,3,body,{sizes:release(m,.35,1.3),hair:[[0,a.tails],[.5,slack(a.tails)],[1.5,knight.tails],[1.9,knight.tails],[2.6,hung],[3,hung]],
+  coat:[[0,a.cloth],[1.45,knight.cloth],[3,knight.cloth]]})}
 
 export function story(m){const A=m.anims;A.arrival=arrival(m);A.death=death(m);A.change_0_1=first(m);A.change_1_2=second(m);A.change_2_3=third(m);
  for(const s of[0,1,2,3]){A['hurt_'+s]=hurt(m,s);A['weak_'+s]=weak(m,s)}}

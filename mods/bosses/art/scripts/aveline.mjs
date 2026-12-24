@@ -25,7 +25,9 @@ const cloth2=(base,fold=5)=>(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>{cons
  return(x,y)=>{let k=col[x];if((y+o+(x>>1))%fold==0)k*=.84;if(f=='down')k*=.6;if(f=='up')k*=1.2;return[...sh(base,k*(.98+r()*.04)),0]}};
 /** Old leather: boots, belt, bracer. A lit lip on top, a stitched line under it. */
 const leather=(base=[52,40,40])=>(f,w,h,r)=>(x,y)=>{let k=1.08-.2*(y/h);if(y==0)k*=1.55;if(y==2&&x%3&&h>4)k*=1.3;if(x==0||x==w-1)k*=.78;return[...dim(sh(base,k*(.96+r()*.08)),f),0]};
-const skin=(k=1,glow=.08)=>(f,w,h,r)=>(x,y)=>{const e=w>2&&(x==0||x==w-1)?.87:1;return[...dim(sh([214,196,192],k*e*(.985+r()*.03)),f),glow]};
+/** A glow of SOFT: her skin gives light of its own, at about two thirds of its colour, with the shading painted in. */
+const SOFT=-1;
+const skin=(k=1,drop=0)=>(f,w,h,r)=>(x,y)=>{const e=w>2&&(x==0||x==w-1)?.84:1,under=1-drop*Math.max(0,1-y/h*1.5);return[...dim(sh([222,200,194],k*e*under*(.985+r()*.03)),f),SOFT]};
 /** The cold light from inside: only at the throat, the ribs and one knee. */
 const cold=()=>(x,y)=>[...sh(TEAL,y?.75:1),.9];
 /** Burnt lacquer, like bark: nearly black, a warm gloss on the upper edge, a ragged lower edge. */
@@ -109,8 +111,8 @@ const SKIN=[232,216,212],KEY={'.':SKIN,s:[214,194,196],u:[198,172,184],n:[206,18
 const AMBER=ART.map((row,j)=>j>=11&&j<=13?row.slice(0,13)+row.slice(13).replace(/T/g,'B').replace(/t/g,'a'):'');
 const cell=(X,Y)=>[cl(Math.floor((2.5-X)*4),0,19),cl(Math.floor((45+DY-Y)*4),0,24)];
 const EYES=(col,row)=>row>=11&&row<=13&&(col>=4&&col<=6||col>=13&&col<=15);
-const face=world((X,Y,Z,f)=>{const[col,row]=cell(X,Y);let ch=f=='north'?ART[row]?.[col]||'.':'.';let c=KEY[ch]||SKIN,g=.42;
- if(ch=='a'||ch=='A'||ch=='B')g=1;else if(ch=='t')g=.55;else if(ch=='q')g=.9;else if(ch=='.'){if(Math.abs(col-9.5)>7.5||row>22)c=mix(c,KEY.s,.7)}
+const face=world((X,Y,Z,f)=>{const[col,row]=cell(X,Y);let ch=f=='north'?ART[row]?.[col]||'.':'.';let c=KEY[ch]||SKIN,g=SOFT;
+ if(ch=='a'||ch=='A'||ch=='B')g=1;else if(ch=='t')g=.55;else if(ch=='q')g=.9;else{const side=Math.abs(col-9.5),lit=(row<7?.86:1)*(side>7.5?.82:side>6.5?.92:1)*(row>22?.84:1)*(row==8&&side<8?.96:1);c=sh(c,lit)}
  if(f=='east'||f=='west')c=sh(c,.92);if(f=='down')c=sh(c,.74);if(f=='up')c=sh(c,.78);return[...c,g]});
 /** The growth on her face, one layer per stage: a patch at the eye; jaw, cheek and temple; then her whole left half. */
 const FACE_RUNS=[null,
@@ -174,20 +176,21 @@ body('chest',0,34.5,0,[5.5,.5,2.5],coat);for(const s of[-1,1])C('chest',[s*1.9-1
 C('chest',[-.25,34.75,-1.75],[.5,.5,.5],cold);C('chest',[.5,31.5,-1.9],[1,.5,.5],cold);                                   // throat, ribs
 for(const s of[-1,1])C('chest',[s*1.1-.25,35.25,-1],[.5,2,2.25],coat,{rot:[0,0,-s*16],pivot:[s*1.1,35.25,0]});box('chest',0,35.25,1.25,[2.5,2.25,.5],coat);  // collar
 C('chest',[-2,32.6,-1.85],[2.5,.5,.5],leather([78,60,70]),{rot:[0,0,-34]});C('chest',[-.5,32.6,-1.9],[2.5,.5,.5],leather([78,60,70]),{rot:[0,0,34]});   // crossed neckline
-B('neck','chest',[0,36,0]);body('neck',0,35,0,[1.5,4.5,1.75],skin(.95,.2));
+B('neck','chest',[0,36,0]);body('neck',0,35,0,[1.5,4.5,1.75],skin(.93,.22));
 
 // ---- head
-B('head','neck',[0,39,0]);
+// the game turns head_look to whom she looks at; no animation moves it
+B('head_look','neck',[0,39,0]);B('head','head_look',[0,39,0]);
 const SLABS=[[4.5,42.75,2,-2.5],[4.75,41.25,1.5,-2.5],[4.5,40.25,1,-2.5],[3.5,39.5,.75,-2.25],[2.25,39,.5,-2.25],[1.25,38.75,.25,-2]];
 const slab=(b,[w,y,h,z],mat,o)=>C(b,[-w/2,y,z],[w,h,.5-z],mat,{px:4,...o});
 for(const q of SLABS)slab('head',q,face);
-C('head',[-.25,40.75,-2.6],[.5,.75,.25],skin(.99,.3),{px:4,rot:[-9,0,0],pivot:[0,41.5,-2.5]});                          // a small nose
+C('head',[-.25,40.75,-2.6],[.5,.75,.25],skin(1),{px:4,rot:[-9,0,0],pivot:[0,41.5,-2.5]});                          // a small nose
 for(const n of[1,2,3]){B(`growth_${n}_face`,'head',[0,39,0]);for(const q of SLABS)slab(`growth_${n}_face`,q,faceGrowth(n),{inflate:.02+n*.02})}
 box('head',0,40.5,1.4,[5,4.5,3.5],scalp());box('head',0,39.5,1.5,[4,1,3],scalp());box('head',0,45,.1,[4.5,.5,4.5],scalp());box('head',0,45.5,.3,[3,.5,3],scalp());
 box('head',0,44.5,-1.9,[5,1,1.5],scalp());
 for(const s of[-1,1])C('head',[s*2.4-.25,40,0],[.5,5,2],scalp(),{inflate:.05});
 C('head',[-3,40.5,-2.85],[6,5,0],fringe,{px:4,name:'fringe'});
-for(const s of[-1,1]){C('head',[s*2.4-.25,40.75,-.9],[.5,1.25,.75],skin(.9,.3),{px:4,name:'ear'});C('head',[s*2.7,37,-1.6],[0,8,1],locks((u,r)=>.6+r()*.4),{name:'sideburn'});
+for(const s of[-1,1]){C('head',[s*2.4-.25,40.75,-.9],[.5,1.25,.75],skin(.9),{px:4,name:'ear'});C('head',[s*2.7,37,-1.6],[0,8,1],locks((u,r)=>.6+r()*.4),{name:'sideburn'});
  C('head',[s*2.7-.75,33,-2.45],[1.5,11.5,0],locks((u,r,i)=>i==1?1:.6+r()*.35),{rot:[-4,0,s*3],pivot:[s*2.6,44.5,-2.55],name:'lock'});
  box('head',s*2.6,42.5,1.1,[1.5,2.5,2.5],scalp(),{name:'knot'});box('head',s*3.2,43.4,1,[.75,1.25,1],ribbon,{px:4,name:'ribbon'});
  for(const d of[-1,1]){C('head',[s*3.3-.25,43.6,1+d*1.2-1],[.5,1,2],ribbon,{px:4,name:'ribbon_loop',rot:[-d*24,0,0],pivot:[s*3.3,44.1,1]});
@@ -200,13 +203,13 @@ for(const[side,s]of[['right',1],['left',-1]]){
  B('arm_'+side,'chest',[x,34.25,0]);
  body('arm_'+side,x,33,0,[2,2,2.25],coat);body('arm_'+side,x,27.5,0,[1.5,6,1.75],cloth2([66,54,66]));
  B('forearm_'+side,'arm_'+side,[x,28,0]);
- body('forearm_'+side,x,24,0,[1.5,4.5,1.5],cloth2([64,52,64]));body('forearm_'+side,x,21.5,0,[2,3,2],cloth2([74,58,68],3));box('forearm_'+side,x,20,0,[1,1.5,1],skin(.95,.2));
+ body('forearm_'+side,x,24,0,[1.5,4.5,1.5],cloth2([64,52,64]));body('forearm_'+side,x,21.5,0,[2,3,2],cloth2([74,58,68],3));box('forearm_'+side,x,20,0,[1,1.5,1],skin(.92));
  B('hand_'+side,'forearm_'+side,[x,20.5,0]);
- const y=20.5,h=skin(1,.22);
+ const y=20.5,h=skin(1);
  C('hand_'+side,[x+(s>0?.75:-1.25),y-3.5,-1],[.5,3.5,2],h);
  B('f1_'+side,'hand_'+side,[x+s*.9,y-3.25,0]);B('f2_'+side,'f1_'+side,[x-s*1,y-3.25,0]);
  for(let i=0;i<4;i++){const z=-1+i*.5,l=[0,.5,.5,-.5][i];
-  C('f1_'+side,[x-1,y-3.5,z],[2,.5,.5],skin(i%2?.9:1,.22));C('f2_'+side,[x-s*1.1-.25,y-3.5,z],[.5,2+l,.5],skin(i%2?.88:.98,.22))}
+  C('f1_'+side,[x-1,y-3.5,z],[2,.5,.5],skin(i%2?.9:1));C('f2_'+side,[x-s*1.1-.25,y-3.5,z],[.5,2+l,.5],skin(i%2?.88:.98))}
  B('thumb_'+side,'hand_'+side,[x+s*.9,y-.9,-.75]);C('thumb_'+side,[x-1,y-1.25,-1.25],[2,.5,.5],h);
  B('grip_'+side,'hand_'+side,[x,y-2.2,0]);
 }
@@ -366,7 +369,7 @@ m.pack();solidGlow(m);anims(m);story(m);return m}
 /** GeckoLib cuts a glowing pixel out of the base texture and draws it from the mask alone, so a half-clear one leaves
  * a near hole. What was meant to glow (eyes, embers, the cold light, edges, the lower ends of her tails) becomes fully
  * solid in its own colour; the faint wash on skin and hair is dropped. */
-function solidGlow(m){const g=m.glow;for(let i=0;i<g.length;i+=4){if(g[i+3]>=112){g.set(m.tex.subarray(i,i+3),i);g[i+3]=255}else g.fill(0,i,i+4)}}
+function solidGlow(m){const g=m.glow;for(let i=0;i<g.length;i+=4){if(g[i+3]==254)g[i+3]=255;else if(g[i+3]>=112){g.set(m.tex.subarray(i,i+3),i);g[i+3]=255}else g.fill(0,i,i+4)}}
 
 /** The game gets her at four times the size, so that every box has whole sizes; her renderer draws at 1/K. */
 export const K=4;
