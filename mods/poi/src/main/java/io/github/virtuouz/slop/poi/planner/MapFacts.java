@@ -24,19 +24,8 @@ public final class MapFacts {
     public static List<SpotFacts> of(RoomMap map) {
         int spots = map.spots().size();
         List<RoomMap.Connection> all = map.connections();
-        // First the ways anyone sees, then the hidden ones into what is still missing.
-        List<RoomMap.Connection> ways =
-                new ArrayList<>(
-                        all.stream()
-                                .filter(way ->
-                                        way.mark() == RoomMap.Mark.OPEN
-                                                || way.mark() == RoomMap.Mark.LOCKED)
-                                .toList());
-        int[] seen = distances(spots, ways, map.entrance(), -1);
-        all.stream()
-                .filter(way -> way.mark() == RoomMap.Mark.SECRET)
-                .filter(way -> seen[way.from()] < 0 || seen[way.to()] < 0)
-                .forEach(ways::add);
+        List<RoomMap.Connection> ways = ways(map);
+        int[] seen = distances(spots, seen(map), map.entrance(), -1);
         int[] distance = distances(spots, ways, map.entrance(), -1);
         int[] unlocked =
                 distances(
@@ -100,6 +89,24 @@ public final class MapFacts {
                             List.copyOf(neighbors.get(spot))));
         }
         return List.copyOf(facts);
+    }
+
+    /** The open and locked connections. */
+    private static List<RoomMap.Connection> seen(RoomMap map) {
+        return map.connections().stream()
+                .filter(way -> way.mark() == RoomMap.Mark.OPEN || way.mark() == RoomMap.Mark.LOCKED)
+                .toList();
+    }
+
+    /** What anyone sees, and the hidden ways into what that doesn't reach. */
+    static List<RoomMap.Connection> ways(RoomMap map) {
+        List<RoomMap.Connection> ways = new ArrayList<>(seen(map));
+        int[] reached = distances(map.spots().size(), ways, map.entrance(), -1);
+        map.connections().stream()
+                .filter(way -> way.mark() == RoomMap.Mark.SECRET)
+                .filter(way -> reached[way.from()] < 0 || reached[way.to()] < 0)
+                .forEach(ways::add);
+        return ways;
     }
 
     /** Connected by anything but a shortcut. */
