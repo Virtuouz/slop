@@ -5,3 +5,11 @@ tasks.named('test') {
     systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
     testLogging.showStandardStreams = project.hasProperty('maps')
 }
+
+// -PlayoutPictures=<folder> draws a few floor plans of each direction into it.
+tasks.named('test') {
+    if (project.hasProperty('layoutPictures')) {
+        systemProperty 'slop.poi.pictures', project.property('layoutPictures')
+        outputs.upToDateWhen { false }
+    }
+}

@@ -88,8 +88,13 @@ public final class Bosses {
                                     "pool",
                                     Look.of("morwenna_pool").textured("morwenna")),
                             4,
-                            // On her knees her face comes down and forward.
-                            WeakPose.of(new PartSpec("face", 0, 2.2, 1.8, 1.5F, 1.5F)),
+                            // Kneeling: her face down and forward, she herself lower.
+                            new WeakPose(
+                                    List.of(new PartSpec("face", 0, 2.6, 0.65, 1.5F, 1.5F)),
+                                    false,
+                                    20,
+                                    24,
+                                    4.1F),
                             0,
                             BossConfig.Numbers::morwenna,
                             BossBehavior::new),

@@ -5,7 +5,7 @@ Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs
 nothing else, no Slop core and none of the other Slop mods.
 
 **Nothing is generated in the world yet.** So far there are the data pack files, the settings and
-the first steps of the planner: up to which room stands where on the map.
+the first steps of the planner: up to floors, stairs, rooms and doors.
 
 ## Settings
 
@@ -37,9 +37,41 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 |---|---|
 | `purpose` | A purpose |
 | `styles`, `histories` | Choices, at least one |
-| `site` | `{ "kind": ... }`: `slop_poi:surface`, `underground`, `nether` or `end` |
-| `size` | Size of the whole place |
+| `site` | Where it may stand, see below |
+| `size` | Size of the whole place; no more than 48 wide and long is used |
+| `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
+
+#### `site`
+
+`{ "kind": "slop_poi:surface" }` and, all optional:
+
+| Field | Default | |
+|---|---|---|
+| `biomes` | all | Ids, or tags with `#`, of the biome at the middle of the floor |
+| `dimensions` | all | Ids of dimensions |
+| `min_y`, `max_y` | none | Lowest and highest floor |
+| `spawn_distance` | 0 | Fewest blocks from where the world spawns (`/setworldspawn` changes nothing) |
+| `apart` | 0 | Fewest blocks from any other chunk where a place is tried, built there or not |
+| `settings` | | What only this kind reads |
+
+The kinds say what the land has to be like, not which dimension it is:
+
+| Kind | Stands | Settings (default) |
+|---|---|---|
+| `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1) |
+| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `shaft` (false): the land above the way in has to be dry |
+| `slop_poi:below_ceiling` | on solid ground above the sea, with room below the ceiling, as in the Nether | `max_slope` (4). `roof_margin` (8): distance to the highest block of the ceiling |
+| `slop_poi:floating_island` | on an island over the void, with ground all around | `max_slope` (4). `margin` (4): island around it. `thickness` (3) |
+
+Another mod adds a kind with `SiteKinds.register(id, kind)` while the game starts; `SiteKind` says
+what it has to do.
+
+`SiteFinder.find` looks for room near a chunk. It only asks the chunk generator, so no chunk is
+loaded or made, and the same seed, chunk and poi give the same answer. It tries 4 positions and
+sizes and looks at columns about every 4 blocks at most 400 columns in all, so a
+narrow crack between them can be missed. A column of the Overworld costs a few milliseconds. Minecraft carves its caves later: what stands underground has to close
+its own walls. A height here is what the noise makes, before grass, trees and lakes.
 
 ### `purpose/<name>.json`: which rooms it needs
 
@@ -114,8 +146,21 @@ as often as one where nothing is preferred. Rooms are named by id or `#` tag.
 | `not_reached_through`: rooms | can be reached without passing any of these |
 
 A misspelled condition or a wrong value is a mistake of that file. Code adds conditions with
-`Conditions.register`. Size, outer walls and height aren't known before the layout, so there are no
-conditions about them yet.
+`Conditions.register`.
+
+These are about the room itself, which the layout makes:
+
+| Condition | The room |
+|---|---|
+| `floor: {min, max}` | is on one of these storeys; 0 is the entrance's, below it is negative |
+| `area: {min, max}` | has this much floor, in blocks |
+| `height: {min, max}` | is this high inside |
+| `outer_wall`: true or false | has a wall with the open air beyond, or none; never below ground |
+| `largest_room`: true or false | has as much floor as any other, or less |
+
+Rooms are chosen before the layout exists, so these don't count while they are chosen. The layout
+then draws floors and sizes that keep them, checks them once more at the end, and if it can't, the
+planner draws another map. A purpose's `rules` can use them like any other.
 
 Every category brings rules, so that a room with nothing but a category ends up somewhere sensible:
 
@@ -175,6 +220,26 @@ The steps so far:
 - `theme` chooses the style and history.
 - `map` draws the room map and works out the facts about each of its spots.
 - `rooms` gives every spot a room.
+- `layout` makes floors, stairs, rooms and doors of them.
+
+### Layout
+
+`x` and `z` count from the site's corner, `y` from the floor block of the entrance's storey. Rooms
+are boxes of air; walls, floors and ceilings are what is left between them.
+
+- Above ground the place is one large part (a tower or a hall) and up to two side buildings: the
+  `volumes`. Below ground, and in cellars, there is no outer shape.
+- Stairs are reserved first. Flights that share a stairwell stand on top of each other. They are
+  straight, spiral or a ladder; see `Stairs`.
+- Rooms sit on a grid of two blocks, so that walls line up, and grow into what is left over.
+- Every connection of the map is a door (with a corridor if the rooms share no wall) or a flight of
+  stairs, with the map's mark, and there are no other openings but the way in (`Opening` of kind
+  `doorway`), on the side the site's entrance faces.
+- The search is limited. If a map doesn't fit, the reason names the spot and floor, and the planner
+  draws another map.
+
+`LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
+pictures of a few sample places.
 
 ### Facts about each spot
 
