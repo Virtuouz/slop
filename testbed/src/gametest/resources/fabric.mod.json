@@ -5,6 +5,7 @@
   "name": "Slop Testbed tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["io.github.virtuouz.slop.testbed.VanillaClientGameTest"]
+    "fabric-gametest": ["io.github.virtuouz.slop.testbed.VanillaClientGameTest",
+      "io.github.virtuouz.slop.testbed.WeaponMovesetGameTest"]
   }
 }

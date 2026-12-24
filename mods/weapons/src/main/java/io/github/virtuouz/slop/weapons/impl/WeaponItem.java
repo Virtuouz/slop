@@ -1,0 +1,137 @@
+package io.github.virtuouz.slop.weapons.impl;
+
+import io.github.virtuouz.slop.weapons.api.score.Tiers;
+import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.data.Rarity;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.Level;
+
+/** A sword, dagger or hammer. All its numbers come from data and the weapon component. */
+public final class WeaponItem extends Item {
+    private static final String[] TIERS = {"I", "II", "III", "IV", "V"};
+    // Until the material says otherwise.
+    private static final int DURABILITY = 250;
+
+    WeaponItem() {
+        super(new Item.Properties().durability(DURABILITY));
+    }
+
+    @Override
+    public void inventoryTick(
+            ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (level.isClientSide()) {
+            return;
+        }
+        Weapons.refresh(stack, level.registryAccess());
+        if (selected && entity instanceof LivingEntity living) {
+            TwoHanded.stopOffHandUse(living);
+        }
+    }
+
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        return true;
+    }
+
+    @Override
+    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
+    }
+
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public boolean canBeEnchantedWith(
+            ItemStack stack, Holder<Enchantment> enchantment, EnchantingContext context) {
+        return false;
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        HolderLookup.Provider registries = context.registries();
+        if (registries == null) {
+            return;
+        }
+        WeaponData data = Weapons.data(stack);
+        Optional<Rarity> rarity =
+                data.rarity()
+                        .flatMap(id ->
+                                WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id));
+
+        MutableComponent tier =
+                Component.translatable(
+                        "tooltip.slop_weapons.tier", TIERS[Tiers.of(data.score()) - 1]);
+        data.rarity()
+                .ifPresent(id -> tier.append(" - ").append(name("rarity", id, rarity.isPresent())));
+        lines.add(
+                rarity.map(found -> tier.withStyle(style -> style.withColor(found.color())))
+                        .orElseGet(() -> tier.withStyle(ChatFormatting.GRAY)));
+
+        if (WeaponRegistries.typeOf(registries, this).map(WeaponType::twoHanded).orElse(false)) {
+            lines.add(line("tooltip.slop_weapons.two_handed"));
+        }
+        for (Optional<ResourceLocation> part : List.of(data.blade(), data.handle())) {
+            part.ifPresent(id ->
+                    lines.add(
+                            name(
+                                            "part",
+                                            id,
+                                            WeaponRegistries.get(
+                                                            registries, WeaponRegistries.PARTS, id)
+                                                    .isPresent())
+                                    .withStyle(ChatFormatting.GRAY)));
+        }
+        data.material()
+                .ifPresent(id -> {
+                    Optional<Material> material = Weapons.material(registries, stack);
+                    MutableComponent name = name("material", id, material.isPresent());
+                    lines.add(
+                            material.map(found ->
+                                            name.withStyle(style -> style.withColor(found.color())))
+                                    .orElseGet(() -> name.withStyle(ChatFormatting.GRAY)));
+                });
+        // No effect or gem exists yet, so each one is unknown.
+        data.effects().forEach(effect -> lines.add(name("effect", effect.id(), false)));
+        data.gems().forEach(gem -> lines.add(name("gem", gem, false)));
+
+        WeaponComponent component = stack.get(WeaponComponent.TYPE);
+        if (component != null && component.data().isEmpty()) {
+            lines.add(line("tooltip.slop_weapons.damaged_data").withStyle(ChatFormatting.RED));
+        }
+        if (Weapons.isBroken(stack)) {
+            lines.add(line("tooltip.slop_weapons.broken").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    private static MutableComponent line(String key) {
+        return Component.translatable(key).withStyle(ChatFormatting.GRAY);
+    }
+
+    private static MutableComponent name(String kind, ResourceLocation id, boolean known) {
+        return known
+                ? Component.translatable(Util.makeDescriptionId(kind, id))
+                : Component.translatable("tooltip.slop_weapons.unknown." + kind, id.toString());
+    }
+}
