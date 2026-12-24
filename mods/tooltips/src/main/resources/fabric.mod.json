@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_tooltips",
+  "version": "${version}",
+  "name": "Slop Tooltips",
+  "description": "Long tooltips wrap, stay on the screen, scroll when too tall and show their details on Shift.",
+  "authors": ["Gio"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.virtuouz.slop.tooltips.client.SlopTooltipsClient"]
+  },
+  "mixins": [
+    { "config": "slop_tooltips.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "slop:side": "client"
+  }
+}
