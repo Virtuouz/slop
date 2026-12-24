@@ -1,5 +1,7 @@
 # Unreleased
 
+- Vanilla's and other mods' melee weapons roll a rarity, effects and gem slots: found, traded,
+  crafted, dropped by mobs, or at the anvil. Nothing else about them changes.
 - The mod exists, with no gameplay yet.
 - The calculation of the power score, from a score to a weapon's stats and back.
 - Sword, dagger and hammer, with their types, parts, materials and rarities as data. Nothing drops them yet.
