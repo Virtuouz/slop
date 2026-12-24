@@ -4,12 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.follower.FollowerConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
 
 /** {@code config/slop_bosses.json}. */
-public record BossConfig(GroupRules group, Numbers bosses) {
+public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig followers) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -24,9 +25,9 @@ public record BossConfig(GroupRules group, Numbers bosses) {
         static final Numbers DEFAULT =
                 new Numbers(
                         big(600, 8, TWO_PHASES, 48, 32, 64, 3),
-                        big(800, 8, TWO_PHASES, 48, 32, 64, 1),
+                        big(800, 8, TWO_PHASES, 48, 32, 64, 3.4),
                         big(1500, 10, TWO_PHASES, 128, 64, 128, 1),
-                        big(700, 6, TWO_PHASES, 64, 32, 64, 1),
+                        big(700, 6, TWO_PHASES, 64, 32, 64, 3),
                         new BossSettings(
                                 300,
                                 4,
@@ -96,7 +97,8 @@ public record BossConfig(GroupRules group, Numbers bosses) {
         }
     }
 
-    public static final BossConfig DEFAULT = new BossConfig(GroupRules.DEFAULT, Numbers.DEFAULT);
+    public static final BossConfig DEFAULT =
+            new BossConfig(GroupRules.DEFAULT, Numbers.DEFAULT, FollowerConfig.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -104,7 +106,12 @@ public record BossConfig(GroupRules group, Numbers bosses) {
                                     Settings.setting("group", GroupRules.CODEC, DEFAULT.group)
                                             .forGetter(BossConfig::group),
                                     Settings.setting("bosses", Numbers.CODEC, DEFAULT.bosses)
-                                            .forGetter(BossConfig::bosses))
+                                            .forGetter(BossConfig::bosses),
+                                    Settings.setting(
+                                                    "followers",
+                                                    FollowerConfig.CODEC,
+                                                    DEFAULT.followers)
+                                            .forGetter(BossConfig::followers))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;

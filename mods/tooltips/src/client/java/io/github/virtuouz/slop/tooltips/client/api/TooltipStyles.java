@@ -25,6 +25,14 @@ public final class TooltipStyles {
     }
 
     /**
+     * Whether a style with this id was loaded, so that a chooser can prefer it and do without it.
+     * Ask while choosing: resource packs add and remove styles while the game runs.
+     */
+    public static boolean exists(ResourceLocation id) {
+        return Styles.exists(id);
+    }
+
+    /**
      * Chooses the style of single stacks, ahead of what the styles' own matches say. Return null to
      * leave a stack to them.
      */

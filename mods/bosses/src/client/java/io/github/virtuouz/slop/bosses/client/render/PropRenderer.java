@@ -34,7 +34,14 @@ final class PropRenderer extends EntityRenderer<BossProp> {
                 ? null
                 : looks.computeIfAbsent(
                         prop.kindName() + "/" + prop.look(),
-                        key -> LookRenderer.create(context, prop.getType(), kind, look));
+                        key ->
+                                LookRenderer.create(
+                                        context,
+                                        prop.getType(),
+                                        kind.name(),
+                                        kind.width(),
+                                        kind.height(),
+                                        look));
     }
 
     @Override

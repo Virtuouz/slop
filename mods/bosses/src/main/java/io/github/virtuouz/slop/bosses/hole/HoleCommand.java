@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.StreamSupport;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -21,6 +22,11 @@ final class HoleCommand {
     // How the disk is turned to whoever opens it, unless they say.
     private static final float LEAN = 9;
     private static final float ROLL = 12;
+    private static final Map<String, HoleLook> PRESETS =
+            Map.of(
+                    "doom", HoleLook.DOOM,
+                    "doom_gold", HoleLook.DOOM_GOLD,
+                    "orange", HoleLook.ORANGE);
 
     private HoleCommand() {}
 
@@ -56,7 +62,18 @@ final class HoleCommand {
     private static int open(CommandContext<CommandSourceStack> context, CompoundTag settings) {
         CommandSourceStack source = context.getSource();
         Vec3 at = Vec3Argument.getVec3(context, "pos");
-        DataResult<HoleLook> read = HoleLook.CODEC.parse(new Dynamic<>(NbtOps.INSTANCE, settings));
+        String preset = settings.getString("preset");
+        HoleLook base = preset.isEmpty() ? HoleLook.DOOM : PRESETS.get(preset);
+        if (base == null) {
+            source.sendFailure(
+                    Component.literal("No preset " + preset + ", there are " + PRESETS.keySet()));
+            return 0;
+        }
+        // What is said goes over the preset.
+        CompoundTag tag =
+                (CompoundTag) HoleLook.CODEC.encodeStart(NbtOps.INSTANCE, base).getOrThrow();
+        tag.merge(settings);
+        DataResult<HoleLook> read = HoleLook.CODEC.parse(new Dynamic<>(NbtOps.INSTANCE, tag));
         if (read.error().isPresent()) {
             source.sendFailure(Component.literal(read.error().get().message()));
             return 0;

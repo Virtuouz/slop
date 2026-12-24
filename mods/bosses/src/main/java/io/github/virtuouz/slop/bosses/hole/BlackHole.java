@@ -30,7 +30,7 @@ public class BlackHole extends Entity {
     private static final Codec<HoleLook> CODEC = HoleLook.CODEC;
 
     private CompoundTag readFrom;
-    private HoleLook look = HoleLook.DEFAULT;
+    private HoleLook look = HoleLook.DOOM;
 
     @SuppressWarnings("this-escape") // as every entity of the game does
     public BlackHole(EntityType<? extends BlackHole> type, Level level) {
@@ -49,7 +49,7 @@ public class BlackHole extends Entity {
         CompoundTag tag = entityData.get(LOOK);
         if (tag != readFrom) {
             readFrom = tag;
-            look = CODEC.parse(NbtOps.INSTANCE, tag).result().orElse(HoleLook.DEFAULT);
+            look = CODEC.parse(NbtOps.INSTANCE, tag).result().orElse(HoleLook.DOOM);
         }
         return look;
     }

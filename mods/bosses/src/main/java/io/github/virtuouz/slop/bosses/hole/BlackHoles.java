@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * that collapses after 15 seconds:
  *
  * <pre>{@code
- * HoleLook look = HoleLook.DEFAULT.aimedAt(viewer.subtract(at), 8, 12);
+ * HoleLook look = HoleLook.DOOM.aimedAt(viewer.subtract(at), 8, 12);
  * BlackHole hole = BlackHoles.open(level, at, look, 20 * 15);
  * ...
  * hole.collapse(); // earlier

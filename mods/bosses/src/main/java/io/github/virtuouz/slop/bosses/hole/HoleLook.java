@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.hole;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.phys.Vec3;
 
@@ -12,9 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * @param tilt of the disk from level, in degrees
  * @param heading the compass direction it is tilted to, in degrees: 0 is south, 90 east
  * @param speed of the turning; 1 takes about five seconds a turn at the inner edge
- * @param hot the color of the inner disk and the thin ring
- * @param mid the color of the middle of the disk
- * @param cool the color of its outer edge
+ * @param colors of the disk and the dust
  * @param dust how many streaks of dust are drawn in
  * @param reach how far out the dust starts, in blocks
  * @param openTicks how long it takes to open
@@ -26,9 +25,7 @@ public record HoleLook(
         float tilt,
         float heading,
         float speed,
-        int hot,
-        int mid,
-        int cool,
+        Colors colors,
         int dust,
         float reach,
         int openTicks,
@@ -36,44 +33,93 @@ public record HoleLook(
     /** How long the short glow after the collapse takes to fade. */
     public static final int GLOW_TICKS = 30;
 
-    public static final HoleLook DEFAULT =
-            new HoleLook(4, 4.5F, 12, 0, 1, 0xFFF0D0, 0xF08A24, 0x6E1008, 220, 24, 60, 30);
+    /**
+     * @param hot the inner disk and the thin ring
+     * @param mid the middle of the disk
+     * @param cool its outer edge
+     * @param lift how bright the faintest parts are, as a share of {@code cool}. Darker colors need
+     *     more of it to stay visible against a dark sky.
+     * @param dustFar the dust where it starts
+     * @param dustMid the dust on its way in; close by it has the color {@code hot}
+     * @param accent a second color, for sparks in the dust and a lip on the disk's inner edge
+     * @param accentAmount how much of it there is, from none at 0 to 1
+     */
+    public record Colors(
+            int hot,
+            int mid,
+            int cool,
+            float lift,
+            int dustFar,
+            int dustMid,
+            int accent,
+            float accentAmount) {
+        // Celophane's violet robe, lavender hair and gold jewelry.
+        static final Colors VIOLET =
+                new Colors(0xF1E6FF, 0xA566FF, 0x5E22B4, 0.75F, 0xB59CF2, 0xEADDFF, 0xEBB54C, 0);
+
+        static final MapCodec<Colors> CODEC =
+                RecordCodecBuilder.mapCodec(i ->
+                        i.group(
+                                        color("hot", VIOLET.hot).forGetter(Colors::hot),
+                                        color("mid", VIOLET.mid).forGetter(Colors::mid),
+                                        color("cool", VIOLET.cool).forGetter(Colors::cool),
+                                        number("lift", 0, 1, VIOLET.lift).forGetter(Colors::lift),
+                                        color("dust_far", VIOLET.dustFar)
+                                                .forGetter(Colors::dustFar),
+                                        color("dust_mid", VIOLET.dustMid)
+                                                .forGetter(Colors::dustMid),
+                                        color("accent", VIOLET.accent).forGetter(Colors::accent),
+                                        number("accent_amount", 0, 1, VIOLET.accentAmount)
+                                                .forGetter(Colors::accentAmount))
+                                .apply(i, Colors::new));
+    }
+
+    /**
+     * The hole of Celophane's Doom. Its tilt and the reach of its dust are for the fight to set.
+     */
+    public static final HoleLook DOOM =
+            new HoleLook(6, 4.5F, 12, 0, 1, Colors.VIOLET, 220, 36, 60, 30);
+
+    /** The same with gold, like her jewelry. */
+    public static final HoleLook DOOM_GOLD =
+            DOOM.withColors(
+                    new Colors(
+                            0xF1E6FF, 0xA566FF, 0x5E22B4, 0.75F, 0xB59CF2, 0xEADDFF, 0xEBB54C, 1));
+
+    /** As the pictures of black holes usually show one. */
+    public static final HoleLook ORANGE =
+            DOOM.withColors(
+                    new Colors(
+                            0xFFF0D0, 0xF08A24, 0x6E1008, 0.35F, 0xA8988F, 0xF08A24, 0xEBB54C, 0));
 
     public static final Codec<HoleLook> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
-                                    number("radius", 0.25F, 64, DEFAULT.radius)
+                                    number("radius", 0.25F, 64, DOOM.radius)
                                             .forGetter(HoleLook::radius),
-                                    number("disk", 1.5F, 8, DEFAULT.disk).forGetter(HoleLook::disk),
-                                    number("tilt", -180, 180, DEFAULT.tilt)
-                                            .forGetter(HoleLook::tilt),
-                                    number("heading", -360, 360, DEFAULT.heading)
+                                    number("disk", 1.5F, 8, DOOM.disk).forGetter(HoleLook::disk),
+                                    number("tilt", -180, 180, DOOM.tilt).forGetter(HoleLook::tilt),
+                                    number("heading", -360, 360, DOOM.heading)
                                             .forGetter(HoleLook::heading),
-                                    number("speed", -8, 8, DEFAULT.speed)
-                                            .forGetter(HoleLook::speed),
-                                    color("hot", DEFAULT.hot).forGetter(HoleLook::hot),
-                                    color("mid", DEFAULT.mid).forGetter(HoleLook::mid),
-                                    color("cool", DEFAULT.cool).forGetter(HoleLook::cool),
-                                    whole("dust", 0, 1024, DEFAULT.dust).forGetter(HoleLook::dust),
-                                    number("reach", 0, 128, DEFAULT.reach)
-                                            .forGetter(HoleLook::reach),
-                                    whole("open_ticks", 1, 1200, DEFAULT.openTicks)
+                                    number("speed", -8, 8, DOOM.speed).forGetter(HoleLook::speed),
+                                    Colors.CODEC.forGetter(HoleLook::colors),
+                                    whole("dust", 0, 1024, DOOM.dust).forGetter(HoleLook::dust),
+                                    number("reach", 0, 128, DOOM.reach).forGetter(HoleLook::reach),
+                                    whole("open_ticks", 1, 1200, DOOM.openTicks)
                                             .forGetter(HoleLook::openTicks),
-                                    whole("close_ticks", 1, 1200, DEFAULT.closeTicks)
+                                    whole("close_ticks", 1, 1200, DOOM.closeTicks)
                                             .forGetter(HoleLook::closeTicks))
                             .apply(i, HoleLook::new));
 
-    private static com.mojang.serialization.MapCodec<Float> number(
-            String name, float min, float max, float usual) {
+    private static MapCodec<Float> number(String name, float min, float max, float usual) {
         return Codec.floatRange(min, max).optionalFieldOf(name, usual);
     }
 
-    private static com.mojang.serialization.MapCodec<Integer> whole(
-            String name, int min, int max, int usual) {
+    private static MapCodec<Integer> whole(String name, int min, int max, int usual) {
         return Codec.intRange(min, max).optionalFieldOf(name, usual);
     }
 
-    private static com.mojang.serialization.MapCodec<Integer> color(String name, int usual) {
+    private static MapCodec<Integer> color(String name, int usual) {
         return whole(name, 0, 0xFFFFFF, usual);
     }
 
@@ -108,12 +154,15 @@ public record HoleLook(
                 (float) Math.toDegrees(Math.acos(Math.clamp(axis.y, -1, 1))),
                 (float) Math.toDegrees(Math.atan2(axis.x, axis.z)),
                 speed,
-                hot,
-                mid,
-                cool,
+                colors,
                 dust,
                 reach,
                 openTicks,
                 closeTicks);
+    }
+
+    public HoleLook withColors(Colors with) {
+        return new HoleLook(
+                radius, disk, tilt, heading, speed, with, dust, reach, openTicks, closeTicks);
     }
 }

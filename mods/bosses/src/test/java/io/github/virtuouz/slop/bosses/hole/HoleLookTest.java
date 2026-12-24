@@ -15,7 +15,7 @@ class HoleLookTest {
                     new Vec3(-4, 0, 0),
                     new Vec3(0, 20, -20)
                 }) {
-            HoleLook look = HoleLook.DEFAULT.aimedAt(viewer, 9, 12);
+            HoleLook look = HoleLook.DOOM.aimedAt(viewer, 9, 12);
             double sine = look.axis().dot(viewer.normalize());
             assertEquals(Math.sin(Math.toRadians(9)), sine, 1.0E-4, viewer.toString());
         }

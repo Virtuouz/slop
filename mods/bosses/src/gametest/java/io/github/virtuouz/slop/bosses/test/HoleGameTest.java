@@ -20,7 +20,7 @@ public final class HoleGameTest implements FabricGameTest {
     public void holeClosesByItself(GameTestHelper helper) {
         Scene scene = new Scene(helper, 180);
         Vec3 at = scene.spot(0.5, 0.5).add(0, 20, 0);
-        HoleLook look = HoleLook.DEFAULT.aimedAt(new Vec3(5, -20, 0), 9, 12);
+        HoleLook look = HoleLook.DOOM.aimedAt(new Vec3(5, -20, 0), 9, 12);
         BlackHole hole = BlackHoles.open(scene.level, at, look, 20);
         scene.check(hole != null && !hole.isCollapsing(), "It opens");
         scene.check(hole.look().equals(look), "Its look: " + hole.look());
@@ -35,7 +35,7 @@ public final class HoleGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses_hole_command", timeoutTicks = 200)
     public void operatorsCanOpenAndCloseOne(GameTestHelper helper) {
         Scene scene = new Scene(helper, 181);
         var server = scene.level.getServer();
@@ -53,8 +53,17 @@ public final class HoleGameTest implements FabricGameTest {
         List<BlackHole> found = holes(scene, at);
         scene.check(found.size() == 1, "Opened: " + found);
         BlackHole hole = found.getFirst();
-        scene.check(hole.look().radius() == 2.5F && hole.look().hot() == 255, "Settings");
-        scene.check(hole.look().tilt() != HoleLook.DEFAULT.tilt(), "Turned to who opened it");
+        scene.check(hole.look().radius() == 2.5F && hole.look().colors().hot() == 255, "Settings");
+        scene.check(hole.look().tilt() != HoleLook.DOOM.tilt(), "Turned to who opened it");
+        scene.check(hole.look().reach() == HoleLook.DOOM.reach(), "The rest is Doom's");
+        hole.discard();
+        server.getCommands()
+                .performPrefixedCommand(source, open + " {preset:\"orange\",radius:3.0f}");
+        BlackHole orange =
+                holes(scene, at).stream().filter(one -> !one.isRemoved()).findFirst().orElseThrow();
+        scene.check(orange.look().colors().equals(HoleLook.ORANGE.colors()), "The preset");
+        scene.check(orange.look().radius() == 3, "Settings over the preset");
+        hole = orange;
         server.getCommands().performPrefixedCommand(source, "slop_bosses hole close");
         scene.check(hole.isCollapsing(), "Collapses");
         hole.discard();

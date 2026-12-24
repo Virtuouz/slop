@@ -53,6 +53,7 @@ final class HoleDust {
             double angle = random(seed, 3) * Math.PI * 2;
             double lift = random(seed, 4) * 2 - 1;
             double far = reach * (0.45 + 0.55 * random(seed, 5));
+            boolean spark = random(seed, 6) < 0.16 * look.colors().accentAmount();
             float show = (float) (Math.min(1, p * 4) * Math.min(1, (1 - p) * 12)) * phase.dust();
             if (show <= 0.02F) {
                 continue;
@@ -79,7 +80,8 @@ final class HoleDust {
                             cell,
                             p,
                             k,
-                            show * (float) clear);
+                            show * (float) clear,
+                            spark);
                 }
             }
         }
@@ -94,10 +96,15 @@ final class HoleDust {
             double cell,
             double p,
             int k,
-            float show) {
+            float show,
+            boolean spark) {
         double half = at.length() * cell * (k < 2 ? 0.75 : 0.5);
-        // Cold far out, hot close in.
-        int color = p > 0.8 ? look.hot() : p > 0.45 ? look.mid() : 0xA8988F;
+        // Faint far out, hot close in, and some of them sparks of the second color.
+        HoleLook.Colors colors = look.colors();
+        int color =
+                spark
+                        ? colors.accent()
+                        : p > 0.8 ? colors.hot() : p > 0.45 ? colors.dustMid() : colors.dustFar();
         float alpha = show * (1 - (float) k / PIECES) * (float) (0.45 + 0.55 * p);
         // Premultiplied, and covering less than it lights, so that it shows by day too.
         float r = (color >> 16 & 255) / 255F * alpha;

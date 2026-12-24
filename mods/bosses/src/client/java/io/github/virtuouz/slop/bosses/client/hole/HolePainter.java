@@ -77,6 +77,7 @@ final class HolePainter {
     private double vY;
     private double vZ;
     private final float[][] ramp = new float[5][];
+    private float[] accent;
     // Of each lane of the disk: how far it has turned, how many clumps it has, how bright it is.
     private final double[] laneTurned = new double[LANES + 1];
     private final int[] laneClumps = new int[LANES + 1];
@@ -103,11 +104,17 @@ final class HolePainter {
             light = new float[size * 3];
             blurred = new float[size * 3];
         }
-        ramp[0] = color(look.cool(), 0.35F);
-        ramp[1] = color(look.cool(), 1);
-        ramp[2] = color(look.mid(), 1);
-        ramp[3] = color(look.hot(), 1);
-        ramp[4] = new float[] {1, 1, 0.97F};
+        HoleLook.Colors colors = look.colors();
+        ramp[0] = color(colors.cool(), colors.lift());
+        ramp[1] = color(colors.cool(), 1);
+        ramp[2] = color(colors.mid(), 1);
+        ramp[3] = color(colors.hot(), 1);
+        // Nearly white, still with a touch of the hottest color.
+        ramp[4] =
+                new float[] {
+                    0.3F * ramp[3][0] + 0.7F, 0.3F * ramp[3][1] + 0.7F, 0.3F * ramp[3][2] + 0.7F
+                };
+        accent = color(colors.accent(), 1);
 
         eyeDistance = Math.sqrt(of.eyeX * of.eyeX + of.eyeY * of.eyeY + of.eyeZ * of.eyeZ);
         vX = of.eyeX / eyeDistance;
@@ -353,6 +360,14 @@ final class HolePainter {
             value *= 0.9;
         }
         float[] c = shade(value);
+        // A thin lip of the second color along the inner edge.
+        float lip = (float) Math.clamp((0.075 - x) / 0.03, 0, 1) * look.colors().accentAmount();
+        if (lip > 0) {
+            float lit = (float) Math.min(value, 1.1);
+            for (int i = 0; i < 3; i++) {
+                c[i] += (accent[i] * lit - c[i]) * lip;
+            }
+        }
         float a = (float) Math.clamp(alpha * phase.glow(), 0, 1);
         // Very bright parts shine past their own cover.
         float over = (float) Math.clamp(value - 0.75, 0, 0.6) * (float) edge * 0.5F;

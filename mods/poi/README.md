@@ -1,0 +1,203 @@
+# Slop POI
+
+A generator for places (towers, crypts, outposts) that differ every time and still make sense, for
+Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs Fabric API and
+nothing else, no Slop core and none of the other Slop mods.
+
+**Nothing is generated in the world yet.** So far there are the data pack files, the settings and
+the first steps of the planner: up to which room stands where on the map.
+
+## Settings
+
+`config/slop_poi.json`, read when the server starts and on `/reload`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `enabled` | `true` | Generate places at all |
+| `distance` | `24` | Average distance between places, in chunks |
+| `left_out` | `[]` | Ids of `poi` files that are never built |
+
+## Data pack files
+
+In `data/<namespace>/slop_poi/`. They are read when the world starts; `/reload` doesn't read them
+again. A file with a mistake is left out, the log says which file and field, and the rest keeps
+working. Misspelled fields count as mistakes. Small examples of every kind are in
+[the test data](src/gametest/resources/data/slop_poi_test).
+
+Ids in a file can name other mods' rooms, blocks, mobs and loot tables. A file naming a block, mob
+or loot table that doesn't exist is left out, and so is a place or purpose that lacks something it
+can't do without. A missing style, history, optional or rare room is only dropped from its list.
+
+Lists of choices look like `[{ "id": "...", "weight": 3 }]`; the weight is 1 if left out. Ranges
+look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ranges, in blocks.
+
+### `poi/<name>.json`: one kind of place
+
+| Field | |
+|---|---|
+| `purpose` | A purpose |
+| `styles`, `histories` | Choices, at least one |
+| `site` | `{ "kind": ... }`: `slop_poi:surface`, `underground`, `nether` or `end` |
+| `size` | Size of the whole place |
+| `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
+
+### `purpose/<name>.json`: which rooms it needs
+
+| Field | |
+|---|---|
+| `shape` | A shape |
+| `rooms.required` | `[{ "id": ..., "count": 1 }]` |
+| `rooms.optional`, `rooms.rare` | Choices |
+| `room_count` | Range of rooms, 2 to 128 |
+| `route_length` | Range of rooms on the main route, entrance and goal included |
+| `branches`, `loops` | Ranges of side branches and of extra connections, none by default |
+| `rules` | More rules for this purpose's places: `[{ "rooms": [...], "requires": [...], "prefers": [...] }]`. They add to a room's own and can't weaken them |
+
+A purpose whose counts no map of its shape can have is left out.
+
+### `shape/<name>.json`: how the rooms hang together
+
+The mod has `slop_poi:line` (a tower), `slop_poi:hub` (an outpost with wings) and `slop_poi:net` (a
+crypt). A data pack can add more or replace them.
+
+| Field | Default | |
+|---|---|---|
+| `branch_length` | required | Range of rooms in one side branch |
+| `branch_from` | `route` | `route`: any room of the main route but the goal. `hubs`: only hubs. `anywhere`: also other branches, though never their end |
+| `doors` | 3 | Most connections of a room that isn't a hub |
+| `hubs`, `hub_doors` | none, 5 | Range of rooms on the main route that may have more, and how many. `hubs` branches get as many hubs as they need |
+| `max_depth` | 16 | Most steps from the entrance to any room |
+| `loop_kinds` | all 1 | Weights of `open` (a second way), `shortcut` (opens from the inside) and `secret` (a hidden way) |
+| `locks`, `secrets` | none | Ranges of locked doors and of side branches behind a hidden door. Fewer if no more fit |
+
+No room has more than one shortcut.
+
+An open second way never makes the main route a detour. A locked door can't be walked around,
+except by a hidden way, and its key is always to be had before it.
+
+### `room/<name>.json`: one type of room
+
+| Field | |
+|---|---|
+| `category` | Required: `entrance`, `passage`, `living`, `service`, `storage`, `defense`, `sacred`, `ceremonial`, `treasure`, `prison` or `secret` |
+| `size` | Inside the walls; 3 to 7 wide and long and 3 to 5 high by default |
+| `pieces` | Hand-built pieces for each style: `{ "<style>": ["<structure>"] }` |
+| `count` | Fewest and most per place, either may be left out |
+| `max_doors` | Most connections its spot may have, 3 by default. A hall has more |
+| `requires` | List of conditions that are never broken |
+| `prefers` | List of conditions, each with a `weight` |
+| `lifts` | Rules of the category that don't hold for this room, by name |
+| `joins` | Purposes this room adds itself to: `[{ "purpose": ..., "as": "optional", "weight": 1, "count": 1 }]`, `as` being `required`, `optional` or `rare` |
+
+`joins` lets a data pack add a room to a purpose without copying its file. Rooms can also be
+grouped with tags, in `data/<namespace>/tags/slop_poi/room/<name>.json`.
+
+### Placement rules
+
+An entry of `requires` is an object of conditions, such as `{ "dead_end": true }`; all have to
+hold. An entry of `prefers` also has a `weight`: a spot where it holds is chosen `1 + weight` times
+as often as one where nothing is preferred. Rooms are named by id or `#` tag.
+
+| Condition | The spot |
+|---|---|
+| `zone: ["core"]` | is in one of these zones |
+| `depth: {min, max}` | is this deep, 0 to 1 |
+| `rooms_from_entrance: {min, max}` | is this many steps from the entrance |
+| `doors: {min, max}` | has this many connections |
+| `main_route`, `end_of_main_route`, `dead_end`, `in_loop`, `behind_lock`, `hidden`: true or false | is so, or isn't |
+| `passed_through`: true or false | is on every way to some other room, or to none |
+| `way_to_public`: true or false | is on every way to some room of the public zone, or to none |
+| `next_to`, `not_next_to`: rooms | is connected to one of these, or to none |
+| `near: {rooms, max}` | is at most `max` steps from one of these |
+| `after`: rooms | is further from the entrance than one of these |
+| `reached_through`: rooms | can't be reached without passing one of these |
+| `not_reached_through`: rooms | can be reached without passing any of these |
+
+A misspelled condition or a wrong value is a mistake of that file. Code adds conditions with
+`Conditions.register`. Size, outer walls and height aren't known before the layout, so there are no
+conditions about them yet.
+
+Every category brings rules, so that a room with nothing but a category ends up somewhere sensible:
+
+| Name, for `lifts` | Categories | What it says |
+|---|---|---|
+| `entrance_only` | entrance | only at the entrance |
+| `not_at_entrance` | sacred, ceremonial, treasure, prison | never in the entrance zone |
+| `not_a_way_to_public` | living, treasure, prison | nobody walks through it to reach a public room |
+| `hidden_only` | secret | only in a hidden spot |
+
+### How rooms are chosen
+
+- The rooms in `rooms.required`, and those with a `count.min`, have to be there and are never hidden.
+- The other spots are filled from `rooms.optional`, by weight.
+- A rare room of weight 1 is in one place of ten (weight 3 in three), if it fits.
+- After each room, the search looks at what is still possible everywhere and goes on where there is
+  least choice. A dead end takes it back a step. It tries at most 2000 rooms per map and 8 maps,
+  and then there is no place. A rule in `requires` is never dropped.
+- A room that could never be placed in a purpose is found when the files load: rules that leave no
+  zone, a neighbor the purpose doesn't have, more needed rooms than it allows. If it has to be
+  there, the purpose is left out, else only the room.
+- A spot gets no more doors than some room of the purpose allows. Give a place with hubs enough
+  halls (`max_doors`) to stand on them.
+
+`RoomText.explain` says for every room of a plan why it stands there: its rules, what was preferred
+and where else the map alone rules it out.
+
+### `style/<name>.json`: what it is built of
+
+| Field | |
+|---|---|
+| `blocks` | Choices of blocks for each of `wall`, `base`, `trim`, `floor` and `roof`; more roles are allowed |
+| `roof_shapes`, `window_shapes` | Choices of shape names |
+
+### `history/<name>.json`: what happened since
+
+| Field | |
+|---|---|
+| `damage` | Share of the building that is broken, 0 (default) to 1 |
+| `light` | Share of its lights that still burn, 0 to 1 (default) |
+| `mobs`, `loot` | Choices of mobs and loot tables, none by default |
+
+## The planner
+
+The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of
+steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a seed, and returns a
+`Plan` or the reason why there is none. The same three give the same plan.
+
+- A step names what it reads and writes (`Key`), and can touch nothing else.
+- Each step gets its own random numbers from the seed, so changing one doesn't reshuffle the others.
+- `replace` and `after` make a planner with another or an additional step.
+- A step that fails makes the planner try again with new numbers, 8 times in all.
+- `Plan.CODEC` saves and loads a plan, with a version number.
+
+The steps so far:
+
+- `theme` chooses the style and history.
+- `map` draws the room map and works out the facts about each of its spots.
+- `rooms` gives every spot a room.
+
+### Facts about each spot
+
+`SpotFacts`, measured from the entrance and never by floor: the zone, the depth from 0 at the
+entrance to 1 at the goal, the fewest rooms from the entrance, the spots every way there passes
+through, the neighbors, and whether it is on the main route, a dead end, part of a loop, behind a
+lock or hidden. Shortcuts and hidden ways don't count as a way there, except the hidden way into a
+spot that has no other.
+
+The zones are `entrance`, `public` below a depth of 0.4, `core` and `private`. `core` is a depth of
+0.7 or more on the main route, or one connection from the goal (shortcuts don't count). Every other
+spot is `private`, also a deep one at the end of a side branch.
+
+`MapText.draw` shows a map as text. `:mods:poi:test -Pmaps` prints one of each shape, and the
+places of the sample recipes with their reasons:
+
+```
+0* entrance 0.00
+`- 1* public 0.25
+   |- [locked, key in 1] 2* private 0.50
+   |  `- 3* core 0.75
+   |     |- 4* core 1.00
+   |     `- 5 private 1.00
+   `- [hidden] 6 private 0.50
++ 5 - 0 [shortcut from 5]
+```

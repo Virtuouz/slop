@@ -1,0 +1,3 @@
+{ "category": "sacred", "count": { "max": 1 },
+  "requires": [{ "near": { "rooms": ["samples:lookout", "samples:throne_room", "samples:burial_chamber"], "max": 2 } }],
+  "prefers": [{ "dead_end": true, "weight": 3 }] }
