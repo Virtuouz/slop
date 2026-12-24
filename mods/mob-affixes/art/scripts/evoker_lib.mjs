@@ -33,7 +33,12 @@ export const tooth=calm([186,174,148]);
 export const flesh=rim(calm([128,88,84]),.3,.5);
 export const flame=(f,w,h,r)=>(x,y)=>[...mix(HOTR,RED,h>1?1-y/(h-1):r()*.5),1];
 /** What a warning is made of: blood that burns. */
-export const ember=(f,w,h,r)=>()=>[...mix(RED,HOTR,r()*.6),1];
+export const ember=(f,w,h,r)=>{const tall=h>=w,n=tall?w:h;return(x,y)=>{const a=tall?x:y,edge=n>1&&(a==0||n>2&&a==n-1);
+ return[...(edge?mix([92,6,10],[120,10,14],r()):mix(RED,HOTR,r()*.35)),1]}};
+/** The bright heart of a warning, which travels as the warning builds. */
+export const core=(f,w,h,r)=>(x,y)=>[...mix([255,98,70],[255,160,122],r()),1];
+/** A lit thread: thin as any, two tones along it. */
+export const litThread=(f,w,h,r)=>(x,y)=>[...(y%5<3?[176,18,20]:[122,10,14]),1];
 /** Cuts a ring into n arcs on bones of their own, so that it can burst outward without growing thick. The warning's
  * cubes go along, on bones `warn_<i>`. Arc 0 starts at the right, in the ring's own plane. */
 export function arcs(m,ring,warn,n,from){const C=find(m,ring).pivot;
@@ -43,9 +48,9 @@ export function arcs(m,ring,warn,n,from){const C=find(m,ring).pivot;
  if(!find(m,warn).cubes.length)m.bones.splice(m.bones.indexOf(find(m,warn)),1)}
 /** The outline at night: a cold light on the upper edge of what stands at the top and the sides of a body, and along
  * one side of the bars of a ring. */
-export function moonlit(m,bones,names){const lit=(mat,bar)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);
+export function moonlit(m,bones,names,[k,a]=[.6,.7]){const lit=(mat,bar)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);
    const on=bar?(f=='north'||f=='south'||f=='east'||f=='west')&&x==0:f=='up'?y==0||y==h-1||x==0||x==w-1:f!='down'&&y==0;
-   return on?[...mix(v.slice(0,3),[150,164,205],.6),.7]:v}};
+   return on?[...mix(v.slice(0,3),[150,164,205],k),a]:v}};
  for(const b of m.bones){const bar=bones.test(b.name);for(const c of b.cubes)if(bar||names.test(c.name))c.mat=lit(c.mat,bar)}}
 /** The red thread that holds the family up. */
 export const red=(f,w,h,r)=>(x,y)=>[...[104+r()*16,12,16],.55];

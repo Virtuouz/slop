@@ -1,6 +1,6 @@
 // The Sleeping God (#39), a sleeping being that hangs from its broken halo by red threads.
 import{Model,stamp}from'./kit.mjs';
-import{rim,habit,orphrey,rusted,limb,HOTR,RED,sides,strut,packed,moonlit,arcs,ember,flame,tie,find,lowest}from'./evoker_lib.mjs';
+import{rim,habit,orphrey,rusted,limb,HOTR,RED,sides,strut,packed,moonlit,arcs,ember,core,litThread,flame,tie,find,lowest}from'./evoker_lib.mjs';
 /** Rounds a box by paint: each face darkens softly toward its sides and bottom. */
 const soft=(c,g)=>(f,w,h,r)=>(x,y)=>{const u=w>1?x/(w-1)*2-1:0,v=h>1?y/(h-1)*2-1:0,k=(f=='down'?.74:1)*(1-.12*u**4-.05*v**4-.06*Math.max(0,v))*(.985+r()*.03);return[c[0]*k,c[1]*k,c[2]*k,f=='down'?0:g]};
 const SKIN=[188,176,167],face_=soft(SKIN,.34),line=soft([112,90,92],.2),mouth=soft([158,134,132],.26),dried=soft([104,32,30],.3),veil=soft([104,92,100],.22);
@@ -106,11 +106,13 @@ function build(tw,th){const m=new Model('evoker_nether_star',tw,th,411);
  m.bone('warn_halo','halo',C);
  for(let i=0;i<24;i++)if(![3,4,14].includes(i))tube(m,'warn_halo',[on(i*15),on((i+1)*15)],[[2,3]],ember,'warn');
  arcs(m,'halo','warn_halo',8,R-4);
+ m.bone('warn_ring','halo',C);for(const a of[60,240])tube(m,'warn_ring',[on(a),on(a+12),on(a+24)],[[3,4]],core,'warn');
  // ---- the threads it hangs by
  const wrist=n=>find(m,'hand_'+n).pivot;
  [[180,'hand_left',wrist('left')],[0,'hand_right',wrist('right')],[145,'torso',[-9,79,6]],[35,'torso',[9,79,6]],[92,'torso',[1,86,6]],[115,'head',[HEAD[0]-4,HEAD[1]+9,HEAD[2]+2]],[240,'shin_left',[-1.6,27,1]],[292,'shin_right',[1.6,27,1]]]
   .forEach(([a,b,p],i)=>{const n='thread_'+i;tie(m,n,'halo',on(a),b,p);const c=m.bones.at(-1).cubes[0];
-   m.bone('warn_'+n,n,m.bones.at(-1).pivot).cube('warn_'+n,[c.from[0]-.5,c.from[1],c.from[2]-.5],[2,c.size[1],2],ember,{name:'warn'})});
+   m.bone('warn_'+n,n,m.bones.at(-1).pivot).cube('warn_'+n,c.from,c.size,litThread,{name:'warn',inflate:-.12});
+   m.bone('warn_bead_'+i,'warn_'+n,m.bones.at(-1).pivot).cube('warn_bead_'+i,[c.from[0],c.from[1],c.from[2]],[1,5,1],core,{name:'warn',inflate:.02})});
  m.bone('stole_left','torso',[-5,79,0]).bone('stole_right','torso',[5,79,0]).bone('book','body',[0,56,-6]).bone('cover_left','book',[0,56,-6]).bone('cover_right','book',[0,56,-6]);
  for(let i=0;i<9;i++)m.bone('chain_'+i,'body',[0,50,-4]);
  moonlit(m,/^halo/,/^(shoulder|crown|skull|upper|robe)$/);

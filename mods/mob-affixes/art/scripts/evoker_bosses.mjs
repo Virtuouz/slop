@@ -3,7 +3,7 @@
 // a red blindfold, a broken wheel and many hands that hold the open book. Bone names of archsummoner, so that
 // its moves play on it, and shins of its own so that it can kneel in Blood Price. +X is the boss's right.
 import{Model,stamp}from'./kit.mjs';
-import{moonlit,arcs,ember,flame,HOTR,RED,GOLD,pale,cold,habit,orphrey,waxen,rusted,hide,hidebound,leaf,limb,sides,ray,strut,chain,packed,write,find,lowest,point}from'./evoker_lib.mjs';
+import{moonlit,arcs,ember,core,flame,HOTR,RED,GOLD,pale,cold,habit,orphrey,waxen,rusted,hide,hidebound,leaf,limb,sides,ray,strut,chain,packed,write,find,lowest,point}from'./evoker_lib.mjs';
 import{sleepingGod,rest,sway}from'./evoker_god.mjs';
 import{animate}from'./evoker_boss_anims.mjs';
 import{writeBoss}from'./evoker_boss_write.mjs';
@@ -102,7 +102,7 @@ function build(tw,th){const m=new Model('evoker_netherite',tw,th,211);
  // nine links from the girdle to the foot of the book, as on the boss
  warnings(m,(a,r)=>[3+r*Math.cos(a*Math.PI/180),55+r*Math.sin(a*Math.PI/180),8]);
  arcs(m,'halo','warn_wheel',8,9);
- moonlit(m,/^halo/,/^(shoulder|veil|veil_edge|veil_side|crown|crown_tooth|sleeve|bell|back_slab|hump|collar_back)$/);
+ moonlit(m,/^halo/,/^(shoulder|shoulder_trim|veil|veil_edge|veil_side|crown|crown_tooth|sleeve|sleeve_low|extra_sleeve|bell|bell_mouth|cuff|back_slab|hump|collar_back|train|train_foot|heap|back|back_fold)$/,[.8,.8]);
  const L=links([4,25,-7],[2,24,-14]);L.forEach(({p,r},i)=>m.bone('chain_'+i,'body',p,r).cube('chain_'+i,[p[0]-(i%2?.5:1.5),p[1]-1.5,p[2]-(i%2?1.5:.5)],i%2?[1,3,3]:[3,3,1],iron,{name:'link',inflate:-.1}));
  return m}
 
@@ -111,6 +111,9 @@ function warnings(m,P){
  m.bone('warn_wheel','halo',[3,55,8]);
  const arc=(angles,R)=>angles.slice(1).forEach((b,i)=>strut(m,'warn_wheel',P(angles[i],R),P(b,R),[2,4],ember,'warn'));
  arc([108,128,151,172,196,214,240],19);arc([262,283,305,330,352,372,396,420,442],19);arc([22,50,71,98,124],12.5);
+ // the bright heart that runs round the wheel
+ m.bone('warn_ring','halo',[3,55,8]);
+ for(const a of[118,298])strut(m,'warn_ring',P(a,19),P(a+24,19),[3,5],core,'warn');
  m.bone('warn_candles','torso',[0,52,0]);
  for(const[x,z,h]of[[-14,0,5],[-12,2,3],[-10.5,-1,2],[11,1,4],[13,-1,2]]){const y=(x<0?49.5:49.6)+h;
   m.cube('warn_candles',[x-1.5,y,z-1.5],[3,5,3],flame,{name:'warn'}).cube('warn_candles',[x-.5,y+5,z-.5],[1,4,1],flame,{name:'warn'});}
@@ -150,9 +153,13 @@ function bloodPrice(m){const L=4,pose={torso:[-24,0,0],head:[-20,0,6],halo:[14,0
 
 /** The settings file of TIERS.md. The eyes come last, as the whole family's warnings do. */
 function settings(star){
- const warn=star?[[...Array(8)].map((_,i)=>'warn_thread_'+i),[...Array(8)].map((_,i)=>'warn_halo_'+i),['warn_eyes']]
-   :[[...Array(8)].map((_,i)=>'warn_wheel_'+i),['warn_candles','warn_book'],['warn_eyes']];
- return{size:star?3.2:2.1,shadow:star?1.8:2,speeds:{walk:star?1.6:1.4},strikes:{iron_halo:1,crimson_verdict:1.5,blood_sigil:2},warnings:{default:warn},parts:{}};
+ const n=(p,from=0,to=8)=>[...Array(to-from)].map((_,i)=>p+(from+i)),ring=star?'warn_halo_':'warn_wheel_';
+ const warn=star?[n('warn_thread_'),['warn_ring',...n(ring)],['warn_eyes']]:[['warn_ring',...n(ring)],['warn_candles','warn_book'],['warn_eyes']];
+ // the halo of the Iron Halo leaves its threads dark, and lights half after half
+ const halo=[['warn_ring',...n(ring,0,4)],[...n(ring,4,8),...(star?[]:['warn_candles','warn_book'])],['warn_eyes']];
+ return{size:star?3.2:2.1,shadow:star?1.8:2,speeds:{walk:star?1.6:1.4},
+  strikes:{iron_halo:1,crimson_verdict:1.5,blood_sigil:2,fang_line:1,dark_congregation:2.5,grimoire_pages:1,enrage:1,price_paid:.3,spawn:2.5},
+  warnings:{default:warn,iron_halo:halo,spawn:[[],[],['warn_eyes']]},parts:{}};
 }
 export const boss=star=>{const m=star?sleepingGod():pontiff();animate(m,star);return m};
 if(process.argv[1].endsWith('evoker_bosses.mjs'))for(const star of[false,true])writeBoss(boss(star),settings(star));

@@ -7,11 +7,18 @@
   "strikes": {
     "iron_halo": 1,
     "crimson_verdict": 1.5,
-    "blood_sigil": 2
+    "blood_sigil": 2,
+    "fang_line": 1,
+    "dark_congregation": 2.5,
+    "grimoire_pages": 1,
+    "enrage": 1,
+    "price_paid": 0.3,
+    "spawn": 2.5
   },
   "warnings": {
     "default": [
       [
+        "warn_ring",
         "warn_wheel_0",
         "warn_wheel_1",
         "warn_wheel_2",
@@ -25,6 +32,33 @@
         "warn_candles",
         "warn_book"
       ],
+      [
+        "warn_eyes"
+      ]
+    ],
+    "iron_halo": [
+      [
+        "warn_ring",
+        "warn_wheel_0",
+        "warn_wheel_1",
+        "warn_wheel_2",
+        "warn_wheel_3"
+      ],
+      [
+        "warn_wheel_4",
+        "warn_wheel_5",
+        "warn_wheel_6",
+        "warn_wheel_7",
+        "warn_candles",
+        "warn_book"
+      ],
+      [
+        "warn_eyes"
+      ]
+    ],
+    "spawn": [
+      [],
+      [],
       [
         "warn_eyes"
       ]
