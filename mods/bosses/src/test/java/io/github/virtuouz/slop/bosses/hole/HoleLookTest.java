@@ -2,10 +2,25 @@ package io.github.virtuouz.slop.bosses.hole;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class HoleLookTest {
+    @Test
+    void nothingSaidIsDoomsAndThePlainOneStaysPlain() {
+        assertEquals(1, HoleLook.DOOM.colors().accentAmount());
+        assertEquals(0, HoleLook.DOOM_PLAIN.colors().accentAmount());
+        assertEquals(HoleLook.DOOM, read(new JsonObject()));
+        var plain = HoleLook.CODEC.encodeStart(JsonOps.INSTANCE, HoleLook.DOOM_PLAIN);
+        assertEquals(HoleLook.DOOM_PLAIN, read(plain.getOrThrow().getAsJsonObject()));
+    }
+
+    private static HoleLook read(JsonObject settings) {
+        return HoleLook.CODEC.parse(JsonOps.INSTANCE, settings).getOrThrow();
+    }
+
     @Test
     void aimedSoThatTheViewerLooksOnTheDiskFromSoHigh() {
         for (Vec3 viewer :

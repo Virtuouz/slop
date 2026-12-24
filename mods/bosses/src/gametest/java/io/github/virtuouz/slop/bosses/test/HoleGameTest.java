@@ -56,6 +56,7 @@ public final class HoleGameTest implements FabricGameTest {
         scene.check(hole.look().radius() == 2.5F && hole.look().colors().hot() == 255, "Settings");
         scene.check(hole.look().tilt() != HoleLook.DOOM.tilt(), "Turned to who opened it");
         scene.check(hole.look().reach() == HoleLook.DOOM.reach(), "The rest is Doom's");
+        scene.check(hole.look().colors().accentAmount() == 1, "With Doom's gold");
         hole.discard();
         server.getCommands()
                 .performPrefixedCommand(source, open + " {preset:\"orange\",radius:3.0f}");

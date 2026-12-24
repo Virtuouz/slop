@@ -25,7 +25,7 @@ final class HoleCommand {
     private static final Map<String, HoleLook> PRESETS =
             Map.of(
                     "doom", HoleLook.DOOM,
-                    "doom_gold", HoleLook.DOOM_GOLD,
+                    "doom_plain", HoleLook.DOOM_PLAIN,
                     "orange", HoleLook.ORANGE);
 
     private HoleCommand() {}

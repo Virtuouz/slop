@@ -18,4 +18,5 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
-- A black hole with a turning disk for fights to come, drawn without shaders: `/slop_bosses hole`.
+- A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
+  shaders: `/slop_bosses hole`.

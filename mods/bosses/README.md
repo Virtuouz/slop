@@ -40,10 +40,11 @@ far side shows bent over the sphere. It pulls and hurts nobody, is not saved, an
 | `/slop_bosses hole open <position> [settings]` | Opens one, its disk turned towards you |
 | `/slop_bosses hole close` | Lets all of them collapse |
 
-The usual one is Doom's, violet with dust of lavender and white, its sphere 6 blocks in radius.
+The usual one is Doom's: violet with dust of lavender and white, gold sparks and a gold lip on the
+disk like her jewelry, its sphere 6 blocks in radius.
 
-Settings are written like `{preset:"doom_gold",speed:2.0f,seconds:15}`. `preset` is the look to start
-from: `doom`, `doom_gold` (with gold sparks and a gold lip on the disk, like her jewelry) or
+Settings are written like `{preset:"doom_plain",speed:2.0f,seconds:15}`. `preset` is the look to start
+from: `doom`, `doom_plain` (without the gold) or
 `orange`. The rest changes it: `radius` of the sphere in blocks, `disk` (its reach in radii), `tilt`
 and `heading` of the disk in degrees, `speed`, the colors `hot`, `mid` and `cool`, `lift` (how bright
 the faintest parts of the disk are), the dust's `dust_far` and `dust_mid`, `accent` and

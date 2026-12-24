@@ -54,37 +54,38 @@ public record HoleLook(
             int accent,
             float accentAmount) {
         // Celophane's violet robe, lavender hair and gold jewelry.
-        static final Colors VIOLET =
-                new Colors(0xF6EEFF, 0xC98FFF, 0x5518AC, 0.6F, 0xB59CF2, 0xEADDFF, 0xE0A540, 0);
+        static final Colors DOOM =
+                new Colors(0xF6EEFF, 0xC98FFF, 0x5518AC, 0.6F, 0xB59CF2, 0xEADDFF, 0xE0A540, 1);
 
         static final MapCodec<Colors> CODEC =
                 RecordCodecBuilder.mapCodec(i ->
                         i.group(
-                                        color("hot", VIOLET.hot).forGetter(Colors::hot),
-                                        color("mid", VIOLET.mid).forGetter(Colors::mid),
-                                        color("cool", VIOLET.cool).forGetter(Colors::cool),
-                                        number("lift", 0, 1, VIOLET.lift).forGetter(Colors::lift),
-                                        color("dust_far", VIOLET.dustFar)
+                                        color("hot", DOOM.hot).forGetter(Colors::hot),
+                                        color("mid", DOOM.mid).forGetter(Colors::mid),
+                                        color("cool", DOOM.cool).forGetter(Colors::cool),
+                                        number("lift", 0, 1, DOOM.lift).forGetter(Colors::lift),
+                                        color("dust_far", DOOM.dustFar)
                                                 .forGetter(Colors::dustFar),
-                                        color("dust_mid", VIOLET.dustMid)
+                                        color("dust_mid", DOOM.dustMid)
                                                 .forGetter(Colors::dustMid),
-                                        color("accent", VIOLET.accent).forGetter(Colors::accent),
-                                        number("accent_amount", 0, 1, VIOLET.accentAmount)
+                                        color("accent", DOOM.accent).forGetter(Colors::accent),
+                                        number("accent_amount", 0, 1, DOOM.accentAmount)
                                                 .forGetter(Colors::accentAmount))
                                 .apply(i, Colors::new));
     }
 
     /**
-     * The hole of Celophane's Doom. Its tilt and the reach of its dust are for the fight to set.
+     * The hole of Celophane's Doom: violet, with gold like her jewelry. Its tilt and the reach of
+     * its dust are for the fight to set.
      */
     public static final HoleLook DOOM =
-            new HoleLook(6, 4.5F, 12, 0, 1, Colors.VIOLET, 220, 36, 60, 30);
+            new HoleLook(6, 4.5F, 12, 0, 1, Colors.DOOM, 220, 36, 60, 30);
 
-    /** The same with gold, like her jewelry. */
-    public static final HoleLook DOOM_GOLD =
+    /** The same without the gold. */
+    public static final HoleLook DOOM_PLAIN =
             DOOM.withColors(
                     new Colors(
-                            0xF6EEFF, 0xC98FFF, 0x5518AC, 0.6F, 0xB59CF2, 0xEADDFF, 0xE0A540, 1));
+                            0xF6EEFF, 0xC98FFF, 0x5518AC, 0.6F, 0xB59CF2, 0xEADDFF, 0xE0A540, 0));
 
     /** As the pictures of black holes usually show one. */
     public static final HoleLook ORANGE =
