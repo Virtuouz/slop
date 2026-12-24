@@ -232,7 +232,8 @@ public final class MinibossPrefixKeywordsGameTest implements FabricGameTest {
     public void ascendedLeapsOnlyFromTheGroundAtDistantTargets(GameTestHelper helper) {
         BlockPos corner = new BlockPos(0, 2, 0);
         Mob distant = still(helper, EntityType.COW, new BlockPos(6, 2, 6));
-        Mob close = still(helper, EntityType.COW, new BlockPos(2, 2, 2));
+        // Within leaping distance of none, and clear of the widest leaper, which would push it.
+        Mob close = still(helper, EntityType.COW, new BlockPos(3, 2, 3));
         Mob tooFar = still(helper, EntityType.COW, new BlockPos(6, 2, 6));
         tooFar.setPos(tooFar.getX(), tooFar.getY() + 40, tooFar.getZ());
 
@@ -273,7 +274,14 @@ public final class MinibossPrefixKeywordsGameTest implements FabricGameTest {
                 30,
                 () -> {
                     for (Mob mob : leapers) {
-                        near(helper, 0, mob.getDeltaMovement().horizontalDistance(), "cooldown");
+                        near(
+                                helper,
+                                0,
+                                mob.getDeltaMovement().horizontalDistance(),
+                                "cooldown"
+                                        + mob.getType()
+                                        + mob.position()
+                                        + mob.getDeltaMovement());
                     }
                 });
         helper.runAfterDelay(
