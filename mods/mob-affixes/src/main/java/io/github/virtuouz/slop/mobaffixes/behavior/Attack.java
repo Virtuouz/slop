@@ -32,6 +32,9 @@ final class Attack {
     final long start;
     long lastTick;
 
+    /** How long before the strike it stops following, so that a walking player can get away. */
+    private final int commits;
+
     /** The place it was aimed at, for moves that lock on before they strike. */
     Vec3 spot;
 
@@ -52,7 +55,10 @@ final class Attack {
         this.values = values;
         this.target = target;
         this.speed = speed;
-        this.windUp = Math.max(1, (int) Math.round(move.windUp(values) / speed));
+        int least = Reach.chargedTicks(mob, values, move.name());
+        // Speed never takes from the time it takes to walk out of a charged blast.
+        this.windUp = Math.max(least, Math.max(1, (int) Math.round(move.windUp(values) / speed)));
+        this.commits = Reach.commitTicks(values, move.name());
         this.start = mob.level().getGameTime();
         this.lastTick = start;
         this.spot = target == null ? mob.position() : target.position();
@@ -95,7 +101,17 @@ final class Attack {
         return (ServerLevel) mob.level();
     }
 
+    /**
+     * Whether it may still aim at its target. Late in the warning of an area it may not: see {@link
+     * #commits}.
+     */
     boolean reachable() {
+        long age = mob.level().getGameTime() - start;
+        return (age >= windUp || age <= windUp - commits) && present();
+    }
+
+    /** Whether the target is still there, whatever it may aim at. */
+    boolean present() {
         return target != null && target.level() == mob.level() && Effects.canAffect(target);
     }
 
