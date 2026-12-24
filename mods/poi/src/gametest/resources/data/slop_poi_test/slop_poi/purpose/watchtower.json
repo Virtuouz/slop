@@ -1,0 +1,9 @@
+{
+  "rooms": {
+    "required": [{ "id": "slop_poi_test:lookout" }],
+    "optional": [{ "id": "slop_poi_test:storeroom", "weight": 3 }]
+  },
+  "room_count": { "min": 3, "max": 6 },
+  "route_length": { "min": 2, "max": 4 },
+  "branches": { "min": 0, "max": 1 }
+}
