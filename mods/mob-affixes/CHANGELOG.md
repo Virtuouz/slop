@@ -24,6 +24,9 @@
 - Iron and Diamond creepers have their own abilities, weaker forms of the Bloodfire Behemoth's: a
   Cinder Husk spits embers or leaps at you, and a Furnace Abomination cracks the ground and survives
   its first blast.
+- Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
+  Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
+  with a chain and gets up from its grave unless you stand on it.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 
