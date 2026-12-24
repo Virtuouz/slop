@@ -982,6 +982,54 @@
         "seal_seconds": 1.0,
         "seal_radius": 0.9
       }
+    },
+    "rune_arrow": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rune_arrow_windup_seconds": 1.6,
+        "rune_arrow_cooldown_seconds": 10.0,
+        "rune_arrow_pause_seconds": 3.0,
+        "rune_arrow_damage": 5.0,
+        "rune_arrow_min_range": 4.0,
+        "rune_arrow_range": 20.0,
+        "rune_arrow_lock_seconds": 0.5,
+        "rune_arrow_speed": 1.4
+      }
+    },
+    "unsteady_magic": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "arrow_damage_multiplier": 1.2,
+        "backfire_damage_multiplier": 1.5,
+        "stagger_seconds": 1.5,
+        "cooldown_seconds": 6.0
+      }
+    },
+    "rune_circle": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rune_circle_windup_seconds": 1.5,
+        "rune_circle_cooldown_seconds": 12.0,
+        "rune_circle_pause_seconds": 3.0,
+        "rune_circle_damage": 5.0,
+        "rune_circle_range": 16.0,
+        "rune_circle_radius": 3.5,
+        "rune_circle_gap_degrees": 80.0,
+        "rune_circle_close_seconds": 2.0
+      }
+    },
+    "flesh_price": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health_cost": 0.08,
+        "speed_bonus": 0.1,
+        "damage_bonus": 0.06,
+        "max_stacks": 4.0
+      }
     }
   },
   "sizes": {

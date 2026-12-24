@@ -146,14 +146,14 @@ While it lies in its grave it has no AI, so it neither moves nor turns into a dr
 
 #### Skeleton
 
-Smaller and quieter forms of the Marrow King’s moves, answered the same way. Only skeletons have them, not strays, wither skeletons or bogged. It raises its bow, or the arms that hold something else, before each one. Ranges are measured across the ground from the edge of the skeleton’s body to the edge of the target’s.
+A student of magic who is losing his flesh to it. At Iron he enchants his arrows and can’t quite control it; at Diamond he casts without the bow and pays for each spell with what is left of him. Only skeletons have these, not strays, wither skeletons or bogged. They are his own, not forms of the Marrow King’s moves. Ranges are measured across the ground from the edge of the skeleton’s body to the edge of the target’s.
 
 | Ability | Tier | Wind-up, cooldown | What it does |
 | --- | --- | --- | --- |
-| `piercing_arrow` | Iron | 1 s, 12 s | A thin line follows a target 3 to 20 blocks away and locks 0.3 s before the shot. The arrow goes through everyone on it for 5 damage. A sidestep, a shield or any block stops it |
-| `rib_snare` | Iron | 1.2 s, 12 s | A ring of radius 1.6 marks a target within 3 blocks, with one 80 degree side open. The ribs rise, hold whoever is inside with Slowness I and snap shut 1.2 s later for 4 damage. Leave the ring before it rises, or through the gap |
-| `lesser_rain` | Diamond | 1.5 s, 14 s | Arrows fall on a marked circle of radius 2.5 for 2 s, 2 damage every half second, on a target 4 to 16 blocks away. A roof within 3 blocks over your head shelters you |
-| `bone_squire` | Diamond | 1.5 s, 30 s | Calls one plain skeleton with an iron helmet, never more than one at a time. While it lives, what is shot or thrown does the caller half damage. A thread joins the two |
+| `rune_arrow` | Iron | 1.6 s, 10 s | He shoots an arrow up, where it hangs over his head and gathers runes, with a ring on the target 4 to 20 blocks away. The ring locks 0.5 s before the arrow flies at it for 5 damage. A sidestep, a shield or any block stops it |
+| `unsteady_magic` | Iron | passive | Runes gather on every arrow he draws, and his arrows deal x1.2. A hit while they gather backfires: the shot is lost, that hit deals x1.5 and he staggers for 1.5 s. Then 6 s without runes, in which it can’t happen |
+| `rune_circle` | Diamond | 1.5 s, 12 s | Bone shards ring a marked place within 16 blocks, at radius 3.5, with one 80 degree side open. They close on its middle over 2 s and hit each player once for 5. Leave before they move or through the gap; a wall between you and the middle shelters |
+| `flesh_price` | Diamond | passive | Each spell costs him 8% of his full health, never his life, and gives him +10% speed and +6% damage, up to 4 times. Never with Regenerating |
 
 #### Spider
 

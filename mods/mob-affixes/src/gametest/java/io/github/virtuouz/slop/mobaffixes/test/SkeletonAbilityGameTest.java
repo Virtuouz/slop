@@ -1,16 +1,13 @@
 package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
-import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 import static io.github.virtuouz.slop.mobaffixes.test.ZombieAbilityGameTest.player;
 import static io.github.virtuouz.slop.mobaffixes.test.ZombieAbilityGameTest.remove;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
-import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
-import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -28,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -41,57 +40,39 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
     private static final String BATCH = "skeleton";
     // A move used at this tick strikes a wind-up later.
     private static final int START = 2;
-    private static final int LANCE = START + 20;
-    private static final int SNARE = START + 24;
-    // The ribs snap shut this long after they rose.
-    private static final int SHUT = SNARE + 24;
-    private static final int RAIN = START + 30;
-    private static final int SQUIRE = START + 30;
+    private static final int ARROW = START + 32;
+    // The arrow holds still and the mark stops following this long before the shot.
+    private static final int ARROW_LOCK = ARROW - 10;
+    private static final int CIRCLE = START + 30;
+    // The ring has closed this long after it was cast.
+    private static final int CLOSED = CIRCLE + 40;
     // A new player can't be hurt for this long.
     private static final int PLAYER_READY = 65;
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void piercingArrowHitsAfterADrawnBow(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 5, "piercing_arrow");
+    public void runeArrowHangsAndThenHits(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 6, "rune_arrow");
         helper.runAtTickTime(
-                START + 8,
+                START + 5,
                 () -> {
                     helper.assertTrue(scene.skeleton.isUsingItem(), "not drawing its bow");
                     helper.assertTrue(scene.skeleton.isAggressive(), "bow not raised");
                 });
-        helper.runAtTickTime(LANCE - 2, () -> scene.unhurt("no damage before the shot"));
+        helper.runAtTickTime(ARROW - 2, () -> scene.unhurt("no damage while it hangs"));
         helper.runAtTickTime(
-                LANCE + 3,
+                ARROW + 10,
                 () -> {
                     helper.assertTrue(scene.lost() > 0, "hit");
-                    helper.assertFalse(scene.skeleton.isUsingItem(), "still drawing");
-                    scene.finish();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "skeleton_lance_players")
-    public void piercingArrowGoesThroughEveryPlayerOnItsLine(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 5, null, keyword("piercing_arrow"));
-        scene.cow.discard();
-        ServerPlayer first = player(helper, scene.at(0, 5));
-        ServerPlayer behind = player(helper, scene.at(0, 7));
-        helper.runAtTickTime(PLAYER_READY, () -> scene.use("piercing_arrow", first));
-        helper.runAtTickTime(
-                PLAYER_READY + 30,
-                () -> {
-                    helper.assertTrue(first.getHealth() < first.getMaxHealth(), "the first");
-                    helper.assertTrue(behind.getHealth() < behind.getMaxHealth(), "behind them");
-                    remove(helper, first, behind);
                     scene.finish();
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void piercingArrowFollowsUntilItLocks(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 6, "piercing_arrow");
+    public void runeArrowFollowsUntilItLocks(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 6, "rune_arrow");
         helper.runAtTickTime(START + 8, () -> scene.move(2, 6));
         helper.runAtTickTime(
-                LANCE + 3,
+                ARROW + 10,
                 () -> {
                     helper.assertTrue(scene.lost() > 0, "followed");
                     scene.finish();
@@ -99,238 +80,192 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void piercingArrowCanBeSidestepped(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 6, "piercing_arrow");
-        // It locks 6 ticks before the shot.
-        helper.runAtTickTime(LANCE - 4, () -> scene.move(1.5, 6));
+    public void runeArrowCanBeSteppedAwayFrom(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 6, "rune_arrow");
+        helper.runAtTickTime(ARROW_LOCK + 2, () -> scene.move(1.5, 6));
         helper.runAtTickTime(
-                LANCE + 3,
+                ARROW + 10,
                 () -> {
-                    scene.unhurt("beside the line");
+                    scene.unhurt("off the mark");
                     scene.finish();
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "skeleton_wall")
-    public void aBlockStopsPiercingArrow(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 6, "piercing_arrow");
-        helper.runAtTickTime(LANCE - 4, () -> scene.wall(3, Blocks.BEDROCK));
+    public void aBlockStopsRuneArrow(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 6, "rune_arrow");
+        helper.runAtTickTime(ARROW_LOCK + 2, () -> scene.wall(4, Blocks.BEDROCK));
         helper.runAtTickTime(
-                LANCE + 3,
+                ARROW + 10,
                 () -> {
                     scene.unhurt("behind a wall");
-                    scene.wall(3, Blocks.AIR);
+                    scene.wall(4, Blocks.AIR);
                     scene.finish();
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void dyingStopsPiercingArrow(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 6, "piercing_arrow");
-        helper.runAtTickTime(LANCE - 3, scene.skeleton::kill);
+    public void dyingStopsRuneArrow(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 6, "rune_arrow");
+        helper.runAtTickTime(ARROW - 5, scene.skeleton::kill);
         helper.runAtTickTime(
-                LANCE + 20,
+                ARROW + 20,
                 () -> {
-                    scene.unhurt("a dead skeleton shoots nothing");
+                    scene.unhurt("the arrow falls with him");
                     scene.finish();
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void ribSnareHurtsWhoStaysUntilItShuts(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 3, "rib_snare");
-        helper.runAtTickTime(SHUT - 4, () -> scene.unhurt("no damage before it shuts"));
+    public void unsteadyMagicBackfiresWhenHitMidDraw(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 4, null, keyword("unsteady_magic"));
+        Skeleton skeleton = scene.skeleton;
+        DamageSource blow = skeleton.damageSources().mobAttack(scene.cow);
+        float[] calm = new float[1];
         helper.runAtTickTime(
-                SHUT + 4,
+                START,
                 () -> {
-                    helper.assertTrue(scene.lost() > 0, "hit");
+                    skeleton.setTarget(scene.cow);
+                    calm[0] = damage(skeleton, blow);
+                    helper.assertFalse(Behaviors.isImmobile(skeleton), "staggered at rest");
+                    skeleton.startUsingItem(InteractionHand.MAIN_HAND);
+                });
+        helper.runAtTickTime(
+                START + 8,
+                () -> {
+                    near(helper, calm[0] * 1.5, damage(skeleton, blow), "mid-draw");
+                    helper.assertFalse(skeleton.isUsingItem(), "still drawing");
+                    helper.assertTrue(Behaviors.isImmobile(skeleton), "not staggered");
+                });
+        helper.runAtTickTime(
+                START + 45,
+                () -> {
+                    helper.assertFalse(Behaviors.isImmobile(skeleton), "still staggered");
+                    // Not again so soon.
+                    skeleton.startUsingItem(InteractionHand.MAIN_HAND);
+                    near(helper, calm[0], damage(skeleton, blow), "again at once");
                     scene.finish();
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void ribSnareCanBeSteppedOutOfBeforeItRises(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 3, "rib_snare");
-        helper.runAtTickTime(SNARE - 5, () -> scene.move(3, 3));
+    public void unsteadyMagicStrengthensArrows(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.IRON, 4, null, keyword("unsteady_magic"));
         helper.runAtTickTime(
-                SHUT + 4,
+                START,
                 () -> {
-                    scene.unhurt("out of the ring");
-                    scene.finish();
-                });
-    }
-
-    /** Some sides hold whoever is inside back, and one doesn't: that way out is safe. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void ribSnareHasOneOpenSide(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 3, "rib_snare");
-        Mob cow = scene.cow;
-        List<Double> open = new ArrayList<>();
-        int sides = 12;
-        for (int i = 0; i <= sides; i++) {
-            int side = i;
-            helper.runAtTickTime(
-                    SNARE + 2 + side,
-                    () -> {
-                        if (side > 0 && cow.getDeltaMovement().horizontalDistance() < 0.01) {
-                            open.add(Math.PI * 2 * (side - 1) / sides);
-                        }
-                        if (side < sides) {
-                            cow.setNoAi(true);
-                            double angle = Math.PI * 2 * side / sides;
-                            scene.move(1.5 * Math.cos(angle), 3 + 1.5 * Math.sin(angle));
-                            cow.setDeltaMovement(Vec3.ZERO);
-                        }
-                    });
-        }
-        helper.runAtTickTime(
-                SNARE + 4 + sides,
-                () -> {
-                    helper.assertTrue(
-                            open.size() >= 2 && open.size() <= 3, "open sides: " + open.size());
-                    double angle = open.get(0);
-                    scene.move(2.6 * Math.cos(angle), 3 + 2.6 * Math.sin(angle));
-                });
-        helper.runAtTickTime(
-                SHUT + 4,
-                () -> {
-                    scene.unhurt("left through the gap");
-                    scene.finish();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void dyingStopsRibSnare(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.IRON, 3, "rib_snare");
-        helper.runAtTickTime(SNARE + 8, scene.skeleton::kill);
-        helper.runAtTickTime(
-                SHUT + 10,
-                () -> {
-                    scene.unhurt("its ribs fall with it");
+                    Arrow arrow =
+                            new Arrow(
+                                    helper.getLevel(),
+                                    scene.skeleton,
+                                    new ItemStack(Items.ARROW),
+                                    null);
+                    scene.cow.hurt(scene.skeleton.damageSources().arrow(arrow, scene.skeleton), 10);
+                    // Times the tier's bonus for what isn't melee.
+                    near(helper, 10 * 1.15 * 1.2, scene.lost(), "arrow");
                     scene.finish();
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
-    public void lesserRainFallsOnItsMark(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "lesser_rain");
-        helper.runAtTickTime(RAIN + 6, () -> scene.unhurt("nothing has landed yet"));
-        helper.runAtTickTime(
-                RAIN + 50,
-                () -> {
-                    helper.assertTrue(scene.lost() > 0, "hit");
-                    scene.finish();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
-    public void lesserRainCanBeWalkedOutOf(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "lesser_rain");
-        helper.runAtTickTime(RAIN - 6, () -> scene.move(3.5, 8));
-        helper.runAtTickTime(
-                RAIN + 50,
-                () -> {
-                    scene.unhurt("outside the circle");
-                    scene.finish();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = "skeleton_roof")
-    public void aRoofSheltersFromLesserRain(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "lesser_rain");
-        helper.runAtTickTime(RAIN - 4, () -> scene.roof(8, Blocks.BEDROCK));
-        helper.runAtTickTime(
-                RAIN + 50,
-                () -> {
-                    scene.unhurt("under a roof");
-                    scene.roof(8, Blocks.AIR);
-                    scene.finish();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
-    public void dyingStopsLesserRainBeforeTheShot(GameTestHelper helper) {
-        dyingStopsLesserRain(helper, RAIN - 10);
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
-    public void dyingStopsTheFallingRain(GameTestHelper helper) {
-        dyingStopsLesserRain(helper, RAIN + 5);
-    }
-
-    private static void dyingStopsLesserRain(GameTestHelper helper, int when) {
-        Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "lesser_rain");
-        helper.runAtTickTime(when, scene.skeleton::kill);
-        helper.runAtTickTime(
-                RAIN + 50,
-                () -> {
-                    scene.unhurt("no rain without the archer");
-                    scene.finish();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "skeleton_rain_players")
-    public void lesserRainReachesEveryPlayer(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.DIAMOND, 8, null, keyword("lesser_rain"));
-        scene.cow.discard();
-        ServerPlayer first = player(helper, scene.at(-0.7, 8));
-        ServerPlayer second = player(helper, scene.at(0.7, 8));
-        helper.runAtTickTime(PLAYER_READY, () -> scene.use("lesser_rain", first));
-        helper.runAtTickTime(
-                PLAYER_READY + 80,
-                () -> {
-                    helper.assertTrue(first.getHealth() < first.getMaxHealth(), "the first");
-                    helper.assertTrue(second.getHealth() < second.getMaxHealth(), "the second");
-                    remove(helper, first, second);
-                    scene.finish();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "skeleton_squire")
-    public void boneSquireWardsItAgainstShotsWhileItLives(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "bone_squire");
-        Skeleton knight = scene.skeleton;
-        DamageSource shot = knight.damageSources().mobProjectile(scene.cow, scene.cow);
-        DamageSource blow = knight.damageSources().mobAttack(scene.cow);
-        float[] full = new float[2];
+    public void runeCircleClosesOnWhoStays(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.DIAMOND, 6, "rune_circle");
         helper.runAtTickTime(
                 START + 5,
-                () -> {
-                    full[0] = damage(knight, shot);
-                    full[1] = damage(knight, blow);
-                });
+                () -> helper.assertFalse(scene.skeleton.isUsingItem(), "casts without the bow"));
+        helper.runAtTickTime(CIRCLE + 5, () -> scene.unhurt("the ring is still far"));
         helper.runAtTickTime(
-                SQUIRE + 5,
+                CLOSED + 5,
                 () -> {
-                    List<Mob> squires = Summons.of(knight);
-                    same(helper, 1, squires.size(), "squires");
-                    Mob squire = squires.get(0);
-                    same(helper, Tier.NONE, AffixedMobs.get(squire).tier(), "a plain skeleton");
-                    helper.assertTrue(
-                            squire.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET),
-                            "no helmet against the sun");
-                    near(helper, full[0] / 2, damage(knight, shot), "a shot");
-                    near(helper, full[1], damage(knight, blow), "a blow");
-                });
-        helper.runAtTickTime(SQUIRE + 30, () -> scene.use("bone_squire", scene.cow));
-        helper.runAtTickTime(
-                SQUIRE + 70,
-                () -> {
-                    same(helper, 1, Summons.of(knight).size(), "never more than one");
-                    Summons.of(knight).forEach(Mob::kill);
-                    near(helper, full[0], damage(knight, shot), "without its squire");
+                    helper.assertTrue(scene.lost() > 0, "hit");
                     scene.finish();
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
-    public void dyingStopsBoneSquire(GameTestHelper helper) {
-        Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "bone_squire");
-        helper.runAtTickTime(SQUIRE - 5, scene.skeleton::kill);
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
+    public void runeCircleCanBeLeftBeforeItCloses(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.DIAMOND, 4, "rune_circle");
+        helper.runAtTickTime(CIRCLE - 6, () -> scene.move(0, 9));
         helper.runAtTickTime(
-                SQUIRE + 20,
+                CLOSED + 5,
                 () -> {
-                    same(helper, 0, Summons.of(scene.skeleton).size(), "squires");
+                    scene.unhurt("outside the ring");
+                    scene.finish();
+                });
+    }
+
+    /** Twelve players around its middle: those on the open side are passed by. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = "skeleton_circle_players")
+    public void runeCircleReachesEveryPlayerButThoseInItsGap(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.DIAMOND, 6, null, keyword("rune_circle"));
+        List<ServerPlayer> players = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            double angle = Math.PI * 2 * i / 12;
+            players.add(player(helper, scene.at(2 * Math.cos(angle), 6 + 2 * Math.sin(angle))));
+        }
+        helper.runAtTickTime(PLAYER_READY, () -> scene.use("rune_circle", scene.cow));
+        helper.runAtTickTime(
+                PLAYER_READY + 75,
+                () -> {
+                    long spared =
+                            players.stream()
+                                    .filter(player -> player.getHealth() == player.getMaxHealth())
+                                    .count();
+                    helper.assertTrue(spared >= 2 && spared <= 3, "spared " + spared);
+                    players.forEach(player -> remove(helper, player));
+                    scene.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
+    public void dyingStopsRuneCircle(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.DIAMOND, 6, "rune_circle");
+        helper.runAtTickTime(CIRCLE + 8, scene.skeleton::kill);
+        helper.runAtTickTime(
+                CLOSED + 5,
+                () -> {
+                    scene.unhurt("the shards fall with him");
+                    scene.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
+    public void eachSpellCostsFleshAndQuickensHim(GameTestHelper helper) {
+        Scene scene =
+                Scene.of(
+                        helper,
+                        Tier.DIAMOND,
+                        6,
+                        "rune_circle",
+                        keyword("rune_circle"),
+                        keyword("flesh_price"));
+        Skeleton skeleton = scene.skeleton;
+        double speed = skeleton.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        helper.runAtTickTime(
+                CIRCLE - 2,
+                () -> near(helper, skeleton.getMaxHealth(), skeleton.getHealth(), "not cast yet"));
+        helper.runAtTickTime(
+                CIRCLE + 3,
+                () -> {
+                    near(helper, skeleton.getMaxHealth() * 0.92, skeleton.getHealth(), "health");
+                    near(
+                            helper,
+                            speed * 1.1,
+                            skeleton.getAttributeValue(Attributes.MOVEMENT_SPEED),
+                            "speed");
+                });
+        // Nearly spent, it still doesn't kill him.
+        helper.runAtTickTime(CLOSED, () -> skeleton.setHealth(2));
+        helper.runAtTickTime(CLOSED + 2, () -> scene.use("rune_circle", scene.cow));
+        helper.runAtTickTime(
+                CLOSED + 36,
+                () -> {
+                    near(helper, 1, skeleton.getHealth(), "health");
+                    near(
+                            helper,
+                            speed * 1.2,
+                            skeleton.getAttributeValue(Attributes.MOVEMENT_SPEED),
+                            "speed after two");
                     scene.finish();
                 });
     }
@@ -347,8 +282,8 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
     }
 
     /**
-     * A skeleton with a bow on a floor of barriers, facing a sturdy cow. It has no goals of its
-     * own and no AI.
+     * A skeleton with a bow on a floor of barriers, facing a sturdy cow. It has no goals of its own
+     * and no AI.
      */
     private record Scene(
             GameTestHelper helper, Skeleton skeleton, Mob cow, BlockPos start, float full) {
@@ -415,14 +350,6 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
             }
         }
 
-        void roof(int ahead, Block block) {
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    helper.setBlock(start.offset(x, 2, ahead + z), block);
-                }
-            }
-        }
-
         float lost() {
             return full - cow.getHealth();
         }
@@ -432,7 +359,6 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
         }
 
         void finish() {
-            Summons.of(skeleton).forEach(Mob::discard);
             skeleton.discard();
             cow.discard();
             floor(helper, false);
