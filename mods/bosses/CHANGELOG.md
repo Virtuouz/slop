@@ -1,6 +1,7 @@
 # Unreleased
 
-The base for five bosses of their own. None has its fight yet. Ondine has her model.
+The base for five bosses of their own. None has its fight yet. Morwenna and Ondine
+have their models.
 
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
