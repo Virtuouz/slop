@@ -726,10 +726,12 @@ final class VoidHeraldMoves extends MoveSet {
 
         @Override
         protected void trail(Vec3 from, Vec3 to) {
-            Fx.dot(level, THEME.dust(2.6), to);
-            Fx.burst(level, THEME.shade(1.8), to, 4, 0.18, 0);
-            Fx.burst(level, ParticleTypes.REVERSE_PORTAL, from, 3, 0.1, 0.01);
-            Fx.dot(level, THEME.fading(1), from);
+            // Bigger dust lingers for seconds, and the orb would be lost in its own trail.
+            Fx.burst(level, THEME.dust(0.6), to, 14, 0.16, 0);
+            Fx.burst(level, THEME.shade(0.5), to, 6, 0.1, 0);
+            if (age % 3 == 0) {
+                Fx.burst(level, ParticleTypes.REVERSE_PORTAL, from, 1, 0.05, 0.01);
+            }
             if (age % 20 == 1) {
                 Fx.sound(level, to, SoundEvents.PORTAL_AMBIENT, 0.6, 2);
             }
