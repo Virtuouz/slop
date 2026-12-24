@@ -36,6 +36,11 @@ const brood=(t,len,deep,f0=1)=>Object.fromEntries([...Array(7)].map((_,i)=>{cons
 const jaws=a=>({jaw_right:{r:[0,-8*a,10*a]},jaw_left:{r:[0,8*a,-10*a]}});
 /** The two halves of the cocoon: how far apart, and how big. */
 const shell=(apart,size=1,shake=0)=>({shell:{s:size},shell_right:{r:[0,shake*4,-apart*75],p:[apart*10+shake,0,0]},shell_left:{r:[0,-shake*4,apart*75],p:[-apart*10-shake,0,0]}});
+/** Her cocoon. grow: its size; face: how hard she presses out; lean: it rocks on its foot. */
+const egg=({grow=0,tall=0,face=0,turn=0,lean=[0,0]})=>({pod:{r:[lean[0],turn,lean[1]],s:1+grow},pod_face:{p:[0,0,-face*2.5],r:[0,0,face*7]},pod_skin:{s:1+tall}});
+/** The torn pieces: flown out so far, fallen so far, and what is left of them. */
+const shreds=(out,fall,left)=>Object.fromEntries([...Array(8)].map((_,k)=>{const a=(k*45+10)*Math.PI/180,y=k%2?33:17;
+ return['shred_'+(k+1),{p:[Math.sin(a)*out*(14+k%3*5),out*(1-out)*22-fall*(y-3),-Math.cos(a)*out*(14+k%3*5)],r:[out*(k%2?70:-55),0,out*(k%2?-40:65)],s:left}]}));
 const GROUP=[['blade_right','leg_2_right','leg_1_left','leg_3_left'],['blade_left','leg_2_left','leg_1_right','leg_3_right']];
 export function matriarchAnims(m){
  const A={},climbOld=m.anims.climb;
@@ -81,19 +86,24 @@ export function matriarchAnims(m){
   return{body:[q*1.6,5*up,6*up],feet:front([8*up,24*up,-2*up],[-8*up,24*up,-2*up]),bones:{...petals(open),...jaws(open*1.3),abdomen:{r:[-14*up,q*5,0],s:1+.1*up},head:{r:[18*up,q*6,0]},...brood(t,1.8,2,5)}}});
  // ---- the cocoon: she draws her legs in and is wound over
  const tuck=k=>legs(m,l=>add(out(l,-15*k),[0,0,0]));
- A.cocoon_spin=bake(m,1.5,'hold',t=>{const k=sm([0,0],[1.4,1])(t);return{body:[tremble(t,.2,1.4),-4*k,0],feet:tuck(k),bones:{...shell(0,sm([0,.25],[1.5,1])(t)),...brood(t,1.5,.6,2)}}});
- const wound=(t,len,big,shake)=>({body:[0,-4,0],feet:tuck(1),bones:{...shell(shake?.1:0,1+big,shake),...brood(t,len,.6)}});
- A.cocoon=bake(m,2,'loop',t=>wound(t,2,.035*Math.max(0,Math.sin(TAU*t/2))**6,0));
+ A.cocoon_spin=bake(m,1.5,'hold',t=>{const k=sm([0,0],[1.4,1])(t);return{body:[tremble(t,.2,1.4),-4*k,0],feet:tuck(k),bones:{root:{s:sm([0,1],[.9,1],[1.45,.6])(t)},wisps_a:{s:sm([0,0],[.25,1.14],[1.45,1])(t),r:[0,200*k,0]},wisps_b:{s:sm([0,0],[.15,0],[.5,1.12],[1.45,1])(t),r:[0,-230*k,0]},
+  ...Object.fromEntries([...Array(9)].map((_,i)=>['wisps_row_'+i,{s:sm([0,0],[.6+i*.075,0],[.85+i*.075,1])(t)}])),...brood(t,1.5,.6,2)}}});
+ const wound=(t,len,big,face,lean=[0,0])=>({body:[0,-4,0],feet:tuck(1),bones:{...egg({grow:big,face,lean}),...brood(t,len,.6)}});
+ // it breathes slowly, and now and then she pushes or jerks inside
+ A.cocoon=bake(m,3,'loop',t=>wound(t,3,.03*Math.sin(TAU*t/3),sm([0,0],[1.2,0],[1.5,1],[2,.2],[2.3,0])(t),[0,sm([0,0],[2.4,0],[2.5,3],[2.6,-2],[2.75,0])(t)]));
+ A.cocoon_heal=bake(m,.7,'once',t=>wound(t,.7,sm([0,0],[.2,.09],[.7,0])(t),sm([0,0],[.2,.6],[.7,0])(t)));
+ A.cocoon_frayed=bake(m,.8,'loop',t=>wound(t,.8,.035*Math.sin(TAU*t/.4),.5+.5*Math.sin(TAU*t/.8),[3*Math.sin(TAU*t/.4),4*Math.sin(TAU*t/.2)]));
  A.cocoon_heal=bake(m,.7,'once',t=>wound(t,.7,sm([0,0],[.2,.14],[.7,0])(t),0));
  A.cocoon_frayed=bake(m,.8,'loop',t=>wound(t,.8,.03*Math.sin(TAU*t/.4),Math.sin(TAU*t/.2)));
  // torn out onto her back, legs working at the air
+ // the winding splits and comes away; what stays on her hangs in rags
  const back=(t,len,k,apart)=>({body:[0,0,0],feet:legs(m,(l,i)=>add(out(l,-6*k),[0,k*(5+6*Math.sin(TAU*t*3/len+i*2.2)),k*4*Math.cos(TAU*t*2/len+i)])),
-  bones:{root:{r:[0,0,178*k],p:[0,27*k,0]},...shell(apart,1),...petals(.6*k),...brood(t,len,1.6,2)}});
- A.cocoon_torn=bake(m,1,'once',t=>back(t,1.2,sm([0,0],[.4,1])(t),sm([.1,0],[.4,1])(t)));
- A.cocoon_back=bake(m,1.2,'loop',t=>back(t,1.2,1,1));
- A.cocoon_rise=bake(m,.7,'once',t=>{const P=back(t,.7,sm([0,1],[.4,0])(t),1);P.bones.shell.s=sm([0,1],[.6,0])(t);return P});
- A.cocoon_burst=bake(m,.5,'once',t=>{const k=sm([0,0],[.1,.6],[.4,1])(t);return{body:[0,-4+9*k,0],feet:legs(m,l=>out(l,-15*(1-k))),bones:{...shell(k*1.8,1-sm([.2,0],[.5,1])(t)),...petals(sm([0,0],[.1,1],[.5,0])(t))}}});
- A.hurt=bake(m,.4,'once',t=>{const k=sm([0,0],[.1,1],[.4,0])(t);return{body:[0,-2.5*k,3*k],bones:{abdomen:{r:[6*k,0,4*k]},...brood(t,.4,2*k)}}});
+  bones:{root:{r:[0,0,178*k],p:[0,27*k,0]},...petals(.6*k),...brood(t,len,1.6,2)}});
+ A.cocoon_torn=bake(m,1,'once',t=>{const P=back(t,1.2,sm([0,0],[.4,1])(t));Object.assign(P.bones,shreds(sm([0,.15],[.35,.85],[1,1])(t),sm([0,0],[.2,.05],[.75,1])(t),sm([0,1],[.65,1],[1,0])(t)));return P});
+ A.cocoon_back=bake(m,1.2,'loop',t=>back(t,1.2,1));
+ A.cocoon_rise=bake(m,.7,'once',t=>back(t,.7,sm([0,1],[.4,0])(t)));
+ A.cocoon_burst=bake(m,.5,'once',t=>{const k=sm([0,0],[.1,.6],[.4,1])(t);return{body:[0,-4+9*k,0],feet:legs(m,l=>out(l,-15*(1-k))),bones:{...shreds(sm([0,.15],[.2,.8],[.5,1])(t),sm([0,0],[.15,.1],[.45,1])(t),sm([0,1],[.3,1],[.5,0])(t)),...petals(.6),...brood(t,.5,1.6,2)}}});
+ A.hurt=bake(m,.4,'once',t=>{const k=sm([0,0],[.1,1],[.4,0])(t);return{body:[0,-2.5*k,3*k],bones:{abdomen:{r:[6*k,0,4*k]},...egg({grow:-.05*k,face:k,lean:[7*k,3*k]}),...brood(t,.4,2*k)}}});
  // the game takes a dead mob away after a second
  A.death=bake(m,.9,'hold',t=>{const rear=sm([0,0],[.15,1],[.35,0])(t),fall=sm([.2,0],[.55,1])(t),curl=sm([.35,0],[.8,1])(t);
   return{body:[tremble(t,0,.3)*2,4*rear-11*fall,0],feet:legs(m,l=>add(out(l,-10*curl),[0,10*curl+tremble(t,.55,.85,7)*2,0])),bones:{...petals(sm([0,0],[.15,1],[.9,.75])(t)),abdomen:{s:1-.1*curl}}}});

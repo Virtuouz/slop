@@ -76,14 +76,21 @@ function embers(m,color,cover,seed,skip){m.pose=null;const r=rng(seed),Q=m.quads
   for(let i=0;i<n;i++){if(r()<.3)lit=r()<cover;if(!lit||on(q,...at(i))[1]<(top.get(cell(on(q,...at(i))))??-1e9)-2.5)continue;
    const[x,y]=px(i),k=((ty+y)*m.tw+tx+x)*4;if(m.tex[k+3]){m.tex.set([...color,255],k);m.glow.set([...color,255],k)}}}}
 
+/** On her back end, where many lit edges would read as stripes: it has its one faint crest instead. */
+const onSac=(m,name)=>{for(let b=m.bones.find(b=>b.name==name);b;b=m.bones.find(p=>p.name==b.parent))if(b.name=='abdomen')return true;return false};
 /** Moonlight along the upper edges of the named parts, two pixels deep so that it still shows from 30 blocks. */
-function moonlit(m,color,pick){for(const b of m.bones)for(const c of b.cubes){if(!pick(c,b))continue;const[w,h,d]=c.size;
- for(let row=0;row<Math.min(2,h);row++)for(let x=0;x<2*(w+d);x++){const k=((c.uv[1]+d+row)*m.tw+c.uv[0]+x)*4;if(!m.tex[k+3])continue;const v=color.map(n=>n*(row?.78:1)|0);m.tex.set([...v,255],k);m.glow.set([...v,255],k)}}}
+function moonlit(m,color,pick,deep=2){for(const b of m.bones)for(const c of b.cubes){if(!pick(c,b))continue;const[w,h,d]=c.size;
+ for(let row=0;row<Math.min(deep,h);row++)for(let x=0;x<2*(w+d);x++){const k=((c.uv[1]+d+row)*m.tw+c.uv[0]+x)*4;if(!m.tex[k+3])continue;const v=color.map(n=>n*(row?.78:1)|0);m.tex.set([...v,255],k);m.glow.set([...v,255],k)}}}
 export function boss(star){
  const m=star?maw(warnMaw):matriarch(warnMatriarch);
- L.solidGlow(m);embers(m,star?[150,160,180]:[164,134,150],.7,31,b=>b.startsWith('warn')||b.startsWith('shell'));
+ L.solidGlow(m);embers(m,star?[150,160,180]:[164,134,150],.7,31,b=>/^(warn|shell|pod|wisps|shred)/.test(b)||!star&&onSac(m,b));
  if(!star){const brow=Math.max(...m.bones.filter(b=>b.name.startsWith('mask_upper')).flatMap(b=>b.cubes).map(c=>c.from[1]+c.size[1]));
-  moonlit(m,[176,158,178],(c,b)=>['knee','sac','sac_tail','flank'].includes(c.name)||b.name.startsWith('mask_upper')&&c.name=='face'&&c.from[1]+c.size[1]>brow-4);}
+  moonlit(m,[176,158,178],(c,b)=>c.name=='knee'||b.name.startsWith('mask_upper')&&c.name=='face'&&c.from[1]+c.size[1]>brow-4);
+  // of the abdomen only the crest, as one faint line
+  const sac=c=>c.name=='sac'||c.name=='sac_tail',crest=Math.max(...m.bones.find(b=>b.name=='abdomen').cubes.filter(sac).map(c=>c.from[1]+c.size[1]));
+  moonlit(m,[112,100,116],(c,b)=>b.name=='abdomen'&&sac(c)&&c.from[1]+c.size[1]>crest-3,1);}
+ // her cocoon has no light of its own, only a cold rim on its crown
+ if(!star)moonlit(m,[146,136,120],(c,b)=>b.name=='pod_hoops'&&c.from[1]>=38,1);
  (star?mawAnims:matriarchAnims)(m);return m;}
 const FACE=['warn_face_upper_right','warn_face_upper_left','warn_face_lower_right','warn_face_lower_left'];
 const BLADES=['warn_blade_right','warn_blade_right_tip','warn_blade_left','warn_blade_left_tip'];
@@ -95,7 +102,10 @@ export function settings(star){
   :{default:[FACE,['warn_seam_1',...CORE2],['warn_seam_2','warn_seam_core2',...CORE3],['warn_maw','warn_seam_core3']],
    slash:[[...BLADES,...FACE],['warn_seam_1',...CORE2],['warn_maw','warn_seam_2','warn_seam_core2',...CORE3]],...quiet};
  return{size:star?4.2:2.6,shadow:star?3.5:2.2,speeds:star?{walk:SPEEDS[1]}:{walk:SPEEDS[0],climb:SPEEDS[0]},strikes:star?{...STRIKES,spawn:ARRIVE}:STRIKES,warnings,
-  parts:{playing_cocoon:{show:['shell'],hide:[]}},...(star?{}:{tracking:{bone:'mask',yaw:18,pitch:10}})};}
+  parts:star?{playing_cocoon:{show:['shell'],hide:[]}}
+  // the server marks her as wrapped and how far it is broken; the two are never drawn together
+  :{wrapped:{show:['pod'],hide:['body']},cocoon_split_1:{show:['pod_split_1'],hide:['pod_bands_a']},cocoon_split_2:{show:['pod_split_2'],hide:['pod_bands_b']},
+   playing_cocoon_spin:{show:['wisps'],hide:[]},playing_cocoon_torn:{show:['shreds'],hide:[]},playing_cocoon_burst:{show:['shreds'],hide:[]}},...(star?{}:{tracking:{bone:'mask',yaw:18,pitch:10}})};}
 export function writeLook(m,set){
  const names=new Set(m.bones.map(b=>b.name));
  for(const b of Object.values(set.warnings).flat(2))if(!names.has(b))throw Error(`${m.id}: no bone ${b}`);

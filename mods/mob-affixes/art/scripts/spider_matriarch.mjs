@@ -65,6 +65,87 @@ const relief=(kind)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),plain=k=>(
    if(palm(x,y))k-=.22*soft(x,y,...P(.53,.7),w*.16,h*.12);}
   return[...sh([166,150,145],k+(g[y*w+x]-.5)*.05),k>1.1?.1:0]}};
 
+/** The cocoon's height and half width at it, from the ground up: an egg about the size of her hitbox. */
+const EGG=[[1,3],[5,11],[11,18],[19,21],[26,20],[33,16],[39,11],[45,6],[49,3],[51,1]],D=180/Math.PI,FACETS=16;
+const wide=y=>{const i=Math.max(1,EGG.findIndex(e=>e[0]>=y)),[y0,r0]=EGG[i-1],[y1,r1]=EGG[i];return r0+(r1-r0)*(y-y0)/(y1-y0)};
+/** A point on the egg, so far out from its skin. 0 degrees is her front. */
+const at=(y,a,out=0)=>[Math.sin(a/D)*(wide(y)+out),y,-Math.cos(a/D)*(wide(y)+out)];
+/** A thin plate lying on the egg, w by h, leaning as the egg does there. */
+function patch(m,bone,y,a,w,h,out,mat,name,roll=0){const lean=Math.atan2(wide(y-h/2)-wide(y+h/2),h)*D,p=at(y,a,out);
+ m.cube(bone,[p[0]-w/2,y-h/2,p[2]-.5],[w,h,1],mat,{name,rot:[+lean.toFixed(1),-a.toFixed(1),roll],pivot:p});}
+/** A length of silk from a to b that lies flat against the egg. */
+function strap(m,bone,a,b,w,mat,name='pod_wrap'){const unit=v=>{const n=Math.hypot(...v)||1;return v.map(t=>t/n)};
+ const M=a.map((t,i)=>(t+b[i])/2),X=unit(b.map((t,i)=>t-a[i])),rad=Math.hypot(M[0],M[2])||1,out=unit([M[0]/rad,(wide(M[1]-1.5)-wide(M[1]+1.5))/3,M[2]/rad]);
+ const dot=out.reduce((n,t,i)=>n+t*X[i],0),N=unit(out.map((t,i)=>t-X[i]*dot)),Y=[N[1]*X[2]-N[2]*X[1],N[2]*X[0]-N[0]*X[2],N[0]*X[1]-N[1]*X[0]];
+ const len=Math.max(1,Math.ceil(Math.hypot(...b.map((t,i)=>t-a[i])))),rot=[Math.atan2(Y[2],N[2])*D,Math.asin(-X[2])*D,Math.atan2(X[1],X[0])*D].map(v=>+v.toFixed(2));
+ m.cube(bone,[M[0]-len/2,M[1]-w/2,M[2]-.5],[len,w,1],mat,{name,rot,pivot:M});}
+/** A band wound round the egg: from and to are [height, degrees]. */
+function winding(m,bone,[y0,a0],[y1,a1],w,mat,out=1.2,n=Math.ceil(Math.abs(a1-a0)/30)){const p=t=>at(y0+(y1-y0)*t,a0+(a1-a0)*t,out);
+ for(let i=0;i<n;i++)strap(m,bone,p(i/n),p((i+1)/n),w,mat);}
+/** The weak state, a thing of its own: she is not drawn while it stands. */
+/** Spun silk: fibres that run along its length, lit along the upper edge and shaded into the crease below. */
+const spun=(tone,fibre=.14)=>(f,w,h,r)=>{const row=[...Array(h)].map(()=>(r()-.5)*fibre),g=[...Array(w*h)].map(()=>r());
+ return(x,y)=>{const k=(1+row[y]+(g[y*(w>>0)+(x>>0)]>.86?.08:0))*(h<3?1:y==0?1.07:y==h-1?.8:1);return tone.map(v=>Math.min(255,v*k|0))}};
+/** The weak state, a thing of its own: she is not drawn while it stands. */
+function pod(m,{crimson}){
+ const pale=spun([232,224,202]),grey=spun([212,200,176]),silk=spun([226,218,198],.3),dim=spun([188,176,152],.3),inside=spun([92,62,60]);
+ m.bone('pod',null,[0,0,0]).bone('pod_skin','pod',[0,24,0]);
+ // the body of it, smooth, and darker toward the ground
+ for(let i=0;i+1<EGG.length;i++){const[y0,r0]=EGG[i],[y1,r1]=EGG[i+1],y=(y0+y1)/2,h=Math.ceil(Math.hypot(y1-y0,r1-r0))+1,w=Math.ceil((r0+r1)*Math.tan(Math.PI/FACETS))+1,k=.78+.22*Math.min(1,y/30);
+  for(let j=0;j<FACETS;j++)patch(m,'pod_skin',y,j*360/FACETS,w,h,0,spun([214*k|0,203*k|0,178*k|0],.08),'pod');}
+ // long wraps laid round it over one another, each a little askew
+ m.bone('pod_hoops','pod',[0,24,0]);
+ [[4,1,40],[8.5,2.5,190],[13,2,300],[17.5,3,90],[22,2,250],[26.5,3,10],[31,2.5,140],[35.5,3,320],[40,2,210],[44,2,60],[47.5,1,0]].forEach(([y,lean,turn],i)=>{const at_=a=>[Math.max(2,Math.min(50,y+lean*Math.sin((a+turn)/D))),a];
+  for(let j=0;j<FACETS;j++){const a=(j+.5)*360/FACETS;if(y>17&&y<37&&(a<24||a>336))continue; // her face
+   winding(m,'pod_hoops',at_(j*360/FACETS),at_((j+1)*360/FACETS),i%3==1?4:5,i%2?pale:grey,.5+(i%3)*.25,1);}});
+ // her face, pushed out from under the silk: the same silk, drawn tight over brow, nose, cheeks and chin
+ m.bone('pod_face','pod',[0,27,0]);
+ {const bump=(x,y,cx,cy,rx,ry)=>Math.max(0,1-((x-cx)/rx)**2-((y-cy)/ry)**2);
+  for(let y=19;y<=36;y++)for(let x=-6;x<=6;x++){const head=bump(x,y,0,27.5,7.4,9.6);if(!head)continue;
+   const eye=Math.max(bump(x,y,-3,30,2.6,2.1),bump(x,y,3,30,2.6,2.1)),mouth=bump(x,y,0,22.5,2.4,3.2);
+   const out=1.5+3.2*Math.sqrt(head)+1.6*bump(x,y,0,33,6.5,1.8)+2*bump(x,y,0,27,1.3,4.5)+.9*Math.max(bump(x,y,-3.5,25.5,2.4,2),bump(x,y,3.5,25.5,2.4,2))-2.4*eye-2.2*mouth;
+   // shaded in the hollows and round the edge, lit on the ridges
+   const k=eye>.5||mouth>.4?.34:eye>.05||mouth>.05?.6:head<.25?.74:Math.min(1.06,.8+.05*out);
+   const front=-(Math.sqrt(Math.max(0,wide(y)**2-x*x))+out);
+   m.cube('pod_face',[x-.5,y-.5,front],[1,1,4],spun([236*k|0,226*k|0,204*k|0],.05),{name:'pod_face',inflate:.05});}
+  // strands that cross it
+  strap(m,'pod_face',[-9,37,-wide(36)-1],[8,33,-wide(33)-3.4],2,pale);strap(m,'pod_face',[-10,20,-wide(21)-.6],[9,18,-wide(19)-1.2],2,grey);}
+ // wrapped both ways over all, in three bands each
+ for(const[bone,dir,mat,out]of[['pod_bands_a',1,pale,2],['pod_bands_b',-1,grey,2.4]]){m.bone(bone,'pod',[0,24,0]);
+  for(let k=0;k<3;k++){const a=k*120+(dir<0?50:0)+62;winding(m,bone,[4,a],[47,a+dir*105],4,mat,out);}}
+ // loose threads hold it to the ground, sagging, their ends frayed
+ m.bone('pod_anchors','pod',[0,0,0]);
+ [[14,34,40],[47,17,29],[71,41,47],[118,25,33],[152,44,42],[196,12,27],[228,37,50],[263,22,31],[291,43,37],[322,29,44],[348,15,30]].forEach(([a,y,far],i)=>{
+  const from=at(y,a,1),b=a+(i%3-1)*14,foot=[Math.sin(b/D)*far,.3,-Math.cos(b/D)*far],mat=i%3==1?dim:silk;
+  const p=t=>from.map((v,j)=>v+(foot[j]-v)*t-(j==1?Math.sin(Math.PI*t)*(3+i%4*1.4)*(1-t*.5):0));
+  const thread=(a_,b_,thin)=>L.seg(m,'pod_anchors',a_,b_,1,1,mat,{name:'pod_thread',extra:0});
+  for(let j=0;j<5;j++){const u=p(j/5),v=p((j+1)/5);v[1]=Math.max(.3,v[1]);u[1]=Math.max(.3,u[1]);thread(u,v);}
+  for(const d of[-24,8,31]){const c=b+d,l=3+(i+d+30)%3;thread(p(.93),[foot[0]+Math.sin(c/D)*l,.2,foot[2]-Math.cos(c/D)*l]);}});
+ for(const c of m.bones.find(b=>b.name=='pod_anchors').cubes)c.inflate=-.22;
+ // broken in two steps: gashes with torn ends curling out, then her legs forcing their way through
+ const gash=(bone,y,a,w,h,roll)=>{ // a ragged slit, widest in the middle
+  const lean=Math.tan(roll/D),parts=Math.ceil(h/3);
+  for(let i=0;i<parts;i++){const t=(i+.5)/parts-.5,wide_=Math.max(1,Math.round(w*(1-3.2*t*t))),dy=t*h,da=(dy*lean+(i%2?.7:-.7))/wide(y+dy)*D;
+   patch(m,bone,y+dy,a+da,wide_,4,2.6+(i%2)*.1,inside,'pod_dark',roll/2);if(wide_>3&&i%3!=0)patch(m,bone,y+dy,a+da,wide_-3,3,3+(i%2)*.1,crimson,'pod_raw',roll/2);}
+  for(const[i,[dy,da,dx,dz]]of[[h*.4,-6,-3,6],[h*.1,9,4,5],[-h*.3,-8,-4,4],[-h*.45,5,2,7],[h*.5,3,1,4]].entries()){const p=at(y+dy,a+da,3),o=at(y+dy,a+da+dx*3,3+dz);
+   L.seg(m,bone,p,[o[0],o[1]+(i%2?3:-4),o[2]],2,1,i%2?dim:silk,{name:'pod_thread',extra:0});}};
+ m.bone('pod_split_1','pod',[0,24,0]);gash('pod_split_1',30,-48,5,17,24);gash('pod_split_1',17,62,4,14,-30);gash('pod_split_1',26,165,4,13,12);
+ m.bone('pod_split_2','pod',[0,24,0]);gash('pod_split_2',14,-12,8,15,-20);gash('pod_split_2',33,48,6,18,34);gash('pod_split_2',22,-118,7,20,-16);gash('pod_split_2',36,128,5,14,22);
+ {const skin_=L.limb([150,132,128]),claw=L.limb([74,56,60]);
+  for(const[y,a,bend]of[[28,-50,7],[17,60,-6],[33,48,5],[20,-116,-8]]){const b=at(y,a,0),k=at(y+bend,a+6,9),f=at(y+bend-9,a+10,13);
+   L.seg(m,'pod_split_2',b,k,3,3,skin_,{name:'pod_leg'});L.seg(m,'pod_split_2',k,f,2,2,claw,{name:'pod_leg',extra:0});}}
+ // silk drawing shut round her as she spins
+ m.bone('wisps',null,[0,0,0]).bone('wisps_a','wisps',[0,24,0]).bone('wisps_b','wisps',[0,24,0]);
+ for(const[bone,dir,mat]of[['wisps_a',1,silk],['wisps_b',-1,dim]])for(let k=0;k<5;k++){const a=k*72+(dir<0?36:0);winding(m,bone,[3,a],[47,a+dir*200],2,mat,3);}
+ // the same wall again, closing over her row by row at the end of the spinning, so that the swap doesn't show
+ const wall=m.bones.find(b=>b.name=='pod_skin').cubes;
+ for(let i=0;i*FACETS<wall.length;i++){m.bone('wisps_row_'+i,'wisps',[0,(EGG[i][0]+EGG[i+1][0])/2,0]);
+  m.bones.at(-1).cubes.push(...wall.slice(i*FACETS,(i+1)*FACETS).map(c=>({...c,name:'pod_row'})));}
+ // what it falls to when it tears: eight ragged pieces of the wall
+ m.bone('shreds',null,[0,0,0]);
+ for(let k=0;k<8;k++){const b='shred_'+(k+1),a=k*45+10,y=k%2?33:17,p=at(y,a,1);m.bone(b,'shreds',p);
+  patch(m,b,y,a,9,11,1,pale,'pod_shred',k%2?18:-22);patch(m,b,y-8,a+8,4,8,1.4,grey,'pod_shred',k%2?-30:26);
+  L.seg(m,b,at(y+4,a-9,1),at(y-12,a-14,4),1,1,silk,{name:'pod_thread'});}}
 export function matriarch(extra){
  const m=new Model('spider_netherite',512,512,71),r=rng(31),R=(a,b)=>a+r()*(b-a);
  const{seg,hide,flesh,silk,shroud,oldSilk,strand,bone,skull,fang,lock}=L;
@@ -141,11 +222,7 @@ export function matriarch(extra){
  B('cocoon_torn',[12,18,29],[4,4,4],skull,'trapped_skull',{rot:[-8,-18,14]});
  {const w=seg(m,'cocoon_torn',[16,20,31],[22,27,30],1,1,bone,{name:'arm'});m.bone('hand','cocoon_torn',w);B('hand',[w[0]-1.5,w[1]-.5,w[2]-1],[3,2,2],bone,'palm',{rot:[0,0,-30]});
   for(const[dx,l,a]of[[-1.5,3,26],[-.2,4,4],[1.2,3,-22]])B('hand',[w[0]+dx,w[1]+1,w[2]-.5],[1,l,1],bone,'finger',{rot:[-10,0,a]});}
- // ---- the weak state: she is wound in, and the two halves then fall open
- m.bone('shell',null,[0,0,2]);
- for(const[s,n]of sides){const b='shell_'+n;m.bone(b,'shell',[s*36,0,2]);const X=(a,w)=>s>0?a:-a-w;
-  for(const[x,y,z_,w,h,d,roll,yaw,k]of[[20,0,-26,18,24,26,6,-14,1],[24,0,-4,16,30,30,0,0,0],[18,0,22,18,24,24,6,16,1],[0,28,-22,24,10,26,10,0,0],[0,30,0,26,11,28,8,0,1],[0,25,24,23,10,22,12,0,0],[0,0,-46,22,30,10,0,-8,0],[0,0,42,21,22,9,0,8,1]])
-   B(b,[X(x,w),y,z_],[w,h,d],L.wrap(k?[196,194,186]:[222,222,212]),'shell_wrap',{rot:[0,s*yaw,s*roll]});}
+ pod(m,{crimson});
  extra?.(m,{y0,z,turn,rest});
  L.fit(m);
  const dy=-Math.min(...m.quads().filter(q=>/_foot$/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
@@ -176,6 +253,6 @@ function animate(m){
 
 if(process.argv[1]?.endsWith('spider_matriarch.mjs')){
  const m=matriarch();L.write(m);
- const q=m.quads().filter(q=>!q.b.startsWith('shell')),b=[0,1,2].map(i=>{const v=q.flatMap(q=>q.p.map(p=>p[i]));return((Math.max(...v)-Math.min(...v))/16).toFixed(2)});
- console.log('w h d',b.join(' x '),'boxes without shell',m.bones.filter(b=>!b.name.startsWith('shell')).reduce((n,b)=>n+b.cubes.length,0));
+ const cocoon=/^(pod|wisps|shred)/,q=m.quads().filter(q=>!cocoon.test(q.b)),b=[0,1,2].map(i=>{const v=q.flatMap(q=>q.p.map(p=>p[i]));return((Math.max(...v)-Math.min(...v))/16).toFixed(2)});
+ console.log('w h d',b.join(' x '),'boxes without cocoon',m.bones.filter(b=>!cocoon.test(b.name)).reduce((n,b)=>n+b.cubes.length,0));
 }

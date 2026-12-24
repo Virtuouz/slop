@@ -82,9 +82,45 @@
     "cocoon_burst": []
   },
   "parts": {
-    "playing_cocoon": {
+    "wrapped": {
       "show": [
-        "shell"
+        "pod"
+      ],
+      "hide": [
+        "body"
+      ]
+    },
+    "cocoon_split_1": {
+      "show": [
+        "pod_split_1"
+      ],
+      "hide": [
+        "pod_bands_a"
+      ]
+    },
+    "cocoon_split_2": {
+      "show": [
+        "pod_split_2"
+      ],
+      "hide": [
+        "pod_bands_b"
+      ]
+    },
+    "playing_cocoon_spin": {
+      "show": [
+        "wisps"
+      ],
+      "hide": []
+    },
+    "playing_cocoon_torn": {
+      "show": [
+        "shreds"
+      ],
+      "hide": []
+    },
+    "playing_cocoon_burst": {
+      "show": [
+        "shreds"
       ],
       "hide": []
     }

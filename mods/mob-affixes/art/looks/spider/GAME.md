@@ -10,6 +10,10 @@ spiders stay vanilla.
   stretch the bone `strand` to match, along its length only. As she rises the server loops `reel`,
   which draws it in again.
 - Her `spawn` takes as long as her arrival on the server (`strikes.spawn` in the look).
+- The Matriarch's cocoon is a thing of its own in her geometry (bone `pod`). While the server's
+  `wrapped` mark is on, `pod` is shown and `body` hidden, so there is never a frame with both or
+  neither; `cocoon_split_1` and `_2` break it further at a third and two thirds of the damage that
+  tears it. The Maw keeps her two halves of silk (`shell`).
 - The Matriarch's walk marks two footfalls for the shared step sound, dust and shake. The Maw has
   none: eight thin feet tap lightly, played by the server.
 

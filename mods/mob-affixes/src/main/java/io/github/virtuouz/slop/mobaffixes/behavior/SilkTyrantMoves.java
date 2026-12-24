@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -230,6 +231,9 @@ final class SilkTyrantMoves extends MoveSet {
             TORN
         }
 
+        private static final String WRAPPED = "wrapped";
+        private static final String SPLIT_1 = "cocoon_split_1";
+        private static final String SPLIT_2 = "cocoon_split_2";
         private static final int BACK_TICKS = 20;
         private static final int HEAL_TICKS = 20;
         // How bright her cocoon's veins are between heals, and while they can't happen.
@@ -315,6 +319,8 @@ final class SilkTyrantMoves extends MoveSet {
             }
             if (age >= spin) {
                 stage = Stage.WOUND;
+                // A look with a cocoon of its own draws that in her place.
+                MobLooks.mark(mob, WRAPPED, true);
                 sound(SoundEvents.WOOL_BREAK, 2, 0.5);
                 Fx.burst(level(), COBWEB, middle(), 30, mob.getBbWidth() * 0.4, 0.05);
                 drawShell();
@@ -410,13 +416,18 @@ final class SilkTyrantMoves extends MoveSet {
             sound(SoundEvents.TRIPWIRE_CLICK_OFF, 2, 0.5 + part);
             if (part >= 1) {
                 tear();
-            } else if (part >= 0.5) {
+                return;
+            }
+            MobLooks.mark(mob, SPLIT_1, part >= 1 / 3.0);
+            MobLooks.mark(mob, SPLIT_2, part >= 2 / 3.0);
+            if (part >= 0.5) {
                 loop("cocoon_frayed");
             }
         }
 
         private void tear() {
             stage = Stage.TORN;
+            unwrap();
             setRemaining(values.ticks("cocoon_stun_seconds"));
             play("cocoon_torn", 8, 20);
             loop("cocoon_back");
@@ -426,6 +437,13 @@ final class SilkTyrantMoves extends MoveSet {
             sound(SoundEvents.TURTLE_EGG_CRACK, 3, 0.5);
             Fx.burst(level(), COBWEB, middle(), 120, mob.getBbWidth() * 0.5, 0.3);
             Fx.burst(level(), ParticleTypes.POOF, middle(), 25, mob.getBbWidth() * 0.4, 0.1);
+        }
+
+        /** She is drawn again. The cocoon goes first, so that no frame shows it whole again. */
+        private void unwrap() {
+            MobLooks.mark(mob, WRAPPED, false);
+            MobLooks.mark(mob, SPLIT_1, false);
+            MobLooks.mark(mob, SPLIT_2, false);
         }
 
         /** Stars over her while she can't get up. */
@@ -479,6 +497,7 @@ final class SilkTyrantMoves extends MoveSet {
 
         @Override
         void end(Ending ending) {
+            unwrap();
             if (ending == Ending.CUT_SHORT) {
                 return;
             }
