@@ -73,11 +73,14 @@ health from there, she sinks into her pool and rises from a second one 10 to 16 
 nearest player, in sight and in her arena. She can be hit while she sinks and while she rises, not in
 between. The pool she left holds and drowns whoever stands in it for 4 seconds, and shrinks. Below a
 third of her health, further pools open with the true one: she is the one that comes up with her sun.
-Without a level, solid and dry place wide enough for her pool she stays.
+She looks for flat, dry ground 9 blocks wide; failing that, 7 wide with one block of difference, then
+5 wide with two, where her pool is drawn smaller. Never over lava or a drop. With nowhere to go she
+stays, and pillars close around her instead.
 
 Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_seconds`,
 `pause_seconds`, `close_range`, `close_seconds`, `close_damage_share`, `min_distance`,
-`max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage` and `decoys`.
+`max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage`, `decoys`,
+`answer_radius` and `answer_pause_seconds`.
 
 ## Configuration
 
