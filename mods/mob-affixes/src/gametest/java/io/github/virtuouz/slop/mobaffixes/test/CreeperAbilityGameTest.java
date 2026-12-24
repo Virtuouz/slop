@@ -81,6 +81,8 @@ public final class CreeperAbilityGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = "creeper_spit_player")
     public void cinderSpitStaysWithinTheIronLimit(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 2, 7, null, keyword("cinder_spit"));
+        // Or it finds the player and spits by itself first, which may land late enough to count.
+        scene.creeper.setNoAi(true);
         scene.cow.discard();
         ServerPlayer player = player(helper, scene.at(0, 7));
         List<Item> iron =
@@ -107,6 +109,7 @@ public final class CreeperAbilityGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 65,
                 () -> {
+                    scene.creeper.setNoAi(false);
                     scene.creeper.setTarget(player);
                     helper.assertTrue(Behaviors.startMove(scene.creeper, "cinder_spit"), "starts");
                 });
