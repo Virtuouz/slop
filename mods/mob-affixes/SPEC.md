@@ -178,7 +178,14 @@ None yet.
 
 #### Evoker
 
-None yet.
+Smaller and quieter forms of the Crimson Pontiff’s attacks, answered the same way. The evoker keeps its own fangs and vexes, and starts no ability while casting. Reach is measured across the ground from the edge of its body to the edge of the target’s.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `fang_cross` | Iron | 1.2 s, 10 s | Real fangs in four straight lines, 90 degrees apart, 6 blocks out from its body, one line at the target. Each does 4 damage in place of the usual 6, past armor. The lines stop turning 0.4 s before the strike and end at walls. Stand between them |
+| `rusted_halo` | Iron | 1 s, 10 s | Everyone within 3 blocks takes 2 damage and is thrown back. A shield stops both, and so does anything that hides the target |
+| `blood_ward` | Diamond | passive | It takes x0.8 damage while any vex it called is alive within 32 blocks, shown by a red thread to each. Kill the vexes. The game forgets whose a vex is on a restart. Never with Phantom |
+| `single_verdict` | Diamond | 1.5 s, 18 s | One beam from its front for 3 s, turning 1 degree a tick from 30 degrees beside the target, 10 blocks long: 4 damage a touch, at most once a second. Walk with it, get behind it or something solid, or raise a shield. Never with Blinking |
 
 ## 7. Minibosses
 

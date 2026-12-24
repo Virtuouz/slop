@@ -46,6 +46,9 @@
 - Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
   Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look
   at it and drags you aside with a small rift.
+- Iron and Diamond evokers have their own abilities, weaker forms of the Crimson Pontiff's: a
+  Silent Zealot opens fangs in a cross or throws you back with a rusted halo, and a Flesh
+  Hierophant is warded by its vexes and sweeps a beam of blood.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 
