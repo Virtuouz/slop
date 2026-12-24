@@ -110,3 +110,14 @@ if(want('hurt'))grid(dir+'hurt_kneeling.png',4,moments('weak_hurt','HURT KNEELIN
 if(want('teleport')){grid(dir+'teleport.png',4,[...moments('sink','SINK',[0,.2,.35,.45,.55,.65,.72,.8]),...moments('rise','RISE',[0,.15,.3,.45,.6,.7,.85,1])]);
  const two=(env,label)=>[pair(700,640,`SINK 0.40 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'sink',t:.4},72),pair(700,640,`DEATH 0.45 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'death',t:.45},72)];
  grid(dir+'sink_death.png',2,[...two('day','BY DAY'),...two('stone','DARK STONE')]);}
+// the dance, and two plain shapes where the game will raise its pillars
+if(want('dance')){const eight=[0,.2,.4,.6,.8,1,1.2,1.4],at=(t,label,yaw,extra=[],env='day')=>panel(620,640,label,[{m:M,x:across(yaw,[0,0,0])+(yaw==270?-12:8),anim:'dance',t},{m:P,x:-72},...extra],{scale:4,base:600,yaw,pitch:9,env});
+ grid(dir+'dance.png',4,eight.map(t=>at(t,`DANCE ${t.toFixed(1)} S`,180)));
+ grid(dir+'dance_side.png',4,eight.map(t=>at(t,`FROM THE SIDE ${t.toFixed(1)} S`,270)));
+ const flame=(()=>{const m=new Model('pillar',64,64,1),o=stone([255,128,32],[226,70,20]),i=stone([255,214,96],[255,170,48]);m.bone('root',null,[0,0,0]);
+  m.cube('root',[-5,0,-5],[10,34,10],o);m.cube('root',[-3,34,-3],[6,14,6],o);m.cube('root',[-2,2,-6],[4,26,1],i);m.pack();for(let k=3;k<m.glow.length;k+=4)m.glow[k]=255;return m})();
+ // a pillar breaks out at the highest point of its hand and dies down again
+ const pillar=(t,start,x)=>{const age=(t-start+1.6)%1.6,h=age<.15?age/.15:age<.7?1:Math.max(0,1-(age-.7)/.35);if(!h)return[];
+  const f=Object.assign(Object.create(Object.getPrototypeOf(flame)),flame,{anims:{up:{length:2,loop:'loop',keys:{root:{s:[[0,h]]}}}}});return[{m:f,x,anim:'up',t:0}]};
+ grid(dir+'dance_pillars.png',4,[.4,.5,.7,1,1.2,1.3,1.5,.2].map(t=>at(t,`PILLARS ${t.toFixed(1)} S`,180,[...pillar(t,.4,62),...pillar(t,1.2,-46)],'stone')));
+ grid(dir+'dance_joins.png',4,[...moments('dance_start','INTO THE DANCE',[0,.35,.6,1],'day',190),...moments('dance_end','OUT OF IT',[0,.42,.8,1.2],'day',190)]);}

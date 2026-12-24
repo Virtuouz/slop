@@ -199,11 +199,69 @@ function rise(){const L=1,d=(a,b,y)=>({p:[[0,[0,y,0]],[a,[0,y,0]],[b,O]]});
  for(let i=0;i<3;i++){const v=idling()('ripple_'+i,'s');all['ripple_'+i]={s:[[0,0],[.05+i*.1,.25],[.55+i*.1,1.1],[.6+i*.1,0],[L,v]]}}
  return moves(L,'once',all)}
 
+// ---- the dance of the flame pillars: like a dance of mourning at a wedding. One wave of each hand in DANCE seconds; the
+// left hand is highest at 0.4 s, the right at 1.2 s, and the game raises a pillar of flame there.
+const DANCE=1.6,LIT=1.35;
+/** {bone: {r|p|s: t=>value}}, periodic. Whatever carries a hand runs on the plain wave, so that the highest points fall
+ * exactly there; all that only follows runs late. */
+function steps(){const b={},q=(t,late=0)=>(t-.4-late)/DANCE*2*Math.PI,C=(t,late)=>Math.cos(q(t,late)),S=(t,late)=>Math.sin(q(t,late));
+ const r=(f)=>({r:f});
+ b.body={p:t=>[3.2*C(t),.7*Math.cos(2*q(t)),0],r:t=>[-2+1.2*Math.cos(2*q(t)),-9*C(t,.18),-2*C(t)]};
+ b.chest=r(t=>[-3+2*Math.cos(2*q(t)),-6*C(t,.1),-4.5*C(t)]);
+ b.neck=r(t=>[1,-3*C(t,.25),-3*C(t,.2)]);b.head=r(t=>[3-3*Math.cos(2*q(t,.2)),-9*C(t,.3),-8*C(t,.25)]);
+ b.crown=r(t=>[0,-4*C(t,.45),-5*C(t,.42)]);
+ // the hem goes with the hips, against the raised arm, and each ring later than the one above
+ b.skirt_top=r(t=>[0,3*C(t,.1),1.5*C(t,.1)]);b.skirt_mid=r(t=>[0,6*C(t,.2),3.5*C(t,.2)]);b.skirt_low=r(t=>[0,9*C(t,.32),4*C(t,.32)]);
+ b.rose=r(t=>[0,6*C(t,.25),3*C(t,.25)]);
+ b.train_2=r(t=>[0,6*C(t,.4),0]);b.train_3=r(t=>[0,11*C(t,.55),0]);
+ b.hair_back=r(t=>[-3,0,6*C(t,.32)]);b.hair_back_2=r(t=>[-6,0,11*C(t,.48)]);b.veil=r(t=>[-3,0,6*C(t,.4)]);
+ for(const[n,s]of sides){const u=(t,late=0)=>-s*C(t,late); // 1 when this hand is highest
+  b['arm_'+n]=r(t=>[22+10*u(t),0,s*(16+36*u(t))]);b['forearm_'+n]=r(t=>[20+6*u(t),0,s*(8+30*u(t))]);
+  b['hand_'+n]=r(t=>[38+6*u(t),0,-s*(16+36*u(t))]);b['hand_'+n+'_fine']=r(t=>[-10+16*-s*S(t,.1),0,0]);
+  // the sleeve keeps hanging while the arm rises, and swings after it
+  b['sleeve_'+n]=r(t=>[-34-12*u(t,.25),0,-s*(18+60*u(t,.2))]);
+  b['hair_'+n]=r(t=>[-2,0,s*4+5*C(t,.3)]);b['hair_'+n+'_2']=r(t=>[-6,0,s*5+10*C(t,.45)])}
+ for(let i=0;i<6;i++){b['lantern_'+i]=r(t=>[5*S(t,.3+i*.04),0,17*C(t,.34+i*.04)]);b['flame_'+i]={s:t=>LIT}}
+ b.sun_corona={s:t=>1.07};b.eclipse={p:t=>[1.6*C(t,.5),.8*Math.cos(2*q(t,.3)),0],s:t=>1.03};
+ for(let i=0;i<7;i++)b['drowned_'+i]={p:t=>[2.5*C(t,.3+i*.05),2.5*S(t,i*.22),0],r:t=>[6*S(t,i*.12),0,18*C(t,.2+i*.07)]};
+ for(let i=0;i<3;i++){b['faithful_'+i+'_top']=r(t=>[-3,0,5*C(t,.35+i*.1)]);b['faithful_'+i+'_head']=r(t=>[-6,0,7*C(t,.5+i*.1)])}
+ // the rings only breathe: nothing of the light jumps while she dances
+ for(let i=0;i<3;i++)b['ripple_'+i]={s:t=>.45+.25*i+.07*S(t,i*.3)};
+ return b}
+const dance=()=>loop(DANCE,steps(),32);
+
+/** Into and out of the dance. at(bone, channel, t, pose) gives the value; pose.idle and pose.dance are those two. */
+function joined(L,how,at){const F=steps(),I=idle().keys,keys={};
+ for(const b of new Set([...Object.keys(F),...Object.keys(I)]))for(const c of new Set([...Object.keys(F[b]??{}),...Object.keys(I[b]??{})])){
+  const rest=c=='s'?1:O,still=I[b]?.[c]?.[0][1]??rest,f=F[b]?.[c]??(()=>rest);
+  (keys[b]??={})[c]=N(L,Math.round(L*20),()=>0).map(([t],i,a)=>[t,fix(at(b,c,i==a.length-1?L:t,{idle:still,dance:f}))])}
+ return{length:L,loop:how,keys}}
+const mix=(x,y,u)=>Array.isArray(x)?x.map((v,i)=>v+(y[i]-v)*u):x+(y-x)*u,sm=(t,a,z)=>ease(Math.max(0,Math.min(1,(t-a)/(z-a))));
+
+/** Both arms raised: the pose she passes through going in and coming out. */
+function lifted(b,c,base){const m=/^(arm|forearm|hand|sleeve)_(left|right)$/.exec(b);
+ if(m&&c=='r'){const s=m[2]=='left'?-1:1;return{arm:[24,0,s*50],forearm:[22,0,s*36],hand:[42,0,-s*46],sleeve:[-42,0,-s*70]}[m[1]]}
+ if(b=='head'&&c=='r')return[9,0,0];if(b=='neck'&&c=='r')return[4,0,0];if(b=='chest'&&c=='r')return[3,0,0];
+ return base}
+
+/** 1 s: she lifts both arms, the lanterns grow bright and stay so, the drowned begin to sway, and out of the lift the
+ * left hand is already on its way. It runs into dance at the same speed. */
+function danceStart(){return joined(1,'once',(b,c,t,P)=>{const d=P.dance(t-1),light=/^(flame_|sun_|ripple_)/.test(b);
+ if(light)return mix(P.idle,d,sm(t,0,.7));
+ const up=mix(P.idle,lifted(b,c,P.idle),sm(t,0,.6));return mix(up,d,sm(t,/^drowned_/.test(b)?.1:.45,1))})}
+
+/** 1.2 s: out of the dance both hands sweep up together, then she sinks a little and stands spent, and rises to idle. */
+function danceEnd(){const down={body:{p:[0,-7,0],r:[-4,0,0]},chest:{r:[-9,0,0]},neck:{r:[-5,0,0]},head:{r:[-11,0,0]},crown:{r:[-3,0,0]},
+  hair_back_2:{r:[-8,0,0]},...Object.fromEntries(sides.flatMap(([n,s])=>[['arm_'+n,{r:[4,0,-s*20]}],['forearm_'+n,{r:[10,0,-s*12]}],
+   ['hand_'+n,{r:[-6,0,-s*6]}],['sleeve_'+n,{r:[-12,0,s*24]}],['hair_'+n,{r:[4,0,0]}]]))};
+ return joined(1.2,'once',(b,c,t,P)=>{if(/^(flame_|sun_|ripple_)/.test(b))return mix(P.dance(t),P.idle,sm(t,.3,1.1));
+  const d=P.dance(t),up=mix(d,lifted(b,c,P.idle),sm(t,0,.42)),low=mix(up,down[b]?.[c]??P.idle,sm(t,.42,.78));return mix(low,P.idle,sm(t,.92,1.2))})}
+
 export function animate(m){
  has=n=>m.bones.some(b=>b.name==n);
  // shut: the protected state of the concept. The veil comes forward before her face and she bows.
  const shut={length:1,loop:'loop',keys:{neck:{r:[[0,[-6,0,0]]]},veil:{p:[[0,[0,0,-11.8]]]}}};
- m.anims={idle:idle(),walk:glide(),spawn:spawn(),sink:sink(),rise:rise(),hurt:hurt(),weak_start:kneel(true),weak:weak(),weak_hurt:weakHurt(),weak_end:kneel(false),phase:phase(),death:death(),shut};
+ m.anims={idle:idle(),walk:glide(),spawn:spawn(),sink:sink(),rise:rise(),hurt:hurt(),weak_start:kneel(true),weak:weak(),weak_hurt:weakHurt(),weak_end:kneel(false),dance_start:danceStart(),dance:dance(),dance_end:danceEnd(),phase:phase(),death:death(),shut};
  // the hand and the pool on their own
  const ring=(L,n)=>Object.fromEntries([...Array(n)].map((_,i)=>[n>1?'ripple_'+i:'ripple',spread(L,i/n)]));
  const grasp=t=>[9*Math.sin(t/4*2*Math.PI),0,7*Math.sin(t/4*4*Math.PI)];
