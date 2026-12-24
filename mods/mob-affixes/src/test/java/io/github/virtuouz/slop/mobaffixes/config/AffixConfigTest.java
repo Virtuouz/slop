@@ -192,6 +192,46 @@ class AffixConfigTest {
     }
 
     @Test
+    void onlySizesLeftAtTheirOldDefaultAreChanged() {
+        var file =
+                JsonParser.parseString(
+                                """
+                                {"sizes": {"mobs": {"a:mob": {
+                                  "netherite": {"scale": 2, "width": 2.0},
+                                  "nether_star": {"scale": 3, "width": 2, "height": 5}}}}}\
+                                """)
+                        .getAsJsonObject();
+        var old = new SizeSettings(2, 2, 0);
+        var now = new SizeSettings(2.5, 3, 4);
+        SizeSettings.resize(
+                file,
+                List.of(
+                        new SizeSettings.Resize("a:mob", Tier.NETHERITE, old, now),
+                        new SizeSettings.Resize("a:mob", Tier.NETHER_STAR, old, now),
+                        new SizeSettings.Resize("a:other", Tier.NETHERITE, old, now)));
+        assertEquals(
+                JsonParser.parseString(
+                        """
+                        {"sizes": {"mobs": {"a:mob": {
+                          "netherite": {"scale": 2.5, "width": 3.0, "height": 4.0},
+                          "nether_star": {"scale": 3, "width": 2, "height": 5}}}}}\
+                        """),
+                file);
+    }
+
+    @Test
+    void aFileThatHasTheWeaponsIsNotGivenThemAgain() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 3, "rewards": {"gold": \
+                        [{"item": "minecraft:stick", "min": 1, "max": 1, "chance": 1.0}]}}\
+                        """);
+        assertTrue(file.load());
+        assertEquals(1, file.get().rewards().get(Tier.GOLD).size());
+    }
+
+    @Test
     void anEarlierCopyIsNeverReplaced() throws IOException {
         Files.writeString(dir.resolve("test.json.old"), "mine");
         String old = "{\"enabled\": false}";
@@ -259,24 +299,6 @@ class AffixConfigTest {
             }
         }
         return total;
-    }
-
-    @Test
-    void theOldPontiffHitboxGrowsWithItsModelAndAChangedOneStays() throws IOException {
-        for (double width : new double[] {1.9, 2.5}) {
-            ConfigFile<AffixConfig> file =
-                    file(
-                            "{\"config_version\": 3, \"sizes\": {\"mobs\":"
-                                    + " {\"minecraft:evoker\": {\"netherite\":"
-                                    + " {\"scale\": 2.1, \"height\": 0.0, \"width\": "
-                                    + width
-                                    + "}}}}}");
-            assertTrue(file.load());
-            AffixConfig config = file.get();
-            SizeSettings box = config.sizes().mobs().get("minecraft:evoker").get(Tier.NETHERITE);
-            assertEquals(width == 1.9 ? 3.0 : 2.5, box.width());
-            assertEquals(width == 1.9 ? 4.9 : 0.0, box.height());
-        }
     }
 
     /** A version 2 file as written before weapons, with some rewards changed by the owner. */
