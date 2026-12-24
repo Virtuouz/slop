@@ -37,7 +37,7 @@ public final class BossModels {
                                     "magma_breath", 1.5F,
                                     "ember_spit", 1F,
                                     "fissure", 1.5F,
-                                    "burnout", 3F,
+                                    "relight", 0.25F,
                                     "enrage", 1F)),
                     new Look(
                             "gravelord",

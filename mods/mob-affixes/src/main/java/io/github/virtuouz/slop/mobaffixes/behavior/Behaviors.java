@@ -166,6 +166,17 @@ public final class Behaviors {
         return AbilityMoves.force(mob, move);
     }
 
+    /** A water bottle broke here, within the reach the game gives it. */
+    public static void waterSplash(Entity bottle) {
+        for (Mob mob :
+                bottle.level()
+                        .getEntitiesOfClass(Mob.class, bottle.getBoundingBox().inflate(4, 2, 4))) {
+            if (mob.distanceToSqr(bottle) < 16) {
+                CataclysmMoves.splashed(mob);
+            }
+        }
+    }
+
     /** It is in the middle of one of its own moves or abilities, and must stand still. */
     public static boolean isAttacking(Mob mob) {
         return MoveSet.isAttacking(mob) || AbilityMoves.isAttacking(mob);
