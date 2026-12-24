@@ -138,9 +138,7 @@ public final class PlacementGameTest implements FabricGameTest {
             }
         }
         helper.assertTrue(connecting > 30, "Only " + connecting + " connecting blocks");
-        helper.assertTrue(
-                crossBorder > 0,
-                "No wall connects across a chunk border");
+        helper.assertTrue(crossBorder > 0, "No wall connects across a chunk border");
         helper.assertTrue(lanterns > 0, "No lantern was placed");
 
         long chests =
