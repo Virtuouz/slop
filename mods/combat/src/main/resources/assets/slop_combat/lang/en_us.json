@@ -1,0 +1,3 @@
+{
+  "disconnect.slop_combat.missing": "This server needs Slop Combat. Install Slop Combat and Fabric API, in the server's version, then join again."
+}

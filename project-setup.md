@@ -67,6 +67,7 @@ Code moves into the core when a second mod needs it, not before. It starts with:
 - **`api.config`**: one settings file per mod, described by a codec.
 - **`/slop reload`**: rereads every Slop settings file, for operators.
 - **The settings screen pattern**: the core has one real setting, `debug_logging`, which mainly shows how a mod wires up its file and screen.
+- **`api.combat` and `api.loot`**: how Slop Combat, Slop Weapons and Mob Affixes meet without depending on each other. See [the plan](docs/combat-and-weapons.md#3-the-shared-interface-in-the-core). Without anyone registered, every call does nothing.
 
 Packages show what other mods may use: `api` is public and kept stable, and `impl` can change at any time. A breaking change to `api` raises the core's major version, or its minor version while it is still 0.x.
 
