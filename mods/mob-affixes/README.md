@@ -99,15 +99,44 @@ afterwards.
 - `unlocks`, `minibosses`: when and where the high tiers may appear.
 - `tiers`, `rewards`, `keywords`: all balance numbers. A reward's `chance` from 0 to 1 says how often
   it drops. Each keyword can be turned off or made rarer
-  with `weight`. Effect levels are as shown in the game, so 1 is level I.
+  with `weight`. Effect levels are as shown in the game, so 1 is level I. A reward is an item, or a
+  [weapon](#weapon-rewards).
 - `max_blast_damage`: the most a boosted blast can do before armor.
 - `aggro`: whom mobs fight. `enabled`, `memory_seconds`, `switch_ratio`, `min_damage_percent`,
   `boss_min_damage_percent`, `hold_seconds`, `boss_hold_seconds`, `unreachable_seconds` and
   `fight_seconds`, how long a player who hurt a mob or was hurt by it counts as in the fight.
 - `cosmetics`: tier particles, trophies and `form_names`.
 
-A config from an older version is copied to `slop_mob_affixes.json.old` when it is first read. Its
-`tiers` and `rewards` are then reset to the new defaults, and everything else is kept.
+A config from an older version is copied to `slop_mob_affixes.json.old` when it is first read
+(`.old.2` if that name is taken). A file from before the tier ladder then gets the new `tiers` and
+`rewards`, and keeps everything else. A later one keeps its `rewards` too, and only gets the weapon
+entries added to them. A tier with an empty or missing reward list stays without.
+
+## Weapon rewards
+
+With Slop Weapons installed, high tiers also drop a weapon, on top of their other rewards. Without
+it these entries do nothing.
+
+| Tier | Weapon |
+| --- | --- |
+| Iron | 4%, of tier I to II |
+| Diamond | 15%, of tier II to III |
+| Netherite | always, of tier III to IV |
+| Nether Star | always, of tier IV to V |
+
+A weapon drops under the same rules as the other rewards: a player must have had a hand in the kill,
+called and split mobs give none, and `doMobLoot` must be on. In the config such a reward looks like
+this:
+
+```json
+{ "weapon": { "tiers": [4, 5], "type": "any" }, "chance": 1.0 }
+```
+
+`tiers` are the lowest and highest weapon tier from 1 to 5, and `type` is a weapon type such as
+`slop_weapons:hammer`, or `any`. A `named` part, such as
+`{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.25}`, has bosses with that title
+drop the named weapon that often instead. Gravemaker doesn't exist yet, so they drop an ordinary
+weapon until it does.
 
 ## Good to know
 

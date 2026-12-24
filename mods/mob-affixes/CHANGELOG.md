@@ -1,5 +1,8 @@
 # Unreleased
 
+- With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
+  Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
+  keep their own rewards.
 - In a group, bosses aim some of their moves at other players than the one they are fighting, and
   split others between several. They turn to them first, and they hear a short chime. `<move>_picks`
   in the config sets whom each move picks. Iron and Diamond mobs now and then aim a ranged ability

@@ -199,8 +199,9 @@ public final class Picks {
 
     /**
      * What a called one's target becomes when this one is asked for. Its own goals, and a vex's
-     * copy of its caller's target, would soon have them all after the same player again. Once a
-     * player hurts it, it is like any other.
+     * copy of its caller's target, would soon have them all after the same player again, and one
+     * that sees less far than its caller would lose a distant player. Once a player hurts it, it is
+     * like any other.
      */
     public static @Nullable LivingEntity kept(Mob mob, @Nullable LivingEntity requested) {
         LivingEntity prey = mob.getAttached(PREY);
@@ -216,7 +217,7 @@ public final class Picks {
             mob.removeAttached(PREY);
             return requested;
         }
-        return requested instanceof Player ? prey : requested;
+        return requested == null || requested instanceof Player ? prey : requested;
     }
 
     /** A short tone only they hear, to someone a move turns to who isn't the main target. */
