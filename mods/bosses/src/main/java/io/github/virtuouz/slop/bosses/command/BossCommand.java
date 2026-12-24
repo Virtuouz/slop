@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import io.github.virtuouz.slop.bosses.beam.BeamCommand;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.BossProp;
@@ -41,7 +42,8 @@ public final class BossCommand {
                         .then(stage())
                         .then(bone("hide", true))
                         .then(bone("show", false))
-                        .then(prop()));
+                        .then(prop())
+                        .then(BeamCommand.node()));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> spawn() {
