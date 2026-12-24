@@ -22,9 +22,9 @@ from pathlib import Path
 
 STALLED_MINUTES = 40
 FAILED = {"FAILURE", "ERROR"}
-QUERY = """query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
- issues(first:100,states:[OPEN,CLOSED],orderBy:{field:CREATED_AT,direction:ASC}){
-  pageInfo{hasNextPage} nodes{number title state stateReason comments{totalCount}
+QUERY = """query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
+ issues(first:100,after:$after,states:[OPEN,CLOSED],orderBy:{field:CREATED_AT,direction:ASC}){
+  pageInfo{hasNextPage endCursor} nodes{number title state stateReason comments{totalCount}
   labels(first:20){nodes{name}} blockedBy(first:50){nodes{number state}}}}
  pullRequests(first:60,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title state isDraft
   headRefName baseRefName mergeable comments{totalCount} reviews{totalCount}
@@ -64,8 +64,13 @@ def fetch():
     owner, name = repository()
     raw = run("gh", "api", "graphql", "-f", "query=" + QUERY, "-f", "owner=" + owner, "-f", "name=" + name)
     data = json.loads(raw)["data"]["repository"]
-    if data["issues"]["pageInfo"]["hasNextPage"]:
-        print("Warning: more than 100 issues, the newest are missing here", file=sys.stderr)
+    page = data["issues"]["pageInfo"]
+    while page["hasNextPage"]:
+        more = run("gh", "api", "graphql", "-f", "query=" + QUERY, "-f", "owner=" + owner, "-f", "name=" + name,
+                   "-f", "after=" + page["endCursor"])
+        more = json.loads(more)["data"]["repository"]["issues"]
+        data["issues"]["nodes"] += more["nodes"]
+        page = more["pageInfo"]
     issues = {}
     for node in data["issues"]["nodes"]:
         labels = [label["name"] for label in node["labels"]["nodes"]]
