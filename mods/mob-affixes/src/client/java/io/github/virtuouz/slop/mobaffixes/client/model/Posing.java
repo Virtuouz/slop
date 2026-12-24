@@ -39,6 +39,9 @@ final class Posing {
     private final Set<String> hiddenUnlessShown = new HashSet<>();
     private final Set<String> managed = new HashSet<>();
     private final Map<Entity, Gaze> gazes = new WeakHashMap<>();
+    // Filled again for each mob, so that no new sets are made every frame.
+    private final Set<String> shown = new HashSet<>();
+    private final Set<String> hidden = new HashSet<>();
 
     Posing(LookSpec look) {
         this.look = look;
@@ -57,16 +60,15 @@ final class Posing {
     }
 
     private void parts(Function<String, GeoBone> bones, Entity entity, float partialTick) {
-        Set<String> shown = new HashSet<>();
-        Set<String> hidden = new HashSet<>();
-        look.parts()
-                .forEach((condition, part) -> {
-                    if (MobStates.is(entity, condition)) {
-                        shown.addAll(part.show());
-                        hidden.addAll(part.hide());
-                    }
-                });
-        warn(entity, partialTick, shown);
+        shown.clear();
+        hidden.clear();
+        for (Map.Entry<String, LookSpec.Part> part : look.parts().entrySet()) {
+            if (MobStates.is(entity, part.getKey())) {
+                shown.addAll(part.getValue().show());
+                hidden.addAll(part.getValue().hide());
+            }
+        }
+        warn(entity, partialTick);
         for (String name : managed) {
             GeoBone bone = bones.apply(name);
             if (bone != null) {
@@ -78,7 +80,7 @@ final class Posing {
     }
 
     /** Adds the stages that the wind-up, or a creeper's fuse, has reached. */
-    private void warn(Entity entity, float partialTick, Set<String> shown) {
+    private void warn(Entity entity, float partialTick) {
         BossPoses.Pose pose = VisibleBosses.pose(entity);
         String move = pose == null ? "" : pose.move();
         @Nullable List<List<String>> stages = null;

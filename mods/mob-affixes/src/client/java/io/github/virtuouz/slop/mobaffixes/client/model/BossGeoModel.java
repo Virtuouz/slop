@@ -13,12 +13,18 @@ import software.bernie.geckolib.model.GeoModel;
 final class BossGeoModel extends GeoModel<BossAnimations> {
     private final LookSpec look;
     private final Posing posing;
+    // Asked for by GeckoLib whenever it looks for an animation.
+    private final ResourceLocation[] fallbacks;
     // A missing one is searched for in every file, and several are asked for every frame.
     private final Map<String, Boolean> animations = new HashMap<>();
 
     BossGeoModel(LookSpec look) {
         this.look = look;
         posing = new Posing(look);
+        fallbacks =
+                look.animations()
+                        .subList(1, look.animations().size())
+                        .toArray(ResourceLocation[]::new);
     }
 
     @Override
@@ -38,9 +44,7 @@ final class BossGeoModel extends GeoModel<BossAnimations> {
 
     @Override
     public ResourceLocation[] getAnimationResourceFallbacks(BossAnimations boss) {
-        return look.animations()
-                .subList(1, look.animations().size())
-                .toArray(ResourceLocation[]::new);
+        return fallbacks;
     }
 
     boolean has(BossAnimations boss, String animation) {

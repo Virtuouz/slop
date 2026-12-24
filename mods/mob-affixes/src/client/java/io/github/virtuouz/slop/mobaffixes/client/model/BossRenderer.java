@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -9,8 +10,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoCube;
+import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
+import software.bernie.geckolib.util.RenderUtil;
 
 /**
  * Draws one model. A boss's own model is drawn as GeckoLib does it; the other looks also show what
@@ -20,6 +26,8 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     private static final float BABY = 0.5F;
 
     private final LookSpec look;
+    // Reused for every face drawn. All drawing is on one thread.
+    private final Vector3f normal = new Vector3f();
 
     BossRenderer(EntityRendererProvider.Context context, LookSpec look) {
         this(context, look, new BossGeoModel(look));
@@ -39,6 +47,38 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         }
         withScale(1 / look.size());
         shadowRadius = look.shadow();
+    }
+
+    /**
+     * What GeckoLib does, without the new objects it makes for every cube and face. Flat cubes need
+     * more care and are left to it.
+     */
+    @Override
+    public void renderCube(
+            PoseStack pose,
+            GeoCube cube,
+            VertexConsumer buffer,
+            int light,
+            int overlay,
+            int color) {
+        Vec3 size = cube.size();
+        if (size.x() == 0 || size.y() == 0 || size.z() == 0) {
+            super.renderCube(pose, cube, buffer, light, overlay, color);
+            return;
+        }
+        Vec3 turn = cube.rotation();
+        if (turn.x() != 0 || turn.y() != 0 || turn.z() != 0) {
+            RenderUtil.translateToPivotPoint(pose, cube);
+            RenderUtil.rotateMatrixAroundCube(pose, cube);
+            RenderUtil.translateAwayFromPivotPoint(pose, cube);
+        }
+        PoseStack.Pose last = pose.last();
+        for (GeoQuad quad : cube.quads()) {
+            if (quad != null) {
+                last.normal().transform(quad.normal(), normal);
+                createVerticesOfQuad(quad, last.pose(), normal, buffer, light, overlay, color);
+            }
+        }
     }
 
     /** The death animation already ends on the ground. */

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Mob;
@@ -18,6 +19,12 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
 
     private final BossRenderer renderer;
     private final LookSpec look;
+    // Looked up for every bone of every mob, so the answers are made once.
+    private final Map<String, LookSpec.Anchor> own =
+            Map.of(
+                    "item_right", new LookSpec.Anchor("item_right", 0, 0, 0),
+                    "item_left", new LookSpec.Anchor("item_left", 0, 0, 0),
+                    "carried_block", new LookSpec.Anchor("carried_block", 0, 0, 0));
 
     HeldLayer(BossRenderer renderer, LookSpec look) {
         super(renderer);
@@ -27,10 +34,10 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
 
     /** The place of this thing at this bone, or null if it goes elsewhere. */
     private LookSpec.Anchor at(GeoBone bone, String thing) {
-        LookSpec.Anchor anchor = look.anchors().get(thing);
         if (bone.getName().equals(thing)) {
-            return new LookSpec.Anchor(thing, 0, 0, 0);
+            return own.get(thing);
         }
+        LookSpec.Anchor anchor = look.anchors().get(thing);
         // A model with the right bone doesn't need the stand-in.
         return anchor != null
                         && bone.getName().equals(anchor.bone())
@@ -54,8 +61,11 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
 
     /** Nothing if the model has bones of its own that show while this is held. */
     private ItemStack drawn(ItemStack stack) {
-        LookSpec.Part own = look.parts().get(MobStates.holding(stack));
-        return own == null || own.show().isEmpty() ? stack : null;
+        if (look.parts().isEmpty()) {
+            return stack;
+        }
+        LookSpec.Part part = look.parts().get(MobStates.holding(stack));
+        return part == null || part.show().isEmpty() ? stack : null;
     }
 
     @Override

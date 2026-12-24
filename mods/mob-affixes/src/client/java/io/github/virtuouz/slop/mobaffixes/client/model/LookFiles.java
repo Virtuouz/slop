@@ -2,9 +2,11 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.mojang.blaze3d.platform.NativeImage;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.LookNames;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -73,6 +75,26 @@ final class LookFiles {
         return resources.getResource(file).isPresent();
     }
 
+    /** Whether the glow picture has any pixel to show. Drawing an empty one costs a whole model. */
+    private boolean glows(ResourceLocation file) {
+        if (!exists(file)) {
+            return false;
+        }
+        try (InputStream in = resources.open(file);
+                NativeImage image = NativeImage.read(in)) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                for (int y = 0; y < image.getHeight(); y++) {
+                    if ((image.getPixelRGBA(x, y) >>> 24) != 0) {
+                        return true;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            SlopMobAffixes.LOGGER.error("Could not read {}", file, e);
+        }
+        return false;
+    }
+
     private static String folder(String look) {
         return LookNames.mob(look) + "/" + look;
     }
@@ -120,7 +142,7 @@ final class LookFiles {
                 animations,
                 size,
                 settings.shadow == null ? 0.5F * size : settings.shadow,
-                exists(LookSpec.image("look/" + folder(look) + "_glowmask")),
+                glows(LookSpec.image("look/" + folder(look) + "_glowmask")),
                 strikes,
                 settings.warnings == null ? Map.of() : settings.warnings,
                 parts,
