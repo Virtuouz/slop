@@ -14,9 +14,11 @@ import io.github.virtuouz.slop.poi.planner.data.IntRange;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
+import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
@@ -81,8 +83,8 @@ class DataFilesTest {
                 Poi.CODEC,
                 "poi",
                 "watchtower",
-                file -> file.getAsJsonObject("site").addProperty("kind", "slop_poi:sky"),
-                "site: kind: there is no kind of site slop_poi:sky");
+                file -> file.getAsJsonObject("site").addProperty("biome", "minecraft:plains"),
+                "site: unknown field: biome");
         fails(
                 Style.CODEC,
                 "style",
@@ -108,6 +110,44 @@ class DataFilesTest {
         var error = codec.parse(JsonOps.INSTANCE, file).error();
         assertTrue(error.isPresent(), "Read without complaint: " + file);
         assertTrue(error.get().message().contains(expected), error.get().message());
+    }
+
+    @Test
+    void theSitesConditionsAreRead() {
+        JsonObject poi = Examples.json("poi", "watchtower").getAsJsonObject();
+        poi.add(
+                "site",
+                JsonParser.parseString(
+                        "{\"kind\": \"other:kind\", \"biomes\": [\"#is_forest\", \"plains\"],"
+                                + " \"dimensions\": [\"overworld\"], \"min_y\": -20,"
+                                + " \"settings\": {\"deep\": true}}"));
+        SiteRules rules = Examples.read(Poi.CODEC, poi).site();
+        assertEquals(List.of("#minecraft:is_forest", "minecraft:plains"), rules.biomes());
+        assertEquals(List.of("minecraft:overworld"), rules.dimensions());
+        assertEquals(Optional.of(-20), rules.minY());
+        assertEquals(Optional.empty(), rules.maxY());
+        assertTrue(rules.settings().get("deep").getAsBoolean());
+    }
+
+    @Test
+    void anUnknownKindOfSiteLeavesOutThePoi() {
+        Catalog.Files files = Examples.files();
+        JsonObject poi = Examples.json("poi", "watchtower").getAsJsonObject();
+        poi.getAsJsonObject("site").addProperty("kind", "slop_poi:sky");
+        Catalog catalog =
+                Catalog.of(
+                        new Catalog.Files(
+                                Map.of(id("watchtower"), Examples.read(Poi.CODEC, poi)),
+                                files.purposes(),
+                                files.rooms(),
+                                files.styles(),
+                                files.histories(),
+                                files.shapes(),
+                                files.roomTags()),
+                        Examples.EVERYTHING);
+        assertTrue(catalog.recipes().isEmpty());
+        assertEquals(
+                "site: there is no kind of site slop_poi:sky", catalog.problems().get(0).message());
     }
 
     @Test

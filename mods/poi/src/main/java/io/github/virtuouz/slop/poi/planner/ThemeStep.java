@@ -30,9 +30,9 @@ public final class ThemeStep implements Step {
     public Optional<String> run(StepContext context) {
         Recipe recipe = context.recipe();
         Site site = context.site();
-        if (!site.kind().equals(recipe.poi().site())) {
-            return Optional.of(
-                    "the site is " + site.kind() + ", not " + recipe.poi().site() + " as needed");
+        String needed = recipe.poi().site().kind();
+        if (!site.kind().equals(needed)) {
+            return Optional.of("the site is " + site.kind() + ", not " + needed + " as needed");
         }
         Size size = recipe.poi().size();
         if (site.width() < size.width().min()

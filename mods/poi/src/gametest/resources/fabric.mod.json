@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-gametest": [
       "io.github.virtuouz.slop.poi.test.DataPackGameTest",
+      "io.github.virtuouz.slop.poi.test.SiteGameTest",
       "io.github.virtuouz.slop.poi.world.PlacementGameTest"
     ]
   },

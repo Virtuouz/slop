@@ -41,9 +41,40 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 |---|---|
 | `purpose` | A purpose |
 | `styles`, `histories` | Choices, at least one |
-| `site` | `{ "kind": ... }`: `slop_poi:surface`, `underground`, `nether` or `end` |
+| `site` | Where it may stand, see below |
 | `size` | Size of the whole place |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
+
+#### `site`
+
+`{ "kind": "slop_poi:surface" }` and, all optional:
+
+| Field | Default | |
+|---|---|---|
+| `biomes` | all | Ids, or tags with `#`, of the biome at the middle of the floor |
+| `dimensions` | all | Ids of dimensions |
+| `min_y`, `max_y` | none | Lowest and highest floor |
+| `spawn_distance` | 0 | Fewest blocks from where the world spawns (`/setworldspawn` changes nothing) |
+| `apart` | 0 | Fewest blocks from any other chunk where a place is tried, built there or not |
+| `settings` | | What only this kind reads |
+
+The kinds say what the land has to be like, not which dimension it is:
+
+| Kind | Stands | Settings (default) |
+|---|---|---|
+| `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1) |
+| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `shaft` (false): the land above the way in has to be dry |
+| `slop_poi:below_ceiling` | on solid ground above the sea, with room below the ceiling, as in the Nether | `max_slope` (4). `roof_margin` (8): distance to the highest block of the ceiling |
+| `slop_poi:floating_island` | on an island over the void, with ground all around | `max_slope` (4). `margin` (4): island around it. `thickness` (3) |
+
+Another mod adds a kind with `SiteKinds.register(id, kind)` while the game starts; `SiteKind` says
+what it has to do.
+
+`SiteFinder.find` looks for room near a chunk. It only asks the chunk generator, so no chunk is
+loaded or made, and the same seed, chunk and poi give the same answer. It tries 4 positions and
+sizes and looks at columns about every 4 blocks at most 400 columns in all, so a
+narrow crack between them can be missed. A column of the Overworld costs a few milliseconds. Minecraft carves its caves later: what stands underground has to close
+its own walls. A height here is what the noise makes, before grass, trees and lakes.
 
 ### `purpose/<name>.json`: which rooms it needs
 
