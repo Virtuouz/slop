@@ -1,5 +1,8 @@
 # Unreleased
 
+- The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
+  witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
+  `config/slop_mob_affixes_client.json` to try the placeholders.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
   fight. The models need GeckoLib and are optional for players.
 - Iron and Diamond mobs are much more common, and Leather a little less. A kill gives less iron and

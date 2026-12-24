@@ -10,6 +10,10 @@ Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4
 see custom models and animations for the seven titled minibosses. Everyone else sees the normal mob,
 with the same attacks, particles and sounds.
 
+Models for every tier of those seven mobs are on the way and **off for now**, as their art isn't
+finished. To try what there is, set `tier_looks` to `true` in `config/slop_mob_affixes_client.json`
+and restart the game. How they are made is in [art/TIERS.md](art/TIERS.md).
+
 ## Tiers
 
 | Name color | Tier | Chance | Keywords |

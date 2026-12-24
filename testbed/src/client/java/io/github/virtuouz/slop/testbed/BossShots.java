@@ -1,10 +1,19 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -17,19 +26,29 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Opens a new flat world, spawns a miniboss, runs commands and takes pictures, then quits. Does
  * nothing unless started with {@code :testbed:runBossShots}.
  *
  * <p>{@code slop.shots} is a list of steps separated by semicolons, each a tick and then a command
- * or {@code shot <name>}, such as {@code 20 time set night;40 shot dark}.
+ * or {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
+ * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
+ * {@code config <mod> <json>} writes and loads a mod's settings file.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
+    private static final Logger LOGGER = LoggerFactory.getLogger("boss-shots");
 
     private final Map<Integer, String> steps = new TreeMap<>();
+    private final List<Float> frames = new ArrayList<>();
     private boolean opened;
+    private String measuring;
+    private int measureUntil;
+    private long lastFrame;
+    private long cpuBefore;
     private int tick = -SETTLE_TICKS;
 
     @Override
@@ -43,6 +62,7 @@ public final class BossShots implements ClientModInitializer {
             steps.merge(Integer.valueOf(parts[0]), parts[1], (a, b) -> a + "\n" + b);
         }
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        WorldRenderEvents.END.register(context -> frame());
     }
 
     private void tick(Minecraft game) {
@@ -59,13 +79,48 @@ public final class BossShots implements ClientModInitializer {
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
-        if (steps.isEmpty()) {
+        if (measuring != null && tick >= measureUntil) {
+            report();
+        }
+        if (steps.isEmpty() && measuring == null) {
             game.stop();
         }
     }
 
-    private static void run(Minecraft game, MinecraftServer server, String line) {
-        if (line.startsWith("shot ")) {
+    private void frame() {
+        long now = System.nanoTime();
+        if (measuring != null && lastFrame != 0) {
+            frames.add((now - lastFrame) / 1e6F);
+        }
+        lastFrame = now;
+    }
+
+    private void report() {
+        Collections.sort(frames);
+        double mean = frames.stream().mapToDouble(f -> f).average().orElse(0);
+        // Processor time of all threads, which other programs on the computer disturb far less.
+        double cpu = (processorTime() - cpuBefore) / 1e6 / Math.max(1, frames.size());
+        LOGGER.info(
+                "measured {}: {} frames, median {} ms, mean {} ms, processor {} ms a frame",
+                measuring,
+                frames.size(),
+                frames.isEmpty() ? 0 : frames.get(frames.size() / 2),
+                mean,
+                cpu);
+        frames.clear();
+        measuring = null;
+    }
+
+    private void run(Minecraft game, MinecraftServer server, String line) {
+        if (line.startsWith("measure ")) {
+            String[] parts = line.split(" ");
+            measuring = parts[1];
+            measureUntil = tick + Integer.parseInt(parts[2]);
+            lastFrame = 0;
+            cpuBefore = processorTime();
+        } else if (line.startsWith("config ")) {
+            configure(line.split(" ", 3));
+        } else if (line.startsWith("shot ")) {
             Screenshot.grab(
                     new File(System.getProperty("slop.shots.folder")),
                     line.substring(5) + ".png",
@@ -76,6 +131,23 @@ public final class BossShots implements ClientModInitializer {
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
         }
+    }
+
+    private static long processorTime() {
+        return ProcessHandle.current().info().totalCpuDuration().orElseThrow().toNanos();
+    }
+
+    private static void configure(String[] parts) {
+        try {
+            Files.writeString(
+                    FabricLoader.getInstance().getConfigDir().resolve(parts[1] + ".json"),
+                    parts[2]);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        ConfigFile.all().stream()
+                .filter(file -> file.modId().equals(parts[1]))
+                .forEach(ConfigFile::load);
     }
 
     private static void open(Minecraft game) {

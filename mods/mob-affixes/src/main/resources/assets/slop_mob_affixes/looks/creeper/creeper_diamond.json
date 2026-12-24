@@ -1,0 +1,53 @@
+{
+  "placeholder": true,
+  "size": 1.5,
+  "warnings": {
+    "default": [
+      [
+        "warn_mouth"
+      ],
+      [
+        "warn_chest"
+      ],
+      [
+        "warn_stub"
+      ],
+      [
+        "warn_chimney_left"
+      ],
+      [
+        "warn_chimney_right"
+      ],
+      [
+        "warn_chimney_mid"
+      ]
+    ],
+    "fuse": [
+      [
+        "warn_mouth"
+      ],
+      [
+        "warn_chest"
+      ],
+      [
+        "warn_stub"
+      ],
+      [
+        "warn_chimney_left"
+      ],
+      [
+        "warn_chimney_right"
+      ],
+      [
+        "warn_chimney_mid"
+      ]
+    ]
+  },
+  "parts": {
+    "charged": {
+      "show": [
+        "charge_marks"
+      ]
+    }
+  }
+}
