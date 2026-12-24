@@ -150,6 +150,8 @@ A boss is plugged in like this:
 a pool, a copy of the boss. They are only seen, have no hitbox and are not saved. Each plays what it
 is told, at once or after a delay, and stays a second and a half after its boss has died.
 
+Bones whose names start with `extra_` (such as damage) are left out until `hideBone(name, false)`.
+
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
 `phase` and `death`, each as `<name>_<stage>` where the model has that. `weak_start` plays once
 before the weak loop and `weak_end` after it, for a second, if the model has them. While weak it
