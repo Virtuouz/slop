@@ -363,6 +363,8 @@ Too little stamina means no roll or heavy attack. Creative mode uses none.
 
 Vanilla bosses with a full bar can't act for 3 s and take 1.25x damage.
 
+A weapon in each hand (decided later, issue #131): any two weapons with a moveset, two-handed ones only with grip. The hands alternate, the heavy attack uses both, a pair does about 15% more damage over time and blocks about 40%. Details in the combat mod's README.
+
 ## 9. Link to the boss weak states
 
 Mob Affixes already has `Exposure` and `MoveSet`: a boss enters its weak state after 5 special moves (4 enraged), at least 25 s after the last one.
@@ -449,7 +451,7 @@ Our own types use the same API, so it is always tested.
 
 ## 14. Later
 
-Staffs, wand and spell book with traced sigils, trinkets/rings/gloves, more weapon types (axe, battle axe, spear, katana, chakram, scythe, crossbows), more gems and named items, third person and lock-on, dual wielding, final models, textures, sounds and animations. The first version uses simple poses made from the hit shape. [own]
+Staffs, wand and spell book with traced sigils, trinkets/rings/gloves, more weapon types (axe, battle axe, spear, katana, chakram, scythe, crossbows), more gems and named items, third person and lock-on, final models, textures, sounds and animations. The first version uses simple poses made from the hit shape. [own]
 
 Leave room now: `slop_weapons:weapon` works on any item (staffs, rings), gem counting takes a list of places (trinkets later), and shapes don't assume a melee swing.
 
