@@ -1,10 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
-import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
-import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
-import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
-import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.Optional;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -12,28 +8,23 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Titles for endermen, witches and evokers. */
+/** Titles for endermen and witches, and the registry of the evoker's. */
 final class ArcaneTitleKeywords {
-    private static final int SCAN_TICKS = 20;
-
     private ArcaneTitleKeywords() {}
 
     static void register() {
         Behaviors.add(Keywords.VOID_HERALD, new VoidHerald());
         Behaviors.add(Keywords.HEXMOTHER, new HexmotherMoves());
-        Behaviors.add(Keywords.ARCHSUMMONER, new Archsummoner());
+        Behaviors.add(Keywords.ARCHSUMMONER, new ArchsummonerMoves());
     }
 
     private static boolean inRange(Mob mob, LivingEntity target) {
@@ -136,83 +127,6 @@ final class ArcaneTitleKeywords {
                     mob.getSoundSource(),
                     1,
                     1);
-        }
-    }
-
-    private static final class Archsummoner implements Behavior {
-        // The resistance lasts twice this, so it ends within a second of the last mob dying.
-        private static final int CHECK_TICKS = 10;
-        // How long the vexes of a vanilla evoker live.
-        private static final int VEX_MIN_LIFE_SECONDS = 30;
-        private static final int VEX_MAX_LIFE_SECONDS = 119;
-
-        @Override
-        public void tick(Mob mob, Values values) {
-            String cooldown = values.keyword().id();
-            if (!Cooldowns.use(mob, cooldown + ".scan", CHECK_TICKS)) {
-                return;
-            }
-            if (Cooldowns.ready(mob, cooldown) && target(mob) != null) {
-                callWave(mob, values);
-            }
-            int level = values.whole("resistance_level");
-            if (level > 0 && !Summons.of(mob).isEmpty()) {
-                mob.addEffect(
-                        new MobEffectInstance(
-                                MobEffects.DAMAGE_RESISTANCE,
-                                CHECK_TICKS * 2,
-                                level - 1,
-                                false,
-                                false,
-                                false));
-            }
-        }
-
-        private static void callWave(Mob mob, Values values) {
-            int max = values.whole("max");
-            int vindicators =
-                    Summons.call(
-                                    mob,
-                                    EntityType.VINDICATOR,
-                                    values.whole("vindicators"),
-                                    max,
-                                    Archsummoner::giveKeyword)
-                            .size();
-            int vexes =
-                    Summons.call(
-                                    mob,
-                                    EntityType.VEX,
-                                    values.whole("vexes"),
-                                    max,
-                                    vex -> serve(vex, mob))
-                            .size();
-            if (vindicators + vexes > 0) {
-                Cooldowns.start(mob, values.keyword().id(), values.ticks("cooldown_seconds"));
-                mob.playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 1, 1);
-            }
-        }
-
-        private static void serve(Vex vex, Mob evoker) {
-            vex.setOwner(evoker);
-            vex.setBoundOrigin(vex.blockPosition());
-            vex.setLimitedLife(
-                    20
-                            * vex.getRandom()
-                                    .nextIntBetweenInclusive(
-                                            VEX_MIN_LIFE_SECONDS, VEX_MAX_LIFE_SECONDS));
-            giveKeyword(vex);
-        }
-
-        private static void giveKeyword(Mob called) {
-            if (AffixedMobs.isEligible(called)) {
-                AffixRoller roller =
-                        new AffixRoller(SlopMobAffixes.CONFIG.get(), called.getRandom());
-                AffixedMobs.assign(
-                        called,
-                        Tier.LEATHER,
-                        roller.rollKeywords(Tier.LEATHER, AffixedMobs.typeOf(called), true),
-                        true);
-            }
         }
     }
 }
