@@ -442,7 +442,7 @@ final class BoneSovereignMoves extends MoveSet {
                 float yaw,
                 float tilt) {
             // Large enough to be seen past a crowd of guards.
-            float grow = (float) grown(1.3);
+            float grow = (float) grown(AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? 0.8 : 1.3);
             Quaternionf turn =
                     new Quaternionf().rotateY(yaw * Mth.DEG_TO_RAD).rotateX(tilt * Mth.DEG_TO_RAD);
             Vector3f size = new Vector3f((float) sizeX, (float) sizeY, (float) sizeZ).mul(grow);

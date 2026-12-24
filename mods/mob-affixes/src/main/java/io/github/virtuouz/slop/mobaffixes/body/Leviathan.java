@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.body;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
-import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,9 +53,6 @@ public final class Leviathan extends Body {
         }
         float rest = footing ? (float) SlopMobAffixes.CONFIG.get().bodies().groundSink() : 0;
         float want = !footing || breached > 0 ? 0 : diving != null ? mob.getBbHeight() : rest;
-        if (Behaviors.isSkull(mob)) {
-            want = 0;
-        }
         breached = Math.max(0, breached - 1);
         if (mob.tickCount % 6 == 0 && sunk > 0) {
             dust(mob);
@@ -72,10 +68,6 @@ public final class Leviathan extends Body {
     protected List<Slot> layout(Mob mob) {
         // Diving, little of it shows, but it can still be hit.
         double shown = diving != null ? 0.4 : 1;
-        // Fallen apart, only the skull is left, which is the mob's own box.
-        if (Behaviors.isSkull(mob)) {
-            shown = 0;
-        }
         List<Slot> slots = new ArrayList<>(5);
         slots.add(new Slot(point(mob, 0, 0, 3), 2.5, 3.5 * shown));
         slots.add(new Slot(point(mob, 2.25, 0, 0), 1.5, 2.5 * shown));

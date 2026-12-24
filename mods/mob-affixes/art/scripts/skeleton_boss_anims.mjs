@@ -56,11 +56,11 @@ function fall(m,A,heap){const down=fallen(m,heap);
  A.rebuild_cracked=knit(4,[[0,1],[.6,1],[1.3,.4],[1.55,.92],[2.3,.3],[2.6,.85],[3.6,0],[4,0]])}
 /** Only the skull is left, and the game has shrunk him: it hops and chatters as it flees, and pants where it
  * stops. size: how large the skull is drawn, so that it fills the box it is hit in. */
-function skull(m,A,size,small={},lift=0){const others=rest(m),headOnly=b=>b=='head'||b=='jaw';
+function skull(m,A,size,small={}){const others=rest(m),headOnly=b=>b=='head'||b=='jaw';
  const loop=(len,frames)=>{const base={head:{s:size},...Object.fromEntries(Object.entries(small).map(([n,k])=>[n,{s:k}]))};for(const n of others)base[n]={s:.001};
   const[x,[low],z]=lowest(m,base,headOnly),to=[-(x[0]+x[1])/2,-low,-(z[0]+z[1])/2];
   const at=i=>track(...frames.map(f=>[f[0],f[i]]));const[h,tilt,nod,jaw]=[1,2,3,4].map(at);
-  return anim(m,len,'loop',(o,t)=>{S(o,'head',size);for(const n of others)S(o,n,.001);for(const[n,k]of Object.entries(small))S(o,n,k);P(o,'body',to[0],to[1]-lift+h(t)*3,to[2]);R(o,'head',nod(t),0,tilt(t));R(o,'jaw',-jaw(t))})};
+  return anim(m,len,'loop',(o,t)=>{S(o,'head',size);for(const n of others)S(o,n,.001);for(const[n,k]of Object.entries(small))S(o,n,k);P(o,'body',to[0],to[1]+h(t)*3,to[2]);R(o,'head',nod(t),0,tilt(t));R(o,'jaw',-jaw(t))})};
  A.unstrung=loop(.4,[[0,0,-9,-6,0],[.1,9,0,-12,28],[.2,13,9,-4,6],[.3,8,0,4,30],[.4,0,-9,-6,0]]);
  A.unstrung_rest=loop(.8,[[0,0,0,0,2],[.1,0,3,2,26],[.2,0,0,0,2],[.3,0,-3,2,24],[.4,1,0,-4,2],[.5,0,7,-8,26],[.6,0,9,-8,4],[.7,0,4,-4,22],[.8,0,0,0,2]])}
 
@@ -194,7 +194,7 @@ function deepAnims(m){const draw=drawer(m,[0,-3,22]),A={};
  fall(m,A,(o,u)=>{humps(o,0,1,0,0);P(o,'body',0,-u*30,0);R(o,'torso',u*8,0,u*14);R(o,'neck',-u*55,0,u*12);R(o,'head',-u*4,u*22,u*62);R(o,'jaw',-u*24);
   for(let g=0;g<4;g++){P(o,'spine_'+g,(g%2?1:-1)*u*8,-u*(14-g*2),0);R(o,'spine_'+g,u*12*(g%2?1:-1),0,u*30*(g%2?-1:1))}
   limbs(o,(n,s,arm,antler)=>{P(o,arm,s*u*14,0,u*4);R(o,arm,0,s*u*20,s*u*58);R(o,antler,u*18,s*u*16,s*u*14)});R(o,'charm_0',u*60);R(o,'charm_1',-u*60)});
- skull(m,A,1.9,{antler_left:.5,antler_right:.5},24);
+ skull(m,A,1.3,{antler_left:.55,antler_right:.55});
  A.hurt=anim(m,.45,'once',(o,t)=>{const k=track([0,0],[.08,1],[.45,0])(t);P(o,'neck',0,-k*2,k*4);R(o,'head',k*8,-k*9,k*11);R(o,'jaw',-k*14);humps(o,t,.45,1,k*4);charms(o,t,.45,k*16)});
  return A}
 export function animate(m,star,parts){m.anims=star?deepAnims(m):mageAnims(m,parts)}

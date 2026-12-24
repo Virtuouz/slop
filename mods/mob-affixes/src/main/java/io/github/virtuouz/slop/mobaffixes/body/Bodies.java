@@ -100,6 +100,7 @@ public final class Bodies {
         Body body = mob.getAttached(BODY);
         if (!fits(mob)) {
             if (body != null) {
+                flatten(mob, body);
                 remove(mob);
             }
             return;
@@ -142,6 +143,19 @@ public final class Bodies {
         for (ServerPlayer player : PlayerLookup.tracking(mob)) {
             if (ServerPlayNetworking.canSend(player, BodyPose.TYPE)) {
                 ServerPlayNetworking.send(player, pose);
+            }
+        }
+    }
+
+    /** Tells players to draw it as without a body, or a skull would stay as deep as it swam. */
+    private static void flatten(Mob mob, Body body) {
+        if (body.told == null) {
+            return;
+        }
+        BodyPose flat = new BodyPose(mob.getId(), 0, 0, List.of(), List.of());
+        for (ServerPlayer player : PlayerLookup.tracking(mob)) {
+            if (ServerPlayNetworking.canSend(player, BodyPose.TYPE)) {
+                ServerPlayNetworking.send(player, flat);
             }
         }
     }
