@@ -123,6 +123,29 @@ public final class BodyGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_on")
+    public void anEvokerBossCannotBeHurtWhileItArrives(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 10, 40);
+        Mob boss = arena.boss(Arena.Boss.ALL.get(6), Tier.NETHER_STAR, 0, 0);
+        Behaviors.arrive(boss);
+        helper.runAtTickTime(
+                20,
+                () -> {
+                    float before = boss.getHealth();
+                    boss.hurt(helper.getLevel().damageSources().generic(), 10);
+                    near(helper, before, boss.getHealth(), "hurt while arriving");
+                });
+        helper.runAtTickTime(
+                80,
+                () -> {
+                    heal(boss);
+                    boss.hurt(helper.getLevel().damageSources().generic(), 10);
+                    helper.assertTrue(boss.getHealth() < boss.getMaxHealth(), "still protected");
+                    arena.close(boss);
+                    helper.succeed();
+                });
+    }
+
     /**
      * A step up and down, a wall with its only gap far to one side, then a chasm and water. The
      * boss has no goals: it goes where its navigation is sent.

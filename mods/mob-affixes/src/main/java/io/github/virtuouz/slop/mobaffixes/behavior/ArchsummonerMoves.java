@@ -53,6 +53,8 @@ final class ArchsummonerMoves extends MoveSet {
             new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.PAPER));
 
     // The evoker's own AI only flees or strolls, so it has to be told to come closer.
+    // As long as the models' spawn animation.
+    private static final int ARRIVAL_TICKS = 50;
     private static final int WALK_TICKS = 10;
     private static final double WALK_SPEED = 0.6;
     // The resistance lasts four times this, so it ends soon after the last mob dies.
@@ -79,6 +81,21 @@ final class ArchsummonerMoves extends MoveSet {
     @Override
     protected Exposure newExposure() {
         return new BloodPrice();
+    }
+
+    /** The Pontiff rises from his knees and the Sleeping God is let down on its threads. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return ARRIVAL_TICKS;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 at = mob.position();
+        Fx.sound(level, at, SoundEvents.BELL_BLOCK, 3, 0.5);
+        Fx.sound(level, at, SoundEvents.BELL_RESONATE, 2, 0.6);
+        Fx.sound(level, at, SoundEvents.CHAIN_PLACE, 3, 0.5);
     }
 
     @Override

@@ -2,7 +2,8 @@
 
 - The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
   own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
-  configs that still have the old size get the new one).
+  configs that still have the old size get the new one). Both take 2.5 s to arrive, during which they
+  can't be hurt. Blood Sigil throws up less when it strikes, and draws its lines thicker.
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more

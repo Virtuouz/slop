@@ -102,7 +102,7 @@ function build(tw,th){const m=new Model('evoker_netherite',tw,th,211);
  // nine links from the girdle to the foot of the book, as on the boss
  warnings(m,(a,r)=>[3+r*Math.cos(a*Math.PI/180),55+r*Math.sin(a*Math.PI/180),8]);
  arcs(m,'halo','warn_wheel',8,9);
- moonlit(m,/^halo/,/^(shoulder|shoulder_trim|veil|veil_edge|veil_side|crown|crown_tooth|sleeve|sleeve_low|extra_sleeve|bell|bell_mouth|cuff|back_slab|hump|collar_back|train|train_foot|heap|back|back_fold)$/,[.8,.8]);
+ moonlit(m,/^halo/,/^(shoulder|shoulder_trim|veil|veil_edge|veil_side|crown|crown_tooth|sleeve|sleeve_low|extra_sleeve|bell|bell_mouth|cuff|back_slab|hump|collar_back|train|back)$/,[.65,.8]);
  const L=links([4,25,-7],[2,24,-14]);L.forEach(({p,r},i)=>m.bone('chain_'+i,'body',p,r).cube('chain_'+i,[p[0]-(i%2?.5:1.5),p[1]-1.5,p[2]-(i%2?1.5:.5)],i%2?[1,3,3]:[3,3,1],iron,{name:'link',inflate:-.1}));
  return m}
 
