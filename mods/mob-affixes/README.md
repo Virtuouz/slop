@@ -135,8 +135,8 @@ this:
 `tiers` are the lowest and highest weapon tier from 1 to 5, and `type` is a weapon type such as
 `slop_weapons:hammer`, or `any`. A `named` part, such as
 `{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.25}`, has bosses with that title
-drop the named weapon that often instead. Gravemaker doesn't exist yet, so they drop an ordinary
-weapon until it does.
+drop the named weapon that often instead. By default Gravelords drop Slop Weapons' hammer
+Gravemaker: 10% of their weapons at Netherite, 25% at Nether Star.
 
 ## Good to know
 

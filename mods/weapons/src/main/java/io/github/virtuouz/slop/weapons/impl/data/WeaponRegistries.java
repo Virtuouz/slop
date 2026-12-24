@@ -32,6 +32,8 @@ public final class WeaponRegistries {
 
     public static final ResourceKey<Registry<Loaded<GemData>>> GEMS = key("gem");
 
+    public static final ResourceKey<Registry<Loaded<Named>>> NAMED = key("named");
+
     private static final ResourceLocation DEFAULT_CURVE = id("default");
 
     private WeaponRegistries() {}
@@ -44,6 +46,7 @@ public final class WeaponRegistries {
         DynamicRegistries.registerSynced(CURVES, Loaded.codec(CurveData.CODEC));
         DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
+        DynamicRegistries.registerSynced(NAMED, Loaded.codec(Named.CODEC));
     }
 
     private static ResourceLocation id(String path) {
@@ -111,6 +114,7 @@ public final class WeaponRegistries {
         report(registries, CURVES, problems);
         report(registries, EFFECTS, problems);
         report(registries, GEMS, problems);
+        report(registries, NAMED, problems);
         return problems;
     }
 

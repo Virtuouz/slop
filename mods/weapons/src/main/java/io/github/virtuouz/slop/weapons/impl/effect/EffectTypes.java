@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.effect.Action;
@@ -26,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 
 /** The registries behind the API, and the triggers, conditions, actions and prices of this mod. */
 public final class EffectTypes {
@@ -76,6 +78,10 @@ public final class EffectTypes {
         Actions.register(id("slow"), Slow.CODEC);
         Actions.register(id("bonus_damage"), BonusDamage.CODEC);
         Actions.register(id("heal"), Heal.CODEC);
+        Actions.register(id("extra_hit_damage"), ExtraHitDamage.CODEC);
+        Actions.register(id("pin"), Pin.CODEC);
+        Actions.register(id("stagger"), AddStagger.CODEC);
+        Actions.register(id("if_boss"), IfBoss.CODEC);
 
         Prices.register(id("damage_per_second"), DamagePerSecond.CODEC);
         Prices.register(id("per_unit"), PerUnit.CODEC);
@@ -141,9 +147,28 @@ public final class EffectTypes {
         }
     }
 
-    record EveryNthHit(int count) implements Trigger {
+    record EveryNthHit(int count, boolean sameEnemy) implements Trigger {
         static final MapCodec<EveryNthHit> CODEC =
-                whole("n", 1, 1_000_000).fieldOf("n").xmap(EveryNthHit::new, EveryNthHit::count);
+                RecordCodecBuilder.<EveryNthHit>mapCodec(i ->
+                                i.group(
+                                                whole("n", 1, 1_000_000)
+                                                        .fieldOf("n")
+                                                        .forGetter(EveryNthHit::count),
+                                                Codec.BOOL
+                                                        .optionalFieldOf("same_enemy", false)
+                                                        .forGetter(EveryNthHit::sameEnemy))
+                                        .apply(i, EveryNthHit::new))
+                        .validate(trigger ->
+                                trigger.sameEnemy && trigger.count < 2
+                                        ? DataResult.error(
+                                                () -> "n: must be at least 2 with same_enemy")
+                                        : DataResult.success(trigger));
+
+        @Override
+        public Component describe() {
+            return line(
+                    "trigger.slop_weapons.every_n_hits" + (sameEnemy ? ".same_enemy" : ""), count);
+        }
 
         @Override
         public ResourceLocation type() {
@@ -379,6 +404,137 @@ public final class EffectTypes {
         public Component describe(double strength) {
             // Health is shown in points, two to a heart.
             return line("action.slop_weapons.heal", number(amount.get(strength)));
+        }
+    }
+
+    /** {@code fraction} of the damage the hit did, again. Nothing without a hit. */
+    record ExtraHitDamage(double fraction) implements Action {
+        static final MapCodec<ExtraHitDamage> CODEC =
+                number("fraction", 0, 100)
+                        .fieldOf("fraction")
+                        .xmap(ExtraHitDamage::new, ExtraHitDamage::fraction);
+
+        @Override
+        public ResourceLocation type() {
+            return id("extra_hit_damage");
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            context.target()
+                    .ifPresent(target ->
+                            EffectEngine.damage(
+                                    context.owner(),
+                                    target,
+                                    (float) (context.damage() * fraction)));
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return line("action.slop_weapons.extra_hit_damage", number(fraction * 100));
+        }
+    }
+
+    /** Holds the target where it stands. A boss is only slowed, and half as long. */
+    record Pin(double seconds) implements Action {
+        static final MapCodec<Pin> CODEC =
+                number("seconds", 0.05, 60).fieldOf("seconds").xmap(Pin::new, Pin::seconds);
+
+        @Override
+        public ResourceLocation type() {
+            return id("pin");
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            context.target()
+                    .filter(target -> target.isAlive() && Harm.allowed(context.owner(), target))
+                    .ifPresent(target -> {
+                        if (Harm.isBoss(target)) {
+                            Afflictions.slow(target, Slow.MOST, (int) Math.round(seconds * 10));
+                        } else {
+                            Afflictions.pin(target, (int) Math.round(seconds * 20));
+                        }
+                    });
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return line("action.slop_weapons.pin", number(seconds));
+        }
+    }
+
+    /** Fills the stagger bar, which only the combat engine draws and acts on. */
+    record AddStagger(double points) implements Action {
+        static final MapCodec<AddStagger> CODEC =
+                number("points", 0, 10_000)
+                        .fieldOf("points")
+                        .xmap(AddStagger::new, AddStagger::points);
+
+        @Override
+        public ResourceLocation type() {
+            return id("stagger");
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            context.target()
+                    .filter(target -> target.isAlive() && Harm.allowed(context.owner(), target))
+                    .ifPresent(target -> {
+                        if (target instanceof Mob mob) {
+                            Stagger.add(mob, context.owner(), points);
+                        }
+                    });
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return line("action.slop_weapons.stagger", number(points));
+        }
+    }
+
+    /** One list of actions for bosses, another for everything else. */
+    record IfBoss(List<Action> then, List<Action> otherwise) implements Action {
+        private static final Codec<List<Action>> LIST =
+                Codec.lazyInitialized(() -> ACTIONS.codec()).listOf(0, 16);
+
+        static final MapCodec<IfBoss> CODEC =
+                RecordCodecBuilder.mapCodec(i ->
+                        i.group(
+                                        LIST.optionalFieldOf("then", List.of())
+                                                .forGetter(IfBoss::then),
+                                        LIST.optionalFieldOf("otherwise", List.of())
+                                                .forGetter(IfBoss::otherwise))
+                                .apply(i, IfBoss::new));
+
+        @Override
+        public ResourceLocation type() {
+            return id("if_boss");
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            context.target()
+                    .ifPresent(target ->
+                            (Harm.isBoss(target) ? then : otherwise)
+                                    .forEach(action -> action.run(context)));
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return line(
+                    "action.slop_weapons.if_boss", list(then, strength), list(otherwise, strength));
+        }
+
+        private static Component list(List<Action> actions, double strength) {
+            var text = Component.empty();
+            for (int i = 0; i < actions.size(); i++) {
+                if (i > 0) {
+                    text.append(", ");
+                }
+                text.append(actions.get(i).describe(strength));
+            }
+            return text;
         }
     }
 

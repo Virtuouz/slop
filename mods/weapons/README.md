@@ -1,7 +1,8 @@
 # Slop Weapons
 
 Weapons with random effects whose total power is still known, shown as tier I to V. **It is in
-development: there are three weapons with six effects and two gems, but no mob or chest drops a weapon yet.**
+development: there are three weapons with six effects, two gems and one named weapon. Only bosses of
+Mob Affixes drop weapons yet.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
@@ -54,7 +55,39 @@ left out or `"any"`:
   "functions": [ { "function": "slop_weapons:weapon", "tiers": [4, 5], "type": "any" } ] }
 ```
 
+The function and the request also take `named`, the ID of a named weapon; the tiers then don't count.
 Other Slop mods ask for weapons through the core's `LootRequests`.
+
+## Named weapons
+
+A named weapon is a fixed recipe. It can't be re-rolled at the anvil, and the workbench doesn't swap
+its blade or handle. Its gem slots are yours to fill.
+
+**Gravemaker** is a hammer (Legendary, tier V, Grave Slab, Long Handle, bone). Its effect, Shallow
+Grave, goes off on every fifth hit on the same enemy: a mob is pinned where it stands for 2 s; a boss
+takes 30% more damage from that hit and 20 stagger (stagger needs Slop Combat).
+
+- A hit counts when it does damage: not when it is blocked, dodged or swallowed by armor, and without
+  Slop Combat only with a fully ready swing. Effect damage is no hit.
+- Another enemy starts the count over. Others caught in the same swing as the counted one don't.
+- The count shows on the action bar, such as `Shallow Grave ●●●○○`.
+
+With Mob Affixes, a Gravelord's weapon is Gravemaker 10% of the time at Netherite and 25% at Nether
+Star (its `rewards` setting). `/slopweapons named slop_weapons:gravemaker` (operators) gives one.
+
+Data packs add their own as `data/<pack>/slop_weapons/named/<name>.json`:
+
+```json
+{ "type": "slop_weapons:hammer", "score": [0.9, 0.97], "rarity": "slop_weapons:legendary",
+  "blade": "slop_weapons:grave_slab", "handle": "slop_weapons:long_handle", "material": "slop_weapons:bone",
+  "effects": [ { "id": "slop_weapons:gravemaker", "share": 0.15 } ],
+  "name": { "translate": "named.slop_weapons.gravemaker" },
+  "lore": { "translate": "named.slop_weapons.gravemaker.lore" } }
+```
+
+`score` is the range it is rolled from, `lore` may be left out, and parts and effect shares together
+may not exceed `max_share`. A recipe that names something missing is reported in the log and gives
+nothing. An effect only for named weapons has `"weight": 0`.
 
 ## Weapon workbench
 
@@ -105,9 +138,9 @@ is in the main hand, and the tooltip names each one with its numbers.
 
 | Part | Choices (`slop_weapons:`) |
 |---|---|
-| `trigger` | `hit`, `kill`, `hurt`, `use`, `target_exposed`, `while_held` (`seconds`), `every_n_hits` (`n`); with Slop Combat also `heavy_hit`, `block`, `perfect_block`, `roll` |
+| `trigger` | `hit`, `kill`, `hurt`, `use`, `target_exposed`, `while_held` (`seconds`), `every_n_hits` (`n`, `same_enemy`); with Slop Combat also `heavy_hit`, `block`, `perfect_block`, `roll` |
 | `conditions` | `target_has_blood`, `target_exposed`, `target_health_below` (`fraction`), `any_of` (`conditions`) |
-| `actions` | `damage_over_time` (`amount`, `seconds`, `max_stacks`), `slow` (`amount`, `seconds`), `bonus_damage` (`amount`), `heal` (`amount`) |
+| `actions` | `damage_over_time` (`amount`, `seconds`, `max_stacks`), `slow` (`amount`, `seconds`), `bonus_damage` (`amount`), `heal` (`amount`), `extra_hit_damage` (`fraction`), `pin` (`seconds`; bosses are only slowed), `stagger` (`points`), `if_boss` (`then`, `otherwise`: actions) |
 | `price` | `damage_per_second` (`uptime`, default 1), `per_unit` (`points`) |
 
 `"$strength"` is what the weapon's share pays for. A stat boost has `attribute` and `operation`
@@ -184,6 +217,6 @@ that already exist are updated when they are next in a player's inventory.
 A material's `swap_cost` (0 to 64, default 4) is what a swap takes at the workbench.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `part`, `material`, `rarity`,
-`effect`, `gem` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
+`effect`, `gem`, `named` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).

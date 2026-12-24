@@ -58,7 +58,7 @@ public record WeaponData(
     }
 
     public record Effect(ResourceLocation id, double share) {
-        static final Codec<Effect> CODEC =
+        public static final Codec<Effect> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
                                         ResourceLocation.CODEC.fieldOf("id").forGetter(Effect::id),

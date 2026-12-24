@@ -137,5 +137,15 @@
   "workbench.slop_weapons.gem.no_slot": "It has no such gem slot.",
   "workbench.slop_weapons.gem.missing": "Put a gem in the lowest slot.",
   "workbench.slop_weapons.gem.unknown": "That gem is unknown.",
-  "workbench.slop_weapons.gem.twice": "It already has this gem."
+  "workbench.slop_weapons.gem.twice": "It already has this gem.",
+  "workbench.slop_weapons.named": "A named weapon keeps its shape.",
+  "named.slop_weapons.gravemaker": "Gravemaker",
+  "named.slop_weapons.gravemaker.lore": "It has dug more graves than any spade, and never asked if they were empty.",
+  "effect.slop_weapons.gravemaker": "Shallow Grave",
+  "effect.slop_weapons.count": "%s  %s",
+  "trigger.slop_weapons.every_n_hits.same_enemy": "Every %s hits on the same enemy",
+  "action.slop_weapons.extra_hit_damage": "%s%% more damage from that hit",
+  "action.slop_weapons.pin": "pinned for %s s",
+  "action.slop_weapons.stagger": "%s stagger",
+  "action.slop_weapons.if_boss": "bosses take %s; others are %s"
 }

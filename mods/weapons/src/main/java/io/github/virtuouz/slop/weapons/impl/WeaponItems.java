@@ -46,9 +46,10 @@ public final class WeaponItems {
                     entries.accept(DAGGER);
                     entries.accept(HAMMER);
                 });
-        ServerLifecycleEvents.SERVER_STARTING.register(server ->
-                WeaponRegistries.problems(server.registryAccess())
-                        .forEach(SlopWeapons.LOGGER::warn));
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            WeaponRegistries.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
+            NamedWeapons.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
+        });
     }
 
     private static void item(String name, Item item) {
