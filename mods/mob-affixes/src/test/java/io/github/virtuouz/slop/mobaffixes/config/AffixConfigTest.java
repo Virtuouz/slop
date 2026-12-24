@@ -142,12 +142,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(3, config.version());
+        assertEquals(4, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -189,6 +189,46 @@ class AffixConfigTest {
         assertEquals(Tier.GOLD, config.unlocks().start());
         assertEquals(3, config.keyword(Keywords.SWIFT).weight());
         assertTrue(Files.readString(dir.resolve("test.json")).contains("keep me"));
+    }
+
+    @Test
+    void onlySizesLeftAtTheirOldDefaultAreChanged() {
+        var file =
+                JsonParser.parseString(
+                                """
+                                {"sizes": {"mobs": {"a:mob": {
+                                  "netherite": {"scale": 2, "width": 2.0},
+                                  "nether_star": {"scale": 3, "width": 2, "height": 5}}}}}\
+                                """)
+                        .getAsJsonObject();
+        var old = new SizeSettings(2, 2, 0);
+        var now = new SizeSettings(2.5, 3, 4);
+        SizeSettings.resize(
+                file,
+                List.of(
+                        new SizeSettings.Resize("a:mob", Tier.NETHERITE, old, now),
+                        new SizeSettings.Resize("a:mob", Tier.NETHER_STAR, old, now),
+                        new SizeSettings.Resize("a:other", Tier.NETHERITE, old, now)));
+        assertEquals(
+                JsonParser.parseString(
+                        """
+                        {"sizes": {"mobs": {"a:mob": {
+                          "netherite": {"scale": 2.5, "width": 3.0, "height": 4.0},
+                          "nether_star": {"scale": 3, "width": 2, "height": 5}}}}}\
+                        """),
+                file);
+    }
+
+    @Test
+    void aFileThatHasTheWeaponsIsNotGivenThemAgain() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 3, "rewards": {"gold": \
+                        [{"item": "minecraft:stick", "min": 1, "max": 1, "chance": 1.0}]}}\
+                        """);
+        assertTrue(file.load());
+        assertEquals(1, file.get().rewards().get(Tier.GOLD).size());
     }
 
     @Test
@@ -283,7 +323,7 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         String upgraded = Files.readString(dir.resolve("test.json"));
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         AffixConfig config = file.get();
         // Weapons are added once.
         assertTrue(file.load());
@@ -358,7 +398,7 @@ class AffixConfigTest {
                         "{\"weapon\": {\"tiers\": [4, 6]}}",
                         "{\"weapon\": {\"tiers\": [4, 5], \"type\": \"Not An Id\"}}",
                         "{\"weapon\": {\"tiers\": [4, 5]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
-            var file = file("{\"config_version\": 3, \"rewards\": {\"iron\": [" + entry + "]}}");
+            var file = file("{\"config_version\": 4, \"rewards\": {\"iron\": [" + entry + "]}}");
             assertFalse(file.load(), entry);
         }
     }
