@@ -25,6 +25,26 @@ For operators.
 
 The boss `placeholder` is a plain figure for trying these out.
 
+## Black hole
+
+A drawing of one, for fights to come: a black sphere, a thin ring round it and a turning disk whose
+far side shows bent over the sphere. It pulls and hurts nobody, is not saved, and needs no shader.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses hole open <position> [settings]` | Opens one, its disk turned towards you |
+| `/slop_bosses hole close` | Lets all of them collapse |
+
+Settings are written like `{radius:6.0f,speed:2.0f,hot:11591935,seconds:15}`: `radius` of the
+sphere in blocks, `disk` (its reach in radii), `tilt` and `heading` of the disk in degrees, `speed`,
+the colors `hot`, `mid` and `cool`, `dust` (how many streaks), `reach` (how far out they start),
+`open_ticks`, `close_ticks`, and `seconds` until it collapses by itself. The glow at the end is
+weaker with the game's "Hide Lightning Flashes".
+
+For developers, in `hole`: `BlackHoles.open(level, at, HoleLook, ticks)` gives a `BlackHole` to
+move or `collapse()`, and `HoleLook.aimedAt(viewer, lean, roll)` turns the disk for whoever should
+see it from its side. A disk seen from straight below or above looks like a plain ring.
+
 ## A fight
 
 - It arrives for 2.5 seconds, in which it can't be hurt.
