@@ -56,7 +56,7 @@ export class Fine extends Model{
   this.used=y+row;
   for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
    if(!t)continue;const[r,g,b,gl]=t;this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this}
- quads(){const out=[];for(const b of this.bones){if(+(/^growth_(\d)/.exec(b.name)?.[1]||0)>(this.stage??3))continue;const M=this.matrix(b);for(const c of b.cubes){const m=mul(M,mul(mul(tr(c.pivot),turn(c.rotation)),tr(c.pivot.map(v=>-v))));
+ quads(){const out=[];for(const b of this.bones){if(+(/^growth_(\d)/.exec(b.name)?.[1]||0)>(this.stage??3)||(/^clean_/.test(b.name)&&(this.stage??3)>1))continue;const M=this.matrix(b);for(const c of b.cubes){const m=mul(M,mul(mul(tr(c.pivot),turn(c.rotation)),tr(c.pivot.map(v=>-v))));
   for(const F of Object.values(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=F.c.map(q=>app3(m,q.map((t,i)=>c.from[i]+t*c.size[i]+(t*2-1)*c.inflate))),o=app3(m,[0,0,0]),n=app3(m,F.n).map((t,i)=>t-o[i]);
    out.push({p,n,uv:[c.uv[0]+u,c.uv[1]+v,w,h],b:b.name})}}}
   return out.map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}
