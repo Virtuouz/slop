@@ -73,6 +73,12 @@ final class Stairwell {
      * The free blocks at both ends of a straight flight stay open.
      */
     boolean blocks(int x, int z) {
+        // The post a ladder may need behind it.
+        if (kind.equals(Stairs.LADDER)
+                && x == x0 - (facing == Facing.EAST ? 1 : facing == Facing.WEST ? -1 : 0)
+                && z == z0 - (facing == Facing.SOUTH ? 1 : facing == Facing.NORTH ? -1 : 0)) {
+            return true;
+        }
         if (x < x0 || x > x1 || z < z0 || z > z1) {
             return false;
         }

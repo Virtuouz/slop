@@ -259,6 +259,14 @@ final class LayoutCheck {
                 for (Stairs stairs : plan.stairs()) {
                     for (int spot : new int[] {stairs.from(), stairs.to()}) {
                         Box box = stairs.box();
+                        if (stairs.kind().equals(Stairs.LADDER)) {
+                            Pos post = back(box.from(), stairs.facing());
+                            assertTrue(
+                                    spot != inRoom.get(in)
+                                            || in.x() != post.x()
+                                            || in.z() != post.z(),
+                                    "a door onto a ladder's post at " + in);
+                        }
                         assertTrue(
                                 spot != inRoom.get(in)
                                         || in.x() < box.from().x()
