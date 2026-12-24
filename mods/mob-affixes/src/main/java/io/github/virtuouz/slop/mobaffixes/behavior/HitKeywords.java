@@ -97,7 +97,7 @@ final class HitKeywords {
         @Override
         public void tick(Mob mob, Values values) {
             if (!Cooldowns.ready(mob, HEALING) && Cooldowns.ready(mob, NEXT_HEAL)) {
-                mob.heal(1);
+                mob.heal(Fight.flatHeal(mob, 1));
                 Cooldowns.start(mob, NEXT_HEAL, healInterval(values.whole("regeneration_level")));
             }
         }

@@ -58,6 +58,34 @@ Iron and Diamond mobs aim a ranged ability at another player one time in four. A
 this happens. Each boss move's `<move>_picks` in the config sets it: `main`, `farthest`, `other`,
 `cluster`, `marked` or `all`.
 
+## Fighting a boss together
+
+Every fight can be won alone, and none needs a second player. In a group:
+
+- The boss bar is shown to everyone in the fight, however far away, and to anyone near.
+- A cocoon takes more damage to tear, the skeleton's crown more to crack and the witch loses a
+  curse less often: 60% more for each further player, counted as the weak state starts.
+- The Crimson Pontiff and Sleeping God call one more follower for each further player.
+- The burnt-out creeper crawls to the fire with the fewest players by it.
+- While its gravestone is down, the zombie boss whirls every 4 s on whoever has been hitting its
+  back.
+- The skeleton's skull leaps out when players surround it, or slips back to its bones where there is
+  no room to leap, and his guards split up between those closing in.
+- The witch's curses of everyone count into one opening, up to a limit. Milk clears only your own.
+- A boss's curses, darkness and other harmful effects end when you die, leave the server or change
+  dimension. They never pass to someone else.
+- When everyone in the fight has died or left for 30 s, the boss calms down: what it called goes,
+  it heals 5% of its health a second and counts its moves from the start.
+
+Extra health and rewards for everyone are **off** by default. Two
+settings make a boss's health count for more for each further player, up to four of them. It never
+shrinks during a fight. Without Slop Combat it is `health_percent_per_extra_player`; a group hardly
+kills faster there, so it is best left at 0. With Slop Combat installed only
+`combat_health_percent_per_extra_player` counts: each player's hits land, and 175 makes five
+players take about half as long again as one. Set
+`reward_min_damage_percent` (10 is the suggestion) to give everyone who did that share of the damage
+their own set of rewards, weapon included. The trophy stays single.
+
 ## Titled minibosses
 
 Each one is a different fight. They use one move at a time, show it before it lands, and get more
@@ -104,7 +132,10 @@ afterwards.
 
 - `enabled`: set to `false` to stop new mobs from getting keywords.
 - `excluded_entities`, `excluded_mods`: mobs that never get any.
-- `unlocks`, `minibosses`: when and where the high tiers may appear.
+- `unlocks`, `minibosses`: when and where the high tiers may appear. `minibosses.group` sets
+  [group fights](#fighting-a-boss-together): `health_percent_per_extra_player`,
+  `combat_health_percent_per_extra_player`, `max_extra_players`, `threshold_percent_per_extra_player`, `reward_min_damage_percent`,
+  `calm_seconds` (0 never calms), `calm_range` and `calm_heal_percent_per_second`.
 - `tiers`, `rewards`, `keywords`: all balance numbers. A reward's `chance` from 0 to 1 says how often
   it drops. Each keyword can be turned off or made rarer
   with `weight`. Effect levels are as shown in the game, so 1 is level I. A reward is an item, or a

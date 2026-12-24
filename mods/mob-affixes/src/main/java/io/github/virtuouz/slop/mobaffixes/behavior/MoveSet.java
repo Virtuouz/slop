@@ -168,6 +168,18 @@ class MoveSet implements Behavior {
         }
     }
 
+    /** The fight is over: no move goes on, and the count towards its weak state starts again. */
+    void calm(Mob mob) {
+        Attack attack = mob.getAttached(ATTACK);
+        if (attack != null) {
+            end(attack);
+        }
+        mob.removeAttached(SPECIALS_DONE);
+        mob.removeAttached(EXPOSURE_ASKED);
+        mob.removeAttached(STAGGERED);
+        mob.removeAttached(ROAR_DUE);
+    }
+
     /** Ends the weak state of a mob that died or is being unloaded. */
     static void release(Mob mob) {
         Exposure exposure = mob.getAttached(EXPOSED);
@@ -475,6 +487,10 @@ class MoveSet implements Behavior {
             end(attack);
             count(attack.move, attack.mob, values);
         }
+    }
+
+    static int movesDone(Mob mob) {
+        return mob.getAttachedOrElse(SPECIALS_DONE, 0);
     }
 
     static void countMoves(Mob mob, int done) {
