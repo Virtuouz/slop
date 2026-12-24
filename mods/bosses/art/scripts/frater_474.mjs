@@ -134,14 +134,15 @@ for(const[n,A]of Object.entries(ARM)){const s=n=='right'?1:-1,{Sh,E,W}=A,d=W.map
  // the bell: two walls that deepen toward the wrist, lined inside, closed at the elbow
  const side=nz([d[2],0,-d[0]]);
  [[.16,7],[.42,11],[.68,16],[.9,21]].forEach(([t,D],i)=>{
+  const bell='sleeve_'+n+'_'+i;B(bell,'sleeve_'+n,[lerp(E,W,t)[0],lerp(E,W,t)[1]+2,lerp(E,W,t)[2]]);
   // the roof of the raised sleeve stops short of the wrist, where it would cut through the palm
   const roof=lerp(E,W,n=='right'&&i==3?.8:t);const p=lerp(E,W,t),off=2.2+i*.9;
-  for(const q of[-1,1]){const x=p.map((v,k)=>v+side[k]*off*q);x[1]=p[1]+2-D/2;C('sleeve_'+n,x,[1,D,4],lined(q>0?'west':'east',1),{rot:[0,yaw,0],name:'sleeve'});
-   C('sleeve_'+n,[x[0],p[1]+2-D,x[2]],[1,1,4],silk(1.15),{rot:[0,yaw,0],name:'sleeve_edge'})}
-  C('sleeve_'+n,[roof[0],roof[1]+2.4,roof[2]],[Math.round(off*2),1,4],robe(),{rot:[0,yaw,0],name:'sleeve_top'})});
+  for(const q of[-1,1]){const x=p.map((v,k)=>v+side[k]*off*q);x[1]=p[1]+2-D/2;C(bell,x,[1,D,4],lined(q>0?'west':'east',1),{rot:[0,yaw,0],name:'sleeve'});
+   C(bell,[x[0],p[1]+2-D,x[2]],[1,1,4],silk(1.15),{rot:[0,yaw,0],name:'sleeve_edge'})}
+  C(bell,[roof[0],roof[1]+2.4,roof[2]],[Math.round(off*2),1,4],robe(),{rot:[0,yaw,0],name:'sleeve_top'})});
  // the dark of the sleeve, so that the mouth has a depth to hide things in
- {const p=lerp(E,W,.55);C('sleeve_'+n,[p[0],p[1]-5.5,p[2]],[7,15,1],silk(.3),{rot:[0,yaw,0],name:'sleeve_dark'})}
- {const p=lerp(E,W,.14);C('sleeve_'+n,[p[0],p[1]-1.5,p[2]],[4,7,1],silk(.6),{rot:[0,yaw,0],name:'sleeve_back'})}
+ {const p=lerp(E,W,.55);C('sleeve_'+n+'_2',[p[0],p[1]-5.5,p[2]],[7,15,1],silk(.3),{rot:[0,yaw,0],name:'sleeve_dark'})}
+ {const p=lerp(E,W,.14);C('sleeve_'+n+'_0',[p[0],p[1]-1.5,p[2]],[4,7,1],silk(.6),{rot:[0,yaw,0],name:'sleeve_back'})}
  // hands: the raised one points two fingers up, the lower one lies open
  if(n=='right')hand('hand_right','fingers_right_fine',W,nz([0,1,-.25]),[-1,0,0],[0,-.25,-1],1,[7,7.5,3,2.5],[0,0,3,3]);
  else hand('hand_left','fingers_left_fine',W,nz([.3,0,-1]),nz([1,0,.3]),[0,1,0],1,[6,7,6.5,5],[1,1.4,2,2.6]);
@@ -149,7 +150,7 @@ for(const[n,A]of Object.entries(ARM)){const s=n=='right'?1:-1,{Sh,E,W}=A,d=W.map
 // one hand too many: it comes out of the right sleeve and holds the lining open from inside
 // (the hem of each bell, so that there is something to hold)
 for(const[n,A]of Object.entries(ARM)){const p=lerp(A.E,A.W,.9),dd=nz([A.d[0],0,A.d[2]]);for(const q of[-1,1]){const x=[p[0]+A.side[0]*4.9*q+dd[0]*2.1,p[1]-8.5,p[2]+A.side[2]*4.9*q+dd[2]*2.1];
- C('sleeve_'+n,x,[1,21,1],silk(.8),{rot:[0,Math.atan2(A.d[0],A.d[2])*180/Math.PI,0],name:'hem'})}}
+ C('sleeve_'+n+'_3',x,[1,21,1],silk(.8),{rot:[0,Math.atan2(A.d[0],A.d[2])*180/Math.PI,0],name:'hem'})}}
 {const{E,W}=ARM.right,p=lerp(E,W,.9),dd=nz([ARM.right.d[0],0,ARM.right.d[2]]),sd=ARM.right.side,
   /** A point by the inner hem: q in from the wall toward the middle of the sleeve, f out of the mouth. */
   H=(q,y,f)=>[p[0]+sd[0]*(4.9-q)+dd[0]*(2.1+f),y,p[2]+sd[2]*(4.9-q)+dd[2]*(2.1+f)];
@@ -241,14 +242,8 @@ appear.third={s:[[0,NONE],[.66,NONE],[.9,ONE]],p:[[0,[2,0,0]],[.66,[2,0,0]],[.9,
 const gesture={...GESTURE,halo:{s:[[0,1],[1.1,.85],[2,1.3],[2.9,1.3],[4,1]]},cloth:{r:strike([-3,0,0],[14,0,0])},cloth_mid:{r:strike([-3,0,0],[10,0,0])},cloth_tip:{r:strike([-3,0,0],[14,0,0])}};
 CORDS.forEach((p,k)=>{const q=Math.sign(p.at(-1)[0]||1);gesture['cord'+k]={r:strike([0,0,q*6],[0,0,q*(k<2?-9:-3)])}});
 ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);gesture['skirt'+i]={r:strike([dz*3,0,-dx*3],[-dz*6,0,dx*6])}});
-// late phase: the cloth is drawn in once, then lifts, and there is only the ring
-const lift=(a,b)=>[[0,[0,0,0]],[.7,a],[1,a],[2.2,b],[4,b]];
 m.anims={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',keys:watched},walk:{length:GLIDE.len,loop:'loop',keys:walk},
  vanish:{length:V,loop:'hold',keys:vanish},appear:{length:A_,loop:'once',keys:appear},gesture:{length:4,loop:'once',keys:gesture},
- cloth_lift:{length:4,loop:'hold',keys:{cloth:{r:lift([-4,0,0],[112,0,0])},cloth_mid:{r:lift([-5,0,0],[30,0,0])},cloth_tip:{r:lift([-6,0,0],[20,0,0])},
-  halo:{p:[[0,[0,0,0]],[1,[0,0,0]],[2.6,[-1.4,0,-3]],[4,[-1.4,0,-3]]],s:[[0,1],[1,.9],[2.6,1.45],[4,1.45]]},
-  halo_eye:{p:[[0,[0,0,0]],[1,[0,0,0]],[2.6,[-1.4,0,-3]],[4,[-1.4,0,-3]]]},
-  arm_right:{r:lift([0,0,0],[-8,0,14])},arm_left:{r:lift([0,0,0],[-4,0,-14])}}},
  behind:{length:3,loop:'hold',keys:{head:{r:[[0,[0,0,0]],[2,[0,180,0]],[3,[0,180,0]]]},gaze:{p:[[0,[0,0,0]],[2,[-1,1,0]]]}}}};
 
 
@@ -272,7 +267,9 @@ for(let i=0;i<10;i++)spawn['drop'+i+'_fine']=come(SPAWN,2.15,2.35,[.5,.5,.5]);
 spawn.third=come(SPAWN,2.36,SPAWN,[.3,.3,.3]);
 
 // Hurt: the body does not flinch. Something behind the cloth looks at where it came from, and the third hand slips.
-const hurt={gaze:{p:[[0,[0,0,0]],[.05,[2.4,.8,0]],[.3,[2.4,.8,0]],[HURT,[0,0,0]]]},halo:{s:[[0,1],[.1,.82],[HURT,1]]},
+const knock=(k,at)=>[[0,at],[.04,k],[.22,k],[.28,at],[HURT,at]];
+const hurt={gaze:{p:[[0,[0,0,0]],[.05,[2.4,.8,0]],[.3,[2.4,.8,0]],[HURT,[0,0,0]]]},
+ halo:{s:[[0,ONE],[.04,[2.3,.7,1]],[.22,[2.15,.75,1]],[.28,[.85,1.15,1]],[.36,ONE],[HURT,ONE]],p:knock([-1.4,0,-2.6],[0,0,0])},halo_eye:{p:knock([-1.4,0,-2.6],[0,0,0])},
  cloth_mid:{r:[[0,[0,0,0]],[.1,[-9,0,0]],[.25,[4,0,0]],[HURT,[0,0,0]]]},cloth_tip:{r:[[0,[0,0,0]],[.15,[-6,0,0]],[.3,[6,0,0]],[HURT,[0,0,0]]]},
  third:{p:[[0,[0,0,0]],[.08,[0,-2,0]],[.28,[0,-2,0]],[HURT,[0,0,0]]]}};
 
@@ -281,18 +278,27 @@ const W6=WEAK,breathe=(v,a=1,ph=0)=>wave(W6,a===1?[1,0,0]:a,1,ph).map(([t,w])=>[
 const weak={torso:{r:breathe([-9,0,0]),p:hold(W6,[0,-2,0])},head:{r:breathe([-16,0,7],[1,0,0],.2)},
  cloth:{r:breathe([9,0,26],[1.5,0,0],.3),p:hold(W6,[2.5,-1,0])},cloth_mid:{r:breathe([0,0,-6],[2,0,0],.45)},
  halo:{p:hold(W6,[-2.4,-1,-4.5]),s:hold(W6,1.25)},halo_eye:{p:hold(W6,[-2.4,-1,-4.5])},
- arm_right:{r:hold(W6,[-6,0,-6])},forearm_right:{r:hold(W6,[-46,0,0])},sleeve_right:{r:hold(W6,[34,0,0])},hand_right:{r:hold(W6,[-70,0,0])},
- arm_left:{r:hold(W6,[-12,0,4])},forearm_left:{r:hold(W6,[-30,0,0])},sleeve_left:{r:hold(W6,[26,0,0])},hand_left:{r:hold(W6,[-40,0,0])},
- third:{p:hold(W6,[0,-3.5,-1])},fingers_left_fine:{r:hold(W6,[-22,0,0])},gaze:{p:hold(W6,[0,-3,0])}};
+ arm_right:{r:hold(W6,[-6,0,-6])},forearm_right:{r:hold(W6,[-46,0,0])},hand_right:{r:hold(W6,[-70,0,0])},
+ arm_left:{r:hold(W6,[-12,0,4])},forearm_left:{r:hold(W6,[-30,0,0])},hand_left:{r:hold(W6,[-40,0,0])},
+ fingers_left_fine:{r:hold(W6,[-22,0,0])},gaze:{p:hold(W6,[0,-3,0])}};
 for(let k=1;k<4;k++)weak['frame'+k]={p:hold(W6,[0,0,-1.6*k])};
 ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);weak['skirt'+i]={r:hold(W6,[-dz*5,0,dx*5])}});
-CORDS.forEach((_,k)=>{weak['cord'+k]={r:breathe([k<3?17:8,0,0],[.6,0,0],k*.2)};weak['cord'+k+'_tip']={r:breathe([k<3?22:6,0,0],[1,0,0],k*.2-.2)}});
+CORDS.forEach((_,k)=>{const[x,z]=[[8,-40],[6,86],[20,6],[6,0]][k];weak['cord'+k]={r:breathe([x,0,z],[.6,0,0],k*.2)};weak['cord'+k+'_tip']={r:breathe([[8,12,14,6][k],0,[40,0,0,0][k]],[1,0,0],k*.2-.2)}});
+// each length of a sleeve hangs straight down from the lowered arm, the middle ones deepest, so that its edge is round
+for(const n of['left','right']){const up=-(weak['arm_'+n].r[0][1][0]+weak['forearm_'+n].r[0][1][0]-9);
+ [1.35,1.3,1.02,.68].forEach((deep,i)=>{weak['sleeve_'+n+'_'+i]={r:hold(W6,[up,0,0]),s:hold(W6,[1,deep,1])}})}
+// the third hand goes with the hem it holds
+{const bone=b=>m.bones.find(q=>q.name==b),at=bone('third').pivot,apply=(M,v)=>[0,1,2].map(i=>M[i*4]*v[0]+M[i*4+1]*v[1]+M[i*4+2]*v[2]+M[i*4+3]);
+ m.pose=Object.fromEntries(Object.entries(weak).map(([b,c])=>[b,Object.fromEntries(Object.entries(c).map(([k,v])=>[k,v[0][1]]))]));
+ const to=apply(m.matrix(bone('sleeve_right_3')),at),F=m.matrix(bone('forearm_right')),d=to.map((v,i)=>v-F[i*4+3]),local=[0,1,2].map(j=>F[j]*d[0]+F[4+j]*d[1]+F[8+j]*d[2]);
+ m.pose=null;weak.third={p:hold(W6,local.map((v,i)=>+(v-at[i]).toFixed(2))),r:hold(W6,[-(weak.arm_right.r[0][1][0]+weak.forearm_right.r[0][1][0]-9),0,0])}}
 
 // Change of phase: all stops, the cloth is drawn in once, then lifts, and there is only the ring. It ends as stage 1 begins.
-export const LIFT={cloth:[112,0,0],cloth_mid:[30,0,0],cloth_tip:[20,0,0]},RING=1.45,OUT=[-1.4,0,-3];
-const rise=(b,drawn)=>({r:[[0,[0,0,0]],[.2,[0,0,0]],[.45,drawn],[.65,drawn],[1.25,LIFT[b]],[PHASE,LIFT[b]]]});
+export const LIFT={cloth:[270,0,0],cloth_mid:[50,0,0],cloth_tip:[38,0,0]},OVER=[0,4.6,0],RING=1.45,OUT=[-1.4,0,-3];
+// up past his face, over the peak, and down his back
+const rise=(b,drawn,up)=>({r:[[0,[0,0,0]],[.2,[0,0,0]],[.45,drawn],[.65,drawn],[.95,up],[1.3,LIFT[b]],[PHASE,LIFT[b]]]});
 const ring={p:[[0,[0,0,0]],[.8,[0,0,0]],[1.3,OUT],[PHASE,OUT]]};
-const phase={cloth:rise('cloth',[-4,0,0]),cloth_mid:rise('cloth_mid',[-6,0,0]),cloth_tip:rise('cloth_tip',[-7,0,0]),
+const phase={cloth:{...rise('cloth',[-4,0,0],[140,0,0]),p:[[0,[0,0,0]],[.65,[0,0,0]],[.95,[0,4,-2]],[1.3,OVER],[PHASE,OVER]]},cloth_mid:rise('cloth_mid',[-6,0,0],[24,0,0]),cloth_tip:rise('cloth_tip',[-7,0,0],[20,0,0]),
  halo:{...ring,s:[[0,1],[.65,.85],[1.3,RING],[PHASE,RING]]},halo_eye:ring,
  arm_right:{r:[[0,[0,0,0]],[.7,[0,0,0]],[1.1,[-8,0,14]],[PHASE,[0,0,0]]]},arm_left:{r:[[0,[0,0,0]],[.7,[0,0,0]],[1.1,[-4,0,-14]],[PHASE,[0,0,0]]]}};
 
@@ -301,7 +307,8 @@ const phase={cloth:rise('cloth',[-4,0,0]),cloth_mid:rise('cloth_mid',[-6,0,0]),c
 const third=m.bones.find(b=>b.name=='third').pivot,lie=[8,1.8,-24].map((v,i)=>+(v-third[i]).toFixed(2));
 const drop=(len,a,b,dy,k,r)=>({p:[[0,[0,0,0]],[a,[0,0,0]],[b,[0,dy,0]],[len,[0,dy,0]]],s:[[0,ONE],[a,ONE],[b,k],[len,k]],...(r&&{r:[[0,[0,0,0]],[a,[0,0,0]],[b,r],[len,r]]})});
 const fall=(from)=>{const d={};
- d.cloth={r:[[0,from?LIFT.cloth:[0,0,0]],[.2,from?LIFT.cloth:[0,0,0]],[.42,[34,0,0]],[.6,[90,0,0]],[DEATH,[90,0,0]]],p:[[0,[0,0,0]],[.2,[0,0,0]],[.42,[0,-24,-7]],[.6,[0,-49,-12]],[DEATH,[0,-49,-12]]]};
+ const c0=from?LIFT.cloth:[0,0,0],p0=from?OVER:[0,0,0];
+ d.cloth={r:[[0,c0],[.2,c0],[.42,from?[160,0,0]:[34,0,0]],[.6,[90,0,0]],[DEATH,[90,0,0]]],p:[[0,p0],[.2,p0],[.42,from?[0,-12,-9]:[0,-24,-7]],[.6,[0,-49,-12]],[DEATH,[0,-49,-12]]]};
  for(const b of['cloth_mid','cloth_tip'])d[b]={r:[[0,from?LIFT[b]:[0,0,0]],[.2,from?LIFT[b]:[0,0,0]],[.6,[0,0,0]],[DEATH,[0,0,0]]]};
  d.gaze={s:[[0,ONE],[.15,ONE],[.4,NONE],[DEATH,NONE]]};
  d.halo={s:[[0,from?[RING,RING,RING]:ONE],[.3,from?[RING,RING,RING]:ONE],[.62,NONE],[DEATH,NONE]],...(from&&{p:hold(DEATH,OUT)})};
@@ -324,11 +331,13 @@ Object.assign(m.anims,{spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:
 const all3=k=>Array.isArray(k)?k:[k,k,k];
 for(const name of['idle','watched','walk','weak','vanish','appear','gesture','hurt']){const A=m.anims[name],keys={...A.keys},set=(b,c,ks)=>keys[b]={...keys[b],[c]:ks};
  for(const[b,v]of Object.entries(LIFT))set(b,'r',(keys[b]?.r??hold(A.length,[0,0,0])).map(([t,r])=>[t,r.map((x,i)=>v[i]+x*.4)]));
- set('cloth','p',hold(A.length,[0,0,0]));
+ set('cloth','p',hold(A.length,OVER));
  for(const b of['halo','halo_eye'])set(b,'p',(keys[b]?.p??hold(A.length,[0,0,0])).map(([t,p])=>[t,p.map((x,i)=>x+OUT[i])]));
  set('halo','s',(keys.halo?.s??hold(A.length,1)).map(([t,k])=>[t,all3(k).map(x=>x*RING)]));
  m.anims[name+'_1']={...A,keys}}
+// his ring is already bare and large there, so it is knocked less far out, where it is
+Object.assign(m.anims.hurt_1.keys,{halo:{p:hold(HURT,OUT),s:[[0,[1,1,1]],[.04,[1.65,.6,1]],[.22,[1.55,.65,1]],[.28,[.85,1.15,1]],[.36,ONE],[HURT,ONE]].map(([t,k])=>[t,k.map(x=>x*RING)])},halo_eye:{p:hold(HURT,OUT)}});
 m.anims.death_1={length:DEATH,loop:'hold',keys:fall(true)};
 m.pack();m.id='frater';
 export default m;
-if(realpathSync(process.argv[1])==fileURLToPath(import.meta.url))ship(m);
+if(process.argv[1]&&realpathSync(process.argv[1])==fileURLToPath(import.meta.url))ship(m);

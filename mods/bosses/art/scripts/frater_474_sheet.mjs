@@ -32,7 +32,7 @@ if(want('wrong')){const two=[...mine('a',false,[-11,0],'idle',5),...mine('b',tru
  grid('wrong.png',3,700,760,[near(700,760,[10,27,-10],176,27,'ONE HAND TOO MANY'),near(700,760,[0,42,-6],180,30,'EYES HERE, LIGHT THERE'),
   near(700,760,[0,18,-4],188,21,'OPEN, AND NO BODY'),near(700,760,[0,18,0],184,17,'ONE BROTHER IS YOU',{items:two}),
   near(700,760,[0,39,3],0,21,'HIS BACK IS TURNED, HIS FACE IS NOT',{anim:'behind',t:3,m:(()=>{const c=Object.create(M);c.bones=M.bones.filter(b=>!/^cord/.test(b.name));return c})()}),
-  near(700,760,[0,43,-4],196,28,'LATE PHASE, THE CLOTH LIFTS',{anim:'cloth_lift',t:3,o:NIGHT})])}
+  near(700,760,[0,43,-4],196,28,'LATE PHASE, THE CLOTH LIFTS',{anim:'phase',t:1.5,o:NIGHT})])}
 if(want('brother'))grid('brother.png',4,500,720,[...VIEWS.map(([yaw,l])=>view(500,720,[{m:Br,x:0,anim:'idle',t:1}],yaw,l,{scale:10.5})),
  ...[[180,'NEXT TO A PLAYER'],[212,'THREE QUARTER']].map(([yaw,l])=>view(500,720,[{m:Br,x:5,anim:'idle',t:1},{m:P,x:-15}],yaw,l,{scale:9})),view(500,720,[{m:Br,x:0,anim:'idle',t:1}],196,'NIGHT',{scale:10.5,o:NIGHT}),near(500,720,[0,44,-4],196,26,'FACE',{m:Br})]);
 if(want('mirror')){const list=[];for(const[w,slim,n]of[['a',false,'SKIN A, WIDE ARMS'],['b',true,'SKIN B, SLIM ARMS']]){
@@ -54,6 +54,9 @@ if(want('together')){together('together_vanish.png','vanish',[0,.4,.8,1.1,1.45,1
 const times=(ts,words={})=>ts.map(t=>[t,t+' S'+(words[t]?'  '+words[t]:'')]);
 if(want('spawn'))strip('spawn.png','spawn',times([.5,.8,1.1,1.5,1.75,2.05,2.3,2.5],{.5:'A DOOR',1.1:'A RING IN IT',1.75:'THE CLOTH',2.5:'THE THIRD HAND'}));
 if(want('hurt'))grid('hurt.png',4,520,620,times([0,.08,.2,.4],{.08:'IT LOOKS THERE',.2:'THE HAND SLIPS'}).map(([t,l])=>near(520,620,[2,33,-6],188,17,l,{t,anim:'hurt'})));
+if(want('hurt')){ // as a player ten blocks away sees it
+ const far=(anim,t,l)=>{const b=new Uint8ClampedArray(520*620*4);scene(b,520,620,[{m:M,x:0,anim,t}],{cam:{eye:[0,27,-160],at:[0,30,0],fov:30},...DAY});text(b,520,l,260,592,3);return b};
+ grid('hurt_far.png',4,520,620,[far('idle',0,'BEFORE'),far('hurt',.1,'HIT, TEN BLOCKS AWAY'),far('hurt',.32,'0.32 S'),far('hurt_1',.1,'HIT IN THE LATE PHASE')])}
 if(want('weak')){strip('weak.png','weak',[[0,'FRONT',180],[1.5,'THREE QUARTER',215],[3,'SIDE',270],[4.5,'BACK',0]]);
  grid('weak_close.png',2,800,800,[near(800,800,[0,36,-6],180,20,'WEAK, THE RING BARE',{anim:'weak',t:1}),near(800,800,[0,36,-6],215,20,'WEAK',{anim:'weak',t:2.5})])}
 if(want('phase')){strip('phase.png','phase',times([0,.45,.9,1.5],{.45:'DRAWN IN',.9:'IT LIFTS',1.5:'ONLY THE RING'}));
@@ -65,4 +68,3 @@ if(want('death')){const f=times([0,.25,.38,.5,.6,.72,.83,.9],{.25:'EMPTY',.6:'FA
 if(want('back'))grid('back.png',4,520,620,[['idle',0],['idle',6],['walk',1],['walk',3]].map(([anim,t])=>view(520,620,[{m:M,x:0,anim,t}],0,anim+' '+t+' S, THE BACK',{scale:8.6})));
 if(want('step3_together')){together('together_spawn.png','spawn',[.8,1.6,2.1,2.5,2.9,3.3,3.6,3.9]);together('together_weak.png','weak',[0,1.5,3,4.5]);
  together('together_hurt.png','hurt',[.08,.9,1.5,2]);together('together_phase.png','phase',[.45,1.5,2.1,2.9]);together('together_death.png','death',[.5,.9,1.3,1.7,1.9,2.05,2.15,2.35])}
-if(want('moves'))strip('moves.png','cloth_lift',[0,.8,1.6,3].map(t=>[t,'CLOTH LIFT '+t+' S']),{scale:8.6});
