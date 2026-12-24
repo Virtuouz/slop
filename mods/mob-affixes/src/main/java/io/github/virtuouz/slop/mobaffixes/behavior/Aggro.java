@@ -222,11 +222,15 @@ public final class Aggro {
      * more than the mob had.
      */
     public static void lost(Mob mob, DamageSource source, float amount) {
-        if (amount <= 0 || !follows(mob)) {
+        if (amount <= 0 || AffixedMobs.get(mob).tier() == Tier.NONE) {
             return;
         }
         UUID player = credit(mob, source);
         if (player == null) {
+            return;
+        }
+        Fight.dealt(mob, player, amount);
+        if (!settings().enabled()) {
             return;
         }
         State state = state(mob);
@@ -237,6 +241,13 @@ public final class Aggro {
         if (source.getDirectEntity() instanceof Projectile shot && shot.isOnFire()) {
             state.litBy = player;
         }
+    }
+
+    /** The fight is over: it forgets everyone and goes for nobody. */
+    static void calm(Mob mob) {
+        drop(mob);
+        set(mob, null);
+        mob.setLastHurtByMob(null);
     }
 
     /** It was set alight, by the weapon of this one. */

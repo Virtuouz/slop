@@ -17,6 +17,7 @@ public final class Messages {
         PayloadTypeRegistry.playS2C().register(GuardMessage.TYPE, GuardMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
         PayloadTypeRegistry.playS2C().register(StaminaMessage.TYPE, StaminaMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(StaggerMessage.TYPE, StaggerMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(RollMessage.TYPE, RollMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(RollReply.TYPE, RollReply.CODEC);
         PayloadTypeRegistry.playS2C().register(RollSettingsMessage.TYPE, RollSettingsMessage.CODEC);
