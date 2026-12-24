@@ -212,6 +212,15 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     room.assertNear(3.5, 4.5, "the nearer fire");
                     near(helper, health, cow.getHealth(), "not before the flare strikes");
                     same(helper, "relight", room.pose().move(), "animation");
+                    Vec3 stood = room.boss.position();
+                    helper.runAfterDelay(
+                            12,
+                            () -> {
+                                near(helper, health, cow.getHealth(), "still warning");
+                                helper.assertTrue(
+                                        room.boss.position().distanceTo(stood) < 0.1,
+                                        "it stands where the ring is");
+                            });
                 },
                 () -> {
                     helper.assertTrue(cow.getHealth() < health, "the flare burns those close");
@@ -562,6 +571,122 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         fullSize(helper, Tier.NETHER_STAR, 1);
     }
 
+    /** From against its body a player walks out in time, at the largest size as at any. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void canBeWalkedAwayFromAsItRelights(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 2, 24);
+        Mob boss = arena.boss(Arena.Boss.ALL.getFirst(), Tier.NETHER_STAR, 0.5, 0.5);
+        boss.setNoAi(true);
+        TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM);
+        double edge = boss.getBbWidth() / 2;
+        ServerPlayer stays = survivor(helper, BOSS);
+        ServerPlayer walks = survivor(helper, BOSS);
+        Vec3 left = arena.spot(0.5 - edge - 0.3, 0.5);
+        Vec3 right = arena.spot(0.5 + edge + 0.3, 0.5);
+        stays.teleportTo(left.x, left.y, left.z);
+        walks.teleportTo(right.x, right.y, right.z);
+        helper.runAtTickTime(
+                2,
+                () ->
+                        helper.assertTrue(
+                                Behaviors.startMove(boss, "vulnerable"), "the command"));
+        // Past the grace, and past the time a new player can't be hurt.
+        helper.runAtTickTime(80, () -> arena.fill(0, 0, 0, 0, 0, 0, Blocks.MAGMA_BLOCK));
+        float health = stays.getHealth();
+        int[] since = {-1};
+        helper.onEachTick(
+                () -> {
+                    if (helper.getTick() <= 80 || Behaviors.isExposed(boss)) {
+                        return;
+                    }
+                    since[0]++;
+                    if (since[0] >= 2 && since[0] < 15) {
+                        // Walking pace, after a tenth of a second to notice.
+                        walks.teleportTo(walks.getX() + 0.2158, walks.getY(), walks.getZ());
+                    }
+                    if (since[0] == 12) {
+                        near(helper, health, stays.getHealth(), "not before the warning ends");
+                    }
+                    if (since[0] == 20) {
+                        helper.assertTrue(stays.getHealth() < health, "the flare reaches the edge");
+                        near(helper, health, walks.getHealth(), "walked out");
+                        remove(helper, stays);
+                        remove(helper, walks);
+                        arena.close(boss);
+                        helper.succeed();
+                    }
+                });
+    }
+
+    /** At the largest size some of its own fire is out of the reach of its snuffing. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BURNT)
+    public void atNetherStarSizeItsFarGroundStillRelightsIt(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 3, 24);
+        Mob boss = arena.boss(Arena.Boss.ALL.getFirst(), Tier.NETHER_STAR, 0, 0);
+        boss.setNoAi(true);
+        TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM, "fissure");
+        Mob cow = arena.victim(12, 0);
+        cow.setInvulnerable(true);
+        helper.runAtTickTime(
+                2,
+                () -> {
+                    boss.setTarget(cow);
+                    helper.assertTrue(Behaviors.startMove(boss, "fissure"), "the move");
+                });
+        int[] cold = {0};
+        helper.onEachTick(
+                () -> {
+                    if (helper.getTick() < 5 || cold[0] < 0) {
+                        return;
+                    }
+                    if (cold[0] == 0) {
+                        if (!Behaviors.isAttacking(boss)) {
+                            cow.teleportTo(cow.getX(), cow.getY(), cow.getZ() + 15);
+                            if (Behaviors.startMove(boss, "vulnerable")) {
+                                cold[0] = 1;
+                            }
+                        }
+                        return;
+                    }
+                    cold[0]++;
+                    if (cold[0] == 65) {
+                        helper.assertTrue(Behaviors.isExposed(boss), "cold where it stood");
+                        // Onto the crack, 12 blocks from where it went cold.
+                        Vec3 crack = arena.spot(12, 0);
+                        boss.teleportTo(crack.x, crack.y, crack.z);
+                    }
+                    if (cold[0] == 75) {
+                        helper.assertTrue(!Behaviors.isExposed(boss), "relit by its far ground");
+                        cold[0] = -1;
+                        arena.close(boss, cow);
+                        helper.succeed();
+                    }
+                });
+    }
+
+    /** However large, it doesn't set out for fire that is very far off. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void atNetherStarSizeItLeavesVeryFarFire(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 4, 36);
+        arena.fill(30, 0, -1, 31, 0, 0, Blocks.MAGMA_BLOCK);
+        Mob boss = arena.boss(Arena.Boss.ALL.getFirst(), Tier.NETHER_STAR, 0, 0);
+        TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM);
+        helper.runAtTickTime(
+                2,
+                () ->
+                        helper.assertTrue(
+                                Behaviors.startMove(boss, "vulnerable"), "the command"));
+        helper.runAtTickTime(
+                140,
+                () -> {
+                    helper.assertTrue(Behaviors.isExposed(boss), "still cold");
+                    helper.assertTrue(
+                            boss.position().distanceTo(arena.spot(0, 0)) < 2, "stayed put");
+                    arena.close(boss);
+                    helper.succeed();
+                });
+    }
+
     /** Its tier's own size and hitbox, with magma farther off than its body reaches. */
     private static void fullSize(GameTestHelper helper, Tier tier, int number) {
         Arena arena = Arena.at(helper.getLevel(), ARENAS + number, 24);
@@ -678,7 +803,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
             return helper.absolutePos(ROOM_BOSS).getY();
         }
 
-        /** Checks once on the tick it relights, and again when the flare has struck. */
+        /** Checks once on the tick it relights, and again after the flare has struck. */
         void whenRelit(Runnable then, Runnable after) {
             boolean[] seen = {false, false};
             helper.onEachTick(() -> {
@@ -688,7 +813,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 } else if (!cold && !seen[1]) {
                     seen[1] = true;
                     then.run();
-                    helper.runAfterDelay(10, after);
+                    helper.runAfterDelay(20, after);
                 }
             });
             // Running out would end it too, so it has to come well before.

@@ -1,5 +1,11 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.resources.ResourceLocation;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
@@ -43,7 +49,6 @@ import org.jetbrains.annotations.Nullable;
 final class CataclysmMoves extends MoveSet {
     static final double SIZE = 1.15;
     // Ticks from catching again to the flare, as in the animation.
-    private static final int RELIGHT_STRIKE = 5;
 
     private static final Cataclysm CATACLYSM = new Cataclysm();
     private static final AttachmentType<List<Embers>> EMBERS =
@@ -275,7 +280,9 @@ final class CataclysmMoves extends MoveSet {
      * from fire. Water keeps it out for longer.
      */
     private static final class BurntOut extends Exposure {
-        private static final int LOOK_EVERY = 10;
+        // Ticks between the rings that mark where the flare will reach.
+        private static final int RING_EVERY = 3;
+        private static final ResourceLocation BRACED = SlopMobAffixes.id("relight_braced");
         // How close to its body counts as touching.
         private static final double TOUCH = 0.3;
         private static final int VERTICAL = 4;
@@ -324,7 +331,11 @@ final class CataclysmMoves extends MoveSet {
          * out. Fire farther off, and any that isn't its own, stays.
          */
         private void snuff() {
-            double within = grown(values.get("burnt_out_snuff_radius"));
+            // Capped, so that the largest leaves some of its own fire to be used against it.
+            double within =
+                    Math.min(
+                            grown(values.get("burnt_out_snuff_radius")),
+                            values.get("burnt_out_snuff_max_radius"));
             for (Embers ground : embers()) {
                 for (Vec3 spot : ground.snuff(coldAt, within)) {
                     Vec3 at = spot.add(0, 0.3, 0);
@@ -427,7 +438,7 @@ final class CataclysmMoves extends MoveSet {
         private void crawl(int age) {
             // A mob's pace grows with the square of this, so the root gives that share of its walk.
             double speed = Math.sqrt(values.get("burnout_crawl_speed"));
-            if (age % LOOK_EVERY == 1) {
+            if (age % lookEvery() == 1) {
                 findFire();
                 if (fire == null) {
                     LivingEntity target = quarry();
@@ -443,6 +454,17 @@ final class CataclysmMoves extends MoveSet {
                 mob.getNavigation().stop();
                 mob.getMoveControl().setWantedPosition(fire.x, fire.y, fire.z, speed);
             }
+        }
+
+        /** Ticks between looks for fire. The largest look less often: there is more to look at. */
+        private int lookEvery() {
+            boolean largest = AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
+            return Math.max(
+                    2,
+                    values.ticks(
+                            largest
+                                    ? "burnout_nether_star_search_seconds"
+                                    : "burnout_search_seconds"));
         }
 
         /** Whom to crawl at without a fire. The one place that picks a player. */
@@ -466,7 +488,11 @@ final class CataclysmMoves extends MoveSet {
         private void findFire() {
             fire = null;
             path = null;
-            double range = grown(values.get("burnout_search_range"));
+            // Crawling much farther than this would look aimless, however large it is.
+            double range =
+                    Math.min(
+                            grown(values.get("burnout_search_range")),
+                            values.get("burnout_search_max_range"));
             List<Spot> spots = new ArrayList<>();
             BlockPos from = mob.blockPosition();
             int out = Mth.ceil(range);
@@ -577,23 +603,66 @@ final class CataclysmMoves extends MoveSet {
             }
         }
 
-        /** It caught: a flare that throws back whoever is close. */
+        /**
+         * It caught: after a warning, a flare throws back whoever is close. It stands still and its
+         * core glows up meanwhile, and a ring shows how far the flare will reach: a few blocks
+         * beyond its body at every size, so there is always a way out.
+         */
         private void relight() {
             Mob boss = mob;
             ServerLevel level = level();
-            double radius = grown(values.get("burnout_relight_radius"));
+            double radius = boss.getBbWidth() / 2 + values.get("burnout_relight_radius");
             double damage = values.get("burnout_relight_damage");
-            playAfter("relight", RELIGHT_STRIKE, 20);
+            int warning = Math.max(1, values.ticks("burnout_relight_warning_seconds"));
+            // The animation is stretched over the warning.
+            playAfter("relight", warning, warning + 15);
             Fx.sound(level, core(boss), SoundEvents.RESPAWN_ANCHOR_CHARGE, 3, 1.2);
             suck(level, core(boss), radius, 30);
+            brace(boss, true);
+            for (int tick = 0; tick < warning; tick++) {
+                float lit = (float) tick / warning;
+                boolean ring = tick % RING_EVERY == 0;
+                Runnable warn =
+                        () -> {
+                            if (boss.isAlive() && !boss.isRemoved()) {
+                                BossPoses.glow(boss, lit);
+                                if (ring) {
+                                    Vec3 floor = boss.position().add(0, 0.15, 0);
+                                    Fx.ring(level, Fx.EMBER.dust(2), floor, radius, 48, 0);
+                                }
+                            }
+                        };
+                if (tick == 0) {
+                    warn.run();
+                } else {
+                    Delayed.run(level, tick, warn);
+                }
+            }
             Delayed.run(
                     level,
-                    RELIGHT_STRIKE,
+                    warning,
                     () -> {
+                        brace(boss, false);
                         if (boss.isAlive() && !boss.isRemoved()) {
+                            BossPoses.glow(boss, 1);
                             flare(boss, radius, damage);
                         }
                     });
+        }
+
+        /** Keeps it where it is, so that the ring stays true. */
+        private static void brace(Mob boss, boolean on) {
+            AttributeInstance speed = boss.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed == null) {
+                return;
+            }
+            speed.removeModifier(BRACED);
+            if (on) {
+                speed.addTransientModifier(
+                        new AttributeModifier(
+                                BRACED, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                boss.getNavigation().stop();
+            }
         }
 
         private static void flare(Mob boss, double radius, double damage) {
