@@ -33,6 +33,7 @@ const lacquer=(f,w,h,r)=>{const torn=[...Array(w)].map(()=>Math.floor(r()*3)),se
  if(f!='up'&&f!='down'&&h>4&&y>=h-torn[x])return null;let c=[36,28,32];if(y==0)c=[112,88,92];else if(y==1)c=[68,52,58];else if(x==seam&&y<h*.7)c=[62,46,48];return[...dim(sh(c,.95+r()*.1),f),0]}};
 /** Horn that has grown onto the blade: dark at the root, a pale point, ridged. */
 const bone_=(f,w,h,r)=>(x,y)=>{let c=x==0?[112,82,80]:[54,38,44];if(y<3&&w<=2)c=[190,164,150];return[...dim(c,f),0]};
+const paleClaw=(f,w,h,r)=>(x,y)=>[...dim(sh(y<h*.45?[206,180,156]:[150,116,96],x==0?1.08:.9),f),.14];
 /** Fine thorns. */
 const thorn=(f,w,h,r)=>(x,y)=>[...dim(mix([134,112,100],[36,28,32],h>1?Math.min(1,y/(h-1)*1.6):0),f),0];
 /** The torn coat tails: long folds, soot to the hem, and a hem that is really in rags. */
@@ -122,6 +123,8 @@ const root=(f,w,h,r)=>{const g=grid(w,h,r);return(x,y)=>{const i=y*w+x;if(g[i]>.
 /** Thick bark of burnt root and horn: ridges that twist round the limb, a thin ember vein here and there. */
 const bark=world((x,y,z,f)=>{const t=Math.floor(((x+z)*1.3+Math.sin(y*.8+x)*1.4)),k=((t%4)+4)%4;let c=k==0?[92,62,66]:k==1?[58,40,48]:TAR;
  if(k==2&&((Math.floor(x*2)*5+Math.floor(y*2)*3+Math.floor(z*2))%47+47)%47<2)return[...CRACK,.8];if(f=='down')c=sh(c,.65);if(f=='up')c=sh(c,1.2);return[...c,0]});
+/** The same bark with its outer edges rubbed to pale bone-brown, so that the claw arm reads against dark hair. */
+const paleEdge=(f,w,h,r,c)=>{const under=bark(f,w,h,r,c);return(x,y)=>(f=='north'||f=='south')&&(x<2||x>=w-2)?[...sh([168,132,108],(x==0||x==w-1?1.12:.86)*(y%5==0?.8:1)),.12]:under(x,y)};
 /** Cloth drowned in tar: heavy runs, a lit fold, a ragged lower edge with drips. */
 const tarred=end=>(f,w,h,r)=>{const cut=[...Array(w)].map((_,i)=>end?Math.floor(r()*r()*h*.55)+(i%3==1?0:2):0),v=Math.floor(r()*w),col=[...Array(w)].map((_,i)=>[1.5,1.1,.85,1,.75,1.25][(i+v)%6]);
  return(x,y)=>{if(f=='up'||f=='down')return end?null:[...TAR,0];if(y>=h-cut[x])return null;if(x==v&&(y+v)%29<3)return[...CRACK,.75];
@@ -226,10 +229,10 @@ branch(1,'chest',[[-2.2,35,1],[-3.2,36.8,1.8],[-2.8,38,2.4]],1);branch(1,'head',
 const G=(stage,on)=>{const g=`growth_${stage}_${on}`;if(!bone(g))B(g,on,[...bone(on).pivot]);return g};
 const lump=(stage,on,x,y,z,sz,a=0,mat=bark)=>C(G(stage,on),[x-sz[0]/2,y-sz[1]/2,z-sz[2]/2],sz,mat,{rot:[0,a*2,a]});
 lump(2,'arm_left',-3.9,33,0,[3.5,4.5,3.5],-8);lump(2,'arm_left',-3.8,29.5,0,[3,4,3],6);
-lump(2,'forearm_left',-4,26,0,[3.5,4.5,3.5],-7);lump(2,'forearm_left',-4.2,22.5,0,[4.5,4.5,4.5],5);lump(2,'hand_left',-3.9,19.5,0,[3.5,3,3.5],-5);
+lump(2,'forearm_left',-4,26,0,[3.5,4.5,3.5],-7,paleEdge);lump(2,'forearm_left',-4.2,22.5,0,[4.5,4.5,4.5],5,paleEdge);lump(2,'hand_left',-3.9,19.5,0,[3.5,3,3.5],-5,paleEdge);
 branch(2,'arm_left',[[-5,33,.5],[-7.6,33.5,1.4],[-8.4,36.5,2]],2);branch(2,'forearm_left',[[-5,26,.5],[-7.8,25,1.4],[-10,27.5,2]],2);
 branch(2,'forearm_left',[[-5.5,22,1],[-7.6,19.5,2],[-7.4,15.5,2.6]],1.5);
-for(const[dx,dz,l]of[[-2.2,-.8,8],[-.6,-1.6,10],[1,-.4,7]])branch(2,'hand_left',[[-3.9+dx*.6,19,dz],[-4.8+dx*2,19-l*.6,dz*1.6]],2,bone_),branch(2,'hand_left',[[-4.8+dx*2,19-l*.6,dz*1.6],[-3.4+dx*1.7,18-l*1.15,dz*1.6-1.6]],1,bone_);
+for(const[dx,dz,l]of[[-2.2,-.8,8],[-.6,-1.6,10],[1,-.4,7]])branch(2,'hand_left',[[-3.9+dx*.6,19,dz],[-4.8+dx*2,19-l*.6,dz*1.6]],2,paleClaw),branch(2,'hand_left',[[-4.8+dx*2,19-l*.6,dz*1.6],[-3.4+dx*1.7,18-l*1.15,dz*1.6-1.6]],1,paleClaw);
 branch(2,'neck',[[-1,36,.2],[-1.4,38,.8],[-2.2,39.6,1.2]],.5);branch(2,'head',[[-2.4,44,0],[-3.8,46.2,.6],[-3.4,48,1.4]],1);
 /** Tar over one strip of the skirt. */
 const drown=(stage,name,n,grow=1)=>{for(let i=1;i<=n;i++){const b=bone(name+'_'+i),c=b.cubes[0],[x,y,z]=c.from,[w,h]=c.size;
@@ -286,8 +289,9 @@ const hornY=(f,s,o={})=>C(G(3,'scythe'),[gx+f[0],gy+f[1],gz+f[2]],s,bone_,{...o,
 const jag=([y0,z0],[y1,z1],wd,th=1.5)=>{const dy=y1-y0,dz=z1-z0,l=Math.round((Math.hypot(dy,dz)+.8)*2)/2,a=Math.atan2(dz,dy)*180/Math.PI,my=(y0+y1)/2,mz=(z0+z1)/2;
  hornY([-th/2,my-l/2,mz-wd/2],[th,l,wd],{rot:[a,0,0],pivot:[0,my,mz]})};
 jag([26,-23.5],[18,-25],4);jag([18,-25],[10,-23.5],3);jag([10,-23.5],[4,-19.5],1.5,1);       // the new, longer point
-for(const[p,q]of[[[40,-3],[45,-6]],[[41,-10],[46.5,-14]],[[39,-16],[44,-22]],[[34,-22],[37,-29]],[[27,-25],[26.5,-31]],[[19,-27],[15,-32]],[[40,2],[45,5]]]){
- const m_=[(p[0]+q[0])/2,(p[1]+q[1])/2];jag([p[0]*.97+.6,p[1]*.97],m_,2.5);jag(m_,[q[0]*.93+m_[0]*.07-1,q[1]*.93+m_[1]*.07],1,1)}
+// three horns, no two alike, each leaving the back of the blade and bending on with its sweep
+for(const[wd,...p]of[[3.5,[38.5,-4],[43,-7.5],[45,-13],[44,-19]],[2.5,[37,-15],[39.5,-19.5],[38.5,-24],[35.5,-26.5]],[2,[29,-23],[28.5,-27],[24.5,-29]]])
+ for(let k=1;k<p.length;k++){const t=1-(k-1)/(p.length-1);jag(p[k-1],p[k],Math.max(1,Math.round(wd*t*2)/2),k==1?1.5:1)}
 // everything above the hips stands one higher; then the legs
 for(const b of m.bones)if(b.name!='root'){b.pivot=[b.pivot[0],b.pivot[1]+DY,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+DY,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+DY,c.pivot[2]]}}
 for(const[side,s]of[['right',1],['left',-1]]){
@@ -375,7 +379,7 @@ const idle=p=>{const a=p*TAU,b=S(a),w=(i,k=1,o=0)=>S(a*2-i*.85+o)*k;
   feet:{right:{at:[2.4,Math.max(0,-b)*1.3,1.2],pole:[.1,0,-1]},left:{at:[-2.3,Math.max(0,b)*1.3,-3.2],pole:[-.35,0,-1]}},
   scythe:{at:[7,23.5+S(a*2)*.3,-.6],up:[.42,-.36,.83],blade:[.8,.25,-.4]},
   hands:{right:{grip:0,pole:[.7,0,1]},left:{at:[-8.2,22.5+S(a*2)*.35,-1.8+S(a+.6)*.5],pole:[-.6,0,1],open:.75+S(a+1)*.2}},
-  ...hang(w)}};
+  ...hang(w),tails:{...hang(w).tails,left:hang(w).tails.left.map((v,i)=>i>1?[v[0],v[1],v[2]+.3]:v)}}};
 /** Running: low and long on the points, the scythe dragging behind her, hair and coat streaming. p is one cycle. */
 const run=p=>{const a=p*TAU,leg=(o,x)=>{const q=(p+o)%1,st=q<.5,u=st?q*2:(q-.5)*2;return{at:[x,st?0:S(u*Math.PI)*7,st?-10+20*u:10-20*u],pole:[x*.1,.2,-1]}};
  const wave=i=>[.12*S(a*2-i),.16*S(a*2-i*.9),0];
