@@ -12,6 +12,9 @@
 - The enderman's Netherite and Nether Star bosses, the Rift Colossus and the Star-Eater, have their
   own models. The Star-Eater is taller and thinner, and its hitbox with it (older configs that still
   have the old size get the new one). Both take 2 s to arrive, during which they can't be hurt.
+- The Charnel Titan and the Grave of Nations have their own models and animations: a mound of dead
+  flesh, and a long corpse centipede that draws itself together when it appears. Their hitboxes
+  follow the new shapes, also in older config files that kept the old default sizes.
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
 - Netherite and Nether Star creepers are 3.5 and 5.8 blocks wide, as wide as their new bodies.

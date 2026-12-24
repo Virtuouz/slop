@@ -4,6 +4,7 @@
   "overrides": [
     { "predicate": { "slop_weapons:gem": 0.01 }, "model": "slop_weapons:item/gem_blood_debt" },
     { "predicate": { "slop_weapons:gem": 0.02 }, "model": "slop_weapons:item/gem_left_behind_shade" },
-    { "predicate": { "slop_weapons:gem": 0.03 }, "model": "slop_weapons:item/gem" }
+    { "predicate": { "slop_weapons:gem": 0.03 }, "model": "slop_weapons:item/gem_giants_grip" },
+    { "predicate": { "slop_weapons:gem": 0.04 }, "model": "slop_weapons:item/gem" }
   ]
 }

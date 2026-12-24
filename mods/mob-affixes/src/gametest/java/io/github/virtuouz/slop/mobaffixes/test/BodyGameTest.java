@@ -79,10 +79,10 @@ public final class BodyGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_off")
     public void nothingChangesBeforeTheModels(GameTestHelper helper) {
         Arena arena = Arena.at(helper.getLevel(), ARENAS + 9, 40);
-        // Zombie, skeleton, spider: width and height, 0 where not checked. The enderman's and the
+        // Skeleton, spider: width and height, 0 where not checked. The zombie's, enderman's and
         // evoker's models are in, so they have their new sizes.
-        int[] kinds = {1, 2, 3};
-        double[][] boxes = {{4.3, 7.7}, {3.4, 8.4}, {0, 4.5}};
+        int[] kinds = {2, 3};
+        double[][] boxes = {{3.4, 8.4}, {0, 4.5}};
         Mob[] bosses = new Mob[kinds.length];
         for (int i = 0; i < kinds.length; i++) {
             bosses[i] = arena.boss(Arena.Boss.ALL.get(kinds[i]), Tier.NETHER_STAR, -32 + 16 * i, 0);

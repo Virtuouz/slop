@@ -51,13 +51,13 @@ public final class Bodies {
     // Titles whose final model is in the game. Hits have to match what players see, so no body is
     // active before: each boss model issue (#34 to #39) adds its title here. In the same change it
     // moves its Nether Star line in SizeSettings to these numbers:
-    //   #34 Grave of Nations: zombie box 3 wide, 5 high (scale stays 3.4)
     //   #35 Ossuary Leviathan: skeleton box 3 wide, 4 high (scale stays 3.4)
     //   #37 Star-Eater: enderman scale 3.1, box 1.6 wide, 9 high
     // Config files that exist keep their old boxes unless AffixConfig.UPGRADE resets them. The
     // Thousandfold Maw (#36) and the Sleeping God (#39) keep the sizes they have.
+    // In the game: the Grave of Nations (zombie box 3 wide, 5 high, scale 3.4).
     private static final Set<Keyword> MODELLED =
-            Set.of(Keywords.VOID_HERALD, Keywords.ARCHSUMMONER);
+            Set.of(Keywords.GRAVELORD, Keywords.VOID_HERALD, Keywords.ARCHSUMMONER);
 
     // A test asks for a mob's body although its model isn't in the game.
     private static final AttachmentType<Boolean> ALLOWED =

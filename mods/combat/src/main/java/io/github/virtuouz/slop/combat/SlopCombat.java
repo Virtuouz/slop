@@ -29,6 +29,7 @@ public final class SlopCombat implements ModInitializer {
         Dual.register();
         DualWield.provide(player -> DualWielding.of(player).isPresent(), Swings::striking);
         WeaponKinds.provide(CombatData::choose);
+        DualWield.provideTwoHanded(Dual::twoHanded);
         JoinCheck.register();
         Messages.register();
         Swings.register();
