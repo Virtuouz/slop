@@ -44,6 +44,12 @@ public final class SwingTimer {
         return now >= freeAt - tolerance - EPSILON;
     }
 
+    /** The place in the combo of a light attack that started now. */
+    public int nextStep(long now, ResourceLocation id, Moveset weapon) {
+        return (id.equals(moveset) && now <= comboUntil + EPSILON ? next : 0)
+                % weapon.light().size();
+    }
+
     /**
      * Starts a light attack, or returns empty if the last swing hasn't ended.
      *
@@ -54,8 +60,7 @@ public final class SwingTimer {
         if (!free(now, tolerance)) {
             return Optional.empty();
         }
-        int step = id.equals(moveset) && now <= comboUntil + EPSILON ? next : 0;
-        step %= weapon.light().size();
+        int step = nextStep(now, id, weapon);
         Attack attack = weapon.light().get(step);
         double length = length(attack, attackSpeed);
         moveset = id;
