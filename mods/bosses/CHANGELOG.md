@@ -11,4 +11,6 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
 - Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
   in reach, and takes her farewell before she dies.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
-- Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- Scenes, for entrances: `/slop_bosses scene` and data pack files. Nothing plays one by itself yet.
+- A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The scene
+  `slop_bosses:sky_break` shows it.
