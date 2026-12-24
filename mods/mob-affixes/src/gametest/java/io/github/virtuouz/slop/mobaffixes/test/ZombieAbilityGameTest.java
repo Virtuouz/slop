@@ -8,6 +8,8 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -165,6 +167,11 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                     zombie.setYBodyRot(zombie.getYRot());
                     near(helper, less, damage(zombie, behind, 10), "the third");
                     near(helper, full, damage(zombie, behind, 10), "the plate is gone");
+                });
+        helper.runAtTickTime(
+                START + 3,
+                () -> {
+                    helper.assertTrue(MobLooks.isMarked(zombie, "plate_lost"), "plate on model");
                     behind.discard();
                     scene.finish();
                 });
@@ -432,6 +439,39 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
+    /** Its model lies in the grave, and its getting up ends at the tick it stands. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = "zombie_grave_model")
+    public void itsModelLiesAndGetsUp(GameTestHelper helper) {
+        Scene scene = shallowGrave(helper);
+        Zombie zombie = scene.zombie;
+        helper.runAtTickTime(
+                START, () -> zombie.hurt(helper.getLevel().damageSources().magic(), 1000));
+        helper.runAtTickTime(
+                START + GRAVE - 60,
+                () -> {
+                    same(helper, "buried", BossPoses.pose(zombie, null).loop(), "lying");
+                    same(helper, "", BossPoses.pose(zombie, null).move(), "not yet rising");
+                });
+        helper.runAtTickTime(
+                START + GRAVE - 20,
+                () -> {
+                    BossPoses.Pose pose = BossPoses.pose(zombie, null);
+                    same(helper, "rise", pose.move(), "getting up");
+                    helper.assertTrue(
+                            Math.abs(pose.strikeIn() - 20) <= 1, "up in " + pose.strikeIn());
+                    // One who sees it only now can tell how far along it is.
+                    same(helper, 44, pose.windUp(), "of");
+                });
+        helper.runAtTickTime(
+                START + GRAVE + 5,
+                () -> {
+                    BossPoses.Pose pose = BossPoses.pose(zombie, null);
+                    same(helper, "", pose.loop(), "no longer lying");
+                    same(helper, "", pose.move(), "up");
+                    scene.finish();
+                });
+    }
+
     /**
      * It gets up going for who hurt it most, though that was longer ago than it remembers damage:
      * the time in the grave doesn't count.
@@ -655,13 +695,13 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
         return zombie.getMaxHealth() - zombie.getHealth();
     }
 
-    private static void remove(GameTestHelper helper, ServerPlayer... players) {
+    static void remove(GameTestHelper helper, ServerPlayer... players) {
         for (ServerPlayer player : players) {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
     }
 
-    private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer player(GameTestHelper helper, Vec3 at) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(

@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -33,11 +35,25 @@ public record AffixConfig(
         Map<Tier, List<Reward>> rewards,
         Map<String, KeywordSettings> keywords,
         SizeRules sizes,
-        GiantRules giants) {
+        GiantRules giants,
+        BodyRules bodies) {
 
-    /** Raise the number when a default in one of these changes, so old files don't keep it. */
+    /**
+     * Raise the number when an older file has something to take over. Files from before version 2
+     * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
+     * that version 3 added. Every older file gets the new sizes of bosses, where it still has the
+     * old ones.
+     */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(2, Set.of("tiers", "rewards"));
+            new ConfigFile.Upgrade(7, Set.of("tiers", "rewards"), 2, AffixConfig::change);
+
+    private static void change(JsonObject file) {
+        if (!(file.get("config_version") instanceof JsonPrimitive version
+                && version.getAsInt() >= 3)) {
+            Reward.addWeapons(file);
+        }
+        SizeSettings.resize(file);
+    }
 
     public static final AffixConfig DEFAULT =
             new AffixConfig(
@@ -59,7 +75,8 @@ public record AffixConfig(
                     Reward.DEFAULT,
                     KeywordSettings.DEFAULTS,
                     SizeRules.DEFAULT,
-                    GiantRules.DEFAULT);
+                    GiantRules.DEFAULT,
+                    BodyRules.DEFAULT);
 
     public static final Codec<AffixConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -114,7 +131,9 @@ public record AffixConfig(
                                     Settings.setting("sizes", SizeRules.CODEC, DEFAULT.sizes)
                                             .forGetter(AffixConfig::sizes),
                                     Settings.setting("giants", GiantRules.CODEC, DEFAULT.giants)
-                                            .forGetter(AffixConfig::giants))
+                                            .forGetter(AffixConfig::giants),
+                                    Settings.setting("bodies", BodyRules.CODEC, DEFAULT.bodies)
+                                            .forGetter(AffixConfig::bodies))
                             .apply(i, AffixConfig::new));
 
     public boolean excludes(ResourceLocation entity) {

@@ -122,7 +122,8 @@ public final class AbilityGameTest implements FabricGameTest {
                         d.rewards(),
                         keywords,
                         d.sizes(),
-                        d.giants());
+                        d.giants(),
+                        d.bodies());
         AffixRoller roller = new AffixRoller(config, helper.getLevel().getRandom());
         for (int i = 0; i < ROLLS; i++) {
             List<Keyword> iron = roller.rollKeywords(Tier.IRON, ENDERMITE, false);

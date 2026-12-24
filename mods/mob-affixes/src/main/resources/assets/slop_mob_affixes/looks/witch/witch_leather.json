@@ -1,0 +1,32 @@
+{
+  "size": 1,
+  "speeds": {
+    "walk": 2.2
+  },
+  "strikes": {
+    "attack": 0.45
+  },
+  "tracking": {
+    "bone": "look",
+    "range": 8,
+    "yaw": 40,
+    "pitch": 25
+  },
+  "parts": {
+    "holding_potion": {
+      "hide": [
+        "vial"
+      ]
+    },
+    "holding_splash_potion": {
+      "hide": [
+        "vial"
+      ]
+    },
+    "holding_lingering_potion": {
+      "hide": [
+        "vial"
+      ]
+    }
+  }
+}

@@ -3,36 +3,56 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * The Walking Cataclysm: a creeper that survives its own blasts, and is burnt out for a while after
- * the big one.
+ * The Walking Cataclysm: a creeper that survives its own blasts and runs on its own fire. Each
+ * special move spends some of its heat, the great blast all of it. Cold, it is {@link BurntOut}.
  */
 final class CataclysmMoves extends MoveSet {
     static final double SIZE = 1.15;
 
     private static final Cataclysm CATACLYSM = new Cataclysm();
-    private static final AttachmentType<Boolean> BURNT_OUT =
-            AttachmentRegistry.create(SlopMobAffixes.id("burnt_out"));
+    private static final AttachmentType<List<Embers>> EMBERS =
+            AttachmentRegistry.create(SlopMobAffixes.id("embers"));
 
     CataclysmMoves() {
         super(
@@ -73,9 +93,71 @@ final class CataclysmMoves extends MoveSet {
         return true; // it only blows up through its move
     }
 
+    /** The World-Ender hauls itself up out of a cold heap. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? 50 : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Fx.sound(level, mob.position(), SoundEvents.ROOTED_DIRT_BREAK, 3, 0.5);
+        Fx.sound(level, mob.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 3, 0.5);
+        Fx.debris(level, mob.position(), 80, mob.getBbWidth() / 2);
+        Fx.burst(level, ParticleTypes.LARGE_SMOKE, core(mob), 60, mob.getBbWidth() / 4, 0.02);
+    }
+
+    @Override
+    protected Move exposingMove() {
+        return CATACLYSM;
+    }
+
+    @Override
+    protected Exposure newExposure() {
+        return new BurntOut();
+    }
+
+    @Override
+    void calm(Mob mob) {
+        super.calm(mob);
+        BossPoses.glow(mob, 1); // its heat is back
+    }
+
+    /** It burns out when its heat is gone, not after a number of moves. */
+    @Override
+    protected boolean exposesByCount() {
+        return false;
+    }
+
+    @Override
+    protected void specialFinished(Mob mob, Values values, int done, int limit) {
+        int heat = values.whole("heat");
+        float left = Math.max(0, heat - done) / (float) heat;
+        BossPoses.glow(mob, left);
+        if (done >= heat) {
+            askForExposure(mob);
+        } else {
+            // Smoke and a hiss, thicker the colder it gets, for those who can't see the glow.
+            ServerLevel level = (ServerLevel) mob.level();
+            Vec3 core = core(mob);
+            Fx.burst(level, ParticleTypes.LARGE_SMOKE, core, (int) (30 * (1 - left)), 0.4, 0.03);
+            Fx.sound(level, core, SoundEvents.FIRE_EXTINGUISH, 1.5, 0.6 + left);
+        }
+    }
+
+    /** Fire feeds it and never harms it. */
     @Override
     protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
-        return mob.hasAttached(BURNT_OUT) ? values.get("burnout_damage_multiplier") : 1;
+        return source.is(DamageTypeTags.IS_FIRE) ? 0 : 1;
+    }
+
+    /** A water bottle broke next to it. */
+    static void splashed(Mob mob) {
+        BurntOut state = MoveSet.exposure(mob, BurntOut.class);
+        if (state != null) {
+            state.douse();
+        }
     }
 
     /** Damage falls off with distance. The creeper itself is the source, so it isn't hurt. */
@@ -103,12 +185,16 @@ final class CataclysmMoves extends MoveSet {
 
     /** The core between its ribs, where it gathers its fire. */
     private static Vec3 core(Mob mob) {
-        return Aim.point(mob, 0.15, 0.95, 0);
+        // Higher in the Behemoth's ribs than in the others'.
+        boolean behemoth = AffixedMobs.get(mob).tier() == Tier.NETHERITE;
+        return Aim.point(mob, 0.15, behemoth ? 1.15 : 1, 0);
     }
 
-    /** Where its split jaw is as it spits. A wall in between stops it there. */
+    /** Where its jaw is as it spits. A wall in between stops it there. */
     private static Vec3 mouth(Mob mob) {
-        return Aim.stop(mob, core(mob), Aim.point(mob, 1.05, 0.9, 0));
+        // The Behemoth and the World-Ender hang their heads low between their shoulders.
+        boolean low = AffixedMobs.get(mob).tier().isMiniboss();
+        return Aim.stop(mob, core(mob), Aim.point(mob, 1.1, low ? 0.42 : 0.9, 0));
     }
 
     // The creeper's lesser abilities use these too, smaller: a size of 1 is the boss's.
@@ -133,21 +219,58 @@ final class CataclysmMoves extends MoveSet {
         Fx.burst(level, ParticleTypes.ASH, at, (int) (40 * size), 1.2 * size, 0);
     }
 
-    /** Ground that still glows and smokes. Only for show. */
-    static final class Smoulder implements Spells.Spell {
+    /** Ground on fire that can relight it. */
+    private interface Embers {
+        /** It still shows flames. */
+        boolean burning();
+
+        List<Vec3> spots();
+
+        /** How far from a spot the fire reaches. */
+        double radius();
+
+        /** Puts out the fire that lies this close to a point, and returns where it was. */
+        List<Vec3> snuff(Vec3 from, double within);
+    }
+
+    private static void remember(Mob caster, Embers embers) {
+        List<Embers> all = caster.getAttachedOrCreate(EMBERS, ArrayList::new);
+        all.removeIf(old -> !old.burning());
+        all.add(embers);
+    }
+
+    /** Ground that still glows and smokes. It harms nobody, but a cold boss can light from it. */
+    static final class Smoulder implements Spells.Spell, Embers {
         private static final int LIFE = 40;
 
         private final ServerLevel level;
-        private final List<Vec3> points;
+        private List<Vec3> points;
+        private final int life;
         private int age;
+        private long shown;
 
         Smoulder(ServerLevel level, List<Vec3> points) {
+            this(level, points, LIFE);
+        }
+
+        private Smoulder(ServerLevel level, List<Vec3> points, int life) {
             this.level = level;
             this.points = points;
+            this.life = life;
+            this.shown = level.getGameTime();
+        }
+
+        /** The boss's own, which burns long enough to matter once it has gone cold. */
+        private static void leave(Attack attack, List<Vec3> points) {
+            int life = attack.values.ticks("smoulder_seconds");
+            Smoulder ground = new Smoulder(attack.level(), points, life);
+            Spells.cast(attack.mob, ground);
+            remember(attack.mob, ground);
         }
 
         @Override
         public boolean tick() {
+            shown = level.getGameTime();
             if (++age % 5 == 0) {
                 for (Vec3 point : points) {
                     Vec3 at = point.add(0, 0.1, 0);
@@ -155,7 +278,455 @@ final class CataclysmMoves extends MoveSet {
                     Fx.burst(level, ParticleTypes.SMOKE, at, 1, 0.2, 0.01);
                 }
             }
-            return age < LIFE;
+            return age < life;
+        }
+
+        @Override
+        public boolean burning() {
+            return age < life && level.getGameTime() - shown <= 1;
+        }
+
+        @Override
+        public List<Vec3> spots() {
+            return points;
+        }
+
+        @Override
+        public List<Vec3> snuff(Vec3 from, double within) {
+            List<Vec3> out = points.stream().filter(at -> at.closerThan(from, within)).toList();
+            // A new list: the old one may still be the move's.
+            points = points.stream().filter(at -> !out.contains(at)).toList();
+            return out;
+        }
+
+        @Override
+        public double radius() {
+            return 0.6;
+        }
+    }
+
+    /**
+     * Its fire is spent. It crawls toward the nearest fire to light itself again, so keep it away
+     * from fire. Water keeps it out for longer.
+     */
+    private static final class BurntOut extends Exposure {
+        // Ticks between the rings that mark where the flare will reach.
+        private static final int RING_EVERY = 3;
+        private static final ResourceLocation BRACED = SlopMobAffixes.id("relight_braced");
+        // How close to its body counts as touching.
+        private static final double TOUCH = 0.3;
+        private static final int VERTICAL = 4;
+        private static final int PATH_TRIES = 6;
+        private static final PathType[] FEARED = {
+            PathType.DAMAGE_FIRE, PathType.DANGER_FIRE, PathType.LAVA
+        };
+
+        private final float[] fear = new float[FEARED.length];
+        private @Nullable Vec3 fire;
+        private @Nullable Path path;
+        private int douses;
+        private int dousedUntil;
+        private Vec3 coldAt = Vec3.ZERO;
+
+        @Override
+        Control control() {
+            return Control.STEERED;
+        }
+
+        @Override
+        double damageMultiplier(DamageSource source) {
+            return source.is(DamageTypeTags.IS_FIRE) ? 0 : super.damageMultiplier(source);
+        }
+
+        @Override
+        void begin() {
+            // Only fire it reaches from now on counts.
+            mob.clearFire();
+            for (int i = 0; i < FEARED.length; i++) {
+                fear[i] = mob.getPathfindingMalus(FEARED[i]);
+                mob.setPathfindingMalus(FEARED[i], 0);
+            }
+            coldAt = mob.position();
+            snuff();
+            glow(0);
+            loop("burnout");
+            Vec3 core = core(mob);
+            Fx.sound(level(), core, SoundEvents.FIRE_EXTINGUISH, 3, 0.5);
+            Fx.sound(level(), core, SoundEvents.BEACON_DEACTIVATE, 2, 0.6);
+            Fx.burst(level(), ParticleTypes.LARGE_SMOKE, core, 60, grown(0.6), 0.06);
+        }
+
+        /**
+         * It draws the last heat out of the ground: its own fire close to where it went cold goes
+         * out. Fire farther off, and any that isn't its own, stays.
+         */
+        private void snuff() {
+            // Capped, so that the largest leaves some of its own fire to be used against it.
+            double within =
+                    Math.min(
+                            grown(values.get("burnt_out_snuff_radius")),
+                            values.get("burnt_out_snuff_max_radius"));
+            for (Embers ground : embers()) {
+                for (Vec3 spot : ground.snuff(coldAt, within)) {
+                    Vec3 at = spot.add(0, 0.3, 0);
+                    Fx.burst(level(), ParticleTypes.LARGE_SMOKE, at, 8, 0.3, 0.02);
+                    Fx.burst(level(), ParticleTypes.CAMPFIRE_COSY_SMOKE, at, 1, 0.2, 0.01);
+                    Fx.sound(level(), at, SoundEvents.FIRE_EXTINGUISH, 0.6, 0.8);
+                }
+            }
+        }
+
+        @Override
+        void tick(int age) {
+            boolean wet = mob.isInWaterRainOrBubble();
+            if (wet && age >= dousedUntil) {
+                douse();
+            }
+            // For a moment no fire can help it, and its own that still lands close goes out too.
+            boolean grace = age <= values.ticks("burnt_out_grace_seconds");
+            if (grace) {
+                snuff();
+            }
+            if (!grace && !wet && touchesFire()) {
+                breakOpen();
+                return;
+            }
+            crawl(age);
+            if (fire != null && age % 5 == 1) {
+                showPull(fire);
+            }
+            smoke(age);
+        }
+
+        /** Water adds to it, but only so often. */
+        private void douse() {
+            if (douses >= values.whole("burnout_douse_limit")) {
+                return;
+            }
+            douses++;
+            int added = values.ticks("burnout_douse_seconds");
+            dousedUntil = age() + added;
+            extend(added);
+            Vec3 core = core(mob);
+            Fx.burst(level(), ParticleTypes.CLOUD, core, 40, grown(0.5), 0.08);
+            Fx.sound(level(), core, SoundEvents.LAVA_EXTINGUISH, 2, 0.7);
+        }
+
+        private double reach() {
+            return grown(TOUCH);
+        }
+
+        private boolean touchesFire() {
+            if (mob.isOnFire() || mob.isInLava()) {
+                return true;
+            }
+            AABB box = mob.getBoundingBox().inflate(reach(), 0, reach()).expandTowards(0, -0.2, 0);
+            for (BlockPos pos :
+                    BlockPos.betweenClosed(
+                            BlockPos.containing(box.minX, box.minY, box.minZ),
+                            BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+                if (isFire(level().getBlockState(pos))) {
+                    return true;
+                }
+            }
+            for (Embers ground : embers()) {
+                for (Vec3 spot : ground.spots()) {
+                    Vec3 away = mob.position().subtract(spot);
+                    if (away.horizontalDistance() <= ground.radius()
+                            && Math.abs(away.y) < 1
+                            && clear(spot)) {
+                        return true;
+                    }
+                }
+            }
+            return !level().getEntitiesOfClass(LivingEntity.class, box, this::isTorch).isEmpty();
+        }
+
+        private boolean isTorch(LivingEntity other) {
+            return other != mob && other.isAlive() && !other.isSpectator() && other.isOnFire();
+        }
+
+        private List<Embers> embers() {
+            List<Embers> all = mob.getAttachedOrElse(EMBERS, List.of());
+            return all.stream().filter(Embers::burning).toList();
+        }
+
+        private static boolean isFire(BlockState state) {
+            return state.is(BlockTags.FIRE)
+                    || state.is(Blocks.MAGMA_BLOCK)
+                    || state.getFluidState().is(FluidTags.LAVA)
+                    || CampfireBlock.isLitCampfire(state);
+        }
+
+        /** No wall between it and a place on the ground. */
+        private boolean clear(Vec3 to) {
+            Vec3 up = new Vec3(0, 0.6, 0);
+            Vec3 end = to.add(up);
+            return Aim.stop(mob, mob.position().add(up), end).distanceToSqr(end) < 0.01;
+        }
+
+        private void crawl(int age) {
+            // A mob's pace grows with the square of this, so the root gives that share of its walk.
+            double speed = Math.sqrt(values.get("burnout_crawl_speed"));
+            if (age % lookEvery() == 1) {
+                findFire();
+                if (fire == null) {
+                    LivingEntity target = quarry();
+                    path = target == null ? null : mob.getNavigation().createPath(target, 1);
+                }
+                mob.getNavigation().moveTo(path, speed);
+            }
+            // A path ends beside a block, not against it, so the last steps go straight.
+            if (fire != null
+                    && fire.subtract(mob.position()).horizontalDistance() < grown(2)
+                    && Math.abs(fire.y - mob.getY()) < 1.5
+                    && clear(fire)) {
+                mob.getNavigation().stop();
+                mob.getMoveControl().setWantedPosition(fire.x, fire.y, fire.z, speed);
+            }
+        }
+
+        /** Ticks between looks for fire. The largest look less often: there is more to look at. */
+        private int lookEvery() {
+            boolean largest = AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
+            return Math.max(
+                    2,
+                    values.ticks(
+                            largest
+                                    ? "burnout_nether_star_search_seconds"
+                                    : "burnout_search_seconds"));
+        }
+
+        /** Whom to crawl at without a fire. The one place that picks a player. */
+        private @Nullable LivingEntity quarry() {
+            LivingEntity target = mob.getTarget();
+            if (target != null && target.level() == mob.level() && Effects.canAffect(target)) {
+                return target;
+            }
+            double range = grown(values.get("burnout_search_range"));
+            return level()
+                    .getEntitiesOfClass(
+                            Player.class, mob.getBoundingBox().inflate(range), Effects::canAffect)
+                    .stream()
+                    .min(Comparator.comparingDouble(mob::distanceToSqr))
+                    .orElse(null);
+        }
+
+        /**
+         * @param guards the players close to it, counted only when there are several in the fight
+         */
+        private record Spot(Vec3 at, BlockPos pos, double distance, long guards) {}
+
+        /**
+         * The nearest fire it can walk to among those that players guard least: one behind a wall
+         * with no way round doesn't count.
+         */
+        private void findFire() {
+            fire = null;
+            path = null;
+            // Crawling much farther than this would look aimless, however large it is.
+            double range =
+                    Math.min(
+                            grown(values.get("burnout_search_range")),
+                            values.get("burnout_search_max_range"));
+            List<Spot> spots = new ArrayList<>();
+            BlockPos from = mob.blockPosition();
+            int out = Mth.ceil(range);
+            for (BlockPos pos :
+                    BlockPos.betweenClosed(
+                            from.offset(-out, -VERTICAL, -out), from.offset(out, VERTICAL, out))) {
+                if (!level().isLoaded(pos)) {
+                    continue;
+                }
+                BlockState state = level().getBlockState(pos);
+                if (!isFire(state)) {
+                    continue;
+                }
+                boolean inside = state.is(BlockTags.FIRE) || CampfireBlock.isLitCampfire(state);
+                // Magma and lava under a floor can't be touched.
+                if (!inside
+                        && !level().getBlockState(pos.above())
+                                .getCollisionShape(level(), pos.above())
+                                .isEmpty()) {
+                    continue;
+                }
+                Vec3 at = Vec3.atBottomCenterOf(inside ? pos : pos.above());
+                add(spots, at, range);
+            }
+            for (Embers ground : embers()) {
+                ground.spots().forEach(spot -> add(spots, spot, range));
+            }
+            for (LivingEntity torch :
+                    level().getEntitiesOfClass(
+                                    LivingEntity.class,
+                                    mob.getBoundingBox().inflate(range),
+                                    this::isTorch)) {
+                add(spots, torch.position(), range);
+            }
+            spots.sort(Comparator.comparingLong(Spot::guards).thenComparingDouble(Spot::distance));
+            List<Vec3> failed = new ArrayList<>();
+            for (Spot spot : spots) {
+                if (failed.size() >= PATH_TRIES) {
+                    return;
+                }
+                // Its neighbors in a lake of lava or a patch of fire are no easier to reach.
+                if (failed.stream().anyMatch(other -> other.closerThan(spot.at, 2))) {
+                    continue;
+                }
+                Path way = mob.getNavigation().createPath(spot.pos, 1);
+                if (way != null && way.canReach()) {
+                    fire = spot.at;
+                    path = way;
+                    return;
+                }
+                failed.add(spot.at);
+            }
+        }
+
+        private void add(List<Spot> spots, Vec3 at, double range) {
+            double distance = at.distanceTo(mob.position());
+            if (distance <= range) {
+                spots.add(
+                        new Spot(at, BlockPos.containing(at.add(0, 0.1, 0)), distance, guards(at)));
+            }
+        }
+
+        /** Players standing by a fire. Alone, only the distance counts, so that it is 0. */
+        private long guards(Vec3 at) {
+            List<LivingEntity> fighters = Picks.fighters(mob);
+            double near = values.get("burnout_guard_radius");
+            return fighters.size() < 2
+                    ? 0
+                    : fighters.stream()
+                            .filter(foe -> !foe.isOnFire() && foe.position().closerThan(at, near))
+                            .count();
+        }
+
+        /** Flames leaning from the fire to its core: this is what it wants. */
+        private void showPull(Vec3 from) {
+            Vec3 start = from.add(0, 0.7, 0);
+            Vec3 way = core(mob).subtract(start);
+            Vec3 speed = way.normalize().scale(0.12);
+            for (double far = 0; far < way.length() - 0.5; far += 0.4) {
+                Fx.fling(
+                        level(), ParticleTypes.FLAME, start.add(way.normalize().scale(far)), speed);
+            }
+            Fx.ring(level(), Fx.EMBER.dust(1.5), from.add(0, 0.15, 0), 1, 16, 0);
+        }
+
+        /** Smoke and cold ash where the fire was. */
+        private void smoke(int age) {
+            Vec3 core = core(mob);
+            // A thin wisp off its back: the dark core has to stay in sight.
+            if (age % 5 == 0) {
+                Vec3 back = Aim.point(mob, -grown(0.4), grown(1.6), 0);
+                Fx.burst(level(), ParticleTypes.LARGE_SMOKE, back, 2, 0.1, 0.01);
+                Fx.burst(level(), ParticleTypes.ASH, core, 8, grown(0.8), 0);
+            }
+            if (age % 16 == 8) {
+                Fx.sound(level(), core, SoundEvents.LAVA_EXTINGUISH, 1.5, 0.5);
+                Fx.sound(level(), core, SoundEvents.CREEPER_HURT, 1, 0.3);
+            }
+            if (remaining() == 10) {
+                Fx.sound(level(), core, SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.7);
+            }
+            if (remaining() < 10) {
+                suck(level(), core, grown(2), 5);
+            }
+        }
+
+        @Override
+        void end(Ending ending) {
+            for (int i = 0; i < FEARED.length; i++) {
+                mob.setPathfindingMalus(FEARED[i], fear[i]);
+            }
+            if (ending == Ending.CUT_SHORT) {
+                return;
+            }
+            mob.getNavigation().stop();
+            if (ending == Ending.BROKEN) {
+                relight();
+            } else {
+                burst(level(), core(mob), 1);
+            }
+        }
+
+        /**
+         * It caught: after a warning, a flare throws back whoever is close. It stands still and its
+         * core glows up meanwhile, and a ring shows how far the flare will reach: a few blocks
+         * beyond its body at every size, so there is always a way out.
+         */
+        private void relight() {
+            Mob boss = mob;
+            ServerLevel level = level();
+            double radius = boss.getBbWidth() / 2 + values.get("burnout_relight_radius");
+            double damage = values.get("burnout_relight_damage");
+            int warning = Math.max(1, values.ticks("burnout_relight_warning_seconds"));
+            // The animation is stretched over the warning.
+            playAfter("relight", warning, warning + 15);
+            Fx.sound(level, core(boss), SoundEvents.RESPAWN_ANCHOR_CHARGE, 3, 1.2);
+            suck(level, core(boss), radius, 30);
+            brace(boss, true);
+            for (int tick = 0; tick < warning; tick++) {
+                float lit = (float) tick / warning;
+                boolean ring = tick % RING_EVERY == 0;
+                Runnable warn =
+                        () -> {
+                            if (boss.isAlive() && !boss.isRemoved()) {
+                                BossPoses.glow(boss, lit);
+                                if (ring) {
+                                    Vec3 floor = boss.position().add(0, 0.15, 0);
+                                    Fx.ring(level, Fx.EMBER.dust(2), floor, radius, 48, 0);
+                                }
+                            }
+                        };
+                if (tick == 0) {
+                    warn.run();
+                } else {
+                    Delayed.run(level, tick, warn);
+                }
+            }
+            Delayed.run(
+                    level,
+                    warning,
+                    () -> {
+                        brace(boss, false);
+                        if (boss.isAlive() && !boss.isRemoved()) {
+                            BossPoses.glow(boss, 1);
+                            flare(boss, radius, damage);
+                        }
+                    });
+        }
+
+        /** Keeps it where it is, so that the ring stays true. */
+        private static void brace(Mob boss, boolean on) {
+            AttributeInstance speed = boss.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed == null) {
+                return;
+            }
+            speed.removeModifier(BRACED);
+            if (on) {
+                speed.addTransientModifier(
+                        new AttributeModifier(
+                                BRACED, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                boss.getNavigation().stop();
+            }
+        }
+
+        private static void flare(Mob boss, double radius, double damage) {
+            ServerLevel level = (ServerLevel) boss.level();
+            Vec3 foot = boss.position();
+            burst(level, core(boss), 2);
+            Fx.shockwave(level, ParticleTypes.FLAME, foot.add(0, 0.3, 0), 40, radius * 0.13);
+            Fx.sound(level, foot, SoundEvents.FIRECHARGE_USE, 3, 0.5);
+            Fx.sound(level, foot, SoundEvents.GENERIC_EXPLODE.value(), 2, 1.2);
+            for (LivingEntity other : Foes.in(boss, boss.getBoundingBox().inflate(radius))) {
+                if (other.position().subtract(foot).horizontalDistance() <= radius
+                        && boss.hasLineOfSight(other)) {
+                    Foes.hurt(boss, other, damage, false);
+                    Foes.push(other, foot, 1.1, 0.4);
+                }
+            }
         }
     }
 
@@ -217,6 +788,9 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         void begin(Attack attack) {
+            // Its swelling and flashing take exactly as long as the blast takes to come.
+            ((CreeperAccessor) attack.mob).slop_mob_affixes$setFuse(attack.windUp);
+            MobLooks.update(attack.mob);
             attack.mob.playSound(SoundEvents.CREEPER_PRIMED, 2, 0.5F);
             attack.mob.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.5F);
         }
@@ -255,6 +829,9 @@ final class CataclysmMoves extends MoveSet {
             Fx.sound(level, foot, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 3, 0.5);
             Creeper creeper = (Creeper) attack.mob;
             creeper.setSwellDir(-1);
+            // All its heat went into this, so it burns out as soon as the move is over.
+            MoveSet.countMoves(creeper, attack.values.whole("heat"));
+            BossPoses.glow(creeper, 0);
             Behaviors.forEach(creeper, (behavior, other) -> behavior.onBlast(creeper, other));
             if (MoveSet.isEnraged(creeper)) {
                 attack.hurt.add(creeper); // marks that pulses follow, even if it heals
@@ -269,68 +846,18 @@ final class CataclysmMoves extends MoveSet {
             return Math.max(10, attack.values.ticks("pulse_windup_seconds"));
         }
 
-        /** Ticks after the main blast until it slumps: after the pulses, if there are any. */
-        private static int slumpsAt(Attack attack) {
+        /** Until the last blast is over: after the pulses, if there are any. */
+        private static int lasts(Attack attack) {
             return (pulses(attack) ? interval(attack) * PULSES : 0) + BLAST_END;
-        }
-
-        private static int slumpTicks(Attack attack) {
-            // Attack.ticks would put the move's name in front.
-            String name = pulses(attack) ? "burnout_enraged_seconds" : "burnout_seconds";
-            return Math.max(1, attack.values.ticks(name));
         }
 
         @Override
         int recovery(Attack attack) {
-            return slumpsAt(attack) + slumpTicks(attack);
-        }
-
-        /** Its fire is spent: it sags, smoking, and can be hurt much worse. */
-        private static void slump(Attack attack, int tick) {
-            Creeper creeper = (Creeper) attack.mob;
-            ServerLevel level = attack.level();
-            Vec3 core = core(creeper);
-            int ticks = slumpTicks(attack);
-            if (tick == 0) {
-                creeper.setAttached(BURNT_OUT, true);
-                creeper.setSwellDir(-1);
-                BossPoses.play(creeper, "burnout", ticks);
-                Fx.sound(level, core, SoundEvents.FIRE_EXTINGUISH, 3, 0.5);
-                Fx.sound(level, core, SoundEvents.BEACON_DEACTIVATE, 2, 0.6);
-                Fx.burst(level, ParticleTypes.LARGE_SMOKE, core, 40, 0.5, 0.06);
-            }
-            if (tick % 3 == 0) {
-                Fx.column(level, ParticleTypes.LARGE_SMOKE, core, 1.2, 0.4, 3, 0.01);
-                Fx.burst(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, core, 1, 0.2, 0.01);
-                Fx.burst(level, ParticleTypes.ASH, core, 12, 0.8, 0);
-                // Cold, dead coals where the fire was.
-                Fx.burst(level, Fx.EMBER.shade(1.5), core, 4, 0.3, 0);
-            }
-            if (tick % 16 == 8) {
-                Fx.sound(level, core, SoundEvents.LAVA_EXTINGUISH, 1.5, 0.5);
-                Fx.sound(level, core, SoundEvents.CREEPER_HURT, 1, 0.3);
-            }
-            if (tick == ticks - 10) {
-                // The core catches again: get clear.
-                Fx.sound(level, core, SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.7);
-            }
-            if (tick > ticks - 10) {
-                suck(level, core, 2, 5);
-            }
-        }
-
-        @Override
-        void end(Attack attack) {
-            attack.mob.removeAttached(BURNT_OUT);
+            return lasts(attack);
         }
 
         @Override
         void follow(Attack attack, int tick) {
-            int slump = tick - slumpsAt(attack);
-            if (slump >= 0) {
-                slump(attack, slump);
-                return;
-            }
             if (tick % 3 == 0) {
                 // Ash keeps falling where it went off.
                 Vec3 above = attack.mob.position().add(0, 2, 0);
@@ -432,7 +959,7 @@ final class CataclysmMoves extends MoveSet {
             burst(attack.level(), mob.position().add(0, 0.3, 0), 1);
             Fx.debris(attack.level(), mob.position(), 30, 0.8);
             // It fills in behind the leap and keeps burning for a moment.
-            Spells.cast(mob, new Smoulder(attack.level(), attack.spots));
+            Smoulder.leave(attack, attack.spots);
         }
 
         @Override
@@ -671,8 +1198,16 @@ final class CataclysmMoves extends MoveSet {
             Vec3 side =
                     Fx.side(center.subtract(attack.mob.position()).multiply(1, 0, 1).normalize());
             attack.spots.clear();
+            // A gob for each player it is shared between, and the rest beside the first.
+            List<LivingEntity> players = attack.shared();
+            int meant = players.size() < 2 ? 1 : Math.min(players.size(), Picks.SPREAD_MOST);
             for (int i = 0; i < attack.whole("count"); i++) {
-                double out = (i + 1) / 2 * (i % 2 == 0 ? -1 : 1) * attack.get("spread");
+                if (i > 0 && i < meant) {
+                    attack.spots.add(Aim.ground(attack.mob, players.get(i).position()));
+                    continue;
+                }
+                int place = i == 0 ? 0 : i - meant + 1;
+                double out = (place + 1) / 2 * (place % 2 == 0 ? -1 : 1) * attack.get("spread");
                 attack.spots.add(Aim.ground(attack.mob, center.add(side.scale(out))));
             }
         }
@@ -797,13 +1332,18 @@ final class CataclysmMoves extends MoveSet {
             burst(level, at.add(0, 0.2, 0), 0.8 * size);
             Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 0.6 * size, 1.4);
             Fx.sound(level, at, SoundEvents.LAVA_EXTINGUISH, size, 0.6);
-            new Pool(caster, at, poolRadius, poolTicks, poolDamage, poolFireSeconds, size).open();
+            Pool pool =
+                    new Pool(caster, at, poolRadius, poolTicks, poolDamage, poolFireSeconds, size);
+            pool.open();
+            remember(caster, pool);
         }
     }
 
-    private static final class Pool extends Zone {
+    private static final class Pool extends Zone implements Embers {
         private final double damage;
         private final float fireSeconds;
+        private long shown;
+        private boolean out;
         private final double size;
 
         private Pool(
@@ -818,10 +1358,40 @@ final class CataclysmMoves extends MoveSet {
             this.damage = damage;
             this.fireSeconds = fire;
             this.size = size;
+            this.shown = level.getGameTime();
+        }
+
+        @Override
+        public boolean burning() {
+            return !out && age < life && level.getGameTime() - shown <= 1;
+        }
+
+        @Override
+        public List<Vec3> snuff(Vec3 from, double within) {
+            if (!center.closerThan(from, within)) {
+                return List.of();
+            }
+            out = true;
+            age = life; // gone after its next tick
+            return List.of(center);
+        }
+
+        @Override
+        public List<Vec3> spots() {
+            return List.of(center);
+        }
+
+        @Override
+        public double radius() {
+            return radius;
         }
 
         @Override
         protected void show() {
+            if (out) {
+                return;
+            }
+            shown = level.getGameTime();
             Vec3 at = center.add(0, 0.1, 0);
             if (age % 4 == 1) {
                 Fx.ring(level, Fx.EMBER.fading(1.6 * size), at, radius, 16, age * 0.05);
@@ -843,7 +1413,7 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         protected void touch(LivingEntity victim) {
-            if (Foes.hurt(caster, victim, damage, false) && fireSeconds > 0) {
+            if (!out && Foes.hurt(caster, victim, damage, false) && fireSeconds > 0) {
                 victim.igniteForSeconds(fireSeconds);
             }
         }
@@ -890,9 +1460,20 @@ final class CataclysmMoves extends MoveSet {
             Vec3 ahead = toward.multiply(1, 0, 1).normalize();
             int cracks = MoveSet.isEnraged(mob) ? attack.whole("enraged_cracks") : 1;
             attack.spots.clear();
+            // The forks go toward other players, where there are any.
+            List<LivingEntity> others = new ArrayList<>(Picks.fighters(mob));
+            others.remove(attack.target);
+            others.removeIf(other -> mob.distanceTo(other) > attack.get("range"));
             for (int crack = 0; crack < cracks; crack++) {
                 double turn = (crack + 1) / 2 * (crack % 2 == 0 ? -1 : 1);
-                Vec3 way = Aim.fan(ahead, turn * attack.get("fork_degrees"));
+                Vec3 way =
+                        crack > 0 && crack <= others.size()
+                                ? others.get(crack - 1)
+                                        .position()
+                                        .subtract(attack.spot)
+                                        .multiply(1, 0, 1)
+                                        .normalize()
+                                : Aim.fan(ahead, turn * attack.get("fork_degrees"));
                 crack(attack, way, FIRST, attack.get("range"));
             }
         }
@@ -977,7 +1558,7 @@ final class CataclysmMoves extends MoveSet {
             Fx.debris(level, foot, 40, 1);
             Fx.sound(level, foot, SoundEvents.MACE_SMASH_GROUND_HEAVY, 3, 0.6);
             // The crack stays hot behind the eruptions.
-            Spells.cast(attack.mob, new Smoulder(level, new ArrayList<>(attack.spots)));
+            Smoulder.leave(attack, new ArrayList<>(attack.spots));
             erupt(attack, 0, FIRST, 1);
         }
 

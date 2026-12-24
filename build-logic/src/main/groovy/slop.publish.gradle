@@ -8,7 +8,9 @@ def libs = rootProject.extensions.getByType(VersionCatalogsExtension).named('lib
 
 dependencies {
     // Ship the core inside this mod's jar.
-    include project(':core')
+    if (!project.hasProperty('standalone')) {
+        include project(':core')
+    }
 }
 
 publishMods {

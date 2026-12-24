@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "slop_weapons:item/gem_left_behind_shade" }
+}

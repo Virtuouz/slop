@@ -81,7 +81,7 @@ final class TestMobs {
     static void keepTicking(ServerLevel level, List<ChunkPos> chunks) {
         chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
         // The server itself stops loading chunks when it is behind, so this does it here.
-        long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
         while (!chunks.stream().allMatch(chunk -> isTicking(level, chunk))
                 && System.nanoTime() < giveUp) {
             if (!level.getChunkSource().pollTask()) {

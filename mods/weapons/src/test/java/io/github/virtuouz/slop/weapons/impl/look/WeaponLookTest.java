@@ -1,0 +1,203 @@
+package io.github.virtuouz.slop.weapons.impl.look;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import javax.imageio.ImageIO;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+class WeaponLookTest {
+    private static final WeaponLook.Files SHIPPED =
+            new WeaponLook.Files() {
+                @Override
+                public Optional<WeaponLook.Image> image(ResourceLocation file) {
+                    return open(file)
+                            .map(stream -> {
+                                try (stream) {
+                                    BufferedImage image = ImageIO.read(stream);
+                                    int width = image.getWidth();
+                                    return new WeaponLook.Image(
+                                            width,
+                                            image.getRGB(
+                                                    0,
+                                                    0,
+                                                    width,
+                                                    image.getHeight(),
+                                                    null,
+                                                    0,
+                                                    width));
+                                } catch (IOException e) {
+                                    throw new UncheckedIOException(e);
+                                }
+                            });
+                }
+
+                @Override
+                public Optional<String> text(ResourceLocation file) {
+                    return open(file)
+                            .map(stream -> {
+                                try (stream) {
+                                    return new String(
+                                            stream.readAllBytes(), StandardCharsets.UTF_8);
+                                } catch (IOException e) {
+                                    throw new UncheckedIOException(e);
+                                }
+                            });
+                }
+
+                private Optional<InputStream> open(ResourceLocation file) {
+                    return Optional.ofNullable(
+                            WeaponLookTest.class.getResourceAsStream(
+                                    "/assets/" + file.getNamespace() + "/" + file.getPath()));
+                }
+            };
+
+    private static final MaterialColors IRON = MaterialColors.of(0xB4B6C0);
+
+    private static ResourceLocation id(String id) {
+        return ResourceLocation.parse(id);
+    }
+
+    private static WeaponLook.Result look(String item, String blade, String handle, int tier) {
+        return WeaponLook.compose(
+                SHIPPED,
+                new WeaponLook.Request(
+                        item,
+                        Optional.ofNullable(blade).map(WeaponLookTest::id),
+                        Optional.ofNullable(handle).map(WeaponLookTest::id),
+                        Optional.empty(),
+                        tier),
+                IRON);
+    }
+
+    private static boolean drawn(Picture picture) {
+        return Arrays.stream(picture.colors()).anyMatch(color -> color != 0);
+    }
+
+    private static void assertSame(WeaponLook.Result expected, WeaponLook.Result actual) {
+        Picture a = expected.picture();
+        Picture b = actual.picture();
+        assertTrue(Arrays.equals(a.colors(), b.colors()) && Arrays.equals(a.depths(), b.depths()));
+    }
+
+    @Test
+    void everyShippedPartHasItsOwnPictureAndGrowth() {
+        var parts =
+                List.of(
+                        List.of(
+                                "sword",
+                                "straight_blade",
+                                "cleaver_blade",
+                                "short_grip",
+                                "long_grip"),
+                        List.of("dagger", "shiv_blade", "hook_blade", "short_grip", "long_grip"),
+                        List.of("hammer", "maul_head", "grave_slab", "long_handle", "short_haft"));
+        for (List<String> weapon : parts) {
+            String item = weapon.get(0);
+            Stream.concat(weapon.stream().skip(1), Stream.of("missing_blade", "missing_handle"))
+                    .forEach(part ->
+                            assertTrue(
+                                    SHIPPED.image(file(item, part)).isPresent(),
+                                    item + " " + part));
+            for (String blade : weapon.subList(1, 3)) {
+                assertTrue(SHIPPED.image(file(item, "growth/" + blade)).isPresent(), blade);
+            }
+        }
+    }
+
+    private static ResourceLocation file(String item, String name) {
+        return id("slop_weapons:weapon_looks/" + item + "/" + name + ".png");
+    }
+
+    @Test
+    void everyPictureIsSolidOrEmpty() throws IOException, URISyntaxException {
+        Path looks =
+                Path.of(
+                        WeaponLookTest.class
+                                .getResource("/assets/slop_weapons/weapon_looks")
+                                .toURI());
+        try (var files = java.nio.file.Files.walk(looks)) {
+            for (Path file : files.filter(path -> path.toString().endsWith(".png")).toList()) {
+                BufferedImage image = ImageIO.read(file.toFile());
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        int alpha = image.getRGB(x, y) >>> 24;
+                        assertTrue(alpha == 0 || alpha == 255, file.toString());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void unknownPartsShowAsBlanks() {
+        for (String item : List.of("sword", "dagger", "hammer")) {
+            WeaponLook.Result unknown = look(item, "my_pack:saw", "my_pack:stick", 3);
+            assertTrue(drawn(unknown.picture()) && drawn(unknown.icon()), item);
+            assertSame(
+                    look(item, "slop_weapons:missing_blade", "slop_weapons:missing_handle", 3),
+                    unknown);
+        }
+    }
+
+    @Test
+    void aWeaponWithoutPartsLooksLikeItsPlainOne() {
+        assertSame(
+                look("hammer", "slop_weapons:maul_head", "slop_weapons:long_handle", 1),
+                look("hammer", null, null, 1));
+    }
+
+    @Test
+    void theMaterialGivesTheColor() {
+        WeaponLook.Request request =
+                new WeaponLook.Request(
+                        "sword", Optional.empty(), Optional.empty(), Optional.empty(), 1);
+        int[] iron = WeaponLook.compose(SHIPPED, request, IRON).picture().colors();
+        int[] copper =
+                WeaponLook.compose(SHIPPED, request, MaterialColors.of(0xD9825A))
+                        .picture()
+                        .colors();
+        assertNotEquals(Arrays.hashCode(iron), Arrays.hashCode(copper));
+    }
+
+    @Test
+    void everyTierGrows() {
+        for (int tier = 2; tier <= 5; tier++) {
+            int[] before =
+                    look("sword", "slop_weapons:straight_blade", null, tier - 1).picture().colors();
+            int[] after =
+                    look("sword", "slop_weapons:straight_blade", null, tier).picture().colors();
+            assertNotEquals(Arrays.hashCode(before), Arrays.hashCode(after), "tier " + tier);
+        }
+    }
+
+    @Test
+    void aShortHaftBringsTheHeadDown() {
+        String maul = "slop_weapons:maul_head";
+        assertEquals(
+                top(look("hammer", maul, "slop_weapons:long_handle", 1).picture()) + 4,
+                top(look("hammer", maul, "slop_weapons:short_haft", 1).picture()));
+    }
+
+    // The highest row with anything in it.
+    private static int top(Picture picture) {
+        int pixel = 0;
+        while (picture.colors()[pixel] == 0) {
+            pixel++;
+        }
+        return pixel / picture.size();
+    }
+}

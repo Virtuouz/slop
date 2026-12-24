@@ -1,0 +1,20 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "functions": [
+            {
+              "function": "slop_weapons:weapon",
+              "tiers": [4, 5],
+              "type": "slop_weapons:hammer"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

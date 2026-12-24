@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -64,11 +65,6 @@ final class CreeperAbilities {
                         .build());
     }
 
-    /** From the edge of its body, which is wider on the higher tiers, to the target. */
-    private static double gap(Mob mob, LivingEntity target) {
-        return mob.distanceTo(target) - mob.getBbWidth() / 2;
-    }
-
     /** The fire behind its ribs. */
     private static Vec3 core(Mob mob) {
         double scale = mob.getScale();
@@ -91,7 +87,7 @@ final class CreeperAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.fromBody(mob, target);
             return distance >= values.get("cinder_spit_min_range")
                     && distance <= values.get("cinder_spit_range");
         }
@@ -144,7 +140,7 @@ final class CreeperAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.fromBody(mob, target);
             return mob.onGround()
                     && distance >= values.get("cinder_dash_min_range")
                     && distance <= values.get("cinder_dash_max_range");
@@ -218,7 +214,7 @@ final class CreeperAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.fromBody(mob, target);
             return mob.onGround()
                     && distance >= values.get("lesser_fissure_min_range")
                     && distance <= values.get("lesser_fissure_range");
@@ -315,12 +311,16 @@ final class CreeperAbilities {
                 return false;
             }
             Tally.add(creeper, USED);
+            // For its look: what closed over the fire is gone for good.
+            MobLooks.mark(creeper, USED, true);
             int ticks = values.ticks("burnt_out_seconds");
             // Before the blast, so that Thorns armor can't kill it with its old health.
             creeper.setHealth((float) (creeper.getMaxHealth() * values.get("health")));
             putOut(creeper);
             AbilityMoves.hold(creeper, ticks);
             creeper.setAttached(BurntOut.UNTIL, creeper.level().getGameTime() + ticks);
+            // For its look to show.
+            MobLooks.mark(creeper, "burnt_out", true);
             // The blast the game would have made.
             float power =
                     ((CreeperAccessor) creeper).slop_mob_affixes$getExplosionRadius()
@@ -344,6 +344,10 @@ final class CreeperAbilities {
 
         @Override
         public void tick(Mob mob, Values values) {
+            // Marks aren't saved, so after loading it is set again.
+            if (!MobLooks.isMarked(mob, USED) && Tally.get(mob, USED) > 0) {
+                MobLooks.mark(mob, USED, true);
+            }
             Long until = mob.getAttached(BurntOut.UNTIL);
             if (until == null || !(mob instanceof Creeper creeper)) {
                 return;
@@ -351,6 +355,7 @@ final class CreeperAbilities {
             long left = until - mob.level().getGameTime();
             if (left <= 0) {
                 mob.removeAttached(BurntOut.UNTIL);
+                MobLooks.mark(mob, "burnt_out", false);
                 return;
             }
             // Flint and steel does nothing until it has its fire back.
