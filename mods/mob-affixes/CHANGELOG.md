@@ -53,8 +53,8 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
-- Iron and Diamond skeletons have their own magic: a Boneguard's enchanted arrow hangs in the air
-  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Carrion Stag
+- Iron and Diamond skeletons have their own magic: a Runebound Adept's enchanted arrow hangs in the air
+  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Fleshless Magus
   closes a ring of bone shards on you and burns away his flesh with each spell.
 - Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
   Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look

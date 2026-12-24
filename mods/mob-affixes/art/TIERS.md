@@ -371,6 +371,7 @@ Looped unless said otherwise. A missing one is simply not played.
 | `death` | Once, holding the last frame |
 | the ability or move name | Once, with its strike at the second in `strikes` |
 | `draw_bow` | Held on the last frame while the bow is drawn. About 1 s |
+| `ride` | While it sits on a mount. Plays on top, so give it the legs only |
 | `drink` | A witch drinking |
 | `cast` | An evoker casting |
 | `climb` | A spider on a wall. Follows the speed if `speeds` names it |

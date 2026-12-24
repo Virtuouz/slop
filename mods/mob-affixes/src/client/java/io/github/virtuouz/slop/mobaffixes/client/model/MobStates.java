@@ -140,6 +140,19 @@ final class MobStates {
                 new AnimationController<>(
                         boss, "carry", BLEND_TICKS, state -> carry(state, boss, model)));
         controllers.add(new Fuse(boss, model));
+        // Last, so that its legs win over those of the animations before it.
+        controllers.add(
+                new AnimationController<>(
+                        boss, "seat", BLEND_TICKS, state -> seat(state, boss, model)));
+    }
+
+    /** Sitting on a spider or another mount, which the vanilla model shows with its legs. */
+    private static PlayState seat(
+            AnimationState<BossAnimations> state, BossAnimations boss, BossGeoModel model) {
+        Entity entity = state.getData(DataTickets.ENTITY);
+        return entity != null && entity.isPassenger() && model.has(boss, "ride")
+                ? state.setAndContinue(RawAnimation.begin().thenLoop("ride"))
+                : PlayState.STOP;
     }
 
     /** Follows the vanilla swing. It may run longer than the arm does in the normal game. */

@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.HashSet;
 import java.util.List;
@@ -218,6 +220,8 @@ final class SkeletonAbilities {
     static final class UnsteadyMagic implements Behavior {
         static final String ID = "unsteady_magic";
         private static final String BACKFIRE = ID + ".backfire";
+        // How long its look takes to show the backfire.
+        private static final int BACKFIRE_POSE_TICKS = 30;
 
         private static boolean backfires(Mob mob, DamageSource source) {
             return isDrawingBow(mob)
@@ -248,6 +252,9 @@ final class SkeletonAbilities {
             mob.stopUsingItem();
             AbilityMoves.hold(mob, values.ticks("stagger_seconds"));
             ServerLevel level = (ServerLevel) mob.level();
+            // After the hold, which stops whatever he showed before.
+            int pose = BossPoses.play(mob, ID, BACKFIRE_POSE_TICKS);
+            Delayed.run(level, BACKFIRE_POSE_TICKS, () -> BossPoses.stop(mob, pose));
             Vec3 hands = hands(mob);
             Fx.burst(level, ParticleTypes.ENCHANTED_HIT, hands, 30, 0.2, 0.5);
             Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, hands, 20, 0.2, 0.4);
@@ -500,6 +507,7 @@ final class SkeletonAbilities {
             if (Tally.get(mob, STACKS) < values.whole("max_stacks")) {
                 Tally.add(mob, STACKS);
             }
+            show(mob, Tally.get(mob, STACKS));
             ServerLevel level = (ServerLevel) mob.level();
             Vec3 middle = mob.getBoundingBox().getCenter();
             // What is left of his flesh drops off him.
@@ -510,12 +518,24 @@ final class SkeletonAbilities {
             Fx.sound(level, middle, SoundEvents.SOUL_ESCAPE.value(), 2, 1.2);
         }
 
+        /** Its look loses a piece for each stack. */
+        private static void show(Mob mob, int stacks) {
+            for (int i = 1; i <= stacks; i++) {
+                String mark = ID + "_" + i;
+                if (!MobLooks.isMarked(mob, mark)) {
+                    MobLooks.mark(mob, mark, true);
+                }
+            }
+        }
+
         @Override
         public void tick(Mob mob, Values values) {
             int stacks = Tally.get(mob, STACKS);
             if (stacks == 0) {
                 return;
             }
+            // Marks aren't saved, so they are set again after loading.
+            show(mob, stacks);
             AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
             double bonus = stacks * values.get("speed_bonus");
             if (speed != null
