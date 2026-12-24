@@ -185,7 +185,7 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(
                     loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }
-        RawAnimation doing = MobStates.doing(entity, this, look, model);
+        RawAnimation doing = MobStates.doing(entity, state.isMoving(), this, look, model);
         if (doing != null) {
             if (entity != null && MobStates.is(entity, "climbing")) {
                 body.follow(state, look, "climb", entity);
