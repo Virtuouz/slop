@@ -487,6 +487,8 @@
         "gravestone_arc_degrees": 140.0,
         "knockback_resistance": 0.8,
         "unburdened_max_seconds": 14.0,
+        "combat_vulnerable_seconds": 5.0,
+        "combat_unburdened_max_seconds": 11.0,
         "unburdened_turn_seconds": 4.0,
         "unburdened_back_multiplier": 3.0,
         "unburdened_cleave_speed": 1.25,
@@ -1607,35 +1609,37 @@
       "ability_slots": 2
     },
     "netherite": {
-      "other_damage_multiplier": 2.0,
       "xp_multiplier": 30.0,
       "stagger_bar": 150.0,
-      "armor": 16.0,
+      "combat_health_percent": 55.0,
       "toughness": 8.0,
+      "other_damage_multiplier": 2.0,
+      "health": 900.0,
+      "melee_damage": 30.0,
+      "armor": 16.0,
       "chance_percent": 0.09,
       "normal_keyword_count_weights": [
         25.0,
         50.0,
         25.0
-      ],
-      "health": 900.0,
-      "melee_damage": 30.0
+      ]
     },
     "nether_star": {
-      "other_damage_multiplier": 3.0,
       "xp_multiplier": 60.0,
       "stagger_bar": 250.0,
-      "armor": 24.0,
+      "combat_health_percent": 25.0,
       "toughness": 14.0,
+      "other_damage_multiplier": 3.0,
+      "health": 900.0,
+      "melee_damage": 50.0,
+      "armor": 24.0,
       "chance_percent": 0.01,
       "normal_keyword_count_weights": [
         0.0,
         0.0,
         0.0,
         1.0
-      ],
-      "health": 900.0,
-      "melee_damage": 50.0
+      ]
     },
     "bone_shard": {
       "pause_seconds": 2.0,
