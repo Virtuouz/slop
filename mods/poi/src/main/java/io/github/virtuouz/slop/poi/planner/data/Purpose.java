@@ -10,6 +10,7 @@ import java.util.List;
  * @param shape a {@code shape} file
  * @param roomCount spots on the room map
  * @param routeLength spots on the main route, the entrance and the goal included
+ * @param rules more rules for rooms in places of this purpose, on top of their own
  */
 public record Purpose(
         Rooms rooms,
@@ -17,7 +18,8 @@ public record Purpose(
         IntRange roomCount,
         IntRange routeLength,
         IntRange branches,
-        IntRange loops) {
+        IntRange loops,
+        List<Added> rules) {
     private static final IntRange NONE = new IntRange(0, 0);
 
     /** A room that every place of this purpose has, this many times. */
@@ -31,6 +33,26 @@ public record Purpose(
                                                 Fields.optional(Codec.intRange(1, 100), "count", 1)
                                                         .forGetter(Needed::count))
                                         .apply(instance, Needed::new)));
+    }
+
+    /**
+     * @param rooms ids and {@code #} tags of the rooms these rules are for
+     */
+    public record Added(List<String> rooms, List<Rule> requires, List<Rule.Preference> prefers) {
+        static final Codec<Added> CODEC =
+                Fields.strict(
+                        RecordCodecBuilder.mapCodec(instance ->
+                                instance.group(
+                                                Fields.required(Conditions.ROOMS, "rooms")
+                                                        .forGetter(Added::rooms),
+                                                Fields.optional(
+                                                                Rule.REQUIRES,
+                                                                "requires",
+                                                                List.of())
+                                                        .forGetter(Added::requires),
+                                                Fields.optional(Rule.PREFERS, "prefers", List.of())
+                                                        .forGetter(Added::prefers))
+                                        .apply(instance, Added::new)));
     }
 
     public record Rooms(List<Needed> required, List<Weighted> optional, List<Weighted> rare) {
@@ -76,6 +98,11 @@ public record Purpose(
                                                             NONE)
                                                     .forGetter(Purpose::branches),
                                             Fields.optional(IntRange.between(0, 32), "loops", NONE)
-                                                    .forGetter(Purpose::loops))
+                                                    .forGetter(Purpose::loops),
+                                            Fields.optional(
+                                                            Added.CODEC.listOf(),
+                                                            "rules",
+                                                            List.of())
+                                                    .forGetter(Purpose::rules))
                                     .apply(instance, Purpose::new)));
 }

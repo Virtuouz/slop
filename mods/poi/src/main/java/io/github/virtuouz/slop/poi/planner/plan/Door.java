@@ -14,8 +14,7 @@ import java.util.List;
  *     for a door between two rooms side by side
  * @param facing the side of {@code from} the doorway is on
  */
-public record Door(
-        int from, int to, RoomMap.Mark mark, Box box, List<Box> passage, Facing facing) {
+public record Door(int from, int to, RoomMap.Mark mark, Box box, List<Box> passage, Facing facing) {
     public Door {
         passage = List.copyOf(passage);
     }

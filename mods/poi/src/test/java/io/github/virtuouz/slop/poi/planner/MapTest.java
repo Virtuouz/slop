@@ -3,8 +3,10 @@ package io.github.virtuouz.slop.poi.planner;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
+import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
@@ -13,6 +15,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Zone;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -29,24 +32,34 @@ class MapTest {
         Purpose purpose =
                 new Purpose(
                         new Purpose.Rooms(
-                                List.of(new Purpose.Needed(Examples.id("lookout"), 2)),
-                                List.<Weighted>of(),
+                                List.of(new Purpose.Needed(Examples.id("hall"), 2)),
+                                List.of(new Weighted(Examples.id("hall"), 1)),
                                 List.of()),
                         "slop_poi:" + shape,
                         rooms,
                         route,
                         branches,
-                        loops);
+                        loops,
+                        List.of());
         return new Recipe(
                 example.id(),
                 example.poi(),
                 purpose,
                 Examples.shape(shape),
-                example.rooms(),
-                example.roomTags(),
+                // Any number of doors, so that the shape alone decides them.
+                Map.of(Examples.id("hall"), HALL),
+                Map.of(),
                 example.styles(),
                 example.histories());
     }
+
+    private static final RoomType HALL =
+            Examples.read(
+                    RoomType.CODEC,
+                    JsonParser.parseString("{\"category\": \"passage\", \"max_doors\": 16}"));
+
+    /** Rooms are another step's matter. */
+    private static final Planner MAPS_ONLY = new Planner(List.of(new ThemeStep(), new MapStep()));
 
     private static IntRange range(int min, int max) {
         return new IntRange(min, max);
@@ -99,8 +112,7 @@ class MapTest {
 
     private static void check(Recipe recipe) {
         Counting counting = new Counting();
-        // Only the map: most of these places are too large for the example site.
-        Planner planner = new Planner(List.of(new ThemeStep(), counting));
+        Planner planner = MAPS_ONLY.replace(MapStep.NAME, counting);
         TreeMap<RoomMap.Mark, Integer> marks = new TreeMap<>();
         Set<Integer> sizes = new HashSet<>();
         long start = System.nanoTime();
@@ -328,8 +340,7 @@ class MapTest {
                         recipe("line", range(6, 8), range(5, 6), range(1, 2), range(1, 1)),
                         recipe("hub", range(10, 12), range(4, 5), range(3, 5), range(1, 1)),
                         recipe("net", range(14, 16), range(6, 7), range(3, 5), range(2, 2)))) {
-            Planner planner = new Planner(List.of(new ThemeStep(), new MapStep()));
-            RoomMap map = planner.plan(recipe, Examples.SITE, 5).plan().orElseThrow().map();
+            RoomMap map = MAPS_ONLY.plan(recipe, Examples.SITE, 5).plan().orElseThrow().map();
             System.out.println(recipe.purpose().shape() + ", seed 5\n" + MapText.draw(map));
         }
     }

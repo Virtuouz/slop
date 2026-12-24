@@ -35,6 +35,8 @@ public final class Bosses {
                     .dying(3, 0)
                     .gaits(List.of(1.94, 2.43, 1.5, 2.46), List.of(3.71, 4.46, 3.63, 4.5));
 
+    private static final Look ONDINE = Look.of("ondine").gaits(List.of(1.64), List.of());
+
     // The placeholder has a little of everything a model can ask for, to try it out.
     private static final Look PLACEHOLDER =
             Look.of("placeholder")
@@ -135,16 +137,20 @@ public final class Bosses {
                             0,
                             false,
                             BossBarColor.GREEN,
-                            10,
+                            12,
                             9,
-                            List.of(new PartSpec("tail", 0, 0.3, -2.5, 1.5F, 1.5F)),
-                            Map.of(
-                                    "",
-                                    Look.of("ondine"),
-                                    "pale",
-                                    Look.of("ondine").textured("ondine_pale")),
+                            // Her face, and the maw of her tail, which arches up past her right
+                            // shoulder.
+                            List.of(
+                                    new PartSpec("head", 0.1, 4, 0.1, 1.2F, 1.5F),
+                                    new PartSpec("tail", 1.6, 5.6, 0.8, 1.8F, 1.8F)),
+                            Map.of("", ONDINE, "pale", ONDINE.textured("ondine_pale")),
                             3,
-                            WeakPose.NONE,
+                            // On her knees her head comes down, and the maw lies beside her.
+                            WeakPose.of(
+                                            new PartSpec("head", 0, 2.1, 0.8, 1.2F, 1.5F),
+                                            new PartSpec("tail", 3.4, 0, 0.6, 1.8F, 1.8F))
+                                    .withHeight(3.7F),
                             0,
                             BossConfig.Numbers::ondine,
                             BossBehavior::new),

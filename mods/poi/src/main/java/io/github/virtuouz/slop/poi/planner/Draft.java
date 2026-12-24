@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.data.Place;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
@@ -9,6 +10,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -18,12 +20,13 @@ import java.util.Random;
  */
 final class Draft {
     private static final int FREE = 0;
+    private static final int DONE = Integer.MAX_VALUE;
     private static final int CORRIDOR = -1;
 
     /** How many places are tried for each room, and how many rooms are placed before giving up. */
     private static final int CHOICES = 5;
 
-    private static final int BUDGET = 250;
+    private static final int SPARE = 30;
 
     /** How far apart two rooms may be that no corridor has to bend for. */
     private static final int REACH = 2;
@@ -88,8 +91,18 @@ final class Draft {
 
     final List<Stairwell> stairwells;
 
-    /** Null below ground, where a place has no outer shape. */
+    /** Whether the place has no outer shape at all. */
+    final boolean underground;
+
+    /** Null for a floor that rooms may use all of, as below ground. */
     final List<Frame>[] frames;
+
+    private final LayoutRules rules;
+
+    /** How high each room will be, and its storey counted from the entrance's. */
+    private final int[] high;
+
+    private final int[] level;
 
     private final int[][] taken;
     private final int[][] reserved;
@@ -102,8 +115,16 @@ final class Draft {
     private final int[] linesX;
 
     private final int[] linesZ;
+
+    /** How many rooms of any floor cover each module. */
+    private final int[] covered;
+
     private final List<Integer> order;
-    private int budget = BUDGET;
+    private int budget;
+    private boolean anyLargest;
+
+    /** At what step each spot is placed. */
+    private final int[] turn;
 
     /** The spot that the furthest try got stuck at. */
     int stuckAt = -1;
@@ -117,18 +138,27 @@ final class Draft {
     Draft(
             RoomMap map,
             Want[] want,
+            LayoutRules rules,
+            int[] high,
+            int[] level,
             int width,
             int length,
             int floors,
             List<Frame>[] ground,
+            boolean underground,
             List<Stairwell> stairwells,
+            Map<Integer, Map<Integer, Rect>> claims,
             Facing front,
             Random random) {
         this.map = map;
         this.want = want;
+        this.rules = rules;
+        this.high = high;
+        this.level = level;
         this.width = width;
         this.length = length;
         this.frames = ground;
+        this.underground = underground;
         this.stairwells = stairwells;
         this.front = front;
         this.random = random;
@@ -143,10 +173,9 @@ final class Draft {
         for (int[] floor : reserved) {
             Arrays.fill(floor, -1);
         }
-        for (Stairwell well : stairwells) {
-            Rect rect = footprint(well);
-            well.holder.forEach((floor, spot) -> fill(reserved[floor], rect, spot));
-        }
+        claims.forEach((floor, held) ->
+                held.forEach((spot, rect) ->
+                        fill(reserved[floor], rect, spot < 0 ? Stairwell.SHAFT : spot)));
         besides = new int[map.spots().size()][];
         for (int spot = 0; spot < besides.length; spot++) {
             int here = spot;
@@ -159,7 +188,16 @@ final class Draft {
         }
         linesX = new int[width + 1];
         linesZ = new int[length + 1];
+        covered = new int[width * length];
         order = order();
+        turn = new int[order.size()];
+        for (int i = 0; i < order.size(); i++) {
+            turn[order.get(i)] = i;
+        }
+        budget = 3 * order.size() + SPARE;
+        for (int spot : order) {
+            anyLargest |= rules.largest(spot);
+        }
     }
 
     /** The modules under a stairwell, with the walls around it on their edges. */
@@ -175,7 +213,10 @@ final class Draft {
         }
     }
 
-    /** The entrance, the rooms with stairs, then whatever hangs on what is there already. */
+    /**
+     * The entrance, the rooms with stairs, then their neighbors, their neighbors' neighbors and so
+     * on, so that the rooms behind a room are placed while there is still floor beside it.
+     */
     private List<Integer> order() {
         int spots = map.spots().size();
         List<Integer> order = new ArrayList<>(spots);
@@ -190,38 +231,38 @@ final class Draft {
                 }
             }
         }
-        while (order.size() < spots) {
-            int best = -1;
-            int bestScore = 0;
-            for (int spot = 0; spot < spots; spot++) {
-                if (in[spot]) {
-                    continue;
-                }
-                int there = 0;
-                for (int other : besides[spot]) {
-                    there += in[other] ? 1 : 0;
-                }
-                if (there > 0 && there * 100 + besides[spot].length > bestScore) {
-                    best = spot;
-                    bestScore = there * 100 + besides[spot].length;
+        // Every spot is joined to the entrance, by its own floor or by stairs.
+        for (int i = 0; i < order.size(); i++) {
+            int[] next = besides[order.get(i)];
+            // Those with more behind them first, as they need the most space.
+            for (int other :
+                    Arrays.stream(next)
+                            .boxed()
+                            .sorted(Comparator.comparingInt(spot -> -besides[spot].length))
+                            .mapToInt(Integer::intValue)
+                            .toArray()) {
+                if (!in[other]) {
+                    order.add(other);
+                    in[other] = true;
                 }
             }
-            // Every spot is joined to the entrance, by its own floor or by stairs.
-            order.add(best);
-            in[best] = true;
         }
         return order;
     }
 
     boolean solve() {
-        return place(0);
+        return place(0) == DONE;
     }
 
     private record Choice(Placed room, double cost) {}
 
-    private boolean place(int index) {
+    /**
+     * Places the spot of this step and all after it. Returns {@link #DONE}, or the step whose room
+     * has to move for anything to change.
+     */
+    private int place(int index) {
         if (index == order.size()) {
-            return true;
+            return DONE;
         }
         int spot = order.get(index);
         if (index > furthest) {
@@ -230,23 +271,48 @@ final class Draft {
         }
         List<Choice> choices = choices(spot);
         choices.sort(Comparator.comparingDouble(Choice::cost));
+        Rect last = null;
         int tried = 0;
         for (Choice choice : choices) {
-            if (tried >= CHOICES || budget <= 0) {
-                return false;
+            if (budget <= 0) {
+                return -1;
             }
+            if (tried >= CHOICES) {
+                break;
+            }
+            // A place found beside two neighbors is in the list twice.
+            if (choice.room().rect.equals(last)) {
+                continue;
+            }
+            last = choice.room().rect;
             List<Integer> dug = commit(spot, choice.room());
             if (dug == null) {
                 continue;
             }
             tried++;
             budget--;
-            if (roomToGo() && place(index + 1)) {
-                return true;
+            int back = roomToGo() ? place(index + 1) : index;
+            if (back == DONE) {
+                return DONE;
             }
             remove(spot, dug);
+            if (back < index) {
+                return back;
+            }
         }
-        return false;
+        // Where there is no place at all, only moving a neighbor helps.
+        if (tried == 0) {
+            int neighbor = -1;
+            for (int other : besides[spot]) {
+                if (turn[other] < index) {
+                    neighbor = Math.max(neighbor, turn[other]);
+                }
+            }
+            if (neighbor >= 0) {
+                return neighbor;
+            }
+        }
+        return index - 1;
     }
 
     /** Puts the room down and digs the corridors it needs. Null if one of them can't be. */
@@ -303,6 +369,11 @@ final class Draft {
         linesX[rect.x1] += by;
         linesZ[rect.z0] += by;
         linesZ[rect.z1] += by;
+        for (int z = rect.z0; z < rect.z1; z++) {
+            for (int x = rect.x0; x < rect.x1; x++) {
+                covered[z * width + x] += by;
+            }
+        }
     }
 
     /** Whether every room with neighbors still to come has floor beside it for them. */
@@ -417,16 +488,22 @@ final class Draft {
                                     Math.max(core.x1, rect.x1),
                                     Math.max(core.z1, rect.z1));
         }
-        int anchor = -1;
+        List<Rect> anchors = new ArrayList<>(2);
         for (int other : besides[spot]) {
-            if (placed[other] != null) {
-                anchor = other;
-                break;
+            if (placed[other] != null && anchors.size() < 2) {
+                anchors.add(placed[other].rect);
             }
         }
         double[] bounds = bounds(floor);
-        for (Side x : wanted.x()) {
-            for (Side z : wanted.z()) {
+        // Rooms grow into what is left over, so two sizes are enough to start from, unless the
+        // room has to meet something.
+        boolean every = core != null || rules.ruled(spot) || rules.prefersSomething(spot);
+        List<Side> alongX =
+                every ? wanted.x() : wanted.x().subList(0, Math.min(2, wanted.x().size()));
+        List<Side> alongZ =
+                every ? wanted.z() : wanted.z().subList(0, Math.min(2, wanted.z().size()));
+        for (Side x : alongX) {
+            for (Side z : alongZ) {
                 if (spot == entrance) {
                     entrances(spot, x, z, own, bounds, choices);
                 } else if (core != null) {
@@ -436,28 +513,40 @@ final class Draft {
                         }
                     }
                 } else {
-                    Rect by = placed[anchor].rect;
-                    for (int gap = 0; gap <= REACH; gap += gap == 0 ? 1 : 1) {
-                        int before = choices.size();
-                        for (int z0 = by.z0 - z.modules() + 1; z0 < by.z1; z0++) {
-                            consider(spot, x, z, by.x1 + gap, z0, own, bounds, choices);
-                            consider(spot, x, z, by.x0 - gap - x.modules(), z0, own, bounds, choices);
-                        }
-                        for (int x0 = by.x0 - x.modules() + 1; x0 < by.x1; x0++) {
-                            consider(spot, x, z, x0, by.z1 + gap, own, bounds, choices);
-                            consider(spot, x, z, x0, by.z0 - gap - z.modules(), own, bounds, choices);
-                        }
-                        // Further off only where nothing fits wall to wall, or below ground now
-                        // and then, for the sake of a corridor.
-                        if (choices.size() > before
-                                && (gap > 0 || frames[floor] != null || random.nextInt(3) > 0)) {
-                            break;
-                        }
+                    for (Rect by : anchors) {
+                        beside(spot, by, x, z, own, bounds, choices);
                     }
                 }
             }
         }
         return choices;
+    }
+
+    /** Places wall to wall with a neighbor, or a corridor away. */
+    private void beside(
+            int spot,
+            Rect by,
+            Side x,
+            Side z,
+            List<Stairwell> own,
+            double[] bounds,
+            List<Choice> choices) {
+        for (int gap = 0; gap <= REACH; gap++) {
+            int before = choices.size();
+            for (int z0 = by.z0 - z.modules() + 1; z0 < by.z1; z0++) {
+                consider(spot, x, z, by.x1 + gap, z0, own, bounds, choices);
+                consider(spot, x, z, by.x0 - gap - x.modules(), z0, own, bounds, choices);
+            }
+            for (int x0 = by.x0 - x.modules() + 1; x0 < by.x1; x0++) {
+                consider(spot, x, z, x0, by.z1 + gap, own, bounds, choices);
+                consider(spot, x, z, x0, by.z0 - gap - z.modules(), own, bounds, choices);
+            }
+            // Further off only where nothing fits wall to wall, or below ground now and then, for
+            // the sake of a corridor.
+            if (choices.size() > before && (gap > 0 || !underground || random.nextInt(3) > 0)) {
+                return;
+            }
+        }
     }
 
     /** The entrance stands against the front, so that its door leads straight out. */
@@ -564,6 +653,21 @@ final class Draft {
             }
         }
         double cost = random.nextDouble() * 4;
+        if (rules.ruled(spot) || rules.prefersSomething(spot)) {
+            boolean outer = outer(want[spot].floor(), rect);
+            Place.Space space = space(spot, x.blocks(), z.blocks(), outer);
+            if (!rules.allows(spot, space)) {
+                return;
+            }
+            cost -= Math.min(10, 2 * rules.liked(spot, space));
+        }
+        if (tooLarge(spot, x.blocks() * z.blocks())) {
+            return;
+        }
+        // Many doors want long walls.
+        if (besides[spot].length > 3) {
+            cost -= 0.5 * (x.modules() + z.modules());
+        }
         placed[spot] = room;
         for (int other : besides[spot]) {
             if (placed[other] != null && door(spot, other) == null) {
@@ -595,7 +699,69 @@ final class Draft {
             double deep = Math.max(bounds[3], rect.z1) - Math.min(bounds[1], rect.z0);
             cost += 0.25 * (wide * deep - (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]));
         }
+        // Floors on top of each other make a tower; those beside each other a heap.
+        if (taken.length > 1) {
+            for (int j = rect.z0; j < rect.z1; j++) {
+                for (int i = rect.x0; i < rect.x1; i++) {
+                    cost += covered[j * width + i] == 0 ? 0.35 : 0;
+                }
+            }
+        }
         choices.add(new Choice(room, cost));
+    }
+
+    private Place.Space space(int spot, int width, int length, boolean outer) {
+        boolean largest = true;
+        for (int other = 0; other < placed.length; other++) {
+            if (other != spot && placed[other] != null) {
+                largest &= width * length >= placed[other].width * placed[other].length;
+            }
+        }
+        return new Place.Space(width, length, high[spot], level[spot], outer, largest);
+    }
+
+    /** Whether another room has to stay the largest and this would be larger. */
+    private boolean tooLarge(int spot, int area) {
+        if (!anyLargest || rules.largest(spot)) {
+            return false;
+        }
+        for (int other = 0; other < placed.length; other++) {
+            if (other != spot
+                    && placed[other] != null
+                    && rules.largest(other)
+                    && area > placed[other].width * placed[other].length) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a side of the rect has part of the open air beyond. */
+    private boolean outer(int floor, Rect rect) {
+        if (underground || frames[floor] == null) {
+            return false;
+        }
+        for (int x = rect.x0; x < rect.x1; x++) {
+            if (!built(floor, x, rect.z0 - 1) || !built(floor, x, rect.z1)) {
+                return true;
+            }
+        }
+        for (int z = rect.z0; z < rect.z1; z++) {
+            if (!built(floor, rect.x0 - 1, z) || !built(floor, rect.x1, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean built(int floor, int x, int z) {
+        for (Frame frame : frames[floor]) {
+            Rect area = frame.area();
+            if (x >= area.x0 && z >= area.z0 && x < area.x1 && z < area.z1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Modules between two rects, along both axes together. */
@@ -656,8 +822,7 @@ final class Draft {
     record Doorway(int x, int z, int width, int length, Facing facing) {}
 
     /** Where a doorway of this size goes, nearest the middle of the shared wall, or -1. */
-    private int opening(
-            int lo, int hi, int size, int a, int b, int near, int far, boolean alongZ) {
+    private int opening(int lo, int hi, int size, int a, int b, int near, int far, boolean alongZ) {
         int middle = (lo + hi - size + 1) / 2;
         for (int off = 0; off <= hi - lo; off++) {
             for (int sign = 1; sign >= -1; sign -= 2) {
@@ -697,8 +862,10 @@ final class Draft {
         Rect rect = room.rect;
         int bx = 2 * x + 1;
         int bz = 2 * z + 1;
-        boolean besideX = (x == rect.x0 - 1 || x == rect.x1) && bz >= room.bz0() && bz <= room.bz1();
-        boolean besideZ = (z == rect.z0 - 1 || z == rect.z1) && bx >= room.bx0() && bx <= room.bx1();
+        boolean besideX =
+                (x == rect.x0 - 1 || x == rect.x1) && bz >= room.bz0() && bz <= room.bz1();
+        boolean besideZ =
+                (z == rect.z0 - 1 || z == rect.z1) && bx >= room.bx0() && bx <= room.bx1();
         if (besideX) {
             int at = x < rect.x0 ? room.bx0() : room.bx1();
             return stairsAt(spot, at, bz) ? -1 : z * width + (x < rect.x0 ? rect.x0 : rect.x1 - 1);
@@ -714,7 +881,7 @@ final class Draft {
     private int[] corridor(int from, int to) {
         int floor = want[from].floor();
         // Below ground a corridor may wind a little further.
-        int longest = frames[floor] == null ? 7 : 5;
+        int longest = underground || frames[floor] == null ? 9 : 6;
         int[] before = new int[width * length];
         int[] steps = new int[width * length];
         Arrays.fill(before, -1);
@@ -767,6 +934,10 @@ final class Draft {
             spots.add(spot);
         }
         java.util.Collections.shuffle(spots, random);
+        // Those that are to be large take the space first.
+        spots.sort(
+                Comparator.comparingInt(
+                        spot -> rules.largest(spot) ? 0 : rules.prefersSomething(spot) ? 1 : 2));
         boolean grown = true;
         while (grown) {
             grown = false;
@@ -815,7 +986,12 @@ final class Draft {
                         Math.max(rect.z1, strip.z1));
         int floor = want[spot].floor();
         fill(taken[floor], rect, FREE);
-        boolean fits = fits(spot, wider);
+        int wide = room.width + (alongX ? 2 : 0);
+        int deep = room.length + (alongX ? 0 : 2);
+        boolean fits =
+                fits(spot, wider)
+                        && !tooLarge(spot, wide * deep)
+                        && rules.allows(spot, space(spot, wide, deep, outer(floor, wider)));
         if (fits) {
             room.rect = wider;
             if (alongX) {

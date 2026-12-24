@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.data.Place;
 import io.github.virtuouz.slop.poi.planner.data.Size;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
@@ -12,22 +13,31 @@ import io.github.virtuouz.slop.poi.planner.plan.Stairs;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 /** Turns a finished {@link Draft} into the volumes, rooms, doors, stairs and openings of a plan. */
 final class Writer {
+    /** Modules of ground, times floors, that a tower of its own has to leave free. */
+    private static final int WORTH_A_TOWER = 30;
+
     private final StepContext context;
     private final RoomMap map;
     private final Draft draft;
+    private final LayoutRules rules;
     private final Levels levels;
     private final int[] headroom;
     private final int[] base;
     private final Size[] size;
     private final int height;
-    private final Random random;
 
-    /** The parts of the building, cut back to what is used. The first is the large one. */
-    private final List<Draft.Frame> frames = new ArrayList<>();
+    /** A part of the building: its ground plan, and the lowest and highest storey it has. */
+    private record Part(Draft.Rect area, int bottom, int top) {
+        boolean has(int level, Draft.Rect rect) {
+            return level >= bottom && level <= top && area.covers(rect);
+        }
+    }
+
+    /** The parts of the building, cut back to what is used. The first is the one that is raised. */
+    private final List<Part> parts = new ArrayList<>();
 
     private final int[] roomHeight;
     private int offsetX;
@@ -37,21 +47,21 @@ final class Writer {
             StepContext context,
             RoomMap map,
             Draft draft,
+            LayoutRules rules,
             Levels levels,
             int[] headroom,
             int[] base,
             Size[] size,
-            int height,
-            Random random) {
+            int height) {
         this.context = context;
         this.map = map;
         this.draft = draft;
+        this.rules = rules;
         this.levels = levels;
         this.headroom = headroom;
         this.base = base;
         this.size = size;
         this.height = height;
-        this.random = random;
         roomHeight = new int[map.spots().size()];
     }
 
@@ -59,15 +69,42 @@ final class Writer {
         return draft.want[spot].floor();
     }
 
-    void write() {
+    /** Writes the parts of the plan, unless a room turned out to break one of its rules. */
+    boolean write() {
         trim();
         shift();
         heights();
+        List<Room> rooms = rooms();
+        if (!keepsRules(rooms)) {
+            return false;
+        }
         context.put(Key.VOLUMES, volumes());
-        context.put(Key.ROOMS, rooms());
+        context.put(Key.ROOMS, rooms);
         context.put(Key.DOORS, doors());
         context.put(Key.STAIRS, stairs());
         context.put(Key.OPENINGS, List.of(entrance()));
+        return true;
+    }
+
+    /** Every rule again, with the real sizes and walls. */
+    private boolean keepsRules(List<Room> rooms) {
+        int most =
+                rooms.stream()
+                        .mapToInt(room -> room.box().width() * room.box().length())
+                        .max()
+                        .orElse(0);
+        return rooms.stream()
+                .allMatch(room ->
+                        rules.onFloor(room.spot(), room.floor())
+                                && rules.allows(
+                                        room.spot(),
+                                        new Place.Space(
+                                                room.box().width(),
+                                                room.box().length(),
+                                                room.box().height(),
+                                                room.floor(),
+                                                !room.outer().isEmpty(),
+                                                room.box().width() * room.box().length() >= most)));
     }
 
     /** Every module of a floor that a room or corridor uses. */
@@ -92,6 +129,9 @@ final class Writer {
 
     /** Cuts the building back to what is in it, keeping the walls between its parts. */
     private void trim() {
+        if (draft.underground) {
+            return;
+        }
         List<Draft.Frame> planned = new ArrayList<>();
         for (List<Draft.Frame> floor : draft.frames) {
             if (floor != null) {
@@ -107,33 +147,20 @@ final class Writer {
         }
         planned.sort(java.util.Comparator.comparingInt(frame -> -area(frame.area())));
         Draft.Rect main = planned.get(0).area();
-        for (Draft.Frame frame : planned) {
+        List<Draft.Frame> built =
+                planned.stream().filter(frame -> usedIn(frame.area()) != null).toList();
+        for (Draft.Frame frame : built) {
             Draft.Rect area = frame.area();
-            int x0 = area.x1();
-            int z0 = area.z1();
-            int x1 = area.x0();
-            int z1 = area.z0();
-            for (int floor = 0; floor < draft.frames.length; floor++) {
-                if (draft.frames[floor] == null) {
-                    continue;
-                }
-                for (Draft.Rect rect : used(floor)) {
-                    if (rect.meets(area)) {
-                        x0 = Math.min(x0, Math.max(area.x0(), rect.x0()));
-                        z0 = Math.min(z0, Math.max(area.z0(), rect.z0()));
-                        x1 = Math.max(x1, Math.min(area.x1(), rect.x1()));
-                        z1 = Math.max(z1, Math.min(area.z1(), rect.z1()));
-                    }
-                }
-            }
-            if (x0 >= x1) {
-                continue;
-            }
+            Draft.Rect used = usedIn(area);
+            int x0 = used.x0();
+            int z0 = used.z0();
+            int x1 = used.x1();
+            int z1 = used.z1();
             // A side building stays against the large part, which stays as wide as it is there.
-            boolean large = frame == planned.get(0);
-            for (Draft.Frame other : planned) {
+            boolean large = area.equals(main);
+            for (Draft.Frame other : built) {
                 Draft.Rect next = other.area();
-                if (large && other != frame || !large && other == planned.get(0)) {
+                if (large != next.equals(main)) {
                     Draft.Rect to = large ? next : main;
                     x0 = to.x1() == area.x0() ? area.x0() : x0;
                     x1 = to.x0() == area.x1() ? area.x1() : x1;
@@ -141,7 +168,81 @@ final class Writer {
                     z1 = to.z0() == area.z1() ? area.z1() : z1;
                 }
             }
-            frames.add(new Draft.Frame(new Draft.Rect(x0, z0, x1, z1), frame.top()));
+            parts.add(new Part(new Draft.Rect(x0, z0, x1, z1), 0, frame.top()));
+        }
+        raise();
+    }
+
+    /** What of an area is used on any floor of the building, or null. */
+    private Draft.Rect usedIn(Draft.Rect area) {
+        Draft.Rect found = null;
+        for (int floor = 0; floor < draft.frames.length; floor++) {
+            if (draft.frames[floor] != null) {
+                found = join(found, usedIn(area, floor));
+            }
+        }
+        return found;
+    }
+
+    private Draft.Rect usedIn(Draft.Rect area, int floor) {
+        Draft.Rect found = null;
+        for (Draft.Rect rect : used(floor)) {
+            if (rect.meets(area)) {
+                found =
+                        join(
+                                found,
+                                new Draft.Rect(
+                                        Math.max(area.x0(), rect.x0()),
+                                        Math.max(area.z0(), rect.z0()),
+                                        Math.min(area.x1(), rect.x1()),
+                                        Math.min(area.z1(), rect.z1())));
+            }
+        }
+        return found;
+    }
+
+    private static Draft.Rect join(Draft.Rect a, Draft.Rect b) {
+        if (a == null || b == null) {
+            return a == null ? b : a;
+        }
+        return new Draft.Rect(
+                Math.min(a.x0(), b.x0()),
+                Math.min(a.z0(), b.z0()),
+                Math.max(a.x1(), b.x1()),
+                Math.max(a.z1(), b.z1()));
+    }
+
+    /**
+     * Where the upper floors of the large part need much less ground than the lower ones, they
+     * become a tower of their own on top of them.
+     */
+    private void raise() {
+        if (parts.isEmpty() || parts.size() > 2) {
+            return;
+        }
+        Part large = parts.get(0);
+        int ground = -levels.lowest();
+        int from = 0;
+        Draft.Rect slim = null;
+        int saved = WORTH_A_TOWER;
+        for (int level = 1; level <= large.top(); level++) {
+            Draft.Rect above = null;
+            for (int floor = ground + level; floor <= ground + large.top(); floor++) {
+                above = join(above, usedIn(large.area(), floor));
+            }
+            if (above == null || 3 * area(above) > 2 * area(large.area())) {
+                continue;
+            }
+            int saves = (area(large.area()) - area(above)) * (large.top() - level + 1);
+            if (saves >= saved) {
+                saved = saves;
+                from = level;
+                slim = above;
+            }
+        }
+        if (slim != null) {
+            parts.set(0, new Part(slim, from, large.top()));
+            parts.add(1, new Part(large.area(), 0, from - 1));
         }
     }
 
@@ -155,7 +256,7 @@ final class Writer {
      */
     private void shift() {
         List<Draft.Rect> all = new ArrayList<>();
-        frames.forEach(frame -> all.add(frame.area()));
+        parts.forEach(part -> all.add(part.area()));
         for (int floor = 0; floor < headroom.length; floor++) {
             all.addAll(used(floor));
         }
@@ -166,7 +267,7 @@ final class Writer {
         Site site = context.site();
         offsetX = (site.width() - (x1 - x0 + 1)) / 2 - x0;
         offsetZ = (site.length() - (z1 - z0 + 1)) / 2 - z0;
-        if (frames.isEmpty()) {
+        if (parts.isEmpty()) {
             switch (site.entrance()) {
                 case NORTH -> offsetZ = -z0;
                 case SOUTH -> offsetZ = site.length() - 1 - z1;
@@ -176,14 +277,14 @@ final class Writer {
         }
     }
 
-    /** The frame a room is in, or null below ground. */
-    private Draft.Frame frameOf(int spot) {
-        if (draft.frames[floor(spot)] == null) {
+    /** The part of the building a room is in, or null below ground. */
+    private Part partOf(int spot) {
+        if (draft.underground || draft.frames[floor(spot)] == null) {
             return null;
         }
-        for (Draft.Frame frame : frames) {
-            if (frame.area().covers(draft.placed[spot].rect)) {
-                return frame;
+        for (Part part : parts) {
+            if (part.has(levels.of()[spot], draft.placed[spot].rect)) {
+                return part;
             }
         }
         return null;
@@ -193,7 +294,7 @@ final class Writer {
         for (int spot = 0; spot < roomHeight.length; spot++) {
             roomHeight[spot] = Math.min(headroom[floor(spot)], size[spot].height().max());
         }
-        if (frames.size() < 2) {
+        if (parts.size() < 2) {
             return;
         }
         // The large part rises over the side buildings: its top rooms take what height they may.
@@ -203,7 +304,7 @@ final class Writer {
             bottom += headroom[floor] + 1;
         }
         for (int spot = 0; spot < roomHeight.length; spot++) {
-            if (floor(spot) == top && frameOf(spot) == frames.get(0)) {
+            if (floor(spot) == top && partOf(spot) == parts.get(0)) {
                 int most = Math.min(LayoutStep.HIGHEST_ROOM, height - bottom - 1);
                 roomHeight[spot] =
                         Math.max(
@@ -219,27 +320,40 @@ final class Writer {
         return new Box(new Pos(x + offsetX, y, z + offsetZ), width, high, length);
     }
 
+    /** The largest first: it is the dominant one, and the others are its side buildings. */
     private List<Volume> volumes() {
-        List<Volume> volumes = new ArrayList<>();
-        for (Draft.Frame frame : frames) {
+        List<Box> boxes = new ArrayList<>();
+        for (Part part : parts) {
+            int y = part.bottom() == 0 ? 0 : base[part.bottom() - levels.lowest()];
             int roof = 0;
             for (int spot = 0; spot < roomHeight.length; spot++) {
-                if (frameOf(spot) == frame) {
+                if (partOf(spot) == part) {
                     roof = Math.max(roof, base[floor(spot)] + roomHeight[spot] + 1);
                 }
             }
-            if (roof == 0) {
-                continue;
+            // What a tower stands on reaches up to the tower's floor.
+            for (Part other : parts) {
+                if (other.bottom() == part.top() + 1) {
+                    roof = base[other.bottom() - levels.lowest()];
+                }
             }
-            Draft.Rect area = frame.area();
-            int wide = 2 * (area.x1() - area.x0()) + 1;
-            int deep = 2 * (area.z1() - area.z0()) + 1;
+            if (roof > 0) {
+                Draft.Rect area = part.area();
+                int wide = 2 * (area.x1() - area.x0()) + 1;
+                int deep = 2 * (area.z1() - area.z0()) + 1;
+                boxes.add(box(2 * area.x0(), y, 2 * area.z0(), wide, roof - y + 1, deep));
+            }
+        }
+        boxes.sort(
+                java.util.Comparator.comparingInt(
+                        box -> -box.width() * box.height() * box.length()));
+        List<Volume> volumes = new ArrayList<>();
+        for (Box box : boxes) {
             String kind =
-                    frame != frames.get(0)
+                    !volumes.isEmpty()
                             ? "side_building"
-                            : roof + 1 > Math.max(wide, deep) ? "tower" : "hall";
-            volumes.add(
-                    new Volume(kind, box(2 * area.x0(), 0, 2 * area.z0(), wide, roof + 1, deep)));
+                            : box.height() > Math.max(box.width(), box.length()) ? "tower" : "hall";
+            volumes.add(new Volume(kind, box));
         }
         return List.copyOf(volumes);
     }
@@ -267,7 +381,7 @@ final class Writer {
     /** The sides of a room above ground with nothing of the building beyond, somewhere. */
     private List<Facing> outer(int spot) {
         int level = levels.of()[spot];
-        if (draft.frames[floor(spot)] == null) {
+        if (draft.underground || draft.frames[floor(spot)] == null) {
             return List.of();
         }
         Draft.Rect rect = draft.placed[spot].rect;
@@ -287,9 +401,7 @@ final class Writer {
                 int x = alongX ? at : beyond;
                 int z = alongX ? beyond : at;
                 Draft.Rect module = new Draft.Rect(x, z, x + 1, z + 1);
-                if (frames.stream()
-                        .noneMatch(frame ->
-                                frame.top() >= level && frame.area().covers(module))) {
+                if (parts.stream().noneMatch(part -> part.has(level, module))) {
                     outer.add(side);
                     break;
                 }

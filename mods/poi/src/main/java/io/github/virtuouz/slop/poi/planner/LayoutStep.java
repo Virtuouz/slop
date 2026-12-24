@@ -1,22 +1,19 @@
 package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
+import io.github.virtuouz.slop.poi.planner.data.Place;
 import io.github.virtuouz.slop.poi.planner.data.Size;
-import io.github.virtuouz.slop.poi.planner.plan.Box;
-import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
-import io.github.virtuouz.slop.poi.planner.plan.Opening;
-import io.github.virtuouz.slop.poi.planner.plan.Pos;
-import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
-import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Turns the room map into space. Each spot gets a floor, then the stairwells are reserved, then the
@@ -46,23 +43,19 @@ public final class LayoutStep implements Step {
     private static final String UNDERGROUND = "slop_poi:underground";
 
     /** How much more floor than the rooms need each try gives them. The last has all there is. */
-    private static final double[] SLACK = {1.1, 1.4, 1.9, 0};
+    private static final double[] SLACK = {1.2, 1.7, 0};
+
+    /** How often the floors are drawn anew for the sake of a rule. */
+    private static final int DRAWS = 12;
 
     /** The share of a storey that rooms can be expected to fill. */
     private static final double FILL = 0.55;
 
+    /** A lower floor with this many modules more than those above gets a side building. */
+    private static final int SIDE_BUILDING = 8;
+
     /** Ground floors of more modules than this may get side buildings. */
     private static final int LARGE = 45;
-
-    private final RoomSizes sizes;
-
-    public LayoutStep() {
-        this(RoomSizes.OF_TYPE);
-    }
-
-    public LayoutStep(RoomSizes sizes) {
-        this.sizes = sizes;
-    }
 
     @Override
     public String name() {
@@ -71,7 +64,7 @@ public final class LayoutStep implements Step {
 
     @Override
     public Set<Key<?>> inputs() {
-        return Set.of(Key.ROOM_MAP);
+        return Set.of(Key.ROOM_MAP, Key.SPOT_FACTS);
     }
 
     @Override
@@ -91,8 +84,9 @@ public final class LayoutStep implements Step {
         if (width < 2 || length < 2 || height < LOWEST_ROOM + 2) {
             return Optional.of("there is no space for a single room");
         }
-        Layout layout = new Layout(context, map, width, length, height);
-        String failure = layout.measure(sizes);
+        LayoutRules rules = new LayoutRules(recipe, map, context.get(Key.SPOT_FACTS));
+        Layout layout = new Layout(context, map, rules, width, length, height);
+        String failure = layout.measure();
         if (failure == null) {
             failure = layout.storeys();
         }
@@ -105,8 +99,10 @@ public final class LayoutStep implements Step {
                 continue;
             }
             if (draft.solve()) {
-                layout.write(draft);
-                return Optional.empty();
+                if (layout.write(draft)) {
+                    return Optional.empty();
+                }
+                continue;
             }
             layout.stuck = draft.stuckAt;
         }
@@ -125,12 +121,16 @@ public final class LayoutStep implements Step {
         private final Facing front;
         private final int spots;
 
+        private final LayoutRules rules;
         private final Size[] size;
         private final List<List<Draft.Side>> sidesX = new ArrayList<>();
         private final List<List<Draft.Side>> sidesZ = new ArrayList<>();
 
         private Levels levels;
         private int floors;
+
+        /** The least each room must be high to keep its rules. */
+        private final int[] lowest;
 
         /** The headroom of each floor, and the y of its floor slab. */
         private int[] headroom;
@@ -139,7 +139,20 @@ public final class LayoutStep implements Step {
 
         int stuck = -1;
 
-        Layout(StepContext context, RoomMap map, int width, int length, int height) {
+        /**
+         * For each floor and each spot with stairs on it, the modules kept for its room, so that no
+         * other room takes the space it needs beside its stairs.
+         */
+        private Map<Integer, Map<Integer, Draft.Rect>> claims = new TreeMap<>();
+
+        Layout(
+                StepContext context,
+                RoomMap map,
+                LayoutRules rules,
+                int width,
+                int length,
+                int height) {
+            this.rules = rules;
             this.context = context;
             this.map = map;
             this.random = context.random();
@@ -150,6 +163,7 @@ public final class LayoutStep implements Step {
             front = context.site().entrance();
             spots = map.spots().size();
             size = new Size[spots];
+            lowest = new int[spots];
         }
 
         private String name(int spot) {
@@ -159,9 +173,9 @@ public final class LayoutStep implements Step {
         }
 
         /** The sizes each room can have. */
-        String measure(RoomSizes sizes) {
+        String measure() {
             for (int spot = 0; spot < spots; spot++) {
-                size[spot] = sizes.of(context.recipe(), map, spot);
+                size[spot] = rules.size(spot);
                 sidesX.add(sides(size[spot].width(), width));
                 sidesZ.add(sides(size[spot].length(), length));
                 IntRange high = size[spot].height();
@@ -177,8 +191,46 @@ public final class LayoutStep implements Step {
                             + HIGHEST_ROOM
                             + " high";
                 }
+                lowest[spot] = height(spot, false);
+                if (lowest[spot] == 0) {
+                    return "no size of the room of " + name(spot) + " keeps its rules";
+                }
             }
             return null;
+        }
+
+        /**
+         * The least height at which some size of the room keeps its rules, or is one it likes; 0 if
+         * there is none.
+         */
+        private int height(int spot, boolean liked) {
+            IntRange high = size[spot].height();
+            int from = Math.max(LOWEST_ROOM, high.min());
+            int to = Math.min(HIGHEST_ROOM, high.max());
+            if (!rules.ruled(spot) && !liked) {
+                return from;
+            }
+            for (int tall = from; tall <= to; tall++) {
+                for (Draft.Side x : sidesX.get(spot)) {
+                    for (Draft.Side z : sidesZ.get(spot)) {
+                        for (int i = 0; i < 4; i++) {
+                            Place.Space space =
+                                    new Place.Space(
+                                            x.blocks(),
+                                            z.blocks(),
+                                            tall,
+                                            0,
+                                            (i & 1) == 0,
+                                            (i & 2) == 0);
+                            if (rules.allows(spot, space)
+                                    && (!liked || rules.liked(spot, space) > 0)) {
+                                return tall;
+                            }
+                        }
+                    }
+                }
+            }
+            return 0;
         }
 
         /** Narrowest first. A range of one even number gets a thicker wall on one side. */
@@ -208,24 +260,42 @@ public final class LayoutStep implements Step {
             }
             int capacity = Math.max(largest, (int) (width * length * FILL));
             int most = (height - 1) / (LOWEST_ROOM + 1);
-            Levels.Result result =
-                    Levels.of(
-                            map,
-                            context.recipe().poi().floors(),
-                            area,
-                            capacity,
-                            most,
-                            random);
-            if (result.levels() == null) {
-                return result.failure();
+            // Drawn again until every room is on a floor it may be on.
+            String failure = "";
+            double best = -1;
+            for (int i = 0; i < DRAWS && (levels == null || best >= 0 && i < 4); i++) {
+                Levels.Result result =
+                        Levels.of(
+                                map, context.recipe().poi().floors(), area, capacity, most, random);
+                if (result.levels() == null) {
+                    failure = result.failure();
+                    continue;
+                }
+                double liked = 0;
+                int wrong = -1;
+                for (int spot = 0; spot < spots; spot++) {
+                    int level = result.levels().of()[spot];
+                    if (!rules.onFloor(spot, level)) {
+                        wrong = spot;
+                    }
+                    liked += rules.liked(spot, new Place.Space(0, 0, 0, level, false, false));
+                }
+                if (wrong >= 0) {
+                    failure = name(wrong) + " may not be on the floor the map puts it on";
+                } else if (liked > best) {
+                    best = liked;
+                    levels = result.levels();
+                }
             }
-            levels = result.levels();
+            if (levels == null) {
+                return failure;
+            }
             floors = levels.highest() - levels.lowest() + 1;
             int[] needs = new int[floors];
             Arrays.fill(needs, LOWEST_ROOM);
             for (int spot = 0; spot < spots; spot++) {
                 int floor = floor(spot);
-                needs[floor] = Math.max(needs[floor], size[spot].height().min());
+                needs[floor] = Math.max(needs[floor], lowest[spot]);
             }
             headroom = new int[floors];
             int spare = height - 1 - Arrays.stream(needs).map(high -> high + 1).sum();
@@ -236,6 +306,16 @@ public final class LayoutStep implements Step {
                 int more = Math.min(spare, Math.max(0, USUAL_ROOM - needs[floor]));
                 headroom[floor] = needs[floor] + more;
                 spare -= more;
+            }
+            // Higher where a room would like it and there is height to spare.
+            for (int spot = 0; spot < spots; spot++) {
+                if (rules.prefersSomething(spot)) {
+                    int more = height(spot, true) - headroom[floor(spot)];
+                    if (more > 0 && more <= spare) {
+                        headroom[floor(spot)] += more;
+                        spare -= more;
+                    }
+                }
             }
             base = new int[floors];
             int ground = -levels.lowest();
@@ -274,7 +354,25 @@ public final class LayoutStep implements Step {
             for (int spot = 0; spot < spots; spot++) {
                 want[spot] = new Draft.Want(floor(spot), sidesX.get(spot), sidesZ.get(spot));
             }
-            return new Draft(map, want, width, length, floors, ground, wells, front, random);
+            int[] high = new int[spots];
+            for (int spot = 0; spot < spots; spot++) {
+                high[spot] = Math.min(headroom[floor(spot)], size[spot].height().max());
+            }
+            return new Draft(
+                    map,
+                    want,
+                    rules,
+                    high,
+                    levels.of(),
+                    width,
+                    length,
+                    floors,
+                    ground,
+                    underground,
+                    wells,
+                    claims,
+                    front,
+                    random);
         }
 
         /** Which flights there are and which of them stand on top of each other. */
@@ -355,10 +453,8 @@ public final class LayoutStep implements Step {
         @SuppressWarnings({"unchecked", "rawtypes"}) // an array of lists
         private List<Draft.Frame>[] frames(double slack) {
             List<Draft.Frame>[] ground = new List[floors];
-            if (underground || levels.highest() < 0) {
-                return ground;
-            }
-            int top = levels.highest();
+            int level0 = -levels.lowest();
+            int top = underground ? 0 : levels.highest();
             int[] demand = new int[floors];
             int narrow = 2;
             int narrowZ = 2;
@@ -369,31 +465,51 @@ public final class LayoutStep implements Step {
                 demand[floor(spot)] +=
                         x.get(Math.min(1, x.size() - 1)).modules()
                                 * z.get(Math.min(1, z.size() - 1)).modules();
-                if (levels.of()[spot] >= 0) {
+                if (underground ? levels.of()[spot] == 0 : levels.of()[spot] >= 0) {
                     narrow = Math.max(narrow, x.get(0).modules());
                     narrowZ = Math.max(narrowZ, z.get(0).modules());
                 }
             }
-            int level0 = -levels.lowest();
-            int upper = 0;
-            for (int floor = level0 + 1; floor < floors; floor++) {
-                upper = Math.max(upper, demand[floor]);
+            if (underground) {
+                // Room enough for stairs that are some way apart.
+                narrow = Math.max(narrow, Math.min(width, 10));
+                narrowZ = Math.max(narrowZ, Math.min(length, 10));
             }
+            // Side buildings take what the lowest floors have more than those above them, so
+            // that a tower stays slim over its foot.
+            int low = 0;
+            int upper = 0;
+            for (int storeys = 1; storeys <= Math.min(2, top) && low == 0; storeys++) {
+                upper = most(demand, level0 + storeys, level0 + top);
+                if (most(demand, level0, level0 + storeys - 1) >= upper + SIDE_BUILDING) {
+                    low = storeys;
+                }
+            }
+            if (low == 0) {
+                upper = most(demand, level0 + 1, level0 + top);
+            }
+            int foot = most(demand, level0, level0 + Math.max(0, low - 1));
             List<Draft.Frame> frames = new ArrayList<>();
+            // Below ground the outline is only there for the way in to have a front, and roomy.
+            if (underground) {
+                slack = slack == 0 ? 0 : slack * 2;
+            }
             if (slack == 0) {
                 frames.add(new Draft.Frame(new Draft.Rect(0, 0, width, length), top));
             } else {
                 int wings = 0;
-                if (demand[level0] > Math.max(LARGE, upper * 3 / 2)) {
-                    wings = random.nextInt(4) == 0 ? 1 : 2;
+                if (!underground && (low > 0 || demand[level0] > Math.max(LARGE, upper * 3 / 2))) {
+                    wings = foot - upper < LARGE / 2 || random.nextInt(4) == 0 ? 1 : 2;
                 }
                 int inWings =
                         wings == 0
                                 ? 0
-                                : Math.min(
-                                        demand[level0] - upper,
-                                        demand[level0] * (wings == 1 ? 3 : 5) / 10);
-                double area = Math.max(upper, demand[level0] - inWings) * slack;
+                                : low > 0
+                                        ? foot - upper
+                                        : Math.min(
+                                                demand[level0] - upper,
+                                                demand[level0] * (wings == 1 ? 3 : 5) / 10);
+                double area = Math.max(upper, foot - inWings) * slack;
                 double aspect = 1 + random.nextDouble() * 0.7;
                 int w = (int) Math.round(Math.sqrt(area * aspect));
                 int l = (int) Math.ceil(area / Math.max(1, w));
@@ -408,14 +524,22 @@ public final class LayoutStep implements Step {
                 int z0 = (length - l) / 2;
                 frames.add(new Draft.Frame(new Draft.Rect(x0, z0, x0 + w, z0 + l), top));
                 if (wings > 0) {
-                    wings(frames, wings, inWings * slack, Math.min(top, 0));
+                    wings(frames, wings, inWings * slack, Math.max(0, low - 1));
                 }
             }
-            for (int floor = level0; floor < floors; floor++) {
+            for (int floor = level0; floor < (underground ? level0 + 1 : floors); floor++) {
                 int level = floor + levels.lowest();
                 ground[floor] = frames.stream().filter(frame -> frame.top() >= level).toList();
             }
             return ground;
+        }
+
+        private static int most(int[] demand, int from, int to) {
+            int most = 0;
+            for (int floor = from; floor <= to; floor++) {
+                most = Math.max(most, demand[floor]);
+            }
+            return most;
         }
 
         /** Side buildings, to the left and right as seen from the front. */
@@ -444,10 +568,7 @@ public final class LayoutStep implements Step {
                     int z0 = low ? main.z0() - out : main.z1();
                     wing = new Draft.Rect(main.x0() + from, z0, main.x0() + from + deep, z0 + out);
                 }
-                if (wing.x0() >= 0
-                        && wing.z0() >= 0
-                        && wing.x1() <= width
-                        && wing.z1() <= length) {
+                if (wing.x0() >= 0 && wing.z0() >= 0 && wing.x1() <= width && wing.z1() <= length) {
                     frames.add(new Draft.Frame(wing, top));
                 }
             }
@@ -455,20 +576,30 @@ public final class LayoutStep implements Step {
 
         /** Reserves the ground plan of every stairwell, by walls and in corners if it can. */
         private boolean place(List<Stairwell> wells, List<Draft.Frame>[] ground) {
+            // Those that are hardest to fit first.
+            wells.sort(
+                    java.util.Comparator.<Stairwell>comparingInt(
+                                    well -> well.holder.containsValue(map.entrance()) ? 0 : 1)
+                            .thenComparingInt(well -> -well.holder.size()));
+            int[][] hops = hops(wells);
+            claims = new TreeMap<>();
             List<Draft.Rect> used = new ArrayList<>();
-            for (Stairwell well : wells) {
+            for (int i = 0; i < wells.size(); i++) {
+                Stairwell well = wells.get(i);
                 // Above ground every flight stands in the large part of the building.
                 Draft.Rect area = new Draft.Rect(0, 0, width, length);
+                Draft.Rect middle = area;
                 for (int floor : well.holder.keySet()) {
                     if (ground[floor] != null) {
-                        area = ground[floor].get(0).area();
+                        middle = ground[floor].get(0).area();
+                        area = underground ? area : middle;
                     }
                 }
-                boolean placed = false;
-                for (int i = 0; i < 40 && !placed; i++) {
-                    placed = put(well, area, wells, used, i < 30);
-                }
-                if (!placed) {
+                // If nowhere is near enough to the stairs it shares rooms' doors with, a corridor
+                // may still make up for it.
+                if (!put(well, area, middle, ground, wells, used, hops[i])
+                        && !ladder(well, area, middle, ground, wells, used, hops[i])
+                        && !put(well, area, middle, ground, wells, used, new int[i])) {
                     return false;
                 }
                 used.add(Draft.footprint(well));
@@ -476,22 +607,60 @@ public final class LayoutStep implements Step {
             return true;
         }
 
-        private int along(int from, int to, boolean atAWall) {
-            if (to <= from) {
-                return from;
+        private boolean ladder(
+                Stairwell well,
+                Draft.Rect area,
+                Draft.Rect middle,
+                List<Draft.Frame>[] ground,
+                List<Stairwell> wells,
+                List<Draft.Rect> used,
+                int[] hops) {
+            if (well.kind.equals(Stairs.LADDER)) {
+                return false;
             }
-            if (atAWall && random.nextInt(4) > 0) {
-                return random.nextBoolean() ? from : to;
-            }
-            return from + random.nextInt(to - from + 1);
+            well.kind = Stairs.LADDER;
+            return put(well, area, middle, ground, wells, used, hops);
         }
 
+        /**
+         * For every two stairwells, the fewest doors on one floor from a room of the one to another
+         * room of the other; 0 if there is no such way.
+         */
+        private int[][] hops(List<Stairwell> wells) {
+            int[][] hops = new int[wells.size()][wells.size()];
+            List<RoomMap.Connection> flat =
+                    map.connections().stream()
+                            .filter(way -> floor(way.from()) == floor(way.to()))
+                            .toList();
+            for (int a = 0; a < wells.size(); a++) {
+                for (var held : wells.get(a).holder.entrySet()) {
+                    if (held.getValue() < 0) {
+                        continue;
+                    }
+                    int[] from = MapFacts.distances(spots, flat, held.getValue(), -1);
+                    for (int b = 0; b < wells.size(); b++) {
+                        Integer other = wells.get(b).holder.get(held.getKey());
+                        if (other != null
+                                && other >= 0
+                                && from[other] > 0
+                                && (hops[a][b] == 0 || from[other] < hops[a][b])) {
+                            hops[a][b] = from[other];
+                        }
+                    }
+                }
+            }
+            return hops;
+        }
+
+        /** One of the places the stairwell can go, corners and walls before the open floor. */
         private boolean put(
                 Stairwell well,
                 Draft.Rect area,
+                Draft.Rect middle,
+                List<Draft.Frame>[] ground,
                 List<Stairwell> wells,
                 List<Draft.Rect> used,
-                boolean atAWall) {
+                int[] hops) {
             int sizeX = 1;
             int sizeZ = 1;
             boolean alongX = false;
@@ -503,17 +672,47 @@ public final class LayoutStep implements Step {
                 sizeX = alongX ? climb(well) + 2 : 1;
                 sizeZ = alongX ? 1 : climb(well) + 2;
             }
+            record At(int x, int z, double cost) {}
+            List<At> places = new ArrayList<>();
             // Footprints start on odd blocks, the first ones inside a room.
-            int lastX = area.x1() - 1 - sizeX / 2;
-            int lastZ = area.z1() - 1 - sizeZ / 2;
-            if (lastX < area.x0() || lastZ < area.z0()) {
-                well.kind = Stairs.LADDER;
+            for (int x = area.x0(); x <= area.x1() - 1 - sizeX / 2; x++) {
+                for (int z = area.z0(); z <= area.z1() - 1 - sizeZ / 2; z++) {
+                    Draft.Rect rect = modules(x, z, sizeX, sizeZ);
+                    if (rect.x1() > area.x1()
+                            || rect.z1() > area.z1()
+                            || !reachable(well, rect, middle, wells, used, hops)) {
+                        continue;
+                    }
+                    int walls =
+                            (rect.x0() == middle.x0() || rect.x1() == middle.x1() ? 1 : 0)
+                                    + (rect.z0() == middle.z0() || rect.z1() == middle.z1()
+                                            ? 1
+                                            : 0);
+                    double cost = random.nextDouble() * 8 - 2 * walls;
+                    // Near the other stairs, and near the middle where nothing else holds them.
+                    for (int i = 0; i < used.size(); i++) {
+                        cost += 0.3 * apart(rect, used.get(i));
+                    }
+                    int offX = Math.abs(rect.x0() + rect.x1() - middle.x0() - middle.x1());
+                    int offZ = Math.abs(rect.z0() + rect.z1() - middle.z0() - middle.z1());
+                    places.add(new At(x, z, cost + 0.15 * (offX + offZ)));
+                }
+            }
+            places.sort(java.util.Comparator.comparingDouble(At::cost));
+            int wide = sizeX;
+            int deep = sizeZ;
+            At chosen =
+                    places.stream()
+                            .filter(at -> claim(well, modules(at.x(), at.z(), wide, deep), ground))
+                            .findFirst()
+                            .orElse(null);
+            if (chosen == null) {
                 return false;
             }
-            int x = along(area.x0(), lastX, atAWall);
-            int z = along(area.z0(), lastZ, atAWall);
-            well.x0 = 2 * x + 1;
-            well.z0 = 2 * z + 1;
+            int bestX = chosen.x();
+            int bestZ = chosen.z();
+            well.x0 = 2 * bestX + 1;
+            well.z0 = 2 * bestZ + 1;
             well.x1 = well.x0 + sizeX - 1;
             well.z1 = well.z0 + sizeZ - 1;
             well.facing =
@@ -522,30 +721,114 @@ public final class LayoutStep implements Step {
                                 random.nextBoolean()
                                         ? alongX ? Facing.WEST : Facing.NORTH
                                         : alongX ? Facing.EAST : Facing.SOUTH;
+                        // A ladder has its back to the nearest side.
                         default ->
-                                x == area.x0()
+                                bestX == middle.x0()
                                         ? Facing.EAST
-                                        : x == lastX
+                                        : bestX == middle.x1() - 1
                                                 ? Facing.WEST
-                                                : z == area.z0() ? Facing.SOUTH : Facing.NORTH;
+                                                : bestZ == middle.z0()
+                                                        ? Facing.SOUTH
+                                                        : Facing.NORTH;
                     };
-            Draft.Rect rect = Draft.footprint(well);
-            if (rect.x1() > area.x1() || rect.z1() > area.z1()) {
-                return false;
-            }
-            if (used.stream().anyMatch(rect::meets)) {
-                return false;
-            }
-            return reachable(well, rect, area, wells, used);
+            return true;
         }
 
-        /** Whether the rooms of the stairwell can be large enough for what else they touch. */
+        /** The modules a footprint takes, as {@link Draft#footprint} counts them. */
+        private static Draft.Rect modules(int x, int z, int sizeX, int sizeZ) {
+            return new Draft.Rect(x, z, (2 * x + sizeX) / 2 + 1, (2 * z + sizeZ) / 2 + 1);
+        }
+
+        /**
+         * Keeps room beside the stairs for each spot that holds them, if there is any left; says
+         * whether there was, for all of them.
+         */
+        private boolean claim(Stairwell well, Draft.Rect rect, List<Draft.Frame>[] ground) {
+            Map<Integer, Draft.Rect> made = new TreeMap<>();
+            for (var held : well.holder.entrySet()) {
+                int floor = held.getKey();
+                int spot = held.getValue();
+                if (spot < 0) {
+                    // A shaft only needs its own modules.
+                    if (claimed(floor, spot, rect)) {
+                        return false;
+                    }
+                    continue;
+                }
+                Draft.Rect before = claims.getOrDefault(floor, Map.of()).get(spot);
+                Draft.Rect all = before == null ? rect : join(before, rect);
+                int least = well.kind.equals(Stairs.SPIRAL) ? 3 : 2;
+                int wide = Math.max(all.x1() - all.x0(), least);
+                int deep = Math.max(all.z1() - all.z0(), least);
+                if (wide > sidesX.get(spot).get(sidesX.get(spot).size() - 1).modules()
+                        || deep > sidesZ.get(spot).get(sidesZ.get(spot).size() - 1).modules()) {
+                    return false;
+                }
+                Draft.Rect found = null;
+                for (int x = all.x1() - wide; x <= all.x0() && found == null; x++) {
+                    for (int z = all.z1() - deep; z <= all.z0() && found == null; z++) {
+                        Draft.Rect around = new Draft.Rect(x, z, x + wide, z + deep);
+                        if (inside(around, ground[floor]) && !claimed(floor, spot, around)) {
+                            found = around;
+                        }
+                    }
+                }
+                if (found == null) {
+                    return false;
+                }
+                made.put(floor, found);
+            }
+            well.holder.forEach((floor, spot) ->
+                    claims.computeIfAbsent(floor, key -> new TreeMap<>())
+                            .put(
+                                    // Shafts don't share an entry.
+                                    spot < 0
+                                            ? Stairwell.SHAFT - 1 - claims.get(floor).size()
+                                            : spot,
+                                    spot < 0 ? rect : made.get(floor)));
+            return true;
+        }
+
+        private boolean claimed(int floor, int spot, Draft.Rect rect) {
+            return claims.getOrDefault(floor, Map.of()).entrySet().stream()
+                    .anyMatch(entry -> entry.getKey() != spot && entry.getValue().meets(rect));
+        }
+
+        private boolean inside(Draft.Rect rect, List<Draft.Frame> frames) {
+            if (frames != null) {
+                return frames.stream().anyMatch(frame -> frame.area().covers(rect));
+            }
+            return rect.x0() >= 0 && rect.z0() >= 0 && rect.x1() <= width && rect.z1() <= length;
+        }
+
+        private static Draft.Rect join(Draft.Rect a, Draft.Rect b) {
+            return new Draft.Rect(
+                    Math.min(a.x0(), b.x0()),
+                    Math.min(a.z0(), b.z0()),
+                    Math.max(a.x1(), b.x1()),
+                    Math.max(a.z1(), b.z1()));
+        }
+
+        /** Modules between two rects, along both axes together. */
+        private static int apart(Draft.Rect a, Draft.Rect b) {
+            return Math.max(0, Math.max(b.x0() - a.x1(), a.x0() - b.x1()))
+                    + Math.max(0, Math.max(b.z0() - a.z1(), a.z0() - b.z1()));
+        }
+
+        /** Whether the rooms of the stairwell can be large and near enough for what they touch. */
         private boolean reachable(
                 Stairwell well,
                 Draft.Rect rect,
-                Draft.Rect area,
+                Draft.Rect middle,
                 List<Stairwell> wells,
-                List<Draft.Rect> used) {
+                List<Draft.Rect> used,
+                int[] hops) {
+            for (int i = 0; i < used.size(); i++) {
+                if (rect.meets(used.get(i))
+                        || hops[i] > 0 && apart(rect, used.get(i)) > 3 * hops[i] - 1) {
+                    return false;
+                }
+            }
             for (int spot : well.holder.values()) {
                 if (spot < 0) {
                     continue;
@@ -559,10 +842,12 @@ public final class LayoutStep implements Step {
                 if (spot == map.entrance()) {
                     boolean far =
                             switch (front) {
-                                case NORTH -> rect.z1() - area.z0() > z;
-                                case SOUTH -> area.z1() - rect.z0() > z;
-                                case WEST -> rect.x1() - area.x0() > x;
-                                case EAST -> area.x1() - rect.x0() > x;
+                                case NORTH ->
+                                        rect.z1() - middle.z0() > z || rect.z0() < middle.z0();
+                                case SOUTH ->
+                                        middle.z1() - rect.z0() > z || rect.z1() > middle.z1();
+                                case WEST -> rect.x1() - middle.x0() > x || rect.x0() < middle.x0();
+                                case EAST -> middle.x1() - rect.x0() > x || rect.x1() > middle.x1();
                             };
                     if (far) {
                         return false;
@@ -573,8 +858,7 @@ public final class LayoutStep implements Step {
                     if (wells.get(i).holder.containsValue(spot)) {
                         Draft.Rect other = used.get(i);
                         if (Math.max(rect.x1(), other.x1()) - Math.min(rect.x0(), other.x0()) > x
-                                || Math.max(rect.z1(), other.z1())
-                                                - Math.min(rect.z0(), other.z0())
+                                || Math.max(rect.z1(), other.z1()) - Math.min(rect.z0(), other.z0())
                                         > z) {
                             return false;
                         }
@@ -585,7 +869,7 @@ public final class LayoutStep implements Step {
         }
 
         /** Turns a finished draft into the parts of the plan. */
-        void write(Draft draft) {
+        boolean write(Draft draft) {
             Draft.Side[] mostX = new Draft.Side[spots];
             Draft.Side[] mostZ = new Draft.Side[spots];
             for (int spot = 0; spot < spots; spot++) {
@@ -593,7 +877,8 @@ public final class LayoutStep implements Step {
                 mostZ[spot] = sidesZ.get(spot).get(sidesZ.get(spot).size() - 1);
             }
             draft.grow(mostX, mostZ);
-            new Writer(context, map, draft, levels, headroom, base, size, height, random).write();
+            return new Writer(context, map, draft, rules, levels, headroom, base, size, height)
+                    .write();
         }
     }
 }

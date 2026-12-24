@@ -5,7 +5,7 @@ Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs
 nothing else, no Slop core and none of the other Slop mods.
 
 **Nothing is generated in the world yet.** So far there are the data pack files, the settings and
-the first steps of the planner.
+the first steps of the planner: up to floors, stairs, rooms and doors.
 
 ## Settings
 
@@ -38,7 +38,8 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `purpose` | A purpose |
 | `styles`, `histories` | Choices, at least one |
 | `site` | `{ "kind": ... }`: `slop_poi:surface`, `underground`, `nether` or `end` |
-| `size` | Size of the whole place |
+| `size` | Size of the whole place; no more than 48 wide and long is used |
+| `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
 
 ### `purpose/<name>.json`: which rooms it needs
@@ -51,6 +52,7 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `room_count` | Range of rooms, 2 to 128 |
 | `route_length` | Range of rooms on the main route, entrance and goal included |
 | `branches`, `loops` | Ranges of side branches and of extra connections, none by default |
+| `rules` | More rules for this purpose's places: `[{ "rooms": [...], "requires": [...], "prefers": [...] }]`. They add to a room's own and can't weaken them |
 
 A purpose whose counts no map of its shape can have is left out.
 
@@ -82,15 +84,78 @@ except by a hidden way, and its key is always to be had before it.
 | `size` | Inside the walls; 3 to 7 wide and long and 3 to 5 high by default |
 | `pieces` | Hand-built pieces for each style: `{ "<style>": ["<structure>"] }` |
 | `count` | Fewest and most per place, either may be left out |
+| `max_doors` | Most connections its spot may have, 3 by default. A hall has more |
 | `requires` | List of conditions that are never broken |
 | `prefers` | List of conditions, each with a `weight` |
+| `lifts` | Rules of the category that don't hold for this room, by name |
 | `joins` | Purposes this room adds itself to: `[{ "purpose": ..., "as": "optional", "weight": 1, "count": 1 }]`, `as` being `required`, `optional` or `rare` |
-
-The conditions in `requires` and `prefers` are only stored for now. The placement step will say
-which exist.
 
 `joins` lets a data pack add a room to a purpose without copying its file. Rooms can also be
 grouped with tags, in `data/<namespace>/tags/slop_poi/room/<name>.json`.
+
+### Placement rules
+
+An entry of `requires` is an object of conditions, such as `{ "dead_end": true }`; all have to
+hold. An entry of `prefers` also has a `weight`: a spot where it holds is chosen `1 + weight` times
+as often as one where nothing is preferred. Rooms are named by id or `#` tag.
+
+| Condition | The spot |
+|---|---|
+| `zone: ["core"]` | is in one of these zones |
+| `depth: {min, max}` | is this deep, 0 to 1 |
+| `rooms_from_entrance: {min, max}` | is this many steps from the entrance |
+| `doors: {min, max}` | has this many connections |
+| `main_route`, `end_of_main_route`, `dead_end`, `in_loop`, `behind_lock`, `hidden`: true or false | is so, or isn't |
+| `passed_through`: true or false | is on every way to some other room, or to none |
+| `way_to_public`: true or false | is on every way to some room of the public zone, or to none |
+| `next_to`, `not_next_to`: rooms | is connected to one of these, or to none |
+| `near: {rooms, max}` | is at most `max` steps from one of these |
+| `after`: rooms | is further from the entrance than one of these |
+| `reached_through`: rooms | can't be reached without passing one of these |
+| `not_reached_through`: rooms | can be reached without passing any of these |
+
+A misspelled condition or a wrong value is a mistake of that file. Code adds conditions with
+`Conditions.register`.
+
+These are about the room itself, which the layout makes:
+
+| Condition | The room |
+|---|---|
+| `floor: {min, max}` | is on one of these storeys; 0 is the entrance's, below it is negative |
+| `area: {min, max}` | has this much floor, in blocks |
+| `height: {min, max}` | is this high inside |
+| `outer_wall`: true or false | has a wall with the open air beyond, or none; never below ground |
+| `largest_room`: true or false | has as much floor as any other, or less |
+
+Rooms are chosen before the layout exists, so these don't count while they are chosen. The layout
+then draws floors and sizes that keep them, checks them once more at the end, and if it can't, the
+planner draws another map. A purpose's `rules` can use them like any other.
+
+Every category brings rules, so that a room with nothing but a category ends up somewhere sensible:
+
+| Name, for `lifts` | Categories | What it says |
+|---|---|---|
+| `entrance_only` | entrance | only at the entrance |
+| `not_at_entrance` | sacred, ceremonial, treasure, prison | never in the entrance zone |
+| `not_a_way_to_public` | living, treasure, prison | nobody walks through it to reach a public room |
+| `hidden_only` | secret | only in a hidden spot |
+
+### How rooms are chosen
+
+- The rooms in `rooms.required`, and those with a `count.min`, have to be there and are never hidden.
+- The other spots are filled from `rooms.optional`, by weight.
+- A rare room of weight 1 is in one place of ten (weight 3 in three), if it fits.
+- After each room, the search looks at what is still possible everywhere and goes on where there is
+  least choice. A dead end takes it back a step. It tries at most 2000 rooms per map and 8 maps,
+  and then there is no place. A rule in `requires` is never dropped.
+- A room that could never be placed in a purpose is found when the files load: rules that leave no
+  zone, a neighbor the purpose doesn't have, more needed rooms than it allows. If it has to be
+  there, the purpose is left out, else only the room.
+- A spot gets no more doors than some room of the purpose allows. Give a place with hubs enough
+  halls (`max_doors`) to stand on them.
+
+`RoomText.explain` says for every room of a plan why it stands there: its rules, what was preferred
+and where else the map alone rules it out.
 
 ### `style/<name>.json`: what it is built of
 
@@ -123,6 +188,27 @@ The steps so far:
 
 - `theme` chooses the style and history.
 - `map` draws the room map and works out the facts about each of its spots.
+- `rooms` gives every spot a room.
+- `layout` makes floors, stairs, rooms and doors of them.
+
+### Layout
+
+`x` and `z` count from the site's corner, `y` from the floor block of the entrance's storey. Rooms
+are boxes of air; walls, floors and ceilings are what is left between them.
+
+- Above ground the place is one large part (a tower or a hall) and up to two side buildings: the
+  `volumes`. Below ground, and in cellars, there is no outer shape.
+- Stairs are reserved first. Flights that share a stairwell stand on top of each other. They are
+  straight, spiral or a ladder; see `Stairs`.
+- Rooms sit on a grid of two blocks, so that walls line up, and grow into what is left over.
+- Every connection of the map is a door (with a corridor if the rooms share no wall) or a flight of
+  stairs, with the map's mark, and there are no other openings but the way in (`Opening` of kind
+  `doorway`), on the side the site's entrance faces.
+- The search is limited. If a map doesn't fit, the reason names the spot and floor, and the planner
+  draws another map.
+
+`LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
+pictures of a few sample places.
 
 ### Facts about each spot
 
@@ -136,7 +222,8 @@ The zones are `entrance`, `public` below a depth of 0.4, `core` and `private`. `
 0.7 or more on the main route, or one connection from the goal (shortcuts don't count). Every other
 spot is `private`, also a deep one at the end of a side branch.
 
-`MapText.draw` shows a map as text. `:mods:poi:test -Pmaps` prints one of each shape:
+`MapText.draw` shows a map as text. `:mods:poi:test -Pmaps` prints one of each shape, and the
+places of the sample recipes with their reasons:
 
 ```
 0* entrance 0.00

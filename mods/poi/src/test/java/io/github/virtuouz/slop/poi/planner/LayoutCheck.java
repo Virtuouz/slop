@@ -61,8 +61,7 @@ final class LayoutCheck {
         for (int x = 0; x < box.width(); x++) {
             for (int y = 0; y < box.height(); y++) {
                 for (int z = 0; z < box.length(); z++) {
-                    blocks.add(
-                            new Pos(box.from().x() + x, box.from().y() + y, box.from().z() + z));
+                    blocks.add(new Pos(box.from().x() + x, box.from().y() + y, box.from().z() + z));
                 }
             }
         }
@@ -77,7 +76,10 @@ final class LayoutCheck {
         assertEquals(plan.map().spots().size(), plan.rooms().size(), "a room for every spot");
         for (Room room : plan.rooms()) {
             assertTrue(rooms.put(room.spot(), room) == null, "two rooms for " + room.spot());
-            Size size = RoomSizes.OF_TYPE.of(recipe, plan.map(), room.spot());
+            Size size =
+                    recipe.rooms()
+                            .get(plan.map().spots().get(room.spot()).room().orElseThrow())
+                            .size();
             Box box = room.box();
             assertTrue(
                     box.width() >= Math.max(3, size.width().min())
@@ -113,7 +115,9 @@ final class LayoutCheck {
         assertEquals(1, rooms.get(plan.map().entrance()).box().from().y());
     }
 
-    /** Each connection of the map is one door or one flight, with its mark, and there are no more. */
+    /**
+     * Each connection of the map is one door or one flight, with its mark, and there are no more.
+     */
     private void connections() {
         List<RoomMap.Connection> left = new ArrayList<>(plan.map().connections());
         for (Door door : plan.doors()) {
@@ -200,7 +204,9 @@ final class LayoutCheck {
         };
     }
 
-    /** The blocks of the ground plan that the stairs stand on: a straight flight's ends stay free. */
+    /**
+     * The blocks of the ground plan that the stairs stand on: a straight flight's ends stay free.
+     */
     private void stairs() {
         Map<Pos, Integer> steps = new HashMap<>();
         Map<Pos, Integer> air = new HashMap<>();
@@ -269,8 +275,7 @@ final class LayoutCheck {
     /** Steps don't stand where another flight needs the air. */
     private void straight(Stairs stairs, Box lower, Box upper, int climb) {
         Box box = stairs.box();
-        boolean alongX =
-                stairs.facing() == Facing.WEST || stairs.facing() == Facing.EAST;
+        boolean alongX = stairs.facing() == Facing.WEST || stairs.facing() == Facing.EAST;
         assertEquals(climb, alongX ? box.width() : box.length(), "a step for every block");
         assertEquals(1, alongX ? box.length() : box.width());
         int towards = stairs.facing() == Facing.NORTH || stairs.facing() == Facing.WEST ? 1 : -1;

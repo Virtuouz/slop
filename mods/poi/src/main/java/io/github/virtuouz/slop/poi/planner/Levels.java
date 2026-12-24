@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Puts every spot of the map on a storey. The main route climbs towards the goal, or descends if the
- * place only goes down. In a place that goes both ways, side branches lead into the cellar. Other
- * branches stay on the storey they start from, unless it is full.
+ * Puts every spot of the map on a storey. The main route climbs towards the goal, or descends if
+ * the place only goes down. In a place that goes both ways, side branches lead into the cellar.
+ * Other branches stay on the storey they start from, unless it is full.
  *
  * @param of the storey of each spot; 0 is the entrance's
  * @param lowest the lowest storey in use
@@ -18,7 +18,7 @@ import java.util.Random;
  */
 record Levels(int[] of, int lowest, int highest) {
     /** How often a branch leaves its storey without having to. */
-    private static final double MOVES = 0.3;
+    private static final double MOVES = 0.15;
 
     /**
      * @param area the fewest modules of floor each spot needs
@@ -48,8 +48,7 @@ record Levels(int[] of, int lowest, int highest) {
             }
         }
         if (up + down + 1 < needed) {
-            return fail(
-                    "the rooms need " + needed + " floors and there may be " + (up + down + 1));
+            return fail("the rooms need " + needed + " floors and there may be " + (up + down + 1));
         }
 
         int[] level = new int[map.spots().size()];
@@ -184,8 +183,7 @@ record Levels(int[] of, int lowest, int highest) {
             for (int i = 0; order.size() < spots; i++) {
                 int spot = order.get(i);
                 for (RoomMap.Connection way : map.connections()) {
-                    int other =
-                            way.from() == spot ? way.to() : way.to() == spot ? way.from() : -1;
+                    int other = way.from() == spot ? way.to() : way.to() == spot ? way.from() : -1;
                     if (other >= 0
                             && way.mark() != RoomMap.Mark.SHORTCUT
                             && !order.contains(other)) {
