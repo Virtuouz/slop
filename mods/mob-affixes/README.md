@@ -115,12 +115,16 @@ Slop Combat makes it larger for a group. Without Slop Combat fights are unchange
 need no mod.
 
 Bosses are meant to take a while: about 2 to 3 minutes in Netherite and 4 to 6 in Nether Star for a
-lone player in full Netherite gear without Slop Combat. With Slop Combat and a tier IV sword they are
-shorter, about 1.5 to 2 minutes and 3 to 5. To make them easier again, lower three values
-in the config: `tiers.netherite.health` and `tiers.nether_star.health` (900 each, 300 and 600 before),
-and `keywords.hexmother.values.curse_heal_cap_percent` (10), which is what the witch can heal back.
-What tears a cocoon or cracks a skull is a share of health, so it follows along. Health applies to
-bosses that spawn afterwards.
+lone player in full Netherite gear. Slop Combat makes a player hit harder, so while it is installed
+each health point of a boss counts for more: `tiers.netherite.combat_health_percent` (55) and
+`tiers.nether_star.combat_health_percent` (25) percent more. It takes less damage for it, from every
+source, as health can't pass 1024. The Charnel Titan's weak state is shorter then too
+(`combat_vulnerable_seconds` and `combat_unburdened_max_seconds` of `gravelord`), because staggering
+starts it more often.
+
+To make bosses easier, lower `tiers.netherite.health` and `tiers.nether_star.health` (900 each, 300
+and 600 before), the two `combat_health_percent` values, and
+`keywords.hexmother.values.curse_heal_cap_percent` (10), which is what the witch can heal back.
 
 ## Commands
 
