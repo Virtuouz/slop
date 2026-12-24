@@ -23,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * @param length how long the swing takes, in ticks
  * @param hit when it hits, in ticks
  * @param half how far a sweep goes to each side, in degrees
- * @param tilt how far a sweep falls, in degrees to each side of level
+ * @param tilt how far a sweep falls, in degrees to each side of level; negative if it rises
+ * @param heavy whether the whole body is behind it
  * @param weight 0 quick and light, 1 slow to start and hard to stop
  * @param reach 0 for a short weapon held close, 1 for a long one
  */
@@ -35,7 +36,8 @@ public record SwingPose(
         double half,
         double tilt,
         double weight,
-        double reach) {
+        double reach,
+        boolean heavy) {
     /** How far back a swing that wasn't held ready starts. */
     private static final double FROM_REST = 0.4;
 
@@ -44,6 +46,9 @@ public record SwingPose(
 
     /** How far a chop's blade leans across one's own view, in degrees. */
     private static final double SLANT = 26;
+
+    /** A heavy chop comes down further across. */
+    private static final double HEAVY_SLANT = 44;
 
     /**
      * @param step the attack's place in the light combo, from 0
@@ -74,12 +79,14 @@ public record SwingPose(
                         : attack.shape() instanceof Arc arc
                                 ? Math.clamp(arc.angle() / 2 + 20, 55.0, 100.0)
                                 : 75;
-        // A heavy sweep comes from high up, and a narrow one cuts across on the slant.
+        // Each attack of a combo cuts its own way, so that they can be told apart: a heavy one
+        // falls from high up, a backhand rises, a narrow one falls on the slant and the rest are
+        // level.
         boolean narrow = attack.shape() instanceof Arc arc && arc.angle() <= 70;
         double tilt =
                 hint.tilt()
                         .map(t -> t / 2)
-                        .orElse(heavy ? 42.0 : narrow ? 36.0 : side > 0 ? 18.0 : 8.0);
+                        .orElse(heavy ? 42.0 : side < 0 ? -24.0 : narrow ? 36.0 : 4.0);
         return Optional.of(
                 new SwingPose(
                         style.get(),
@@ -89,7 +96,8 @@ public record SwingPose(
                         half,
                         tilt,
                         weight,
-                        reach));
+                        reach,
+                        heavy));
     }
 
     private static Optional<Style> style(Attack attack, boolean heavy) {
@@ -171,14 +179,22 @@ public record SwingPose(
         };
     }
 
+    /** How far the body bends in: fully from the hit on, and a little back before it. */
+    private static double lean(double most, double way) {
+        return most * (way < 0 ? 1 + 1.35 * way : 1);
+    }
+
     private Frame sweep(double way, double show) {
         // Wound further back the heavier the weapon is.
         double wide = half + (way < 0 ? 20 * weight + (tilt > 30 ? 10 : 0) : 0);
         double azimuth = -side * way * wide;
-        double up = -way * (tilt + 8 * weight);
+        Vec3 tool = swept(way, azimuth);
+        double up = height(way);
         double seen = Math.clamp(azimuth, -80, 80);
         double turn = Math.toRadians(seen);
-        double rise = up * 0.9 + 22;
+        // At the hit a falling cut's blade stands steeper in one's own view than a level one's,
+        // and a rising one's lies flat.
+        double rise = up * 0.9 + 16 + 0.9 * tilt;
         // In one's own view the tip trails the hand, so that the blade lies across the view as it
         // cuts, and at the hit its tip is in the middle.
         // Held back, it stays far enough in front to be seen.
@@ -189,8 +205,12 @@ public record SwingPose(
         Vec3 hand =
                 new Vec3(
                         0.5 * Math.sin(turn) - trail,
-                        -0.34 + 0.005 * up,
-                        0.6 + 0.12 * reach + 0.12 * Math.cos(turn) + 0.14 * back);
+                        -0.34 + 0.005 * up - 0.0022 * tilt,
+                        0.6
+                                + 0.12 * reach
+                                + 0.12 * Math.cos(turn)
+                                + 0.14 * back
+                                + (heavy ? 0.1 * (1 - back) : 0));
         // The flat side faces up and back at the player, so that the edge leads.
         Vec3 face = new Vec3(0, 0.75, -0.65);
         // Only a spin takes the arm all the way around.
@@ -198,9 +218,28 @@ public record SwingPose(
                 style == Style.SPIN
                         ? azimuth
                         : Math.clamp(azimuth * (0.72 + 0.25 * reach), -100, 110);
-        Vec3 arm = direction(reached, -10 + up * 1.3);
-        Vec3 tool = direction(azimuth * 1.1, up + 4);
-        return new Frame(hand, blade, face, arm, tool, new Vec3(0, 1, 0), azimuth * 0.45, show);
+        Vec3 arm = direction(reached, -4 + up * 1.3 - Math.clamp(0.8 * tilt, -22, 28));
+        // The edge leads: the flat side is square to the way the blade is moving.
+        Vec3 moving =
+                swept(way + 0.05, -side * (way + 0.05) * wide)
+                        .subtract(swept(way - 0.05, -side * (way - 0.05) * wide));
+        Vec3 flat = tool.cross(moving).normalize();
+        // A heavy swing takes the shoulders through with it.
+        double twist = azimuth * 0.45 - (heavy ? side * 20 * (1 + Math.min(0, way)) : 0);
+        double bend = heavy ? 26 : tilt < 0 ? -9 : Math.clamp(tilt * 0.4, 2, 14);
+        return new Frame(hand, blade, face, arm, tool, flat, twist, lean(bend, way), show);
+    }
+
+    /** How high a sweep's path is, in degrees from where it hits. */
+    private double height(double way) {
+        double up = -way * (tilt + Math.copySign(8 * weight, tilt));
+        // A heavy weapon ends low.
+        return heavy ? up - 22 * Math.max(0, way) : up;
+    }
+
+    /** Where others see a sweep's blade point. */
+    private Vec3 swept(double way, double azimuth) {
+        return direction(azimuth * 1.1, height(way) + 4 - 0.8 * tilt);
     }
 
     private Frame chop(double way, double show, double further) {
@@ -212,17 +251,33 @@ public record SwingPose(
         double seen = Math.clamp(up * 0.55 + 22, -48, 82);
         // Slanted across the view, or a blade that comes down ahead would be seen end-on. At the
         // hit the hand is beside the middle and the tip in it.
-        Vec3 blade = direction(side * (-SLANT + (SLANT + 12) * back), seen);
-        double beside = -direction(-SLANT, 22).x * Frame.BLADE;
+        double slant = heavy ? HEAVY_SLANT : SLANT;
+        Vec3 blade = direction(side * (-slant + (slant + 12) * back), seen);
+        double beside = -direction(-slant, 22).x * Frame.BLADE;
         Vec3 hand =
                 new Vec3(
                         side * (beside + 0.2 * back),
-                        -0.36 + 0.16 * back - (0.14 + 0.003 * further) * down,
+                        -0.36
+                                + 0.16 * back
+                                - (0.14 + 0.003 * further) * down
+                                - (heavy ? 0.07 * (1 - back) : 0),
                         0.74 + 0.08 * back + 0.06 * down);
         Vec3 face = new Vec3(side * 0.45, 0.2, -0.87);
-        Vec3 arm = direction(azimuth, Math.clamp(up * 1.15 - 6, -68, 152));
+        // A heavy chop ends with the arm low, the body over it.
+        double low = heavy ? 24 * (1 - back) : 0;
+        Vec3 arm = direction(azimuth, Math.clamp(up * 1.15 - 6 - low, -68, 152));
         Vec3 tool = direction(azimuth, up + 24);
-        return new Frame(hand, blade, face, arm, tool, new Vec3(1, 0, 0), side * back * 14, show);
+        double twist = side * back * 14 - (heavy ? side * 14 * (1 - back) : 0);
+        return new Frame(
+                hand,
+                blade,
+                face,
+                arm,
+                tool,
+                new Vec3(1, 0, 0),
+                twist,
+                lean(heavy ? 32 : 13, way),
+                show);
     }
 
     private Frame thrust(double way, double show) {
@@ -233,15 +288,26 @@ public record SwingPose(
         Vec3 hand =
                 new Vec3(
                         0.5 * drawn,
-                        -0.34 + 0.08 * forward + 0.05 * Math.min(0, out),
-                        0.55 + (0.42 + 0.1 * reach) * out);
+                        -0.34 + (heavy ? -0.02 : 0.08) * forward + 0.05 * Math.min(0, out),
+                        0.55 + (0.42 + 0.1 * reach + (heavy ? 0.14 : 0)) * out);
         // Level and flat on to the enemy, turned a little up so that its length shows.
         Vec3 blade = direction(-8 * drawn * side, 24 + 4 * drawn);
         Vec3 face = new Vec3(0.55, 0.65, -0.5);
-        // Pulled back past the hip, then level from the shoulder.
-        Vec3 arm = direction(20 * drawn * side, -88 + 88 * forward + 110 * Math.min(0, out));
-        Vec3 tool = direction(0, 2);
+        // Pulled back past the hip, then level from the shoulder; a heavy one goes in low.
+        Vec3 arm =
+                direction(
+                        20 * drawn * side,
+                        -88 + 88 * forward + 110 * Math.min(0, out) - (heavy ? 22 * forward : 0));
+        Vec3 tool = direction(0, heavy ? -8 : 2);
         return new Frame(
-                hand, blade, face, arm, tool, new Vec3(0, 1, 0), 45 * drawn - 18 * forward, show);
+                hand,
+                blade,
+                face,
+                arm,
+                tool,
+                new Vec3(1, 0.4, 0),
+                45 * drawn - (heavy ? 34 : 18) * forward,
+                lean(heavy ? 26 : 8, way),
+                show);
     }
 }

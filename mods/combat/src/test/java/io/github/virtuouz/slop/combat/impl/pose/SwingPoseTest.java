@@ -24,6 +24,8 @@ import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -190,6 +192,41 @@ class SwingPoseTest {
     }
 
     @Test
+    void theAttacksOfAWeaponLookDifferentAtTheHit() {
+        List<Case> cases = shipped().stream().filter(c -> c.name().contains(".json")).toList();
+        for (Case one : cases) {
+            for (Case other : cases) {
+                String weapon = one.name().substring(0, one.name().indexOf('.'));
+                // A combo may come back to the same cut, two swings later.
+                if (one == other
+                        || !other.name().startsWith(weapon + ".")
+                        || one.attack().equals(other.attack())
+                                && one.step() % 2 == other.step() % 2
+                                && one.heavy() == other.heavy()) {
+                    continue;
+                }
+                Frame a = atHit(one);
+                Frame b = atHit(other);
+                double apart = Math.max(angle(a.arm(), b.arm()), angle(a.tool(), b.tool()));
+                assertTrue(
+                        apart > 12 || Math.abs(a.lean() - b.lean()) > 4,
+                        one.name() + " and " + other.name() + " look alike");
+            }
+        }
+    }
+
+    private static Frame atHit(Case test) {
+        double length = test.attack().duration() * 20 / 1.6;
+        return SwingPose.of(test.attack(), test.step(), test.heavy(), length, test.twoHanded())
+                .orElseThrow()
+                .at(test.attack().hitAt() * length, 0);
+    }
+
+    private static double angle(Vec3 a, Vec3 b) {
+        return Math.toDegrees(Math.acos(Math.clamp(a.dot(b), -1.0, 1.0)));
+    }
+
+    @Test
     void aSwingStartsAndEndsAtRest() {
         for (Case test : shipped()) {
             SwingPose pose =
@@ -268,5 +305,30 @@ class SwingPoseTest {
         assertEquals(360, RollPose.turn(1), 1.0E-9);
         assertEquals(0, RollPose.tuck(1), 1.0E-9);
         assertEquals(0, RollPose.duck(1), 1.0E-9);
+    }
+
+    @Test
+    void aRollingBodyStaysOnTheGround() {
+        Vector3f[] axes = {new Vector3f(-1, 0, 0), new Vector3f(0, 0, 1)};
+        for (Vector3f axis : axes) {
+            for (double part = 0; part <= 1; part += 0.02) {
+                List<Vector3f> corners = RollPose.corners(RollPose.tuck(part));
+                Vector3f middle = RollPose.middle(corners);
+                Quaternionf turn =
+                        new Quaternionf()
+                                .rotationAxis((float) Math.toRadians(RollPose.turn(part)), axis);
+                float height = RollPose.height(corners, middle, turn);
+                double lowest =
+                        corners.stream()
+                                .mapToDouble(c -> new Vector3f(c).sub(middle).rotate(turn).y)
+                                .min()
+                                .orElseThrow();
+                assertEquals(0, height + lowest, 1.0E-4);
+                // Tucked, it is a ball well below a standing player's middle.
+                if (RollPose.tuck(part) == 1) {
+                    assertTrue(height < 0.85, "middle at " + height);
+                }
+            }
+        }
     }
 }

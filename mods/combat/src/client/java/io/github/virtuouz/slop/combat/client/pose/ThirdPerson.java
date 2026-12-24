@@ -4,6 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.combat.impl.pose.Frame;
 import io.github.virtuouz.slop.combat.impl.pose.RollPose;
+import io.github.virtuouz.slop.combat.impl.pose.RollPose.Part;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,13 +23,12 @@ import org.joml.Vector3f;
 
 /** The body as others see it, and oneself from outside. The hitbox stays as it is. */
 public final class ThirdPerson {
-    // The height, in blocks, around which a tucked body turns, and how far it sinks.
-    private static final float MIDDLE = 1.15F;
-    private static final float SINK = 0.52F;
     // A hand is this far from its shoulder, in the model's pixels.
     private static final float ARM = 10;
 
     private static boolean handOnly;
+    // Models whose head and body were moved off the middle, which vanilla never moves back.
+    private static final Set<PlayerModel<?>> MOVED = Collections.newSetFromMap(new WeakHashMap<>());
 
     private ThirdPerson() {}
 
@@ -35,6 +39,12 @@ public final class ThirdPerson {
 
     /** After the model has taken vanilla's pose. */
     public static void pose(PlayerModel<?> model, LivingEntity entity, float partialTick) {
+        if (MOVED.remove(model)) {
+            model.head.x = 0;
+            model.head.z = 0;
+            model.body.x = 0;
+            model.body.z = 0;
+        }
         if (handOnly || !(entity instanceof Player player)) {
             return;
         }
@@ -45,7 +55,7 @@ public final class ThirdPerson {
         if (shown.roll() >= 0) {
             tuck(model, (float) RollPose.tuck(shown.roll()));
         } else if (!player.isFallFlying() && !player.isVisuallySwimming()) {
-            arms(model, player, shown.frame(), shown.twoHanded());
+            arms(model, player, shown.frame(), shown.twoHanded(), partialTick);
         }
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
@@ -55,7 +65,8 @@ public final class ThirdPerson {
         model.rightPants.copyFrom(model.rightLeg);
     }
 
-    private static void arms(PlayerModel<?> model, Player player, Frame frame, boolean both) {
+    private static void arms(
+            PlayerModel<?> model, Player player, Frame frame, boolean both, float partialTick) {
         if (frame == null || player.isUsingItem()) {
             return;
         }
@@ -69,6 +80,9 @@ public final class ThirdPerson {
         model.rightArm.z = (float) Math.sin(model.body.yRot) * 5;
         model.leftArm.x = -model.rightArm.x;
         model.leftArm.z = -model.rightArm.z;
+        if (!player.isCrouching() && !player.isPassenger()) {
+            stance(model, player, frame, side, weight, partialTick);
+        }
         Vector3f aim = looking(model, frame.arm(), side);
         point(main, aim, weight);
         if (both) {
@@ -76,6 +90,48 @@ public final class ThirdPerson {
             Vector3f hand = new Vector3f(aim).mul(ARM - 1).add(main.x, main.y, main.z);
             point(off, hand.sub(off.x, off.y, off.z).normalize(), weight);
         }
+    }
+
+    /**
+     * The upper body bends from the hips, and whoever stands still steps into a hard hit with the
+     * front foot. Walking legs are left to walk.
+     */
+    private static void stance(
+            PlayerModel<?> model,
+            Player player,
+            Frame frame,
+            float side,
+            float weight,
+            float partialTick) {
+        float bend = (float) Math.toRadians(frame.lean()) * weight;
+        float still = Math.clamp(1 - 4 * player.walkAnimation.speed(partialTick), 0, 1);
+        float step = (float) Math.clamp(frame.lean() / 24, 0, 1) * weight * still;
+        // Legs apart, the hips come down so that the feet stay on the ground.
+        float drop = 12 * (1 - (float) Math.cos(0.45F * step));
+        float forward = -12 * (float) Math.sin(bend);
+        float down = 12 * (1 - (float) Math.cos(bend)) + drop;
+        float x = forward * (float) Math.sin(model.body.yRot);
+        float z = forward * (float) Math.cos(model.body.yRot);
+        model.body.xRot += bend;
+        for (ModelPart part : new ModelPart[] {model.head, model.body}) {
+            part.x = x;
+            part.z = z;
+            part.y += down;
+        }
+        for (ModelPart part : new ModelPart[] {model.rightArm, model.leftArm}) {
+            part.x += x;
+            part.z += z;
+            part.y += down;
+        }
+        MOVED.add(model);
+        // The foot across from the weapon goes in front.
+        ModelPart front = side > 0 ? model.leftLeg : model.rightLeg;
+        ModelPart rear = side > 0 ? model.rightLeg : model.leftLeg;
+        front.xRot += (-0.5F - front.xRot) * step;
+        rear.xRot += (0.4F - rear.xRot) * step;
+        front.z -= step;
+        front.y += drop;
+        rear.y += drop;
     }
 
     /** A direction of the pose, as the model counts: turned the way the head is. */
@@ -98,18 +154,23 @@ public final class ThirdPerson {
     }
 
     private static void tuck(PlayerModel<?> model, float tuck) {
-        bend(model.head, 0.7F, 0, tuck);
-        bend(model.rightArm, -1.25F, -0.25F, tuck);
-        bend(model.leftArm, -1.25F, 0.25F, tuck);
-        bend(model.rightLeg, -1.9F, 0.12F, tuck);
-        bend(model.leftLeg, -1.65F, -0.12F, tuck);
-        model.body.yRot -= model.body.yRot * tuck;
+        bend(model.head, Part.HEAD, tuck);
+        bend(model.body, Part.BODY, tuck);
+        bend(model.rightArm, Part.RIGHT_ARM, tuck);
+        bend(model.leftArm, Part.LEFT_ARM, tuck);
+        bend(model.rightLeg, Part.RIGHT_LEG, tuck);
+        bend(model.leftLeg, Part.LEFT_LEG, tuck);
+        MOVED.add(model);
     }
 
-    private static void bend(ModelPart part, float x, float z, float how) {
-        part.xRot += (x - part.xRot) * how;
+    private static void bend(ModelPart part, Part which, float how) {
+        RollPose.Limb limb = RollPose.limb(which, how);
+        part.x = limb.x();
+        part.y = limb.y();
+        part.z = limb.z();
+        part.xRot += (limb.xRot() - part.xRot * how);
         part.yRot -= part.yRot * how;
-        part.zRot += (z - part.zRot) * how;
+        part.zRot += (limb.zRot() - part.zRot * how);
     }
 
     /**
@@ -129,9 +190,12 @@ public final class ThirdPerson {
                         .rotationAxis(
                                 (float) Math.toRadians(RollPose.turn(shown.roll())),
                                 new Vector3f(toward.z, 0, -toward.x).normalize());
-        poseStack.translate(0, MIDDLE - SINK * (float) RollPose.tuck(shown.roll()), 0);
+        // Around its own middle, and always down on the ground.
+        List<Vector3f> corners = RollPose.corners(RollPose.tuck(shown.roll()));
+        Vector3f middle = RollPose.middle(corners);
+        poseStack.translate(middle.x, RollPose.height(corners, middle, turn), middle.z);
         poseStack.mulPose(turn);
-        poseStack.translate(0, -MIDDLE, 0);
+        poseStack.translate(-middle.x, -middle.y, -middle.z);
     }
 
     /**

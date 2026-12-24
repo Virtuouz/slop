@@ -28,6 +28,7 @@ public final class GuardPose {
                 direction(-78, 38 + 14 * jolt),
                 new Vec3(0, 0.2, 1),
                 -16 - 8 * jolt,
+                0,
                 Math.clamp(raised / RAISE, 0.0, 1.0));
     }
 }

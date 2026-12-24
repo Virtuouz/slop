@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * @param tool where the blade points as others see it
  * @param toolFace where its flat side faces as others see it
  * @param twist how far the body turns toward the main hand's side, in degrees
+ * @param lean how far the upper body bends toward the enemy as others see it, in degrees
  * @param weight how much of this shows, the rest being the game's own pose (0 to 1)
  */
 public record Frame(
@@ -23,6 +24,7 @@ public record Frame(
         Vec3 tool,
         Vec3 toolFace,
         double twist,
+        double lean,
         double weight) {
     /** The blade's length from the grip, in the first person's blocks. */
     public static final double BLADE = 0.7;
@@ -49,6 +51,7 @@ public record Frame(
                 turn(tool, to.tool, part),
                 turn(toolFace, to.toolFace, part),
                 twist + (to.twist - twist) * part,
+                lean + (to.lean - lean) * part,
                 weight + (to.weight - weight) * part);
     }
 
@@ -59,6 +62,6 @@ public record Frame(
     }
 
     public Frame weighted(double newWeight) {
-        return new Frame(hand, blade, face, arm, tool, toolFace, twist, newWeight);
+        return new Frame(hand, blade, face, arm, tool, toolFace, twist, lean, newWeight);
     }
 }
