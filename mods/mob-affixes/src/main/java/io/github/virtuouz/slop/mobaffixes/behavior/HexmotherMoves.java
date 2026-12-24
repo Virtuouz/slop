@@ -51,9 +51,9 @@ final class HexmotherMoves extends MoveSet {
     static final double SIZE = 1.15;
 
     // Soot black, for crows and smoke.
-    private static final Fx.Theme SOOT = new Fx.Theme(0x17131C, 0x050507);
+    static final Fx.Theme SOOT = new Fx.Theme(0x17131C, 0x050507);
     // The other two hexes, beside the green of poison.
-    private static final Fx.Theme WEAK = new Fx.Theme(0x8E8697, 0x2A2630);
+    static final Fx.Theme WEAK = new Fx.Theme(0x8E8697, 0x2A2630);
     private static final Fx.Theme SLOW = new Fx.Theme(0x6E4FA8, 0x1B1230);
 
     HexmotherMoves() {
@@ -109,60 +109,95 @@ final class HexmotherMoves extends MoveSet {
 
     /**
      * The curse marks. They are the time left of a Bad Luck effect, so that they wear off one by
-     * one, are saved with the player, and go when milk takes the effect away.
+     * one, are saved with the player, and go when milk takes the effect away. The witch's lesser
+     * abilities lay the same ones.
      */
-    private static final class Curse {
+    static final class Curse {
         static final int SHOW_TICKS = 4;
         private static final int HEAL_TICKS = 20;
 
-        static int marks(LivingEntity victim, Values values) {
+        /**
+         * @param most as many as are counted
+         * @param each ticks that one lasts
+         */
+        static int marks(LivingEntity victim, int most, int each) {
             MobEffectInstance curse = victim.getEffect(MobEffects.UNLUCK);
             if (curse == null) {
                 return 0;
             }
-            int each = Math.max(1, values.ticks("curse_mark_seconds"));
-            int most = values.whole("curse_max");
             return curse.isInfiniteDuration()
                     ? most
-                    : Math.min(most, Mth.positiveCeilDiv(curse.getDuration(), each));
+                    : Math.min(most, Mth.positiveCeilDiv(curse.getDuration(), Math.max(1, each)));
+        }
+
+        private static int marks(LivingEntity victim, Values values) {
+            return marks(victim, values.whole("curse_max"), values.ticks("curse_mark_seconds"));
         }
 
         /** Damage that grows with the marks already there, then adds one more. */
-        static boolean hit(
+        private static boolean hit(
                 Mob mob, LivingEntity victim, double damage, boolean isHit, Values values) {
-            int marks = marks(victim, values);
-            double worse = 1 + marks * values.get("curse_damage_per_mark");
+            double worse = 1 + marks(victim, values) * values.get("curse_damage_per_mark");
             if (!Foes.hurt(mob, victim, damage * worse, isHit)) {
                 return false;
             }
-            add(mob, victim, values);
+            add(mob, victim, values.whole("curse_max"), values.ticks("curse_mark_seconds"), 1);
             return true;
         }
 
-        private static void add(Mob mob, LivingEntity victim, Values values) {
+        /**
+         * One more mark, up to the most. It never takes marks away.
+         *
+         * @param size how loud and bright it is
+         */
+        static void add(Mob mob, LivingEntity victim, int most, int each, double size) {
             // What she threw before may still land, but her curses have all come home.
             if (exposure(mob, Reckoning.class) != null) {
                 return;
             }
-            int before = marks(victim, values);
-            int marks = Math.min(before + 1, values.whole("curse_max"));
+            int before = marks(victim, most, each);
+            int marks = Math.min(before + 1, most);
             if (marks <= 0 || !victim.isAlive()) {
                 return;
             }
-            int ticks = marks * values.ticks("curse_mark_seconds");
             victim.addEffect(
-                    new MobEffectInstance(MobEffects.UNLUCK, ticks, 0, false, false, true), mob);
+                    new MobEffectInstance(MobEffects.UNLUCK, marks * each, 0, false, false, true),
+                    mob);
             if (marks > before) {
                 ServerLevel level = (ServerLevel) victim.level();
                 Vec3 middle = victim.getBoundingBox().getCenter();
-                Fx.burst(level, ParticleTypes.ENCHANT, middle.add(0, 1, 0), 20, 0.3, 0.5);
+                Fx.burst(
+                        level,
+                        ParticleTypes.ENCHANT,
+                        middle.add(0, 1, 0),
+                        (int) (20 * size),
+                        0.3,
+                        0.5);
                 // Lower with every mark, so that the pile can be heard.
-                Fx.sound(level, middle, SoundEvents.ELDER_GUARDIAN_CURSE, 0.5, 2 - marks * 0.25);
+                Fx.sound(
+                        level,
+                        middle,
+                        SoundEvents.ELDER_GUARDIAN_CURSE,
+                        0.5 * size,
+                        2 - marks * 0.25);
+            }
+        }
+
+        /** The runes that circle the cursed, one for each mark. */
+        static void runes(ServerLevel level, LivingEntity victim, int marks, int most) {
+            long time = level.getGameTime();
+            Vec3 middle = victim.position().add(0, victim.getBbHeight() * 0.55, 0);
+            for (int i = 0; i < marks; i++) {
+                double angle = time * 0.12 + Math.PI * 2 * i / most;
+                Vec3 rune = Fx.around(middle, victim.getBbWidth() + 0.35, angle);
+                Fx.dot(level, Fx.TOXIC.dust(1.1), rune);
+                Fx.dot(level, Fx.TOXIC.dust(0.8), rune.add(0, 0.22, 0));
+                Fx.dot(level, ParticleTypes.ENCHANT, rune.add(0, 0.5, 0));
             }
         }
 
         /** Runes circle the cursed, and she draws life from every mark on those nearby. */
-        static void haunt(Mob mob, Values values, long time) {
+        private static void haunt(Mob mob, Values values, long time) {
             double range = values.get("curse_heal_range");
             ServerLevel level = (ServerLevel) mob.level();
             double heal = 0;
@@ -171,14 +206,7 @@ final class HexmotherMoves extends MoveSet {
                 if (marks == 0 || mob.distanceTo(victim) > range) {
                     continue;
                 }
-                Vec3 middle = victim.position().add(0, victim.getBbHeight() * 0.55, 0);
-                for (int i = 0; i < marks; i++) {
-                    double angle = time * 0.12 + Math.PI * 2 * i / values.whole("curse_max");
-                    Vec3 rune = Fx.around(middle, victim.getBbWidth() + 0.35, angle);
-                    Fx.dot(level, Fx.TOXIC.dust(1.1), rune);
-                    Fx.dot(level, Fx.TOXIC.dust(0.8), rune.add(0, 0.22, 0));
-                    Fx.dot(level, ParticleTypes.ENCHANT, rune.add(0, 0.5, 0));
-                }
+                runes(level, victim, marks, values.whole("curse_max"));
                 heal += marks * values.get("curse_heal_per_mark");
             }
             if (heal > 0 && time % HEAL_TICKS == 0 && mob.getHealth() < mob.getMaxHealth()) {
@@ -198,11 +226,53 @@ final class HexmotherMoves extends MoveSet {
     }
 
     /** A point by her body, pulled back to this side of any wall it would be beyond. */
-    private static Vec3 reach(Mob mob, double ahead, double up, double right) {
+    static Vec3 reach(Mob mob, double ahead, double up, double right) {
         Vec3 eyes = mob.getEyePosition();
         Vec3 point = Aim.point(mob, ahead, up, right);
         Vec3 stop = Aim.stop(mob, eyes, point);
         return stop.equals(point) ? point : stop.lerp(eyes, 0.1);
+    }
+
+    // Straight away from the target first, then more and more to the side.
+    private static final double[] ANGLES = {0, 35, -35, 70, -70, 105, -105};
+    private static final double[] SHARES = {1, 0.75, 0.5};
+    private static final int[] HEIGHTS = {0, 1, -1, 2, -2};
+
+    /** A safe place farther from the threat that she could also have walked to in a line. */
+    static Optional<Vec3> away(Mob mob, Vec3 threat, double distance) {
+        Vec3 back = mob.position().subtract(threat).multiply(1, 0, 1).normalize();
+        if (back.lengthSqr() == 0) {
+            back = Vec3.directionFromRotation(0, mob.getYRot()).scale(-1);
+        }
+        double now = mob.position().distanceTo(threat);
+        for (double share : SHARES) {
+            for (double angle : ANGLES) {
+                Vec3 way = Aim.fan(back, angle).scale(distance * share);
+                for (int height : HEIGHTS) {
+                    Vec3 spot =
+                            new Vec3(
+                                    mob.getX() + way.x,
+                                    mob.getBlockY() + height,
+                                    mob.getZ() + way.z);
+                    if (spot.distanceTo(threat) >= now + 2 && safe(mob, spot)) {
+                        return Optional.of(spot);
+                    }
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean safe(Mob mob, Vec3 spot) {
+        Level level = mob.level();
+        BlockPos below = BlockPos.containing(spot.x, spot.y - 0.5, spot.z);
+        AABB box = mob.getDimensions(Pose.STANDING).makeBoundingBox(spot);
+        Vec3 eyes = spot.add(0, mob.getEyeHeight(), 0);
+        return level.getWorldBorder().isWithinBounds(box)
+                && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
+                && level.noCollision(mob, box)
+                && !level.containsAnyLiquid(box)
+                && clear(mob, mob.getEyePosition(), eyes);
     }
 
     private static final class Cackle extends Enrage {
@@ -491,11 +561,6 @@ final class HexmotherMoves extends MoveSet {
 
     /** She goes up in smoke and is somewhere else, leaving a choking cloud behind. */
     private static final class SmokeStep extends Move {
-        // Straight away from the target first, then more and more to the side.
-        private static final double[] ANGLES = {0, 35, -35, 70, -70, 105, -105};
-        private static final double[] SHARES = {1, 0.75, 0.5};
-        private static final int[] HEIGHTS = {0, 1, -1, 2, -2};
-
         private SmokeStep() {
             super("smoke_step", 16);
         }
@@ -549,43 +614,6 @@ final class HexmotherMoves extends MoveSet {
             Fx.column(level, ParticleTypes.WITCH, foot, 2.4, 1, 20, 0);
             Fx.burst(level, ParticleTypes.SQUID_INK, foot.add(0, 1, 0), 15, 0.3, 0.12);
             Fx.sound(level, foot, SoundEvents.ILLUSIONER_MIRROR_MOVE, 2, 0.6);
-        }
-
-        /** A safe place farther from the threat that she could also have walked to in a line. */
-        private static Optional<Vec3> away(Mob mob, Vec3 threat, double distance) {
-            Vec3 back = mob.position().subtract(threat).multiply(1, 0, 1).normalize();
-            if (back.lengthSqr() == 0) {
-                back = Vec3.directionFromRotation(0, mob.getYRot()).scale(-1);
-            }
-            double now = mob.position().distanceTo(threat);
-            for (double share : SHARES) {
-                for (double angle : ANGLES) {
-                    Vec3 way = Aim.fan(back, angle).scale(distance * share);
-                    for (int height : HEIGHTS) {
-                        Vec3 spot =
-                                new Vec3(
-                                        mob.getX() + way.x,
-                                        mob.getBlockY() + height,
-                                        mob.getZ() + way.z);
-                        if (spot.distanceTo(threat) >= now + 2 && safe(mob, spot)) {
-                            return Optional.of(spot);
-                        }
-                    }
-                }
-            }
-            return Optional.empty();
-        }
-
-        private static boolean safe(Mob mob, Vec3 spot) {
-            Level level = mob.level();
-            BlockPos below = BlockPos.containing(spot.x, spot.y - 0.5, spot.z);
-            AABB box = mob.getDimensions(Pose.STANDING).makeBoundingBox(spot);
-            Vec3 eyes = spot.add(0, mob.getEyeHeight(), 0);
-            return level.getWorldBorder().isWithinBounds(box)
-                    && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
-                    && level.noCollision(mob, box)
-                    && !level.containsAnyLiquid(box)
-                    && clear(mob, mob.getEyePosition(), eyes);
         }
     }
 
@@ -750,26 +778,32 @@ final class HexmotherMoves extends MoveSet {
             Fx.sound(level, middle, SoundEvents.SOUL_ESCAPE.value(), 2, 0.6);
         }
 
-        /** A sagging cord, with beads of life running along it back to the lantern. */
         private static void show(Attack attack, int tick) {
-            if (tick % 2 != 0) {
-                return;
-            }
-            ServerLevel level = attack.level();
-            Vec3 from = lantern(attack.mob);
-            Vec3 to = attack.target.getBoundingBox().getCenter();
-            int points = Math.max(2, (int) (from.distanceTo(to) / 0.4));
-            int bead = Math.floorMod(-tick / 2, 6);
-            for (int i = 0; i <= points; i++) {
-                double along = (double) i / points;
-                double sag = Math.sin(along * Math.PI) * (0.5 + 0.1 * Math.sin(tick * 0.6 + i));
-                Vec3 at = from.lerp(to, along).add(0, -sag, 0);
-                Fx.dot(level, i % 6 == bead ? Fx.TOXIC.dust(2) : Fx.TOXIC.shade(1.2), at);
-            }
-            Fx.burst(level, ParticleTypes.WITCH, from, 3, 0.2, 0);
-            if (tick % 10 == 0) {
-                Fx.sound(level, to, SoundEvents.SCULK_CATALYST_BLOOM, 2, 0.5);
-            }
+            cord(attack.level(), lantern(attack.mob), attack.target, tick, 1);
+        }
+    }
+
+    /**
+     * A sagging cord, with beads of life running along it back to where it came from.
+     *
+     * @param tick since it latched
+     */
+    static void cord(ServerLevel level, Vec3 from, LivingEntity victim, int tick, double size) {
+        if (tick % 2 != 0) {
+            return;
+        }
+        Vec3 to = victim.getBoundingBox().getCenter();
+        int points = Math.max(2, (int) (from.distanceTo(to) / 0.4));
+        int bead = Math.floorMod(-tick / 2, 6);
+        for (int i = 0; i <= points; i++) {
+            double along = (double) i / points;
+            double sag = Math.sin(along * Math.PI) * (0.5 + 0.1 * Math.sin(tick * 0.6 + i));
+            Vec3 at = from.lerp(to, along).add(0, -sag, 0);
+            Fx.dot(level, i % 6 == bead ? Fx.TOXIC.dust(2 * size) : Fx.TOXIC.shade(1.2 * size), at);
+        }
+        Fx.burst(level, ParticleTypes.WITCH, from, 3, 0.2, 0);
+        if (tick % 10 == 0) {
+            Fx.sound(level, to, SoundEvents.SCULK_CATALYST_BLOOM, 2 * size, 0.5);
         }
     }
 
@@ -1213,7 +1247,7 @@ final class HexmotherMoves extends MoveSet {
             }
             if (age % 10 == 1 || mob.getNavigation().isDone()) {
                 // She walks only where she could also step to, so never toward a drop.
-                SmokeStep.away(mob, threat.position(), grown(values.get("reckoning_step_range")))
+                away(mob, threat.position(), grown(values.get("reckoning_step_range")))
                         .ifPresent(to -> mob.getNavigation().moveTo(to.x, to.y, to.z, FLEE_SPEED));
             }
         }
@@ -1222,8 +1256,7 @@ final class HexmotherMoves extends MoveSet {
             Optional<Vec3> spot =
                     mob.isPassenger()
                             ? Optional.empty()
-                            : SmokeStep.away(
-                                    mob, threat, grown(values.get("reckoning_step_range")));
+                            : away(mob, threat, grown(values.get("reckoning_step_range")));
             if (spot.isEmpty()) {
                 return false; // cornered
             }

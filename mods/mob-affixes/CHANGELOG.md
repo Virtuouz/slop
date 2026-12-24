@@ -44,6 +44,21 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
+- Iron and Diamond skeletons have their own magic: a Boneguard's enchanted arrow hangs in the air
+  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Carrion Stag
+  closes a ring of bone shards on you and burns away his flesh with each spell.
+- Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
+  Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look
+  at it and drags you aside with a small rift.
+- Iron and Diamond evokers have their own abilities, weaker forms of the Crimson Pontiff's: a
+  Silent Zealot opens fangs in a cross or throws you back with a rusted halo, and a Flesh
+  Hierophant is warded by its vexes and sweeps a beam of blood.
+- Iron and Diamond spiders have their own abilities, weaker forms of the Crimson Matriarch's: a
+  Silk Stalker spits a slowing strand or leaps onto a web, and a Brood Horror drops from a thread
+  and wraps itself to heal unless you hit it hard.
+- Iron and Diamond witches have their own abilities, weaker forms of the Blight Matron's: a Charm
+  Hag curses with her potions or marks a circle that weakens, and a Rotwood Horror tethers you to
+  drain you and vanishes in smoke when you get close.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

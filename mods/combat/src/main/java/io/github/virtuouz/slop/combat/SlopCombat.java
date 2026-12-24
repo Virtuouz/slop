@@ -1,13 +1,18 @@
 package io.github.virtuouz.slop.combat;
 
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
+import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import net.fabricmc.api.ModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class SlopCombat implements ModInitializer {
     public static final String MOD_ID = "slop_combat";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     @Override
     public void onInitialize() {
+        CombatData.register();
         JoinCheck.register();
     }
 }
