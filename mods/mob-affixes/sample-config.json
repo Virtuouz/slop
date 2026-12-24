@@ -1,18 +1,20 @@
 {
   "tiers": {
     "diamond": {
-      "health_multiplier": 2.5,
+      "health_multiplier": 3.0,
       "damage_multiplier": 1.6,
-      "xp_multiplier": 10.0,
-      "chance_percent": 0.1,
-      "keywords": 4
+      "other_damage_multiplier": 1.4,
+      "xp_multiplier": 8.0,
+      "chance_percent": 0.9,
+      "keywords": 2,
+      "ability_slots": 2
     },
     "netherite": {
       "armor": 16.0,
       "toughness": 8.0,
       "other_damage_multiplier": 2.0,
       "xp_multiplier": 30.0,
-      "chance_percent": 0.045,
+      "chance_percent": 0.09,
       "normal_keyword_count_weights": [
         25.0,
         50.0,
@@ -26,7 +28,7 @@
       "toughness": 14.0,
       "other_damage_multiplier": 3.0,
       "xp_multiplier": 60.0,
-      "chance_percent": 0.005,
+      "chance_percent": 0.01,
       "normal_keyword_count_weights": [
         0.0,
         0.0,
@@ -39,74 +41,82 @@
     "leather": {
       "health_multiplier": 1.15,
       "damage_multiplier": 1.1,
+      "other_damage_multiplier": 1.0,
       "xp_multiplier": 1.5,
-      "chance_percent": 20.0,
-      "keywords": 1
+      "chance_percent": 16.0,
+      "keywords": 1,
+      "ability_slots": 0
     },
     "gold": {
       "health_multiplier": 1.35,
       "damage_multiplier": 1.2,
+      "other_damage_multiplier": 1.0,
       "xp_multiplier": 2.0,
-      "chance_percent": 8.5,
-      "keywords": 2
+      "chance_percent": 8.0,
+      "keywords": 2,
+      "ability_slots": 0
     },
     "iron": {
       "health_multiplier": 1.75,
       "damage_multiplier": 1.35,
+      "other_damage_multiplier": 1.15,
       "xp_multiplier": 4.0,
-      "chance_percent": 1.4,
-      "keywords": 3
+      "chance_percent": 3.0,
+      "keywords": 2,
+      "ability_slots": 1
     }
   },
   "rewards": {
-    "netherite": [
-      {
-        "item": "minecraft:netherite_scrap",
-        "min": 2,
-        "max": 2
-      },
-      {
-        "item": "minecraft:book",
-        "min": 1,
-        "max": 1,
-        "enchant_level": 30
-      }
-    ],
-    "nether_star": [
-      {
-        "item": "minecraft:netherite_ingot",
-        "min": 1,
-        "max": 1
-      },
-      {
-        "item": "minecraft:netherite_upgrade_smithing_template",
-        "min": 1,
-        "max": 1
-      },
-      {
-        "item": "minecraft:enchanted_golden_apple",
-        "min": 1,
-        "max": 1
-      }
-    ],
     "iron": [
       {
+        "max": 1,
         "item": "minecraft:iron_ingot",
-        "min": 1,
-        "max": 3
+        "min": 1
       }
     ],
     "diamond": [
       {
+        "max": 1,
+        "chance": 0.25,
         "item": "minecraft:diamond",
-        "min": 1,
-        "max": 2
+        "min": 1
       },
       {
-        "item": "minecraft:book",
-        "min": 1,
         "max": 1,
-        "enchant_level": 15
+        "enchant_level": 15,
+        "chance": 0.25,
+        "item": "minecraft:book",
+        "min": 1
+      }
+    ],
+    "netherite": [
+      {
+        "max": 2,
+        "item": "minecraft:netherite_scrap",
+        "min": 2
+      },
+      {
+        "max": 1,
+        "enchant_level": 30,
+        "item": "minecraft:book",
+        "min": 1
+      }
+    ],
+    "nether_star": [
+      {
+        "max": 1,
+        "item": "minecraft:netherite_ingot",
+        "min": 1
+      },
+      {
+        "max": 1,
+        "item": "minecraft:netherite_upgrade_smithing_template",
+        "min": 1
+      },
+      {
+        "max": 1,
+        "item": "minecraft:enchanted_golden_apple",
+        "min": 1
       }
     ]
   },
@@ -957,7 +967,8 @@
   },
   "cosmetics": {
     "particles": true,
-    "trophies": true
+    "trophies": true,
+    "form_names": true
   },
   "excluded_entities": [
     "minecraft:ender_dragon",
@@ -967,6 +978,7 @@
   ],
   "excluded_mods": [],
   "max_blast_damage": 60.0,
+  "config_version": 2,
   "enabled": true,
   "specific_keyword_chance": 0.3
 }

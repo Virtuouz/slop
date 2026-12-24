@@ -77,6 +77,7 @@ public record AffixRequest(Tier tier, List<Keyword> keywords) {
             }
             return normal == 3 ? Tier.NETHER_STAR : Tier.NETHERITE;
         }
+        // Counts upgrades: the keywords and ability slots of Leather to Diamond add up to 1 to 4.
         return switch ((int) normal) {
             case 0 -> throw new InvalidRequestException("Give at least one keyword or a tier");
             case 1 -> Tier.LEATHER;

@@ -55,6 +55,7 @@ public final class Minibosses {
         KillLog.register();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob && AffixedMobs.get(mob).tier().isMiniboss()) {
+                AffixedMobs.refreshTitle(mob);
                 BARS.put(mob, createBar(mob));
                 if (!mob.hasAttached(ANNOUNCED)) {
                     appear(level, mob);

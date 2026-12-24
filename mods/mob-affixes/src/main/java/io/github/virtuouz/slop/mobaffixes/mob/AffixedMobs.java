@@ -100,6 +100,14 @@ public final class AffixedMobs {
         set(mob, get(mob).withGivenName(Optional.of(name)));
     }
 
+    /** A boss saved by an older version still has its old title in its name. */
+    public static void refreshTitle(Mob mob) {
+        MobAffixes affixes = get(mob);
+        if (AffixNames.hasTitle(affixes)) {
+            set(mob, affixes);
+        }
+    }
+
     /** Pieces of a split slime copy its name, so give them the name without keywords and roll. */
     public static void onSplit(Mob parent, Mob piece) {
         if (parent.hasAttached(AFFIXES)) {
@@ -118,7 +126,10 @@ public final class AffixedMobs {
             return;
         }
         MobAffixes old = get(previous);
-        converted.setCustomName(old.givenName().orElse(null));
+        if (old.tier() != Tier.NONE) {
+            // Without the keywords and the form. A mob without a tier keeps its name as it is.
+            converted.setCustomName(old.givenName().orElse(null));
+        }
         if (!isEligible(converted)) {
             return; // such as a cured zombie villager
         }
@@ -147,7 +158,12 @@ public final class AffixedMobs {
         if (affixes.tier() == Tier.NONE) {
             affixes.givenName().ifPresent(mob::setCustomName);
         } else {
-            Component base = affixes.givenName().orElseGet(() -> mob.getType().getDescription());
+            Component base =
+                    AffixNames.baseName(
+                            typeOf(mob),
+                            mob.getType().getDescription(),
+                            affixes,
+                            SlopMobAffixes.CONFIG.get().cosmetics().formNames());
             mob.setCustomName(AffixNames.build(base, affixes));
         }
     }
