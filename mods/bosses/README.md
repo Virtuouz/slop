@@ -30,6 +30,8 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
 
+`/slop_bosses beam` fires [great beams](BEAMS.md).
+
 ## A fight
 
 - It arrives for 2.5 seconds, in which it can't be hurt.
@@ -149,6 +151,8 @@ A boss is plugged in like this:
 **Props** are further models in the arena, made with `addProp` from one of the kind's looks: a hand,
 a pool, a copy of the boss. They are only seen, have no hitbox and are not saved. Each plays what it
 is told, at once or after a delay, and stays a second and a half after its boss has died.
+
+Bones whose names start with `extra_` (such as damage) are left out until `hideBone(name, false)`.
 
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
 `phase` and `death`, each as `<name>_<stage>` where the model has that. `weak_start` plays once
