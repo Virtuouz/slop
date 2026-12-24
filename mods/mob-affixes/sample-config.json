@@ -982,6 +982,53 @@
         "seal_seconds": 1.0,
         "seal_radius": 0.9
       }
+    },
+    "fang_cross": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "fang_cross_windup_seconds": 1.2,
+        "fang_cross_cooldown_seconds": 10.0,
+        "fang_cross_pause_seconds": 3.0,
+        "fang_cross_damage": 4.0,
+        "fang_cross_length": 6.0
+      }
+    },
+    "rusted_halo": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "rusted_halo_windup_seconds": 1.0,
+        "rusted_halo_cooldown_seconds": 10.0,
+        "rusted_halo_pause_seconds": 3.0,
+        "rusted_halo_damage": 2.0,
+        "rusted_halo_radius": 3.0,
+        "rusted_halo_push": 1.0,
+        "rusted_halo_lift": 0.35
+      }
+    },
+    "blood_ward": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "damage_multiplier": 0.8,
+        "range": 32.0
+      }
+    },
+    "single_verdict": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "single_verdict_windup_seconds": 1.5,
+        "single_verdict_cooldown_seconds": 18.0,
+        "single_verdict_pause_seconds": 3.0,
+        "single_verdict_damage": 4.0,
+        "single_verdict_range": 10.0,
+        "single_verdict_seconds": 3.0,
+        "single_verdict_turn_degrees": 1.0,
+        "single_verdict_start_degrees": 30.0,
+        "single_verdict_width": 0.6
+      }
     }
   },
   "sizes": {
