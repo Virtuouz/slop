@@ -27,6 +27,7 @@ public final class WeaponItems {
         item("sword", SWORD);
         item("dagger", DAGGER);
         item("hammer", HAMMER);
+        Workbench.register();
         TwoHanded.register();
         EffectHooks.register();
         Network.register();
