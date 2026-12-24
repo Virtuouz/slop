@@ -1,0 +1,29 @@
+// Pictures of the fever moth concept. usage: node fever_moth_sheet.mjs <output folder>
+import{fever}from'./fever_moth.mjs';
+import{ideas}from'./fever_moth_ideas.mjs';
+import{scene,text,stack,row,player,view}from'./fever_moth_lib.mjs';
+const dir=(process.argv[2]||'.')+'/',P=player(),M=fever();
+const day={floor:[70,72,70]},night={dark:1,bg:[14,15,24],floor:[9,10,13]};
+/** One view of a model (and the player), fitted and labelled. */
+function panel(items,W,H,{label,yaw=180,pitch=5,scale,fit,gap=10,...o}){const at=items.map(([m,name,anim,t])=>{m.pose=anim?m.sample(anim,t):null;const pts=m.quads().flatMap(q=>q.p.map(p=>view(yaw,pitch,p)));m.pose=null;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return{m,name,anim,t,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(0,...ys),y1:Math.max(...ys)}});
+ const total=at.reduce((n,i)=>n+i.x1-i.x0+gap,-gap),top=Math.max(...at.map(i=>i.y1)),low=Math.min(...at.map(i=>i.y0));
+ const k=scale||Math.min((W-30)/total,(H-70)/(top-low));let x=(W/k-total)/2;for(const i of at){i.x=x-i.x0;i.c=(x+(i.x1-i.x0)/2)*k;x+=i.x1-i.x0+gap}
+ const b=new Uint8ClampedArray(W*H*4);scene(b,W,H,at,{yaw,pitch,scale:k,base:H-34+low*k,...o});for(const i of at)if(i.name)text(b,W,i.name,i.c,H-22,2);if(label)text(b,W,label,label.length*6+16,10,3);return{o:b,W}}
+const both=(a,b)=>[[P,'PLAYER'],[M,'FEVER MOTH',a,b]],alone=(a,b)=>[[M,'',a,b]];
+// the three ideas
+{const I=ideas();const line=(yaw,pitch,label)=>row(I.map(([name,m],i)=>panel([[P,'PLAYER'],[m,name]],760,560,{yaw,pitch,scale:3.9,label:i?'':label,...day})));
+ stack(dir+'fever_moth_ideas.png',2280,[line(215,8,'THREE QUARTER'),line(180,3,'FRONT'),line(90,3,'SIDE')])}
+// the chosen one
+const t=.3,sc=5;
+stack(dir+'fever_moth.png',1900,[row([panel(both('idle',t),1150,720,{yaw:215,pitch:8,scale:sc,label:'THREE QUARTER',...day}),panel(alone('idle',t),750,720,{yaw:90,scale:sc,label:'SIDE',...day})]),
+ row([panel(both('idle',t),1150,720,{yaw:180,scale:sc,label:'FRONT',...day}),panel(alone('idle',t),750,720,{yaw:0,scale:sc,label:'BACK',...day})])]);
+stack(dir+'fever_moth_night.png',1900,[row([panel(both('idle',t),950,720,{yaw:180,scale:sc,label:'NIGHT FRONT',...night}),panel(both('idle',1.4),950,720,{yaw:215,pitch:8,scale:sc,label:'NIGHT THREE QUARTER',...night})])]);
+stack(dir+'fever_moth_poses.png',2100,[row([panel(both('idle',t),800,700,{yaw:215,pitch:8,scale:4.4,label:'HOVERING',...day}),panel(alone('tail_strike',.95),700,700,{yaw:245,pitch:8,scale:4.4,label:'TAIL STRIKE',...day}),
+ panel(alone('cocoon',1),600,700,{yaw:200,pitch:8,scale:4.4,label:'COCOON',...day})])]);
+// close: her head and upper body, and the second head
+{const bone=n=>M.bones.find(b=>b.name==n);
+ const close=(n,dy,yaw,pitch,S,label,anim,at)=>{M.pose=anim?M.sample(anim,at):null;const mx=M.matrix(bone(n)),p=bone(n).pivot,q=[p[0],p[1]+dy,p[2]],c=[0,1,2].map(i=>mx[i*4]*q[0]+mx[i*4+1]*q[1]+mx[i*4+2]*q[2]+mx[i*4+3]);M.pose=null;
+  const v=view(yaw,pitch,c),o=new Uint8ClampedArray(700*700*4);scene(o,700,700,[{m:M,x:350/S-v[0],anim,t:at}],{yaw,pitch,scale:S,base:350+v[1]*S,floor:[92,98,108]});text(o,700,label,label.length*6+16,10,3);return{o,W:700}};
+ stack(dir+'fever_moth_close.png',1400,[row([close('head',2,180,0,13,'FRONT','idle',0),close('head',2,215,6,13,'THREE QUARTER','idle',0)]),
+  row([close('tail_head',12,180,0,12,'THE OTHER MOUTH','tail_strike',.95),close('tail_head',10,235,10,12,'OPENING','tail_strike',.95)])])}
