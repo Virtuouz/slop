@@ -176,13 +176,17 @@ public final class WeaponRoller {
             ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
         WeaponData data = Weapons.data(stack);
         Optional<ResourceLocation> type =
-                all(registries, WeaponRegistries.TYPES).stream()
-                        .filter(e ->
-                                e.value()
-                                        .item()
-                                        .equals(BuiltInRegistries.ITEM.getKey(stack.getItem())))
-                        .map(Entry::id)
-                        .findFirst();
+                stack.getItem() instanceof WeaponItem
+                        ? all(registries, WeaponRegistries.TYPES).stream()
+                                .filter(e ->
+                                        e.value()
+                                                .item()
+                                                .equals(
+                                                        BuiltInRegistries.ITEM.getKey(
+                                                                stack.getItem())))
+                                .map(Entry::id)
+                                .findFirst()
+                        : Optional.of(OtherKinds.kind(registries, stack));
         Optional<Entry<Rarity>> rarity =
                 pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random);
         if (type.isEmpty() || rarity.isEmpty()) {
@@ -214,6 +218,45 @@ public final class WeaponRoller {
                                         0, Math.min(gems.size(), rarity.get().value().gems()))),
                         data.named(),
                         data.version()));
+    }
+
+    /**
+     * Gives another weapon its first roll.
+     *
+     * @param best the name of the best rarity it may get, of this mod's; with it no rarity rolls
+     *     that has more effects or gem slots
+     */
+    static void first(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            Optional<String> best) {
+        List<Entry<Rarity>> rarities = all(registries, WeaponRegistries.RARITIES);
+        if (best.isPresent()) {
+            ResourceLocation id =
+                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, best.get());
+            Optional<Rarity> limit =
+                    WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id);
+            rarities =
+                    rarities.stream()
+                            .filter(e ->
+                                    limit.map(most ->
+                                                    e.value().effects() <= most.effects()
+                                                            && e.value().gems() <= most.gems())
+                                            .orElse(false))
+                            .toList();
+        }
+        Optional<Entry<Rarity>> rarity = pick(rarities, e -> e.value().weight(), random);
+        if (rarity.isEmpty()) {
+            return;
+        }
+        List<WeaponData.Effect> effects =
+                effects(
+                        effectsFor(registries, OtherKinds.kind(registries, stack)),
+                        rarity.get().value().effects(),
+                        WeaponConfig.file().get().maxShare(),
+                        random);
+        new OtherRoll(rarity.map(Entry::id), effects, List.of()).write(stack);
     }
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */

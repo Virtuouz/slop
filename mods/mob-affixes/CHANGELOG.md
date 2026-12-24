@@ -1,5 +1,12 @@
 # Unreleased
 
+- The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
+  own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
+  configs that still have the old size get the new one). Both take 2.5 s to arrive, during which they
+  can't be hurt. Blood Sigil throws up less when it strikes, and draws its lines thicker.
+- The enderman's Netherite and Nether Star bosses, the Rift Colossus and the Star-Eater, have their
+  own models. The Star-Eater is taller and thinner, and its hitbox with it (older configs that still
+  have the old size get the new one). Both take 2 s to arrive, during which they can't be hurt.
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
 - Fixed wrong-colored and half see-through spots on the Iron and Diamond skeleton looks.
@@ -34,7 +41,8 @@
   they are.
 - The titled spiders have new models: the Crimson Matriarch, whose face splits open before she
   strikes, and the Thousandfold Maw, whose body hangs on a thread between eight stilts and drops
-  to attack. The Maw takes 2.5 s to arrive and can't be hurt meanwhile.
+  to attack. The Maw takes 2.5 s to arrive and can't be hurt meanwhile. The Matriarch's cocoon is a
+  model of its own, which splits open as players tear at it.
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
   each throw and drinks her potions.
