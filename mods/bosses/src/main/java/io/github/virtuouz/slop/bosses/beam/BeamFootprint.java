@@ -25,6 +25,7 @@ public final class BeamFootprint {
     public static final int FINE = 4;
 
     private static final double BODY = 1.8;
+    private static final double SLACK = 3;
 
     /**
      * One block top that is struck, at least in part.
@@ -84,8 +85,13 @@ public final class BeamFootprint {
         this.start = start;
         this.capsules = capsules;
         Set<Column> columns = new HashSet<>();
+        Capsule taken = null;
         for (Capsule capsule : capsules) {
-            columnsOf(capsule, columns);
+            // Ones next to each other cover nearly the same columns.
+            if (taken == null || apart(taken, capsule) > SLACK) {
+                taken = capsule;
+                columnsOf(capsule, columns);
+            }
         }
         columns.stream()
                 .sorted(
@@ -94,9 +100,14 @@ public final class BeamFootprint {
                 .forEach(left::add);
     }
 
+    private static double apart(Capsule a, Capsule b) {
+        return Math.max(a.from().distanceTo(b.from()), a.to().distanceTo(b.to()))
+                + Math.abs(a.radius() - b.radius());
+    }
+
     private static void columnsOf(Capsule capsule, Set<Column> columns) {
         Vec3 way = capsule.to().subtract(capsule.from());
-        double reach = capsule.radius();
+        double reach = capsule.radius() + SLACK;
         int steps = Math.max(1, (int) Math.ceil(way.horizontalDistance()));
         for (int step = 0; step <= steps; step++) {
             Vec3 at = capsule.from().add(way.scale((double) step / steps));

@@ -378,10 +378,7 @@ public final class BeamGameTest implements FabricGameTest {
                 way.subList(next.from(), way.size()).clear();
                 way.addAll(next.aims());
                 // A tick of the column is said at least a second before it happens.
-                if (handle.age() < column + way.size() - next.aims().size() - 20) {
-                    continue;
-                }
-                if (next.from() > 0) {
+                if (next.from() > 0 && !next.aims().isEmpty()) {
                     scene.check(
                             column + next.from() - handle.age() >= 20,
                             "Told late: tick " + next.from() + " at age " + handle.age());
@@ -391,6 +388,9 @@ public final class BeamGameTest implements FabricGameTest {
         scene.after(
                 column + 62,
                 () -> {
+                    scene.check(
+                            told.getFirst().aims().size() >= BeamShape.OPENING,
+                            "Its whole width is marked from the start");
                     scene.check(way.size() == 60, "The whole way: " + way.size());
                     for (int i = 1; i < way.size(); i++) {
                         scene.check(

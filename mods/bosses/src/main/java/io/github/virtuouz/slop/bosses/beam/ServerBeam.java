@@ -34,6 +34,9 @@ final class ServerBeam implements BeamHandle {
     static final int LEAD = 30;
 
     private static final int TELL_EVERY = 4;
+    // Their clocks are set right this often, for a server that falls behind.
+    private static final int SYNC_EVERY = 20;
+    private static final long MARK_NANOS = 2_000_000;
 
     private final UUID run = UUID.randomUUID();
     private final ServerLevel level;
@@ -52,6 +55,8 @@ final class ServerBeam implements BeamHandle {
     private final Set<BlockPos> marked = new HashSet<>();
     private int age;
     private int told;
+    @Nullable private BeamFootprint marking;
+    private int markedTo;
     private Vec3 toldStart;
     private boolean over;
 
@@ -79,8 +84,10 @@ final class ServerBeam implements BeamHandle {
             told = shape.known();
         } else if (path instanceof BeamPath.Following following) {
             Vec3 wanted = following.wanted().get();
-            shape.aim(0, List.of(wanted == null ? start.add(0, -1, 0) : wanted));
-            told = 1;
+            Vec3 first = wanted == null ? start.add(0, -1, 0) : wanted;
+            // It stays there while the column opens, so that its whole width is marked at once.
+            shape.aim(0, Collections.nCopies(BeamShape.OPENING, first));
+            told = shape.known();
         }
     }
 
@@ -142,9 +149,9 @@ final class ServerBeam implements BeamHandle {
             List<BeamShape.Capsule> capsules = shape.during(columnTick);
             strike(capsules);
             listeners.forEach(listener -> listener.swept(level, this, capsules));
-            if (definition.effect().blocks() == BeamDefinition.Blocks.FIRE) {
-                mark(capsules);
-            }
+        }
+        if (definition.effect().blocks() == BeamDefinition.Blocks.FIRE) {
+            mark();
         }
         if (age % 10 == 0) {
             burn();
@@ -183,20 +190,14 @@ final class ServerBeam implements BeamHandle {
     }
 
     private List<LivingEntity> around(List<BeamShape.Capsule> capsules) {
-        Set<LivingEntity> near = new java.util.LinkedHashSet<>();
+        AABB all = null;
         for (BeamShape.Capsule capsule : capsules) {
-            // Pieces of the line, as one box round all of it would be most of the arena.
-            int pieces = (int) Math.ceil(shape.length() / 16);
-            for (int i = 0; i < pieces; i++) {
-                AABB box =
-                        new AABB(
-                                        capsule.from().lerp(capsule.to(), (double) i / pieces),
-                                        capsule.from().lerp(capsule.to(), (i + 1.0) / pieces))
-                                .inflate(capsule.radius() + 1);
-                near.addAll(level.getEntitiesOfClass(LivingEntity.class, box, e -> !spared(e)));
-            }
+            AABB box = new AABB(capsule.from(), capsule.to()).inflate(capsule.radius() + 1);
+            all = all == null ? box : all.minmax(box);
         }
-        return List.copyOf(near);
+        return all == null
+                ? List.of()
+                : level.getEntitiesOfClass(LivingEntity.class, all, e -> !spared(e));
     }
 
     private void strike(List<BeamShape.Capsule> capsules) {
@@ -248,9 +249,8 @@ final class ServerBeam implements BeamHandle {
         if (burning == 0 || to < 0 || from >= clock.columnTicks()) {
             return;
         }
-        // Every other tick of the column is near enough: its width covers the gap.
         List<BeamShape.Capsule> capsules = new ArrayList<>();
-        for (int tick = Math.max(0, from); tick <= to; tick += 2) {
+        for (int tick = Math.max(0, from); tick <= to; tick++) {
             capsules.addAll(shape.during(tick));
         }
         for (LivingEntity target : around(capsules)) {
@@ -266,20 +266,37 @@ final class ServerBeam implements BeamHandle {
         }
     }
 
-    private void mark(List<BeamShape.Capsule> capsules) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || capsules.isEmpty()) {
+    /** Finds the block tops of the way ahead, a little each tick. */
+    private void mark() {
+        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
             return;
         }
-        int at = age + BeamClock.ticks(definition.timing().fireDelay());
-        var footprint =
-                new BeamFootprint(
-                        level, definition.effect().cover(), shape.start(), capsules, shape.start());
-        for (var cell : footprint.finish().cells()) {
+        if (marking == null && markedTo < shape.known()) {
+            List<BeamShape.Capsule> capsules = shape.from(markedTo);
+            markedTo = shape.known();
+            marking =
+                    new BeamFootprint(
+                            level,
+                            definition.effect().cover(),
+                            shape.start(),
+                            capsules,
+                            shape.start());
+        }
+        if (marking == null) {
+            return;
+        }
+        marking.work(MARK_NANOS);
+        if (!marking.done()) {
+            return;
+        }
+        int delay = clock.column() + BeamClock.ticks(definition.timing().fireDelay());
+        for (var cell : marking.cells()) {
             BlockPos above = BlockPos.containing(cell.x(), Math.ceil(cell.y()), cell.z());
             if (marked.add(above)) {
-                burns.add(new Burn(above, at));
+                burns.add(new Burn(above, delay + cell.first()));
             }
         }
+        marking = null;
     }
 
     private void setFires() {
@@ -311,10 +328,12 @@ final class ServerBeam implements BeamHandle {
     private void tell() {
         BeamMessages.Move move = null;
         boolean moved = shape.start().distanceToSqr(toldStart) > 0.04;
-        if (age % TELL_EVERY == 0 && (shape.known() > told || moved)) {
+        boolean news = age % TELL_EVERY == 0 && (shape.known() > told || moved);
+        if (news || age % SYNC_EVERY == 0) {
             move =
                     new BeamMessages.Move(
                             run,
+                            age,
                             shape.start(),
                             told,
                             List.copyOf(shape.aims().subList(told, shape.known())));

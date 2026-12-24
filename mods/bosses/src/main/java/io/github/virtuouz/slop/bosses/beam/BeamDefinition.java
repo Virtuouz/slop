@@ -128,7 +128,7 @@ public record BeamDefinition(
             RecordCodecBuilder.create(i ->
                     i.group(
                                     Codec.doubleRange(0.5, 16)
-                                            .optionalFieldOf("radius", 5.0)
+                                            .optionalFieldOf("radius", 6.0)
                                             .forGetter(BeamDefinition::radius),
                                     Codec.doubleRange(8, 256)
                                             .optionalFieldOf("length", 128.0)

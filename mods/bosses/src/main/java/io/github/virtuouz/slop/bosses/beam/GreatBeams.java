@@ -39,7 +39,10 @@ public final class GreatBeams {
         ResourceManagerHelper.get(PackType.SERVER_DATA)
                 .registerReloadListener(BeamLoader.ID, BeamLoader::new);
         ServerTickEvents.END_WORLD_TICK.register(GreatBeams::tick);
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> RUNNING.clear());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            RUNNING.clear();
+            BeamStep.forget();
+        });
     }
 
     static void loaded(Map<ResourceLocation, BeamDefinition> read) {

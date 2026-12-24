@@ -113,19 +113,28 @@ final class BeamRenderer {
     private static void column(
             Mesh mesh, Vec3 start, Vec3 end, double radius, double light, float age, boolean soft) {
         double core = soft ? 0.72 : 1;
-        // Far sides first, then the core, then the near sides: the shells lie around each other.
-        shell(mesh, start, end, radius, BLUE, 0.6 * light, age * 0.02F, false);
-        shell(mesh, start, end, radius * 0.76, PINK, 0.7 * light, age * 0.035F, false);
-        shell(mesh, start, end, radius * 0.52, PALE, 0.95 * core * light, age * 0.05F, false);
-        tube(mesh, start, end, radius * 0.34, WHITE, core * light, age, false, 0);
-        shell(mesh, start, end, radius * 0.52, PALE, 0.7 * core * light, age * 0.05F, true);
-        shell(mesh, start, end, radius * 0.76, PINK, 0.42 * light, age * 0.035F, true);
-        shell(mesh, start, end, radius, BLUE, 0.4 * light, age * 0.02F, true);
+        // Far sides first, then the heart, then the near sides: the shells lie around each other.
+        shell(mesh, start, end, radius, BLUE, 0.85 * light, age * 0.02F, false);
+        shell(mesh, start, end, radius * 0.82, PINK, 0.95 * light, age * 0.035F, false);
+        solid(mesh, start, end, radius * 0.5, WHITE, core * light, age);
+        tube(mesh, start, end, radius * 0.6, PALE, 0.9 * core * light, age, false, 1);
+        shell(mesh, start, end, radius * 0.7, PALE, 0.6 * core * light, age * 0.05F, true);
+        shell(mesh, start, end, radius * 0.84, PINK, 0.5 * light, age * 0.035F, true);
+        shell(mesh, start, end, radius, BLUE, 0.55 * light, age * 0.02F, true);
         if (!soft) {
-            tube(mesh, start, end, radius * 0.8, PINK, 0.16 * light, age * 1.3F, true, 3);
+            tube(mesh, start, end, radius * 0.86, PINK, 0.3 * light, age * 1.3F, true, 3);
+            tube(mesh, start, end, radius, BLUE, 0.22 * light, age * 0.7F, true, 2);
         }
         strands(mesh, start, end, radius, light * (soft ? 0.6 : 1), age);
         rings(mesh, start, end, radius, light * (soft ? 0.5 : 0.85), age);
+    }
+
+    /** The heart of the column, with nothing showing through it. */
+    private static void solid(
+            Mesh mesh, Vec3 start, Vec3 end, double radius, float[] rgb, double alpha, float age) {
+        mesh.begin(BeamTextures.plain, false);
+        sides(mesh, start, end, radius, rgb, alpha, age * 0.05F, 0, 0);
+        mesh.end();
     }
 
     /** Two directions across the line. */
@@ -241,7 +250,7 @@ final class BeamRenderer {
                     double wide = radius * Math.min(1, 0.45 + s / 10);
                     Vec3 at = start.add(axes[0].scale(s));
                     for (int lip = 0; lip < 2; lip++) {
-                        double angle = turn + lip * 0.22;
+                        double angle = turn + lip * 0.13;
                         corner[end2 * 2 + lip] =
                                 at.add(axes[1].scale(Math.cos(angle) * wide))
                                         .add(axes[2].scale(Math.sin(angle) * wide));
@@ -270,7 +279,7 @@ final class BeamRenderer {
         double length = way.length();
         Vec3[] axes = across(way);
         mesh.begin(BeamTextures.plain, true);
-        for (double s = (age * 1.1) % 18; s < length - 4; s += 18) {
+        for (double s = (age * 1.1) % 22; s < length - 4; s += 22) {
             double wide = radius * Math.min(1, 0.45 + s / 10);
             double fade = light * Math.min(1, (length - s) / 24) * Math.min(1, s / 8);
             for (int side = 0; side < SIDES; side++) {
@@ -279,8 +288,8 @@ final class BeamRenderer {
                 Vec3 one = axes[1].scale(Math.cos(a)).add(axes[2].scale(Math.sin(a)));
                 Vec3 other = axes[1].scale(Math.cos(b)).add(axes[2].scale(Math.sin(b)));
                 Vec3 p = start.add(axes[0].scale(s));
-                Vec3 q = start.add(axes[0].scale(s + 1.2));
-                int shade = color(PINK, 0.55 * fade);
+                Vec3 q = start.add(axes[0].scale(s + 2.4));
+                int shade = color(PINK, 0.4 * fade);
                 mesh.vertex(p.add(one.scale(wide)), 0, 0, shade);
                 mesh.vertex(q.add(one.scale(wide)), 0, 0, shade);
                 mesh.vertex(q.add(other.scale(wide)), 0, 0, shade);
@@ -346,7 +355,7 @@ final class BeamRenderer {
                         ? blend(BLUE, PINK, share * 2 - 0.2)
                         : blend(PINK, WHITE, share * 2 - 1.1);
         double grown = 0.25 + 0.75 * share;
-        orb(mesh, start, radius * 1.15 * grown, blend(rgb, WHITE, 0.45), rgb, age, soft);
+        orb(mesh, start, radius * 1.25 * grown, blend(rgb, WHITE, 0.45), rgb, age, soft);
         mesh.begin(BeamTextures.plain, true);
         int motes = (int) (90 + 170 * share);
         for (int i = 0; i < motes; i++) {
@@ -356,7 +365,7 @@ final class BeamRenderer {
             double away = radius * (1.1 + 3.6 * (1 - life * life));
             Vec3 head = start.add(way.scale(away));
             Vec3 tail = start.add(way.scale(away + 0.6 + 2.2 * life));
-            streak(mesh, head, tail, 0.16 + 0.14 * random(i, 3), color(rgb, life * 1.6));
+            streak(mesh, head, tail, 0.2 + 0.2 * random(i, 3), color(rgb, life * 1.6));
         }
         mesh.end();
     }
@@ -534,19 +543,26 @@ final class BeamRenderer {
                 if (burnt < 0 || burnt >= lasts) {
                     continue;
                 }
-                int seed = cell.x() * 31 + cell.z() * 57;
-                double x = cell.x() + 0.3 + 0.4 * random(seed, 1);
-                double z = cell.z() + 0.3 + 0.4 * random(seed, 2);
+                int seed = cell.x() * 73856093 ^ cell.z() * 19349663;
+                // Not every spot, so that it reads as fire and not as a carpet.
+                if (random(seed, 7) < 0.42) {
+                    continue;
+                }
+                double x = cell.x() + 0.15 + 0.7 * random(seed, 1);
+                double z = cell.z() + 0.15 + 0.7 * random(seed, 2);
                 if (!cell.marks(x, z)) {
                     continue;
                 }
                 double grown = Math.min(1, burnt / 8) * Math.min(1, (lasts - burnt) / 30);
-                double tall = (0.7 + 1.1 * random(seed, 3)) * grown;
+                // Some tongues leap high above the rest.
+                double leap = random(seed, 3);
+                double tall = (0.6 + 2.2 * leap * leap * leap) * grown;
                 double wide = 0.55 * (0.5 + 0.5 * grown);
                 int frame = (int) (age / 3 + random(seed, 4) * 8) % BeamTextures.FLAMES;
                 float top = (float) frame / BeamTextures.FLAMES;
                 float bottom = (frame + 1F) / BeamTextures.FLAMES;
-                float[] rgb = seed % 3 == 0 ? BLUE : seed % 3 == 1 ? PINK : VIOLET;
+                double hue = random(seed, 8);
+                float[] rgb = hue < 0.3 ? BLUE : hue < 0.65 ? PINK : VIOLET;
                 int shade = color(glowing ? PALE : rgb, (glowing ? 0.3 : 0.92) * grown);
                 double size = glowing ? 0.5 : 1;
                 for (int cross = 0; cross < 2; cross++) {

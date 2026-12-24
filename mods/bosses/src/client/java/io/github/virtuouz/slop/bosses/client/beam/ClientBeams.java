@@ -39,6 +39,10 @@ public final class ClientBeams {
                 (message, context) -> {
                     ClientBeam beam = BEAMS.get(message.run());
                     if (beam != null) {
+                        // One tick of difference is the message's own way here.
+                        if (Math.abs(beam.age - message.age()) > 2) {
+                            beam.age = message.age();
+                        }
                         beam.shape.moveStart(message.start());
                         if (!message.aims().isEmpty() && message.from() <= beam.shape.known()) {
                             beam.shape.aim(message.from(), message.aims());

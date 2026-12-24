@@ -59,14 +59,15 @@ public final class BeamMessages {
         }
     }
 
-    /** Where it starts now, and more of its way, from this tick of the column. */
-    public record Move(UUID run, Vec3 start, int from, List<Vec3> aims)
+    /** How old it is, where it starts now, and more of its way, from this tick of the column. */
+    public record Move(UUID run, int age, Vec3 start, int from, List<Vec3> aims)
             implements CustomPacketPayload {
         public static final Type<Move> TYPE = new Type<>(SlopBosses.id("beam_move"));
         static final StreamCodec<RegistryFriendlyByteBuf, Move> CODEC =
                 StreamCodec.of(
                         (buf, m) -> {
                             UUIDUtil.STREAM_CODEC.encode(buf, m.run);
+                            buf.writeVarInt(m.age);
                             buf.writeVec3(m.start);
                             buf.writeVarInt(m.from);
                             points(buf, m.aims);
@@ -74,6 +75,7 @@ public final class BeamMessages {
                         buf ->
                                 new Move(
                                         UUIDUtil.STREAM_CODEC.decode(buf),
+                                        buf.readVarInt(),
                                         buf.readVec3(),
                                         buf.readVarInt(),
                                         points(buf)));

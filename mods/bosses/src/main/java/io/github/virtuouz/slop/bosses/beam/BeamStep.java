@@ -68,6 +68,11 @@ public record BeamStep(
     // The beams of running scenes, by run and by this step's place in it.
     private static final Map<String, BeamHandle> FIRED = new ConcurrentHashMap<>();
 
+    /** The server stops: a saved scene that loads again fires its beam anew. */
+    static void forget() {
+        FIRED.clear();
+    }
+
     @Override
     public ResourceLocation type() {
         return TYPE;

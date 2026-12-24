@@ -12,3 +12,4 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
   in reach, and takes her farewell before she dies.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
