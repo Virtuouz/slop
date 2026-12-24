@@ -2,7 +2,7 @@
 // idle and walk stand her on the points of her feet; hover and fly are the air; takeoff and land join the two.
 // Her flight is slow and dreamy. The tail behind her never is: it looks elsewhere, tastes the air, snaps and swallows.
 // spawn, hurt, weak, phase and death are the names the mod asks for. Attacks are not here: they come with the fight.
-import{LEAN,SLUMP}from'./ondine.mjs';
+import{LEAN,SLUMP,PRONE}from'./ondine.mjs';
 import{ease,track,tremble}from'../../../mob-affixes/art/scripts/boss_kit.mjs';
 
 const TAU=2*Math.PI,DEG=180/Math.PI,sin=(x,lag=0)=>Math.sin(TAU*(x-lag)),fix=v=>+v.toFixed(3);
@@ -134,21 +134,29 @@ function flare(m,L){const P=hover(m,L,0);
 /** Her cocoon pose, but with the tail small at her back instead of wound round: opening from there never takes it
  * through her. */
 function shut(m,size){const P=copy(m.sample('pose_shroud',1));for(const b of Object.keys(P))if(b.startsWith('tail'))delete P[b];P.tail1={s:size};return P}
+/** Opens one pair of wings without letting them tumble through each other: they draw in to their roots from how
+ * they were, turn while small, and spring out into how they end. kinds: which wings; at: when it starts. */
+function spring(P,t,kinds,at,from,to){for(const[,side]of SIDES)for(const kind of kinds)for(const b of[`wing_${kind}_${side}`,`wing_${kind}_tip_${side}`]){
+ const small=(Q,k)=>{const o=copy({[b]:Q[b]??{}});add(o,b,'s',k);return o},A={[b]:from[b]??{}},Z={[b]:to[b]??{}};
+ P[b]=through(t,[at,A],[at+.1,small(from,.25)],[at+.15,small(to,.25)],[at+.3,Z])[b]}}
 /** She is there as a closed cocoon that sinks and stirs, bursts it, and comes down onto her points. */
 const SPAWN=2.5;
 function spawn(m,L,t){
  const closed=mix(hover(m,L,0),shut(m,.3),1),open=flare(m,L),stand=idle(m,L,0);
  const P=copy(through(t,[0,closed],[1.15,closed],[1.45,open],[1.75,open],[SPAWN,stand]));
+ if(t<1.75){spring(P,t,['fore'],1.1,closed,open);spring(P,t,['hind','veil'],1.35,closed,open)}
  p(P,'body',0,track([0,16],[1.15,4],[1.45,4],[1.75,3],[SPAWN,0])(t),0);
  // something moves inside before it opens
- const k=tremble(t,.45,1.15,9);for(const[s,side]of SIDES){r(P,'wing_fore_'+side,0,s*4*k,0);r(P,'wing_hind_'+side,0,-s*3*k,0)}r(P,'body',0,0,2*k);
+ const k=tremble(t,.45,1.15,9);for(const[s,side]of SIDES){if(t<1.1){r(P,'wing_fore_'+side,0,s*4*k,0);r(P,'wing_hind_'+side,0,-s*3*k,0)}}r(P,'body',0,0,2*k);
  // the maw finds its bearings and tastes the air once the rest is still
  const j=track([1.7,0],[1.95,22],[2.05,-8],[2.25,0])(t);jaws(P,j);return P}
 
-/** A flinch, played over whatever she is doing: only what the other animations can spare for a moment. */
-function hurt(m,L,t){const k=track([0,0],[.1,1],[.2,.7],[.45,0])(t),P={};
- r(P,'chest',15*k,9*k,0);r(P,'neck',12*k);r(P,'head',11*k,4,-12*k);r(P,'mane',-10*k);for(const[s,side]of SIDES)r(P,'antenna_'+side,-18*k,0,s*9*k);
- r(P,'tongue_fine',-6*k);jaws(P,26*k);for(let i=1;i<=7;i++)add(P,`tail${i}_swell`,'s',1+.18*k);return P}
+/** A flinch, played over whatever she is doing. The wings snap forward and up: the jerk that shows from afar. It
+ * starts near its peak, as the game blends into it over a fifth of a second and stops it after half. */
+function hurt(m,L,t){const k=track([0,.75],[.05,1],[.14,.7],[.4,0])(t),w=track([0,.8],[.05,1],[.16,-.35],[.27,.15],[.4,0])(t),P={};
+ for(const[s,side]of SIDES)for(const[kind,f]of[['fore',1],['hind',.85],['veil',.6]]){r(P,`wing_${kind}_${side}`,0,s*34*f*w,s*26*f*w);r(P,`wing_${kind}_tip_${side}`,0,s*22*f*w,s*10*w)}
+ r(P,'chest',15*k,9*k,0);r(P,'neck',12*k);r(P,'head',11*k,4,-12*k);r(P,'mane',-10*k);for(const[s,side]of SIDES)r(P,'antenna_'+side,-24*k,0,s*14*k);
+ r(P,'tongue_fine',-6*k);jaws(P,28*k);for(let i=1;i<=7;i++)add(P,`tail${i}_swell`,'s',1+.22*k);return P}
 
 /** How far the body sinks to bring her to her knees. */
 const KNEEL=-37;
@@ -177,17 +185,40 @@ const PHASE=1.5;
 function phase(m,L,t){const rest=hover(m,L,0),inward=mix(rest,shut(m,.3),.42),open=flare(m,L);
  // the head stays where a head belongs
  delete inward.neck?.p;
+ // the wings only draw together before her, and don't wind into the cocoon
+ for(const b of Object.keys(inward))if(b.startsWith('wing_'))delete inward[b];
+ for(const b of Object.keys(rest))if(b.startsWith('wing_'))inward[b]=rest[b];
+ for(const[s,side]of SIDES)for(const[kind,f]of[['fore',1],['hind',.8],['veil',.6]]){r(inward,`wing_${kind}_${side}`,0,s*52*f,-s*8*f);add(inward,`wing_${kind}_${side}`,'s',.82)}
  const P=copy(through(t,[0,rest],[.45,inward],[.55,inward],[.8,open],[1.1,open],[PHASE,rest]));
+ // the upper pair is flung open first, then the lower
+ for(const[kinds,at]of[[['fore'],.55],[['hind','veil'],.72]])for(const[,side]of SIDES)for(const kind of kinds)for(const b of[`wing_${kind}_${side}`,`wing_${kind}_tip_${side}`])
+  P[b]=through(t,[0,rest],[.45,inward],[at,inward],[at+.18,open],[1.1,open],[PHASE,rest])[b];
  const k=tremble(t,.8,1.15,10)*(t<1.15?1:0);r(P,'chest',2.5*k);r(P,'head',0,3*k,0);for(const[s,side]of SIDES)r(P,'wing_fore_'+side,0,s*3*k,0);
  for(let i=1;i<=7;i++){const q=t-.3-(7-i)*.08;add(P,`tail${i}_swell`,'s',1+(q>0&&q<.3?.45*Math.sin(q/.3*Math.PI):0))}return P}
 
-/** At most 0.9 seconds: a jolt, then everything gives way at once. */
-const DEATH=.9;
-function death(m,L,t){const jolt=mix(idle(m,L,0),flare(m,L),.45),down=slumped(m,L);
- r(down,'body',-4,0,7);r(down,'chest',-8);r(down,'head',-10,0,8);jaws(down,30);
- const P=copy(through(t,[0,idle(m,L,0)],[.18,jolt],[DEATH,down]));
- // the tail thrashes once on its way to the floor
- const k=track([.2,0],[.4,1],[.6,-.4],[.75,0])(t);r(P,'tail3',-16*k,0,10*k);r(P,'tail5',-20*k);r(P,'tail_head',-24*k);return P}
+/** At most 0.9 seconds, and nothing like the weak state: the eyes of her wings go out one after another, the wings
+ * crumble from their edges inward to bare spars, the maw shuts, the tail goes limp and she falls on her face. */
+const DEATH=.9,EYES=['wing_eye_fore_right','wing_eye_fore_left','wing_eye_hind_right','wing_eye_hind_left'];
+/** Flat on the floor, tipped forward. */
+function prone(m){const P={};
+ p(P,'body',0,-48,0);r(P,'body',-PRONE,0,5);r(P,'chest',-6,5,0);r(P,'neck',-2);r(P,'head',34,18,22);
+ r(P,'arm_left',150,0,-16);r(P,'forearm_left',-118,0,30);r(P,'arm_right',-8,0,14);r(P,'forearm_right',-20);r(P,'hand_right',-10);
+ for(const[s,side]of SIDES){r(P,'leg_'+side,-22,0,s*7);r(P,`leg_${side}_lower`,s>0?-3:12);r(P,'antenna_'+side,-55,0,-s*40);
+  for(const[kind,droop]of[['fore',22],['hind',6],['veil',4]])r(P,`wing_${kind}_${side}`,-4,-s*14,-s*droop);add(P,'wing_hind_'+side,'s',.85);
+  r(P,'shroud_'+side,-6,0,s*34);add(P,'shroud_'+side,'s',.55)}
+ r(P,'mane',-6);r(P,'shroud_back',-6);add(P,'shroud_back','s',.6);add(P,'shroud_front','s',.3);add(P,'shroud_front2','s',.5);
+ m.dead.forEach((v,i)=>r(P,i<7?'tail'+(i+1):'tail_head',...v));jaws(P,-26);add(P,'throat','s',.05);return P}
+function death(m,L,t){const jolt=mix(idle(m,L,0),flare(m,L),.35),down=prone(m);
+ const P=copy(through(t,[0,idle(m,L,0)],[.12,jolt],[.3,mix(jolt,down,.18)],[.78,down],[DEATH,down]));
+ // the maw is shut before she is down, and its light with it
+ const shutting=through(t,[.1,jolt],[.3,down]);for(const b of['jaw_up','jaw_down','jaw_left','jaw_right','throat'])if(shutting[b])P[b]=shutting[b];
+ EYES.forEach((b,i)=>add(P,b,'s',track([.12+.11*i,1],[.19+.11*i,0])(t)));
+ // the pieces break off, the outer ones first, drop towards the floor as she then lies, and are gone
+ const lean=-(P.body?.r?.[0]??0)*Math.PI/180;
+ for(const b of m.bones){const piece=b.name.match(/_piece(\d)$/);if(!piece)continue;
+  const n=[...b.name].reduce((a,c)=>(a*31+c.charCodeAt(0))%97,7)/97,at=(piece[1]=='2'?.24:.48)+n*.14,u=Math.max(0,Math.min(1,(t-at)/.26)),fall=(10+14*n)*u*u;
+  p(P,b.name,(n-.5)*12*u,-fall*Math.cos(lean),-fall*Math.sin(lean));r(P,b.name,60*u*(n-.5),0,(n>.5?1:-1)*80*u);add(P,b.name,'s',1-ease(u))}
+ return P}
 
 function bake(m,L,len,loop,pose,hz=10){const N=Math.round(len*hz),keys={};
  const frames=[...Array(N+1)].map((_,i)=>{const t=fix(len*i/N);return[t,pose(m,L,loop=='loop'&&i==N?0:t)]});

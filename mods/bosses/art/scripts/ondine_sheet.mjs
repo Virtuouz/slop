@@ -47,8 +47,14 @@ for(const[name,times,words,o]of[['pose_tail_bite',[0,.15,.3,.5],'BITE',{yaw:130,
   ['pose_tail_swallow',[.55,.8,1.05,1.3],'SWALLOW',{yaw:100,scale:4,at:[0,70,8]}],['pose_shroud',[0,.35,.7,1],'SHROUD',{yaw:190,scale:3.6}]])
  strip(name,name,times,o,times.map((_,i)=>words+' '+(i+1)));
 strip('spawn','spawn',[.6,1.3,1.6,2.5],{yaw:200,scale:3.5},['ARRIVE: COCOON','BURSTS','WIDE OPEN','STANDS']);
-strip('hurt','hurt',[0,.1,.2,.45],{yaw:205,scale:4.2},['HURT: BEFORE','FLINCH','RECOILS','BACK']);
+strip('burst','spawn',[1.15,1.38,1.5,1.7],{yaw:185,scale:3.5},['COCOON','UPPER PAIR OPENS','THEN THE LOWER','BOTH OPEN']);
+strip('hurt','hurt',[0,.05,.16,.4],{yaw:205,scale:4.2},['HURT: BEFORE','FLINCH','RECOILS','BACK']);
 strip('weak','weak',[0,.9,1.8,2.55],{yaw:205,scale:4.2,at:[10,30,8]},['WEAK: DOWN','BREATHES IN','BREATHES OUT','SHUDDERS']);
 strip('weak_side','weak',[0,.9,1.8,2.55],{yaw:100,scale:4,at:[0,30,8]},['WEAK, SIDE 1','2','3','4']);
-strip('phase','phase',[0,.5,.85,1.3],{yaw:195,scale:3.3},['CHANGE: HOVERS','DRAWS IN','THROWS OPEN','SETTLES']);
-strip('death','death',[0,.18,.55,.9],{yaw:205,scale:3.6,at:[14,45,8]},['DEATH: STANDS','JOLT','GIVES WAY','LIES']);
+strip('phase','phase',[.5,.72,.95,1.3],{yaw:195,scale:3.3},['CHANGE: DRAWS IN','UPPER PAIR FIRST','THEN THE LOWER','SETTLES']);
+strip('death','death',[.14,.36,.6,.9],{yaw:160,scale:3,at:[0,40,0]},['DEATH: JOLT','EYES GO OUT','WINGS CRUMBLE','OVER']);
+strip('death_side','death',[0,.36,.6,.9],{yaw:105,scale:3.4,at:[0,40,0]},['SIDE: STANDS','SINKS','FALLS','OVER']);
+make('death_weak',1900,()=>[row([panel(alone('weak',.9),950,560,{yaw:205,pitch:8,scale:5,label:'WEAK: ON HER KNEES',...day}),panel(alone('death',.9),950,560,{yaw:205,pitch:8,scale:5,label:'DEAD',...day})]),
+ row([panel(alone('weak',.9),950,560,{yaw:205,pitch:8,scale:5,label:'WEAK, AT NIGHT',...night}),panel(alone('death',.9),950,560,{yaw:205,pitch:8,scale:5,label:'DEAD, AT NIGHT',...night})])]);
+make('hurt_far',1920,()=>{const far=(anim,t,label)=>{const o=frame(anim,t,480,300,{yaw:200,scale:1.6,label,foot:20});return o};
+ return[row([far('idle',0,'10 BLOCKS: STANDING'),far('hurt',.05,'HIT'),far('hover',0,'HOVERING'),far('hurt',.05,'HIT')])]});

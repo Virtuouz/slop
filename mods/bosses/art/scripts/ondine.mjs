@@ -110,11 +110,11 @@ const flesh=(f,w,h,r)=>(x,y)=>{let k=(y%4==0?1.3:y%4==3?.66:1)*(.95+r()*.1);if(x
 const inside=(pts,x,y)=>{let k=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[a,b]=pts[i],[c,d]=pts[j];if(b>y!=d>y&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k};
 const near=(x,y,[a,b],[c,d])=>{const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1)));return Math.hypot(x-a-(c-a)*t,y-b-(d-b)*t)};
 const WINGS={
- fore:{z:6.6,split:22,out:[[0,-3],[6,7],[15,16],[29,24],[45,31],[54,32],[50,26],[53,21],[46,18],[50,10],[41,9],[42,1],[33,2],[31,-7],[23,-4],[17,-10],[10,-6],[3,-8]],
+ fore:{cuts:[27,41],z:6.6,split:22,out:[[0,-3],[6,7],[15,16],[29,24],[45,31],[54,32],[50,26],[53,21],[46,18],[50,10],[41,9],[42,1],[33,2],[31,-7],[23,-4],[17,-10],[10,-6],[3,-8]],
   veins:[[[0,0],[27,20],[52,31]],[[0,0],[24,12],[48,19]],[[0,0],[22,5],[47,9]],[[0,0],[18,-1],[31,-6]],[[0,-1],[9,-5],[17,-9]]],spot:[32,13,10.5],holes:[[46,26,1.8],[22,-9,2.2],[43,8,1.4]]},
- hind:{lid:true,z:7.6,split:15,out:[[0,3],[13,6],[26,3],[34,-6],[29,-9],[32,-16],[23,-19],[23,-27],[28,-35],[34,-46],[29,-47],[22,-40],[17,-30],[14,-21],[7,-22],[5,-14],[0,-10]],
+ hind:{lid:true,cuts:[23,35],z:7.6,split:15,out:[[0,3],[13,6],[26,3],[34,-6],[29,-9],[32,-16],[23,-19],[23,-27],[28,-35],[34,-46],[29,-47],[22,-40],[17,-30],[14,-21],[7,-22],[5,-14],[0,-10]],
   veins:[[[0,0],[18,1],[32,-6]],[[0,0],[17,-7],[29,-15]],[[0,-2],[15,-22],[24,-37],[32,-46]],[[0,-3],[6,-13],[9,-20]]],spot:[19,-10,8.4],holes:[[27,-33,2],[9,-17,1.6]]},
- veil:{z:5.4,split:9,out:[[0,2],[9,0],[17,-7],[13,-9],[19,-18],[13,-16],[15,-27],[8,-18],[5,-21],[0,-8]],veins:[[[0,0],[10,-7],[17,-17]],[[0,0],[9,-13],[14,-25]]]}};
+ veil:{cuts:[10,17],z:5.4,split:9,out:[[0,2],[9,0],[17,-7],[13,-9],[19,-18],[13,-16],[15,-27],[8,-18],[5,-21],[0,-8]],veins:[[[0,0],[10,-7],[17,-17]],[[0,0],[9,-13],[14,-25]]]}};
 /** Color of one wing texel at (u outward, v up), or a hole. seed: the fraying differs from wing to wing. */
 let VISION=false;
 function scaleDust(W,u,v,seed){
@@ -125,10 +125,12 @@ function scaleDust(W,u,v,seed){
  if(u>9&&(edge<1&&torn>.4||edge<2&&torn>.9))return HOLE;
  let vein=1e9;for(const line of W.veins)for(let i=1;i<line.length;i++)vein=Math.min(vein,near(u,v,line[i-1],line[i]));
  if(W.spot){const[cx,cy,rad]=W.spot,q=Math.hypot(u-cx,(v-cy)*1.08)/rad;
-  if(q<1.3){if(VISION&&W.lid&&q<.82){const dy=(v-cy)/rad,dx=(u-cx)/rad,line=dy-(.06-.3*(1-(dx/.82)**2));
-    return Math.abs(line)<.17||line<0&&line>-.4&&Math.abs(Math.round(u-cx))%3==0?[...INK,0]:[...sh(mix(PLUM,PALE,.45),line>0?1.05-dy*.2:.8),.1]}
-   if(q<.32)return Math.hypot(u-cx+1.5,v-cy-1.8)<1.3?[236,244,200,.8]:[...INK,0];
-   if(q<.6)return[...sh(SICK,.94+n*.1),.6];if(q<.82)return[...INK,0];if(q<1.02)return[...sh(PALE,.95+n*.08),.1];return[...sh(PLUM,.8),0]}}
+  if(q<1.3){if(q<.82){
+    if(VISION&&W.lid){const dy=(v-cy)/rad,dx=(u-cx)/rad,line=dy-(.06-.3*(1-(dx/.82)**2));
+     return Math.abs(line)<.17||line<0&&line>-.4&&Math.abs(Math.round(u-cx))%3==0?[...INK,0]:[...sh(mix(PLUM,PALE,.45),line>0?1.05-dy*.2:.8),.1]}
+    // under the lit eye, which is a thing of its own, lies what is left when it goes out
+    return[...sh([66,58,66],(q<.32?.45:q<.6?.8:1.05)*(.85+n*.3)),0]}
+   if(q<1.02)return[...sh(PALE,.95+n*.08),.1];return[...sh(PLUM,.8),0]}}
  let k=.95+n*.1;
  if(edge<1.7)return[...sh(PALE,.62*k),0];
  const rr=Math.hypot(u,v*1.2)+(soft-.5)*2.5;
@@ -136,7 +138,13 @@ function scaleDust(W,u,v,seed){
  if(edge<5)c=PLUM;
  if(vein<.7&&u>3)c=sh(c,.68);else if(vein<1.6)k*=1.08;
  return[...sh(c,k),0]}
-const wingMat=(W,s,sx,sy,seed)=>(f,w,h,r,c)=>(x,y)=>{const X=f=='north'?c.from[0]+w-1-x+.5:c.from[0]+x+.5,Y=c.from[1]+h-1-y+.5;return scaleDust(W,s*(X-sx),Y-sy,seed)};
+/** The lit eye of a wing, a sheet just off the wing on the side f, so that death can put it out. */
+const eyeMat=(W,s,sx,sy,side)=>(f,w,h,r,c)=>(x,y)=>{if(f!=side||VISION&&W.lid)return HOLE;const X=f=='north'?c.from[0]+w-1-x+.5:c.from[0]+x+.5,Y=c.from[1]+h-1-y+.5,u=s*(X-sx),v=Y-sy,[cx,cy,rad]=W.spot,q=Math.hypot(u-cx,(v-cy)*1.08)/rad;
+ if(q>=.82)return HOLE;if(q<.32)return Math.hypot(u-cx+1.5,v-cy-1.8)<1.3?[236,244,200,.8]:[...INK,0];return q<.6?[...sh(SICK,.94+hash(u*3,v*3,9)*.1),.6]:[...INK,0]};
+/** Which piece of a wing a texel belongs to: 0 stays, 1 and 2 are further out and crumble away in death. The cuts
+ *  between them are ragged. */
+const ringOf=(W,u,v)=>{const d=Math.hypot(u,v*1.1)+(hash(Math.floor(u/3),Math.floor(v/3),29)-.5)*9,[near,far]=W.cuts;return d>far?2:d>near?1:0};
+const wingMat=(W,s,sx,sy,seed,ring)=>(f,w,h,r,c)=>(x,y)=>{const X=f=='north'?c.from[0]+w-1-x+.5:c.from[0]+x+.5,Y=c.from[1]+h-1-y+.5,u=s*(X-sx),v=Y-sy;return ringOf(W,u,v)==ring?scaleDust(W,u,v,seed):HOLE};
 
 // ---- building
 // The tail is posed by the path it should take: joints in model units, then the way the second head points.
@@ -149,7 +157,7 @@ function trail(path,lean=LEAN){const c=Math.cos(lean*rad),s=Math.sin(lean*rad),t
 function waved(ways,head){const out=[[0,35,4]],len=[13,13,14,15,16,15,14];
  ways.forEach((w,i)=>{const l=Math.hypot(...w);out.push(out[i].map((v,k)=>+(v+w[k]/l*len[i]).toFixed(2)))});return[...out,head]}
 /** How far her body tips forward when she is down on her knees. */
-export const SLUMP=16;
+export const SLUMP=16,PRONE=74;
 const PATHS={
  rest:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[24,92,19],[25,98,5],[-.12,-.3,-.95]],
  look:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[26,92,19],[27,98,5],[.48,-.24,-.85]],
@@ -162,6 +170,8 @@ const PATHS={
  fly:trail(waved([[.05,-.55,.83],[.22,-.3,.93],[.25,.12,.96],[.12,.42,.9],[-.08,.25,.96],[-.2,-.18,.96],[-.12,.3,.95]],[-.1,.35,-.93])),
  // lying on the floor beside her when she is down, her body sunk and tipped forward
  slump:trail([[0,35,4],[4,31,16],[11,27,27],[20,25,36],[31,25,40],[42,25,35],[46,25,22],[45,25,8],[-.1,-.05,-1]],SLUMP),
+ // limp on the floor behind her, the maw rolled over on its side
+ dead:trail(waved([[0,-.2,1],[.3,-.25,.9],[.6,-.15,.8],[.8,.02,.6],[1,.08,.3],[1,.1,-.1],[.7,.1,-.6]],[.4,-.1,-.85]),PRONE),
  // drawn in behind her back while the wings are shut
  keep:[[0,35,4],[3,27,13],[11,29,19],[14,40,23],[7,50,24],[-5,50,23],[-11,40,21],[-4,33,19],[1,.3,0]]};
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -271,9 +281,15 @@ export function ondine({vision=false}={}){VISION=vision;const m=new Cut('ondine'
  // wings, three pairs
  const ROOT={fore:[3,54],hind:[3,48],veil:[3,42]},TILT={fore:4,hind:-4,veil:-6};
  let seed=1;for(const[kind,W]of Object.entries(WINGS))for(const s of[-1,1]){const side=s<0?'right':'left',sx=s*ROOT[kind][0],sy=ROOT[kind][1],
-   u0=0,u1=Math.max(...W.out.map(p=>p[0])),v0=Math.min(...W.out.map(p=>p[1])),v1=Math.max(...W.out.map(p=>p[1])),mat=wingMat(W,s,sx,sy,seed+=11);
+   u0=0,u1=Math.max(...W.out.map(p=>p[0])),v0=Math.min(...W.out.map(p=>p[1])),v1=Math.max(...W.out.map(p=>p[1])),grain=seed+=11;
   const inner=B(`wing_${kind}_${side}`,kind=='veil'?'body':'chest',[sx,sy,W.z],[0,-s*(kind=='veil'?22:10),s*TILT[kind]]),outer=B(`wing_${kind}_tip_${side}`,inner,[sx+s*W.split,sy,W.z],[0,-s*8,0]);
-  const sheet=(bone,a,b)=>C(bone,[s>0?sx+a:sx-b,sy+v0,W.z],[b-a,v1-v0,0],mat,{name:'wing'});sheet(inner,u0,W.split);sheet(outer,W.split,u1);
+  // each half of a wing is cut into its pieces, each just large enough for what it holds
+  const sheet=(bone,a,b)=>{for(const ring of[0,1,2]){const left=s>0?sx+a:sx-b,mat=wingMat(W,s,sx,sy,grain,ring);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,n=0;
+    for(let i=0;i<b-a;i++)for(let j=0;j<v1-v0;j++){const u=s*(left+i+.5-sx),v=v0+j+.5;if(ringOf(W,u,v)!=ring||!scaleDust(W,u,v,grain))continue;n++;x0=Math.min(x0,i);x1=Math.max(x1,i+1);y0=Math.min(y0,j);y1=Math.max(y1,j+1)}
+    if(!n)continue;const from=[left+x0,sy+v0+y0,W.z],size=[x1-x0,y1-y0,0];
+    const home=ring?B(`${bone}_piece${ring}`,bone,[from[0]+size[0]/2,from[1]+size[1]/2,W.z]):bone;C(home,from,size,mat,{name:'wing'})}};sheet(inner,u0,W.split);sheet(outer,W.split,u1);
+  if(W.spot){const[cx,cy,rad]=W.spot,R2=Math.ceil(rad*.82),x=sx+s*cx,y=sy+cy,eye=B(`wing_eye_${kind}_${side}`,outer,[x,y,W.z]);
+   for(const[face,off]of[['north',-.15],['south',.15]])C(eye,[x-R2,y-R2,W.z+off],[2*R2,2*R2,0],eyeMat(W,s,sx,sy,face),{name:'eye'})}
   if(kind!='veil'){// chitin spars along the upper edge
    const pts=(kind=='fore'?[[0,-1],[7,7],[15,15],[22,19],[30,24],[44,30],[53,31.5]]:[[0,2],[13,5],[25,2.5],[33,-5]]).map(([u,v])=>[sx+s*u,sy+v,W.z]);
    for(let i=1;i<pts.length;i++){const bone=Math.abs(pts[i][0]-sx)<=W.split+.5?inner:outer;strut(m,bone,pts[i-1],pts[i],kind=='fore'&&i<4?2:1,limbm,'spar')}}}
@@ -346,7 +362,7 @@ function poses(m){
  for(const side of['right','left']){move('leg_'+side,'p',[0,9,3]);move('leg_'+side,'s',.72)}
  {const way=tailTo('coil');tailTo('keep').forEach((v,i)=>Q.keys[TAIL[i]]=R([[0,0,0,0],[.5,...way[i]],[1,...v]]));}Q.keys.tail1.s=[[0,1],[1,.5]];
   // how far the head turns when it looks its own way
- m.gaze=tailTo('look')[7];m.trail=tailTo('fly');m.slump=tailTo('slump');
+ m.gaze=tailTo('look')[7];m.trail=tailTo('fly');m.slump=tailTo('slump');m.dead=tailTo('dead');
  m.anims={pose_tail_bite:bite,pose_tail_reach:reach,pose_tail_swallow:swallow,pose_shroud:Q}}
 
 if(import.meta.url==pathToFileURL(process.argv[1]).href){const m=ondine(),R_=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
