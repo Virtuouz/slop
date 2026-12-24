@@ -19,7 +19,8 @@ import net.minecraft.world.entity.projectile.Snowball;
  * arrow. Every other snowball is drawn as always.
  */
 final class BoneShardRenderer extends ThrownItemRenderer<Snowball> {
-    private static final ResourceLocation TEXTURE = SlopMobAffixes.id("textures/entity/bone_shard.png");
+    private static final ResourceLocation TEXTURE =
+            SlopMobAffixes.id("textures/entity/bone_shard.png");
     // In blocks: the picture is 16 by 8.
     private static final float LENGTH = 0.7F;
     private static final float WIDTH = LENGTH / 2;
@@ -42,8 +43,11 @@ final class BoneShardRenderer extends ThrownItemRenderer<Snowball> {
             return;
         }
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90));
-        pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        pose.mulPose(
+                Axis.YP.rotationDegrees(
+                        Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90));
+        pose.mulPose(
+                Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
         pose.mulPose(Axis.XP.rotationDegrees((entity.tickCount + partialTick) * SPIN));
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         for (int i = 0; i < 2; i++) {
