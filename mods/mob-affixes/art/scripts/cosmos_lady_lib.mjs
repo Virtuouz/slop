@@ -3,9 +3,6 @@
 import fs from'node:fs';import{Model,FACES,png,rng}from'./lib.mjs';
 export{Model,FACES,png,rng};
 
-// lib.mjs lists the corners of down faces the wrong way round, which would hide them
-const quads=Model.prototype.quads;Model.prototype.quads=function(){return quads.call(this).map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
- return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})};
 /** As lib's pack, but a pixel with glow < 0 stays clear, and a cube with px has px texels to the unit on every
  *  face (her face and hands), written out as per-face UV. */
 Model.prototype.pack=function(){const cs=this.bones.flatMap(b=>b.cubes),dim=c=>[2*(c.size[0]+c.size[2])*(c.px||1),(c.size[1]+c.size[2])*(c.px||1)].map(Math.ceil);
@@ -13,8 +10,14 @@ Model.prototype.pack=function(){const cs=this.bones.flatMap(b=>b.cubes),dim=c=>[
  this.used=y+row;
  for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=F.r(...c.size).map(t=>Math.round(t*(c.px||1)));if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const[r,g,b,gl]=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
   if(gl<0)continue;this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this};
-const unit=Model.prototype.quads;Model.prototype.quads=function(){const cs=this.bones.flatMap(b=>b.cubes.flatMap(c=>Object.values(FACES).filter(F=>{const r=F.r(...c.size);return r[2]&&r[3]}).map(()=>c)));
- return unit.call(this).map((q,i)=>{const c=cs[i],k=c.px;return k?{...q,uv:[c.uv[0]+(q.uv[0]-c.uv[0])*k,c.uv[1]+(q.uv[1]-c.uv[1])*k,q.uv[2]*k,q.uv[3]*k].map(Math.round)}:q})};
+// lib's quads cuts cube sizes to whole numbers, which drops and scrambles the faces of her head (its sizes are scaled
+// to .85). Its own version also lists the corners of down faces the wrong way round, which would hide them.
+const apply=(M,v)=>[0,1,2].map(i=>M[i*4]*v[0]+M[i*4+1]*v[1]+M[i*4+2]*v[2]+M[i*4+3]);
+Model.prototype.quads=function(){const out=[];for(const b of this.bones)for(const c of b.cubes){
+ const M=this.matrix({name:'',parent:b.name,pivot:c.pivot,rotation:c.rotation}),o=apply(M,[0,0,0]),k=c.px||1;
+ for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=F.r(...c.size);if(!w||!h)continue;
+  let p=F.c.map(q=>apply(M,q.map((t,i)=>c.from[i]+t*c.size[i]+(t*2-1)*c.inflate)));if(f=='down')p=[p[1],p[0],p[3],p[2]];
+  out.push({p,n:apply(M,F.n).map((t,i)=>t-o[i]),uv:[c.uv[0]+u*k,c.uv[1]+v*k,w*k,h*k].map(Math.round),b:b.name})}}return out};
 /** Per-face rectangles [x, y, w, h] of a fine cube. */
 const rects=c=>Object.entries(FACES).map(([f,F])=>{const[x,y,w,h]=F.r(...c.size).map(t=>Math.round(t*c.px));return[f,c.uv[0]+x,c.uv[1]+y,w,h]});
 const fine=m=>m.bones.flatMap(b=>b.cubes).filter(c=>c.px);
