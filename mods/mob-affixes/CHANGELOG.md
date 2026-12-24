@@ -9,6 +9,9 @@
 - An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
   the new defaults.
 - `/affix move` makes a titled miniboss use one of its moves.
+- Iron and Diamond creepers have their own abilities, weaker forms of the Bloodfire Behemoth's: a
+  Cinder Husk spits embers or leaps at you, and a Furnace Abomination cracks the ground and survives
+  its first blast.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

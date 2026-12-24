@@ -189,6 +189,10 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         helper.setBlock(6, 1, 1, Blocks.MAGMA_BLOCK);
         Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(2, 2, 4));
         cow.setNoAi(true);
+        Mob bystander = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
+        bystander.setNoAi(true);
+        float spared = bystander.getHealth();
+        room.boss.setTarget(cow);
         float health = cow.getHealth();
         float full = room.boss.getHealth();
         room.whenRelit(
@@ -203,7 +207,8 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                             cow.getDeltaMovement().y > 0 || cow.getY() > room.floor(),
                             "and throws them back");
                     helper.assertTrue(room.boss.getHealth() >= full, "but never itself");
-                    room.finish(cow);
+                    near(helper, spared, bystander.getHealth(), "only its foes");
+                    room.finish(cow, bystander);
                 });
     }
 
@@ -265,6 +270,59 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(fight.boss), "relit by the pool");
                     fight.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 350, batch = BURNT)
+    public void theGroundItLeftBurningRelightsItUntilTheFlamesAreOut(GameTestHelper helper) {
+        Fight fight = Fight.of(helper, "fissure", false);
+        // On the crack, with nobody near.
+        Vec3 crack = Vec3.atBottomCenterOf(helper.absolutePos(BOSS)).add(0, 0, 2.5);
+        Runnable goCold =
+                () -> {
+                    fight.boss.setPos(crack);
+                    fight.move(3, 6);
+                    helper.assertTrue(Behaviors.startMove(fight.boss, "vulnerable"), "the command");
+                };
+        helper.runAtTickTime(STAMP + 30, goCold);
+        helper.runAtTickTime(
+                STAMP + 60,
+                () -> helper.assertTrue(!Behaviors.isExposed(fight.boss), "relit by the ground"));
+        // The flames last eight seconds from the stamp.
+        helper.runAtTickTime(STAMP + 180, goCold);
+        helper.runAtTickTime(
+                STAMP + 220,
+                () -> {
+                    helper.assertTrue(Behaviors.isExposed(fight.boss), "nothing burns there now");
+                    fight.finish();
+                });
+    }
+
+    /** Rain keeps it out like standing water does, even beside a fire. */
+    @GameTest(
+            template = EMPTY_STRUCTURE,
+            timeoutTicks = 350,
+            batch = "burnt_out_rain",
+            skyAccess = true)
+    public void rainKeepsItColdTwice(GameTestHelper helper) {
+        // The weather is the whole world's, so this has a batch to itself.
+        ServerLevel level = helper.getLevel();
+        level.setWeatherParameters(0, 6000, true, false);
+        level.setRainLevel(1);
+        Room room = Room.of(helper);
+        helper.setBlock(ROOM_BOSS.offset(1, -1, 0), Blocks.MAGMA_BLOCK);
+        helper.runAtTickTime(
+                30,
+                () -> helper.assertTrue(level.isRainingAt(room.boss.blockPosition()), "rained on"));
+        helper.runAtTickTime(
+                230, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+        helper.runAtTickTime(
+                260,
+                () -> {
+                    level.setWeatherParameters(6000, 0, false, false);
+                    level.setRainLevel(0);
+                    helper.assertTrue(!Behaviors.isExposed(room.boss), "only twice");
+                    room.finish();
                 });
     }
 

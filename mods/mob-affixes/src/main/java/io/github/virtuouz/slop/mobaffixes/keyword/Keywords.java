@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.keyword;
 
+import io.github.virtuouz.slop.mobaffixes.behavior.Abilities;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Kind;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Trait;
 import java.util.Collection;
@@ -341,6 +342,7 @@ public final class Keywords {
                     .value("pulse_damage", 0.35)
                     .value("vulnerable_seconds", 8)
                     .value("heat", 5)
+                    .value("smoulder_seconds", 8)
                     .value("burnout_crawl_speed", 0.6)
                     .value("burnout_search_range", 16)
                     .value("burnout_relight_radius", 3)
@@ -570,6 +572,14 @@ public final class Keywords {
                     .value("blood_sigil_damage", 12)
                     .add();
 
+    static {
+        // Each mob lists its own lesser abilities in its own file.
+        Abilities.keywords().forEach(Keywords::register);
+    }
+
+    // Taken before tests can add any.
+    private static final List<Keyword> BUILT_IN = List.copyOf(ALL.values());
+
     /** Keywords that may not share a mob. */
     private static final List<Set<Keyword>> CONFLICTS = List.of(Set.of(REGENERATING, UNDYING));
 
@@ -579,12 +589,27 @@ public final class Keywords {
         return Collections.unmodifiableCollection(ALL.values());
     }
 
+    /** Those the mod itself has, which the config file lists. */
+    public static List<Keyword> builtIn() {
+        return BUILT_IN;
+    }
+
     public static Optional<Keyword> get(String id) {
         return Optional.ofNullable(ALL.get(id));
     }
 
     public static boolean conflict(Keyword a, Keyword b) {
-        return a.equals(b) || CONFLICTS.stream().anyMatch(s -> s.contains(a) && s.contains(b));
+        return a.equals(b)
+                || a.clashes().contains(b.id())
+                || b.clashes().contains(a.id())
+                || CONFLICTS.stream().anyMatch(s -> s.contains(a) && s.contains(b));
+    }
+
+    /** Adds a keyword. Other than from here, only tests do: the config file doesn't list theirs. */
+    public static void register(Keyword keyword) {
+        if (ALL.put(keyword.id(), keyword) != null) {
+            throw new IllegalStateException("Duplicate keyword " + keyword.id());
+        }
     }
 
     private static Builder prefix(String id, String text) {
@@ -675,10 +700,10 @@ public final class Keywords {
                             Set.copyOf(mobs),
                             Set.copyOf(unusableBy),
                             Set.copyOf(traits),
-                            values);
-            if (ALL.put(id, keyword) != null) {
-                throw new IllegalStateException("Duplicate keyword " + id);
-            }
+                            values,
+                            null,
+                            Set.of());
+            register(keyword);
             return keyword;
         }
     }

@@ -1,6 +1,9 @@
 package io.github.virtuouz.slop.mobaffixes.test;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.TestAbilities;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -15,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -24,6 +28,10 @@ import org.slf4j.LoggerFactory;
 
 /** How much tick time the keywords of 100 mobs cost. */
 public final class LoadGameTest implements FabricGameTest {
+    static {
+        TestAbilities.register();
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger("slop_mob_affixes_test");
     // Far above every other test, so nothing these mobs do reaches one.
     private static final int HIGH = 150;
@@ -106,6 +114,74 @@ public final class LoadGameTest implements FabricGameTest {
             level.addFreshEntity(mob);
             mobs.add(mob);
         }
+        measure(helper, "Keyword load", mobs, () -> {});
+    }
+
+    // Creepers would blow up their targets, and endermen would leave the platform.
+    private static final List<EntityType<? extends Mob>> ABILITY_TYPES =
+            List.of(
+                    EntityType.ZOMBIE,
+                    EntityType.SKELETON,
+                    EntityType.SPIDER,
+                    EntityType.WITCH,
+                    EntityType.EVOKER,
+                    EntityType.ENDERMITE);
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "load_abilities")
+    public void aHundredMobsWithAbilitiesStayCheap(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        platform(helper, true);
+        AffixRoller roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), level.getRandom());
+        // Targets to use them on, too healthy to die of it.
+        List<Mob> cows = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Mob cow = EntityType.COW.create(level);
+            Vec3 spot = helper.absoluteVec(new Vec3(1.5 + i % 2 * 4, HIGH + 1, 1.5 + i / 2 * 4));
+            cow.moveTo(spot.x, spot.y, spot.z, 0, 0);
+            cow.setNoAi(true);
+            cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1024);
+            cow.setHealth(1024);
+            level.addFreshEntity(cow);
+            cows.add(cow);
+        }
+        List<Mob> mobs = new java.util.ArrayList<>();
+        for (int i = 0; i < PER_SIDE * PER_SIDE; i++) {
+            Mob mob = ABILITY_TYPES.get(i % ABILITY_TYPES.size()).create(level);
+            Vec3 spot =
+                    helper.absoluteVec(
+                            new Vec3(
+                                    0.5 + i % PER_SIDE * SPACING,
+                                    HIGH + 1,
+                                    0.5 + i / PER_SIDE * SPACING));
+            mob.moveTo(spot.x, spot.y, spot.z, 0, 0);
+            mob.setPersistenceRequired();
+            Tier tier = i % 2 == 0 ? Tier.IRON : Tier.DIAMOND;
+            List<Keyword> keywords =
+                    new java.util.ArrayList<>(
+                            roller.rollKeywords(tier, AffixedMobs.typeOf(mob), false));
+            // Mobs that have no abilities of their own yet borrow the test ones.
+            if (keywords.stream().noneMatch(k -> k.kind() == Keyword.Kind.ABILITY)) {
+                keywords.add(Keywords.get("test_jab").orElseThrow());
+                keywords.add(Keywords.get("test_burst").orElseThrow());
+            }
+            AffixedMobs.assign(mob, tier, keywords, false);
+            level.addFreshEntity(mob);
+            mob.setTarget(cows.get(i % cows.size()));
+            mobs.add(mob);
+        }
+        measure(
+                helper,
+                "Ability load",
+                mobs,
+                () ->
+                        helper.assertTrue(
+                                mobs.stream().anyMatch(mob -> !TestAbilities.seen(mob).isEmpty()),
+                                "no ability was used"));
+    }
+
+    private static void measure(
+            GameTestHelper helper, String what, List<Mob> mobs, Runnable check) {
+        ServerLevel level = helper.getLevel();
         helper.runAtTickTime(
                 WARMUP_TICKS,
                 () -> {
@@ -126,17 +202,19 @@ public final class LoadGameTest implements FabricGameTest {
                                     .count();
                     double millis = total / 1e6 / Math.max(ticks, 1);
                     LOG.info(
-                            "Keyword load: {} of {} mobs ticking, {} ms per tick of mod end-of-tick"
-                                    + " work over {} ticks, {} ms whole server tick",
+                            "{}: {} of {} mobs ticking, {} ms per tick of mod end-of-tick work over"
+                                    + " {} ticks, {} ms whole server tick",
+                            what,
                             ticking,
                             mobs.size(),
                             String.format("%.3f", millis),
                             ticks,
                             String.format(
                                     "%.3f", level.getServer().getAverageTickTimeNanos() / 1e6));
+                    check.run();
                     clear(helper);
                     helper.assertTrue(ticks > 0, "nothing was measured");
-                    helper.assertTrue(millis < LIMIT_MILLIS, "keywords took " + millis + " ms");
+                    helper.assertTrue(millis < LIMIT_MILLIS, what + " took " + millis + " ms");
                     helper.succeed();
                 });
     }
