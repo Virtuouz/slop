@@ -8,6 +8,7 @@
     "fabric-gametest": ["io.github.virtuouz.slop.testbed.VanillaClientGameTest",
       "io.github.virtuouz.slop.testbed.WeaponMovesetGameTest",
       "io.github.virtuouz.slop.testbed.SwingEffectGameTest",
+      "io.github.virtuouz.slop.testbed.SwingBodyGameTest",
       "io.github.virtuouz.slop.testbed.WeaponRewardGameTest"]
   }
 }

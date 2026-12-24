@@ -1,0 +1,20 @@
+{
+  "size": 1,
+  "speeds": {
+    "walk": 2.5
+  },
+  "shadow": 0.45,
+  "tracking": {
+    "bone": "look",
+    "range": 16,
+    "yaw": 70,
+    "pitch": 40
+  },
+  "parts": {
+    "holding_bow": {
+      "show": [
+        "bow"
+      ]
+    }
+  }
+}

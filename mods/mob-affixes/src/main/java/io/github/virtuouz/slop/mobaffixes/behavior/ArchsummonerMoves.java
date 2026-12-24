@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -475,7 +476,7 @@ final class ArchsummonerMoves extends MoveSet {
 
         private void draw(int age) {
             ServerLevel level = level();
-            Vec3 foot = mob.position();
+            Vec3 foot = Bodies.foot(mob);
             double radius = grown(values.get("price_ring_radius"));
             if (age % 4 == 0) {
                 int points = (int) (radius * 14);
@@ -709,7 +710,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             if (tick % 6 == 1) {
                 sigil(level, BLOOD.dust(0.9), foot, CIRCLE, tick * 0.008);
             }
@@ -799,7 +800,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             double radius = attack.get("radius");
             if (tick % 4 == 1) {
                 Fx.ring(level, BLOOD.dust(1), above(foot, 0.15), radius, (int) (radius * 9), 0);
@@ -828,7 +829,7 @@ final class ArchsummonerMoves extends MoveSet {
         void strike(Attack attack) {
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
-            Vec3 foot = mob.position();
+            Vec3 foot = Bodies.foot(mob);
             double radius = attack.get("radius");
             Fx.sound(level, foot, SoundEvents.ANVIL_LAND, 1.5, 0.6);
             Fx.sound(level, foot, SoundEvents.TRIDENT_THUNDER.value(), 0.7, 0.7);
@@ -845,7 +846,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void follow(Attack attack, int tick) {
             if (tick <= BURST_TICKS) {
-                Vec3 foot = attack.mob.position();
+                Vec3 foot = Bodies.foot(attack.mob);
                 double reach = attack.get("radius") * tick / BURST_TICKS;
                 Fx.ring(attack.level(), IRON.dust(1.3), above(foot, 1.2), reach, 28, tick);
                 Fx.ring(attack.level(), BLOOD.fading(1.4), above(foot, 0.9), reach, 20, -tick);
@@ -1309,7 +1310,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             super.warn(attack, tick);
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             if (tick % 6 == 1) {
                 sigil(attack.level(), BLOOD.dust(1), foot, 2.5, -tick * 0.01);
             }
@@ -1321,7 +1322,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void strike(Attack attack) {
             super.strike(attack);
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             Fx.column(attack.level(), ParticleTypes.SOUL, foot, 4, 2, 40, 0.08);
             Fx.column(attack.level(), ParticleTypes.DAMAGE_INDICATOR, foot, 3, 2, 20, 0.2);
             Fx.sound(attack.level(), foot, SoundEvents.BELL_BLOCK, 3, 0.5);

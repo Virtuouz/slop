@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.client;
 
+import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
 import io.github.virtuouz.slop.mobaffixes.mob.DetailDistance;
@@ -54,6 +55,7 @@ public final class VisibleBosses {
             };
 
     private static final Map<Integer, BossPoses.Pose> POSES = new HashMap<>();
+    private static final Map<Integer, BodyPose> BODIES = new HashMap<>();
     private static final Map<Integer, MobLooks.Look> LOOKS = new HashMap<>();
     private static final Map<Integer, Long> MOVE_STARTS = new HashMap<>();
     private static final Map<Integer, Integer> MOVE_TICKS = new HashMap<>();
@@ -90,8 +92,13 @@ public final class VisibleBosses {
         }
     }
 
+    static void put(BodyPose body) {
+        BODIES.put(body.entity(), body);
+    }
+
     static void remove(int entity) {
         POSES.remove(entity);
+        BODIES.remove(entity);
         LOOKS.remove(entity);
         MOVE_STARTS.remove(entity);
         MOVE_TICKS.remove(entity);
@@ -100,6 +107,7 @@ public final class VisibleBosses {
 
     static void clear() {
         POSES.clear();
+        BODIES.clear();
         LOOKS.clear();
         MOVE_STARTS.clear();
         MOVE_TICKS.clear();
@@ -109,6 +117,15 @@ public final class VisibleBosses {
     @Nullable
     public static BossPoses.Pose pose(Entity entity) {
         return POSES.get(entity.getId());
+    }
+
+    static boolean isPart(Entity entity) {
+        return BODIES.values().stream().anyMatch(body -> body.parts().contains(entity.getId()));
+    }
+
+    @Nullable
+    public static BodyPose body(Entity entity) {
+        return BODIES.get(entity.getId());
     }
 
     /** How much of the move's wind-up has passed, from 0 to 1. */

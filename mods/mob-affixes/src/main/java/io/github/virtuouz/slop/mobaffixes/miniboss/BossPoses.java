@@ -174,6 +174,15 @@ public final class BossPoses {
         }
     }
 
+    /** The move whose animation is winding up, or null. */
+    @Nullable
+    public static String windingUp(Mob mob) {
+        Playing playing = mob.getAttached(PLAYING);
+        return playing != null && playing.strikeAt > mob.level().getGameTime()
+                ? playing.move
+                : null;
+    }
+
     /**
      * What a player who starts to see the mob now should be told.
      *

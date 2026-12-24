@@ -1,7 +1,8 @@
 # Slop Combat
 
 A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. **So
-far it has the light attacks.** Heavy attacks, rolls, blocks, stamina and stagger aren't built yet.
+far it has light and heavy attacks and stamina.** Rolls, blocks and the bosses' stagger bars aren't
+built yet.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
 what to install when joining. Fabric API is required, and the Slop core is included.
@@ -10,13 +11,21 @@ The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md
 
 ## Attacking
 
-Holding a weapon is enough, there is no combat mode. Each click plays the next attack of the
-weapon's combo and, at its hit moment, hits up to 16 enemies in its shape that you can see (see below). One
-click made during a swing follows it. Holding the button doesn't repeat.
+Holding a weapon is enough, there is no combat mode. Each tap of the attack key plays the next
+attack of the weapon's combo and, at its hit moment, hits up to 16 enemies in its shape that you can
+see (see below). Holding the key for 0.3 seconds does the heavy attack instead. One click made
+during a swing follows it. Holding the key longer doesn't repeat. It is the attack key as you have
+set it, and the use button is left alone.
+
+- **Light attacks** cost nothing. A weapon with a heavy attack swings them when you let go of the
+  key, one without swings at once.
+- **Heavy attacks** cost 20 stamina, take longer and hit harder. The weapon dips, and the arm
+  swings at the hit. A heavy attack ends the combo. Without enough stamina there is none: the bar
+  shakes red with a low note.
 
 - **Damage** is vanilla's own attack, so enchantments, armor, critical hits, sprint knockback,
   statistics and other mods' checks work as before. A swing costs durability once, however many it
-  hits. Vanilla's sweep is off. Each attack of a combo scales the damage a little, and the combo as a
+  hits. Vanilla's sweep is off. Each light attack of a combo scales the damage a little, and the combo as a
   whole does what single swings would.
 - **Speed** follows the weapon's attack speed, including haste and mining fatigue. There is no
   weak early hit: a new swing starts when the last one ends.
@@ -29,8 +38,34 @@ click made during a swing follows it. Holding the button doesn't repeat.
   pets, allies of your team, armor stands, boats and other things that aren't alive are only hit
   when you aim at them.
 - **Mining:** a click at a block in reach mines it, unless an enemy is where the swing would go.
+  Holding on to mine never turns into a heavy attack, also when you move onto the block within the
+  0.3 seconds.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
+
+## Stamina
+
+You have 100. It comes back at 20 a second, starting a second after you last used some. Only that
+refills it: leaving the game, dying, changing dimension and switching weapons don't. Creative mode
+uses none. A small bar below the crosshair shows it while it isn't full, with a mark at the cost of
+a heavy attack. Below the mark the bar turns dull.
+
+## Stagger
+
+Heavy attacks report the moveset's `stagger` for each mob they hurt (sword 15, hammer 22.5, dagger
+9). Nothing keeps stagger bars yet.
+
+## Settings
+
+`config/slop_combat.json` on the server. `/slop reload` reads it again.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `stamina_max` | The most stamina a player has (1 to 10000) | `100` |
+| `stamina_per_second` | What comes back each second (0 to 10000) | `20` |
+| `stamina_delay_seconds` | How long after a use nothing comes back (0 to 60) | `1` |
+| `heavy_cost` | What a heavy attack costs (0 to 10000) | `20` |
+| `heavy_hold_seconds` | How long the attack key is held for a heavy attack (0.1 to 2) | `0.3` |
 
 Bare hands, items without a moveset (tools, bows, the trident) and servers without the mod behave
 exactly as in vanilla.
@@ -141,4 +176,5 @@ vanilla:
 ## For other mods
 
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
-item's moveset, on the server and in the player's game, and `HitShapes.register` adds a shape.
+item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape, and
+`Stamina.get` and `Stamina.spend` read and use a player's stamina on the server.

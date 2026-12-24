@@ -3,11 +3,13 @@ package io.github.virtuouz.slop.combat.test;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Arc;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.api.Stamina;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -54,6 +56,8 @@ public final class SwingGameTest implements FabricGameTest {
     private static final Map<ServerPlayer, EmbeddedChannel> CHANNELS = new HashMap<>();
     private static final Map<Entity, Entity> PARTS = new HashMap<>();
     private static final Map<Entity, List<Float>> HITS = new HashMap<>();
+    private static final Map<Entity, List<Boolean>> HEAVY = new HashMap<>();
+    private static final Map<Entity, List<Double>> STAGGERED = new HashMap<>();
 
     static {
         // As a mod does that gives a mob several hitboxes: the attack goes on to the mob.
@@ -67,15 +71,21 @@ public final class SwingGameTest implements FabricGameTest {
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
             if (HITS.containsKey(target)) {
                 HITS.get(target).add(damage);
+                HEAVY.computeIfAbsent(target, key -> new ArrayList<>()).add(heavy);
             }
         });
+        Stagger.ADDED.register((mob, player, points) ->
+                STAGGERED.computeIfAbsent(mob, key -> new ArrayList<>()).add(points));
     }
 
     private static ServerPlayer player(GameTestHelper helper, Vec3 at, ItemStack weapon) {
+        return player(helper, at, weapon, new GameProfile(UUID.randomUUID(), "swing-test"));
+    }
+
+    private static ServerPlayer player(
+            GameTestHelper helper, Vec3 at, ItemStack weapon, GameProfile profile) {
         ServerLevel level = helper.getLevel();
-        CommonListenerCookie cookie =
-                CommonListenerCookie.createInitial(
-                        new GameProfile(UUID.randomUUID(), "swing-test"), false);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player =
                 new ServerPlayer(
                         level.getServer(),
@@ -89,7 +99,7 @@ public final class SwingGameTest implements FabricGameTest {
 
                     @Override
                     public boolean isCreative() {
-                        return false;
+                        return getTags().contains("creative");
                     }
                 };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -636,6 +646,133 @@ public final class SwingGameTest implements FabricGameTest {
                                 helper.assertFalse(Targets.mines(player, arc), "A zombie didn't");
                                 end(helper, player);
                             });
+                });
+    }
+
+    private static final int HEAVY_KIND = 1;
+
+    private static boolean heavy(ServerPlayer player, int number) {
+        return Swings.attack(player, number, HEAVY_KIND);
+    }
+
+    private static void expectStamina(GameTestHelper helper, ServerPlayer player, double stamina) {
+        helper.assertTrue(
+                Math.abs(Stamina.get(player) - stamina) < 0.01,
+                "Stamina " + Stamina.get(player) + ", not " + stamina);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aHeavyAttackCostsStaminaAndLandsAfterItsWindUp(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        Mob creeper = mob(helper, EntityType.CREEPER, NEAR);
+        HITS.put(creeper, new ArrayList<>());
+        helper.runAfterDelay(
+                1,
+                () -> {
+                    helper.assertTrue(heavy(player, 1), "Heavy attack refused");
+                    expectStamina(helper, player, 80);
+                    helper.assertTrue(slowed(player), "Not slowed");
+                    helper.assertFalse(hit(player, 1, creeper), "Hits before the wind-up");
+                    // A sword's heavy swing is 18.75 ticks and hits at 0.55 of that.
+                    helper.runAfterDelay(
+                            8,
+                            () -> {
+                                helper.assertTrue(hit(player, 1, creeper), "Hits refused");
+                                expectLost(helper, creeper, 0, "Before the hit moment");
+                                helper.runAfterDelay(
+                                        4,
+                                        () -> {
+                                            expectLost(helper, creeper, 7 * 1.7F, "Heavy");
+                                            helper.assertTrue(
+                                                    HEAVY.get(creeper).equals(List.of(true)),
+                                                    "HIT said " + HEAVY.get(creeper));
+                                            helper.assertTrue(
+                                                    STAGGERED.get(creeper).equals(List.of(15.0)),
+                                                    "Stagger " + STAGGERED.get(creeper));
+                                            int worn = player.getMainHandItem().getDamageValue();
+                                            helper.assertTrue(worn == 1, "Worn " + worn);
+                                            end(helper, player);
+                                        });
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void withoutStaminaOnlyLightAttacksWork(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        Mob creeper = mob(helper, EntityType.CREEPER, NEAR);
+        HITS.put(creeper, new ArrayList<>());
+        helper.runAfterDelay(
+                1,
+                () -> {
+                    helper.assertTrue(Stamina.spend(player, 81), "Could not spend");
+                    helper.assertFalse(Stamina.spend(player, 20), "Spent more than there is");
+                    helper.assertFalse(heavy(player, 1), "Heavy attack without stamina");
+                    helper.assertFalse(slowed(player), "A refused attack slowed");
+                    expectStamina(helper, player, 19);
+                    helper.assertTrue(swing(player, 2), "Light attack refused");
+                    expectStamina(helper, player, 19);
+                    helper.runAfterDelay(
+                            HIT,
+                            () -> {
+                                hit(player, 2, creeper);
+                                helper.runAfterDelay(
+                                        1,
+                                        () -> {
+                                            helper.assertTrue(
+                                                    HEAVY.get(creeper).equals(List.of(false)),
+                                                    "HIT said " + HEAVY.get(creeper));
+                                            helper.assertFalse(
+                                                    STAGGERED.containsKey(creeper),
+                                                    "A light attack staggered");
+                                            expectStamina(helper, player, 19);
+                                            // A second after its use it is back at 20 a second.
+                                            helper.runAfterDelay(
+                                                    22,
+                                                    () -> {
+                                                        expectStamina(helper, player, 19 + 10);
+                                                        end(helper, player);
+                                                    });
+                                        });
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nothingButTimeRefillsStamina(GameTestHelper helper) {
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "stamina-test");
+        ServerPlayer player = player(helper, PLAYER, sword(), profile);
+        helper.runAfterDelay(
+                1,
+                () -> {
+                    var players = helper.getLevel().getServer().getPlayerList();
+                    helper.assertTrue(Stamina.spend(player, 90), "Could not spend");
+                    player.getInventory().selected = 1;
+                    expectStamina(helper, player, 10);
+                    players.remove(player);
+                    ServerPlayer again = player(helper, PLAYER, sword(), profile);
+                    expectStamina(helper, again, 10);
+                    again.setHealth(0);
+                    ServerPlayer reborn =
+                            players.respawn(again, false, Entity.RemovalReason.KILLED);
+                    expectStamina(helper, reborn, 10);
+                    end(helper, reborn);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void creativeModeUsesNoStamina(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        helper.runAfterDelay(
+                1,
+                () -> {
+                    Stamina.spend(player, 100);
+                    player.addTag("creative");
+                    helper.assertTrue(heavy(player, 1), "Heavy attack refused");
+                    expectStamina(helper, player, 100);
+                    player.removeTag("creative");
+                    expectStamina(helper, player, 0);
+                    end(helper, player);
                 });
     }
 }

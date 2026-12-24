@@ -6,6 +6,11 @@
   and vanilla's sweep is replaced by the shape.
 - Each player's hits count on their own, so two players on one boss both do full damage.
 - You walk slower while swinging.
+- Heavy attacks: hold the attack key for 0.3 seconds. They cost 20 stamina, and are refused without
+  it. Light attacks cost nothing, and with these weapons now swing when you let go of the key.
+- Stamina, shown as a small bar below the crosshair while it isn't full. It is kept by the server.
+  Its values and the heavy attack's cost are in `config/slop_combat.json`.
+- Heavy attacks count towards stagger, and effects that wait for a heavy hit work.
 - A swing takes only enemies along: monsters, attacking mobs and other players. Villagers, animals,
   golems and calm neutral mobs are hit only when you aim at them.
 - A swing costs the weapon durability once, however many it hits.
