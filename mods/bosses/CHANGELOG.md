@@ -11,3 +11,4 @@ The base for five bosses of their own. None has its fight or its model yet.
 - Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
   in reach, and takes her farewell before she dies.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
+- Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
