@@ -188,13 +188,15 @@ public final class MorwennaBehavior extends BossBehavior {
     }
 
     private void step(Boss boss, List<ServerPlayer> fighters) {
-        // The left hand is up half a beat in, the right one a beat later.
+        // Ticks since the loop started.
+        tick++;
         boolean left = tick <= beat / 2 || tick > beat / 2 + beat;
         sway(boss, fighters, left);
+        // The left hand is up half a beat in, the right one a beat later.
         if (tick == beat / 2 || tick == beat / 2 + beat) {
             wave(boss, fighters);
         }
-        if (++tick >= 2 * beat) {
+        if (tick >= 2 * beat) {
             if (++cycle < cycles) {
                 startCycle(boss);
             } else {

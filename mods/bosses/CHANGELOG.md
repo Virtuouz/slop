@@ -1,6 +1,6 @@
 # Unreleased
 
-The base for five bosses of their own. None has its fight yet. Ondine has her model.
+The base for five bosses of their own. Their fights are still to come. Ondine has her model.
 
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
@@ -14,3 +14,4 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- Morwenna dances: waves of her hands call pillars of black flame, each warned of by a circle.

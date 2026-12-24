@@ -64,7 +64,7 @@ public final class MorwennaGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void aPillarWarnsAndThenBurns(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 120);
+        Scene scene = new Scene(helper, 140);
         ServerPlayer player = scene.player(-6, 8);
         ServerPlayer resistant = scene.player(6, 8);
         resistant.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 1000));
@@ -114,7 +114,7 @@ public final class MorwennaGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 100)
     public void theDeathIsNamed(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 121);
+        Scene scene = new Scene(helper, 141);
         ServerPlayer player = scene.player(0, 8);
         Boss boss = scene.still("morwenna", 0, 0);
         scene.after(
@@ -128,7 +128,10 @@ public final class MorwennaGameTest implements FabricGameTest {
                 () -> {
                     scene.check(player.isDeadOrDying(), "Dead");
                     String message =
-                            player.getCombatTracker().getDeathMessage().getContents().toString();
+                            player.getLastDamageSource()
+                                    .getLocalizedDeathMessage(player)
+                                    .getContents()
+                                    .toString();
                     scene.check(message.contains("slop_bosses.black_flame"), message);
                     scene.end();
                 });
@@ -137,7 +140,7 @@ public final class MorwennaGameTest implements FabricGameTest {
     /** Every wave on the beat, with its warning, and the animation started anew with each pair. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 500)
     public void theDanceKeepsTheBeat(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 122);
+        Scene scene = new Scene(helper, 142);
         ServerPlayer player = scene.player(0, 12);
         player.setInvulnerable(true);
         Boss boss = morwenna(scene, 0, 0);
@@ -182,7 +185,7 @@ public final class MorwennaGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
     public void theWavesGoAroundAndAimAhead(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 123);
+        Scene scene = new Scene(helper, 143);
         ServerPlayer standing = scene.player(-10, 10);
         ServerPlayer running = scene.player(8, -12);
         standing.setInvulnerable(true);
@@ -229,7 +232,7 @@ public final class MorwennaGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
     public void lateInTheFightItIsFasterAndTwofold(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 124);
+        Scene scene = new Scene(helper, 144);
         ServerPlayer player = scene.player(0, 12);
         player.setInvulnerable(true);
         Boss boss = morwenna(scene, 0, 0);
@@ -258,7 +261,7 @@ public final class MorwennaGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void theDanceBreaksOffWhenSheIsWeakOrDies(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 125);
+        Scene scene = new Scene(helper, 145);
         ServerPlayer player = scene.player(0, 16);
         player.setInvulnerable(true);
         Boss weak = morwenna(scene, -12, 0);
@@ -294,7 +297,7 @@ public final class MorwennaGameTest implements FabricGameTest {
     /** She never walks after anyone. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void sheDoesNotChase(GameTestHelper helper) {
-        Scene scene = new Scene(helper, 126);
+        Scene scene = new Scene(helper, 146);
         ServerPlayer player = scene.player(0, 20);
         player.setInvulnerable(true);
         Boss boss = scene.boss("morwenna", 0, 0);
