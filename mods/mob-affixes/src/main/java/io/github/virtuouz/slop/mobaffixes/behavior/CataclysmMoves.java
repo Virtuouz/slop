@@ -193,6 +193,9 @@ final class CataclysmMoves extends MoveSet {
 
         /** How far from a spot the fire reaches. */
         double radius();
+
+        /** Puts out the fire that lies this close to a point, and returns where it was. */
+        List<Vec3> snuff(Vec3 from, double within);
     }
 
     private static void remember(Mob caster, Embers embers) {
@@ -206,7 +209,7 @@ final class CataclysmMoves extends MoveSet {
         private static final int LIFE = 40;
 
         private final ServerLevel level;
-        private final List<Vec3> points;
+        private List<Vec3> points;
         private final int life;
         private int age;
         private long shown;
@@ -251,6 +254,14 @@ final class CataclysmMoves extends MoveSet {
         @Override
         public List<Vec3> spots() {
             return points;
+        }
+
+        @Override
+        public List<Vec3> snuff(Vec3 from, double within) {
+            List<Vec3> out = points.stream().filter(at -> at.closerThan(from, within)).toList();
+            // A new list: the old one may still be the move's.
+            points = points.stream().filter(at -> !out.contains(at)).toList();
+            return out;
         }
 
         @Override
@@ -299,12 +310,29 @@ final class CataclysmMoves extends MoveSet {
                 fear[i] = mob.getPathfindingMalus(FEARED[i]);
                 mob.setPathfindingMalus(FEARED[i], 0);
             }
+            snuff();
             glow(0);
             loop("burnout");
             Vec3 core = core(mob);
             Fx.sound(level(), core, SoundEvents.FIRE_EXTINGUISH, 3, 0.5);
             Fx.sound(level(), core, SoundEvents.BEACON_DEACTIVATE, 2, 0.6);
             Fx.burst(level(), ParticleTypes.LARGE_SMOKE, core, 60, grown(0.6), 0.06);
+        }
+
+        /**
+         * It draws the last heat out of the ground: its own fire close by goes out. Fire farther
+         * off, and any that isn't its own, stays.
+         */
+        private void snuff() {
+            double within = grown(values.get("burnt_out_snuff_radius"));
+            for (Embers ground : embers()) {
+                for (Vec3 spot : ground.snuff(mob.position(), within)) {
+                    Vec3 at = spot.add(0, 0.3, 0);
+                    Fx.burst(level(), ParticleTypes.LARGE_SMOKE, at, 8, 0.3, 0.02);
+                    Fx.burst(level(), ParticleTypes.CAMPFIRE_COSY_SMOKE, at, 1, 0.2, 0.01);
+                    Fx.sound(level(), at, SoundEvents.FIRE_EXTINGUISH, 0.6, 0.8);
+                }
+            }
         }
 
         @Override
@@ -1182,6 +1210,7 @@ final class CataclysmMoves extends MoveSet {
         private final double damage;
         private final float fireSeconds;
         private long shown;
+        private boolean out;
         private final double size;
 
         private Pool(
@@ -1201,7 +1230,17 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         public boolean burning() {
-            return age < life && level.getGameTime() - shown <= 1;
+            return !out && age < life && level.getGameTime() - shown <= 1;
+        }
+
+        @Override
+        public List<Vec3> snuff(Vec3 from, double within) {
+            if (!center.closerThan(from, within)) {
+                return List.of();
+            }
+            out = true;
+            age = life; // gone after its next tick
+            return List.of(center);
         }
 
         @Override
@@ -1216,6 +1255,9 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         protected void show() {
+            if (out) {
+                return;
+            }
             shown = level.getGameTime();
             Vec3 at = center.add(0, 0.1, 0);
             if (age % 4 == 1) {
@@ -1238,7 +1280,7 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         protected void touch(LivingEntity victim) {
-            if (Foes.hurt(caster, victim, damage, false) && fireSeconds > 0) {
+            if (!out && Foes.hurt(caster, victim, damage, false) && fireSeconds > 0) {
                 victim.igniteForSeconds(fireSeconds);
             }
         }

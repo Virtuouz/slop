@@ -14,6 +14,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -45,6 +46,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
     private static final int SPIT = START + 20;
     private static final int STAMP = START + 30;
     private static final String BURNT = "burnt_out";
+    private static final String RAIN = "burnt_out_rain";
     private static final BlockPos ROOM_BOSS = new BlockPos(4, 2, 4);
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
@@ -250,39 +252,92 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 });
     }
 
+    /** Its own pool far off stays alight, and it can still crawl there. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BURNT)
-    public void itsOwnEmberPoolRelightsIt(GameTestHelper helper) {
-        Fight fight = Fight.of(helper, "ember_spit", false);
+    public void aFarPoolStillBurnsAndRelightsIt(GameTestHelper helper) {
+        Fight fight = walled(helper, "ember_spit", new BlockPos(1, 2, 1), new BlockPos(6, 2, 6));
+        // Over eight blocks from the middle pool. The others are beyond the walls.
+        Vec3 pool = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(6, 2, 6)));
+        Vec3 from = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(0, 2, 0)));
+        boolean[] cold = {false, false};
         helper.runAtTickTime(
-                SPIT + 60,
+                SPIT + 40,
                 () -> {
-                    fight.cow.clearFire();
-                    Vec3 pool = Vec3.atBottomCenterOf(helper.absolutePos(VICTIM));
-                    fight.boss.setPos(pool);
-                    fight.cow.setPos(pool.add(0, 0, -5));
+                    fight.cow.discard();
+                    fight.boss.setPos(from.add(0.2, 0, 0.2));
+                    fight.boss.setNoAi(false);
+                    helper.assertTrue(Behaviors.startMove(fight.boss, "vulnerable"), "the command");
+                    cold[0] = true;
+                });
+        helper.onEachTick(() -> {
+            if (cold[0] && !cold[1] && !Behaviors.isExposed(fight.boss)) {
+                cold[1] = true;
+                double off = fight.boss.position().distanceTo(pool);
+                helper.assertTrue(off < 3.5, "relit at the pool: " + off + " away");
+                fight.finish();
+            }
+        });
+        helper.runAtTickTime(
+                SPIT + 180, () -> helper.assertTrue(cold[1], "never reached the pool"));
+    }
+
+    /** The last move's own ground goes out with it, so it isn't lit again at once. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void aLungeThatEmptiesItsHeatDoesNotRelightIt(GameTestHelper helper) {
+        Fight fight = walled(helper, "lunge", new BlockPos(4, 2, 1), new BlockPos(4, 2, 6));
+        fight.boss.setNoAi(false);
+        TestExposure.movesDone(fight.boss, 4);
+        int strike = START + 30;
+        // Where it will land is fixed by now: nobody is left there to burn.
+        helper.runAtTickTime(
+                strike - 4,
+                () -> {
+                    Vec3 aside = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 2)));
+                    fight.cow.teleportTo(aside.x, aside.y, aside.z);
+                });
+        int[] cold = {0};
+        helper.onEachTick(() -> {
+            if (Behaviors.isExposed(fight.boss)) {
+                cold[0]++;
+            } else if (cold[0] > 0 && cold[0] < 60) {
+                helper.fail("relit after " + cold[0] + " ticks");
+            }
+            if (cold[0] == 60) {
+                fight.finish();
+            }
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void theGroundAtItsFeetGoesOutAsItGoesCold(GameTestHelper helper) {
+        Fight fight = Fight.of(helper, "fissure", false);
+        Vec3 crack = Vec3.atBottomCenterOf(helper.absolutePos(BOSS)).add(0, 0, 2.5);
+        helper.runAtTickTime(
+                STAMP + 30,
+                () -> {
+                    fight.boss.setPos(crack);
+                    fight.move(3, 6);
                     helper.assertTrue(Behaviors.startMove(fight.boss, "vulnerable"), "the command");
                 });
         helper.runAtTickTime(
-                SPIT + 70,
-                () -> helper.assertTrue(Behaviors.isExposed(fight.boss), "a moment to see it"));
-        helper.runAtTickTime(
-                SPIT + 90,
+                STAMP + 70,
                 () -> {
-                    helper.assertTrue(!Behaviors.isExposed(fight.boss), "relit by the pool");
+                    helper.assertTrue(Behaviors.isExposed(fight.boss), "it went out");
                     fight.finish();
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 350, batch = BURNT)
-    public void theGroundItLeftBurningRelightsItUntilTheFlamesAreOut(GameTestHelper helper) {
+    public void theGroundFartherOffRelightsItUntilTheFlamesAreOut(GameTestHelper helper) {
         Fight fight = Fight.of(helper, "fissure", false);
-        // On the crack, with nobody near.
         Vec3 crack = Vec3.atBottomCenterOf(helper.absolutePos(BOSS)).add(0, 0, 2.5);
+        // It goes cold well above the crack, out of reach of it, and is then put on it.
         Runnable goCold =
                 () -> {
-                    fight.boss.setPos(crack);
+                    fight.boss.setPos(crack.add(0, 10, 0));
                     fight.move(3, 6);
                     helper.assertTrue(Behaviors.startMove(fight.boss, "vulnerable"), "the command");
+                    fight.boss.setPos(crack);
                 };
         helper.runAtTickTime(STAMP + 30, goCold);
         helper.runAtTickTime(
@@ -298,12 +353,25 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 });
     }
 
+    /** A {@link Fight} inside glass walls, out of reach of other tests' fires. */
+    private static Fight walled(GameTestHelper helper, String move, BlockPos at, BlockPos cowAt) {
+        Fight fight = Fight.of(helper, move, false);
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                if (x == 0 || x == 7 || z == 0 || z == 7) {
+                    for (int y = 2; y < 6; y++) {
+                        helper.setBlock(x, y, z, Blocks.GLASS);
+                    }
+                }
+            }
+        }
+        fight.boss.setPos(Vec3.atBottomCenterOf(helper.absolutePos(at)));
+        fight.cow.setPos(Vec3.atBottomCenterOf(helper.absolutePos(cowAt)));
+        return fight;
+    }
+
     /** Rain keeps it out like standing water does, even beside a fire. */
-    @GameTest(
-            template = EMPTY_STRUCTURE,
-            timeoutTicks = 350,
-            batch = "burnt_out_rain",
-            skyAccess = true)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 350, batch = RAIN, skyAccess = true)
     public void rainKeepsItColdTwice(GameTestHelper helper) {
         // The weather is the whole world's, so this has a batch to itself.
         ServerLevel level = helper.getLevel();
@@ -319,11 +387,16 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 260,
                 () -> {
-                    level.setWeatherParameters(6000, 0, false, false);
-                    level.setRainLevel(0);
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "only twice");
                     room.finish();
                 });
+    }
+
+    /** Also when the rain test failed. */
+    @AfterBatch(batch = RAIN)
+    public void clearTheRain(ServerLevel level) {
+        level.setWeatherParameters(6000, 0, false, false);
+        level.setRainLevel(0);
     }
 
     /** Two splash bottles and no more, at two seconds each. */

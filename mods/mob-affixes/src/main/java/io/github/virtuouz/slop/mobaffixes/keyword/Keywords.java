@@ -343,6 +343,7 @@ public final class Keywords {
                     .value("vulnerable_seconds", 8)
                     .value("heat", 5)
                     .value("smoulder_seconds", 8)
+                    .value("burnt_out_snuff_radius", 5)
                     .value("burnout_crawl_speed", 0.6)
                     .value("burnout_search_range", 16)
                     .value("burnout_relight_radius", 3)
