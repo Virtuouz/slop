@@ -3,4 +3,5 @@ plugins { id 'slop.publish' }
 // The unit tests read the example files that the in-game tests load.
 tasks.named('test') {
     systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
+    testLogging.showStandardStreams = project.hasProperty('maps')
 }

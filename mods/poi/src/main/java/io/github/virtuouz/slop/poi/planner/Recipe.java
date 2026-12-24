@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
+import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +21,7 @@ public record Recipe(
         String id,
         Poi poi,
         Purpose purpose,
+        Shape shape,
         Map<String, RoomType> rooms,
         Map<String, Set<String>> roomTags,
         Map<String, Style> styles,

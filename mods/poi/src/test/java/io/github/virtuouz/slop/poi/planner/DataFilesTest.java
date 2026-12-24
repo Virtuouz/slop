@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
@@ -112,6 +113,30 @@ class DataFilesTest {
     }
 
     @Test
+    void countsThatNoMapCanHaveLeaveOutThePurpose() {
+        JsonObject purpose = Examples.json("purpose", "watchtower").getAsJsonObject();
+        // Six rooms can't fit on a route of two with one branch of one.
+        purpose.add("room_count", JsonParser.parseString("{\"min\": 6, \"max\": 6}"));
+        purpose.add("route_length", JsonParser.parseString("{\"min\": 2, \"max\": 2}"));
+        Catalog.Files files = Examples.files();
+        Catalog catalog =
+                Catalog.of(
+                        new Catalog.Files(
+                                files.pois(),
+                                Map.of(id("watchtower"), Examples.read(Purpose.CODEC, purpose)),
+                                files.rooms(),
+                                files.styles(),
+                                files.histories(),
+                                files.shapes(),
+                                files.roomTags()),
+                        Examples.EVERYTHING);
+        assertTrue(catalog.recipes().isEmpty());
+        assertTrue(
+                catalog.problems().get(0).message().contains("don't fit together"),
+                catalog.problems().toString());
+    }
+
+    @Test
     void joinedRoomsAndTagsReachTheRecipe() {
         Recipe recipe = Examples.recipe();
         assertEquals(id("kennel"), recipe.purpose().rooms().rare().get(0).id());
@@ -162,6 +187,7 @@ class DataFilesTest {
                 rooms,
                 files.styles(),
                 files.histories(),
+                files.shapes(),
                 files.roomTags());
     }
 }

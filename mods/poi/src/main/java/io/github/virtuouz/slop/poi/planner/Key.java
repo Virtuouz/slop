@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
+import io.github.virtuouz.slop.poi.planner.plan.SpotFacts;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
 import io.github.virtuouz.slop.poi.planner.plan.Theme;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
@@ -18,6 +19,7 @@ import java.util.List;
 public record Key<T>(String name) {
     public static final Key<Theme> THEME = new Key<>("theme");
     public static final Key<RoomMap> ROOM_MAP = new Key<>("room_map");
+    public static final Key<List<SpotFacts>> SPOT_FACTS = new Key<>("spot_facts");
     public static final Key<List<Volume>> VOLUMES = new Key<>("volumes");
     public static final Key<List<Room>> ROOMS = new Key<>("rooms");
     public static final Key<List<Door>> DOORS = new Key<>("doors");

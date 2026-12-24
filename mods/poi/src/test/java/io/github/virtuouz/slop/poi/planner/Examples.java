@@ -8,10 +8,13 @@ import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
+import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +54,18 @@ final class Examples {
         return read(codec, json(folder, name));
     }
 
+    /** A shape that the mod ships. */
+    static Shape shape(String name) {
+        String path = "/data/slop_poi/slop_poi/shape/" + name + ".json";
+        try (var in = Examples.class.getResourceAsStream(path)) {
+            return read(
+                    Shape.CODEC,
+                    JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     static Catalog.Files files() {
         return new Catalog.Files(
                 Map.of(id("watchtower"), read(Poi.CODEC, "poi", "watchtower")),
@@ -61,6 +76,7 @@ final class Examples {
                         id("kennel"), read(RoomType.CODEC, "room", "kennel")),
                 Map.of(id("stone"), read(Style.CODEC, "style", "stone")),
                 Map.of(id("abandoned"), read(History.CODEC, "history", "abandoned")),
+                Map.of("slop_poi:line", shape("line")),
                 Map.of(id("high"), Set.of(id("lookout"))));
     }
 

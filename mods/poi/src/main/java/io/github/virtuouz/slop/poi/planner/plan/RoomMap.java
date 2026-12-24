@@ -5,10 +5,28 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
 
-/** Which spots there are and how they connect, before any wall. */
-public record RoomMap(List<Spot> spots, List<Connection> connections, int entrance, int goal) {
-    /** No spots. The entrance and goal of such a map name nothing. */
-    public static final RoomMap EMPTY = new RoomMap(List.of(), List.of(), -1, -1);
+/**
+ * Which spots there are and how they connect, before any wall.
+ *
+ * @param spots each at the position of its id
+ * @param route the spots of the main route, from the entrance to the goal
+ */
+public record RoomMap(List<Spot> spots, List<Connection> connections, List<Integer> route) {
+    public static final RoomMap EMPTY = new RoomMap(List.of(), List.of(), List.of());
+
+    public RoomMap {
+        spots = List.copyOf(spots);
+        connections = List.copyOf(connections);
+        route = List.copyOf(route);
+    }
+
+    public int entrance() {
+        return route.get(0);
+    }
+
+    public int goal() {
+        return route.get(route.size() - 1);
+    }
 
     /**
      * @param room the room type, empty until one is chosen
@@ -25,13 +43,16 @@ public record RoomMap(List<Spot> spots, List<Connection> connections, int entran
     public enum Mark {
         OPEN,
         LOCKED,
+        /** Hidden. */
         SECRET,
+        /** Opens only from {@code from}, and from then on works both ways. */
         SHORTCUT;
 
         static final Codec<Mark> CODEC = Names.of(Mark.class);
     }
 
     /**
+     * @param from the side nearer the entrance, or for a shortcut the deeper side it opens from
      * @param key the spot with the key to a locked connection
      */
     public record Connection(int from, int to, Mark mark, Optional<Integer> key) {
@@ -53,7 +74,6 @@ public record RoomMap(List<Spot> spots, List<Connection> connections, int entran
                                             .listOf()
                                             .fieldOf("connections")
                                             .forGetter(RoomMap::connections),
-                                    Codec.INT.fieldOf("entrance").forGetter(RoomMap::entrance),
-                                    Codec.INT.fieldOf("goal").forGetter(RoomMap::goal))
+                                    Codec.INT.listOf().fieldOf("route").forGetter(RoomMap::route))
                             .apply(instance, RoomMap::new));
 }

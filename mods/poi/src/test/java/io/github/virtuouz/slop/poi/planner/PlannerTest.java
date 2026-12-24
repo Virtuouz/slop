@@ -150,8 +150,7 @@ class PlannerTest {
                                 List.of(
                                         new RoomMap.Connection(
                                                 0, 1, RoomMap.Mark.LOCKED, Optional.of(0))),
-                                0,
-                                1),
+                                List.of(0, 1)),
                         List.of(new Volume("tower", box)),
                         List.of(new Room(0, box)),
                         List.of(new Door(0, 1, box, Facing.EAST)),

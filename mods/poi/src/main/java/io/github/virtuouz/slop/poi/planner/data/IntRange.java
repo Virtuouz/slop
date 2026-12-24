@@ -11,13 +11,18 @@ public record IntRange(int min, int max) {
 
     /** {@code {"min": 1, "max": 3}}, both needed. */
     static Codec<IntRange> between(int lowest) {
+        return between(lowest, Integer.MAX_VALUE);
+    }
+
+    static Codec<IntRange> between(int lowest, int highest) {
+        Codec<Integer> value = Codec.intRange(lowest, highest);
         return checked(
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
                                 instance.group(
-                                                Fields.required(atLeast(lowest), "min")
+                                                Fields.required(value, "min")
                                                         .forGetter(IntRange::min),
-                                                Fields.required(atLeast(lowest), "max")
+                                                Fields.required(value, "max")
                                                         .forGetter(IntRange::max))
                                         .apply(instance, IntRange::new))));
     }
