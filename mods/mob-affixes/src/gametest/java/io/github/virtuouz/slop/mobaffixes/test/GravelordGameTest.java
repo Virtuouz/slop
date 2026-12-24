@@ -504,15 +504,15 @@ public final class GravelordGameTest implements FabricGameTest {
                 30,
                 () -> {
                     boss.setYBodyRot(0);
-                    near(helper, 2, multiplier(helper, boss, 180), "straight behind");
-                    near(helper, 2, multiplier(helper, boss, 180 - 68), "edge of the arc");
-                    near(helper, 2, multiplier(helper, boss, 180 + 68), "other edge");
+                    near(helper, 3, multiplier(helper, boss, 180), "straight behind");
+                    near(helper, 3, multiplier(helper, boss, 180 - 68), "edge of the arc");
+                    near(helper, 3, multiplier(helper, boss, 180 + 68), "other edge");
                     near(helper, 1, multiplier(helper, boss, 180 - 72), "past the edge");
                     near(helper, 1, multiplier(helper, boss, 180 + 72), "past the other edge");
                     near(helper, 1, multiplier(helper, boss, 0), "front");
                     DamageSources sources = helper.getLevel().damageSources();
                     Mob behind = victim(helper, POS.north(2));
-                    near(helper, 2, incoming(boss, arrow(helper, behind, 1)), "arrow in the back");
+                    near(helper, 3, incoming(boss, arrow(helper, behind, 1)), "arrow in the back");
                     near(helper, 1, incoming(boss, arrow(helper, cow, -1)), "arrow from the front");
                     near(helper, 1, incoming(boss, sources.magic()), "not aimed");
                     behind.discard();
@@ -531,7 +531,7 @@ public final class GravelordGameTest implements FabricGameTest {
 
     @GameTest(
             template = EMPTY_STRUCTURE,
-            timeoutTicks = 300,
+            timeoutTicks = 360,
             batch = "gravelord_unburdened_players")
     public void severalPlayersShareTheFight(GameTestHelper helper) {
         floor(helper);
@@ -566,25 +566,25 @@ public final class GravelordGameTest implements FabricGameTest {
                     }
                     boss.setYBodyRot(0);
                     near(helper, 1, incoming(boss, blow(helper, tank)), "whom it faces");
-                    near(helper, 2, incoming(boss, blow(helper, flank)), "their friend behind");
+                    near(helper, 3, incoming(boss, blow(helper, flank)), "their friend behind");
                     move(helper, tank, POS.south(2));
                     move(helper, flank, POS.north(2));
                 });
-        // It starts to lift at about tick 192, and turns its back to its target.
+        // It starts to lift at about tick 232, and turns its back to its target.
         helper.runAtTickTime(
-                200,
+                240,
                 () -> {
                     same(helper, "stone_lift", BossPoses.pose(boss, TITLE).move(), "lifting");
-                    near(helper, 2, incoming(boss, blow(helper, tank)), "behind it now");
+                    near(helper, 3, incoming(boss, blow(helper, tank)), "behind it now");
                     near(helper, 1, incoming(boss, blow(helper, flank)), "in front now");
                     boss.invulnerableTime = 0;
                     boss.hurt(blow(helper, tank), 1);
                     helper.getLevel().getServer().getPlayerList().remove(tank);
                 });
-        // It would have been done at 222, without the blow that pushed it back.
-        helper.runAtTickTime(227, () -> helper.assertTrue(Behaviors.isExposed(boss), "delayed"));
+        // It would have been done at 262, without the blow that pushed it back.
+        helper.runAtTickTime(267, () -> helper.assertTrue(Behaviors.isExposed(boss), "delayed"));
         helper.runAtTickTime(
-                250,
+                290,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(boss), "lifted all the same");
                     same(helper, 0, stones(helper, boss).size(), "no stone left");
@@ -603,7 +603,7 @@ public final class GravelordGameTest implements FabricGameTest {
         helper.runAtTickTime(2, () -> start(helper, boss));
         helper.onEachTick(() -> {
             long tick = helper.getTick();
-            if (tick >= 130 && tick < 236 && tick % 11 == 0) {
+            if (tick >= 170 && tick < 276 && tick % 11 == 0) {
                 // Wherever it has turned, this comes from behind.
                 Vec3 back = Vec3.directionFromRotation(0, boss.yBodyRot).scale(-2);
                 attacker.setPos(boss.position().add(back));
@@ -611,11 +611,11 @@ public final class GravelordGameTest implements FabricGameTest {
                 boss.hurt(helper.getLevel().damageSources().mobAttack(attacker), 1);
             }
         });
-        helper.runAtTickTime(236, () -> helper.assertTrue(Behaviors.isExposed(boss), "stalled"));
+        helper.runAtTickTime(276, () -> helper.assertTrue(Behaviors.isExposed(boss), "stalled"));
         helper.runAtTickTime(
-                246,
+                286,
                 () -> {
-                    helper.assertTrue(!Behaviors.isExposed(boss), "12 seconds at most");
+                    helper.assertTrue(!Behaviors.isExposed(boss), "14 seconds at most");
                     same(helper, 0, stones(helper, boss).size(), "no stone left");
                     done(helper, boss, attacker);
                 });
@@ -629,7 +629,7 @@ public final class GravelordGameTest implements FabricGameTest {
         helper.runAtTickTime(2, () -> start(helper, boss));
         boolean[] lifted = {false};
         helper.runAtTickTime(
-                100,
+                140,
                 () -> {
                     for (int x = 0; x < 6; x++) {
                         for (int y = 2; y <= 4; y++) {
@@ -657,9 +657,9 @@ public final class GravelordGameTest implements FabricGameTest {
         helper.runAtTickTime(2, () -> start(helper, boss));
         // Without its AI it can't walk a step.
         helper.runAtTickTime(40, () -> move(helper, boss, new BlockPos(0, 2, 7)));
-        helper.runAtTickTime(175, () -> helper.assertTrue(Behaviors.isExposed(boss), "trying"));
+        helper.runAtTickTime(215, () -> helper.assertTrue(Behaviors.isExposed(boss), "trying"));
         helper.runAtTickTime(
-                195,
+                235,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(boss), "gave up after 3 seconds");
                     near(helper, 0.3, multiplier(helper, boss, 180), "the stone is back");

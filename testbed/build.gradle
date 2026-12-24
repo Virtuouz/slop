@@ -15,6 +15,14 @@ dependencies {
     modLocalRuntime libs.geckolib
 }
 
+// The balance measurement only runs when asked for. See BalanceGameTest.
+// ./gradlew :testbed:runGameTest -Pbalance=vanilla
+tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
+    providers.gradlePropertiesPrefixedBy('balance').get().each { name, value ->
+        systemProperty "slop.$name", value
+    }
+}
+
 // Takes pictures of a miniboss in the real game. See BossShots for the script.
 // ./gradlew :testbed:runBossShots -Pshots='10 affix spawn creeper ancient walking_cataclysm;60 shot idle'
 loom.runs {

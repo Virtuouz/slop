@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.serialization.Codec;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -203,6 +204,14 @@ final class GravelordMoves extends MoveSet {
     }
 
     /**
+     * A time of the weak state. Slop Combat has its own, because staggering starts the state more
+     * often.
+     */
+    private static int stateTicks(Values values, String name) {
+        return values.ticks(CombatSignals.isActive() ? "combat_" + name : name);
+    }
+
+    /**
      * The chains snap and the gravestone crashes down. It fights on without it, its bare back the
      * weak spot, then walks back and heaves it up again, its back to the fight.
      *
@@ -250,7 +259,7 @@ final class GravelordMoves extends MoveSet {
 
         @Override
         int length() {
-            return values.ticks("unburdened_max_seconds");
+            return stateTicks(values, "unburdened_max_seconds");
         }
 
         @Override
@@ -513,7 +522,7 @@ final class GravelordMoves extends MoveSet {
 
         private void fighting(int age) {
             turnOnBack(age);
-            if (age >= values.ticks("vulnerable_seconds") && !MoveSet.isAttacking(mob)) {
+            if (age >= stateTicks(values, "vulnerable_seconds") && !MoveSet.isAttacking(mob)) {
                 stage = Stage.RETURNING;
                 mob.getNavigation().stop();
                 Fx.sound(level(), mob.position(), SoundEvents.ZOMBIE_AMBIENT, 2, 0.4);
