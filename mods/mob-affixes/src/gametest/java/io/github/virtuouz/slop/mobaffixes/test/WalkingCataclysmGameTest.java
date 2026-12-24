@@ -112,9 +112,9 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         fight.boss.setNoGravity(true);
         // The roar comes first when enraged, then a pause.
         int lit = enraged ? START + 58 : START;
-        int blast = lit + 40;
+        int blast = lit + 62; // long enough to walk out of the blast
         helper.runAtTickTime(lit, ((Creeper) fight.boss)::ignite);
-        int slump = blast + (enraged ? 66 : 6);
+        int slump = blast + (enraged ? 74 : 6);
         int ticks = enraged ? 40 : 60;
         helper.runAtTickTime(
                 blast - 3, () -> near(helper, 10, fight.damageFrom(10), "not burnt out yet"));

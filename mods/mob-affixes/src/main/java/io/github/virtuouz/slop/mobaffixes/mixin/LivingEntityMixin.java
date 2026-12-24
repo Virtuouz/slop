@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
 import net.minecraft.core.Holder;
@@ -22,6 +23,32 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+    /**
+     * A hitbox of its own, set for the mob's tier. See {@code Sizes}. What rides it keeps its seat,
+     * which is where players' games put it too.
+     */
+    @ModifyReturnValue(
+            method =
+                    "getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;",
+            at = @At("RETURN"))
+    private EntityDimensions slop_mob_affixes$ownBox(EntityDimensions size) {
+        if (!((Object) this instanceof Mob mob)) {
+            return size;
+        }
+        double width = Sizes.width(mob) * mob.getAgeScale();
+        double height = Sizes.height(mob) * mob.getAgeScale();
+        if (width == 0 && height == 0) {
+            return size;
+        }
+        float tall = height > 0 ? (float) height : size.height();
+        return new EntityDimensions(
+                width > 0 ? (float) width : size.width(),
+                tall,
+                size.eyeHeight() * tall / size.height(),
+                size.attachments(),
+                size.fixed());
+    }
+
     /** Fabric can only cancel damage, not change it. */
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
     private float slop_mob_affixes$scaleDamage(float amount, DamageSource source) {

@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
-import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Abilities;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
@@ -294,14 +294,14 @@ public final class MoveBalanceGameTest implements FabricGameTest {
             String move = moves.get(i);
             int height = LOWEST + i * APART;
             floor(helper, height, Blocks.BEDROCK);
-            Mob boss = spawn(helper, type, Tier.NETHER_STAR, title);
+            Mob boss = TestMobs.spawnFullSize(helper, type, Tier.NETHER_STAR, title);
             Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, height + 1, 1)));
             boss.moveTo(at.x, at.y, at.z, 0, 0);
             if (enraged) {
                 boss.setHealth(boss.getMaxHealth() * 0.3F);
             }
             TestMobs.onlyMoves(boss, title);
-            Vec3 place = at.add(0, 0, distance(move));
+            Vec3 place = at.add(0, 0, distance(move, boss));
             ServerPlayer player = tank(helper, place, NETHERITE_ARMOR, 4);
             // Facing it, for the gaze.
             player.moveTo(place.x, place.y, place.z, 180, 0);
@@ -312,6 +312,19 @@ public final class MoveBalanceGameTest implements FabricGameTest {
             helper.runAtTickTime(
                     PLAYER_READY,
                     () -> {
+                        // At its tier's size, and looked at.
+                        double size =
+                                SlopMobAffixes.CONFIG
+                                        .get()
+                                        .sizes()
+                                        .mobs()
+                                        .get(AffixedMobs.typeOf(boss).toString())
+                                        .get(Tier.NETHER_STAR)
+                                        .scale();
+                        same(helper, (float) size, boss.getScale(), "size of " + move);
+                        double up = boss.getEyeY() - player.getEyeY();
+                        float pitch = (float) -Math.toDegrees(Math.atan2(up, place.z - at.z));
+                        player.moveTo(place.x, place.y, place.z, 180, pitch);
                         boss.setNoAi(false);
                         boss.setTarget(player);
                         helper.assertTrue(Behaviors.startMove(boss, move), "starts " + move);
@@ -346,11 +359,14 @@ public final class MoveBalanceGameTest implements FabricGameTest {
                 });
     }
 
-    private static double distance(String move) {
+    /** As far from the body as these were from the boss at the size its moves are made for. */
+    private static double distance(String move, Mob boss) {
         if (move.equals("blood_sigil")) {
-            return 6.9; // on its ring, as the star inside has safe gaps
+            // On its ring, as the star inside has safe gaps.
+            double growth = boss.getScale() / Behaviors.designSize(Keywords.ARCHSUMMONER);
+            return 6.9 * growth;
         }
-        return MELEE.contains(move) ? CLOSE : AWAY;
+        return (MELEE.contains(move) ? CLOSE : AWAY) + boss.getBbWidth() / 2 - 0.35;
     }
 
     /** Moves it the way a real player's own game would when something shoves it. */
@@ -362,8 +378,8 @@ public final class MoveBalanceGameTest implements FabricGameTest {
 
     private static void loadChunks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ChunkPos from = new ChunkPos(helper.absolutePos(new BlockPos(-8, 0, -12)));
-        ChunkPos to = new ChunkPos(helper.absolutePos(new BlockPos(16 + ASIDE, 0, 16)));
+        ChunkPos from = new ChunkPos(helper.absolutePos(new BlockPos(-20, 0, -24)));
+        ChunkPos to = new ChunkPos(helper.absolutePos(new BlockPos(16 + ASIDE, 0, 32)));
         for (int x = Math.min(from.x, to.x) - 2; x <= Math.max(from.x, to.x) + 2; x++) {
             for (int z = Math.min(from.z, to.z) - 2; z <= Math.max(from.z, to.z) + 2; z++) {
                 level.getChunk(x, z);
@@ -373,7 +389,12 @@ public final class MoveBalanceGameTest implements FabricGameTest {
     }
 
     private static void floor(GameTestHelper helper, int height, Block block) {
-        floor(helper, new BlockPos(0, height, 0), block);
+        // Room for a giant and for how far from it players stand.
+        for (int x = -14; x <= 22; x++) {
+            for (int z = -20; z <= 28; z++) {
+                helper.setBlock(new BlockPos(x, height, z), block);
+            }
+        }
     }
 
     private static void floor(GameTestHelper helper, BlockPos corner, Block block) {
