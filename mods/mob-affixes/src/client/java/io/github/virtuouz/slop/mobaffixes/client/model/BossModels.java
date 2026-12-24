@@ -78,6 +78,7 @@ public final class BossModels {
                                     "smoke_step", 0.5F,
                                     "lantern_ray", 1.5F,
                                     "crow_swarm", 1F,
+                                    "relight", 1.2F,
                                     "enrage", 1F)),
                     new Look(
                             "archsummoner",

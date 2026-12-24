@@ -514,6 +514,18 @@ public final class Keywords {
                     .value("crow_swarm_interval_seconds", 0.9)
                     .value("crow_swarm_speed", 0.6)
                     .value("crow_swarm_damage", 4)
+                    .value("vulnerable_seconds", 7)
+                    .value("vulnerable_damage_multiplier", 1.25)
+                    .value("reckoning_range", 24)
+                    .value("reckoning_per_curse", 0.15)
+                    .value("reckoning_max_multiplier", 2.5)
+                    .value("reckoning_step_seconds", 2)
+                    .value("reckoning_step_range", 6)
+                    .value("reckoning_relight_seconds", 1.5)
+                    .value("reckoning_health_step", 0.1)
+                    .value("reckoning_cloud_radius", 2.5)
+                    .value("reckoning_cloud_seconds", 3)
+                    .value("reckoning_cloud_damage", 2)
                     .add();
     public static final Keyword ARCHSUMMONER =
             ending("archsummoner", "the Crimson Pontiff")
