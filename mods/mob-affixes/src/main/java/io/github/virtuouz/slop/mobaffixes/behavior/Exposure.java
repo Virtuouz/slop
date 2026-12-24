@@ -114,6 +114,14 @@ abstract class Exposure {
         return false;
     }
 
+    /**
+     * False for a state that chooses whom to go for itself: damage then doesn't turn the boss, and
+     * {@link Aggro} leaves its target alone.
+     */
+    boolean followsAggro() {
+        return true;
+    }
+
     /** It starts. The signals and the white boss bar are already taken care of. */
     void begin() {}
 

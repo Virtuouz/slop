@@ -107,9 +107,10 @@ final class SilkTyrantMoves extends MoveSet {
                 nearest = foe;
             }
         }
-        // Not in the middle of a move, which was aimed at someone already.
-        if (nearest != null && !isAttacking(mob)) {
-            mob.setTarget(nearest);
+        // In the middle of a move she doesn't turn yet, but the claim stays.
+        if (nearest != null) {
+            LivingEntity prey = nearest;
+            Aggro.claim(mob, prey, PREY_TICKS, () -> isPrey(prey));
         }
     }
 
