@@ -1,11 +1,7 @@
 package io.github.virtuouz.slop.poi.planner.data;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.Dynamic;
-import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
@@ -13,13 +9,12 @@ import java.util.Map;
 /**
  * A {@code room} file.
  *
- * <p>The conditions of the placement rules are kept as they are written. Their names and values are
- * the placement step's to read, which doesn't exist yet.
- *
  * @param pieces the hand-built pieces for each style
  * @param count the fewest and most of this room in one place
+ * @param maxDoors the most connections its spot may have; halls have more than 3
  * @param requires conditions that are never broken
  * @param prefers conditions that make a spot more or less likely
+ * @param lifts names of the category's rules that don't hold for this room
  * @param joins purposes that this room adds itself to, without their files being copied
  */
 public record RoomType(
@@ -27,14 +22,13 @@ public record RoomType(
         Size size,
         Map<String, List<String>> pieces,
         IntRange count,
-        List<JsonObject> requires,
-        List<Preference> prefers,
+        int maxDoors,
+        List<Rule> requires,
+        List<Rule.Preference> prefers,
+        List<String> lifts,
         List<Join> joins) {
     private static final Size DEFAULT_SIZE =
             new Size(new IntRange(3, 7), new IntRange(3, 7), new IntRange(3, 5));
-
-    /** A condition and how much it counts. */
-    public record Preference(JsonObject condition, double weight) {}
 
     public enum Group {
         REQUIRED,
@@ -74,73 +68,68 @@ public record RoomType(
                                         .apply(instance, Join::new)));
     }
 
-    private static final Codec<JsonObject> OBJECT =
-            Codec.PASSTHROUGH.comapFlatMap(
-                    dynamic -> {
-                        JsonElement json = dynamic.convert(JsonOps.INSTANCE).getValue();
-                        return json.isJsonObject()
-                                ? DataResult.success(json.getAsJsonObject())
-                                : DataResult.error(() -> "not an object: " + json);
-                    },
-                    json -> new Dynamic<>(JsonOps.INSTANCE, json));
-
-    private static final Codec<JsonObject> CONDITION =
-            OBJECT.validate(json ->
-                    json.isEmpty()
-                            ? DataResult.error(() -> "a rule without a condition")
-                            : DataResult.success(json));
-
-    private static final Codec<Preference> PREFERENCE =
-            OBJECT.comapFlatMap(
-                    RoomType::preference,
-                    preference -> {
-                        JsonObject json = preference.condition().deepCopy();
-                        json.addProperty("weight", preference.weight());
-                        return json;
-                    });
-
-    private static DataResult<Preference> preference(JsonObject json) {
-        JsonElement weight = json.get("weight");
-        if (weight == null
-                || !weight.isJsonPrimitive()
-                || !weight.getAsJsonPrimitive().isNumber()
-                || !(weight.getAsDouble() > 0)) {
-            return DataResult.error(() -> "weight: a preference needs a number above 0");
-        }
-        JsonObject condition = json.deepCopy();
-        condition.remove("weight");
-        return condition.isEmpty()
-                ? DataResult.error(() -> "a rule without a condition")
-                : DataResult.success(new Preference(condition, weight.getAsDouble()));
-    }
-
     public static final Codec<RoomType> CODEC =
             Fields.strict(
-                    RecordCodecBuilder.mapCodec(instance ->
-                            instance.group(
-                                            Fields.required(Category.CODEC, "category")
-                                                    .forGetter(RoomType::category),
-                                            Fields.optional(Size.CODEC, "size", DEFAULT_SIZE)
-                                                    .forGetter(RoomType::size),
-                                            Fields.optional(
-                                                            Codec.unboundedMap(
-                                                                    Fields.ID, Fields.ID.listOf()),
-                                                            "pieces",
-                                                            Map.of())
-                                                    .forGetter(RoomType::pieces),
-                                            Fields.optional(IntRange.open(), "count", IntRange.ANY)
-                                                    .forGetter(RoomType::count),
-                                            Fields.optional(
-                                                            CONDITION.listOf(),
-                                                            "requires",
-                                                            List.of())
-                                                    .forGetter(RoomType::requires),
-                                            Fields.optional(
-                                                            PREFERENCE.listOf(),
-                                                            "prefers",
-                                                            List.of())
-                                                    .forGetter(RoomType::prefers),
-                                            Fields.optional(Join.CODEC.listOf(), "joins", List.of())
-                                                    .forGetter(RoomType::joins))
-                                    .apply(instance, RoomType::new)));
+                            RecordCodecBuilder.<RoomType>mapCodec(instance ->
+                                    instance.group(
+                                                    Fields.required(Category.CODEC, "category")
+                                                            .forGetter(RoomType::category),
+                                                    Fields.optional(
+                                                                    Size.CODEC,
+                                                                    "size",
+                                                                    DEFAULT_SIZE)
+                                                            .forGetter(RoomType::size),
+                                                    Fields.optional(
+                                                                    Codec.unboundedMap(
+                                                                            Fields.ID,
+                                                                            Fields.ID.listOf()),
+                                                                    "pieces",
+                                                                    Map.of())
+                                                            .forGetter(RoomType::pieces),
+                                                    Fields.optional(
+                                                                    IntRange.open(),
+                                                                    "count",
+                                                                    IntRange.ANY)
+                                                            .forGetter(RoomType::count),
+                                                    Fields.optional(
+                                                                    Codec.intRange(1, 16),
+                                                                    "max_doors",
+                                                                    3)
+                                                            .forGetter(RoomType::maxDoors),
+                                                    Fields.optional(
+                                                                    Rule.REQUIRES,
+                                                                    "requires",
+                                                                    List.of())
+                                                            .forGetter(RoomType::requires),
+                                                    Fields.optional(
+                                                                    Rule.PREFERS,
+                                                                    "prefers",
+                                                                    List.of())
+                                                            .forGetter(RoomType::prefers),
+                                                    Fields.optional(
+                                                                    Codec.STRING.listOf(),
+                                                                    "lifts",
+                                                                    List.of())
+                                                            .forGetter(RoomType::lifts),
+                                                    Fields.optional(
+                                                                    Join.CODEC.listOf(),
+                                                                    "joins",
+                                                                    List.of())
+                                                            .forGetter(RoomType::joins))
+                                            .apply(instance, RoomType::new)))
+                    .validate(RoomType::liftsItsOwn);
+
+    private static DataResult<RoomType> liftsItsOwn(RoomType room) {
+        List<String> unknown =
+                room.lifts.stream()
+                        .filter(name -> !room.category.defaults().containsKey(name))
+                        .toList();
+        return unknown.isEmpty()
+                ? DataResult.success(room)
+                : DataResult.error(() ->
+                        "lifts: the category has no rule "
+                                + String.join(", ", unknown)
+                                + ", only "
+                                + String.join(", ", room.category.defaults().keySet()));
+    }
 }

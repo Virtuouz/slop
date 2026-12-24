@@ -36,11 +36,9 @@ class DataFilesTest {
     @Test
     void rulesAreKeptAsWritten() {
         RoomType room = Examples.read(RoomType.CODEC, Examples.json("room", "lookout"));
-        assertEquals(JsonParser.parseString("{\"zone\":[\"core\"]}"), room.requires().get(0));
+        assertEquals("zone [\"core\"]", room.requires().get(0).toString());
         assertEquals(5, room.prefers().get(0).weight());
-        assertEquals(
-                JsonParser.parseString("{\"end_of_main_route\":true}"),
-                room.prefers().get(0).condition());
+        assertEquals("end_of_main_route true", room.prefers().get(0).rules().get(0).toString());
         // And written again they read the same.
         var written = RoomType.CODEC.encodeStart(JsonOps.INSTANCE, room).getOrThrow();
         assertEquals(room, Examples.read(RoomType.CODEC, written));
@@ -171,10 +169,23 @@ class DataFilesTest {
     @Test
     void aMissingRequiredRoomLeavesOutThePurposeButAnOptionalOneDoesNot() {
         Catalog.Files files = Examples.files();
+        JsonObject purpose = Examples.json("purpose", "watchtower").getAsJsonObject();
+        purpose.getAsJsonObject("rooms")
+                .getAsJsonArray("optional")
+                .add(JsonParser.parseString("{\"id\": \"other:room\"}"));
+        Catalog more =
+                Catalog.of(
+                        new Catalog.Files(
+                                files.pois(),
+                                Map.of(id("watchtower"), Examples.read(Purpose.CODEC, purpose)),
+                                files.rooms(),
+                                files.styles(),
+                                files.histories(),
+                                files.shapes(),
+                                files.roomTags()),
+                        Examples.EVERYTHING);
+        assertEquals(3, more.recipe(id("watchtower")).orElseThrow().rooms().size());
         var rooms = new java.util.HashMap<>(files.rooms());
-        rooms.remove(id("storeroom"));
-        Catalog without = Catalog.of(withRooms(files, rooms), Examples.EVERYTHING);
-        assertEquals(2, without.recipe(id("watchtower")).orElseThrow().rooms().size());
         rooms.remove(id("lookout"));
         assertTrue(Catalog.of(withRooms(files, rooms), Examples.EVERYTHING).recipes().isEmpty());
     }

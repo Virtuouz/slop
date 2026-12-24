@@ -1,0 +1,4 @@
+{ "category": "ceremonial", "count": { "max": 1 },
+  "requires": [{ "zone": ["core"] }, { "rooms_from_entrance": { "min": 3 } },
+    { "reached_through": ["#samples:grand"] }, { "not_reached_through": ["#samples:service"] }],
+  "prefers": [{ "end_of_main_route": true, "weight": 5 }] }
