@@ -7,12 +7,14 @@ For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join wi
 anything. It also works in single player. Fabric API is required, and the Slop core is included.
 
 Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.6 or newer (4.x)
-see custom models and animations for the seven titled minibosses. Everyone else sees the normal mob,
-with the same attacks, particles and sounds.
+see custom models and animations for the seven titled minibosses, and for creepers, zombies,
+skeletons, spiders, endermen, witches and evokers from Leather to Diamond. Everyone else sees the
+normal mob, with the same attacks, particles and sounds.
 
-Models for every tier of those seven mobs are on the way and **off for now**, as their art isn't
-finished. To try what there is, set `tier_looks` to `true` in `config/slop_mob_affixes_client.json`
-and restart the game. How they are made is in [art/TIERS.md](art/TIERS.md). In the same file,
+If you want the vanilla models from Leather to Diamond, set `tier_looks` to `false` in
+`config/slop_mob_affixes_client.json` and restart the game. A file from an older version still says
+`false`: set it to `true` to see them. How they are made is in [art/TIERS.md](art/TIERS.md). In the
+same file,
 `glow_distance` (default 32) and `detail_distance` (default 16) set how many blocks away their glow
 and small details are still drawn. Beyond `look_distance` (default 48) mobs from Leather to Diamond
 look like vanilla ones, except during an ability. Bigger mobs keep all three up to further away.
@@ -103,6 +105,14 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Crimson Pontiff, Sleeping God (evoker) | Patterns of fangs, pages and turning beams, behind a ward that lasts while its followers live. Then the grimoire chains him to his knees and throws his followers back, and they walk to him to be sacrificed (Blood Price) | Stand in the gaps, walk with the beams, and kill the followers first. While he kneels, split between hitting him and stopping the walkers |
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
 | Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
+
+With Slop Combat installed, each of them also has a stagger bar under its boss bar. Heavy attacks
+and perfect blocks fill it, and a full bar brings its weak state sooner: after the move it is making,
+and no sooner than 25 seconds after its last weak state. The creeper uses its great blast next, and
+goes cold after it. Attacks count as before, and whichever comes first starts the state. The bar
+is 150 points in Netherite and 250 in Nether Star (`stagger_bar` in `tiers`) for one player, and
+Slop Combat makes it larger for a group. Without Slop Combat fights are unchanged, and players still
+need no mod.
 
 ## Commands
 

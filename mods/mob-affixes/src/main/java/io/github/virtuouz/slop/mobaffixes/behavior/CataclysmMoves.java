@@ -109,6 +109,11 @@ final class CataclysmMoves extends MoveSet {
     }
 
     @Override
+    protected Move exposingMove() {
+        return CATACLYSM;
+    }
+
+    @Override
     protected Exposure newExposure() {
         return new BurntOut();
     }
