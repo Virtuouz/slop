@@ -12,6 +12,7 @@ public final class Messages {
         PayloadTypeRegistry.playC2S().register(AttackMessage.TYPE, AttackMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(HitsMessage.TYPE, HitsMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
+        PayloadTypeRegistry.playS2C().register(StaminaMessage.TYPE, StaminaMessage.CODEC);
         // Both arrive on the server's thread.
         ServerPlayNetworking.registerGlobalReceiver(
                 AttackMessage.TYPE,

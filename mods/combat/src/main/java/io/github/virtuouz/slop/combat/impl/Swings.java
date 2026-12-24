@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -107,6 +109,7 @@ public final class Swings {
         double length;
         long start;
         int slot;
+        boolean heavy;
         Item item;
         ResourceLocation moveset;
         ServerLevel level;
@@ -132,13 +135,15 @@ public final class Swings {
             return false;
         }
         player.resetLastActionTime();
+        boolean heavy = kind == AttackMessage.HEAVY;
         ItemStack stack = player.getMainHandItem();
         Optional<Movesets.Found> weapon = Movesets.of(player.registryAccess(), stack);
         if (!canFight(player)
                 || player.isUsingItem()
-                || kind != AttackMessage.LIGHT
+                || (kind != AttackMessage.LIGHT && !heavy)
                 || number <= state.lastNumber
                 || weapon.isEmpty()
+                || (heavy && weapon.get().moveset().heavy().isEmpty())
                 || !stack.isItemEnabled(player.serverLevel().enabledFeatures())) {
             return refuse(player, state, number, "not allowed");
         }
@@ -149,23 +154,34 @@ public final class Swings {
         // Right after switching, the attributes are still the old item's.
         ((LivingEntityAccessor) player).slop_combat$updateEquipment();
         long now = now(player);
-        Optional<SwingTimer.Swing> started =
-                state.timer.start(
-                        now,
-                        EARLY,
-                        weapon.get().id(),
-                        weapon.get().moveset(),
-                        player.getAttributeValue(Attributes.ATTACK_SPEED));
-        if (started.isEmpty()) {
+        if (!state.timer.free(now, EARLY)) {
             return refuse(player, state, number, "before the last swing ended");
         }
+        // Paid as it starts: a swing that is cut short gives nothing back.
+        if (heavy && !Staminas.spend(player, CombatConfig.get().heavyCost())) {
+            // Not counted as odd: the player's bar may have been a moment ahead.
+            reply(player, new SwingReply(number, false, 0, 0, true));
+            return false;
+        }
+        double speed = player.getAttributeValue(Attributes.ATTACK_SPEED);
+        SwingTimer.Swing started =
+                (heavy
+                                ? state.timer.startHeavy(now, EARLY, weapon.get().moveset(), speed)
+                                : state.timer.start(
+                                        now,
+                                        EARLY,
+                                        weapon.get().id(),
+                                        weapon.get().moveset(),
+                                        speed))
+                        .orElseThrow();
         state.lastNumber = number;
         state.refused = 0;
         Swing swing = new Swing();
         swing.number = number;
-        swing.step = started.get().step();
-        swing.attack = started.get().attack();
-        swing.length = started.get().length();
+        swing.heavy = heavy;
+        swing.step = started.step();
+        swing.attack = started.attack();
+        swing.length = started.length();
         swing.start = now;
         swing.slot = player.getInventory().selected;
         swing.item = stack.getItem();
@@ -176,7 +192,7 @@ public final class Swings {
         state.previous = last;
         state.swing = swing;
         slow(player, swing.moveSpeed);
-        reply(player, new SwingReply(number, true, swing.step, (float) swing.length));
+        reply(player, new SwingReply(number, true, swing.step, (float) swing.length, false));
         return true;
     }
 
@@ -375,7 +391,7 @@ public final class Swings {
 
     private static boolean refuse(ServerPlayer player, State state, int number, String why) {
         refused(player, state, why);
-        reply(player, new SwingReply(number, false, 0, 0));
+        reply(player, new SwingReply(number, false, 0, 0, false));
         return false;
     }
 
@@ -481,7 +497,11 @@ public final class Swings {
                 if (dealt > 0) {
                     CombatSignals.HIT
                             .invoker()
-                            .onHit(swing.player, living, dealt, false, swing.step + 1);
+                            .onHit(swing.player, living, dealt, swing.heavy, swing.step + 1);
+                    // Which attacks stagger, and how much, is the moveset's.
+                    if (living instanceof Mob mob && swing.attack.stagger() > 0) {
+                        Stagger.add(mob, swing.player, swing.attack.stagger());
+                    }
                 }
             }
             return done;
