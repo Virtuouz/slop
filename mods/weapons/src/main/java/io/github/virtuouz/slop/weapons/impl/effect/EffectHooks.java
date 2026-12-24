@@ -28,9 +28,9 @@ public final class EffectHooks {
         EffectTypes.register();
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
             if (attacker instanceof ServerPlayer player) {
-                EffectEngine.fire(EffectTypes.HIT, player, target);
+                EffectEngine.fire(EffectTypes.HIT, player, target, damage);
                 if (heavy) {
-                    EffectEngine.fire(EffectTypes.HEAVY_HIT, player, target);
+                    EffectEngine.fire(EffectTypes.HEAVY_HIT, player, target, damage);
                 }
             }
         });
@@ -81,12 +81,13 @@ public final class EffectHooks {
     /** A vanilla attack that did damage. With the combat engine its signals count instead. */
     public static void vanillaHit(
             ServerPlayer player, LivingEntity target, float strength, float damage) {
-        if (CombatSignals.isActive() || strength <= FULL_SWING) {
+        // As the engine does: a hit that armor or resistance swallowed whole is none.
+        if (CombatSignals.isActive() || strength <= FULL_SWING || damage <= 0) {
             return;
         }
         // Gems first: the hit counts for them even if an effect then kills.
         Gems.hit(player, target, damage);
-        EffectEngine.fire(EffectTypes.HIT, player, target);
+        EffectEngine.fire(EffectTypes.HIT, player, target, damage);
     }
 
     private static void blocked(

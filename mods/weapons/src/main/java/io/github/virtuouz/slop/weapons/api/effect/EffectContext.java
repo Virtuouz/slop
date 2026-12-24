@@ -13,10 +13,12 @@ import net.minecraft.world.entity.LivingEntity;
  * @param effect the ID of the effect
  * @param event what was fired
  * @param strength what the weapon's share pays for, in the effect's own unit
+ * @param damage what the hit did, for hit events; else 0
  */
 public record EffectContext(
         ServerPlayer owner,
         Optional<LivingEntity> target,
         ResourceLocation effect,
         ResourceLocation event,
-        double strength) {}
+        double strength,
+        float damage) {}
