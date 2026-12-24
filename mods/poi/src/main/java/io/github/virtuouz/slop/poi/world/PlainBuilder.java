@@ -26,6 +26,9 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  * the space inside them carved out, and one block for each marker. Enough to walk through and check
  * a plan until there is a better builder. Every door is an open doorway.
  *
+ * <p>A history's damage breaks only the upper parts of the outer walls and roofs, never what is the
+ * floor of a room or corridor or what stands around stairs: the plan was walked without it.
+ *
  * <p>What has no volume around it, below ground, is closed on every side, so that no water or lava
  * runs in. There the way in of the entrance ends in the rock.
  *
@@ -63,7 +66,7 @@ final class PlainBuilder implements Builder {
             plan.openings().forEach(opening -> draw.walls(opening.box()));
         }
         for (Volume volume : plan.volumes()) {
-            draw.faces(volume.box());
+            draw.faces(plan, volume.box());
         }
         for (Room room : plan.rooms()) {
             draw.clear(room.box());
@@ -258,7 +261,7 @@ final class PlainBuilder implements Builder {
         }
 
         /** The floor, roof and outer walls of a volume, with a rail on top. */
-        void faces(Box box) {
+        void faces(Plan plan, Box box) {
             Pos from = box.from();
             int lastX = from.x() + box.width() - 1;
             int lastZ = from.z() + box.length() - 1;
@@ -285,7 +288,10 @@ final class PlainBuilder implements Builder {
                         } else {
                             continue;
                         }
-                        boolean broken = y > from.y() + 2 && share(x, y, z, 1) < damage * 0.5;
+                        boolean broken =
+                                y > from.y() + 2
+                                        && share(x, y, z, 1) < damage * 0.5
+                                        && !walkedOn(plan, x, y, z);
                         block(x, y, z, broken ? null : role, Blocks.STONE_BRICKS);
                     }
                     if ((sideX || sideZ) && share(x, roof + 1, z, 1) >= damage) {
@@ -293,6 +299,32 @@ final class PlainBuilder implements Builder {
                     }
                 }
             }
+        }
+
+        /** Whether a room or corridor has this as floor, or it belongs to a flight of stairs. */
+        private static boolean walkedOn(Plan plan, int x, int y, int z) {
+            return plan.rooms().stream().anyMatch(room -> under(room.box(), x, y, z))
+                    || plan.doors().stream()
+                            .flatMap(door -> door.passage().stream())
+                            .anyMatch(box -> under(box, x, y, z))
+                    || plan.stairs().stream()
+                            .map(Stairs::box)
+                            .anyMatch(box ->
+                                    around(box, x, z)
+                                            && y >= box.from().y() - 1
+                                            && y <= box.from().y() + box.height());
+        }
+
+        private static boolean under(Box box, int x, int y, int z) {
+            return y == box.from().y() - 1 && around(box, x, z);
+        }
+
+        /** Whether x and z are in the box or its walls. */
+        private static boolean around(Box box, int x, int z) {
+            return x >= box.from().x() - 1
+                    && x <= box.from().x() + box.width()
+                    && z >= box.from().z() - 1
+                    && z <= box.from().z() + box.length();
         }
 
         void clear(Box box) {

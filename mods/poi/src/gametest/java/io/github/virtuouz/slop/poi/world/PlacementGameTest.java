@@ -59,8 +59,14 @@ public final class PlacementGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "slopPoiWorld")
     public void aLocatedPlaceIsBuiltAcrossItsChunks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(Level.NETHER);
-        StructureStart start = locate(helper, level, new BlockPos(0, 64, 0));
-        SavedPlace place = place(helper, start.createTag(context(level), start.getChunkPos()));
+        // A place with a building that lies over a chunk border, for the walls on its roof.
+        StructureStart start = null;
+        SavedPlace place = null;
+        for (int i = 0; place == null || !overBorder(place); i++) {
+            helper.assertTrue(i < 8, "No building lies over a chunk border");
+            start = locate(helper, level, new BlockPos(i * 2000, 64, 0));
+            place = place(helper, start.createTag(context(level), start.getChunkPos()));
+        }
         BoundingBox box = start.getBoundingBox();
 
         // Out of order, to show that no chunk needs another one to be there first.
@@ -72,13 +78,14 @@ public final class PlacementGameTest implements FabricGameTest {
             level.setChunkForced(chunk.x, chunk.z, true);
         });
 
-        Recording drawn = Recording.of(place, box);
+        SavedPlace built = place;
+        Recording drawn = Recording.of(built, box);
         // Blocks are connected once their chunk and its neighbors are loaded.
         helper.runAfterDelay(
                 100,
                 () -> {
                     try {
-                        check(helper, level, place, drawn);
+                        check(helper, level, built, drawn);
                     } finally {
                         chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
                     }
@@ -133,9 +140,7 @@ public final class PlacementGameTest implements FabricGameTest {
         helper.assertTrue(connecting > 30, "Only " + connecting + " connecting blocks");
         helper.assertTrue(
                 crossBorder > 0,
-                "No wall connects across a chunk border "
-                        + place.plan().volumes()
-                        + place.origin());
+                "No wall connects across a chunk border");
         helper.assertTrue(lanterns > 0, "No lantern was placed");
 
         long chests =
@@ -156,6 +161,16 @@ public final class PlacementGameTest implements FabricGameTest {
                                 EntityType.SPIDER, around, spider -> spider.isPersistenceRequired())
                         .size();
         helper.assertTrue(spiders == 2, "Not every spider once: " + spiders);
+    }
+
+    private static boolean overBorder(SavedPlace place) {
+        return place.plan().volumes().stream()
+                .anyMatch(volume -> {
+                    int x = place.origin().getX() + volume.box().from().x();
+                    int z = place.origin().getZ() + volume.box().from().z();
+                    return (x >> 4) != ((x + volume.box().width() - 1) >> 4)
+                            || (z >> 4) != ((z + volume.box().length() - 1) >> 4);
+                });
     }
 
     /** Whether the wall goes on to both sides over the border of its chunk. */

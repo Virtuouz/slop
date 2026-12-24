@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Planner;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
+import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
@@ -73,6 +74,7 @@ public final class StairsGameTest implements FabricGameTest {
             }
             BlockPos origin = new BlockPos(20000 + 80 * places++, Y, 20000);
             build(level, saved(recipe, plan.get(), origin));
+            floorsAreWhole(helper, level, plan.get(), origin);
             for (Stairs stairs : plan.get().stairs()) {
                 new Walk(helper, level, player, plan.get(), origin, stairs).both();
                 walked.merge(stairs.kind(), 1, Integer::sum);
@@ -236,7 +238,28 @@ public final class StairsGameTest implements FabricGameTest {
                 origin,
                 plan,
                 recipe.styles().get(plan.theme().style()),
-                recipe.histories().get(plan.theme().history()));
+                // As broken as a place can be: the floors and stairs have to stand all the same.
+                new History(1, List.of(), List.of(), 1));
+    }
+
+    /** Every room has a floor, except where stairs go through it. */
+    private static void floorsAreWhole(
+            GameTestHelper helper, ServerLevel level, Plan plan, BlockPos origin) {
+        for (Room room : plan.rooms()) {
+            Box box = room.box();
+            for (int x = box.from().x(); x < box.from().x() + box.width(); x++) {
+                for (int z = box.from().z(); z < box.from().z() + box.length(); z++) {
+                    int atX = x;
+                    int atZ = z;
+                    BlockPos floor = origin.offset(x, box.from().y() - 1, z);
+                    helper.assertTrue(
+                            !level.getBlockState(floor).isAir()
+                                    || plan.stairs().stream()
+                                            .anyMatch(s -> Walk.inside(s.box(), atX, atZ)),
+                            "A hole in the floor at " + floor + ", seed " + plan.seed());
+                }
+            }
+        }
     }
 
     /** Chunk by chunk, out of order. */

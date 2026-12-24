@@ -19,7 +19,8 @@ import net.fabricmc.api.ModInitializer;
 
 /**
  * No step of the mod puts anything into rooms yet, so the tests add one: two chests, two spiders,
- * and lanterns and fences on what floor is left, away from doors and stairs.
+ * and lanterns and fences on what floor is left, away from doors and stairs. The walk step may take
+ * a few of the lanterns and fences out again.
  */
 public final class TestMarkers implements ModInitializer, Step {
     @Override
@@ -68,7 +69,7 @@ public final class TestMarkers implements ModInitializer, Step {
                 }
             }
         }
-        if (free.size() < 12) {
+        if (free.size() < 20) {
             return Optional.of("too little floor for the test's markers");
         }
         List<Marker> markers = new ArrayList<>();
@@ -82,7 +83,7 @@ public final class TestMarkers implements ModInitializer, Step {
                             ? "minecraft:spider"
                             : n < 4
                                     ? "minecraft:chests/simple_dungeon"
-                                    : n % 2 == 0 ? PlainBuilder.LIGHT : PlainBuilder.FENCE;
+                                    : n % 4 == 1 ? PlainBuilder.FENCE : PlainBuilder.LIGHT;
             markers.add(new Marker(kind, id, at.pos(), at.facing(), at.spot()));
         }
         context.put(Key.MARKERS, List.copyOf(markers));
