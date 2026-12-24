@@ -10,16 +10,20 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * Each player's own choices, in {@code config/slop_bosses_client.json}.
  *
  * @param cameraShake the view shakes with what bosses do close by
+ * @param viewTurning the view turns along while a force field swirls the player around
  */
-public record ClientSettings(boolean cameraShake) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true);
+public record ClientSettings(boolean cameraShake, boolean viewTurning) {
+    private static final ClientSettings DEFAULT = new ClientSettings(true, true);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
                                     Settings.setting(
                                                     "camera_shake", Codec.BOOL, DEFAULT.cameraShake)
-                                            .forGetter(ClientSettings::cameraShake))
+                                            .forGetter(ClientSettings::cameraShake),
+                                    Settings.setting(
+                                                    "view_turning", Codec.BOOL, DEFAULT.viewTurning)
+                                            .forGetter(ClientSettings::viewTurning))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

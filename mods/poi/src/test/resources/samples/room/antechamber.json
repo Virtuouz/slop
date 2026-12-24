@@ -1,0 +1,2 @@
+{ "category": "passage", "count": { "max": 2 }, "max_doors": 4,
+  "prefers": [{ "main_route": true, "depth": { "min": 0.4 }, "weight": 6 }] }

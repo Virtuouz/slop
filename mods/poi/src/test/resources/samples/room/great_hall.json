@@ -1,0 +1,2 @@
+{ "category": "passage", "count": { "max": 2 }, "max_doors": 5,
+  "prefers": [{ "main_route": true, "weight": 3 }] }
