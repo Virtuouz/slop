@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
+import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -46,9 +48,28 @@ public final class Catalog {
             Map<String, Shape> shapes,
             Map<String, Set<String>> roomTags) {}
 
-    /** What the game has. */
+    /**
+     * What the game has.
+     *
+     * @param site what is wrong with a poi's site, if anything
+     */
     public record Known(
-            Predicate<String> block, Predicate<String> mob, Predicate<String> lootTable) {}
+            Predicate<String> block,
+            Predicate<String> mob,
+            Predicate<String> lootTable,
+            Function<SiteRules, Optional<String>> site) {
+        /** With only the mod's own kinds of site, their settings unchecked. */
+        public Known(Predicate<String> block, Predicate<String> mob, Predicate<String> lootTable) {
+            this(
+                    block,
+                    mob,
+                    lootTable,
+                    rules ->
+                            Poi.SITE_KINDS.contains(rules.kind())
+                                    ? Optional.empty()
+                                    : Optional.of("there is no kind of site " + rules.kind()));
+        }
+    }
 
     /**
      * Something a pack's author should hear about.
@@ -110,6 +131,11 @@ public final class Catalog {
                         problems.add(
                                 new Problem(
                                         POI, id, "purpose: there is no " + poi.purpose(), true));
+                        return;
+                    }
+                    Optional<String> wrongSite = known.site().apply(poi.site());
+                    if (wrongSite.isPresent()) {
+                        problems.add(new Problem(POI, id, "site: " + wrongSite.get(), true));
                         return;
                     }
                     List<Weighted> ofStyle =
