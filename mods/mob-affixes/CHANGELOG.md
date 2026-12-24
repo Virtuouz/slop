@@ -3,6 +3,8 @@
 - The Marrow King and the Ossuary Leviathan have new models with their own idle, movement and
   three shots. The Leviathan has its body, which swims in the ground; its hitbox is now 3 by 4
   blocks, and older configs that kept the old numbers get the new ones.
+- A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
+  blocks, shakes the view (`camera_shake` in the client settings turns that off).
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
   followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and
