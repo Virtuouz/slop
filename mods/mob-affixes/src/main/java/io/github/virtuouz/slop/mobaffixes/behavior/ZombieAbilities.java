@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.Comparator;
 import java.util.List;
@@ -141,12 +143,14 @@ final class ZombieAbilities {
     }
 
     /**
-     * A plate on its back that takes a few hits from behind, then falls off. The mark is {@link
-     * #isWorn}.
+     * A plate on its back that takes a few hits from behind, then falls off. {@link #isWorn} tells
+     * whether it is still there.
      */
     static final class RustPlate implements Behavior {
         static final String ID = "rust_plate";
         static final String HITS = "rust_plate_hits";
+        // Takes the plate off its model.
+        private static final String LOST = "plate_lost";
 
         /** Whether the plate is still on a mob that has this ability. */
         static boolean isWorn(Mob mob, Values values) {
@@ -189,6 +193,10 @@ final class ZombieAbilities {
 
         @Override
         public void tick(Mob mob, Values values) {
+            // Here rather than at the last hit, as marks are not saved.
+            if (!isWorn(mob, values)) {
+                MobLooks.mark(mob, LOST, true);
+            }
             // Dust would give away a Phantom one.
             if (mob.tickCount % 5 != 0 || mob.isInvisible() || !isWorn(mob, values)) {
                 return;
@@ -352,7 +360,10 @@ final class ZombieAbilities {
     static final class ShallowGrave implements Behavior {
         static final String ID = "shallow_grave";
         static final String USED = "shallow_grave_used";
-        private static final int RISING_TICKS = 20;
+        // As long as the getting up of its model takes.
+        private static final int RISING_TICKS = 44;
+        private static final String LYING = "buried";
+        private static final String RISING = "rise";
 
         /** Where it lies, for how many ticks, and whether it had no AI before. */
         private record Buried(Vec3 at, int age, boolean noAi) {
@@ -413,6 +424,7 @@ final class ZombieAbilities {
             mob.setYRot(mob.yBodyRot);
             AbilityMoves.hold(mob, values.ticks("grave_seconds"));
             lie(mob, buried);
+            BossPoses.loop(mob, LYING);
             ServerLevel level = (ServerLevel) mob.level();
             Fx.sound(level, buried.at, SoundEvents.ZOMBIE_DEATH, 1, 0.6);
             Fx.sound(level, buried.at, SoundEvents.ROOTED_DIRT_BREAK, 1.5, 0.6);
@@ -441,11 +453,17 @@ final class ZombieAbilities {
                 if (!AbilityMoves.isHeld(mob)) {
                     AbilityMoves.hold(mob, left); // a restart forgets it
                 }
+                BossPoses.loop(mob, LYING); // a restart forgets this too
+                if (left <= RISING_TICKS && !BossPoses.pose(mob, null).move().equals(RISING)) {
+                    BossPoses.play(mob, RISING, left);
+                }
                 stir(level, buried.at, left);
                 return;
             }
             mob.removeAttached(State.BURIED);
             mob.removeAttached(State.GRAVE);
+            BossPoses.loop(mob, "");
+            BossPoses.stop(mob);
             mob.setInvulnerable(false);
             mob.setNoAi(buried.noAi);
             mob.setPos(buried.at);

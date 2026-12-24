@@ -14,6 +14,9 @@
   from Leather to Diamond look like vanilla ones (`look_distance`).
 - Creepers from Leather to Diamond have their own looks, with their own walks, warnings, fuse and
   death (with `tier_looks` on).
+- Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
+  falls off, and one that lies in its grave and gets up again (with `tier_looks` on). It is heard
+  getting up a little earlier than before.
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different

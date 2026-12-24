@@ -1,0 +1,9 @@
+{
+  "size": 1.1,
+  "tracking": {
+    "yaw": 90
+  },
+  "speeds": {
+    "walk": 1.9
+  }
+}
