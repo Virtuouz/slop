@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.bosses.pillar.Pillars;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -34,6 +35,8 @@ final class Teleport {
     private static final int TRIES = 64;
     // Between her and where she was aimed for, or from a decoy to her, at least this.
     private static final double APART = 5;
+    // Between the several pools late in the fight: far enough that they don't run into each other.
+    private static final double POOLS_APART = 8;
     // How much higher or lower than she is a place may be.
     private static final double HEIGHT = 6;
     // How often the hands hurt, and for how long their hold lasts after someone gets out.
@@ -50,6 +53,12 @@ final class Teleport {
     // Ticks since she started to sink, or -1.
     private int tick = -1;
     private Vec3 to = Vec3.ZERO;
+    // How large the pool is drawn where she goes, and where she is: smaller on uneven ground.
+    private float toShare = 1;
+    private float share = 1;
+    private float poolShare = 1;
+    // Her pool where her own, at full size, would not fit.
+    @Nullable private BossProp under;
     private Vec3 pool = Vec3.ZERO;
     private int poolLeft;
     @Nullable private BossProp poolProp;
@@ -66,11 +75,12 @@ final class Teleport {
 
     /** Starts to sink, if there is somewhere to rise. */
     boolean start(Boss boss, TeleportSettings settings, List<ServerPlayer> fighters) {
-        Vec3 place = find(boss, settings, fighters, List.of(boss.position()));
+        Spot place = find(boss, settings, fighters, List.of(boss.position()), APART);
         if (place == null) {
             return false;
         }
-        to = place;
+        to = place.at();
+        toShare = place.share();
         tick = 0;
         boss.play("sink", ticks(settings.downSeconds()) + ticks(settings.goneSeconds()));
         return true;
@@ -78,6 +88,7 @@ final class Teleport {
 
     void tick(Boss boss, TeleportSettings settings, List<ServerPlayer> fighters) {
         hold(boss, settings);
+        standIn(boss);
         if (tick < 0) {
             return;
         }
@@ -95,6 +106,10 @@ final class Teleport {
 
     private void leave(Boss boss, TeleportSettings settings, int gone) {
         pool = boss.position();
+        poolShare = share;
+        share = 1;
+        discard(under);
+        under = null;
         poolLeft = ticks(settings.poolSeconds());
         clearPool();
         boss.stopAnimation();
@@ -105,6 +120,8 @@ final class Teleport {
 
     private void rise(Boss boss, TeleportSettings settings, List<ServerPlayer> fighters) {
         boss.comeBack();
+        share = toShare;
+        standIn(boss);
         int up = Math.max(1, ticks(settings.upSeconds()));
         boss.play("rise", up);
         if (boss.phase() < MorwennaBehavior.LATE_PHASE) {
@@ -112,15 +129,17 @@ final class Teleport {
         }
         List<Vec3> taken = new ArrayList<>(List.of(to));
         for (int i = 0; i < settings.decoys(); i++) {
-            Vec3 place = find(boss, settings, fighters, taken);
-            if (place != null) {
+            Spot spot = find(boss, settings, fighters, taken, POOLS_APART);
+            if (spot != null) {
+                Vec3 place = spot.at();
                 taken.add(place);
                 BossProp decoy = boss.addProp("pool", place, boss.getYRot());
                 if (decoy != null) {
+                    decoy.shrink(spot.share());
                     decoy.removeAfter(up + HAND_SINK_TICKS);
                     decoys.add(decoy);
                     // As at the true one, so that only she herself gives it away.
-                    for (BossProp hand : hands(boss, place, 1)) {
+                    for (BossProp hand : hands(boss, place, spot.share())) {
                         hand.removeAfter(up + HAND_SINK_TICKS);
                         hand.play("sink", HAND_SINK_TICKS, up);
                         decoys.add(hand);
@@ -148,37 +167,87 @@ final class Teleport {
         return hands;
     }
 
-    /** Somewhere to rise, or null: far enough from all players, in sight of one, and safe. */
+    /**
+     * Her own pool is part of her model, at full size. Where that wouldn't fit, it is left out and
+     * a smaller one lies under her.
+     */
+    private void standIn(Boss boss) {
+        boss.hideBone("pool", share < 1);
+        if (share < 1 && !boss.isGone() && (under == null || under.isRemoved())) {
+            under = boss.addProp("pool", boss.position(), boss.getYRot());
+            if (under != null) {
+                under.shrink(share);
+            }
+        }
+    }
+
+    /** Somewhere to rise. */
+    record Spot(Vec3 at, float share, int ground) {}
+
+    /**
+     * How much ground a place needs.
+     *
+     * @param radius all of it solid and dry this far around
+     * @param step with at most this much difference in height
+     */
+    private record Ground(double radius, int step) {}
+
+    // Looked for in this order: 9 blocks wide and flat, 7 wide, 5 wide.
+    private static final List<Ground> GROUNDS =
+            List.of(new Ground(4.5, 0), new Ground(3.5, 1), new Ground(2.5, 2));
+    // Where it isn't all flat, at least this far around her is.
+    private static final double FLAT = 1.5;
+    // How far her pool reaches at full size.
+    private static final double POOL_REACH = 4;
+
+    /**
+     * Somewhere to rise, or null: far enough from all players, in sight of one, and on the best
+     * ground there is within reach.
+     */
     @Nullable
-    private static Vec3 find(
-            Boss boss, TeleportSettings settings, List<ServerPlayer> fighters, List<Vec3> taken) {
+    private static Spot find(
+            Boss boss,
+            TeleportSettings settings,
+            List<ServerPlayer> fighters,
+            List<Vec3> taken,
+            double apart) {
         if (fighters.isEmpty()) {
             return null;
         }
         ServerLevel level = (ServerLevel) boss.level();
         Vec3 home = boss.home() == null ? boss.position() : boss.home();
-        for (int i = 0; i < TRIES; i++) {
-            ServerPlayer from = fighters.get(boss.getRandom().nextInt(fighters.size()));
-            double angle = boss.getRandom().nextDouble() * Math.PI * 2;
-            double away =
-                    settings.minDistance()
-                            + boss.getRandom().nextDouble()
-                                    * (settings.maxDistance() - settings.minDistance());
-            Vec3 aim = from.position().add(away * Math.cos(angle), 0, away * Math.sin(angle));
-            Vec3 place = Pillars.ground(level, aim);
-            if (place == null
-                    || Math.abs(place.y - boss.getY()) > HEIGHT
-                    || across(place, home) > settings.arenaRadius()
-                    || taken.stream().anyMatch(other -> across(place, other) < APART)) {
-                continue;
-            }
-            double nearest =
-                    fighters.stream().mapToDouble(p -> across(place, p.position())).min().orElse(0);
-            if (nearest >= settings.minDistance()
-                    && nearest <= settings.maxDistance()
-                    && safe(boss, place)
-                    && seen(level, from, place.add(0, boss.getBbHeight() * 0.75, 0))) {
-                return place;
+        for (int number = 0; number < GROUNDS.size(); number++) {
+            for (int i = 0; i < TRIES; i++) {
+                ServerPlayer from = fighters.get(boss.getRandom().nextInt(fighters.size()));
+                double angle = boss.getRandom().nextDouble() * Math.PI * 2;
+                double away =
+                        settings.minDistance()
+                                + boss.getRandom().nextDouble()
+                                        * (settings.maxDistance() - settings.minDistance());
+                Vec3 aim = from.position().add(away * Math.cos(angle), 0, away * Math.sin(angle));
+                // From about the player's height, and in the middle of a block.
+                Vec3 place =
+                        Pillars.ground(
+                                level,
+                                new Vec3(Math.floor(aim.x) + 0.5, aim.y, Math.floor(aim.z) + 0.5));
+                if (place == null
+                        || Math.abs(place.y - boss.getY()) > HEIGHT
+                        || across(place, home) > settings.arenaRadius()
+                        || taken.stream().anyMatch(other -> across(place, other) < apart)) {
+                    continue;
+                }
+                double nearest =
+                        fighters.stream()
+                                .mapToDouble(p -> across(place, p.position()))
+                                .min()
+                                .orElse(0);
+                if (nearest < settings.minDistance() || nearest > settings.maxDistance()) {
+                    continue;
+                }
+                float share = fits(boss, place, GROUNDS.get(number));
+                if (share > 0 && seen(level, from, place.add(0, boss.getBbHeight() * 0.75, 0))) {
+                    return new Spot(place, share, number);
+                }
             }
         }
         return null;
@@ -188,32 +257,63 @@ final class Teleport {
         return from.subtract(to).horizontalDistance();
     }
 
-    /** Level, solid ground all under the pool, nothing on it, and room for her. */
-    private static boolean safe(Boss boss, Vec3 feet) {
+    /**
+     * The size her pool can have here, or 0 if the ground won't do: every column needs solid ground
+     * near the height of her feet, so never a drop, and no lava or water; and she needs room.
+     */
+    private static float fits(Boss boss, Vec3 feet, Ground need) {
         ServerLevel level = (ServerLevel) boss.level();
-        double radius = boss.kind().footing() * boss.getScale();
+        double radius = need.radius() * boss.getScale();
         int reach = (int) Math.ceil(radius);
         BlockPos middle = BlockPos.containing(feet.x, feet.y + 0.5, feet.z);
+        int low = 0;
+        int high = 0;
+        double uneven = Double.MAX_VALUE;
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z <= reach; z++) {
-                BlockPos above = middle.offset(x, 0, z);
-                if (x * x + z * z <= radius * radius
-                        && (!level.isLoaded(above)
-                                || !level.getBlockState(above)
-                                        .getCollisionShape(level, above)
-                                        .isEmpty()
-                                || !level.getFluidState(above).isEmpty()
-                                || !level.getBlockState(above.below())
-                                        .isFaceSturdy(
-                                                level,
-                                                above.below(),
-                                                net.minecraft.core.Direction.UP))) {
-                    return false;
+                if (x * x + z * z > radius * radius) {
+                    continue;
+                }
+                Integer height = height(level, middle.offset(x, 0, z), need.step());
+                if (height == null) {
+                    return 0;
+                }
+                low = Math.min(low, height);
+                high = Math.max(high, height);
+                if (height != 0) {
+                    uneven = Math.min(uneven, Math.sqrt(x * x + z * z));
                 }
             }
         }
         AABB room = boss.getType().getDimensions().scale(boss.getScale()).makeBoundingBox(feet);
-        return level.noCollision(room);
+        if (high - low > need.step()
+                || uneven <= FLAT * boss.getScale()
+                || !level.noCollision(room)) {
+            return 0;
+        }
+        // Clear of the steps.
+        double flat = Math.min(uneven, need.radius() * boss.getScale()) / boss.getScale();
+        return (float) Math.clamp(flat / POOL_REACH, 0.5, 1);
+    }
+
+    /** How far the ground of a column is above her feet, at most a step, or null if unfit. */
+    @Nullable
+    private static Integer height(ServerLevel level, BlockPos feet, int step) {
+        if (!level.isLoaded(feet)) {
+            return null;
+        }
+        for (int dy = step; dy >= -step; dy--) {
+            BlockPos at = feet.above(dy);
+            BlockPos below = at.below();
+            if (!level.getFluidState(at).isEmpty() || !level.getFluidState(below).isEmpty()) {
+                return null;
+            }
+            if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()
+                    && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
+                return dy;
+            }
+        }
+        return null;
     }
 
     private static boolean seen(ServerLevel level, ServerPlayer player, Vec3 at) {
@@ -234,31 +334,32 @@ final class Teleport {
             return;
         }
         // It shrinks, and with it how far its hands reach.
-        float share =
-                Math.min(
-                        1,
-                        SMALLEST
-                                + (1 - SMALLEST)
-                                        * poolLeft
-                                        / Math.max(1, ticks(settings.poolSeconds())));
+        float size =
+                poolShare
+                        * Math.min(
+                                1,
+                                SMALLEST
+                                        + (1 - SMALLEST)
+                                                * poolLeft
+                                                / Math.max(1, ticks(settings.poolSeconds())));
         // It isn't saved, so also after a restart.
         if (poolProp == null || poolProp.isRemoved()) {
             clearPool();
             poolProp = boss.addProp("pool", pool, boss.getYRot());
             if (poolProp != null) {
                 poolProp.removeAfter(poolLeft);
-                poolHands.addAll(hands(boss, pool, share));
+                poolHands.addAll(hands(boss, pool, size));
                 poolHands.forEach(hand -> hand.removeAfter(poolLeft));
             }
         }
         if (poolProp != null) {
-            poolProp.shrink(share);
+            poolProp.shrink(size);
         }
         if (poolLeft == HAND_SINK_TICKS) {
             poolHands.forEach(hand -> hand.play("sink", HAND_SINK_TICKS));
         }
         ServerLevel level = (ServerLevel) boss.level();
-        double radius = settings.poolRadius() * boss.getScale() * share;
+        double radius = settings.poolRadius() * boss.getScale() * size;
         AABB reach = new AABB(pool, pool).inflate(radius, 0.5, radius).move(0, 0.5, 0);
         for (LivingEntity held : level.getEntitiesOfClass(LivingEntity.class, reach)) {
             if (across(held.position(), pool) > radius || Followers.sameSide(boss, held)) {
@@ -280,6 +381,12 @@ final class Teleport {
         poolLeft--;
     }
 
+    private static void discard(@Nullable BossProp prop) {
+        if (prop != null) {
+            prop.discard();
+        }
+    }
+
     private void clearPool() {
         if (poolProp != null) {
             poolProp.discard();
@@ -297,7 +404,16 @@ final class Teleport {
         }
     }
 
-    /** She died or gave up: all of it goes. */
+    /** She gave up, and is back where her own pool fits. */
+    void reset(Boss boss) {
+        stop();
+        discard(under);
+        under = null;
+        share = 1;
+        boss.hideBone("pool", false);
+    }
+
+    /** She died or gave up: all but the pool she lies in goes. */
     void stop() {
         tick = -1;
         poolLeft = 0;
@@ -311,16 +427,22 @@ final class Teleport {
         if (tick >= ticks(settings.downSeconds())) {
             tag.putInt("teleport", tick);
             put(tag, "teleport_to", to);
+            tag.putFloat("teleport_share", toShare);
         }
+        tag.putFloat("share", share);
         if (poolLeft > 0) {
             tag.putInt("pool_left", poolLeft);
             put(tag, "pool", pool);
+            tag.putFloat("pool_share", poolShare);
         }
     }
 
     void load(CompoundTag tag) {
         tick = tag.contains("teleport") ? tag.getInt("teleport") : -1;
         to = get(tag, "teleport_to");
+        toShare = tag.contains("teleport_share") ? tag.getFloat("teleport_share") : 1;
+        share = tag.contains("share") ? tag.getFloat("share") : 1;
+        poolShare = tag.contains("pool_share") ? tag.getFloat("pool_share") : 1;
         poolLeft = tag.getInt("pool_left");
         pool = get(tag, "pool");
     }

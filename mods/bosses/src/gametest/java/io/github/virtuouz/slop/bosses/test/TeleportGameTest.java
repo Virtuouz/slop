@@ -66,7 +66,9 @@ public final class TeleportGameTest implements FabricGameTest {
                                         t.poolSeconds(),
                                         t.poolRadius(),
                                         t.poolDamage(),
-                                        t.decoys()),
+                                        t.decoys(),
+                                        t.answerRadius(),
+                                        t.answerPauseSeconds()),
                                 NunSettings.DEFAULT));
     }
 
@@ -192,6 +194,79 @@ public final class TeleportGameTest implements FabricGameTest {
                 () -> {
                     scene.check(!teleport(scene, boss, player), "Nowhere to go");
                     scene.check(boss.animation().isEmpty(), "She stays up");
+                    scene.end();
+                });
+    }
+
+    /** Raised lines across the floor, every fifth block, outside the middle. */
+    private static void stripes(Scene scene, int height) {
+        for (BlockPos pos :
+                BlockPos.betweenClosed(
+                        scene.floor.offset(-24, 1, -24), scene.floor.offset(24, height, 24))) {
+            BlockPos from = pos.subtract(scene.floor);
+            if (from.getX() * from.getX() + from.getZ() * from.getZ() > 36
+                    && Math.floorMod(from.getX(), 5) == 0) {
+                scene.level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static void uneven(GameTestHelper helper, int number, int height) {
+        Scene scene = new Scene(helper, number);
+        ServerPlayer player = scene.player(0, 4);
+        Boss boss = morwenna(scene, 0, 0, 600);
+        stripes(scene, height);
+        scene.after(
+                Scene.ARRIVED,
+                () -> scene.check(teleport(scene, boss, player), "Finds a narrower place"));
+        scene.after(
+                Scene.ARRIVED + BACK + 3,
+                () -> {
+                    scene.check(boss.hiddenBones().contains("pool"), "Her own pool is too wide");
+                    // The old one, and the small one under her.
+                    scene.check(pools(scene).size() == 2, "Pools: " + pools(scene).size());
+                    BossProp under =
+                            pools(scene).stream()
+                                    .filter(pool -> across(pool.position(), boss.position()) < 0.5)
+                                    .findFirst()
+                                    .orElseThrow(() -> new AssertionError("None under her"));
+                    scene.check(under.size() < boss.getScale(), "Smaller: " + under.size());
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void stepsOfOneBlockLeaveHerANarrowerPlace(GameTestHelper helper) {
+        uneven(helper, 168, 1);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void soDoStepsOfTwoBlocks(GameTestHelper helper) {
+        uneven(helper, 169, 2);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void withNowhereToGoPillarsCloseAroundHer(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 170);
+        ServerPlayer player = scene.player(0, 2.5);
+        Boss boss = morwenna(scene, 0, 0, 1);
+        for (BlockPos pos :
+                BlockPos.betweenClosed(
+                        scene.floor.offset(-24, 0, -24), scene.floor.offset(24, 0, 24))) {
+            BlockPos from = pos.subtract(scene.floor);
+            if (from.getX() * from.getX() + from.getZ() * from.getZ() > 49) {
+                scene.level.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2);
+            }
+        }
+        Vec3 start = boss.position();
+        scene.after(
+                Scene.ARRIVED,
+                () -> boss.fight().join(player.getUUID(), scene.level.getGameTime()));
+        scene.after(
+                Scene.ARRIVED + 80,
+                () -> {
+                    scene.check(across(boss.position(), start) < 0.1, "Stays");
+                    scene.check(player.getHealth() < player.getMaxHealth(), "Not safe by her");
                     scene.end();
                 });
     }

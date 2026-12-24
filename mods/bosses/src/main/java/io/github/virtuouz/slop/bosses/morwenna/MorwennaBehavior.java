@@ -69,6 +69,8 @@ public final class MorwennaBehavior extends BossBehavior {
 
     private Move move = Move.NONE;
     private int tick;
+    // The closing ring alone, drawn in close: her answer when she can't leave.
+    private boolean answering;
     private int cycle;
     private int cycles;
     private int beat = MADE_BEAT;
@@ -258,10 +260,14 @@ public final class MorwennaBehavior extends BossBehavior {
             case DANCE -> step(boss, fighters);
             case DANCE_END -> {
                 if (tick == RING_TICK) {
-                    ring(boss);
+                    if (answering) {
+                        closeRing(boss);
+                    } else {
+                        ring(boss);
+                    }
                 }
                 if (++tick >= END_TICKS) {
-                    move = Move.RECOVER;
+                    move = answering ? Move.NONE : Move.RECOVER;
                     tick = 0;
                 }
             }
@@ -313,7 +319,7 @@ public final class MorwennaBehavior extends BossBehavior {
         TeleportSettings settings = config().teleport();
         boolean started = teleport.start(boss, settings, fighters);
         // Without a place to go, she asks again in a while and not every tick.
-        teleportPause = started ? ticks(settings.pauseSeconds()) : 20;
+        teleportPause = started ? ticks(settings.pauseSeconds()) : 0;
         if (started) {
             closeTicks = 0;
             harm = 0;
@@ -329,7 +335,10 @@ public final class MorwennaBehavior extends BossBehavior {
         if (target == null || !free(boss)) {
             return;
         }
-        if (wantsToLeave(boss) && startTeleport(boss, fighters)) {
+        if (wantsToLeave(boss)) {
+            if (!startTeleport(boss, fighters)) {
+                answer(boss);
+            }
             return;
         }
         if (deadTicks >= ticks(nuns().reviveDelaySeconds()) && startRaising(boss)) {
@@ -342,7 +351,29 @@ public final class MorwennaBehavior extends BossBehavior {
         }
     }
 
+    /** Nowhere to go, so that standing by her is made unsafe in another way. */
+    private void answer(Boss boss) {
+        move = Move.DANCE_END;
+        answering = true;
+        tick = 0;
+        closeTicks = 0;
+        harm = 0;
+        teleportPause = ticks(config().teleport().answerPauseSeconds());
+        pillars.clear();
+        boss.play("dance_end", END_TICKS);
+        boss.followers().hold(2);
+    }
+
+    /** Pillars at her feet and in two rings around them. */
+    private void closeRing(Boss boss) {
+        double near = config().teleport().answerRadius() * boss.getScale();
+        call(boss, boss.position());
+        circle(boss, near, 8);
+        circle(boss, near + 2 * boss.getScale(), 13);
+    }
+
     private void startDance(Boss boss) {
+        answering = false;
         DanceSettings dance = config().dance();
         move = Move.DANCE_START;
         tick = 0;
@@ -477,9 +508,12 @@ public final class MorwennaBehavior extends BossBehavior {
 
     private void ring(Boss boss) {
         DanceSettings dance = config().dance();
-        for (int i = 0; i < dance.ringPillars(); i++) {
-            double angle = i * Mth.TWO_PI / dance.ringPillars();
-            double radius = dance.ringRadius() * boss.getScale();
+        circle(boss, dance.ringRadius() * boss.getScale(), dance.ringPillars());
+    }
+
+    private void circle(Boss boss, double radius, int count) {
+        for (int i = 0; i < count; i++) {
+            double angle = i * Mth.TWO_PI / count;
             call(boss, boss.position().add(radius * Math.cos(angle), 0, radius * Math.sin(angle)));
         }
     }
@@ -496,7 +530,9 @@ public final class MorwennaBehavior extends BossBehavior {
                 boss.stopAnimation();
                 pillars.forEach(Pillar::discard);
             }
-            pause = ticks(config().dance().pauseSeconds());
+            if (!answering) {
+                pause = ticks(config().dance().pauseSeconds());
+            }
         }
         pillars.clear();
         move = Move.NONE;
@@ -516,7 +552,7 @@ public final class MorwennaBehavior extends BossBehavior {
 
     @Override
     public void reset(Boss boss) {
-        teleport.stop();
+        teleport.reset(boss);
         stop(boss);
         teleportPause = 0;
         closeTicks = 0;

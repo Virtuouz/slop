@@ -17,6 +17,9 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param poolSeconds how long the pool she left stays dangerous
  * @param poolRadius how far its hands reach
  * @param poolDamage what they do to whoever they hold, each second
+ * @param answerRadius when there is nowhere to go, pillars close round her this far out, and two
+ *     blocks farther
+ * @param answerPauseSeconds and not again for this long
  * @param decoys further pools that open with the true one, late in the fight
  */
 public record TeleportSettings(
@@ -33,10 +36,12 @@ public record TeleportSettings(
         double poolSeconds,
         double poolRadius,
         double poolDamage,
-        int decoys) {
+        int decoys,
+        double answerRadius,
+        double answerPauseSeconds) {
 
     public static final TeleportSettings DEFAULT =
-            new TeleportSettings(0.8, 0.6, 1, 12, 7, 4, 0.06, 10, 16, 24, 4, 3, 2, 2);
+            new TeleportSettings(0.8, 0.6, 1, 12, 7, 4, 0.06, 10, 16, 24, 4, 3, 2, 2, 2.5, 8);
 
     static final Codec<TeleportSettings> CODEC = codec(DEFAULT);
 
@@ -78,7 +83,14 @@ public record TeleportSettings(
                                                 d.poolDamage)
                                         .forGetter(TeleportSettings::poolDamage),
                                 Settings.setting("decoys", Codec.intRange(0, 8), d.decoys)
-                                        .forGetter(TeleportSettings::decoys))
+                                        .forGetter(TeleportSettings::decoys),
+                                Settings.setting("answer_radius", distance, d.answerRadius)
+                                        .forGetter(TeleportSettings::answerRadius),
+                                Settings.setting(
+                                                "answer_pause_seconds",
+                                                seconds,
+                                                d.answerPauseSeconds)
+                                        .forGetter(TeleportSettings::answerPauseSeconds))
                         .apply(i, TeleportSettings::new));
     }
 }

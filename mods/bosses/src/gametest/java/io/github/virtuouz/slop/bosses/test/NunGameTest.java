@@ -75,7 +75,9 @@ public final class NunGameTest implements FabricGameTest {
                                         t.poolSeconds(),
                                         t.poolRadius(),
                                         t.poolDamage(),
-                                        t.decoys()),
+                                        t.decoys(),
+                                        t.answerRadius(),
+                                        t.answerPauseSeconds()),
                                 new NunSettings(
                                         n.spellRange(),
                                         n.emberDamage(),
