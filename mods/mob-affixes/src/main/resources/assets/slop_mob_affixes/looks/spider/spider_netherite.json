@@ -1,0 +1,63 @@
+{
+  "size": 2.6,
+  "shadow": 2.2,
+  "speeds": {
+    "walk": 1.45
+  },
+  "strikes": {
+    "slash": 0.5,
+    "web_pounce": 1.5,
+    "silk_spit": 1
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_face_upper_right",
+        "warn_face_upper_left",
+        "warn_face_lower_right",
+        "warn_face_lower_left"
+      ],
+      [
+        "warn_seam_1"
+      ],
+      [
+        "warn_seam_2"
+      ],
+      [
+        "warn_maw"
+      ]
+    ],
+    "slash": [
+      [
+        "warn_blade_right",
+        "warn_blade_right_tip",
+        "warn_blade_left",
+        "warn_blade_left_tip"
+      ],
+      [
+        "warn_face_upper_right",
+        "warn_face_upper_left",
+        "warn_face_lower_right",
+        "warn_face_lower_left",
+        "warn_seam_1"
+      ],
+      [
+        "warn_maw",
+        "warn_seam_2"
+      ]
+    ]
+  },
+  "parts": {
+    "playing_cocoon": {
+      "show": [
+        "shell"
+      ],
+      "hide": []
+    }
+  },
+  "tracking": {
+    "bone": "mask",
+    "yaw": 18,
+    "pitch": 10
+  }
+}

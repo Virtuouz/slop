@@ -29,11 +29,12 @@ const FACES=[
  [176,15,11,20,15,12,16,{tone:[176,164,160],crack:5,mouth:.3}],
  [305,16,11,18,17,12,17,{tone:[196,184,166],ey:.46,part:true,mouth:.28}]];
 
-export function maw(){
+export function maw(extra){
  const m=new Model('spider_nether_star',512,512,101),r=rng(23),R=(a,b)=>a+r()*(b-a);
  const{seg,silk,void_,strand,shroud,oldSilk,bone,lock,visage,porcelain}=L;
- const C=76,hub=101;   // middle of the knot; where the legs meet
- m.bone('root',null,[0,0,0]).bone('body','root',[0,hub,0]).bone('abdomen','body',[0,C+4,0]);
+ const C=86,hub=108;   // middle of the knot; where the legs meet
+ // lift: the game lowers it, and with it the knot; the legs and the top of the rope stay where they are
+ m.bone('root',null,[0,0,0]).bone('body','root',[0,hub,0]).bone('lift','body',[0,C,0]).bone('abdomen','lift',[0,C+4,0]);
  // ---- the legs: thin as dead branches, thinner toward the foot
  const rest={};
  for(const[base,az,k,j,f]of LEGS)for(const[s,n]of sides){
@@ -46,13 +47,14 @@ export function maw(){
   {const mid=joint.map((v,i)=>v+(foot[i]-v)*R(.4,.6));mid[0]+=R(-1.5,1.5);mid[2]+=R(-1.5,1.5);const c=seg(m,name+'_foot',joint,mid,2,2,limbMat,{name:'limb'});seg(m,name+'_foot',c,foot,1,1,limbMat,{name:'claw'});}
   rest[name]={hip,knee,joint,foot,dir};}
  // ---- a twisted rope of silk down to the knot, five lengths over each other so that they draw apart and stay joined
- for(let k=0;k<5;k++){m.bone('rope_'+k,'body',[0,hub,0]);const dx=[0,1.4,-1.4,.7,-.7][k],dz=[0,.8,.6,-1.3,-.9][k],y=C+16;
-  const a=seg(m,'rope_'+k,[dx*.4,hub+1,dz*.4],[dx*1.6,(hub+y)/2,dz*1.6],2,2,k%2?oldSilk:shroud,{name:'rope'});seg(m,'rope_'+k,a,[dx*.4,y-1,dz*.4],2,2,k%2?shroud:oldSilk,{name:'rope'});}
+ // eight short lengths over each other: they draw apart as she lowers herself and stay joined
+ for(let k=0;k<8;k++){m.bone('rope_'+k,'body',[0,hub,0]);const d=[[0,0],[1,.6],[-1,.4],[.5,-.9],[-.6,-.6],[.9,.2],[-.3,.9],[0,0]][k],y=C+15;
+  seg(m,'rope_'+k,[d[0]*.6,hub,d[1]*.6],[d[0],y,d[1]],2,2,k%2?oldSilk:shroud,{name:'rope'});}
  m.cube('body',[-4,hub-3,-4],[8,6,8],oldSilk,{name:'hub',rot:[30,45,20]});
  // ---- the clot the faces grow from: dark, so that each face stands out against it
  for(let i=0;i<13;i++){const u=i/12*1.55-.6,a=i*2.4,q=Math.sqrt(1-u*u),p=[Math.cos(a)*q*5,C+u*11+2,Math.sin(a)*q*5],w=R(11,15)|0;
   m.cube('abdomen',p.map(v=>v-w/2),[w,w-3,w],[silk([64,58,62]),silk([48,42,48]),silk([78,68,72])][i%3],{name:'clot',rot:[R(-35,35),R(0,90),R(-35,35)]});}
- const head=[0,C,0];m.bone('look','body',head).bone('head','look',head);
+ const head=[0,C,0];m.bone('look','lift',head).bone('head','look',head);
  // ---- eight faces, every one tipped down toward whoever stands below
  for(const[az,dy,rad,down,roll,W,H,o]of FACES){const a=az/D,p=[Math.sin(a)*rad,C+dy,-Math.cos(a)*rad],yaw=-az,rot=[-down,yaw,roll];
   const top=Math.round(H*.24),low=Math.round(H*.24),mid=H-top-low,x0=p[0]-W/2,y0=p[1]-H/2,z=p[2];
@@ -94,6 +96,7 @@ export function maw(){
   for(const[x,y,z,w,h,d,roll,yaw,k]of[[10,-14,-18,11,28,12,3,-24,1],[14,-18,-7,11,36,15,-2,0,0],[9,-14,7,11,29,12,4,23,1],[0,16,-12,15,9,24,15,0,0],[0,-27,-9,12,10,18,-18,0,1]])
    m.cube(b,[X(x,w),C+y,z],[w,h,d],silk(k?[150,146,140]:[174,172,162]),{name:'shell_wrap',rot:[0,s*yaw,s*roll]});}
  // ---- stand it on the ground
+ extra?.(m,{C,hub,low,rest,FACES});
  L.fit(m);const dy=-Math.min(...m.quads().filter(q=>/_foot$/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
  for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]+dy,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+dy,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+dy,c.pivot[2]]}}
  for(const l of Object.values(rest))for(const k of['hip','knee','joint','foot'])l[k]=[l[k][0],l[k][1]+dy,l[k][2]];
@@ -119,7 +122,7 @@ function animate(m){
  const times=(len,n)=>[...Array(n+1)].map((_,i)=>+(len*i/n).toFixed(4)),TAU=Math.PI*2;
  const leg=(keys,name,ts,fn)=>{const A=ts.map(t=>[t,reach(m.rest[name],fn(t))]);['','_lower','_foot'].forEach((s,i)=>keys[name+s]={r:A.map(([t,v])=>[t,v[i]])})};
  // the knot hangs still and only swings a little; nothing that stands moves
- const hang=(keys,len,fn,n=16)=>{const ts=times(len,n);for(const b of['head','abdomen'])keys[b]={p:ts.map(t=>[t,fn(t)])};for(let k=1;k<5;k++)keys['rope_'+k]={p:ts.map(t=>[t,fn(t).map(v=>v*k/4)])};};
+ const hang=(keys,len,fn,n=16)=>{const ts=times(len,n);for(const b of['head','abdomen'])keys[b]={p:ts.map(t=>[t,fn(t)])};for(let k=1;k<8;k++)keys['rope_'+k]={p:ts.map(t=>[t,fn(t).map(v=>v*k/7)])};};
  // walk: eight seconds, one leg at a time, a second in the air and seven on the ground going back
  const walk={},S=20,len=8;
  ORDER.forEach((name,i)=>leg(walk,name,times(len,64),t=>{const x=((t-i)%len+len)%len;if(x<1){const e=(1-Math.cos(x*Math.PI))/2;return[0,Math.sin(x*Math.PI)*14,S/2-S*e]}return[0,0,-S/2+S*(x-1)/(len-1)]}));

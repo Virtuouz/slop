@@ -1,0 +1,43 @@
+{
+  "size": 4.2,
+  "shadow": 3.5,
+  "speeds": {
+    "walk": 1.4
+  },
+  "strikes": {
+    "slash": 0.5,
+    "web_pounce": 1.5,
+    "silk_spit": 1
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_face_1"
+      ],
+      [
+        "warn_face_2",
+        "warn_face_5"
+      ],
+      [
+        "warn_face_3",
+        "warn_face_4"
+      ],
+      [
+        "warn_face_6",
+        "warn_face_7",
+        "warn_face_8"
+      ],
+      [
+        "warn_maw"
+      ]
+    ]
+  },
+  "parts": {
+    "playing_cocoon": {
+      "show": [
+        "shell"
+      ],
+      "hide": []
+    }
+  }
+}

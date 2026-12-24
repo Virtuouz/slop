@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.body.Body;
 import io.github.virtuouz.slop.mobaffixes.body.Slot;
+import io.github.virtuouz.slop.mobaffixes.body.Stilts;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -74,7 +75,10 @@ public final class BodyGameTest implements FabricGameTest {
         Bodies.allow(mob);
     }
 
-    /** Until its model is in the game, a boss is as large as before and has no body. */
+    /**
+     * Until its model is in the game, a boss is as large as before and has no body. The spider's is
+     * in, so it has its stilts, at the size it had.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bodies_off")
     public void nothingChangesBeforeTheModels(GameTestHelper helper) {
         Arena arena = Arena.at(helper.getLevel(), ARENAS + 9, 40);
@@ -91,7 +95,12 @@ public final class BodyGameTest implements FabricGameTest {
                     for (int i = 0; i < bosses.length; i++) {
                         Mob boss = bosses[i];
                         String name = boss.getType().toShortString();
-                        helper.assertTrue(Bodies.of(boss) == null, name + " has a body");
+                        if (kinds[i] == 3) {
+                            helper.assertTrue(
+                                    Bodies.of(boss) instanceof Stilts, name + " has no stilts");
+                        } else {
+                            helper.assertTrue(Bodies.of(boss) == null, name + " has a body");
+                        }
                         if (boxes[i][0] > 0) {
                             near(helper, boxes[i][0], boss.getBbWidth(), name + " width");
                         }

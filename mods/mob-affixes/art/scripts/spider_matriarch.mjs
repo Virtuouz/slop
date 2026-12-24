@@ -45,6 +45,7 @@ const sleeper=(ox,oy,side=.8)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());
  if(Y==23&&dx<2.5)k*=.86;
  return[...sh(c,k),.22*(1-Math.min(1,e)*.5)]}};
 // two of the brood can be made out: a small face with its mouth open, and a spread hand. Seen on the upper side only
+export const QUARTERS=[['mask_upper_right',1,1],['mask_upper_left',-1,1],['mask_lower_right',1,-1],['mask_lower_left',-1,-1]];
 const relief=(kind)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),plain=k=>(x,y)=>[...sh([170,154,148],k+(g[y*w+x]-.5)*.07),0];
  if(f!='up')return plain(.86);
  const soft=(x,y,a,c,rx,ry)=>Math.max(0,1-Math.hypot((x-a)/rx,(y-c)/ry));
@@ -64,7 +65,7 @@ const relief=(kind)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),plain=k=>(
    if(palm(x,y))k-=.22*soft(x,y,...P(.53,.7),w*.16,h*.12);}
   return[...sh([166,150,145],k+(g[y*w+x]-.5)*.05),k>1.1?.1:0]}};
 
-export function matriarch(){
+export function matriarch(extra){
  const m=new Model('spider_netherite',512,512,71),r=rng(31),R=(a,b)=>a+r()*(b-a);
  const{seg,hide,flesh,silk,shroud,oldSilk,strand,bone,skull,fang,lock}=L;
  m.bone('root',null,[0,0,0]).bone('body','root',[0,12,0]);
@@ -96,8 +97,14 @@ export function matriarch(){
  // one soft oval, all of one depth: a box for each run of rows of the same width, sharing one painting
  const W=22,H=26,y0=3,z=-31,tilt=14,pv=[0,y0+4,z+3],turn={rot:[tilt,0,0],pivot:pv};
  const RUNS=[[0,1,10],[1,1,12],[2,1,14],[3,2,16],[5,2,18],[7,3,20],[10,9,22],[19,3,20],[22,1,18],[23,1,16],[24,1,14],[25,1,10]]; // [row from the chin, rows, width]
- for(const[y,h,w]of RUNS){const ox=(W-w)/2,oy=H-y-h;B('mask',[-w/2,y0+y,z],[w,h,4],L.stitched(W,H,ox,oy,sleeper(ox,oy),1),'face',turn);}
- B('mask',[-1,y0+9,z-1],[2,5,1],sleeper(W/2-1,H-14,.98),'face_nose',turn);
+ // cut in four, so that it can open like a flower before she strikes: each quarter a bone hinged at its outer corner
+ const raw=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>[...sh([112,26,40],.55+g[y*w+x]*.6),0]};
+ const half=(px)=>(paint)=>(f,w,h,r,c)=>(f=='south'?raw:paint)(f,w,h,r,c);
+ for(const[qn,sx,sy]of QUARTERS)m.bone(qn,'mask',[sx*9,y0+13+sy*10,z+3]);
+ const quarter=(sx,sy)=>QUARTERS.find(q=>q[1]==sx&&q[2]==sy)[0];
+ for(const[y,h,w]of RUNS)for(const[a,b,sy]of[[y,Math.min(y+h,13),-1],[Math.max(y,13),y+h,1]])if(b>a)for(const sx of[1,-1]){
+  const ox=(W-w)/2+(sx>0?w/2:0),oy=H-b;B(quarter(sx,sy),[sx>0?0:-w/2,y0+a,z],[w/2,b-a,4],half()(L.stitched(W,H,ox,oy,sleeper(ox,oy),1)),'face',turn);}
+ for(const sx of[1,-1])B(quarter(sx,-1),[sx>0?0:-1,y0+9,z-1],[1,5,1],sleeper(W/2-(sx>0?0:1),H-14,.98),'face_nose',turn);
  // it is not hers: sewn on round the rim, curling away, and it does not reach the edges of what wears it
  const under=L.skinfold([112,94,94],{vein:[84,56,70],folds:1.4,veins:.6});
  L.blob(m,'head',[0,15,-23.5],[18,20,5],under,r,'under');
@@ -139,6 +146,7 @@ export function matriarch(){
  for(const[s,n]of sides){const b='shell_'+n;m.bone(b,'shell',[s*36,0,2]);const X=(a,w)=>s>0?a:-a-w;
   for(const[x,y,z_,w,h,d,roll,yaw,k]of[[20,0,-26,18,24,26,6,-14,1],[24,0,-4,16,30,30,0,0,0],[18,0,22,18,24,24,6,16,1],[0,28,-22,24,10,26,10,0,0],[0,30,0,26,11,28,8,0,1],[0,25,24,23,10,22,12,0,0],[0,0,-46,22,30,10,0,-8,0],[0,0,42,21,22,9,0,8,1]])
    B(b,[X(x,w),y,z_],[w,h,d],silk(k?[150,146,140]:[174,172,162]),'shell_wrap',{rot:[0,s*yaw,s*roll]});}
+ extra?.(m,{y0,z,turn,rest});
  L.fit(m);
  const dy=-Math.min(...m.quads().filter(q=>/_foot$/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
  for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]+dy,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+dy,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+dy,c.pivot[2]]}}
