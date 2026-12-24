@@ -28,9 +28,10 @@
 - A player without the mod gets a message about what to install when joining a server that has it.
 - Movesets for swords, axes, daggers and hammers, and which items use them, are data pack files.
   Vanilla and other mods' weapons get one by their tags or their attack attributes.
-- Rolling, on the R key: 25 stamina, 3.5 blocks in 0.4 seconds, faster than a sprint, in the direction you move, backward when standing
-  still. No damage, knockback or effects in the first 0.3 seconds, whatever the attack; only the
-  void and `/kill` get through. A roll calls off a swing until just before its hit.
+- Rolling, on the R key: 25 stamina, 3.5 blocks in 0.4 seconds, faster than a sprint, in the
+  direction you move, backward when standing still. No damage, knockback or effects in the first 0.3
+  seconds, whatever the attack; only the void and `/kill` get through. A roll calls off a swing
+  until just before its hit.
 - A roll ends a block, and holding the button through it gives no perfect block.
 - Stagger bars: heavy attacks and perfect blocks fill them, and they grow with the group. The Wither,
   the Warden and the Elder Guardian stop for 3 seconds with a full one and take more damage. Other

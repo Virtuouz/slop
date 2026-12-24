@@ -60,8 +60,8 @@ you stand still. It costs 25 stamina.
 - The roll takes 0.4 seconds and goes 3.5 blocks, faster than a sprint. Another can start 0.4 seconds
   after it. You can't attack or steer until it ends.
 - **A swing** is called off by a roll up to 2 ticks before its hit. Pressed later, the roll waits for
-  the hit and then starts. Light
-  hits come so early that this means a roll pressed in the same tick; a heavy swing has longer.
+  the hit and then starts. Light hits come so early that this means a roll pressed in the same
+  tick; a heavy swing has longer.
 - **Where:** from the ground, water or lava, also just after stepping off. Not while a screen is
   open, riding, sleeping, gliding, flying or using an item. It lowers a raised shield.
 - **Terrain:** walls and steps count as when walking. Over an edge you fall, with normal fall damage.
@@ -162,6 +162,7 @@ Nothing is saved: a bar is gone when its mob dies or unloads and when the server
 
 | Setting | Meaning | Default |
 |---|---|---|
+| `config_version` | Leave it as it is: an older file is moved to new defaults by it | `2` |
 | `stamina_max` | The most stamina a player has (1 to 10000) | `100` |
 | `stamina_per_second` | What comes back each second (0 to 10000) | `20` |
 | `stamina_delay_seconds` | How long after a use nothing comes back (0 to 60) | `1` |
@@ -169,9 +170,9 @@ Nothing is saved: a bar is gone when its mob dies or unloads and when the server
 | `heavy_hold_seconds` | How long the attack key is held for a heavy attack (0.1 to 2) | `0.3` |
 | `roll_cost` | What a roll costs (0 to 10000) | `25` |
 | `roll_protection_seconds` | How long no damage gets through (0 to 2) | `0.3` |
-| `roll_seconds` | How long a roll takes (0.1 to 2). A file written by an earlier version keeps its `0.6`: change it by hand | `0.4` |
+| `roll_seconds` | How long a roll takes (0.1 to 2) | `0.4` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
-| `roll_rest_seconds` | How long after a roll the next one can start (0 to 10). An earlier file keeps its `0.2` | `0.4` |
+| `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.4` |
 
 The `stagger` setting holds the values of the stagger bars:
 
@@ -245,8 +246,8 @@ An attack:
 | Field | Meaning |
 |---|---|
 | `shape` | Where it hits, see below |
-| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon (0 to 200, 0 for no limit) | `0` |
 | `hit_at` | When it hits, as a part of the duration (0 to 1) |
+| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon (0 to 200). Optional, without a limit if left out |
 | `duration` | 0.1 to 10. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
 | `damage` | Factor on the weapon's damage (0 to 10) |
 | `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
