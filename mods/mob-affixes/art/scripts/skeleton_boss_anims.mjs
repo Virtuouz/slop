@@ -90,7 +90,8 @@ function mageAnims(m,{FLAMES,LANCE}){const legs=rig(m,LEGS),PULL=AIM.map(v=>v*16
     else feet[l]=[0,-stride/2+v*(w-swing)*len];
     const since=((w-swing)%1+1)%1*len;if(since<.26)dip=max(dip,since<.06?since/.06:1-(since-.06)/.2)}
    o.feet=feet;P(o,'body',sway*2.2,-3-dip*3,0);R(o,'body',0,0,sway*3);R(o,'torso',-3-dip*4,sway*4,sway*1.5);R(o,'neck',dip*3,-sway*3,-sway*3);R(o,'head',dip*2,0,-sway*2);
-   R(o,'arm_left',dip*3,0,sway*2);R(o,'forearm_right',wav(t,len,2,.2)*4);R(o,'jaw',dip*7);hangs(o,t,len,1.2,8);circle(o,t,len,.25)},legs)}
+   R(o,'arm_left',dip*3,0,sway*2);R(o,'forearm_right',wav(t,len,2,.2)*4);R(o,'jaw',dip*7);hangs(o,t,len,1.2,8);circle(o,t,len,.25)},legs);
+  A.walk.steps=[0,.5].map(off=>+(((off+1-duty)%1)*len).toFixed(2)).sort()}
  // The shots. up: how high the bow is brought; low: how far he sinks on it
  const shot=(length,strike,{up,low})=>anim(m,length,'once',(o,t)=>{
   const raise=track([0,0],[strike*.45,1],[strike+.35,1],[length,0])(t),pull=track([0,0],[strike*.2,0],[strike*.85,1],[strike-.02,1.08],[strike+.06,0],[length,0])(t),
@@ -154,6 +155,12 @@ function deepAnims(m){const draw=drawer(m,[0,-3,22]),A={};
    if(w<swing){const k=w/swing;z=14-28*ease(k);y=sin(PI*k)*15;pitch=-sin(PI*k)*14}else{const k=(w-swing)/(1-swing);z=-14+28*k;y=0;pitch=sin(PI*k)*5}
    P(o,'arm_'+n,0,y,z);R(o,'arm_'+n,pitch);if(w>=swing){const k=(w-swing)/(1-swing);surge=max(surge,sin(PI*min(1,k*1.3)));roll+=s*sin(PI*k)}}
   P(o,'body',0,surge*4-1,-surge*5);R(o,'body',0,roll*3,roll*4);R(o,'neck',surge*6-3,roll*3);R(o,'head',-surge*7+3,-roll*5,-roll*6);R(o,'jaw',surge*7-2);charms(o,t,3.2,7,10)});
+ // each hand bites as it comes down
+ A.walk.steps=[1.34,2.94];
+ // It arrives from below: the antlers break the ground first, then the skull heaves up and the jaws gape
+ A.spawn=anim(m,2.5,'once',(o,t)=>{const up=track([0,0],[.3,.06],[.9,.38],[1.15,.4],[1.9,1.04],[2.1,1],[2.5,1])(t),roar=track([0,0],[1.7,0],[2,1],[2.3,1],[2.5,0])(t),q=tremble(t,.1,1.9,11),qq=tremble(t,1.9,2.4,13);
+  humps(o,t,2.5,2,2+(1-up)*4);P(o,'body',q*2,-(1-up)*108,(1-up)*10);R(o,'neck',(1-up)*26+roar*14);R(o,'head',(1-up)*34+roar*18+qq*5,q*7,q*6+qq*6);R(o,'jaw',-roar*(56+qq*8));
+  for(const[n,s]of[['left',1],['right',-1]]){const out=track([.8,0],[1.5,1])(t);P(o,'arm_'+n,s*roar*8,(1-out)*-20+roar*5,0);R(o,'arm_'+n,(1-out)*-30+roar*18,0,-s*roar*16);R(o,'antler_'+n,roar*12,s*roar*18,qq*4*s)}charms(o,t,2.5,6+roar*20,-roar*22)});
  // The shots: the skull is the archer. It draws the sinew between its antlers back over its neck, and looses
  const shot=(length,strike,{rear,drop,thrust,gape})=>anim(m,length,'once',(o,t)=>{
   const set=track([0,0],[strike*.45,1],[strike+.3,.6],[length,0])(t),pull=track([0,0],[strike*.25,0],[strike*.85,1],[strike-.02,1.06],[strike+.07,0],[length,0])(t),

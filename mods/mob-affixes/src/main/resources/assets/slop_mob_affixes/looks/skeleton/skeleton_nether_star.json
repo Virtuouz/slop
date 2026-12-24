@@ -13,7 +13,8 @@
     "enrage": 1,
     "collapse": 1,
     "rebuild": 1.5,
-    "rebuild_cracked": 4
+    "rebuild_cracked": 4,
+    "spawn": 2.5
   },
   "warnings": {
     "default": [

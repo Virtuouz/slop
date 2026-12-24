@@ -106,6 +106,28 @@ final class BoneSovereignMoves extends MoveSet {
         Unstrung.register();
     }
 
+    // The Leviathan heaves itself out of the ground.
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? 50 : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        BlockState ground = level.getBlockState(mob.blockPosition().below());
+        if (!ground.isAir()) {
+            Fx.burst(
+                    level,
+                    new BlockParticleOption(ParticleTypes.BLOCK, ground),
+                    mob.position().add(0, 0.3, 0),
+                    160,
+                    2,
+                    0.2);
+        }
+        Fx.sound(level, mob.position(), SoundEvents.WARDEN_EMERGE, 3, 0.6);
+    }
+
     @Override
     public void tick(Mob mob, Values values) {
         // A sniper has to see far.
