@@ -17,6 +17,14 @@ public interface GemBehavior {
     /** What it does, for tooltips: one component per line. */
     List<Component> describe();
 
+    /**
+     * Whether its weapon can be held in one hand. Asked on the server and in the player's game,
+     * also of a gem that is not at work for anyone.
+     */
+    default boolean oneHanded() {
+        return false;
+    }
+
     /** The owner's own attack did damage. Damage of effects and gems doesn't count. */
     default void hit(GemContext gem, LivingEntity target, float damage) {}
 

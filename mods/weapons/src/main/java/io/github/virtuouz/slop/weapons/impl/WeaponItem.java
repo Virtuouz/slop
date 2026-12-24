@@ -100,7 +100,8 @@ public final class WeaponItem extends Item {
                 rarity.map(found -> tier.withStyle(style -> style.withColor(found.color())))
                         .orElseGet(() -> tier.withStyle(ChatFormatting.GRAY)));
 
-        if (WeaponRegistries.typeOf(registries, this).map(WeaponType::twoHanded).orElse(false)) {
+        if (WeaponRegistries.typeOf(registries, this).map(WeaponType::twoHanded).orElse(false)
+                && !Weapons.oneHanded(registries, stack)) {
             lines.add(line("tooltip.slop_weapons.two_handed"));
         }
         for (Optional<ResourceLocation> part : List.of(data.blade(), data.handle())) {

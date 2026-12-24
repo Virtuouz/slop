@@ -4,6 +4,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockingMixin",
+    "HandSwapInventoryMixin",
+    "HandSwapLivingMixin",
+    "HandSwapMenuMixin",
+    "HandSwapPlayerListMixin",
+    "HandSwapPlayerMixin",
+    "HandSwapServerEntityMixin",
+    "HandSwapServerPlayerMixin",
     "LivingEntityAccessor",
     "RollEntityMixin",
     "RollLivingEntityMixin",

@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -672,8 +673,14 @@ public final class GravelordGameTest implements FabricGameTest {
         floor(helper);
         Mob boss = boss(helper, POS);
         boss.setYBodyRot(0);
+        // Walled in behind and on both sides.
         for (int y = 2; y <= 4; y++) {
-            helper.setBlock(POS.north().getX(), y, POS.north().getZ(), Blocks.STONE);
+            for (BlockPos wall : List.of(POS.north(), POS.east(), POS.west())) {
+                helper.setBlock(wall.getX(), y, wall.getZ(), Blocks.STONE);
+            }
+            for (BlockPos wall : List.of(POS.north().east(), POS.north().west())) {
+                helper.setBlock(wall.getX(), y, wall.getZ(), Blocks.STONE);
+            }
         }
         helper.runAtTickTime(2, () -> start(helper, boss));
         helper.runAtTickTime(
@@ -789,14 +796,65 @@ public final class GravelordGameTest implements FabricGameTest {
                 });
     }
 
+    /** In the open, the stone lands clear of the whole body, and it can get it back. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "gravelord_stone_room")
+    public void theStoneLandsClearOfTheLongBody(GameTestHelper helper) {
+        landsClear(helper, Tier.NETHER_STAR, 700);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "gravelord_stone_room")
+    public void theStoneLandsClearOfTheTitansHips(GameTestHelper helper) {
+        landsClear(helper, Tier.NETHERITE, 701);
+    }
+
+    private static void landsClear(GameTestHelper helper, Tier tier, int number) {
+        Arena arena = Arena.at(helper.getLevel(), number, 24);
+        Mob boss = arena.boss(Arena.Boss.ALL.get(1), tier, 0, 0);
+        boss.setYRot(0);
+        boss.setYBodyRot(0);
+        // Time for its body to be there, and to have arrived.
+        helper.runAtTickTime(70, () -> start(helper, boss));
+        boolean[] seen = {false, false};
+        helper.onEachTick(() -> {
+            List<Display.BlockDisplay> stone = stones(helper, boss, 16);
+            if (!seen[0] && !stone.isEmpty()) {
+                seen[0] = true;
+                Vec3 at = stone.getFirst().position();
+                Vec3 way = at.subtract(boss.position());
+                // It faces south: the model reaches 1.9 blocks to each side of its middle, and
+                // the Titan's 3.4 back.
+                boolean beside = Math.abs(way.x) > 2.5;
+                boolean behind = tier == Tier.NETHERITE && way.z < -3.6;
+                helper.assertTrue(beside || behind, "stone in the body: " + way);
+                for (Entity part : Bodies.parts(boss)) {
+                    double apart = part.position().subtract(at).horizontalDistance();
+                    helper.assertTrue(apart > part.getBbWidth() / 2 + 1, "stone in a segment");
+                }
+            }
+            seen[1] |= BossPoses.pose(boss, TITLE).move().equals("stone_lift");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0], "the stone fell");
+            helper.assertTrue(seen[1], "got to it and lifted it");
+            helper.assertTrue(!Behaviors.isExposed(boss), "done");
+            arena.close(boss);
+        });
+    }
+
     private static void start(GameTestHelper helper, Mob boss) {
         helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "the state starts");
     }
 
     /** The blocks of the stone that lies near it. */
     private static List<Display.BlockDisplay> stones(GameTestHelper helper, Mob boss) {
+        return stones(helper, boss, 2.5);
+    }
+
+    private static List<Display.BlockDisplay> stones(
+            GameTestHelper helper, Mob boss, double within) {
         return helper.getLevel()
-                .getEntitiesOfClass(Display.BlockDisplay.class, boss.getBoundingBox().inflate(2.5));
+                .getEntitiesOfClass(
+                        Display.BlockDisplay.class, boss.getBoundingBox().inflate(within));
     }
 
     private static double incoming(Mob boss, DamageSource source) {
@@ -890,6 +948,31 @@ public final class GravelordGameTest implements FabricGameTest {
     private static void move(GameTestHelper helper, ServerPlayer player, BlockPos to) {
         Vec3 at = bottom(helper, to);
         player.teleportTo(helper.getLevel(), at.x, at.y, at.z, 0, 0);
+    }
+
+    /** The Grave of Nations draws itself together before it does anything. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void theGraveOfNationsArrivesAndThenStopsArriving(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = spawn(helper, EntityType.ZOMBIE, Tier.NETHER_STAR, TITLE);
+        boss.setPos(bottom(helper, new BlockPos(4, 2, 4)));
+        Behaviors.arrive(boss);
+        helper.runAfterDelay(
+                10,
+                () -> {
+                    helper.assertTrue("spawn".equals(move(boss)), "move " + move(boss));
+                });
+        helper.runAfterDelay(
+                80,
+                () -> {
+                    helper.assertTrue("".equals(move(boss)), "move " + move(boss));
+                    boss.discard();
+                    helper.succeed();
+                });
+    }
+
+    private static String move(Mob mob) {
+        return BossPoses.pose(mob, Keywords.GRAVELORD).move();
     }
 
     private static Mob boss(GameTestHelper helper, BlockPos pos, String... moves) {

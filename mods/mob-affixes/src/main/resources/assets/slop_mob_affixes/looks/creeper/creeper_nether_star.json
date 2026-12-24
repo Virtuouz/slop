@@ -1,52 +1,133 @@
 {
-  "placeholder": true,
   "size": 3.5,
+  "shadow": 3.2,
+  "speeds": {
+    "walk": 1.8
+  },
+  "strikes": {
+    "cataclysm": 2,
+    "pulse": 1.5,
+    "magma_breath": 1.5,
+    "fissure": 1.5,
+    "lunge": 1.5,
+    "ember_spit": 1,
+    "headbutt": 0.5,
+    "enrage": 1,
+    "relight": 1.25,
+    "spawn": 2.5
+  },
   "warnings": {
     "default": [
       [
-        "warn_mouth"
+        "warn_mouth",
+        "warn_jaw",
+        "warn_fire_1"
       ],
       [
-        "warn_chest"
+        "warn_ribs",
+        "warn_fire_2"
       ],
-      [
-        "warn_stub"
-      ],
-      [
-        "warn_chimney_left"
-      ],
-      [
-        "warn_chimney_right"
-      ],
-      [
-        "warn_chimney_mid"
-      ]
+      []
     ],
     "fuse": [
       [
-        "warn_mouth"
+        "warn_core",
+        "warn_fire_1"
       ],
       [
-        "warn_chest"
+        "warn_ribs",
+        "warn_fire_2"
       ],
       [
-        "warn_stub"
+        "warn_fire_3",
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "cataclysm": [
+      [
+        "warn_core",
+        "warn_fire_1"
       ],
       [
-        "warn_chimney_left"
+        "warn_ribs",
+        "warn_fire_2"
       ],
       [
-        "warn_chimney_right"
+        "warn_fire_3",
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "pulse": [
+      [
+        "warn_core",
+        "warn_fire_1"
       ],
       [
-        "warn_chimney_mid"
+        "warn_ribs",
+        "warn_fire_2"
+      ],
+      [
+        "warn_fire_3",
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "enrage": [
+      [
+        "warn_core",
+        "warn_fire_1"
+      ],
+      [
+        "warn_ribs",
+        "warn_fire_2"
+      ],
+      [
+        "warn_fire_3",
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "headbutt": [
+      [
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "relight": [
+      [
+        "warn_core",
+        "warn_fire_1"
+      ],
+      [
+        "warn_ribs",
+        "warn_fire_2"
+      ],
+      [
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "spawn": [
+      [],
+      [
+        "warn_mouth",
+        "warn_jaw"
+      ],
+      [
+        "warn_fire_1",
+        "warn_fire_2"
       ]
     ]
   },
   "parts": {
-    "charged": {
-      "show": [
-        "charge_marks"
+    "playing_burnout": {
+      "hide": [
+        "fire_rest_1",
+        "fire_rest_2",
+        "fire_rest_3",
+        "fire_rest_4"
       ]
     }
   }

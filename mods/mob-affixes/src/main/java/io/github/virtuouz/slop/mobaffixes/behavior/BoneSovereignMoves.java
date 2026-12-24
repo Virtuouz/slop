@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ScalableParticleOptionsBase;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
@@ -70,6 +72,7 @@ final class BoneSovereignMoves extends MoveSet {
             new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
 
     // The crown that the fleeing skull still wears.
+    private static final Vector3f ROSE = Vec3.fromRGB24(0xC8387C).toVector3f();
     private static final ParticleOptions GILT =
             new DustParticleOptions(Vec3.fromRGB24(0xD9B450).toVector3f(), 0.9F);
 
@@ -101,6 +104,28 @@ final class BoneSovereignMoves extends MoveSet {
     /** Called at start: a saved skull must not be loaded before what it saved is known. */
     static void register() {
         Unstrung.register();
+    }
+
+    // The Leviathan heaves itself out of the ground.
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? 50 : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        BlockState ground = level.getBlockState(mob.blockPosition().below());
+        if (!ground.isAir()) {
+            Fx.burst(
+                    level,
+                    new BlockParticleOption(ParticleTypes.BLOCK, ground),
+                    mob.position().add(0, 0.3, 0),
+                    160,
+                    2,
+                    0.2);
+        }
+        Fx.sound(level, mob.position(), SoundEvents.WARDEN_EMERGE, 3, 0.6);
     }
 
     @Override
@@ -143,8 +168,8 @@ final class BoneSovereignMoves extends MoveSet {
                     missile == null
                             ? middle
                             : middle.add(missile.position().subtract(middle).normalize());
-            Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, at, 16, 0.1, 0.25);
-            Fx.burst(level, Fx.COLD.fading(1.4), at, 14, 0.25, 0);
+            Fx.burst(level, tint(mob, ParticleTypes.ELECTRIC_SPARK), at, 16, 0.1, 0.25);
+            Fx.burst(level, tint(mob, Fx.COLD.fading(1.4)), at, 14, 0.25, 0);
             Fx.burst(level, BONE_CHIPS, at, 8, 0.1, 0.1);
             Fx.sound(level, at, SoundEvents.AMETHYST_BLOCK_BREAK, 2, 0.6);
             Fx.sound(level, at, SoundEvents.SHIELD_BLOCK, 1, 1.6);
@@ -165,8 +190,8 @@ final class BoneSovereignMoves extends MoveSet {
         // A weak state breaks the ward even while guards live.
         boolean warded = !guards.isEmpty() && !MoveSet.isUnprotected(mob);
         if (!warded && steady.removeModifier(WARD)) {
-            Fx.burst(level, Fx.COLD.fading(2), middle, 50, 0.8, 0);
-            Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, middle, 40, 0.6, 0.4);
+            Fx.burst(level, tint(mob, Fx.COLD.fading(2)), middle, 50, 0.8, 0);
+            Fx.burst(level, tint(mob, ParticleTypes.ELECTRIC_SPARK), middle, 40, 0.6, 0.4);
             Fx.sound(level, middle, SoundEvents.GLASS_BREAK, 3, 0.5);
             Fx.sound(level, middle, SoundEvents.SKELETON_HURT, 3, 0.5);
         }
@@ -208,17 +233,38 @@ final class BoneSovereignMoves extends MoveSet {
             }
             if (warded && time % 4 == 0) {
                 Vec3 to = guard.getBoundingBox().getCenter();
-                Fx.line(level, Fx.COLD.dust(1), middle, to, 0.5);
-                Fx.dot(level, ParticleTypes.SOUL_FIRE_FLAME, middle.lerp(to, (time % 20) / 20.0));
+                Fx.line(level, tint(mob, Fx.COLD.dust(1)), middle, to, 0.5);
+                Fx.dot(
+                        level,
+                        tint(mob, ParticleTypes.SOUL_FIRE_FLAME),
+                        middle.lerp(to, (time % 20) / 20.0));
             }
         }
         if (warded && time % 4 == 0) {
             double turn = time * 0.06;
             double wide = mob.getBbWidth() / 2 + 0.7;
-            Fx.ring(level, Fx.COLD.dust(1.2), middle.add(0, -1, 0), wide * 0.75, 10, turn);
-            Fx.ring(level, Fx.COLD.dust(1.2), middle, wide, 14, -turn);
-            Fx.ring(level, Fx.COLD.dust(1.2), middle.add(0, 1, 0), wide * 0.75, 10, turn);
-            Fx.ring(level, ParticleTypes.ELECTRIC_SPARK, middle.add(0, 0.5, 0), wide, 4, turn * 3);
+            Fx.ring(
+                    level,
+                    tint(mob, Fx.COLD.dust(1.2)),
+                    middle.add(0, -1, 0),
+                    wide * 0.75,
+                    10,
+                    turn);
+            Fx.ring(level, tint(mob, Fx.COLD.dust(1.2)), middle, wide, 14, -turn);
+            Fx.ring(
+                    level,
+                    tint(mob, Fx.COLD.dust(1.2)),
+                    middle.add(0, 1, 0),
+                    wide * 0.75,
+                    10,
+                    turn);
+            Fx.ring(
+                    level,
+                    tint(mob, ParticleTypes.ELECTRIC_SPARK),
+                    middle.add(0, 0.5, 0),
+                    wide,
+                    4,
+                    turn * 3);
         }
     }
 
@@ -352,7 +398,7 @@ final class BoneSovereignMoves extends MoveSet {
             mob.setAttached(SAFE, safe);
             Vec3 at = mob.position();
             Fx.burst(level(), BONE_CHIPS, at.add(0, 0.5, 0), 60, 0.6, 0.15);
-            Fx.burst(level(), ParticleTypes.SOUL, at.add(0, 0.4, 0), 20, 0.4, 0.05);
+            Fx.burst(level(), tint(mob, ParticleTypes.SOUL), at.add(0, 0.4, 0), 20, 0.4, 0.05);
             Fx.sound(level(), at, SoundEvents.BONE_BLOCK_BREAK, 3, 0.4);
             cackle();
             running = true;
@@ -361,22 +407,27 @@ final class BoneSovereignMoves extends MoveSet {
         }
 
         private void buildHeap() {
-            // Long bones lying about, a few knuckles of bone and the torn mantle under them.
-            BlockState rod = Blocks.END_ROD.defaultBlockState();
-            BlockState lump = Blocks.BONE_BLOCK.defaultBlockState();
-            BlockState cloth = Blocks.RED_NETHER_BRICKS.defaultBlockState();
-            piece(cloth, 0, 0.03, 0, 1.2, 0.06, 1, 20, 0);
-            piece(cloth, 0.4, 0.04, -0.4, 0.5, 0.06, 0.6, -35, 0);
-            piece(lump, -0.1, 0.18, 0.05, 0.45, 0.3, 0.35, 30, 0);
-            piece(lump, 0.3, 0.14, 0.25, 0.3, 0.22, 0.25, -50, 0);
-            piece(lump, -0.35, 0.12, -0.25, 0.25, 0.2, 0.3, 65, 0);
-            piece(rod, 0.05, 0.36, 0, 1.3, 1.1, 1.3, 75, 90);
-            piece(rod, -0.3, 0.16, 0.2, 1.3, 1.0, 1.3, -20, 90);
-            piece(rod, 0.45, 0.12, -0.1, 1.3, 0.9, 1.3, 10, 90);
-            piece(rod, -0.45, 0.1, -0.05, 1.2, 0.8, 1.2, 40, 90);
-            piece(rod, 0.1, 0.12, -0.45, 1.2, 0.85, 1.2, -75, 90);
-            piece(rod, 0.15, 0.12, 0.5, 1.2, 0.75, 1.2, 85, 90);
-            piece(rod, -0.15, 0.42, -0.1, 1.1, 0.7, 1.1, -45, 60);
+            // Thin bones lying about and a few knuckles, low enough that the skull shows over them.
+            // The King's lie on his torn mantle, the Leviathan's among its broken antlers.
+            boolean star = AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
+            BlockState bone = Blocks.BONE_BLOCK.defaultBlockState();
+            BlockState dark =
+                    (star ? Blocks.STRIPPED_DARK_OAK_WOOD : Blocks.STRIPPED_OAK_WOOD)
+                            .defaultBlockState();
+            BlockState under =
+                    (star ? Blocks.SOUL_SOIL : Blocks.RED_NETHER_BRICKS).defaultBlockState();
+            piece(under, 0, 0.02, 0, 1.2, 0.04, 1, 20, 0);
+            piece(under, 0.4, 0.03, -0.4, 0.5, 0.04, 0.6, -35, 0);
+            piece(dark, -0.1, 0.08, 0.05, 0.3, 0.1, 0.22, 30, 0);
+            piece(bone, 0.3, 0.07, 0.25, 0.18, 0.1, 0.16, -50, 0);
+            piece(bone, -0.35, 0.07, -0.25, 0.16, 0.1, 0.18, 65, 0);
+            piece(bone, 0.05, 0.12, 0, 0.09, 0.08, 0.8, 75, 0);
+            piece(dark, -0.3, 0.07, 0.2, 0.09, 0.08, 0.7, -20, 0);
+            piece(bone, 0.45, 0.06, -0.1, 0.08, 0.07, 0.65, 10, 0);
+            piece(dark, -0.45, 0.06, -0.05, 0.08, 0.07, 0.6, 40, 0);
+            piece(bone, 0.1, 0.07, -0.45, 0.08, 0.07, 0.65, -75, 0);
+            piece(bone, 0.15, 0.06, 0.5, 0.07, 0.06, 0.55, 85, 0);
+            piece(dark, -0.15, 0.18, -0.1, 0.07, 0.06, 0.5, -45, 25);
         }
 
         /** A block display of this size, its middle at this place over the heap. */
@@ -391,7 +442,7 @@ final class BoneSovereignMoves extends MoveSet {
                 float yaw,
                 float tilt) {
             // Large enough to be seen past a crowd of guards.
-            float grow = (float) grown(1.3);
+            float grow = (float) grown(AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? 0.8 : 1.3);
             Quaternionf turn =
                     new Quaternionf().rotateY(yaw * Mth.DEG_TO_RAD).rotateX(tilt * Mth.DEG_TO_RAD);
             Vector3f size = new Vector3f((float) sizeX, (float) sizeY, (float) sizeZ).mul(grow);
@@ -417,17 +468,27 @@ final class BoneSovereignMoves extends MoveSet {
         private void mark() {
             Vec3 head = mob.position().add(0, mob.getBbHeight() * 0.5, 0);
             if (!rebuilding) {
-                Fx.dot(level(), Fx.COLD.fading(1.2), head);
+                Fx.dot(level(), tint(mob, Fx.COLD.fading(1.2)), head);
                 if (age() % 3 == 0) {
                     // A ghost of the crown over it.
                     Vec3 over = mob.position().add(0, mob.getBbHeight() + 0.35, 0);
                     Fx.ring(level(), GILT, over, 0.3, 8, age() * 0.2);
                     // Rising high enough to be followed from across the fight.
-                    Fx.fling(level(), ParticleTypes.SOUL_FIRE_FLAME, over, new Vec3(0, 0.12, 0));
+                    Fx.fling(
+                            level(),
+                            tint(mob, ParticleTypes.SOUL_FIRE_FLAME),
+                            over,
+                            new Vec3(0, 0.12, 0));
                 }
                 if (age() % 10 == 0) {
-                    Fx.column(level(), ParticleTypes.SOUL, heap, 1.6, 0.6, 3, 0.02);
-                    Fx.ring(level(), Fx.COLD.dust(1), heap.add(0, 0.1, 0), grown(0.9), 14, 0);
+                    Fx.column(level(), tint(mob, ParticleTypes.SOUL), heap, 1.6, 0.6, 3, 0.02);
+                    Fx.ring(
+                            level(),
+                            tint(mob, Fx.COLD.dust(1)),
+                            heap.add(0, 0.1, 0),
+                            grown(0.9),
+                            14,
+                            0);
                 }
             }
         }
@@ -612,7 +673,7 @@ final class BoneSovereignMoves extends MoveSet {
                 loop("unstrung");
                 cackle();
                 Fx.sound(level(), from, SoundEvents.PHANTOM_FLAP, 2, 1.6);
-                Fx.burst(level(), Fx.COLD.fading(1.5), from.add(0, 0.4, 0), 20, 0.3, 0);
+                Fx.burst(level(), tint(mob, Fx.COLD.fading(1.5)), from.add(0, 0.4, 0), 20, 0.3, 0);
                 leaping = LEAP_TICKS;
                 leapReady = age() + LEAP_REST_TICKS;
                 return true;
@@ -703,13 +764,19 @@ final class BoneSovereignMoves extends MoveSet {
 
         /** Lost or stuck, so it turns up at its bones again. */
         private void vanish() {
-            Fx.burst(level(), ParticleTypes.SOUL, mob.position().add(0, 0.3, 0), 12, 0.2, 0.05);
+            Fx.burst(
+                    level(),
+                    tint(mob, ParticleTypes.SOUL),
+                    mob.position().add(0, 0.3, 0),
+                    12,
+                    0.2,
+                    0.05);
             mob.teleportTo(heap.x, heap.y, heap.z);
             mob.setDeltaMovement(Vec3.ZERO);
             mob.clearFire();
             mob.resetFallDistance();
             mob.getNavigation().stop();
-            Fx.burst(level(), ParticleTypes.SOUL, heap.add(0, 0.3, 0), 12, 0.2, 0.05);
+            Fx.burst(level(), tint(mob, ParticleTypes.SOUL), heap.add(0, 0.3, 0), 12, 0.2, 0.05);
             Fx.sound(level(), heap, SoundEvents.SOUL_ESCAPE.value(), 3, 1.4);
             stalls = 0;
             last = heap;
@@ -777,7 +844,12 @@ final class BoneSovereignMoves extends MoveSet {
                 Vec3 to = spot.add(bone.position().subtract(heap).scale(0.3)).add(0, 0.3, 0);
                 bone.teleportTo(to.x, to.y, to.z);
             }
-            Fx.line(level(), ParticleTypes.SOUL_FIRE_FLAME, heap.add(0, 0.3, 0), spot, 0.4);
+            Fx.line(
+                    level(),
+                    tint(mob, ParticleTypes.SOUL_FIRE_FLAME),
+                    heap.add(0, 0.3, 0),
+                    spot,
+                    0.4);
             Fx.sound(level(), spot, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6);
             Fx.sound(level(), heap, SoundEvents.BONE_BLOCK_BREAK, 3, 0.8);
         }
@@ -788,7 +860,7 @@ final class BoneSovereignMoves extends MoveSet {
                     Vec3 to = bone.position().add(0, 0.3, 0);
                     Fx.dot(
                             level(),
-                            Fx.COLD.dust(1),
+                            tint(mob, Fx.COLD.dust(1)),
                             heap.lerp(to, (since + 1.0) / BONES_FLY_TICKS));
                 }
             } else if (since == BONES_FLY_TICKS) {
@@ -797,7 +869,7 @@ final class BoneSovereignMoves extends MoveSet {
             }
             Vec3 middle = mob.getBoundingBox().getCenter();
             if (since % 4 == 0) {
-                Fx.gather(level(), ParticleTypes.SOUL_FIRE_FLAME, middle, 2, 6);
+                Fx.gather(level(), tint(mob, ParticleTypes.SOUL_FIRE_FLAME), middle, 2, 6);
                 Fx.sound(level(), middle, SoundEvents.BONE_BLOCK_PLACE, 2, 0.5 + since * 0.015);
             }
             if (cracked && since % 8 == 0) {
@@ -832,7 +904,7 @@ final class BoneSovereignMoves extends MoveSet {
             Vec3 head = mob.getEyePosition();
             Fx.burst(level(), GILT, head, 30, 0.35, 0);
             Fx.burst(level(), ParticleTypes.CRIT, head, 40, 0.2, 0.5);
-            Fx.burst(level(), ParticleTypes.END_ROD, head, 16, 0.1, 0.15);
+            Fx.burst(level(), tint(mob, ParticleTypes.END_ROD), head, 16, 0.1, 0.15);
             Fx.sound(level(), head, SoundEvents.ANVIL_LAND, 1.5, 1.8);
             Fx.sound(level(), head, SoundEvents.GLASS_BREAK, 3, 0.7);
             Fx.sound(level(), head, SoundEvents.ITEM_BREAK, 3, 0.6);
@@ -865,7 +937,7 @@ final class BoneSovereignMoves extends MoveSet {
             if (ending == Ending.RAN_OUT) {
                 turnToTheFight();
                 Vec3 middle = mob.getBoundingBox().getCenter();
-                Fx.burst(level(), Fx.COLD.fading(2), middle, 40, 0.6, 0);
+                Fx.burst(level(), tint(mob, Fx.COLD.fading(2)), middle, 40, 0.6, 0);
                 Fx.sound(level(), middle, SoundEvents.SKELETON_AMBIENT, 3, 0.4);
                 Fx.sound(level(), middle, SoundEvents.WITHER_AMBIENT, 1.5, 0.7);
             }
@@ -955,12 +1027,19 @@ final class BoneSovereignMoves extends MoveSet {
                 Vec3 ground = Aim.ground(guard, spot);
                 if (Math.abs(ground.y - king.getY()) <= 1.5
                         && fits(guard, guard.getDimensions(guard.getPose()), ground)) {
-                    Fx.burst(level, ParticleTypes.SOUL, guard.position(), 10, 0.3, 0.02);
+                    Fx.burst(
+                            level, tint(king, ParticleTypes.SOUL), guard.position(), 10, 0.3, 0.02);
                     guard.teleportTo(ground.x, ground.y, ground.z);
                     guard.setDeltaMovement(Vec3.ZERO);
                     guard.resetFallDistance();
                     guard.getNavigation().stop();
-                    Fx.burst(level, ParticleTypes.SOUL, ground.add(0, 1, 0), 14, 0.3, 0.02);
+                    Fx.burst(
+                            level,
+                            tint(king, ParticleTypes.SOUL),
+                            ground.add(0, 1, 0),
+                            14,
+                            0.3,
+                            0.02);
                     Fx.sound(level, ground, SoundEvents.SOUL_ESCAPE.value(), 2, 1.2);
                     guard.removeAttached(Strayed.TICKS);
                     return;
@@ -982,17 +1061,53 @@ final class BoneSovereignMoves extends MoveSet {
                                 state -> state.is(BlockTags.FIRE) || state.is(Blocks.MAGMA_BLOCK));
     }
 
+    /**
+     * Where a shot leaves the model, in blocks from the feet of a boss of its tier's usual size.
+     */
+    private record Muzzle(double ahead, double up, double right) {}
+
+    // The King's arrow tip and the point of his lance. The Leviathan shoots from the sinew between
+    // its antlers, which it draws back over its neck.
+    private static final Muzzle ARROW = new Muzzle(2.35, 2.8, -0.6);
+    private static final Muzzle LANCE = new Muzzle(1.7, 2.85, -0.55);
+    private static final Muzzle STRING = new Muzzle(-3.5, 3.05, -0.5);
+    private static final Muzzle LANCE_STRING = new Muzzle(-4.1, 2.1, -0.45);
+    // The scales those numbers were measured at.
+    private static final double KING = 2.2;
+    private static final double LEVIATHAN = 3.4;
+
     /** Where the nocked arrow is in the drawing pose, kept out of walls. */
     private static Vec3 bow(Mob mob) {
+        return muzzle(mob, ARROW, STRING);
+    }
+
+    private static Vec3 lance(Mob mob) {
+        return muzzle(mob, LANCE, LANCE_STRING);
+    }
+
+    private static Vec3 muzzle(Mob mob, Muzzle king, Muzzle leviathan) {
+        boolean star = AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
+        Muzzle at = star ? leviathan : king;
+        // Aim grows the distances from the size the moves were made at.
+        double size = Behaviors.designSize(Keywords.BONE_SOVEREIGN) / (star ? LEVIATHAN : KING);
         Vec3 eye = mob.getEyePosition();
-        Vec3 point = Aim.point(mob, 1, 2, 0);
+        Vec3 point = Aim.point(mob, at.ahead() * size, at.up() * size, at.right() * size);
         Vec3 open = Aim.stop(mob, eye, point);
         return open.equals(point) ? point : eye.lerp(open, 0.8);
     }
 
+    /** The King's magic is rose, as his body burns; the Leviathan's stays cold. */
+    private static ParticleOptions tint(Mob mob, ParticleOptions cold) {
+        if (AffixedMobs.get(mob).tier() != Tier.NETHERITE) {
+            return cold;
+        }
+        float size = cold instanceof ScalableParticleOptionsBase dust ? dust.getScale() : 1;
+        return new DustParticleOptions(ROSE, size);
+    }
+
     /** Cold motes drawn into something, for every wind-up. */
     private static void gather(Attack attack, Vec3 to, double radius) {
-        Fx.gather(attack.level(), ParticleTypes.SOUL_FIRE_FLAME, to, radius, 2);
+        Fx.gather(attack.level(), tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME), to, radius, 2);
     }
 
     /** An arrow that only hits foes, is never saved, and doesn't litter the ground for long. */
@@ -1030,7 +1145,7 @@ final class BoneSovereignMoves extends MoveSet {
             super.tick();
             if (level() instanceof ServerLevel level && !inGround) {
                 // Without a trail, a falling arrow is too thin to see.
-                Fx.dot(level, Fx.COLD.dust(0.7), position());
+                Fx.dot(level, tint(caster, Fx.COLD.dust(0.7)), position());
             }
             if (!level().isClientSide && (inGround ? inGroundTime > 40 : tickCount > flightTicks)) {
                 discard();
@@ -1085,7 +1200,7 @@ final class BoneSovereignMoves extends MoveSet {
                     Vec3 to = from.add(way.scale(from.distanceTo(attack.spot)));
                     Fx.line(
                             attack.level(),
-                            Fx.COLD.dust(0.5),
+                            tint(attack.mob, Fx.COLD.dust(0.5)),
                             from,
                             Aim.stop(attack.mob, from, to),
                             0.7);
@@ -1125,8 +1240,14 @@ final class BoneSovereignMoves extends MoveSet {
             }
             Fx.sound(attack.level(), from, SoundEvents.SKELETON_SHOOT, 2, 0.5);
             Fx.sound(attack.level(), from, SoundEvents.TRIDENT_THROW.value(), 1.5, 0.7);
-            Fx.burst(attack.level(), ParticleTypes.SOUL_FIRE_FLAME, from, 12, 0.1, 0.08);
-            Fx.burst(attack.level(), Fx.COLD.fading(1.5), from, 10, 0.3, 0);
+            Fx.burst(
+                    attack.level(),
+                    tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME),
+                    from,
+                    12,
+                    0.1,
+                    0.08);
+            Fx.burst(attack.level(), tint(attack.mob, Fx.COLD.fading(1.5)), from, 10, 0.3, 0);
         }
     }
 
@@ -1152,12 +1273,12 @@ final class BoneSovereignMoves extends MoveSet {
             Vec3 foot = attack.mob.position().add(0, 0.15, 0);
             if (tick % 3 == 0) {
                 double turn = tick * 0.08;
-                Fx.ring(level, Fx.COLD.fading(1.5), foot, 3, 28, turn);
-                Fx.star(level, Fx.COLD.dust(0.8), foot, 3, 7, 3, 0.7, -turn);
+                Fx.ring(level, tint(attack.mob, Fx.COLD.fading(1.5)), foot, 3, 28, turn);
+                Fx.star(level, tint(attack.mob, Fx.COLD.dust(0.8)), foot, 3, 7, 3, 0.7, -turn);
             }
             // Graves stir where the guard may rise.
             Vec3 grave = Fx.around(foot, 2.5, level.getRandom().nextDouble() * Math.PI * 2);
-            Fx.burst(level, ParticleTypes.SOUL, grave, 1, 0.2, 0.02);
+            Fx.burst(level, tint(attack.mob, ParticleTypes.SOUL), grave, 1, 0.2, 0.02);
             Fx.debris(level, grave, 4, 0.3);
             if (tick % 8 == 0) {
                 Fx.sound(level, foot, SoundEvents.SOUL_SAND_BREAK, 2, 0.5);
@@ -1182,15 +1303,28 @@ final class BoneSovereignMoves extends MoveSet {
             Picks.share(attack, guards);
             for (Skeleton guard : guards) {
                 Vec3 at = guard.position();
-                Fx.column(level, ParticleTypes.SOUL_FIRE_FLAME, at, 2.4, 0.6, 30, 0.02);
+                Fx.column(
+                        level,
+                        tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME),
+                        at,
+                        2.4,
+                        0.6,
+                        30,
+                        0.02);
                 Fx.column(level, BONE_CHIPS, at, 1, 0.8, 20, 0.1);
-                Fx.ring(level, Fx.COLD.fading(1.5), at.add(0, 0.15, 0), 0.9, 14, 0);
+                Fx.ring(
+                        level,
+                        tint(attack.mob, Fx.COLD.fading(1.5)),
+                        at.add(0, 0.15, 0),
+                        0.9,
+                        14,
+                        0);
             }
             Vec3 middle = attack.mob.getBoundingBox().getCenter();
             Fx.sound(level, middle, SoundEvents.SKELETON_CONVERTED_TO_STRAY, 3, 0.6);
             Fx.shockwave(
                     level,
-                    ParticleTypes.SOUL_FIRE_FLAME,
+                    tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME),
                     attack.mob.position().add(0, 0.2, 0),
                     24,
                     0.25);
@@ -1228,11 +1362,29 @@ final class BoneSovereignMoves extends MoveSet {
             Vec3 mark = attack.spot.add(0, 0.15, 0);
             gather(attack, bow(attack.mob).add(0, 0.6, 0), 1.5);
             if (tick % 3 == 0) {
-                Fx.ring(level, Fx.COLD.dust(1.3), mark, radius, (int) (radius * 9), tick * 0.05);
+                Fx.ring(
+                        level,
+                        tint(attack.mob, Fx.COLD.dust(1.3)),
+                        mark,
+                        radius,
+                        (int) (radius * 9),
+                        tick * 0.05);
                 // Closes in as the arrows come.
                 double left = 1 - (double) tick / attack.windUp;
-                Fx.ring(level, Fx.COLD.dust(0.7), mark, radius * left, 16, -tick * 0.1);
-                Fx.burst(level, ParticleTypes.SOUL_FIRE_FLAME, mark.add(0, 4, 0), 4, radius / 3, 0);
+                Fx.ring(
+                        level,
+                        tint(attack.mob, Fx.COLD.dust(0.7)),
+                        mark,
+                        radius * left,
+                        16,
+                        -tick * 0.1);
+                Fx.burst(
+                        level,
+                        tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME),
+                        mark.add(0, 4, 0),
+                        4,
+                        radius / 3,
+                        0);
             }
             if (tick % 10 == 1) {
                 Fx.sound(level, mark, SoundEvents.SOUL_ESCAPE.value(), 2, 0.6);
@@ -1258,7 +1410,13 @@ final class BoneSovereignMoves extends MoveSet {
             }
             Fx.sound(level, from, SoundEvents.SKELETON_SHOOT, 3, 0.5);
             Fx.sound(level, from, SoundEvents.ARROW_SHOOT, 3, 0.5);
-            Fx.burst(level, ParticleTypes.SOUL_FIRE_FLAME, from.add(0, 0.8, 0), 20, 0.2, 0.1);
+            Fx.burst(
+                    level,
+                    tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME),
+                    from.add(0, 0.8, 0),
+                    20,
+                    0.2,
+                    0.1);
             Spells.cast(
                     mob,
                     new Downpour(
@@ -1298,7 +1456,13 @@ final class BoneSovereignMoves extends MoveSet {
                 age++;
                 Vec3 mark = center.add(0, 0.15, 0);
                 if (age % 3 == 0) {
-                    Fx.ring(level, Fx.COLD.dust(1.3), mark, radius, (int) (radius * 8), 0);
+                    Fx.ring(
+                            level,
+                            tint(caster, Fx.COLD.dust(1.3)),
+                            mark,
+                            radius,
+                            (int) (radius * 8),
+                            0);
                 }
                 int wave = age / WAVE_TICKS;
                 if (age % WAVE_TICKS == WAVE_TICKS - FALL_TICKS && wave < waves) {
@@ -1330,8 +1494,20 @@ final class BoneSovereignMoves extends MoveSet {
 
             private void land() {
                 Fx.sound(level, center, SoundEvents.ARROW_HIT, 2.5, 0.5);
-                Fx.burst(level, ParticleTypes.SOUL, center.add(0, 0.4, 0), 10, radius / 2.5, 0.02);
-                Fx.burst(level, Fx.COLD.fading(1.5), center.add(0, 0.6, 0), 20, radius / 2.5, 0);
+                Fx.burst(
+                        level,
+                        tint(caster, ParticleTypes.SOUL),
+                        center.add(0, 0.4, 0),
+                        10,
+                        radius / 2.5,
+                        0.02);
+                Fx.burst(
+                        level,
+                        tint(caster, Fx.COLD.fading(1.5)),
+                        center.add(0, 0.6, 0),
+                        20,
+                        radius / 2.5,
+                        0);
                 Fx.debris(level, center, 25, radius / 2.5);
                 for (LivingEntity victim : Foes.within(caster, center, radius, 3)) {
                     Vec3 head = victim.getEyePosition();
@@ -1371,7 +1547,7 @@ final class BoneSovereignMoves extends MoveSet {
 
         @Override
         void begin(Attack attack) {
-            attack.spot = bow(attack.mob); // where the shot will leave from
+            attack.spot = lance(attack.mob); // where the shot will leave from
             attack.mob.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 2, 1.2F);
             attack.mob.playSound(SoundEvents.CROSSBOW_LOADING_START.value(), 2, 0.5F);
         }
@@ -1386,7 +1562,7 @@ final class BoneSovereignMoves extends MoveSet {
             ServerLevel level = attack.level();
             int lock = lockTick(attack);
             if (tick <= lock) {
-                attack.spot = bow(attack.mob);
+                attack.spot = lance(attack.mob);
                 if (attack.reachable()) {
                     attack.aim = Aim.at(attack.spot, attack.target);
                 }
@@ -1394,9 +1570,12 @@ final class BoneSovereignMoves extends MoveSet {
             Vec3 from = attack.spot;
             Vec3 to = end(attack, from);
             gather(attack, from, 1.5);
+            // The Leviathan's is far off and pale against the sky: thicker from the second stage.
+            boolean star = AffixedMobs.get(attack.mob).tier() == Tier.NETHER_STAR;
             if (tick < lock) {
                 if (tick % 2 == 0) {
-                    Fx.line(level, Fx.COLD.dust(0.5), from, to, 0.6);
+                    float size = star && tick >= attack.windUp / 3 ? 1.6F : 0.5F;
+                    Fx.line(level, tint(attack.mob, Fx.COLD.dust(size)), from, to, 0.6);
                 }
                 return;
             }
@@ -1404,12 +1583,12 @@ final class BoneSovereignMoves extends MoveSet {
                 // The moment to get out of the line: a flash and two sharp sounds.
                 Fx.sound(level, from, SoundEvents.CROSSBOW_LOADING_END.value(), 3, 0.6);
                 Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_HIT, 3, 1.6);
-                Fx.burst(level, ParticleTypes.END_ROD, from, 8, 0.05, 0.08);
-                Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, to, 20, 0.2, 0.3);
+                Fx.burst(level, tint(attack.mob, ParticleTypes.END_ROD), from, 8, 0.05, 0.08);
+                Fx.burst(level, tint(attack.mob, ParticleTypes.ELECTRIC_SPARK), to, 20, 0.2, 0.3);
             }
             if (tick % 2 == 0) {
-                Fx.line(level, ParticleTypes.ELECTRIC_SPARK, from, to, 0.5);
-                Fx.line(level, Fx.COLD.dust(1), from, to, 0.5);
+                Fx.line(level, tint(attack.mob, ParticleTypes.ELECTRIC_SPARK), from, to, 0.5);
+                Fx.line(level, tint(attack.mob, Fx.COLD.dust(star ? 2.4F : 1)), from, to, 0.5);
             }
         }
 
@@ -1419,12 +1598,12 @@ final class BoneSovereignMoves extends MoveSet {
             ServerLevel level = attack.level();
             Vec3 from = attack.spot;
             Vec3 to = end(attack, from);
-            Fx.line(level, ParticleTypes.SOUL_FIRE_FLAME, from, to, 0.25);
-            Fx.line(level, ParticleTypes.END_ROD, from, to, 1.2);
-            Fx.helix(level, Fx.COLD.fading(1), from, to, 0.35, 0.8, 2, 0);
-            Fx.burst(level, ParticleTypes.SNOWFLAKE, to, 30, 0.1, 0.2);
-            Fx.burst(level, ParticleTypes.SCULK_SOUL, to, 8, 0.2, 0.05);
-            Fx.burst(level, ParticleTypes.SOUL_FIRE_FLAME, from, 20, 0.1, 0.15);
+            Fx.line(level, tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME), from, to, 0.25);
+            Fx.line(level, tint(attack.mob, ParticleTypes.END_ROD), from, to, 1.2);
+            Fx.helix(level, tint(attack.mob, Fx.COLD.fading(1)), from, to, 0.35, 0.8, 2, 0);
+            Fx.burst(level, tint(attack.mob, ParticleTypes.SNOWFLAKE), to, 30, 0.1, 0.2);
+            Fx.burst(level, tint(attack.mob, ParticleTypes.SCULK_SOUL), to, 8, 0.2, 0.05);
+            Fx.burst(level, tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME), from, 20, 0.1, 0.15);
             Fx.sound(level, from, SoundEvents.WARDEN_SONIC_BOOM, 3, 1.6);
             Fx.sound(level, to, SoundEvents.GLASS_BREAK, 2, 0.5);
 
@@ -1494,7 +1673,10 @@ final class BoneSovereignMoves extends MoveSet {
                     if (!inGap(angle, attack.aim, gapDegrees(attack))) {
                         Fx.dot(level, BONE, Fx.around(mark, radius, angle));
                         if (i % 2 == 0) {
-                            Fx.dot(level, Fx.COLD.dust(1), Fx.around(mark, radius - BAND, angle));
+                            Fx.dot(
+                                    level,
+                                    tint(attack.mob, Fx.COLD.dust(1)),
+                                    Fx.around(mark, radius - BAND, angle));
                         }
                     }
                 }
@@ -1550,7 +1732,13 @@ final class BoneSovereignMoves extends MoveSet {
                             0.2);
                 }
             }
-            Fx.burst(level, ParticleTypes.SOUL, attack.spot.add(0, 0.5, 0), 20, radius / 2, 0.04);
+            Fx.burst(
+                    level,
+                    tint(attack.mob, ParticleTypes.SOUL),
+                    attack.spot.add(0, 0.5, 0),
+                    20,
+                    radius / 2,
+                    0.04);
             Fx.sound(level, attack.spot, SoundEvents.BONE_BLOCK_PLACE, 3, 0.5);
             Fx.sound(level, attack.spot, SoundEvents.SKELETON_HORSE_DEATH, 2, 0.5);
             Fx.sound(level, attack.spot, SoundEvents.EVOKER_FANGS_ATTACK, 3, 0.6);
@@ -1576,9 +1764,10 @@ final class BoneSovereignMoves extends MoveSet {
                     if (to == null) {
                         continue;
                     }
-                    Fx.column(level, ParticleTypes.SOUL, from, 2.4, 0.7, 14, 0.02);
-                    Fx.column(level, Fx.COLD.fading(1.8), from, 2.4, 0.7, 30, 0);
-                    Fx.line(level, ParticleTypes.SOUL_FIRE_FLAME, from, to, 0.4);
+                    Fx.column(
+                            level, tint(attack.mob, ParticleTypes.SOUL), from, 2.4, 0.7, 14, 0.02);
+                    Fx.column(level, tint(attack.mob, Fx.COLD.fading(1.8)), from, 2.4, 0.7, 30, 0);
+                    Fx.line(level, tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME), from, to, 0.4);
                     mob.teleportTo(to.x, to.y, to.z);
                     mob.getNavigation().stop();
                     Fx.column(level, ParticleTypes.LARGE_SMOKE, to, 1.5, 0.6, 12, 0.02);
@@ -1655,7 +1844,7 @@ final class BoneSovereignMoves extends MoveSet {
                         Vec3 point =
                                 Fx.around(center, at * (1 - 0.4 * up * up * up), angle)
                                         .add(0, up * 2.4 * height + 0.1, 0);
-                        Fx.dot(level, step == 6 ? Fx.COLD.dust(1.2) : BONE, point);
+                        Fx.dot(level, step == 6 ? tint(caster, Fx.COLD.dust(1.2)) : BONE, point);
                     }
                 }
             }
@@ -1672,7 +1861,7 @@ final class BoneSovereignMoves extends MoveSet {
                     if (age % 3 == 0) {
                         Fx.burst(
                                 level,
-                                ParticleTypes.SOUL,
+                                tint(caster, ParticleTypes.SOUL),
                                 center.add(0, 0.2, 0),
                                 2,
                                 radius / 2.5,
@@ -1721,9 +1910,14 @@ final class BoneSovereignMoves extends MoveSet {
                 }
                 Vec3 middle = center.add(0, 1, 0);
                 Fx.column(level, BONE_CHIPS, center, 2.4, 1.2, 60, 0.3);
-                Fx.burst(level, ParticleTypes.SCULK_SOUL, middle, 12, 0.5, 0.06);
-                Fx.burst(level, Fx.COLD.fading(2), middle, 30, 0.7, 0);
-                Fx.shockwave(level, ParticleTypes.SOUL_FIRE_FLAME, center.add(0, 0.2, 0), 20, 0.2);
+                Fx.burst(level, tint(caster, ParticleTypes.SCULK_SOUL), middle, 12, 0.5, 0.06);
+                Fx.burst(level, tint(caster, Fx.COLD.fading(2)), middle, 30, 0.7, 0);
+                Fx.shockwave(
+                        level,
+                        tint(caster, ParticleTypes.SOUL_FIRE_FLAME),
+                        center.add(0, 0.2, 0),
+                        20,
+                        0.2);
                 Fx.sound(level, center, SoundEvents.BONE_BLOCK_BREAK, 3, 0.5);
                 Fx.sound(level, center, SoundEvents.SKELETON_DEATH, 3, 0.5);
             }
@@ -1740,7 +1934,7 @@ final class BoneSovereignMoves extends MoveSet {
         void warn(Attack attack, int tick) {
             super.warn(attack, tick);
             Vec3 crown = attack.mob.position().add(0, attack.mob.getBbHeight() + 0.5, 0);
-            Fx.gather(attack.level(), ParticleTypes.SOUL_FIRE_FLAME, crown, 2, 4);
+            Fx.gather(attack.level(), tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME), crown, 2, 4);
             if (tick == 1) {
                 attack.mob.playSound(SoundEvents.SOUL_ESCAPE.value(), 3, 0.5F);
             }
@@ -1754,8 +1948,15 @@ final class BoneSovereignMoves extends MoveSet {
             Fx.sound(level, foot, SoundEvents.WITHER_SPAWN, 1, 1.4);
             for (int i = 0; i < 10; i++) {
                 Vec3 at = Fx.around(foot, 3, Math.PI * 2 * i / 10);
-                Fx.column(level, ParticleTypes.SOUL_FIRE_FLAME, at, 2.5, 0.2, 12, 0.02);
-                Fx.column(level, ParticleTypes.SOUL, at, 2, 0.3, 3, 0.02);
+                Fx.column(
+                        level,
+                        tint(attack.mob, ParticleTypes.SOUL_FIRE_FLAME),
+                        at,
+                        2.5,
+                        0.2,
+                        12,
+                        0.02);
+                Fx.column(level, tint(attack.mob, ParticleTypes.SOUL), at, 2, 0.3, 3, 0.02);
             }
         }
     }

@@ -20,5 +20,6 @@ public final class GemTypes {
     static void register() {
         GemBehaviors.register(BloodDebt.ID, BloodDebt.CODEC);
         GemBehaviors.register(Shade.ID, Shade.CODEC);
+        GemBehaviors.register(OneHanded.ID, OneHanded.CODEC);
     }
 }

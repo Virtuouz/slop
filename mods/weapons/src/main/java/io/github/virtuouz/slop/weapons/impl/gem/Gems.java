@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl.gem;
 
 import com.mojang.serialization.DynamicOps;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
 import io.github.virtuouz.slop.weapons.api.gem.GemContext;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
@@ -84,14 +85,26 @@ public final class Gems {
         return Math.min(rolled, perWeapon);
     }
 
+    /** As {@link #sockets} for hands that aren't a pair of weapons. */
+    public static List<List<Socket>> sockets(
+            HolderLookup.Provider registries, List<ItemStack> places, int perWeapon, int atOnce) {
+        return sockets(registries, places, perWeapon, atOnce, false);
+    }
+
     /**
      * The gems of each place, in order, and why each of them sleeps.
      *
      * @param perWeapon the most gems one weapon has at work
      * @param atOnce the most gems at work for one player
+     * @param paired whether the off hand's weapon fights too, so that a two-handed one doesn't take
+     *     that hand
      */
     public static List<List<Socket>> sockets(
-            HolderLookup.Provider registries, List<ItemStack> places, int perWeapon, int atOnce) {
+            HolderLookup.Provider registries,
+            List<ItemStack> places,
+            int perWeapon,
+            int atOnce,
+            boolean paired) {
         List<List<Socket>> all = new ArrayList<>();
         Set<ResourceLocation> working = new HashSet<>();
         boolean bothHands = false;
@@ -103,9 +116,11 @@ public final class Gems {
                     stack.isEmpty()
                             ? Optional.empty()
                             : WeaponRegistries.typeOf(registries, stack.getItem());
-            boolean offHandTaken = all.size() == 2 && bothHands;
+            boolean offHandTaken = all.size() == 2 && bothHands && !paired;
             if (all.size() == 1) {
-                bothHands = type.map(WeaponType::twoHanded).orElse(false);
+                bothHands =
+                        type.map(WeaponType::twoHanded).orElse(false)
+                                && !Weapons.oneHanded(registries, stack);
             }
             if (type.isEmpty() && !Weapons.isRolled(stack) || data.gems().isEmpty()) {
                 continue;
@@ -122,6 +137,11 @@ public final class Gems {
                     why = "no_slot";
                 } else if (broken) {
                     why = "broken";
+                } else if (gem.get().behavior().oneHanded()) {
+                    // A matter of its own weapon: neither counted nor put to sleep by others.
+                    if (!CombatSignals.isActive()) {
+                        why = "needs";
+                    }
                 } else if (offHandTaken) {
                     why = "two_handed";
                 } else if (working.contains(id)) {
@@ -136,7 +156,12 @@ public final class Gems {
                                 ? Optional.empty()
                                 : Optional.of(
                                         Component.translatable(
-                                                "tooltip.slop_weapons.asleep." + why, atOnce));
+                                                "tooltip.slop_weapons.asleep." + why,
+                                                why.equals("needs")
+                                                        ? Component.translatableWithFallback(
+                                                                "mod.slop_weapons.slop_combat",
+                                                                "slop_combat")
+                                                        : atOnce));
                 sockets.add(new Socket(id, gem, reason));
             }
         }
@@ -156,7 +181,8 @@ public final class Gems {
                         player.registryAccess(),
                         places,
                         config.gemsPerWeapon(),
-                        config.activeGems());
+                        config.activeGems(),
+                        DualWield.paired(player));
         List<Active> active = new ArrayList<>();
         for (int place = 0; place < places.size(); place++) {
             for (Socket socket : sockets.get(place)) {
@@ -172,7 +198,12 @@ public final class Gems {
     /** The player's own attack took this much from the target. */
     public static void hit(ServerPlayer player, LivingEntity target, float damage) {
         if (damage > 0 && Harm.allowed(player, target)) {
-            active(player).forEach(gem -> gem.behavior().hit(gem.context(), target, damage));
+            // With a weapon in each hand, a hit is the striking one's: the other's gems stay out.
+            Optional<ItemStack> striking = DualWield.striking(player);
+            active(player).stream()
+                    .filter(gem ->
+                            striking.isEmpty() || gem.context().weapon() == striking.orElseThrow())
+                    .forEach(gem -> gem.behavior().hit(gem.context(), target, damage));
         }
     }
 

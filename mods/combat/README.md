@@ -1,7 +1,7 @@
 # Slop Combat
 
 A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. It has
-light and heavy attacks, rolls, stamina, blocks and the bosses' stagger bars.
+light and heavy attacks, rolls, stamina, blocks, a weapon in each hand and the bosses' stagger bars.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
 what to install when joining. Fabric API is required, and the Slop core is included.
@@ -45,6 +45,64 @@ set it, and the use button is left alone.
   0.3 seconds.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
+
+## A weapon in each hand
+
+Put a weapon with a moveset into the off hand and both fight. Nothing to switch on.
+
+- **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
+  hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
+  to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
+  stack. Until then the off hand does nothing and a line above the hotbar says why.
+- **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
+  block) works as ever and is never a pair.
+- **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
+  its own damage, reach, enchantments, effects, gems and stagger, and wear its own durability. With
+  both at once each does its share, not the whole.
+- **Damage:** 15% more over time than one weapon (`dual.damage_bonus`). Each hand's hits count by
+  that weapon's own numbers, so a weak weapon in the other hand lowers the pair's damage, and no
+  pair does more than 15% above its stronger weapon.
+- **Speed** is the average of both attack speeds.
+- **Blocking** prevents 40% instead of 60% (`dual.block_reduction`).
+- **Gems:** a hit sets off only the gems in the weapon that lands it. What gems and effects do on
+  other occasions (a block, a roll, being hurt, the skill key, Blood Debt holding damage back) stays
+  as with one weapon: effects act from the main hand, gems from both.
+
+Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
+main hand's third attack with both. The heavy attack is the main hand's.
+
+### Pairs in data packs
+
+`data/<pack>/slop_combat/dual/<name>.json` gives some pairs their own combo. For example,
+`data/mypack/slop_combat/dual/sword_and_dagger.json`:
+
+```json
+{
+  "main": { "items": "#minecraft:swords" },
+  "off": { "moveset": "slop_combat:dagger" },
+  "priority": 0,
+  "speed": 1.0,
+  "move_speed": 0.6,
+  "combo_reset": 1.0,
+  "light": [
+    { "hand": "main", "attack": { "shape": { "type": "arc", "reach": 3.0, "angle": 100 }, "hit_at": 0.45, "hit_ticks": 2, "duration": 1.0, "damage": 1.0 } },
+    { "hand": "off", "attack": { "shape": { "type": "line", "length": 2.8, "width": 1.0 }, "hit_at": 0.4, "hit_ticks": 2, "duration": 0.8, "damage": 0.8 } },
+    { "hand": "both", "attack": { "shape": { "type": "arc", "reach": 3.2, "angle": 120 }, "hit_at": 0.5, "hit_ticks": 3, "duration": 1.3, "damage": 1.3, "stagger": 8 } }
+  ],
+  "heavy": { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 4, "duration": 1.5, "damage": 1.7, "stagger": 15 },
+  "block": { "angle": 120, "reduction": 0.4 }
+}
+```
+
+- `main` and `off`: each either `items` (an ID, a `#tag` or a list) or `moveset`.
+- `light`: 1 to 16 attacks, as in a moveset, each with the `hand` that strikes: `main`, `off` or
+  `both`. An attack's `damage` only shares the pair's damage out between the hits: the engine scales
+  them to the 15%.
+- `heavy` (none), `block` (the main hand's angle with `dual.block_reduction`), `speed` (a factor on
+  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1).
+
+The file that names both hands most exactly wins (an item over a tag over a moveset), then the
+higher `priority`, then the ID in alphabetical order.
 
 ## Rolling
 
@@ -200,6 +258,32 @@ The `block` setting holds the values of blocking:
 
 A weapon's angle and the part it prevents are its moveset's `block`.
 
+The `dual` setting is for a weapon in each hand:
+
+| In `dual` | Meaning | Default |
+|---|---|---|
+| `damage_bonus` | A pair's damage over time, where one weapon's is 1 (0.1 to 4) | `1.15` |
+| `block_reduction` | The part of the damage a pair's block prevents (0 to 1) | `0.4` |
+| `items` | By item ID or `#tag`: `moveset`, `two_handed`, `dual_wield` | none |
+| `pairs` | `main`, `off` (ID or `#tag`) and `style`: a pair file's ID, or `light` and the rest as in one | none |
+
+What is set here wins over data packs, which win over the guess. An entry with a mistake is named in
+the log and skipped. Players get the server's values when they join. For example:
+
+```json
+"dual": {
+  "damage_bonus": 1.15,
+  "block_reduction": 0.4,
+  "items": {
+    "#minecraft:axes": { "dual_wield": false },
+    "somemod:big_blade": { "moveset": "slop_combat:hammer", "two_handed": true }
+  },
+  "pairs": [
+    { "main": "minecraft:iron_sword", "off": "#minecraft:swords", "style": "mypack:sword_and_dagger" }
+  ]
+}
+```
+
 Bare hands, items without a moveset (tools, bows, the trident) and servers without the mod behave
 exactly as in vanilla.
 
@@ -238,6 +322,7 @@ one, put a file at the same path into your data pack.
 | `heavy` | The heavy attack | none |
 | `block` | `angle` in front in degrees, and `reduction`, the part of the damage prevented (0 to 1) | can't block |
 | `two_handed` | Takes both hands | `false` |
+| `grip` | How much grip holding it in one hand of a pair takes, if two-handed (0 to 1024) | `1` |
 | `move_speed` | Speed while swinging, as a part of the normal one (0 to 1) | `0.6` |
 | `combo_reset` | How long after a swing the next click still continues the combo, where 1 is one swing (0 to 10). Later it starts over, as it does after switching items | `1.0` |
 
@@ -321,6 +406,13 @@ vanilla:
 item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape,
 `Stamina.get` and `Stamina.spend` read and use a player's stamina on the server. A roll fires the
 core's `CombatSignals.ROLL` once, on the server.
+
+`DualWielding.of(player)` tells the pair a player fights with. `DualWielding.ALLOW` adds a rule for
+who may (register it on both sides), `DualWielding.grip()` is the grip attribute and
+`DualWielding.oneHanded()` the component. A mod without this one adds a rule for one-handed stacks
+with the core's `DualWield.oneHandedWhen`, as Slop Weapons does for its effect and gem. The core's `DualWield.paired` and `DualWield.striking`
+tell other mods the same without this mod: during a hit of a pair, the striking weapon reads as the
+main hand's item and the other as the off hand's.
 
 A mob gets a stagger bar with the core's `Stagger.register`. Its `StaggerTarget` gives the size for
 one player (0 while it can't be filled), is told once when the bar is full, and may give the mob's
