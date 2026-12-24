@@ -22,6 +22,8 @@ For operators.
 | `/slop_bosses stage <number>` | Its model's stage |
 | `/slop_bosses hide <bone>`, `show <bone>` | Stops or starts drawing a bone |
 | `/slop_bosses prop <look>` | Puts a further model in its arena for half a minute |
+| `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
+| `/slop_bosses field end` | Ends the force fields of this dimension |
 
 The boss `placeholder` is a plain figure for trying these out.
 
@@ -109,3 +111,72 @@ that no animation moves turns toward the target. Sound keyframes make a footstep
 
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
 `c:bosses`, and a loot table.
+
+## Force fields
+
+Places that pull, push or lift. Nothing in a normal world places one yet; only the command does.
+
+The one that ships, `slop_bosses:doom`, is meant to hang 30 blocks above the ground:
+
+| Zone | Where | What it does |
+| --- | --- | --- |
+| Pull | Up to 64 blocks to the side | Drags toward it. Walking against it is slow, sprinting is better |
+| Grasp | Within 8 blocks to the side, at any height | Takes the ground away and draws up in a spiral. Only an ender pearl frees |
+| Center | Within 3 blocks of it | Kills, through totems and rolls |
+
+Behind obsidian, seen from the center, it has 40% of its strength.
+
+| What | In a pull | When the ground is gone |
+| --- | --- | --- |
+| Elytra | Flies as usual, and drifts | Stops gliding |
+| Wind charges, explosions, knockback | Throw as usual | No effect |
+| Riding | Thrown off, and can't mount | The same |
+| Levitation, slow falling | As usual, and drifts | No effect |
+| Knockback resistance | Doesn't weaken a field | The same |
+| Chorus fruit | As usual | Moves, but still held, unless the field says it frees |
+| Ender pearl | As usual, and isn't pulled | Frees, if the field says so. No pearl is given |
+| Slop Combat's roll | As usual, and drifts | Does nothing, unless the field says a dash frees. It protects from no center |
+| Creative, spectator | Not touched | Not touched |
+
+Fields add up, to at most 0.6 blocks a tick. They end with their time, their owner or the server,
+and are not saved. Whoever had no ground when a field ends, or lets them go any way but a
+teleport, or when they leave the game or the server stops, gets Slow Falling for 10 seconds.
+Items aren't pulled, unless the field lists them.
+
+`view_turning` in `config/slop_bosses_client.json` switches off that the view turns with the
+spiral. The force stays.
+
+### A field of your own
+
+A data pack adds `data/<namespace>/force_field/<name>.json`. See
+[`doom.json`](src/main/resources/data/slop_bosses/force_field/doom.json).
+
+| Setting | Meaning |
+| --- | --- |
+| `duration_ticks` | How long it lasts |
+| `zones` | Innermost first. The first one a place is in counts there |
+| `affects` | Entity types and `#tags` of them; players if left out |
+| `escapes` | What frees a held player: `by` `ender_pearl`, `chorus_fruit`, `dash`, `damage` (to the field's owner, `needs` so much) or `time` (held `needs` ticks), and for `free_ticks` after it nothing takes them again |
+| `cover` | `blocks` of a tag between a place and the center leave `strength` of the field |
+
+A zone has a `radius`, a `shape` (`sphere`, or `column` to measure sideways only), a `strength`
+curve of `distance` and `speed` in blocks a tick, a `swirl` around the center, `control` (how much
+of their own movement someone keeps; 0 takes the ground away), `flat` (only sideways), a
+`direction` to carry along instead of toward the center, such as wind, and `kills` (a damage type).
+
+A boss places one like this, in `io.github.virtuouz.slop.bosses.field`:
+
+```java
+ForceField doom =
+        ForceFields.start(level, center, FieldTypes.get(id).orElseThrow(), boss, 300);
+doom.holdsAnyone(); // hold back attacks
+doom.end();
+```
+
+Other dashes than Slop Combat's roll call `ForceFields.dash(player)`.
+
+A player's own game moves them, from what the server announces (`FieldMotion`). The server counts
+how far they fall behind that, allowing for what walking, sprinting and jumping can undo, and moves
+them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
+best play without that could.
+
