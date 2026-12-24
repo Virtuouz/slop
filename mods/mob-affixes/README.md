@@ -7,8 +7,10 @@ For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join wi
 anything. It also works in single player. Fabric API is required, and the Slop core is included.
 
 Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.6 or newer (4.x)
-see custom models and animations for the seven titled minibosses. Everyone else sees the normal mob,
-with the same attacks, particles and sounds.
+see custom models and animations for the seven titled minibosses, and for every tier of those seven
+mobs. Everyone else sees the normal mob, with the same attacks, particles and sounds. Tier models can
+be turned off with `tier_looks` in `config/slop_mob_affixes_client.json`. How they are made is in
+[art/TIERS.md](art/TIERS.md).
 
 ## Tiers
 

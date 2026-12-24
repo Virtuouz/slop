@@ -1,0 +1,34 @@
+{
+  "size": 1.25,
+  "warnings": {
+    "default": [
+      [
+        "warn_mouth"
+      ],
+      [
+        "warn_chest"
+      ],
+      [
+        "warn_stub"
+      ]
+    ],
+    "fuse": [
+      [
+        "warn_mouth"
+      ],
+      [
+        "warn_chest"
+      ],
+      [
+        "warn_stub"
+      ]
+    ]
+  },
+  "parts": {
+    "charged": {
+      "show": [
+        "charge_marks"
+      ]
+    }
+  }
+}

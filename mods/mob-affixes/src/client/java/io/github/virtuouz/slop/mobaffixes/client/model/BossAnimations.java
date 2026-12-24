@@ -28,12 +28,14 @@ final class BossAnimations implements GeoReplacedEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final EntityType<?> type;
-    private final BossModels.Look look;
+    private final LookSpec look;
+    private final BossGeoModel model;
     private final Map<String, RawAnimation> moves = new HashMap<>();
 
-    BossAnimations(EntityType<?> type, BossModels.Look look) {
+    BossAnimations(EntityType<?> type, LookSpec look, BossGeoModel model) {
         this.type = type;
         this.look = look;
+        this.model = model;
         look.strikes()
                 .keySet()
                 .forEach(move -> moves.put(move, RawAnimation.begin().thenPlay(move)));
@@ -57,6 +59,7 @@ final class BossAnimations implements GeoReplacedEntity {
                 new AnimationController<>(
                         this, "body", BLEND_TICKS, state -> body(state, lastSerial)));
         controllers.add(new AnimationController<>(this, "hurt", BLEND_TICKS, this::hurt));
+        MobStates.register(controllers, this, look, model);
     }
 
     private PlayState body(AnimationState<BossAnimations> state, int[] lastSerial) {
@@ -67,7 +70,7 @@ final class BossAnimations implements GeoReplacedEntity {
             return state.setAndContinue(DEATH);
         }
         RawAnimation move = pose == null ? null : moves.get(pose.move());
-        if (move != null) {
+        if (move != null && model.has(this, pose.move())) {
             if (pose.serial() != lastSerial[0]) {
                 lastSerial[0] = pose.serial();
                 state.getController().forceAnimationReset();
@@ -76,6 +79,10 @@ final class BossAnimations implements GeoReplacedEntity {
             state.setControllerSpeed(
                     look.strikes().get(pose.move()) * 20 / Math.max(1, pose.strikeIn()));
             return state.setAndContinue(move);
+        }
+        RawAnimation doing = MobStates.doing(entity, this, look, model);
+        if (doing != null) {
+            return state.setAndContinue(doing);
         }
         if (pose != null && pose.enraged()) {
             state.setControllerSpeed(ENRAGED_SPEED);
@@ -89,6 +96,7 @@ final class BossAnimations implements GeoReplacedEntity {
         if (entity instanceof LivingEntity living
                 && living.hurtTime > 0
                 && !living.isDeadOrDying()
+                && model.has(this, "hurt")
                 && (pose == null || pose.move().isEmpty())) {
             return state.setAndContinue(HURT);
         }

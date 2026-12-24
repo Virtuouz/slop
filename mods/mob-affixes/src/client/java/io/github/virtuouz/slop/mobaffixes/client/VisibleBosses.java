@@ -1,33 +1,90 @@
 package io.github.virtuouz.slop.mobaffixes.client;
 
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Creeper;
 import org.jetbrains.annotations.Nullable;
 
-/** What the server last said about each titled miniboss in sight, and what draws it. */
+/** What the server last said about each mob in sight that has a model, and what draws it. */
 public final class VisibleBosses {
+    /** Makes and keeps the renderers, and returns null for what it can't draw. */
+    public interface Models {
+        @Nullable
+        EntityRenderer<?> title(String title);
+
+        @Nullable
+        EntityRenderer<?> look(String look);
+    }
+
+    private static final Models NONE =
+            new Models() {
+                @Override
+                public EntityRenderer<?> title(String title) {
+                    return null;
+                }
+
+                @Override
+                public EntityRenderer<?> look(String look) {
+                    return null;
+                }
+            };
+
     private static final Map<Integer, BossPoses.Pose> POSES = new HashMap<>();
-    private static final Map<String, EntityRenderer<?>> RENDERERS = new HashMap<>();
-    private static Function<EntityRendererProvider.Context, Map<String, EntityRenderer<?>>>
-            factory = context -> Map.of();
+    private static final Map<Integer, MobLooks.Look> LOOKS = new HashMap<>();
+    private static final Map<Integer, Long> MOVE_STARTS = new HashMap<>();
+    private static final Map<Integer, Integer> MOVE_TICKS = new HashMap<>();
+    private static Function<EntityRendererProvider.Context, Models> factory = context -> NONE;
+    private static Models models = NONE;
 
     private VisibleBosses() {}
 
-    static void put(BossPoses.Pose pose) {
-        POSES.put(pose.entity(), pose);
+    static void put(BossPoses.Pose pose, long time) {
+        BossPoses.Pose last = POSES.put(pose.entity(), pose);
+        // Told again about the same move, it keeps the start of its wind-up.
+        if (last == null || last.serial() != pose.serial() || !last.move().equals(pose.move())) {
+            MOVE_STARTS.put(pose.entity(), time);
+            MOVE_TICKS.put(pose.entity(), pose.strikeIn());
+        }
+    }
+
+    static void put(MobLooks.Look look, @Nullable ClientLevel level) {
+        LOOKS.put(look.entity(), look);
+        if (level != null) {
+            apply(level.getEntity(look.entity()));
+        }
+    }
+
+    /** Lets a creeper's swelling, with or without a model, fit its real fuse. */
+    static void apply(@Nullable Entity entity) {
+        if (entity instanceof Creeper creeper) {
+            MobLooks.Look look = LOOKS.get(entity.getId());
+            if (look != null && look.fuse() > 0) {
+                ((CreeperAccessor) creeper).slop_mob_affixes$setFuse(look.fuse());
+            }
+        }
     }
 
     static void remove(int entity) {
         POSES.remove(entity);
+        LOOKS.remove(entity);
+        MOVE_STARTS.remove(entity);
+        MOVE_TICKS.remove(entity);
     }
 
     static void clear() {
         POSES.clear();
+        LOOKS.clear();
+        MOVE_STARTS.clear();
+        MOVE_TICKS.clear();
     }
 
     @Nullable
@@ -35,24 +92,47 @@ public final class VisibleBosses {
         return POSES.get(entity.getId());
     }
 
-    /**
-     * @param renderers makes the renderer for each title that has a model
-     */
-    public static void setFactory(
-            Function<EntityRendererProvider.Context, Map<String, EntityRenderer<?>>> renderers) {
+    /** How much of the move's wind-up has passed, from 0 to 1. */
+    public static float windUp(Entity entity, float partialTick) {
+        Long start = MOVE_STARTS.get(entity.getId());
+        if (start == null) {
+            return 0;
+        }
+        float passed = entity.level().getGameTime() - start + partialTick;
+        return Math.clamp(passed / Math.max(1, MOVE_TICKS.get(entity.getId())), 0, 1);
+    }
+
+    public static List<String> marks(Entity entity) {
+        MobLooks.Look look = LOOKS.get(entity.getId());
+        return look == null ? List.of() : look.marks();
+    }
+
+    /** The ticks of a creeper's fuse, or 0 if the server never said. */
+    public static int fuse(Entity entity) {
+        MobLooks.Look look = LOOKS.get(entity.getId());
+        return look == null ? 0 : look.fuse();
+    }
+
+    public static void setFactory(Function<EntityRendererProvider.Context, Models> renderers) {
         factory = renderers;
     }
 
     /** The game makes all its renderers again whenever resource packs are reloaded. */
     public static void reload(EntityRendererProvider.Context context) {
-        RENDERERS.clear();
-        RENDERERS.putAll(factory.apply(context));
+        models = factory.apply(context);
     }
 
     /** The custom renderer, or null for the mob's own. */
     @Nullable
     public static EntityRenderer<?> renderer(Entity entity) {
+        MobLooks.Look look = LOOKS.get(entity.getId());
+        if (look != null && ClientSettings.get().tierLooks()) {
+            EntityRenderer<?> renderer = models.look(look.look());
+            if (renderer != null) {
+                return renderer;
+            }
+        }
         BossPoses.Pose pose = POSES.get(entity.getId());
-        return pose == null ? null : RENDERERS.get(pose.title());
+        return pose == null || pose.title().isEmpty() ? null : models.title(pose.title());
     }
 }

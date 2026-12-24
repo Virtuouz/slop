@@ -1,5 +1,7 @@
 # Miniboss models
 
+The models of the other tiers are described in [TIERS.md](TIERS.md).
+
 The `.bbmodel` files open in [Blockbench](https://www.blockbench.net). They hold the model, the
 texture, the glow texture and all animations.
 

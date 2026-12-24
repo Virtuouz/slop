@@ -1,26 +1,107 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.monster.Zombie;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> {
-    BossRenderer(EntityRendererProvider.Context context, BossModels.Look look) {
+    private static final float BABY = 0.5F;
+
+    private final LookSpec look;
+
+    BossRenderer(EntityRendererProvider.Context context, LookSpec look) {
+        this(context, look, new BossGeoModel(look));
+    }
+
+    private BossRenderer(
+            EntityRendererProvider.Context context, LookSpec look, BossGeoModel model) {
         // GeckoLib only uses the type for its own messages, which we don't.
-        super(
-                context,
-                new BossGeoModel(look.title()),
-                new BossAnimations(EntityType.CREEPER, look));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // from the _glowmask texture
+        super(context, model, new BossAnimations(EntityType.CREEPER, look, model));
+        this.look = look;
+        if (look.glow()) {
+            addRenderLayer(new NearGlowLayer(this));
+        }
+        addRenderLayer(new ChargedLayer(this));
+        addRenderLayer(new HeldLayer(this, look));
         withScale(1 / look.size());
-        shadowRadius = 0.6F;
+        shadowRadius = look.shadow();
     }
 
     /** The death animation already ends on the ground. */
     @Override
     protected float getDeathMaxRotation(BossAnimations boss) {
-        return 0;
+        return getGeoModel() instanceof BossGeoModel model && model.has(boss, "death") ? 0 : 90;
+    }
+
+    /** The shadow follows the size the mob really has, as vanilla shadows do. */
+    @Override
+    protected float getShadowRadius(Mob mob) {
+        return shadowRadius * mob.getScale() / look.size() * (mob.isBaby() ? BABY : 1);
+    }
+
+    /** Babies are half size, and a creeper swells as in the normal game. */
+    @Override
+    public void scaleModelForRender(
+            float width,
+            float height,
+            PoseStack pose,
+            BossAnimations boss,
+            BakedGeoModel model,
+            boolean isReRender,
+            float partialTick,
+            int light,
+            int overlay) {
+        super.scaleModelForRender(
+                width, height, pose, boss, model, isReRender, partialTick, light, overlay);
+        Mob mob = getCurrentEntity();
+        if (isReRender) {
+            return;
+        }
+        if (mob.isBaby()) {
+            pose.scale(BABY, BABY, BABY);
+        }
+        if (mob instanceof Creeper creeper) {
+            float swelling = creeper.getSwelling(partialTick);
+            float throb = 1 + Mth.sin(swelling * 100) * swelling * 0.01F;
+            float grown = Mth.clamp(swelling, 0, 1);
+            grown *= grown * grown * grown;
+            float wide = (1 + grown * 0.4F) * throb;
+            pose.scale(wide, (1 + grown * 0.1F) / throb, wide);
+        }
+    }
+
+    /** Red when hurt, and a creeper flashes white while its fuse burns. */
+    @Override
+    public int getPackedOverlay(BossAnimations boss, float white, float partialTick) {
+        Mob mob = getCurrentEntity();
+        float flash = white;
+        if (mob instanceof Creeper creeper) {
+            float swelling = creeper.getSwelling(partialTick);
+            flash = (int) (swelling * 10) % 2 == 0 ? 0 : Mth.clamp(swelling, 0.5F, 1);
+        }
+        LivingEntity living = mob;
+        return OverlayTexture.pack(
+                OverlayTexture.u(flash),
+                OverlayTexture.v(living.hurtTime > 0 || living.deathTime > 0));
+    }
+
+    /** As the normal mobs do while they turn into another one. */
+    @Override
+    public boolean isShaking(BossAnimations boss) {
+        Mob mob = getCurrentEntity();
+        return super.isShaking(boss)
+                || mob instanceof Zombie zombie && zombie.isUnderWaterConverting()
+                || mob instanceof Skeleton skeleton && skeleton.isFreezeConverting()
+                || mob instanceof AbstractSkeleton frozen && frozen.isFullyFrozen();
     }
 }

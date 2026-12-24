@@ -17,6 +17,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Tells players which titled minibosses they see and what those are doing, so that their game can
@@ -28,7 +29,7 @@ public final class BossPoses {
 
     /**
      * @param entity the mob's ID in this session
-     * @param title the keyword ID, which names the model
+     * @param title the keyword ID, which names the model, or empty for a mob without one
      * @param move the animation to play, or empty for none
      * @param strikeIn ticks until the move strikes
      * @param serial changes with every move, so the same one twice in a row plays twice
@@ -107,29 +108,42 @@ public final class BossPoses {
     private static void send(Mob mob, Iterable<ServerPlayer> players) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             if (titles.contains(keyword)) {
-                Pose pose = pose(mob, keyword);
-                for (ServerPlayer player : players) {
-                    if (ServerPlayNetworking.canSend(player, Pose.TYPE)) {
-                        ServerPlayNetworking.send(player, pose);
-                    }
-                }
+                send(pose(mob, keyword), players);
+                return;
+            }
+        }
+        // Lower tiers have moves too, shown by their tier look.
+        if (mob.hasAttached(PLAYING)) {
+            send(pose(mob, null), players);
+        }
+    }
+
+    private static void send(Pose pose, Iterable<ServerPlayer> players) {
+        for (ServerPlayer player : players) {
+            if (ServerPlayNetworking.canSend(player, Pose.TYPE)) {
+                ServerPlayNetworking.send(player, pose);
             }
         }
     }
 
-    /** What a player who starts to see the mob now should be told. */
-    public static Pose pose(Mob mob, Keyword title) {
+    /**
+     * What a player who starts to see the mob now should be told.
+     *
+     * @param title null for a mob without one, which is never enraged
+     */
+    public static Pose pose(Mob mob, @Nullable Keyword title) {
         Playing playing = mob.getAttached(PLAYING);
         int strikeIn = playing == null ? 0 : (int) (playing.strikeAt - mob.level().getGameTime());
         // Too late to show a move that has already struck.
         String move = strikeIn > 0 ? playing.move : "";
         boolean enraged =
-                mob.getHealth()
-                        < mob.getMaxHealth()
-                                * SlopMobAffixes.CONFIG.get().value(title, ENRAGE_HEALTH);
+                title != null
+                        && mob.getHealth()
+                                < mob.getMaxHealth()
+                                        * SlopMobAffixes.CONFIG.get().value(title, ENRAGE_HEALTH);
         return new Pose(
                 mob.getId(),
-                title.id(),
+                title == null ? "" : title.id(),
                 move,
                 Math.max(0, strikeIn),
                 playing == null ? 0 : playing.serial,

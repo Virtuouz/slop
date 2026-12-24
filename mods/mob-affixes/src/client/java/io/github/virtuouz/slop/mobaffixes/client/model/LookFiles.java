@@ -1,0 +1,121 @@
+package io.github.virtuouz.slop.mobaffixes.client.model;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.LookNames;
+import java.io.IOException;
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import org.jetbrains.annotations.Nullable;
+
+/** The tier looks that the resource packs hold. */
+final class LookFiles {
+    /** A settings file as written. Gson leaves out what isn't there as null. */
+    private record Settings(
+            @Nullable Float size,
+            @Nullable Float shadow,
+            @Nullable Map<String, Float> strikes,
+            @Nullable Map<String, List<List<String>>> warnings,
+            @Nullable Map<String, PartSettings> parts,
+            @Nullable TrackingSettings tracking) {}
+
+    private record PartSettings(@Nullable List<String> show, @Nullable List<String> hide) {}
+
+    private record TrackingSettings(
+            @Nullable String bone,
+            @Nullable Float range,
+            @Nullable Float yaw,
+            @Nullable Float pitch) {}
+
+    private final ResourceManager resources;
+    private final Map<String, Settings> looks = new HashMap<>();
+
+    LookFiles(ResourceManager resources) {
+        this.resources = resources;
+        resources.listResources("looks", id -> id.getPath().endsWith(".json")).keySet().stream()
+                .filter(id -> id.getNamespace().equals(SlopMobAffixes.MOD_ID))
+                .forEach(this::read);
+    }
+
+    private void read(ResourceLocation file) {
+        String path = file.getPath();
+        String name = path.substring(path.lastIndexOf('/') + 1, path.length() - ".json".length());
+        try (Reader reader = resources.openAsReader(file)) {
+            Settings settings = new Gson().fromJson(reader, Settings.class);
+            if (settings != null && exists(LookSpec.geo("look/" + folder(name)))) {
+                looks.put(name, settings);
+            }
+        } catch (IOException | JsonParseException e) {
+            SlopMobAffixes.LOGGER.error("Could not read {}", file, e);
+        }
+    }
+
+    boolean has(String look) {
+        return looks.containsKey(look);
+    }
+
+    boolean exists(ResourceLocation file) {
+        return resources.getResource(file).isPresent();
+    }
+
+    private static String folder(String look) {
+        return LookNames.mob(look) + "/" + look;
+    }
+
+    /** What draws this look, which must exist. */
+    LookSpec spec(String look, BossModels.Title boss) {
+        Settings settings = looks.get(look);
+        float size = settings.size == null ? 1 : settings.size;
+        List<ResourceLocation> animations = new ArrayList<>();
+        Map<String, Float> strikes = new HashMap<>(boss.look().strikes());
+        // Highest first: each look adds to the ones below it, and then to the boss.
+        for (String below : LookNames.chain(look).reversed()) {
+            if (has(below)) {
+                animations.addFirst(LookSpec.animation("look/" + folder(below)));
+                Map<String, Float> own = looks.get(below).strikes;
+                if (own != null) {
+                    strikes.putAll(own);
+                }
+            }
+        }
+        animations.add(LookSpec.animation("entity/" + boss.look().title()));
+        Map<String, LookSpec.Part> parts = new HashMap<>();
+        if (settings.parts != null) {
+            settings.parts.forEach((condition, part) ->
+                    parts.put(
+                            condition,
+                            new LookSpec.Part(
+                                    part.show == null ? List.of() : part.show,
+                                    part.hide == null ? List.of() : part.hide)));
+        }
+        LookSpec.Tracking tracking = null;
+        TrackingSettings t = settings.tracking;
+        if (t != null) {
+            tracking =
+                    new LookSpec.Tracking(
+                            t.bone == null ? "look" : t.bone,
+                            t.range == null ? 16 : t.range,
+                            t.yaw == null ? 70 : t.yaw,
+                            t.pitch == null ? 40 : t.pitch);
+        }
+        return new LookSpec(
+                LookSpec.geo("look/" + folder(look)),
+                LookSpec.image("look/" + folder(look)),
+                animations,
+                size,
+                settings.shadow == null ? 0.5F * size : settings.shadow,
+                exists(LookSpec.image("look/" + folder(look) + "_glowmask")),
+                strikes,
+                settings.warnings == null ? Map.of() : settings.warnings,
+                parts,
+                tracking,
+                Map.of(),
+                Map.of());
+    }
+}
