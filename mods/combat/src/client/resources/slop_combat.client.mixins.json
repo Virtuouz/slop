@@ -4,7 +4,11 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerMixin",
-    "MultiPlayerGameModeAccessor"
+    "MultiPlayerGameModeAccessor",
+    "RollCameraMixin",
+    "RollInputMixin",
+    "RollInterruptMixin",
+    "RollMovementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -514,7 +514,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
                 Optional.of(id("long_handle")),
                 List.of(new WeaponData.Effect(id("bleeding"), 0.12)),
                 List.of(id("a_gem")),
-                Optional.of(id("a_name")),
+                Optional.empty(),
                 1);
     }
 

@@ -55,6 +55,9 @@ public final class Swings {
     /** A swing may start this many ticks before the last one ended. */
     private static final double EARLY = 1;
 
+    /** A roll cancels a swing up to this many ticks before its hit. */
+    public static final int CANCEL_TICKS = 2;
+
     /** Hits may arrive this many ticks around the hit moment, plus the ping, up to the second. */
     private static final int HIT_WINDOW = 3;
 
@@ -140,6 +143,7 @@ public final class Swings {
         Optional<Movesets.Found> weapon = Movesets.of(player.registryAccess(), stack);
         if (!canFight(player)
                 || player.isUsingItem()
+                || Rolls.busy(player)
                 || (kind != AttackMessage.LIGHT && !heavy)
                 || number <= state.lastNumber
                 || weapon.isEmpty()
@@ -231,6 +235,40 @@ public final class Swings {
             land(state, swing);
         }
         return true;
+    }
+
+    /**
+     * Whether the running swing is so near its hit that a roll can't call it off any more, while
+     * the hit is still to come. A player's game waits with the roll until it has sent its hits.
+     */
+    static boolean committed(ServerPlayer player) {
+        Swing swing = running(player);
+        if (swing == null || swing.answered) {
+            return false;
+        }
+        double left = swing.hitsAt() - now(player);
+        // With one tick left, the player's game is past its hit moment: that was a whiff.
+        return left < CANCEL_TICKS && left > EARLY;
+    }
+
+    /** A roll begins. A swing that is early enough loses its hit, a later one keeps it. */
+    static void cancelForRoll(ServerPlayer player) {
+        Swing swing = running(player);
+        if (swing == null) {
+            return;
+        }
+        slow(player, 1);
+        if (!swing.answered && swing.hitsAt() - now(player) >= CANCEL_TICKS) {
+            swing.over = true;
+            swing.waiting = null;
+            PLAYERS.get(player.getUUID()).timer.cancel();
+        }
+    }
+
+    @Nullable
+    private static Swing running(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state == null || state.swing == null || state.swing.over ? null : state.swing;
     }
 
     private static void tick(ServerPlayer player) {

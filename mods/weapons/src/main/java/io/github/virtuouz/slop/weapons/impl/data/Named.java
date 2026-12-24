@@ -1,0 +1,90 @@
+package io.github.virtuouz.slop.weapons.impl.data;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * A named weapon, a fixed recipe: {@code data/<pack>/slop_weapons/named/<name>.json}. Only the
+ * score is rolled, within its range.
+ *
+ * @param type a weapon type's ID
+ * @param effects each with its share of the budget, which never shrinks
+ * @param lore a line under the name in the tooltip
+ */
+public record Named(
+        ResourceLocation type,
+        Score score,
+        ResourceLocation rarity,
+        ResourceLocation blade,
+        ResourceLocation handle,
+        ResourceLocation material,
+        List<WeaponData.Effect> effects,
+        Component name,
+        Optional<Component> lore) {
+    /** Rolled evenly between the two. */
+    public record Score(double min, double max) {
+        static final Codec<Score> CODEC =
+                Codec.DOUBLE
+                        .listOf(2, 2)
+                        .comapFlatMap(
+                                list -> {
+                                    double min = list.get(0);
+                                    double max = list.get(1);
+                                    return min >= 0 && min <= max && max <= 1
+                                            ? DataResult.success(new Score(min, max))
+                                            : DataResult.error(() ->
+                                                    "score: must be [least, most] from 0 to 1,"
+                                                            + " but is "
+                                                            + list);
+                                },
+                                score -> List.of(score.min, score.max));
+    }
+
+    static final Codec<Named> CODEC =
+            DataCodecs.strict(
+                    RecordCodecBuilder.create(i ->
+                            i.group(
+                                            ResourceLocation.CODEC
+                                                    .fieldOf("type")
+                                                    .forGetter(Named::type),
+                                            Score.CODEC.fieldOf("score").forGetter(Named::score),
+                                            ResourceLocation.CODEC
+                                                    .fieldOf("rarity")
+                                                    .forGetter(Named::rarity),
+                                            ResourceLocation.CODEC
+                                                    .fieldOf("blade")
+                                                    .forGetter(Named::blade),
+                                            ResourceLocation.CODEC
+                                                    .fieldOf("handle")
+                                                    .forGetter(Named::handle),
+                                            ResourceLocation.CODEC
+                                                    .fieldOf("material")
+                                                    .forGetter(Named::material),
+                                            WeaponData.Effect.CODEC
+                                                    .listOf()
+                                                    .optionalFieldOf("effects", List.of())
+                                                    .forGetter(Named::effects),
+                                            ComponentSerialization.CODEC
+                                                    .fieldOf("name")
+                                                    .forGetter(Named::name),
+                                            ComponentSerialization.CODEC
+                                                    .optionalFieldOf("lore")
+                                                    .forGetter(Named::lore))
+                                    .apply(i, Named::new)),
+                    "type",
+                    "score",
+                    "rarity",
+                    "blade",
+                    "handle",
+                    "material",
+                    "effects",
+                    "name",
+                    "lore");
+}
