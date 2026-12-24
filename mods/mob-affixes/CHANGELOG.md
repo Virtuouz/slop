@@ -1,5 +1,8 @@
 # Unreleased
 
+- With Slop Combat installed, Netherite and Nether Star bosses have a stagger bar. A full one brings
+  their weak state sooner, and makes the creeper boss use its great blast next. Its size is
+  `stagger_bar` in `tiers`.
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
   followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and
@@ -28,6 +31,7 @@
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
   each throw and drinks her potions (with `tier_looks` on).
+- A raid captain that is an evoker with its own look carries its banner on its back.
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different

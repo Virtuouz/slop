@@ -5,16 +5,18 @@ import com.mojang.math.Axis;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
-/** Draws what the mob holds at the bones made for it. */
+/** Draws what the mob holds, and a raid captain's banner, at the bones made for them. */
 final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
     private static final float BLOCK = 0.5F;
 
@@ -25,6 +27,7 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
             Map.of(
                     "item_right", new LookSpec.Anchor("item_right", 0, 0, 0),
                     "item_left", new LookSpec.Anchor("item_left", 0, 0, 0),
+                    "banner", new LookSpec.Anchor("banner", 0, 0, 0),
                     "carried_block", new LookSpec.Anchor("carried_block", 0, 0, 0));
 
     HeldLayer(BossRenderer renderer, LookSpec look) {
@@ -59,6 +62,11 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
         if (at(bone, "item_left") != null) {
             return drawn(leftHanded ? mob.getMainHandItem() : mob.getOffhandItem());
         }
+        if (at(bone, "banner") != null) {
+            // Only a banner: the looks have heads of their own, so nothing else is worn.
+            ItemStack worn = mob.getItemBySlot(EquipmentSlot.HEAD);
+            return worn.getItem() instanceof BannerItem ? worn : null;
+        }
         return null;
     }
 
@@ -89,11 +97,29 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
             float partialTick,
             int light,
             int overlay) {
+        boolean banner = at(bone, "banner") != null;
         boolean left = at(bone, "item_left") != null;
-        LookSpec.Anchor anchor = at(bone, left ? "item_left" : "item_right");
+        LookSpec.Anchor anchor = at(bone, banner ? "banner" : left ? "item_left" : "item_right");
         Mob mob = renderer.getCurrentEntity();
         pose.pushPose();
         pose.translate(anchor.x() / 16, anchor.y() / 16, anchor.z() / 16);
+        if (banner) {
+            // As the game draws the item itself: on its pole, the cloth behind it, with the
+            // patterns it carries.
+            Minecraft.getInstance()
+                    .getItemRenderer()
+                    .renderStatic(
+                            stack,
+                            ItemDisplayContext.NONE,
+                            light,
+                            overlay,
+                            pose,
+                            buffers,
+                            mob.level(),
+                            mob.getId());
+            pose.popPose();
+            return;
+        }
         pose.mulPose(Axis.XP.rotationDegrees(-90));
         // With the mob, so that a bow is drawn in the frames it has for that.
         Minecraft.getInstance()
