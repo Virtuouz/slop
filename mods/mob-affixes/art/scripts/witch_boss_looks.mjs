@@ -19,7 +19,7 @@ function warnings(m,star){const s=+star,burn=(n,parent,at,height,count,spread,wi
  const lamp=box(m,'lantern',/flame|lantern|brew|glass|light/),L=[lamp.mid[0],lamp.lo[1]-1,lamp.mid[2]];
  for(const[i,h,n,d]of[[1,[14,10][s],3,4],[2,[22,14][s],5,7],[3,[30,18][s],7,10]])burn('warn_lantern_'+i,'lantern',L,h,n,d,6);
  const hand=box(m,'vial'),H=[hand.mid[0],hand.lo[1]-1,hand.mid[2]];
- for(const[i,h,n,d]of[[1,[18,18][s],3,3],[2,[32,30][s],5,7]])burn('warn_hand_'+i,'hand_right',H,h,n,d,[5,6][s]);
+ for(const[i,h,n,d]of[[1,[24,18][s],[4,3][s],[4,3][s]],[2,[40,30][s],[6,5][s],[7,7][s]]])burn('warn_hand_'+i,'hand_right',H,h,n,d,6);
  // what she has called wakes: the beasts' eyes and mouths
  if(star)for(const n of['head_hound','head_boar','head_toad','head_goat']){const b=box(m,n),[x]=b.mid,low=b.lo[1]+Math.round((b.hi[1]-b.lo[1])*.3),z=b.lo[2]-1,w=Math.round((b.hi[0]-b.lo[0])*.55),p='warn_'+n.slice(5);
   burn(p,n,[x,low+1,z+1],n=='head_goat'?14:22,4,w/2,6);m.cube(p,[x-w/2,low-1,z],[w,4,1],glare,{name:p});
@@ -38,9 +38,13 @@ function warnings(m,star){const s=+star,burn=(n,parent,at,height,count,spread,wi
 /** In the game a glow pixel has no strength, so a faint trace is left out and the rest glows fully. */
 function solidGlow(m){const g=m.glow;for(let i=0;i<g.length;i+=4)if(g[i+3]<.3*255)g.fill(0,i,i+4);else g[i+3]=255}
 
+/** Puts the lit glass of her lantern on a bone of its own, with dark glass under it: the weak state scales the light away. */
+function lantern(m){const b=m.bones.find(q=>q.name=='lantern'),lit=b.cubes.find(c=>c.name=='flame'),mid=lit.from.map((v,i)=>v+lit.size[i]/2),size=lit.size.map(v=>v-1);
+ b.cubes.splice(b.cubes.indexOf(lit),1);m.bone('lantern_light','lantern',mid).bones.at(-1).cubes.push(lit);
+ m.cube('lantern',mid.map((v,i)=>v-size[i]/2),size,()=>()=>[30,36,32,0],{name:'glass'})}
 export function boss(star){const m=(star?netherStar:netherite)();
  // copies, as the lower looks share today's animations
- m.anims=Object.fromEntries(Object.entries(m.anims).map(([n,A])=>[n,{...A,keys:{...A.keys}}]));const warn=warnings(m,star);
+ m.anims=Object.fromEntries(Object.entries(m.anims).map(([n,A])=>[n,{...A,keys:{...A.keys}}]));const warn=warnings(m,star);lantern(m);
  // packed once before: what is left of that layout would stay between the new places
  m.tex.fill(0);m.glow.fill(0);m.pack();solidGlow(m);
  // the outline at night: fewer and dimmer on the Mother, whose back would else be full of sticks by day

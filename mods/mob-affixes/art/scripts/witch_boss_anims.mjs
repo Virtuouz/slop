@@ -25,6 +25,10 @@ function joints(m,star){const[k,was]=FIT[+star],get=n=>m.bones.find(b=>b.name==n
    const part=/hoof|paw|claw|talon|foot|toe/.test(c.name)||i>=ankle?'_foot':i>=knee?'_lower':'';get(name+part).cubes.push(c)}}
  return Object.keys(LEGS[+star])}
 
+const point=(M,v)=>[0,1,2].map(i=>M[i*4]*v[0]+M[i*4+1]*v[1]+M[i*4+2]*v[2]+M[i*4+3]);
+/** p with p[0]*J[0] + p[1]*J[1] + p[2]*J[2] = d */
+function solve3(J,d){const det=(a,b,c)=>a[0]*(b[1]*c[2]-b[2]*c[1])-b[0]*(a[1]*c[2]-a[2]*c[1])+c[0]*(a[1]*b[2]-a[2]*b[1]),D=det(...J);
+ return[0,1,2].map(i=>det(...J.map((c,n)=>n==i?d:c))/D)}
 export function animate(m,star){
  const names=joints(m,star),legs=rig(m,names),s=+star,A=m.anims;
  const zero=()=>[0,0,0],left=l=>/left/.test(l),front=l=>l=='leg_left'||l=='leg_right';
@@ -67,12 +71,13 @@ export function animate(m,star){
   move(name,len,'loop',body,foot,{...more,...all(len,extra)});
   A[name].steps=names.map(l=>+((((offs[l]+1-duty)%1)*len)).toFixed(3)).sort((a,b)=>a-b);};
  gait('walk',[1.6,1][s],SPEEDS[s]);
- // the weak state: she scurries off bent over, the dead lantern shaking and her head turning back
+ // the weak state: sunk, with head and arms hanging and the lantern out, she drags herself away
  {const len=[1.2,.9][s],q=t=>sin(t,len,3);
-  gait('reckoning',len,SPEEDS[s]*1.25,1,{torso:{r:t=>[-[22,14][s]+q(t)*3,sin(t,len)*9,q(t)*4]},head:{r:t=>[[24,18][s]+q(t)*4,sin(t,len)*24,q(t)*8]},
-    arm_left:{r:t=>[50+q(t)*7,0,-30]},forearm_left:x(t=>80+q(t)*10),arm_right:{r:t=>[20-q(t)*5,0,-30]},forearm_right:x(t=>50+q(t)*6),lantern:{r:t=>[q(t)*24,0,sin(t,len,2)*28]},
-    ...s?{head_hound:{r:t=>[-22+q(t)*5,sin(t,len)*20,0]},head_boar:x(t=>-14+q(t)*6),head_toad:x(t=>-10-q(t)*5),wing_crow:{r:t=>[0,0,-14+q(t)*12]}}
-      :{skirt_back:x(t=>30+q(t)*9),hood_tip2:{r:t=>[24+q(t)*8,0,q(t)*12]}}});
+  gait('reckoning',len,SPEEDS[s]*1.25,[3.2,4][s],{torso:{r:t=>[-[34,26][s]+q(t)*2,sin(t,len)*5,q(t)*3]},head:{r:t=>[-[46,40][s]+q(t)*3,sin(t,len)*8,14+q(t)*4]},
+    arm_left:{r:t=>[[30,4][s]+q(t)*3,0,-4]},forearm_left:x(t=>-[30,40][s]+q(t)*4),arm_right:{r:t=>[[30,4][s]-q(t)*3,0,4]},forearm_right:x(t=>-[30,40][s]-q(t)*4),lantern:{r:t=>[q(t)*10,0,sin(t,len,2)*14]},
+    lantern_light:{s:t=>0},
+    ...s?{head_hound:{r:t=>[-46+q(t)*3,0,10],p:t=>[0,-7,0]},head_boar:{r:t=>[-40+q(t)*3,0,-8],p:t=>[0,-6,0]},head_toad:{r:t=>[-34-q(t)*3,0,6],p:t=>[0,-5,0]},head_goat:x(t=>-28),wing_crow:{r:t=>[-10,0,-46+q(t)*4]}}
+      :{skirt_back:x(t=>30+q(t)*9),hood_tip2:{r:t=>[40+q(t)*6,0,q(t)*8]}}});
   delete A.reckoning.steps;}
 
  // ---- the thrown brew: the hand goes far back over her shoulder, the body with it, and whips through at 1.0
@@ -85,6 +90,9 @@ export function animate(m,star){
   if(s){const up=track([0,0],[.4,1],[.88,1.06],[1,.45],[1.2,.3],[1.6,0]);
    Object.assign(more,all(len,{arm_right:{r:t=>[up(t)*130+q(t)*4-thrown(t)*40,0,-up(t)*20],s:t=>1+Math.min(1,up(t))*.75},forearm_right:x(t=>up(t)*12),
     vial:{s:t=>1+back(t)*2.2},head_hound:{r:t=>[back(t)*44-thrown(t)*30,0,0],p:t=>[0,back(t)*9-thrown(t)*3,0]},head_boar:{r:t=>[back(t)*20-thrown(t)*20,0,0],p:t=>[0,back(t)*6,0]}}));}
+  // her fire stays upright while the hand goes back
+  {const arm=more.arm_right.r,fore=more.forearm_right.r,up={r:arm.map(([t,v],i)=>[t,[-(v[0]+(fore[i]?.[1][0]??0)),0,-v[2]]])};
+   more.warn_hand_1=up;more.warn_hand_2=up;}
   move('potion_bolt',len,'once',t=>({p:[0,-back(t)*[4,2][s]-thrown(t)*[6,3][s],back(t)*5-thrown(t)*[9,6][s]],r:[back(t)*[7,4][s]-thrown(t)*[11,5][s],0,0]}),still,more);}
 
  // ---- three hexes at once: she rears up, shaking, ever higher, and comes down with all of it at 2.0
@@ -145,7 +153,7 @@ export function animate(m,star){
  {const len=1.5,near=track([0,0],[.35,1],[1.05,1],[1.2,0],[1.5,0]),flare=track([0,0],[1.05,0],[1.2,1],[1.3,.8],[1.5,0]),q=t=>tremble(t,.4,1.1);
   move('relight',len,'once',t=>({p:[q(t)*.6,-near(t)*[9,5][s]+flare(t)*[3,2][s],0],r:[-near(t)*[10,5][s]+flare(t)*[9,6][s],0,0]}),still,all(len,{
     torso:{r:t=>[-near(t)*16+flare(t)*14,near(t)*12,0]},head:{r:t=>[-near(t)*20+flare(t)*24,near(t)*14,q(t)*4]},arm_left:{r:t=>[near(t)*96+flare(t)*130,near(t)*34,near(t)*-6]},forearm_left:x(t=>near(t)*40),
-    arm_right:{r:t=>[near(t)*80,-near(t)*40,0]},forearm_right:x(t=>near(t)*50+q(t)*8),lantern:{r:t=>[q(t)*12,0,q(t)*16],s:t=>1+flare(t)*.7},
+    arm_right:{r:t=>[near(t)*80,-near(t)*40,0]},forearm_right:x(t=>near(t)*50+q(t)*8),lantern:{r:t=>[q(t)*12,0,q(t)*16],s:t=>1+flare(t)*.7},lantern_light:{s:t=>t<1.05?0:1},
     ...s?{head_hound:x(t=>-near(t)*18+flare(t)*30),head_boar:x(t=>-near(t)*10+flare(t)*18),wing_crow:{r:t=>[0,0,-near(t)*16+flare(t)*30]}}:{hood_tip2:{r:t=>[near(t)*20-flare(t)*30,0,0]}}}));}
 
  // ---- struck: a short flinch
@@ -153,12 +161,24 @@ export function animate(m,star){
   move('hurt',len,'once',t=>({p:[0,-hit(t)*[3,2][s],hit(t)*[4,3][s]],r:[hit(t)*[8,4][s],0,hit(t)*[4,2][s]]}),still,all(len,{torso:{r:t=>[hit(t)*14,hit(t)*10,hit(t)*6]},head:{r:t=>[hit(t)*18,-hit(t)*20,-hit(t)*12]},
     arm_left:{r:t=>[hit(t)*26,0,hit(t)*18]},lantern:{r:t=>[hit(t)*30,0,-hit(t)*20]},...s?{head_hound:x(t=>hit(t)*18),head_boar:x(t=>-hit(t)*10),wing_crow:{r:t=>[0,0,hit(t)*20]}}:{hood_tip2:{r:t=>[-hit(t)*20,0,0]}}}));}
 
- // ---- death: the legs give way and she comes down in a heap, over before the body is gone
- {const len=.9,fall=track([0,0],[.15,-.12],[.62,1.04],[.72,.94],[.9,1]),drop=[30,14][s];
-  move('death',len,'hold',t=>({p:[fall(t)*[5,3][s],-fall(t)*drop,fall(t)*[4,2][s]],r:[-fall(t)*[20,7][s],0,fall(t)*[16,8][s]]}),still,all(len,{
-    torso:{r:t=>[-fall(t)*[48,62][s],0,fall(t)*14]},head:{r:t=>[fall(t)*-22,fall(t)*16,fall(t)*30]},arm_left:{r:t=>[fall(t)*70,0,fall(t)*34]},arm_right:{r:t=>[fall(t)*60,0,-fall(t)*30]},lantern:{r:t=>[fall(t)*-60,0,fall(t)*30]},
-    ...s?{head_hound:{r:t=>[-fall(t)*70,0,fall(t)*24],p:t=>[0,-fall(t)*14,0]},head_boar:x(t=>-fall(t)*24),head_toad:x(t=>-fall(t)*16),wing_crow:{r:t=>[0,0,-fall(t)*56]}}
-      :{skirt_front:x(t=>fall(t)*50),skirt_back:x(t=>-fall(t)*30),skirt_left:{r:t=>[0,0,fall(t)*40]},skirt_right:{r:t=>[0,0,-fall(t)*40]},hood_tip2:{r:t=>[fall(t)*-40,0,fall(t)*20]}}}));}
+ // ---- death: the arms give way, she pitches onto her face, and the lantern drops out of her hand and goes dark
+ {const len=.9,buckle=track([0,0],[.1,-.1],[.34,1],[.9,1]),fall=track([0,0],[.22,0],[.6,1.05],[.7,.95],[.9,1]),drop=[40,18][s],lie=t=>t<.2?0:1;
+  move('death',len,'hold',t=>({p:[fall(t)*[6,3][s],-buckle(t)*drop*.3-fall(t)*drop*.7,-fall(t)*[8,4][s]],r:[-fall(t)*[34,12][s],0,fall(t)*[20,9][s]]}),still,all(len,{
+    torso:{r:t=>[-buckle(t)*20-fall(t)*[54,56][s],0,fall(t)*12]},head:{r:t=>[-fall(t)*30,fall(t)*24,fall(t)*36]},
+    arm_left:{r:t=>[buckle(t)*40,0,-buckle(t)*[64,50][s]]},forearm_left:x(t=>buckle(t)*50),arm_right:{r:t=>[buckle(t)*30,0,buckle(t)*[72,56][s]]},forearm_right:x(t=>buckle(t)*40),
+    ...s?{head_hound:{r:t=>[-fall(t)*70,0,fall(t)*34],p:t=>[0,-fall(t)*16,0]},head_boar:{r:t=>[-fall(t)*40,0,-fall(t)*30],p:t=>[0,-fall(t)*8,0]},head_toad:x(t=>-fall(t)*30),wing_crow:{r:t=>[0,0,-fall(t)*70]}}
+      :{skirt_front:x(t=>fall(t)*50),skirt_back:x(t=>-fall(t)*30),skirt_left:{r:t=>[0,0,fall(t)*40]},skirt_right:{r:t=>[0,0,-fall(t)*40]},hood_tip2:{r:t=>[fall(t)*-40,0,fall(t)*20]}}}));
+  // the lantern: let go at .2, it falls beside her, bounces once and lies
+  const K=A.death.keys,N=18,times=[...Array(N+1)].map((_,i)=>+(len*i/N).toFixed(3));
+  K.lantern={r:times.map(t=>{const k=Math.max(0,Math.min(1,(t-.2)/.35));return[t,[k*20,0,k*[80,80][s]]]})};K.lantern_light={s:times.map(t=>[t,1-lie(t)])};
+  const mid=m.bones.find(b=>b.name=='lantern_light').pivot,bone=m.bones.find(b=>b.name=='lantern');
+  const at=(t,p)=>{m.pose=m.sample('death',t);m.pose.lantern={...m.pose.lantern,p};return point(m.matrix(bone),mid)};
+  let from;K.lantern.p=times.map(t=>{if(t<=.2){from=at(t,[0,0,0]);return[t,[0,0,0]]}
+   const u=t-.2,k=Math.min(1,u/.3),hop=u>.3&&u<.46?Math.sin((u-.3)/.16*Math.PI)*5:0,
+    goal=[from[0]+k*[-20,-16][s],Math.max(4,from[1]-(from[1]-4)*k*k)+hop,from[2]-k*[14,12][s]];
+   const o=at(t,[0,0,0]),J=[0,1,2].map(i=>at(t,[0,1,2].map(n=>+(n==i))).map((v,n)=>v-o[n]));
+   return[t,solve3(J,goal.map((v,i)=>v-o[i])).map(v=>+v.toFixed(2))]});
+  m.pose=null;}
 
  // ---- the Mother's arrival: the beast heaves itself up, its heads wake one by one, and then she unfolds
  if(s){const len=ARRIVAL,rise=track([0,1],[.3,1],[1.1,.55],[1.3,.6],[2,0],[3,0]),wake=at=>track([0,1],[at,1],[at+.3,-.35],[at+.55,0]),H=wake(1.1),B=wake(1.45),T=wake(1.8),

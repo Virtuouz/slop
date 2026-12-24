@@ -387,13 +387,16 @@ final class HexmotherMoves extends MoveSet {
 
         @Override
         void strike(Attack attack) {
-            super.strike(attack);
+            // Not the show the others put on: it would hide her from whoever stands beside her.
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
             Vec3 middle = mob.getBoundingBox().getCenter();
+            Fx.sound(level, middle, SoundEvents.WITCH_CELEBRATE, 3, 0.5);
             Fx.sound(level, middle, SoundEvents.ELDER_GUARDIAN_CURSE, 1.5, 0.7);
-            Fx.burst(level, ParticleTypes.SQUID_INK, middle, 40, 0.3, 0.4);
-            Fx.column(level, ParticleTypes.WITCH, mob.position(), 4, 1.5, 60, 0);
+            Fx.shockwave(
+                    level, ParticleTypes.LARGE_SMOKE, mob.position().add(0, 0.2, 0), 32, 0.45);
+            Fx.burst(level, theme.fading(1.2), middle, 8, 1.2, 0);
+            Fx.burst(level, ParticleTypes.SQUID_INK, mob.position().add(0, 0.3, 0), 6, 1.5, 0.1);
         }
 
         @Override
@@ -1421,8 +1424,12 @@ final class HexmotherMoves extends MoveSet {
         private void pant() {
             mob.playSound(SoundEvents.WOLF_PANT, 3, 0.6F);
             Body body = Body.of(mob);
-            Vec3 mouth = body == null ? Aim.point(mob, 0.6, 1.7, 0) : body.at(mob, body.face());
-            Fx.burst(level(), ParticleTypes.SNEEZE, mouth, 5, 0.1, 0.02);
+            // Her head hangs. White breath, as green would look like her lantern burning.
+            Vec3 mouth =
+                    body == null
+                            ? Aim.point(mob, 0.6, 1.7, 0)
+                            : body.at(mob, body.face().multiply(1.5, 0.6, 1));
+            Fx.burst(level(), ParticleTypes.CLOUD, mouth, 5, 0.1, 0.02);
         }
 
         private void smoke(Vec3 foot) {
