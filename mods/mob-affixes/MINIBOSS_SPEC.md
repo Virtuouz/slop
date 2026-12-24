@@ -82,7 +82,28 @@ Made on 2026-12-23. These win over anything above.
 - The owner asked for more abilities, beams and projectiles, and for fights that each need a different answer. The moves below replace the table under "Move sets".
 - Moves are named in the config by `<move>_windup_seconds`, `<move>_cooldown_seconds` and so on.
 - The pulses of an enraged Cataclysm each get the full 1.5 s warning.
-- The Walking Cataclysm is 1.15 times creeper size, so its hitbox matches the model.
+- Each tier has its own size (`sizes` in the config). Netherite and Nether Star bosses also have a
+  hitbox of their own, after the body of the model the game has today. A warning is long enough to
+  walk out of its area.
+- A Netherite or Nether Star boss that doesn't fit where it spawns breaks open the space it needs,
+  as a show of its strength. It keeps its tier until its first tick in a ticking chunk and does it
+  then. The floor stays, nothing drops, and block entities, unbreakable blocks, blast-proof blocks
+  and the `boss_spawn_proof` tag are never broken: it moves a few blocks aside instead. With
+  `mobGriefing` or `sizes.break_blocks_to_spawn` off it searches for room nearby. Each family breaks
+  out in its own way (the table in `behavior/Breakthrough`). Full entrances come with the new models.
+
+The hitboxes planned for the bodies still to come, width x height in blocks. The change that brings
+a boss's new model sets its line in the defaults. The Nether Star numbers may still change.
+
+| Boss | Netherite | Nether Star |
+| --- | --- | --- |
+| Creeper | 4.6 x 3.7 | 5.8 x 6.0 |
+| Zombie | 3.4 x 4.5 | 6.0 x 6.8 |
+| Skeleton | 2.8 x 4.8 | 5.0 x 6.0 |
+| Spider | 3.5 x 2.8 | 6.0 x 4.2 |
+| Enderman | 1.6 x 5.0 | 3.0 x 7.0 |
+| Witch | 2.6 x 4.2 | 3.0 x 5.8 |
+| Evoker | 2.0 x 4.3 | 3.7 x 6.0 |
 
 ### Final fights
 
@@ -103,7 +124,7 @@ Every one also has an enrage roar.
 
 ### Vulnerability states
 
-After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold burst and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
+After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
 `behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
 
@@ -114,6 +135,7 @@ The creeper doesn't count moves like the others. Each special move spends 1 of i
 - For 8 s its core is dark and it takes x1.75 damage. It crawls, at `burnout_crawl_speed` (0.6), to the nearest fire it can walk to within `burnout_search_range` (16): fire, a lit campfire, lava, magma, its own ember pools, the ground Lunge and Fissure leave burning, or a burning mob or player. That ground shows flames for `smoulder_seconds` (8) and harms nobody. Without one it crawls at its target, or at the nearest player.
 - **Snuffed:** as it goes cold, its own pools and burning ground within `burnt_out_snuff_radius` (5) of it go out in grey smoke. Those farther off stay, and so does any other fire.
 - **Grace:** for the first `burnt_out_grace_seconds` (3) nothing relights it, whatever the fire, so there is always an opening. It may crawl to fire in that time. After it every fire counts, burning players included. Its own pools and ground that land or burn that close to where it went cold during the grace go out too.
+- **Size:** the snuff radius, search range, touching reach and relight radius grow with the boss: the numbers here are for a creeper 1.15 times its normal size, so they are about 1.9 times as far at Netherite and 3 times at Nether Star.
 - **Relit:** after the grace, touching fire ends it at once. A flare then knocks back everyone within `burnout_relight_radius` (3) for `burnout_relight_damage` (4).
 - **Doused:** standing in water or rain, or a splash water bottle, adds `burnout_douse_seconds` (2), at most `burnout_douse_limit` (2) times. While it is wet, fire can't relight it.
 - It can't light its fuse while cold. Fire never harms it, in or out of the state.

@@ -7,6 +7,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
+import io.github.virtuouz.slop.mobaffixes.behavior.Values;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -49,6 +50,8 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
     private static final int STAMP = START + 30;
     private static final String BURNT = "burnt_out";
     private static final String RAIN = "burnt_out_rain";
+    // Places of its own, clear of those of GiantsGameTest.
+    private static final int ARENAS = 300;
     private static final BlockPos ROOM_BOSS = new BlockPos(4, 2, 4);
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
@@ -121,9 +124,14 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         burnout(helper, false);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = BURNT)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 460, batch = BURNT)
     public void enragedBurnoutComesAfterThePulses(GameTestHelper helper) {
         burnout(helper, true);
+    }
+
+    /** A time as the game has it, where a warning is as long as it takes to get away. */
+    private static int ticksOf(String name) {
+        return new Values(Keywords.WALKING_CATACLYSM).ticks(name);
     }
 
     private static void burnout(GameTestHelper helper, boolean enraged) {
@@ -134,10 +142,10 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         fight.boss.setNoGravity(true);
         // The roar comes first when enraged, then a pause.
         int lit = enraged ? START + 58 : START;
-        int blast = lit + 40;
+        int blast = lit + ticksOf("cataclysm_windup_seconds"); // time to walk out of it
         helper.runAtTickTime(lit, ((Creeper) fight.boss)::ignite);
-        int cold = blast + (enraged ? 66 : 6);
-        int ticks = 160;
+        int cold = blast + (enraged ? 2 * ticksOf("pulse_windup_seconds") + 6 : 6);
+        int ticks = ticksOf("vulnerable_seconds");
         helper.runAtTickTime(
                 blast - 3, () -> near(helper, 10, fight.damageFrom(10), "not burnt out yet"));
         helper.runAtTickTime(
@@ -341,8 +349,9 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         Fight fight = walled(helper, "ember_spit", new BlockPos(4, 2, 1), new BlockPos(4, 2, 5));
         // Or the gob sets it alight, and a burning creature is fire of another kind.
         fight.cow.setInvulnerable(true);
-        fight.boss.setNoAi(false);
         TestExposure.movesDone(fight.boss, 4);
+        // Its legs come once it is spitting: a step closer first and the target is too near.
+        helper.runAtTickTime(START + 5, () -> fight.boss.setNoAi(false));
         coldForThreeSeconds(helper, fight);
     }
 
@@ -540,6 +549,38 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "relit after it");
                     remove(helper, burning);
                     room.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void atNetheriteSizeItStillCrawlsToFire(GameTestHelper helper) {
+        fullSize(helper, Tier.NETHERITE, 0);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void atNetherStarSizeItStillCrawlsToFire(GameTestHelper helper) {
+        fullSize(helper, Tier.NETHER_STAR, 1);
+    }
+
+    /** Its tier's own size and hitbox, with magma farther off than its body reaches. */
+    private static void fullSize(GameTestHelper helper, Tier tier, int number) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + number, 24);
+        arena.fill(9, 0, -1, 10, 0, 0, Blocks.MAGMA_BLOCK);
+        Mob boss = arena.boss(Arena.Boss.ALL.getFirst(), tier, 0, 0);
+        TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM);
+        helper.runAtTickTime(
+                2, () -> helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "the command"));
+        // Three seconds of grace from tick 2.
+        helper.runAtTickTime(
+                60, () -> helper.assertTrue(Behaviors.isExposed(boss), "not in the grace"));
+        helper.runAtTickTime(
+                120,
+                () -> {
+                    helper.assertTrue(
+                            !Behaviors.isExposed(boss),
+                            "reached the fire: " + boss.position().subtract(arena.spot(0, 0)));
+                    arena.close(boss);
+                    helper.succeed();
                 });
     }
 

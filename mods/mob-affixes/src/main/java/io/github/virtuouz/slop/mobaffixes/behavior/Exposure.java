@@ -322,8 +322,9 @@ abstract class Exposure {
         double size = mob.getBbHeight() / 2;
         Fx.sound(level(), middle, SoundEvents.BELL_BLOCK, 3, 0.6);
         Fx.sound(level(), middle, SoundEvents.BELL_RESONATE, 2, 1.4);
-        Fx.burst(level(), GOLD.fading(2.5), middle, 60, size * 0.6, 0);
-        Fx.burst(level(), ParticleTypes.END_ROD, middle, 30, size * 0.3, 0.15);
+        // Around it, never over it: how it falls is what players must see.
+        Fx.ring(level(), GOLD.fading(2), middle, size * 1.4, 20, 0);
+        Fx.burst(level(), ParticleTypes.END_ROD, middle, 16, size * 0.3, 0.3);
         Fx.ring(level(), GOLD.dust(2), mob.position().add(0, 0.2, 0), size * 1.5, 32, 0);
     }
 
