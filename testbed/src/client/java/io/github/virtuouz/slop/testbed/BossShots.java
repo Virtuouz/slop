@@ -19,6 +19,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,7 +38,9 @@ import org.slf4j.LoggerFactory;
  * <p>{@code slop.shots} is a list of steps separated by semicolons, each a tick and then a command
  * or {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
  * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
- * {@code config <mod> <json>} writes and loads a mod's settings file.
+ * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
+ * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
+ * {@code gui <scale> <width> <height>} resizes the window and its screens.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -118,6 +122,14 @@ public final class BossShots implements ClientModInitializer {
             measureUntil = tick + Integer.parseInt(parts[2]);
             lastFrame = 0;
             cpuBefore = processorTime();
+        } else if (line.startsWith("menu ")) {
+            int items = Integer.parseInt(line.substring(5));
+            server.execute(() -> openMenu(server.getPlayerList().getPlayers().getFirst(), items));
+        } else if (line.startsWith("gui ")) {
+            String[] parts = line.split(" ");
+            game.getWindow().setWindowed(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+            game.options.guiScale().set(Integer.valueOf(parts[1]));
+            game.resizeDisplay();
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {
@@ -130,6 +142,20 @@ public final class BossShots implements ClientModInitializer {
             server.execute(() ->
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
+        }
+    }
+
+    /** As if the player had clicked the block and put the items in. */
+    private static void openMenu(ServerPlayer player, int items) {
+        BlockHitResult hit = (BlockHitResult) player.pick(5, 0, false);
+        player.openMenu(
+                player.level()
+                        .getBlockState(hit.getBlockPos())
+                        .getMenuProvider(player.level(), hit.getBlockPos()));
+        for (int i = 0; i < items; i++) {
+            player.containerMenu
+                    .getSlot(i)
+                    .setByPlayer(player.getInventory().removeItemNoUpdate(i));
         }
     }
 
