@@ -77,14 +77,15 @@ const strands=(from,to,length,side,dark)=>(f,w,h,r)=>(x,y)=>{const s=(from+(to-f
 /** The ribbons in her hair, the colour of an old banner. */
 const ribbon=(f,w,h,r)=>(x,y)=>[...dim(sh([138,44,54],(y==0?1.35:x==0?1.15:.9)*(.95+r()*.1)),f),0];
 const ribbonEnd=(f,w,h,r)=>(x,y)=>y>h-3&&Math.abs(x-(w-1)/2)<(y-h+3)*.7?null:[...dim(sh([138,44,54],(x==0?1.2:.92)*(1-y/h*.25)),f),0];
-// ---- what is left of her armor: dull, scratched plates with the crest of the throne she served, a crown with one
-// tine broken off above a single flame
-const CREST=['#..#...','#..#..#','##.#.##','#######','...#...','..###..','..#.#..','...#...'];
+// ---- what is left of her armor: dull, scratched plates with the crest of the throne she served: a crown, a solid band
+// under three points. It mirrors left to right and nothing in it crosses; wear and cracks never take from its outline,
+// as a worn crest with gaps reads as other signs from a few steps away.
+const CREST={odd:['#..#..#','##.#.##','#######','#######'],even:['#..##..#','##.##.##','########','########']};
 const steel=({crest,crack}={})=>(f,w,h,r)=>{const g=grid(w,h,r),scratch=[0,1,2].map(()=>[Math.floor(r()*w),Math.floor(r()*h)]),cx=Math.floor(w/2);
- return(x,y)=>{if(crack&&(f=='north'||f=='south'||f=='east'||f=='west')&&Math.abs(x-cx-((y>>1)%3-1))<.6&&w>2)return y%5==2?[255,128,34,.95]:[24,18,24,0];
+ const C=CREST[w%2?'odd':'even'],left=(w-C[0].length)>>1,top=Math.max(0,(h-C.length)>>1),gilt=(x,y)=>crest==f&&C[y-top]?.[x-left]=='#';
+ return(x,y)=>{if(gilt(x,y))return[...dim(sh([184,146,76],g[y*w+x]<.8?1:.8),f),0];if(crack&&(f=='north'||f=='south'||f=='east'||f=='west')&&Math.abs(x-cx-((y>>1)%3-1))<.6&&w>2)return y%5==2?[255,128,34,.95]:[24,18,24,0];
   let c=sh([112,108,114],.86+g[y*w+x]*.2);if(g[y*w+x]>.9)c=[108,80,66];if(scratch.some(([a,b])=>x-a==y-b&&x-a>=0&&x-a<3))c=[176,172,176];
   if(y==0)c=sh(c,1.3);if(y==h-1||x==0||x==w-1)c=sh(c,.66);
-  if(crest==f){const i=x-Math.floor((w-7)/2),j=y-Math.max(0,Math.floor((h-8)/2));if(CREST[j]?.[i]=='#'&&g[y*w+x]<.86)c=[176,138,72]}
   return[...dim(c,f),0]}};
 const strap=(f,w,h,r)=>(x,y)=>[...dim(sh([74,54,48],(y==0?1.3:.95)+r()*.08),f),0];
 
@@ -182,7 +183,7 @@ B('neck','chest',[0,36,0]);body('neck',0,35,0,[1.5,4.5,1.75],skin(.93,.22));
 // ---- head
 // the game turns head_look to whom she looks at; no animation moves it
 B('head_look','neck',[0,39,0]);B('head','head_look',[0,39,0]);
-const SLABS=[[4.5,42.75,2,-2.5],[4.75,41.25,1.5,-2.5],[4.5,40.25,1,-2.5],[3.5,39.5,.75,-2.25],[2.25,39,.5,-2.25],[1.25,38.75,.25,-2]];
+const SLABS=[[4.5,42.75,2,-2.5],[4.75,41.25,1.5,-2.5],[4.5,40.25,1,-2.5],[3.5,39.5,.75,-2.5],[2.25,39,.5,-2.5],[1.25,38.75,.25,-2.5]];
 const slab=(b,[w,y,h,z],mat,o)=>C(b,[-w/2,y,z],[w,h,.5-z],mat,{px:4,...o});
 for(const q of SLABS)slab('head',q,face);
 C('head',[-.25,40.75,-2.6],[.5,.75,.25],skin(1),{px:4,rot:[-9,0,0],pivot:[0,41.5,-2.5]});                          // a small nose

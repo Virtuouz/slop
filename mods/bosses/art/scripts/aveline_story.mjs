@@ -15,9 +15,9 @@ function tween(a,b,k){const loose=d=>({...d,hands:Object.fromEntries(['right','l
  if(same||k<=0)return k<=0?a:between(a,b,k);if(k>=1)return b;
  const d=between(loose(a),loose(b),k);for(const s of['right','left'])if(a.hands[s].grip!==undefined&&b.hands[s].grip!==undefined)d.hands[s]=between(a.hands[s],b.hands[s],k);return d}
 /** A move through held poses. body: [time, pose]; hair and coat: [time, chains]; sizes(t): {bone: size}. */
-function play(m,len,body,{hair,coat,sizes,loop='hold',breathe}={}){
+function play(m,len,body,{hair,coat,sizes,loop='hold',breathe,snap}={}){
  return sampled(m,len,loop,t=>{let d=tween(...at(body,t));if(breathe)d=breathe(d,t);
-  return[{...d,tails:hair?between(...at(hair,t)):d.tails,cloth:coat?between(...at(coat,t)):d.cloth},undefined,sizes?.(t)]})}
+  return[{...d,tails:hair?between(...at(hair,t)):d.tails,cloth:coat?between(...at(coat,t)):d.cloth},undefined,sizes?.(t)]},false,snap)}
 
 // ---------------------------------------------------------------- what grows, breaks and falls away
 const named=(m,re)=>m.bones.filter(b=>re.test(b.name)).map(b=>b.name);
@@ -63,7 +63,7 @@ function hurt(m,s){const stand=IDLE[s](0),k=s==3?.75:1;
  hit.scythe={...stand.scythe,at:add(stand.scythe.at,s==3?[1,1,2]:[1.2,.8,2.5])};
  const still={...hit,hands};const back={...stand,hips:add(stand.hips,[0,-.8,.8]),head:add(stand.head,[-7,4,-3])};
  const flung={face:stand.tails.face,right:stand.tails.right.map((v,i)=>add(v,[.3*i/6,.1,-.9])),left:stand.tails.left.map((v,i)=>add(v,[-.3*i/6,.1,-.9]))};
- return play(m,.55,[[0,stand],[.05,still],[.2,still],[.38,back],[.55,stand]],{hair:[[0,stand.tails],[.15,flung],[.55,stand.tails]]})}
+ return play(m,.55,[[0,stand],[.05,still],[.2,still],[.38,back],[.55,stand]],{snap:true,hair:[[0,stand.tails],[.15,flung],[.55,stand.tails]]})}
 
 // ---------------------------------------------------------------- the weak state
 /** Tails lying slack, on the floor where they reach it. */

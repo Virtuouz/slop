@@ -21,11 +21,13 @@ function poser(m){
  const reach=(up,low,end,target,pole,flip)=>{const s=at(bone(up).parent,bone(up).pivot),a=len(sub(bone(low).pivot,bone(up).pivot)),b=len(sub(bone(end).pivot,bone(low).pivot));
   let d=sub(target,s),l=Math.min(a+b-.05,Math.max(Math.abs(a-b)+.05,len(d)));d=unit(d);const k=(a*a-b*b+l*l)/(2*l),h=Math.sqrt(Math.max(0,a*a-k*k)),q=perp(pole,d),
    e=add(s,add(mul(d,k),mul(q,h))),t=add(s,mul(d,l)),back=mul(q,flip);aim(up,unit(sub(e,s)),back);aim(low,unit(sub(t,e)),back);return unit(sub(t,e))};
- /** A chain: every segment gets a wished direction; it slides along the ground instead of going through it. */
- const drape=(names,dirs,back=[0,0,1],floor=.6)=>{names.forEach((n,i)=>{const b=bone(n),kid=bone(names[i+1]),l=kid?len(sub(kid.pivot,b.pivot)):Math.max(...b.cubes.map(c=>b.pivot[1]-c.from[1]));
+ /** A chain: every segment gets a wished direction; it slides along the ground instead of going through it. A segment
+ * takes its roll from the one before it, and one that meets the ground slides on the way that one went: a chain never
+ * flips over between two frames. */
+ const drape=(names,dirs,back=[0,0,1],floor=.6)=>{let way=null;names.forEach((n,i)=>{const b=bone(n),kid=bone(names[i+1]),l=kid?len(sub(kid.pivot,b.pivot)):Math.max(...b.cubes.map(c=>b.pivot[1]-c.from[1]));
   let d=unit(typeof dirs=='function'?dirs(i):dirs[i]??dirs.at(-1));const p=at(b.parent,b.pivot);
-  if(p[1]+d[1]*l<floor){const dy=Math.max(-1,Math.min(.9,(floor-p[1])/l)),flat=unit([d[0],0,d[2]||.01]);d=add(mul(flat,Math.sqrt(1-dy*dy)),[0,dy,0])}
-  aim(n,d,back)})};
+  if(p[1]+d[1]*l<floor){const dy=Math.max(-1,Math.min(.9,(floor-p[1])/l)),flat=unit(add([d[0],0,d[2]||.01],mul(way??[0,0,1],.6)));d=add(mul(flat,Math.sqrt(1-dy*dy)),[0,dy,0])}
+  aim(n,d,i?rotOf(b.parent)[2]:back);way=unit([d[0],0,d[2]||.01])})};
  return{P,set,aim,orient,reach,drape,at,bone,rotOf}}
 
 const ease=k=>k*k*(3-2*k);
@@ -179,7 +181,7 @@ const DASH=[
    scythe:{at:[6,27,2],up:[0,.05,-1],blade:[1,0,0]},hands:{right:{grip:-4,pole:[1,-.3,.6]},left:{grip:12,pole:[-1,-.8,.2]}}},
   {wing:[0,0,0],hips:[0,-7,-4],hipsR:[-14,-10,0],waist:[-10,-4,0],chest:[-8,-6,0],head:[30,14,0],
    feet:{right:{at:[2.5,1.5,13],pole:[.2,-.2,-1]},left:{at:[-2,0,-12],pole:[-.2,0,-1]}},
-   scythe:{at:[4,26,-12],up:[0,0,-1],blade:[1,0,0]},hands:{right:{grip:0,pole:[1,-.3,.6]},left:{grip:13,pole:[-1,-.6,.4]}}},
+   scythe:{at:[5,22,-10],up:[0,0,-1],blade:[1,0,0]},hands:{right:{grip:0,pole:[1,-.3,.6]},left:{grip:13,pole:[-1,-.6,.4]}}},
   {wing:[0,0,0],hips:[0,-4,-3],hipsR:[-6,-8,0],waist:[-5,-3,0],chest:[-4,-4,0],head:[12,12,0],
    feet:{right:{at:[2.5,0,7],pole:[.2,0,-1]},left:{at:[-2,0,-9],pole:[-.2,0,-1]}},
    scythe:{at:[5,27,-11],up:[-.2,.15,-.97],blade:[1,0,-.2]},hands:{right:{grip:0,pole:[1,-.4,.6]},left:{grip:12,pole:[-1,-.6,.4]}}}],
@@ -228,10 +230,32 @@ const at=(marks,t)=>{const j=Math.max(1,marks.findIndex(q=>q[0]>=t-1e-6));const[
  * long way round. Every turn has two sets of angles, each of them 360 apart. */
 const nearest=(v,last)=>{const wrap=u=>u.map((a,i)=>a-360*Math.round((a-last[i])/360)),far=u=>u.reduce((n,a,i)=>n+Math.abs(a-last[i]),0);
  const one=wrap(v),two=wrap([v[0]+180,180-v[1],v[2]+180]);return far(two)<far(one)?two:one};
+/** Between two keys the game moves each angle by itself. Where that is far from the straight turn between them, as
+ * near a quarter turn of the middle angle, keys along the straight turn are put in. */
+const RAD=Math.PI/180,prod=(a,b)=>a.map(r=>[0,1,2].map(j=>r[0]*b[0][j]+r[1]*b[1][j]+r[2]*b[2][j])),flip=a=>[0,1,2].map(i=>a.map(r=>r[i]));
+const mat=([x,y,z])=>{const[a,b,c,d,e,f]=[x,x,y,y,z,z].map((v,i)=>(i%2?Math.sin:Math.cos)(v*RAD));return prod(prod([[e,-f,0],[f,e,0],[0,0,1]],[[c,0,d],[0,1,0],[-d,0,c]]),[[1,0,0],[0,a,-b],[0,b,a]])};
+const euler=R=>[Math.atan2(R[2][1],R[2][2])/RAD,Math.asin(Math.max(-1,Math.min(1,-R[2][0])))/RAD,Math.atan2(R[1][0],R[0][0])/RAD];
+const turned=(A,B)=>Math.acos(Math.max(-1,Math.min(1,(prod(flip(A),B).reduce((n,r,i)=>n+r[i],0)-1)/2)));
+const quat=R=>{const t=R[0][0]+R[1][1]+R[2][2];if(t>0){const s=2*Math.sqrt(1+t);return[s/4,(R[2][1]-R[1][2])/s,(R[0][2]-R[2][0])/s,(R[1][0]-R[0][1])/s]}
+ const i=R[0][0]>R[1][1]&&R[0][0]>R[2][2]?0:R[1][1]>R[2][2]?1:2,j=(i+1)%3,k=(i+2)%3,s=2*Math.sqrt(1+R[i][i]-R[j][j]-R[k][k]),q=[(R[k][j]-R[j][k])/s,0,0,0];
+ q[1+i]=s/4;q[1+j]=(R[j][i]+R[i][j])/s;q[1+k]=(R[k][i]+R[i][k])/s;return q};
+/** The turn a share k of the straight way from A to B. */
+function between_turns(A,B,k){const a=quat(A);let b=quat(B),c=a.reduce((n,v,i)=>n+v*b[i],0);if(c<0){b=b.map(v=>-v);c=-c}
+ const t=Math.acos(Math.min(1,c));if(t<1e-4)return B;const[w,x,y,z]=a.map((v,i)=>(v*Math.sin(t*(1-k))+b[i]*Math.sin(t*k))/Math.sin(t));
+ return[[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]}
+/** The keys to write from the last one, `from` at t0, to `to` at t1: more than `to` alone only where needed. */
+function path(from,to,t0,t1){const A=mat(from),B=mat(to),off=turned(mat(from.map((v,i)=>(v+to[i])/2)),between_turns(A,B,.5));
+ if(off<4*RAD)return[[t1,to]];let last=from;return list(8,i=>{const k=(i+1)/8;last=i==7?nearest(euler(B),last):nearest(euler(between_turns(A,B,k)),last);return[t0+(t1-t0)*k,last]})}
+/** Bones, the turn between two frames from which they are held back, and how far they then go in one, in degrees. */
+const MOST=[[/^(arm|forearm|hand)_/,70,55],[/^tail_/,100,60]];
 /** frames: [time, description, yaw of the whole figure in degrees]. */
-function keys(m,frames,length,loop){const k={};let prev={};
+function keys(m,frames,length,loop,snap){const k={};let prev={};
+ // where her arms or a tail are asked to flip over at once, they take the frames they need; a flinch may snap
+ const eased=(b,last,v)=>{const[,limit,step]=MOST.find(([re])=>re.test(b))??[];if(snap||!limit)return v;const A=mat(last),B=mat(v),t=turned(A,B);
+  return t<limit*RAD?v:nearest(euler(between_turns(A,B,step*RAD/t)),last)};
  for(const[t,d,yaw,sizes]of frames){const P=pose(m,d);if(yaw!==undefined)P.root={r:[0,yaw,0]};for(const[b,s]of Object.entries(sizes??{}))(P[b]??={}).s=s;for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch)){const last=prev[b+c];
-   const w=c=='r'&&last&&b!='root'?nearest(v,last):v;prev[b+c]=w;((k[b]??={})[c]??=[]).push([+t.toFixed(4),c=='s'?+w.toFixed(3):w.map(x=>+x.toFixed(2))])}}
+   const to=(k[b]??={})[c]??=[],steps=c=='r'&&last&&b!='root'?path(last,eased(b,last,nearest(v,last)),to.at(-1)[0],t):[[t,v]];
+   for(const[at_,w]of steps){prev[b+c]=w;to.push([+at_.toFixed(4),c=='s'?+w.toFixed(3):w.map(x=>+x.toFixed(2))])}}}
  // a channel that never leaves rest is left out; the rest is thinned to the samples that matter
  for(const[b,ch]of Object.entries(k)){for(const c of Object.keys(ch))if(ch[c].every(([,v])=>c=='s'?v==1:v.every(x=>Math.abs(x)<.01)))delete ch[c];else ch[c]=thin(ch[c],c=='s'?.01:.15);if(!Object.keys(ch).length)delete k[b]}
  return{length,loop,keys:k}}
@@ -240,15 +264,15 @@ function keys(m,frames,length,loop){const k={};let prev={};
 const heavy=(want,loop)=>{const chase=(a,b)=>({face:b.face,right:b.right.map((v,i)=>between(a.right[i],v,.5-i*.055)),left:b.left.map((v,i)=>between(a.left[i],v,.5-i*.055))});
  let now=want[0];if(loop)for(let r=0;r<3;r++)for(const t of want.slice(0,-1))now=chase(now,t);
  const n=want.length-1;return want.map((t,i)=>{if(i||loop)now=chase(now,t);const home=loop?0:ease(Math.max(0,(i-n+7)/7));return home?between(now,t,home):now})};
-const sampled=(m,len,loop,fn,still)=>{const n=Math.round(len*20),all=list(n+1,i=>[len*i/n,...[fn(len*i/n)].flat()]),tails=still?all.map(f=>f[1].tails):heavy(all.map(f=>f[1].tails),loop=='loop');
- return keys(m,all.map(([t,d,...rest],i)=>[t,{...d,tails:tails[i]},...rest]),len,loop)};
+const sampled=(m,len,loop,fn,still,snap)=>{const n=Math.round(len*20),all=list(n+1,i=>[len*i/n,...[fn(len*i/n)].flat()]),tails=still?all.map(f=>f[1].tails):heavy(all.map(f=>f[1].tails),loop=='loop');
+ return keys(m,all.map(([t,d,...rest],i)=>[t,{...d,tails:tails[i]},...rest]),len,loop,snap)};
 const gait=(m,[len,reach,fn])=>({...sampled(m,len,'loop',t=>fn((t/len)%1,reach)),speed:+(4*reach/len/16).toFixed(2),steps:[0,len/2]});
 
 /** The dash, 1.4 s: her tails rise and reach for the target at once, her body follows and holds until .55, the glide
  * lasts .35 s (the game moves her meanwhile), then she stops. */
 function dash(m,s){const stand=IDLE[s](0),[ready,glide,stop]=DASH[s].map(d=>({...stand,...d}));
  const body=[[0,stand],[.3,ready],[.55,ready],[.65,glide],[.85,glide],[.95,stop],[1.4,stop]];
- const flying=stream(0,.05),settle={...hang(STILL),tails:{face:AIM.face,right:AIM.right.map(v=>[v[0],v[1]-.6,v[2]*.6]),left:AIM.left.map(v=>[v[0],v[1]-.6,v[2]*.6])}};
+ const flying=stream(0,.05),settle=hang(STILL);
  const hair=[[0,stand.tails],[.28,AIM],[.62,AIM],[.8,flying.tails],[.95,flying.tails],[1.15,settle.tails],[1.4,hang(STILL).tails]];
  const coat=[[0,stand.cloth],[.55,stand.cloth],[.65,flying.cloth],[.85,flying.cloth],[1,settle.cloth],[1.4,stand.cloth]];
  return sampled(m,1.4,'hold',t=>{const d=tween(...at(body,t));return{...d,tails:between(...at(hair,t)),cloth:between(...at(coat,t))}})}
