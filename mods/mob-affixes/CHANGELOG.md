@@ -52,6 +52,9 @@
 - Iron and Diamond spiders have their own abilities, weaker forms of the Crimson Matriarch's: a
   Silk Stalker spits a slowing strand or leaps onto a web, and a Brood Horror drops from a thread
   and wraps itself to heal unless you hit it hard.
+- Iron and Diamond witches have their own abilities, weaker forms of the Blight Matron's: a Charm
+  Hag curses with her potions or marks a circle that weakens, and a Rotwood Horror tethers you to
+  drain you and vanishes in smoke when you get close.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

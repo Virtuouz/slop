@@ -183,7 +183,16 @@ A plain melee hit of an Iron enderman already takes more than a quarter of the h
 
 #### Witch
 
-None yet.
+Smaller and quieter forms of the Blight Matron’s moves, answered the same way. These witches still drink and throw potions as usual, and still help raiders. Range is measured from the edge of the witch’s body.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `curse_touch` | Iron | passive | Her splash potions trail green and also lay one curse, up to 2 on a player |
+| `lesser_hex` | Iron | 1.5 s, 12 s | A marked circle of radius 2.5 at a target within 12 blocks: 3 damage and Weakness I for 4 s. It follows for the first half second, then holds. A step out of it or a shield toward her stops it |
+| `lantern_thread` | Diamond | 1.5 s, 16 s | A tether to a target within 8 blocks for 2 s: 1.5 damage every half second, laying up to 3 curses. More than 8 blocks or a wall breaks it |
+| `ash_step` | Diamond | 0.5 s, 10 s | When her target comes within 3 blocks she vanishes in smoke and reappears 5 blocks away. No cloud. Not while she drinks. Never with of Blinking |
+
+A curse is the Blight Matron’s: a mark of Bad Luck that lasts 8 s for each one, with runes circling the cursed. Each one makes the witch’s curse hits 15% worse, but doesn’t heal her. Milk washes them off.
 
 #### Evoker
 
