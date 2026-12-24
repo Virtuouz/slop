@@ -365,6 +365,8 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     helper.assertTrue(
                             boss.getHealth() < boss.getMaxHealth() && boss.onGround(), "it fell");
                     same(helper, 0, clouds(helper, boss).size(), "full warning after a fall");
+                    // Or it strolls away from its cloud, and in the end off the floor.
+                    boss.setNoAi(true);
                 });
         helper.runAtTickTime(
                 72,
