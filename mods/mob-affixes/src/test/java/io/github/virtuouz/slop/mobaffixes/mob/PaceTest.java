@@ -32,6 +32,17 @@ class PaceTest {
     }
 
     @Test
+    void doesNotRaceItsLegsAfterATeleport() {
+        Pace pace = new Pace();
+        pace.rate(4, 4, 0);
+        // An enderman that is gone eight blocks within three ticks.
+        for (int tick = 1; tick <= 3; tick++) {
+            assertEquals(1, pace.rate(53, 4, tick), 1e-9);
+        }
+        assertEquals(1, pace.rate(4, 4, 4), 1e-9);
+    }
+
+    @Test
     void doesNotDependOnTheFrameRate() {
         Pace slow = new Pace();
         Pace fast = new Pace();

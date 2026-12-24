@@ -35,9 +35,13 @@ public record AffixConfig(
         SizeRules sizes,
         GiantRules giants) {
 
-    /** Raise the number when a default in one of these changes, so old files don't keep it. */
+    /**
+     * Raise the number when an older file has something to take over. Files from before version 2
+     * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
+     * that version 3 added.
+     */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(2, Set.of("tiers", "rewards"));
+            new ConfigFile.Upgrade(3, Set.of("tiers", "rewards"), 2, Reward::addWeapons);
 
     public static final AffixConfig DEFAULT =
             new AffixConfig(
