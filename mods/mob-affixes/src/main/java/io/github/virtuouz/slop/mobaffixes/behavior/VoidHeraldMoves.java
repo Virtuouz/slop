@@ -135,14 +135,14 @@ final class VoidHeraldMoves extends MoveSet {
             }
             if (tick == Math.max(1, attack.windUp - attack.ticks("feint_seconds"))
                     && MoveSet.isEnraged(mob)
-                    && attack.reachable()
+                    && attack.present()
                     && !mob.isPassenger()) {
                 around(mob, attack.target, attack.target.position(), ASIDE)
                         .ifPresent(spot -> blink(mob, spot));
             }
             if (tick == lock) {
                 attack.spots.clear();
-                if (attack.reachable()) {
+                if (attack.present()) {
                     around(mob, attack.target, attack.spot, BEHIND).ifPresent(attack.spots::add);
                 }
                 Fx.sound(level, attack.spot, SoundEvents.ENDERMAN_SCREAM, 1.5, 0.5);
