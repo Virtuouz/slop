@@ -120,6 +120,47 @@ public final class BodyGameTest implements FabricGameTest {
                 });
     }
 
+    private static final Arena.Boss ENDERMAN = Arena.Boss.ALL.get(4);
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "bodies_tall")
+    public void theStarEaterFitsWhereAWideBossCannot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Arena arena = Arena.at(level, ARENAS + 2, 30);
+        // A step up and down, and a doorway two wide and ten high, far to one side.
+        arena.fill(-20, 1, -14, 20, 1, -11, Blocks.STONE);
+        arena.fill(-20, 1, -4, 20, 10, -4, Blocks.STONE);
+        arena.fill(8, 1, -4, 9, 10, -4, Blocks.AIR);
+        // A trench.
+        arena.fill(-20, 0, 6, 20, 0, 6, Blocks.AIR);
+        Mob cow = arena.victim(0, 16);
+        Mob boss = arena.boss(ENDERMAN, Tier.NETHER_STAR, 0, -20);
+        TestMobs.onlyMoves(boss, ENDERMAN.title());
+        near(helper, 9, boss.getBbHeight(), "height");
+        near(helper, 1.6, boss.getBbWidth(), "width");
+        boolean[] there = sendTo(helper, boss, cow, 3);
+        helper.runAtTickTime(
+                600,
+                () -> {
+                    helper.assertTrue(
+                            there[0], "stopped at " + boss.position().subtract(arena.spot(0, 0)));
+                    heal(boss);
+                    boss.hurt(level.damageSources().generic(), 10);
+                    helper.assertTrue(boss.getHealth() < boss.getMaxHealth(), "hurt");
+                    // A ceiling too low for it, then one with just room enough.
+                    arena.fill(-18, 9, 20, -12, 9, 26, Blocks.STONE);
+                    arena.fill(12, 10, 20, 18, 10, 26, Blocks.STONE);
+                    Vec3 low = arena.spot(-15, 23);
+                    Vec3 high = arena.spot(15, 23);
+                    helper.assertFalse(
+                            boss.randomTeleport(low.x, low.y, low.z, false), "under 8 blocks");
+                    helper.assertTrue(
+                            boss.randomTeleport(high.x, high.y, high.z, false), "under 9 blocks");
+                    near(helper, high.y, boss.getY(), "on the floor");
+                    arena.close(boss, cow);
+                    helper.succeed();
+                });
+    }
+
     /** A tail of two boxes, far behind a creeper that faces south. */
     private static final class Tail extends Body {
         @Override
