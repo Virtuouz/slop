@@ -18,6 +18,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
+        ForceFieldClient.register();
         EntityRendererRegistry.register(Bosses.partType(), NoopRenderer::new);
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LargeEntities.remove(entity));

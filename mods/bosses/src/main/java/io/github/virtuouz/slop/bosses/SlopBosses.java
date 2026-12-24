@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.field.ForceFields;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
@@ -31,6 +32,7 @@ public final class SlopBosses implements ModInitializer {
         Bosses.register();
         JoinCheck.register();
         ShakeMessage.register();
+        ForceFields.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
