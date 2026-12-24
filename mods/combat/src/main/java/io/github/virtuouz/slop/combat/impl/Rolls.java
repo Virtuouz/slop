@@ -1,0 +1,278 @@
+package io.github.virtuouz.slop.combat.impl;
+
+import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
+import io.github.virtuouz.slop.combat.impl.net.RollReply;
+import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The server's side of rolling. It decides when a roll starts, what it costs and what it keeps off.
+ * The movement itself is the player's own game's, as all their walking is, so the server's usual
+ * movement checks hold and nothing is loosened for a roll.
+ */
+public final class Rolls {
+    /** A roll may start this many ticks after the player last stood or swam. */
+    private static final int GROUND_GRACE = 4;
+
+    private static final int LOGGED_REFUSALS = 20;
+
+    private static final Map<UUID, State> PLAYERS = new HashMap<>();
+    private static final Map<UUID, RollSettingsMessage> SENT = new HashMap<>();
+
+    private Rolls() {}
+
+    private static final class State {
+        // The last roll. Without one, the player is null.
+        @Nullable ServerPlayer player;
+        @Nullable ServerLevel level;
+        long start;
+        int ticks;
+        int protectedTicks;
+        int restTicks;
+        long groundedAt = Long.MIN_VALUE / 2;
+        int lastNumber;
+        int refused;
+
+        long elapsed(ServerPlayer now) {
+            return now.server.getTickCount() - start;
+        }
+
+        boolean rolls(ServerPlayer now) {
+            return player == now && now.serverLevel() == level && now.isAlive();
+        }
+    }
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(
+                server -> server.getPlayerList().getPlayers().forEach(Rolls::tick));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            PLAYERS.remove(handler.player.getUUID());
+            SENT.remove(handler.player.getUUID());
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            PLAYERS.clear();
+            SENT.clear();
+        });
+    }
+
+    /** Whether the player is in a roll. Only the server knows: false in the player's own game. */
+    public static boolean isRolling(Player player) {
+        State state = player instanceof ServerPlayer server ? PLAYERS.get(server.getUUID()) : null;
+        return state != null
+                && state.rolls((ServerPlayer) player)
+                && state.elapsed((ServerPlayer) player) < state.ticks;
+    }
+
+    /**
+     * For swings: rolling, but for the last tick, so that an attack sent as the roll ended isn't
+     * turned down for arriving a little early.
+     */
+    static boolean busy(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null && state.rolls(player) && state.elapsed(player) < state.ticks - 1;
+    }
+
+    /** Whether a roll keeps damage and everything that comes with a hit off this entity now. */
+    public static boolean protects(Entity entity) {
+        if (!(entity instanceof ServerPlayer player)) {
+            return false;
+        }
+        State state = PLAYERS.get(player.getUUID());
+        return state != null
+                && state.rolls(player)
+                && RollCurve.protects(state.elapsed(player), state.protectedTicks);
+    }
+
+    /**
+     * The player's roll: what it costs, how long it takes, how far it goes and how long it
+     * protects. Whatever changes a roll for one player belongs here.
+     */
+    private static RollConfig of(ServerPlayer player) {
+        return CombatConfig.get().roll();
+    }
+
+    /**
+     * A request to roll toward {@code x, z}. Returns whether it was accepted. The protection runs
+     * from this moment.
+     */
+    public static boolean roll(ServerPlayer player, int number, float x, float z) {
+        State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
+        Vec3 direction = new Vec3(x, 0, z);
+        long now = player.server.getTickCount();
+        if (number <= state.lastNumber
+                || !Float.isFinite(x)
+                || !Float.isFinite(z)
+                || direction.lengthSqr() < 1.0E-4
+                || !mayRoll(player)
+                || !grounded(player) && now - state.groundedAt > GROUND_GRACE
+                || state.player != null && now < state.start + state.ticks + state.restTicks
+                || Swings.committed(player)) {
+            refused(player, state);
+            reply(player, new RollReply(number, false, false));
+            return false;
+        }
+        RollConfig config = of(player);
+        if (!Staminas.spend(player, config.cost())) {
+            // Not counted as odd: the player's bar may have been a moment ahead.
+            reply(player, new RollReply(number, false, true));
+            return false;
+        }
+        player.resetLastActionTime();
+        Swings.cancelForRoll(player);
+        // A roll ends a block, a weapon's or a shield's.
+        Blocks.lower(player);
+        Blocks.rolled(player, config.ticks());
+        direction = direction.normalize();
+        state.lastNumber = number;
+        state.refused = 0;
+        state.player = player;
+        state.level = player.serverLevel();
+        state.start = now;
+        state.ticks = config.ticks();
+        state.protectedTicks = config.protectedTicks();
+        state.restTicks = config.restTicks();
+        reply(player, new RollReply(number, true, false));
+        ActionMessage.showOthers(
+                player,
+                new ActionMessage(
+                        player.getId(),
+                        ActionMessage.ROLL,
+                        0,
+                        config.ticks(),
+                        (float) direction.x,
+                        (float) direction.z));
+        if (!player.isInvisible()) {
+            player.serverLevel()
+                    .playSound(
+                            null,
+                            player.getX(),
+                            player.getY(),
+                            player.getZ(),
+                            SoundEvents.ARMOR_EQUIP_LEATHER.value(),
+                            SoundSource.PLAYERS,
+                            0.9F,
+                            0.8F);
+            dust(player, 8);
+        }
+        CombatSignals.ROLL.invoker().onRoll(player, player.position(), direction);
+        return true;
+    }
+
+    private static boolean mayRoll(ServerPlayer player) {
+        return player.isAlive()
+                && !player.isRemoved()
+                && !player.isSpectator()
+                && !player.isSleeping()
+                && !player.isPassenger()
+                && !player.isFallFlying()
+                && !player.isAutoSpinAttack()
+                && !player.getAbilities().flying
+                && player.containerMenu == player.inventoryMenu
+                && (!player.isUsingItem()
+                        || player.getUseItem().getUseAnimation() == UseAnim.BLOCK);
+    }
+
+    private static boolean grounded(ServerPlayer player) {
+        return player.onGround() || player.isInWater() || player.isInLava();
+    }
+
+    private static void tick(ServerPlayer player) {
+        settings(player);
+        State state = PLAYERS.get(player.getUUID());
+        if (grounded(player)) {
+            if (state == null) {
+                state = new State();
+                PLAYERS.put(player.getUUID(), state);
+            }
+            state.groundedAt = player.server.getTickCount();
+        }
+        if (state == null || !state.rolls(player)) {
+            return;
+        }
+        // Drags and pulls move players by setting their speed, which is sent next tick. Dropped
+        // here, it never reaches the player's game.
+        if (player.hurtMarked && protects(player)) {
+            player.hurtMarked = false;
+            player.setDeltaMovement(Vec3.ZERO);
+        }
+        long elapsed = state.elapsed(player);
+        if (elapsed > 0 && elapsed < state.ticks && elapsed % 2 == 0 && !player.isInvisible()) {
+            dust(player, 3);
+        }
+    }
+
+    /** What others see: dust from the ground, or a splash. */
+    private static void dust(ServerPlayer player, int count) {
+        ServerLevel level = player.serverLevel();
+        ParticleOptions particle = ParticleTypes.POOF;
+        if (player.isInWater()) {
+            particle = ParticleTypes.SPLASH;
+        } else if (player.onGround()) {
+            BlockState ground = level.getBlockState(player.getOnPos());
+            if (!ground.isAir()) {
+                particle = new BlockParticleOption(ParticleTypes.BLOCK, ground);
+            }
+        }
+        level.sendParticles(
+                particle,
+                player.getX(),
+                player.getY() + 0.1,
+                player.getZ(),
+                count,
+                0.25,
+                0.05,
+                0.25,
+                0.02);
+    }
+
+    private static void settings(ServerPlayer player) {
+        RollConfig config = of(player);
+        RollSettingsMessage now =
+                new RollSettingsMessage(
+                        (float) config.cost(),
+                        config.ticks(),
+                        config.restTicks(),
+                        (float) config.distance());
+        if (!now.equals(SENT.get(player.getUUID()))
+                && ServerPlayNetworking.canSend(player, RollSettingsMessage.TYPE)) {
+            ServerPlayNetworking.send(player, now);
+            SENT.put(player.getUUID(), now);
+        }
+    }
+
+    private static void refused(ServerPlayer player, State state) {
+        if (++state.refused % LOGGED_REFUSALS == 0 && state.refused <= 5 * LOGGED_REFUSALS) {
+            SlopCombat.LOGGER.warn(
+                    "Refused {} roll messages in a row from {}",
+                    state.refused,
+                    player.getGameProfile().getName());
+        }
+    }
+
+    private static void reply(ServerPlayer player, RollReply reply) {
+        if (ServerPlayNetworking.canSend(player, RollReply.TYPE)) {
+            ServerPlayNetworking.send(player, reply);
+        }
+    }
+}

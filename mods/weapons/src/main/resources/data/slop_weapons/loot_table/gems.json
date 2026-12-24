@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:gem",
+          "functions": [{ "function": "slop_weapons:gem" }]
+        }
+      ]
+    }
+  ]
+}

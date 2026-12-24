@@ -149,6 +149,7 @@ public final class AffixedMobs {
         assign(mob, tier, roller.rollKeywords(tier, typeOf(mob), false), false);
         if (tier.isMiniboss()) {
             breakOut(level, mob);
+            Behaviors.arrive(mob);
         }
         Behaviors.load(mob);
         Minibosses.load(level, mob);

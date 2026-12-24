@@ -171,5 +171,39 @@ m.anims={
   ...both('forearm',[[0,0,0,0],[.5,90,0,34],[.88,100,0,40],[1,8,0,14],[1.45,8,0,14],[1.8,0,0,0]]),
   ...both('hand',[[0,0,0,0],[.88,30,0,-10],[1,-45,0,20],[1.45,-45,0,20],[1.8,0,0,0]]),
   ...fl([[0,0],[.5,-8],[.88,-10],[1,52],[1.1,40],[1.2,54],[1.3,42],[1.45,48],[1.8,0]])}}};
+// ---- sightless: the eye is torn and clamped shut, so it gropes ahead with bowed head
+// the halves of the head close over the core. turn: how far each jaws open again, in degrees
+const sealed=(ks)=>({head_left:{r:ks.map(([t,q,a=0])=>[t,[0,0,-a]]),p:ks.map(([t,q,a=0])=>[t,[-q*.5+a*.07,0,0]])},head_right:{r:ks.map(([t,q,a=0])=>[t,[0,0,a]]),p:ks.map(([t,q,a=0])=>[t,[q*.5-a*.07,0,0]])}});
+// the pose it keeps while blind: hunched, head hung, both arms out in front
+const GROPE={torso:[-20,0,0],head:[34,0,0],arm:[62,6,10],forearm:[26,0,0],hand:[-18,0,8]};
+const feel=(len,side)=>wave(len,(a,c)=>side>0?[GROPE.arm[0]+a*14,GROPE.arm[1]+c*16,GROPE.arm[2]]:[GROPE.arm[0]-a*14,-GROPE.arm[1]+c*16,-GROPE.arm[2]],12);
+const grope=(len)=>({arm_left:{r:feel(len,1)},arm_right:{r:feel(len,-1)},
+ forearm_left:{r:wave(len,(a,c)=>[GROPE.forearm[0]+c*12,0,0],12)},forearm_right:{r:wave(len,(a,c)=>[GROPE.forearm[0]-c*12,0,0],12)},
+ hand_left:{r:wave(len,(a,c)=>[GROPE.hand[0]+c*14,0,GROPE.hand[2]],12)},hand_right:{r:wave(len,(a,c)=>[GROPE.hand[0]-c*14,0,-GROPE.hand[2]],12)}});
+const shut=sealed([[0,1]]);
+m.anims.sightless={length:2.4,loop:'loop',keys:{...sway(2.4,4,2),...shut,...grope(2.4),...crouch([[0,4],[2.4,4]]),
+ torso:{r:wave(2.4,(a,c)=>[GROPE.torso[0]+a*2,c*5,0],12)},
+ // it cocks its head to listen
+ head:{r:wave(2.4,(a,c)=>[GROPE.head[0],c*16,a*14],12)}}};
+
+m.anims.sightless_walk={length:1,loop:'loop',keys:{...sway(1,7,2,10),...shut,...grope(1),...leg(1),...leg(-1),body:{p:w(a=>[0,-a*a*2,0],16)},
+ torso:{r:w((a,c)=>[GROPE.torso[0]-Math.abs(c)*3,a*7,0],12)},head:{r:w((a,c)=>[GROPE.head[0],-a*7,c*8],12)}}};
+m.anims.eye_seals={length:.8,loop:'hold',keys:{...crouch([[0,0],[.4,1],[.8,4]]),
+ ...sealed([[0,0],[.15,0,40],[.3,0,34],[.4,1.15],[.55,.95],[.8,1]]),
+ torso:R([[0,0,0,0],[.2,20,0,0],[.4,-34,0,0],[.8,...GROPE.torso]]),
+ head:R([[0,0,0,0],[.2,28,0,0],[.4,40,0,-12],[.55,30,0,10],[.8,...GROPE.head]]),
+ // it claws at its own face
+ ...both('arm',[[0,0,0,0],[.2,40,0,40],[.4,128,0,-20],[.55,118,0,-14],[.8,...GROPE.arm]]),
+ ...both('forearm',[[0,0,0,0],[.2,40,0,0],[.4,96,0,46],[.55,90,0,40],[.8,...GROPE.forearm]]),
+ ...both('hand',[[0,0,0,0],[.4,30,0,0],[.8,...GROPE.hand]]),
+ ...fl([[0,0],[.2,20],[.4,34],[.6,8],[.8,0]])}};
+m.anims.eye_opens={length:1,loop:'hold',keys:{...crouch([[0,4],[.5,5],[.8,0],[1,0]]),
+ ...sealed([[0,1],[.3,.9,3],[.45,1],[.65,.5,8],[.8,0,42],[.9,0,30],[1,0,6]]),
+ torso:R([[0,...GROPE.torso],[.6,-32,0,0],[.8,12,0,0],[1,0,0,0]]),
+ head:R([[0,...GROPE.head],[.6,40,0,0],[.8,-14,0,0],[1,0,0,0]]),
+ ...both('arm',[[0,...GROPE.arm],[.5,30,0,6],[.8,-12,0,46],[1,0,0,0]]),
+ ...both('forearm',[[0,...GROPE.forearm],[.5,70,0,20],[.8,8,0,0],[1,0,0,0]]),
+ ...both('hand',[[0,...GROPE.hand],[.8,-30,0,16],[1,0,0,0]]),
+ ...fl([[0,0],[.6,-6],[.8,36],[1,0]])}};
 if(process.env.DIAG){for(const[a,t]of[['death',.6],['death',.85],['idle',0],['walk',.25],['swipe',.5],['veil',1.36],['veil',1.5],['void_pull',1.5],['death',.45],['death',.7],['death',1]]){m.pose=m.sample(a,t);const q=m.quads(),mins={};for(const x of q)for(const p of x.p)mins[x.b]=Math.min(mins[x.b]??99,p[1]);console.log(a,t,'low',Object.entries(mins).filter(e=>a=='death'?(e[1]<-.6||e[1]>8):e[1]<-.3).map(([k,v])=>k+':'+v.toFixed(1)).join(' '),'feet',mins.foot_left.toFixed(1),mins.foot_right.toFixed(1),'claw',mins.hand_left.toFixed(1),mins.hand_right.toFixed(1),JSON.stringify(m.bounds()))}m.pose=null}
-finish(m,{box:[10.6,51],strikes:{swipe:.5,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,enrage:1},frameScale:3.1,cy:26,scale:6.6});
+finish(m,{box:[10.6,51],strikes:{swipe:.5,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,enrage:1,eye_seals:.4,eye_opens:.8},frameScale:3.1,cy:26,scale:6.6});

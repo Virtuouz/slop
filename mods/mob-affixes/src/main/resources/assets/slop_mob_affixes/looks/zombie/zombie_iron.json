@@ -1,0 +1,19 @@
+{
+  "size": 1.25,
+  "tracking": {
+    "yaw": 90
+  },
+  "strikes": {
+    "grave_slam": 1
+  },
+  "parts": {
+    "plate_lost": {
+      "hide": [
+        "rust_plate"
+      ]
+    }
+  },
+  "speeds": {
+    "walk": 1.95
+  }
+}

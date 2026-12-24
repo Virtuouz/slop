@@ -1,0 +1,7 @@
+{
+  "attributes": {
+    "max_attack_speed": 1.2,
+    "min_attack_damage": 6
+  },
+  "moveset": "slop_combat:axe"
+}

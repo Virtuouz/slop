@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
@@ -71,15 +74,95 @@ public record SizeSettings(double scale, double width, double height) {
         // the hitbox at Netherite and at Nether Star, after the model the game has today. 0 is
         // where the scaled vanilla box already fits it. MINIBOSS_SPEC.md has the numbers for the
         // bodies still to come.
-        boss(all, "creeper", of(1, 1.1, 1.25, 1.5, 2.2, 3.5), of(2.3, 0), of(3.6, 0));
-        boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.8, 5), of(4.3, 7.7));
+        boss(all, "creeper", of(1, 1.1, 1.25, 1.5, 2.2, 3.5), of(3.5, 0), of(5.8, 0));
+        boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(3.5, 3.3), of(3, 5));
         boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.2, 5.5), of(3.4, 8.4));
         boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(0, 2.8), of(0, 4.5));
-        boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.8, 0), of(2.7, 0));
+        boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 3.1), of(1.8, 0), of(1.6, 9));
         boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.2, 0), of(3.4, 0));
-        boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(1.9, 0), of(2.9, 0));
+        boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(3, 4.9), of(2.9, 0));
         all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));
         return all;
+    }
+
+    /**
+     * A boss's size that a newer version changed: the default an older file has, then the new one.
+     */
+    record Resize(String mob, Tier tier, SizeSettings old, SizeSettings now) {}
+
+    /**
+     * Every change to the default sizes since files are upgraded, oldest first. A new line goes
+     * with a new version in {@link AffixConfig#UPGRADE}.
+     */
+    private static final List<Resize> RESIZED =
+            List.of(
+                    new Resize(
+                            "minecraft:creeper",
+                            Tier.NETHERITE,
+                            new SizeSettings(2.2, 2.3, 0),
+                            new SizeSettings(2.2, 3.5, 0)),
+                    new Resize(
+                            "minecraft:creeper",
+                            Tier.NETHER_STAR,
+                            new SizeSettings(3.5, 3.6, 0),
+                            new SizeSettings(3.5, 5.8, 0)),
+                    new Resize(
+                            "minecraft:evoker",
+                            Tier.NETHERITE,
+                            new SizeSettings(2.1, 1.9, 0),
+                            new SizeSettings(2.1, 3, 4.9)),
+                    new Resize(
+                            "minecraft:enderman",
+                            Tier.NETHER_STAR,
+                            new SizeSettings(2.6, 2.7, 0),
+                            new SizeSettings(3.1, 1.6, 9)),
+                    // The Charnel Titan is lower and wider than the old body.
+                    new Resize(
+                            "minecraft:zombie",
+                            Tier.NETHERITE,
+                            new SizeSettings(2.2, 2.8, 5),
+                            new SizeSettings(2.2, 3.5, 3.3)),
+                    // The Grave of Nations has its own body.
+                    new Resize(
+                            "minecraft:zombie",
+                            Tier.NETHER_STAR,
+                            new SizeSettings(3.4, 4.3, 7.7),
+                            new SizeSettings(3.4, 3, 5)));
+
+    /** Gives an older file the new sizes, where it still has the old ones. */
+    static void resize(JsonObject file) {
+        resize(file, RESIZED);
+    }
+
+    static void resize(JsonObject file, List<Resize> resized) {
+        if (!(file.get("sizes") instanceof JsonObject sizes
+                && sizes.get("mobs") instanceof JsonObject mobs)) {
+            return;
+        }
+        for (Resize change : resized) {
+            if (mobs.get(change.mob()) instanceof JsonObject tiers
+                    && tiers.get(change.tier().getSerializedName()) instanceof JsonObject size
+                    && has(size, "scale", change.old().scale(), 1)
+                    && has(size, "width", change.old().width(), 0)
+                    && has(size, "height", change.old().height(), 0)) {
+                size.addProperty("scale", change.now().scale());
+                size.addProperty("width", change.now().width());
+                size.addProperty("height", change.now().height());
+            }
+        }
+    }
+
+    /**
+     * @param missing what a file that leaves it out means
+     */
+    private static boolean has(JsonObject size, String name, double value, double missing) {
+        JsonElement found = size.get(name);
+        if (found == null) {
+            return value == missing;
+        }
+        return found instanceof JsonPrimitive number
+                && number.isNumber()
+                && number.getAsDouble() == value;
     }
 
     private static double[] of(double... numbers) {

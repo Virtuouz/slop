@@ -16,6 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Tells players which titled minibosses they see and what those are doing, so that their game can
@@ -27,9 +28,10 @@ public final class BossPoses {
 
     /**
      * @param entity the mob's ID in this session
-     * @param title the keyword ID, which names the model
+     * @param title the keyword ID, which names the model, or empty for a mob without one
      * @param move the animation to play, or empty for none
      * @param strikeIn ticks until the move strikes
+     * @param windUp ticks from its start to its strike, more than the above for one who joins late
      * @param serial changes with every move, so the same one twice in a row plays twice
      * @param loop the animation to repeat while no move plays, or empty for idle and walking
      * @param glow how bright the glowing parts are, from 0 to 1
@@ -39,13 +41,14 @@ public final class BossPoses {
             String title,
             String move,
             int strikeIn,
+            int windUp,
             int serial,
             boolean enraged,
             String loop,
             float glow)
             implements CustomPacketPayload {
         // A new name whenever the layout changes, so old and new versions don't misread each other.
-        public static final Type<Pose> TYPE = new Type<>(SlopMobAffixes.id("boss_pose_2"));
+        public static final Type<Pose> TYPE = new Type<>(SlopMobAffixes.id("boss_pose_3"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Pose> CODEC =
                 CustomPacketPayload.codec(Pose::write, Pose::read);
 
@@ -54,6 +57,7 @@ public final class BossPoses {
             buffer.writeUtf(title);
             buffer.writeUtf(move);
             buffer.writeVarInt(strikeIn);
+            buffer.writeVarInt(windUp);
             buffer.writeVarInt(serial);
             buffer.writeBoolean(enraged);
             buffer.writeUtf(loop);
@@ -65,6 +69,7 @@ public final class BossPoses {
                     buffer.readVarInt(),
                     buffer.readUtf(),
                     buffer.readUtf(),
+                    buffer.readVarInt(),
                     buffer.readVarInt(),
                     buffer.readVarInt(),
                     buffer.readBoolean(),
@@ -153,43 +158,64 @@ public final class BossPoses {
     private static void send(Mob mob, Iterable<ServerPlayer> players, boolean isNew) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             if (titles.contains(keyword)) {
-                Pose pose = pose(mob, keyword, isNew);
-                for (ServerPlayer player : players) {
-                    if (ServerPlayNetworking.canSend(player, Pose.TYPE)) {
-                        ServerPlayNetworking.send(player, pose);
-                    }
-                }
+                send(pose(mob, keyword, isNew), players);
+                return;
+            }
+        }
+        // Lower tiers have moves too, shown by their tier look. When something changed they are
+        // told,
+        // even if that was the end of a loop.
+        if (!isNew || mob.hasAttached(PLAYING) || mob.hasAttached(LOOP) || mob.hasAttached(GLOW)) {
+            send(pose(mob, null, isNew), players);
+        }
+    }
+
+    private static void send(Pose pose, Iterable<ServerPlayer> players) {
+        for (ServerPlayer player : players) {
+            if (ServerPlayNetworking.canSend(player, Pose.TYPE)) {
+                ServerPlayNetworking.send(player, pose);
             }
         }
     }
 
-    /** What a player who starts to see the mob now should be told. */
-    public static Pose pose(Mob mob, Keyword title) {
+    /** The move whose animation is winding up, or null. */
+    @Nullable
+    public static String windingUp(Mob mob) {
+        Playing playing = mob.getAttached(PLAYING);
+        return playing != null && playing.strikeAt > mob.level().getGameTime()
+                ? playing.move
+                : null;
+    }
+
+    /**
+     * What a player who starts to see the mob now should be told.
+     *
+     * @param title null for a mob without one, which is never enraged
+     */
+    public static Pose pose(Mob mob, @Nullable Keyword title) {
         return pose(mob, title, true);
     }
 
-    private static Pose pose(Mob mob, Keyword title, boolean isNew) {
+    private static Pose pose(Mob mob, @Nullable Keyword title, boolean isNew) {
         Playing playing = mob.getAttached(PLAYING);
         String move = "";
         int strikeIn = 0;
-        if (playing != null && isNew) {
+        if (playing != null) {
             strikeIn = (int) (playing.strikeAt - mob.level().getGameTime());
-            // Too late to show a move that has already struck.
-            move = strikeIn > 0 ? playing.move : "";
-        } else if (playing != null) {
-            // Those watching already play it. Telling them the same again changes nothing.
-            strikeIn = playing.strikeIn;
-            move = playing.move;
+            // Too late to show a move that has already struck. Those watching already play it.
+            move = isNew && strikeIn <= 0 ? "" : playing.move;
         }
         boolean enraged =
-                mob.getHealth()
-                        < mob.getMaxHealth()
-                                * SlopMobAffixes.CONFIG.get().value(title, ENRAGE_HEALTH);
+                title != null
+                        && mob.getHealth()
+                                < mob.getMaxHealth()
+                                        * SlopMobAffixes.CONFIG.get().value(title, ENRAGE_HEALTH);
         return new Pose(
                 mob.getId(),
-                title.id(),
+                title == null ? "" : title.id(),
                 move,
                 Math.max(0, strikeIn),
+                playing == null ? 0 : playing.strikeIn,
                 playing == null ? 0 : playing.serial,
                 enraged,
                 mob.getAttachedOrElse(LOOP, ""),

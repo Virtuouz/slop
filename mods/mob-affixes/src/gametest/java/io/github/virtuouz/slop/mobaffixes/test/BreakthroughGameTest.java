@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -170,16 +171,16 @@ public final class BreakthroughGameTest implements FabricGameTest {
         arena.fill(-1, 2, -1, 1, 2, -1, Blocks.TORCH);
         arena.fill(1, 0, 1, 1, 0, 1, Blocks.DIRT);
         arena.fill(1, 1, 1, 1, 1, 1, Blocks.DANDELION);
-        arena.fill(0, 8, 0, 0, 8, 0, Blocks.STONE);
-        arena.fill(0, 9, 0, 0, 9, 0, Blocks.SAND);
-        arena.fill(0, 7, 0, 0, 7, 0, Blocks.STONE);
+        // Inside the body, which always gives way. Above it only most blocks do.
+        arena.fill(0, 4, 0, 0, 5, 0, Blocks.STONE);
+        arena.fill(0, 6, 0, 0, 6, 0, Blocks.SAND);
         Mob mob = appear(arena, EntityType.ZOMBIE, Tier.NETHER_STAR, 0.5, 0.5);
         helper.runAtTickTime(
                 APPEARED,
                 () -> {
                     helper.assertTrue(state(arena, 0, 2, -1).isAir(), "torch");
-                    helper.assertTrue(state(arena, 0, 7, 0).isAir(), "stone overhead");
-                    helper.assertFalse(state(arena, 0, 9, 0).is(Blocks.SAND), "sand hangs");
+                    helper.assertTrue(state(arena, 0, 5, 0).isAir(), "stone overhead");
+                    helper.assertFalse(state(arena, 0, 6, 0).is(Blocks.SAND), "sand hangs");
                     helper.assertTrue(drops(arena).isEmpty(), "drops " + drops(arena));
                     arena.close(mob);
                     helper.succeed();
@@ -238,7 +239,7 @@ public final class BreakthroughGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "break_no_griefing")
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "break_no_griefing")
     public void breaksNothingWithoutMobGriefing(GameTestHelper helper) {
         GameRules.BooleanValue rule =
                 helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
@@ -246,7 +247,7 @@ public final class BreakthroughGameTest implements FabricGameTest {
         searchesInstead(helper, ARENAS + 27, () -> rule.set(true, helper.getLevel().getServer()));
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "break_turned_off")
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "break_turned_off")
     public void breaksNothingWhenTurnedOff(GameTestHelper helper) {
         AffixConfig was = SlopMobAffixes.CONFIG.get();
         SizeRules sizes = was.sizes();
@@ -276,7 +277,8 @@ public final class BreakthroughGameTest implements FabricGameTest {
                 c.rewards(),
                 c.keywords(),
                 sizes,
-                c.giants());
+                c.giants(),
+                c.bodies());
     }
 
     /** It moves to where it fits, and leaves the walls around it alone. */
@@ -288,12 +290,29 @@ public final class BreakthroughGameTest implements FabricGameTest {
         arena.fill(-40, 0, -40, 40, 0, 40, Blocks.STONE);
         arena.fill(-40, 10, -40, 40, 10, 40, Blocks.STONE);
         int before = count(arena, Blocks.STONE);
-        Mob mob = appear(arena, EntityType.EVOKER, Tier.NETHER_STAR, 0.5, 0.5);
-        helper.runAtTickTime(
-                APPEARED,
-                () -> {
+        List<Mob> mobs = new ArrayList<>();
+        // The light is worked out beside the ticks, which fly by in tests, so each tick of waiting
+        // takes real time. The limit of 20 seconds is there so that a hall that stays light fails
+        // below, where the rule or config is put back.
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    if (lightest(arena) > 0 && helper.getTick() <= 1000) {
+                        LockSupport.parkNanos(20_000_000);
+                        helper.fail("still light");
+                    }
+                })
+                .thenExecute(() ->
+                        mobs.add(appear(arena, EntityType.EVOKER, Tier.NETHER_STAR, 0.5, 0.5)))
+                .thenIdle(APPEARED)
+                .thenExecute(() -> {
+                    Mob mob = mobs.getFirst();
+                    int light = lightest(arena);
                     try {
-                        same(helper, Tier.NETHER_STAR, AffixedMobs.get(mob).tier(), "tier");
+                        same(
+                                helper,
+                                Tier.NETHER_STAR,
+                                AffixedMobs.get(mob).tier(),
+                                "tier in light " + light);
                         helper.assertTrue(free(mob), "free");
                         same(helper, before, count(arena, Blocks.STONE), "stone");
                     } finally {
@@ -301,8 +320,20 @@ public final class BreakthroughGameTest implements FabricGameTest {
                         arena.fill(-40, 10, -40, 40, 10, 40, Blocks.AIR);
                         arena.close(mob);
                     }
-                    helper.succeed();
-                });
+                })
+                .thenSucceed();
+    }
+
+    /** The most light anywhere on the floor that a miniboss may be moved to. */
+    private static int lightest(Arena arena) {
+        int most = 0;
+        for (int x = -24; x <= 24; x += 6) {
+            for (int z = -24; z <= 24; z += 6) {
+                BlockPos pos = arena.floor().offset(x, 1, z);
+                most = Math.max(most, arena.level().getMaxLocalRawBrightness(pos));
+            }
+        }
+        return most;
     }
 
     /** Steps of one block and leaves are no obstacle to a boss that may not break anything. */

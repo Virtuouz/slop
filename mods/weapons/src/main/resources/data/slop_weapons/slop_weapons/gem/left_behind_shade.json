@@ -1,0 +1,6 @@
+{
+  "behavior": { "type": "slop_weapons:left_behind_shade", "seconds": 6, "range": 16, "rest": 12 },
+  "color": "#8F7FC4",
+  "weight": 10,
+  "model": 2
+}

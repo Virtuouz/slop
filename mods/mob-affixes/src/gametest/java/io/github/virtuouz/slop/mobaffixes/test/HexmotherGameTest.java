@@ -8,6 +8,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -24,9 +25,11 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.BossEvent.BossBarColor;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -547,6 +550,379 @@ public final class HexmotherGameTest implements FabricGameTest {
                     floor(helper, 40, Blocks.AIR);
                     helper.succeed();
                 });
+    }
+
+    /** The lantern dims with each special move, and when it is out every curse comes back. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "reckoning_fight")
+    public void reckoningStartsByItselfOnceTheLanternIsOut(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 8, "crow_swarm");
+        List<Float> glows = new ArrayList<>();
+        glows.add(1F);
+        long[] begun = {0};
+        helper.onEachTick(() -> {
+            BossPoses.Pose pose = BossPoses.pose(duel.witch, Keywords.HEXMOTHER);
+            if (begun[0] > 0) {
+                // Her crows are still diving, but they curse nobody now.
+                if (helper.getTick() > begun[0]) {
+                    helper.assertFalse(duel.cow.hasEffect(MobEffects.UNLUCK), "cursed again");
+                }
+                return;
+            }
+            if (Behaviors.isExposed(duel.witch)) {
+                begun[0] = helper.getTick();
+                same(helper, 6, glows.size(), "dimmed five times: " + glows);
+                same(helper, 0F, pose.glow(), "dark");
+                same(helper, "reckoning", pose.loop(), "loop");
+                same(helper, BossBarColor.WHITE, Minibosses.barColor(duel.witch), "boss bar");
+                return;
+            }
+            if (pose.glow() != glows.get(glows.size() - 1)) {
+                helper.assertTrue(pose.glow() < glows.get(glows.size() - 1), "only dimmer");
+                glows.add(pose.glow());
+            }
+            if (glows.size() < 6 && !Behaviors.isAttacking(duel.witch)) {
+                Behaviors.startMove(duel.witch, "crow_swarm");
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(begun[0] > 0 && helper.getTick() > begun[0] + 80, "not yet");
+            floor(helper, 40, Blocks.AIR);
+            duel.witch.discard();
+            duel.cow.discard();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "reckoning_players")
+    public void reckoningAddsUpTheCursesOfAllWhoAreNear(GameTestHelper helper) {
+        floor(helper, 40, Blocks.STONE);
+        Mob witch = witch(helper, 40, 3);
+        Vec3 at = witch.position();
+        ServerPlayer first = player(helper, at.add(0, 0, 6));
+        ServerPlayer second = player(helper, at.add(3, 0, 6));
+        ServerPlayer milk = player(helper, at.add(-3, 0, 6));
+        ServerPlayer far = player(helper, at.add(0, 0, 30));
+        far.setNoGravity(true);
+        mark(first, 3);
+        mark(second, 4);
+        mark(milk, 5);
+        mark(far, 5);
+        // Just in time for nothing to come back from this one.
+        new ItemStack(Items.MILK_BUCKET).finishUsingItem(helper.getLevel(), milk);
+        helper.assertTrue(Behaviors.startMove(witch, "vulnerable"), "the command starts it");
+        helper.assertFalse(first.hasEffect(MobEffects.UNLUCK), "first cleansed");
+        helper.assertFalse(second.hasEffect(MobEffects.UNLUCK), "second cleansed");
+        helper.assertTrue(far.hasEffect(MobEffects.UNLUCK), "too far to be taken");
+        near(helper, 1.25 + 7 * 0.15, opening(helper, witch), "seven curses");
+        remove(helper, first, second, milk, far);
+        witch.discard();
+        floor(helper, 40, Blocks.AIR);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "reckoning_cap")
+    public void reckoningOpeningHasACap(GameTestHelper helper) {
+        floor(helper, 40, Blocks.STONE);
+        Mob witch = witch(helper, 40, 3);
+        ServerPlayer first = player(helper, witch.position().add(0, 0, 6));
+        ServerPlayer second = player(helper, witch.position().add(3, 0, 6));
+        mark(first, 5);
+        mark(second, 5);
+        Behaviors.startMove(witch, "vulnerable");
+        near(helper, 2.5, opening(helper, witch), "ten curses");
+        remove(helper, first, second);
+        witch.discard();
+        floor(helper, 40, Blocks.AIR);
+        helper.succeed();
+    }
+
+    /** With nothing to take back it still happens, at its smallest, and nothing can heal her. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "reckoning_healing")
+    public void reckoningWithoutCursesAllowsNoHealing(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 8);
+        duel.witch.setHealth(duel.witch.getMaxHealth() * 0.5F);
+        float start = duel.witch.getHealth();
+        Behaviors.startMove(duel.witch, "vulnerable");
+        near(helper, 1.25, opening(helper, duel.witch), "no curses");
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    // As another witch's curse would be.
+                    mark(duel.cow, 5);
+                    duel.witch.heal(40);
+                });
+        helper.runAtTickTime(
+                100,
+                () -> {
+                    near(helper, start, duel.witch.getHealth(), "not healed");
+                    helper.assertTrue(Behaviors.isExposed(duel.witch), "still going");
+                });
+        helper.runAtTickTime(
+                145,
+                () -> {
+                    helper.assertFalse(Behaviors.isExposed(duel.witch), "over after 7 s");
+                    duel.end(helper, 40);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "reckoning_cloud")
+    public void reckoningLosesACurseAndSpillsAPotionForEachTenth(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 8);
+        mark(duel.cow, 4);
+        Behaviors.startMove(duel.witch, "vulnerable");
+        near(helper, 1.85, opening(helper, duel.witch), "four curses");
+        float tenth = duel.witch.getMaxHealth() * 0.1F;
+        // All four are back and circle her.
+        helper.runAtTickTime(
+                4, () -> same(helper, 0, orbs(helper, duel.witch), "still on their way"));
+        helper.runAtTickTime(
+                33, () -> same(helper, 3, orbs(helper, duel.witch), "three left to circle her"));
+        helper.runAtTickTime(
+                5,
+                () -> {
+                    wound(helper, duel.witch, tenth * 0.5F);
+                    near(helper, 1.85, opening(helper, duel.witch), "not yet a tenth");
+                    // She drops it where she stands, so stand there.
+                    duel.cow.setPos(duel.witch.position());
+                    wound(helper, duel.witch, tenth * 0.6F);
+                    near(helper, 1.7, opening(helper, duel.witch), "one knocked off");
+                });
+        helper.runAtTickTime(22, () -> near(helper, 0, duel.taken(), "a second to get out"));
+        helper.runAtTickTime(
+                35,
+                () -> {
+                    helper.assertTrue(duel.taken() > 0, "the potion bites");
+                    helper.assertFalse(duel.cow.hasEffect(MobEffects.UNLUCK), "without a curse");
+                    duel.cow.setPos(duel.cow.position().add(0, 0, 8));
+                    // Two tenths at once.
+                    wound(helper, duel.witch, tenth * 2);
+                    near(helper, 1.4, opening(helper, duel.witch), "two more");
+                });
+        helper.runAtTickTime(
+                145,
+                () -> {
+                    same(helper, 0, orbs(helper, duel.witch), "gone with the state");
+                    duel.end(helper, 40);
+                });
+    }
+
+    /** Every two seconds, at most six blocks, away from whoever is near, and no smoke to choke. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "reckoning_steps")
+    public void reckoningFleesWithSmokeStepsAndThenStandsToRelight(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 2);
+        move(duel.witch, 0, 6);
+        move(duel.cow, 0, 6);
+        // It is put down past the floor's edge at times.
+        duel.cow.setNoGravity(true);
+        Behaviors.startMove(duel.witch, "vulnerable");
+        Vec3[] last = {duel.witch.position()};
+        List<Long> steps = new ArrayList<>();
+        helper.onEachTick(() -> {
+            Vec3 now = duel.witch.position();
+            double moved = now.subtract(last[0]).horizontalDistance();
+            if (moved > 1) {
+                steps.add(helper.getTick());
+                helper.assertTrue(moved <= 6.01, "too far: " + moved);
+                double before = last[0].distanceTo(duel.cow.position());
+                helper.assertTrue(now.distanceTo(duel.cow.position()) > before, "toward them");
+                // Next to her again, on the other side, so that she has room to go back.
+                duel.cow.setPos(now.add(0, 0, steps.size() % 2 == 1 ? 2 : -2));
+            }
+            last[0] = now;
+        });
+        helper.runAtTickTime(
+                115,
+                () -> {
+                    same(helper, 3, steps.size(), "steps at " + steps);
+                    same(helper, 40L, steps.get(1) - steps.get(0), "two seconds apart");
+                    BossPoses.Pose pose = BossPoses.pose(duel.witch, Keywords.HEXMOTHER);
+                    same(helper, "relight", pose.move(), "relighting");
+                    helper.assertTrue(pose.glow() > 0 && pose.glow() < 1, "" + pose.glow());
+                    helper.assertTrue(Behaviors.isImmobile(duel.witch), "stands");
+                    near(helper, 0, duel.taken(), "no cloud, and no blow");
+                });
+        helper.runAtTickTime(
+                145,
+                () -> {
+                    BossPoses.Pose pose = BossPoses.pose(duel.witch, Keywords.HEXMOTHER);
+                    helper.assertFalse(Behaviors.isExposed(duel.witch), "relit");
+                    same(helper, 1F, pose.glow(), "bright again");
+                    same(helper, "", pose.loop(), "no loop");
+                    same(helper, 3, steps.size(), "none while relighting");
+                    duel.end(helper, 40);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "reckoning_breath")
+    public void reckoningStandsForBreathAfterEachStep(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 2);
+        move(duel.witch, 0, 6);
+        move(duel.cow, 0, 6);
+        // It is put down past the floor's edge.
+        duel.cow.setNoGravity(true);
+        duel.witch.setNoAi(false);
+        Behaviors.startMove(duel.witch, "vulnerable");
+        Vec3[] last = {duel.witch.position()};
+        long[] stepped = {0};
+        helper.onEachTick(() -> {
+            Vec3 now = duel.witch.position();
+            double moved = now.subtract(last[0]).horizontalDistance();
+            long since = helper.getTick() - stepped[0];
+            if (stepped[0] == 0 && moved > 1) {
+                stepped[0] = helper.getTick();
+                // On her other side, so that there is room to run on.
+                duel.cow.setPos(now.add(0, 0, -2));
+            } else if (stepped[0] > 0 && since < 16) {
+                near(helper, 0, moved, "moved " + since + " ticks after the step");
+                helper.assertTrue(Behaviors.isImmobile(duel.witch), "stands");
+            }
+            last[0] = now;
+        });
+        // Her first step comes a second in, and she pants for 16 ticks.
+        helper.runAtTickTime(
+                35,
+                () -> {
+                    helper.assertTrue(stepped[0] > 0, "stepped");
+                    last[0] = duel.witch.position();
+                });
+        Vec3[] stood = new Vec3[1];
+        helper.runAtTickTime(36, () -> stood[0] = duel.witch.position());
+        helper.runAtTickTime(
+                55,
+                () -> {
+                    helper.assertFalse(Behaviors.isImmobile(duel.witch), "free again");
+                    helper.assertTrue(duel.witch.position().distanceTo(stood[0]) > 0.5, "runs on");
+                    duel.end(helper, 40);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "reckoning_walls")
+    public void reckoningStepsNeitherOffCliffsNorIntoWalls(GameTestHelper helper) {
+        // A ledge of 3 by 3 with nothing around it, and a room of the same size on a wide floor.
+        for (int x = 3; x <= 5; x++) {
+            for (int z = 3; z <= 5; z++) {
+                helper.setBlock(new BlockPos(x, 40, z), Blocks.STONE);
+            }
+        }
+        floor(helper, 60, Blocks.STONE);
+        for (int y = 62; y <= 66; y++) {
+            for (int x = 2; x <= 6; x++) {
+                for (int z = 2; z <= 6; z++) {
+                    if (x == 2 || x == 6 || z == 2 || z == 6) {
+                        helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                    }
+                }
+            }
+        }
+        List<Mob> mobs = new ArrayList<>();
+        List<Vec3> starts = new ArrayList<>();
+        for (int height : new int[] {39, 60}) {
+            Mob witch = witch(helper, height, 0);
+            Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.above(height).south());
+            cow.setNoGravity(true);
+            witch.setTarget(cow);
+            Behaviors.startMove(witch, "vulnerable");
+            mobs.add(witch);
+            mobs.add(cow);
+            starts.add(witch.position());
+        }
+        helper.runAtTickTime(
+                135,
+                () -> {
+                    same(helper, starts.get(0), mobs.get(0).position(), "stays on the ledge");
+                    same(helper, starts.get(1), mobs.get(2).position(), "stays in the room");
+                    mobs.forEach(Mob::discard);
+                    for (int x = 0; x < 9; x++) {
+                        for (int z = 0; z < 9; z++) {
+                            for (int y : new int[] {40, 61, 62, 63, 64, 65, 66}) {
+                                helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                            }
+                        }
+                    }
+                    floor(helper, 60, Blocks.AIR);
+                    helper.succeed();
+                });
+    }
+
+    /** Her own goals stay silent: she runs, and throws nothing. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "reckoning_runs")
+    public void reckoningRunsAndDoesNotFightBack(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 2);
+        move(duel.witch, 0, 6);
+        move(duel.cow, 0, 6);
+        duel.witch.setNoAi(false);
+        Behaviors.startMove(duel.witch, "vulnerable");
+        double start = duel.witch.distanceTo(duel.cow);
+        helper.onEachTick(() -> {
+            same(helper, 0, potions(helper, duel.witch).size(), "no potions");
+            helper.assertFalse(Behaviors.isAttacking(duel.witch), "no moves");
+        });
+        // Before her first smoke step.
+        helper.runAtTickTime(
+                18,
+                () -> {
+                    double now = duel.witch.distanceTo(duel.cow);
+                    helper.assertTrue(now > start + 1, "ran from " + start + " to " + now);
+                });
+        helper.runAtTickTime(80, () -> duel.end(helper, 40));
+    }
+
+    /** Whoever reckons first takes the curses, and the other keeps laying new ones. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "reckoning_two")
+    public void reckoningOfTwoWitchesSharesNothingTwice(GameTestHelper helper) {
+        Duel duel = duel(helper, 40, 8);
+        Mob other = witch(helper, 40, 1);
+        move(other, 3, 0);
+        mark(duel.cow, 4);
+        other.setTarget(duel.cow);
+        Behaviors.startMove(duel.witch, "vulnerable");
+        Behaviors.startMove(other, "vulnerable");
+        near(helper, 1.85, opening(helper, duel.witch), "the first takes them");
+        near(helper, 1.25, opening(helper, other), "nothing left for the second");
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    mark(duel.cow, 3);
+                    near(helper, 1.85, opening(helper, duel.witch), "taken only at the start");
+                    duel.witch.kill();
+                });
+        helper.runAtTickTime(
+                20,
+                () -> {
+                    BossPoses.Pose pose = BossPoses.pose(duel.witch, Keywords.HEXMOTHER);
+                    same(helper, "", pose.loop(), "nothing left on the dead one");
+                    same(helper, 1F, pose.glow(), "nor dark");
+                    helper.assertTrue(Behaviors.isExposed(other), "the other goes on");
+                    other.discard();
+                    duel.end(helper, 40);
+                });
+    }
+
+    private static Mob witch(GameTestHelper helper, int height, int north) {
+        Mob witch = spawn(helper, EntityType.WITCH, Tier.NETHERITE, Keywords.HEXMOTHER);
+        witch.setPos(witch.getX(), witch.getY() + height, witch.getZ() - north);
+        TestMobs.onlyMoves(witch, Keywords.HEXMOTHER);
+        return witch;
+    }
+
+    private static int orbs(GameTestHelper helper, Mob witch) {
+        return helper.getLevel()
+                .getEntitiesOfClass(
+                        Display.ItemDisplay.class,
+                        new AABB(witch.position(), witch.position()).inflate(6))
+                .size();
+    }
+
+    /** What a blow is multiplied by. */
+    private static double opening(GameTestHelper helper, Mob witch) {
+        return Behaviors.incomingDamageMultiplier(
+                witch, helper.getLevel().damageSources().generic());
+    }
+
+    /** Takes this much health from her, whatever she is open for. */
+    private static void wound(GameTestHelper helper, Mob witch, float health) {
+        witch.invulnerableTime = 0;
+        float damage = (float) (health / opening(helper, witch));
+        witch.hurt(helper.getLevel().damageSources().generic(), damage);
     }
 
     private static void mark(LivingEntity victim, int marks) {

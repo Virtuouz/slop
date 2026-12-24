@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.mobaffixes.mixin;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.behavior.Picks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -16,6 +18,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class AggroTargetMixin {
     @ModifyVariable(method = "setTarget", at = @At("HEAD"), argsOnly = true)
     private LivingEntity slop_mob_affixes$decideTarget(LivingEntity target) {
-        return Aggro.decide((Mob) (Object) this, target);
+        Mob mob = (Mob) (Object) this;
+        // A guard's king or fellow guard is put right first, so that whoever draws it off with
+        // damage keeps it. Two mixins would leave the order to chance.
+        return Aggro.decide(mob, Picks.kept(mob, Behaviors.allowedTarget(mob, target)));
     }
 }

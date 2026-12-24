@@ -3,23 +3,36 @@
   "package": "io.github.virtuouz.slop.mobaffixes.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractArrowMixin",
+    "AbstractSkeletonMixin",
+    "AreaEffectCloudMixin",
     "AggroDamageMixin",
     "AggroIgniteMixin",
     "AggroTargetMixin",
     "CreeperAccessor",
     "CreeperMixin",
+    "EnderManMixin",
     "EntityMixin",
+    "GroundPathNavigationMixin",
     "InteractionMixin",
     "LivingEntityMixin",
     "MeleeAttackGoalMixin",
+    "MobDropAccessor",
+    "MobGoalsAccessor",
     "MobMixin",
     "NameTagItemMixin",
+    "PathNavigationMixin",
     "PersistentEntitySectionManagerMixin",
+    "PlayerMixin",
+    "ProjectileMixin",
+    "RangedAttackGoalMixin",
+
     "RangedAttackMixin",
     "SlimeMixin",
     "SpellGoalMixin",
     "SwellGoalMixin",
-    "ThrownPotionMixin"
+    "ThrownPotionMixin",
+    "ThrownTridentMixin"
   ],
   "injectors": {
     "defaultRequire": 1
