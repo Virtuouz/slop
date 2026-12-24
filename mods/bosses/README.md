@@ -48,6 +48,50 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
 
+## Arena reset
+
+Clears an area of what players built, a little in each tick. **It deletes for good.** Nothing
+starts it by itself yet.
+
+Its commands need permission level 3, which command blocks don't have.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses reset preview <area> [recorded\|everything]` | Counts what would go, and changes nothing |
+| `/slop_bosses reset confirm` | Does it, within a minute of your own preview |
+| `/slop_bosses reset status`, `cancel` | How far it is, or stops it. What is gone stays gone |
+
+- `everything` removes placed blocks and all else that doesn't belong to the area; `recorded` only
+  what a player, or a dispenser, was seen placing. The record starts when the mod is installed. The
+  area's list of entities goes in both.
+- Blocks leave nothing. Contents of containers, armor stands and item frames drop, a share in each
+  tick; shulker boxes drop with their contents. Items already lying around stay, as do holes.
+- Only chunks that are loaded when it starts are touched, and none is loaded for it. It goes on
+  after a restart. It waits for covered chunks that unload, and gives them up after players have
+  been in the dimension for a minute without them.
+- Mobs stay, also ones a player built. So does the second half of a door, bed or double chest that
+  reaches out of the area, together with the first.
+
+`config/slop_bosses_reset.json`: `mode` (`everything`, `recorded` or `off`, which also halts a
+running reset), `always_stays` (block ids and `#tags`; the dragon egg and operators' blocks),
+`millis_per_tick` (3) and `max_stacks_per_tick` (32). A mistake in it, also a setting that doesn't
+exist, refuses a new reset.
+
+An area is `data/<namespace>/arena_reset/<name>.json`; `slop_bosses:end_island` is the End's main
+island. All of its settings are needed, and a file with a mistake is refused:
+
+| Setting | Meaning |
+| --- | --- |
+| `dimension`, `center`, `radius`, `min_y`, `max_y` | An upright cylinder. `center` is `[x, z]` |
+| `belongs` | Lists of `blocks` (ids, `#tags`), each with an optional `where`. A block that was seen being placed goes all the same |
+| `removes_entities` | Which entities go |
+| `belonging_entities` | An `entity` that stays, with an optional `where` |
+
+`where` is `{"type": "slop_bosses:box", "from": [x, y, z], "to": [x, y, z]}` or
+`{"type": "slop_bosses:end_towers"}`, the towers of the world's seed. `ArenaPlaces` takes more
+types, `ArenaReset` starts a reset from code along a `Sweep`, and `PlacedBlocks.isPlaced` answers
+whether a player placed a block.
+
 ## Configuration
 
 `config/slop_bosses.json` is written on the first start, and `/slop reload` reads it again. Under

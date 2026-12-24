@@ -11,6 +11,11 @@
       "io.github.virtuouz.slop.bosses.test.GroupGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
+      "io.github.virtuouz.slop.bosses.test.ResetGameTest",
+      "io.github.virtuouz.slop.bosses.test.ResetCommandGameTest",
+      "io.github.virtuouz.slop.bosses.test.ResetEndGameTest",
+      "io.github.virtuouz.slop.bosses.test.PlacedBlocksGameTest",
+      "io.github.virtuouz.slop.bosses.test.ResetUnloadGameTest",
       "io.github.virtuouz.slop.bosses.test.FollowerGameTest",
       "io.github.virtuouz.slop.bosses.test.SceneGameTest"
     ]

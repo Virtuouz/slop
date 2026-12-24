@@ -8,6 +8,9 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
   back to their place when nobody is left. A fight goes on after a restart.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
+- `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main
+  island, after a preview and a confirmation. Nothing does it by itself.
+- From now on the mod remembers which blocks players placed.
 - Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
   in reach, and takes her farewell before she dies.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
