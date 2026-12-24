@@ -56,11 +56,11 @@ function fall(m,A,heap){const down=fallen(m,heap);
  A.rebuild_cracked=knit(4,[[0,1],[.6,1],[1.3,.4],[1.55,.92],[2.3,.3],[2.6,.85],[3.6,0],[4,0]])}
 /** Only the skull is left, and the game has shrunk him: it hops and chatters as it flees, and pants where it
  * stops. size: how large the skull is drawn, so that it fills the box it is hit in. */
-function skull(m,A,size,small={}){const others=rest(m),headOnly=b=>b=='head'||b=='jaw';
+function skull(m,A,size,small={},lift=0){const others=rest(m),headOnly=b=>b=='head'||b=='jaw';
  const loop=(len,frames)=>{const base={head:{s:size},...Object.fromEntries(Object.entries(small).map(([n,k])=>[n,{s:k}]))};for(const n of others)base[n]={s:.001};
   const[x,[low],z]=lowest(m,base,headOnly),to=[-(x[0]+x[1])/2,-low,-(z[0]+z[1])/2];
   const at=i=>track(...frames.map(f=>[f[0],f[i]]));const[h,tilt,nod,jaw]=[1,2,3,4].map(at);
-  return anim(m,len,'loop',(o,t)=>{S(o,'head',size);for(const n of others)S(o,n,.001);for(const[n,k]of Object.entries(small))S(o,n,k);P(o,'body',to[0],to[1]+h(t)*3,to[2]);R(o,'head',nod(t),0,tilt(t));R(o,'jaw',-jaw(t))})};
+  return anim(m,len,'loop',(o,t)=>{S(o,'head',size);for(const n of others)S(o,n,.001);for(const[n,k]of Object.entries(small))S(o,n,k);P(o,'body',to[0],to[1]-lift+h(t)*3,to[2]);R(o,'head',nod(t),0,tilt(t));R(o,'jaw',-jaw(t))})};
  A.unstrung=loop(.4,[[0,0,-9,-6,0],[.1,9,0,-12,28],[.2,13,9,-4,6],[.3,8,0,4,30],[.4,0,-9,-6,0]]);
  A.unstrung_rest=loop(.8,[[0,0,0,0,2],[.1,0,3,2,26],[.2,0,0,0,2],[.3,0,-3,2,24],[.4,1,0,-4,2],[.5,0,7,-8,26],[.6,0,9,-8,4],[.7,0,4,-4,22],[.8,0,0,0,2]])}
 
@@ -96,9 +96,7 @@ function mageAnims(m,{FLAMES,LANCE}){const legs=rig(m,LEGS),PULL=AIM.map(v=>v*16
  const shot=(length,strike,{up,low})=>anim(m,length,'once',(o,t)=>{
   const raise=track([0,0],[strike*.45,1],[strike+.35,1],[length,0])(t),pull=track([0,0],[strike*.2,0],[strike*.85,1],[strike-.02,1.08],[strike+.06,0],[length,0])(t),
    kick=track([strike-.02,0],[strike+.08,1],[strike+.4,.25],[length,0])(t),q=tremble(t,strike*.55,strike);
-  // he turns on his feet until the arrow on the string points at what he shoots, and his skull stays on it
-  R(o,'root',0,AIM_YAW*raise);R(o,'neck',0,-AIM_YAW*raise);
-  P(o,'body',0,-low*raise-kick*2,kick*3);R(o,'torso',up*raise*.4+kick*7,q*2,q*1.5);R(o,'neck',up*raise*.2-kick*5);R(o,'head',-up*raise*.6+kick*6,18*raise,q*2);R(o,'jaw',raise*8+kick*26);
+  P(o,'body',0,-low*raise-kick*2,kick*3);R(o,'torso',up*raise*.4+kick*7,q*2,q*1.5);R(o,'neck',up*raise*.2-kick*5);R(o,'head',-up*raise*.6+kick*6,0,q*2);R(o,'jaw',raise*8+kick*26);
   R(o,'arm_left',up*raise*.5,0,raise*4);hand(o,toString,pull);
   draw(o,pull);S(o,'arrow',t>strike+.05&&t<strike+.45?.01:1);S(o,'soul',1+pull*.35+kick*.3);
   blaze(o,t,strike);hangs(o,t,length,1+kick*3,-kick*16);circle(o,t,length,.5+pull*.5,pull*3)},legs);
@@ -109,8 +107,7 @@ function mageAnims(m,{FLAMES,LANCE}){const legs=rig(m,LEGS),PULL=AIM.map(v=>v*16
  A.soul_lance=anim(m,2.4,'once',(o,t)=>{const K=1.5,raise=track([0,0],[.35,1],[K+.4,1],[2.4,0])(t),
    bowed=track([0,0],[.35,1],[.75,.9],[1.15,0],[2.4,0])(t),reach=track([0,0],[.4,1],[.6,1],[1.1,0])(t),
    pull=track([0,0],[.65,0],[1.3,1],[K-.02,1.1],[K+.06,0],[2.4,0])(t),kick=track([K-.02,0],[K+.08,1],[K+.45,.4],[2.4,0])(t),q=tremble(t,.9,K);
-  R(o,'root',0,AIM_YAW*raise);R(o,'neck',0,-AIM_YAW*raise);
-  P(o,'body',0,-bowed*5-pull*4-kick*2,pull*3-kick*6);R(o,'torso',-bowed*22+pull*7-kick*14,q*2,q*2);R(o,'neck',-bowed*10);R(o,'head',bowed*-16+kick*8,18*raise,q*3);R(o,'jaw',raise*10+bowed*16+kick*30);
+  P(o,'body',0,-bowed*5-pull*4-kick*2,pull*3-kick*6);R(o,'torso',-bowed*22+pull*7-kick*14,q*2,q*2);R(o,'neck',-bowed*10);R(o,'head',bowed*-16+kick*8,0,q*3);R(o,'jaw',raise*10+bowed*16+kick*30);
   R(o,'arm_left',-bowed*34,0,raise*4);hand(o,toRibs,reach);hand(o,toString,pull);draw(o,pull);
   // out of the ribs it slides, grows to its length, goes back with the string and leaves
   const out=track([0,0],[.2,.15],[.55,.3],[1,1],[2.4,1])(t),there=t>.15&&t<K+.02;
@@ -119,7 +116,7 @@ function mageAnims(m,{FLAMES,LANCE}){const legs=rig(m,LEGS),PULL=AIM.map(v=>v*16
   blaze(o,t,K);hangs(o,t,2.4,1+kick*3,-kick*18);circle(o,t,2.4,.5+pull*.5,pull*3)},legs);
  // Enraged: he folds over his hollow chest, then throws everything open and screams
  A.enrage=anim(m,1.8,'once',(o,t)=>{const fold=track([0,0],[.4,.7],[.85,1],[1,0],[1.8,0])(t),open=track([0,0],[.88,0],[1,1],[1.5,1],[1.8,0])(t),q=tremble(t,1,1.55,14);
-  P(o,'body',0,-fold*7,0);R(o,'torso',-fold*30+open*20,q*4,q*3);R(o,'neck',-fold*14+open*12);R(o,'head',-fold*18+open*24+q*5,18*open,q*9);R(o,'jaw',open*(44+q*8));
+  P(o,'body',0,-fold*7,0);R(o,'torso',-fold*30+open*20,q*4,q*3);R(o,'neck',-fold*14+open*12);R(o,'head',-fold*18+open*24+q*5,0,q*9);R(o,'jaw',open*(44+q*8));
   R(o,'arm_left',-fold*20+open*30,0,open*26);R(o,'forearm_right',0,open*40,-open*18);R(o,'arm_right',open*24,0,-open*22);
   S(o,'arrow',.01);S(o,'soul',1-fold*.5+open*1.3);blaze(o,t,1);hangs(o,t,1.8,1+open*5,-open*26);circle(o,t,1.8,1+open,open*9)},legs);
  // The royal guard: both arms climb high and come down on the earth his guard rises from
@@ -129,15 +126,18 @@ function mageAnims(m,{FLAMES,LANCE}){const legs=rig(m,LEGS),PULL=AIM.map(v=>v*16
   S(o,'arrow',.01);S(o,'soul',1+up*.5+down*.6);blaze(o,t,2);hangs(o,t,2.8,1+down*3,-down*20);circle(o,t,2.8,1+up,up*8)},legs);
  // The bone prison: he rears back with the bow arm raised, then drives it into the ground with his whole weight
  A.bone_prison=anim(m,2.3,'once',(o,t)=>{const up=track([0,0],[.7,1],[1.3,1.12],[1.5,0],[2.3,0])(t),slam=track([1.35,0],[1.5,1],[1.9,.95],[2.3,0])(t),q=tremble(t,.8,1.5,9);
-  P(o,'body',0,up*3-slam*12,-slam*4);R(o,'torso',up*22-slam*48,q*3);R(o,'neck',up*6-slam*8);R(o,'head',up*10+slam*12,18*slam,q*5);R(o,'jaw',up*10+slam*36);
+  P(o,'body',0,up*3-slam*12,-slam*4);R(o,'torso',up*22-slam*48,q*3);R(o,'neck',up*6-slam*8);R(o,'head',up*10+slam*12,0,q*5);R(o,'jaw',up*10+slam*36);
   R(o,'arm_left',up*70-slam*55,0,up*12);R(o,'forearm_left',up*30-slam*20);R(o,'arm_right',-up*10-slam*30,0,-up*26);
   S(o,'arrow',.01);S(o,'soul',1+up*.4+slam*.7);blaze(o,t,1.5);hangs(o,t,2.3,1+slam*4,-slam*18);circle(o,t,2.3,.6+slam,slam*10)},legs);
- fall(m,A,(o,u)=>{S(o,'arrow',1-u*.99);P(o,'body',0,-u*30,0);R(o,'torso',-u*96,0,u*16);R(o,'neck',-u*30);R(o,'head',u*26,0,u*28);R(o,'jaw',u*20);
+A.hurt=anim(m,.45,'once',(o,t)=>{const k=track([0,0],[.08,1],[.45,0])(t);R(o,'torso',k*6,k*5,k*4);R(o,'neck',k*6);R(o,'head',k*9,-k*12,k*12);R(o,'jaw',k*14);R(o,'arm_right',-k*8,0,-k*8);S(o,'soul',1-k*.3);hangs(o,t,.45,k*3,-k*8)},legs);
+ // His chest is turned on his hips until the arrow on the string points ahead, at what he shoots, whatever he
+ // does; his skull stays facing that way too. His legs walk straight on.
+ for(const A_ of Object.values(A))for(const[b,yaw]of[['torso',AIM_YAW],['neck',-AIM_YAW],['head',18]]){const K=A_.keys[b]??={};K.r??=[[0,[0,0,0]]];K.r=K.r.map(([t,v])=>[t,[v[0],v[1]+yaw,v[2]]])}
+ fall(m,A,(o,u)=>{S(o,'arrow',1-u*.99);P(o,'body',0,-u*30,0);R(o,'torso',-u*96,AIM_YAW*(1-u),u*16);R(o,'neck',-u*30,-AIM_YAW*(1-u));R(o,'head',u*26,18*(1-u),u*28);R(o,'jaw',u*20);
   R(o,'arm_left',u*40,0,u*30);R(o,'forearm_left',u*35);R(o,'arm_right',-u*30,0,-u*45);R(o,'forearm_right',u*40,u*30,0);
   for(const[n,s]of[['left',1],['right',-1]]){R(o,'leg_'+n,u*55,0,s*u*38);R(o,'leg_'+n+'_lower',-u*95);R(o,'leg_'+n+'_foot',u*50);R(o,'string_'+(n=='left'?'top':'bottom'),s*u*25,0,s*u*20)}
   S(o,'orbit',1-u*.999);S(o,'bow',1-u*.3);S(o,'soul',1-u*.85);R(o,'tabard',u*50);R(o,'cape_mid',-u*40);R(o,'drape_right',u*40)});
  skull(m,A,3.3);
- A.hurt=anim(m,.45,'once',(o,t)=>{const k=track([0,0],[.08,1],[.45,0])(t);R(o,'torso',k*6,k*5,k*4);R(o,'neck',k*6);R(o,'head',k*9,-k*12,k*12);R(o,'jaw',k*14);R(o,'arm_right',-k*8,0,-k*8);S(o,'soul',1-k*.3);hangs(o,t,.45,k*3,-k*8)},legs);
  return A}
 
 // ---- the leviathan
@@ -194,7 +194,7 @@ function deepAnims(m){const draw=drawer(m,[0,-3,22]),A={};
  fall(m,A,(o,u)=>{humps(o,0,1,0,0);P(o,'body',0,-u*30,0);R(o,'torso',u*8,0,u*14);R(o,'neck',-u*55,0,u*12);R(o,'head',-u*4,u*22,u*62);R(o,'jaw',-u*24);
   for(let g=0;g<4;g++){P(o,'spine_'+g,(g%2?1:-1)*u*8,-u*(14-g*2),0);R(o,'spine_'+g,u*12*(g%2?1:-1),0,u*30*(g%2?-1:1))}
   limbs(o,(n,s,arm,antler)=>{P(o,arm,s*u*14,0,u*4);R(o,arm,0,s*u*20,s*u*58);R(o,antler,u*18,s*u*16,s*u*14)});R(o,'charm_0',u*60);R(o,'charm_1',-u*60)});
- skull(m,A,1.9,{antler_left:.5,antler_right:.5});
+ skull(m,A,1.9,{antler_left:.5,antler_right:.5},24);
  A.hurt=anim(m,.45,'once',(o,t)=>{const k=track([0,0],[.08,1],[.45,0])(t);P(o,'neck',0,-k*2,k*4);R(o,'head',k*8,-k*9,k*11);R(o,'jaw',-k*14);humps(o,t,.45,1,k*4);charms(o,t,.45,k*16)});
  return A}
 export function animate(m,star,parts){m.anims=star?deepAnims(m):mageAnims(m,parts)}

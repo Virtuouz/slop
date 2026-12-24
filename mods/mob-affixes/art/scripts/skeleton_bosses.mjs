@@ -86,7 +86,7 @@ export function boss(star){const m=star?leviathan():master();
  * a model is toward -z. Read from the posed model just before the shot leaves. */
 export function check(m){const at=(n,p)=>{const M=m.matrix(m.bones.find(b=>b.name==n));return[0,1,2].map(i=>M[i*4]*p[0]+M[i*4+1]*p[1]+M[i*4+2]*p[2]+M[i*4+3])};
  const off=(v,where)=>{const a=Math.acos(-v[2]/Math.hypot(v[0],v[2]))*180/Math.PI;if(!(a<14))throw Error(`${m.id}: ${where} is ${a.toFixed()} degrees off the target`)};
- for(const[move,strike]of[['aimed_arrow',1],['arrow_rain',1.5],['soul_lance',1.5]]){m.pose=m.sample(move,strike-.05);
+ for(const[move,strike]of[['idle',.05],['walk',.75],['aimed_arrow',1],['arrow_rain',1.5],['soul_lance',1.5]]){m.pose=m.sample(move,strike-.05);
   const skull=m.bones.find(b=>b.name=='head').pivot,face=at('head',[skull[0],skull[1],skull[2]-10]).map((v,i)=>v-at('head',skull)[i]);
   off(face,move+' face');
   if(m.id.endsWith('star')){m.pose=null;continue}

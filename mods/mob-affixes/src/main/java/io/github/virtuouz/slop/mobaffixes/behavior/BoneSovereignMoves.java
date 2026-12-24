@@ -19,6 +19,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ScalableParticleOptionsBase;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
@@ -71,8 +72,7 @@ final class BoneSovereignMoves extends MoveSet {
             new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
 
     // The crown that the fleeing skull still wears.
-    private static final ParticleOptions ROSE =
-            new DustParticleOptions(Vec3.fromRGB24(0xC8387C).toVector3f(), 1.3F);
+    private static final Vector3f ROSE = Vec3.fromRGB24(0xC8387C).toVector3f();
     private static final ParticleOptions GILT =
             new DustParticleOptions(Vec3.fromRGB24(0xD9B450).toVector3f(), 0.9F);
 
@@ -407,22 +407,27 @@ final class BoneSovereignMoves extends MoveSet {
         }
 
         private void buildHeap() {
-            // Long bones lying about, a few knuckles of bone and the torn mantle under them.
-            BlockState rod = Blocks.END_ROD.defaultBlockState();
-            BlockState lump = Blocks.BONE_BLOCK.defaultBlockState();
-            BlockState cloth = Blocks.RED_NETHER_BRICKS.defaultBlockState();
-            piece(cloth, 0, 0.03, 0, 1.2, 0.06, 1, 20, 0);
-            piece(cloth, 0.4, 0.04, -0.4, 0.5, 0.06, 0.6, -35, 0);
-            piece(lump, -0.1, 0.18, 0.05, 0.45, 0.3, 0.35, 30, 0);
-            piece(lump, 0.3, 0.14, 0.25, 0.3, 0.22, 0.25, -50, 0);
-            piece(lump, -0.35, 0.12, -0.25, 0.25, 0.2, 0.3, 65, 0);
-            piece(rod, 0.05, 0.36, 0, 1.3, 1.1, 1.3, 75, 90);
-            piece(rod, -0.3, 0.16, 0.2, 1.3, 1.0, 1.3, -20, 90);
-            piece(rod, 0.45, 0.12, -0.1, 1.3, 0.9, 1.3, 10, 90);
-            piece(rod, -0.45, 0.1, -0.05, 1.2, 0.8, 1.2, 40, 90);
-            piece(rod, 0.1, 0.12, -0.45, 1.2, 0.85, 1.2, -75, 90);
-            piece(rod, 0.15, 0.12, 0.5, 1.2, 0.75, 1.2, 85, 90);
-            piece(rod, -0.15, 0.42, -0.1, 1.1, 0.7, 1.1, -45, 60);
+            // Thin bones lying about and a few knuckles, low enough that the skull shows over them.
+            // The King's lie on his torn mantle, the Leviathan's among its broken antlers.
+            boolean star = AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
+            BlockState bone = Blocks.BONE_BLOCK.defaultBlockState();
+            BlockState dark =
+                    (star ? Blocks.STRIPPED_DARK_OAK_WOOD : Blocks.STRIPPED_OAK_WOOD)
+                            .defaultBlockState();
+            BlockState under =
+                    (star ? Blocks.SOUL_SOIL : Blocks.RED_NETHER_BRICKS).defaultBlockState();
+            piece(under, 0, 0.02, 0, 1.2, 0.04, 1, 20, 0);
+            piece(under, 0.4, 0.03, -0.4, 0.5, 0.04, 0.6, -35, 0);
+            piece(dark, -0.1, 0.08, 0.05, 0.3, 0.1, 0.22, 30, 0);
+            piece(bone, 0.3, 0.07, 0.25, 0.18, 0.1, 0.16, -50, 0);
+            piece(bone, -0.35, 0.07, -0.25, 0.16, 0.1, 0.18, 65, 0);
+            piece(bone, 0.05, 0.12, 0, 0.09, 0.08, 0.8, 75, 0);
+            piece(dark, -0.3, 0.07, 0.2, 0.09, 0.08, 0.7, -20, 0);
+            piece(bone, 0.45, 0.06, -0.1, 0.08, 0.07, 0.65, 10, 0);
+            piece(dark, -0.45, 0.06, -0.05, 0.08, 0.07, 0.6, 40, 0);
+            piece(bone, 0.1, 0.07, -0.45, 0.08, 0.07, 0.65, -75, 0);
+            piece(bone, 0.15, 0.06, 0.5, 0.07, 0.06, 0.55, 85, 0);
+            piece(dark, -0.15, 0.18, -0.1, 0.07, 0.06, 0.5, -45, 25);
         }
 
         /** A block display of this size, its middle at this place over the heap. */
@@ -1063,8 +1068,8 @@ final class BoneSovereignMoves extends MoveSet {
 
     // The King's arrow tip and the point of his lance. The Leviathan shoots from the sinew between
     // its antlers, which it draws back over its neck.
-    private static final Muzzle ARROW = new Muzzle(2.05, 2.8, 0);
-    private static final Muzzle LANCE = new Muzzle(1.45, 2.85, 0.25);
+    private static final Muzzle ARROW = new Muzzle(2.35, 2.8, -0.6);
+    private static final Muzzle LANCE = new Muzzle(1.7, 2.85, -0.55);
     private static final Muzzle STRING = new Muzzle(-3.5, 3.05, -0.5);
     private static final Muzzle LANCE_STRING = new Muzzle(-4.1, 2.1, -0.45);
     // The scales those numbers were measured at.
@@ -1093,7 +1098,11 @@ final class BoneSovereignMoves extends MoveSet {
 
     /** The King's magic is rose, as his body burns; the Leviathan's stays cold. */
     private static ParticleOptions tint(Mob mob, ParticleOptions cold) {
-        return AffixedMobs.get(mob).tier() == Tier.NETHERITE ? ROSE : cold;
+        if (AffixedMobs.get(mob).tier() != Tier.NETHERITE) {
+            return cold;
+        }
+        float size = cold instanceof ScalableParticleOptionsBase dust ? dust.getScale() : 1;
+        return new DustParticleOptions(ROSE, size);
     }
 
     /** Cold motes drawn into something, for every wind-up. */
