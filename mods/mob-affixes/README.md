@@ -12,7 +12,10 @@ with the same attacks, particles and sounds.
 
 Models for every tier of those seven mobs are on the way and **off for now**, as their art isn't
 finished. To try what there is, set `tier_looks` to `true` in `config/slop_mob_affixes_client.json`
-and restart the game. How they are made is in [art/TIERS.md](art/TIERS.md).
+and restart the game. How they are made is in [art/TIERS.md](art/TIERS.md). In the same file,
+`glow_distance` (default 32) and `detail_distance` (default 16) set how many blocks away their glow
+and small details are still drawn. Beyond `look_distance` (default 48) mobs from Leather to Diamond
+look like vanilla ones, except during an ability. Bigger mobs keep all three up to further away.
 
 ## Tiers
 
@@ -48,6 +51,13 @@ It also moves on when its target dies, leaves, turns invisible, gets out of rang
 reached or seen for 8 s. A boss that turns to someone new makes a sound and draws a line of
 particles to them, and they hear a low tone. Mobs without a tier stay vanilla.
 
+A boss doesn't aim everything at that one player. In a group, some of its moves go to the one
+farthest away, to another one, or to where the most stand together, or are split between up to
+three. It turns to them before the warning starts, and someone picked that way hears a short chime.
+Iron and Diamond mobs aim a ranged ability at another player one time in four. Alone, nothing of
+this happens. Each boss move's `<move>_picks` in the config sets it: `main`, `farthest`, `other`,
+`cluster`, `marked` or `all`.
+
 ## Titled minibosses
 
 Each one is a different fight. They use one move at a time, show it before it lands, and get more
@@ -57,7 +67,7 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 
 | Miniboss | What makes it different | How to beat it |
 | --- | --- | --- |
-| Bloodfire Behemoth, World-Ender (creeper) | A huge blast it survives, and burning ground that takes away your room | Get clear, then strike while it is burnt out: it takes 75% more damage for 3 seconds |
+| Bloodfire Behemoth, World-Ender (creeper) | A huge blast it survives, and burning ground that takes away your room. Its moves burn up its fire, and then it goes cold, its fire close by going out, and crawls to any flame to relight, though for the first 3 s none will take | Get clear of the blast, then keep it from the fire that is left for 8 seconds: put fires out, lead it away, douse it with water, and hit it for 75% more damage |
 | Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind. Now and then it tears off: he only cleaves, and then walks back to lift it again | Stand on a grave for a second to seal it, and fight from the front. While the stone is down, hit his bare back for double damage, also while he lifts it |
 | Crimson Matriarch, Thousandfold Maw (spider) | Hunts whoever is caught in silk, for 60% more damage. Wraps herself in a cocoon to heal | Stay out of webs, drink milk against the slowness, and jump over the lash. Tear the cocoon open before she heals: fire stops the healing |
 | Rift Colossus, Star-Eater (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield. When its eye seals shut it hunts by sound: hit it, then sneak aside |
@@ -89,15 +99,44 @@ afterwards.
 - `unlocks`, `minibosses`: when and where the high tiers may appear.
 - `tiers`, `rewards`, `keywords`: all balance numbers. A reward's `chance` from 0 to 1 says how often
   it drops. Each keyword can be turned off or made rarer
-  with `weight`. Effect levels are as shown in the game, so 1 is level I.
+  with `weight`. Effect levels are as shown in the game, so 1 is level I. A reward is an item, or a
+  [weapon](#weapon-rewards).
 - `max_blast_damage`: the most a boosted blast can do before armor.
 - `aggro`: whom mobs fight. `enabled`, `memory_seconds`, `switch_ratio`, `min_damage_percent`,
   `boss_min_damage_percent`, `hold_seconds`, `boss_hold_seconds`, `unreachable_seconds` and
   `fight_seconds`, how long a player who hurt a mob or was hurt by it counts as in the fight.
 - `cosmetics`: tier particles, trophies and `form_names`.
 
-A config from an older version is copied to `slop_mob_affixes.json.old` when it is first read. Its
-`tiers` and `rewards` are then reset to the new defaults, and everything else is kept.
+A config from an older version is copied to `slop_mob_affixes.json.old` when it is first read
+(`.old.2` if that name is taken). A file from before the tier ladder then gets the new `tiers` and
+`rewards`, and keeps everything else. A later one keeps its `rewards` too, and only gets the weapon
+entries added to them. A tier with an empty or missing reward list stays without.
+
+## Weapon rewards
+
+With Slop Weapons installed, high tiers also drop a weapon, on top of their other rewards. Without
+it these entries do nothing.
+
+| Tier | Weapon |
+| --- | --- |
+| Iron | 4%, of tier I to II |
+| Diamond | 15%, of tier II to III |
+| Netherite | always, of tier III to IV |
+| Nether Star | always, of tier IV to V |
+
+A weapon drops under the same rules as the other rewards: a player must have had a hand in the kill,
+called and split mobs give none, and `doMobLoot` must be on. In the config such a reward looks like
+this:
+
+```json
+{ "weapon": { "tiers": [4, 5], "type": "any" }, "chance": 1.0 }
+```
+
+`tiers` are the lowest and highest weapon tier from 1 to 5, and `type` is a weapon type such as
+`slop_weapons:hammer`, or `any`. A `named` part, such as
+`{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.25}`, has bosses with that title
+drop the named weapon that often instead. Gravemaker doesn't exist yet, so they drop an ordinary
+weapon until it does.
 
 ## Good to know
 

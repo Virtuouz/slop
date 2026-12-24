@@ -1,8 +1,19 @@
 # Unreleased
 
+- With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
+  Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
+  keep their own rewards.
+- In a group, bosses aim some of their moves at other players than the one they are fighting, and
+  split others between several. They turn to them first, and they hear a short chime. `<move>_picks`
+  in the config sets whom each move picks. Iron and Diamond mobs now and then aim a ranged ability
+  at another player (`<ability>_other_chance`). Alone, fights are as before.
 - The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
   witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
-  `config/slop_mob_affixes_client.json` to try the placeholders.
+  `config/slop_mob_affixes_client.json` to try the placeholders. Their walks follow the mob's real
+  speed, and small details are left out from far away (`detail_distance`). Further away still, mobs
+  from Leather to Diamond look like vanilla ones (`look_distance`).
+- A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
+  is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
   fight. The models need GeckoLib and are optional for players.
 - Iron and Diamond mobs are much more common, and Leather a little less. A kill gives less iron and
@@ -40,6 +51,21 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
+- Iron and Diamond skeletons have their own magic: a Boneguard's enchanted arrow hangs in the air
+  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Carrion Stag
+  closes a ring of bone shards on you and burns away his flesh with each spell.
+- Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
+  Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look
+  at it and drags you aside with a small rift.
+- Iron and Diamond evokers have their own abilities, weaker forms of the Crimson Pontiff's: a
+  Silent Zealot opens fangs in a cross or throws you back with a rusted halo, and a Flesh
+  Hierophant is warded by its vexes and sweeps a beam of blood.
+- Iron and Diamond spiders have their own abilities, weaker forms of the Crimson Matriarch's: a
+  Silk Stalker spits a slowing strand or leaps onto a web, and a Brood Horror drops from a thread
+  and wraps itself to heal unless you hit it hard.
+- Iron and Diamond witches have their own abilities, weaker forms of the Blight Matron's: a Charm
+  Hag curses with her potions or marks a circle that weakens, and a Rotwood Horror tethers you to
+  drain you and vanishes in smoke when you get close.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

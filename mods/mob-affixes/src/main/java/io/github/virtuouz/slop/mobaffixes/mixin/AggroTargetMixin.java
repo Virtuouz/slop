@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.mixin;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.behavior.Picks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -20,6 +21,6 @@ abstract class AggroTargetMixin {
         Mob mob = (Mob) (Object) this;
         // A guard's king or fellow guard is put right first, so that whoever draws it off with
         // damage keeps it. Two mixins would leave the order to chance.
-        return Aggro.decide(mob, Behaviors.allowedTarget(mob, target));
+        return Aggro.decide(mob, Picks.kept(mob, Behaviors.allowedTarget(mob, target)));
     }
 }

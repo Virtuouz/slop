@@ -1150,6 +1150,7 @@ final class BoneSovereignMoves extends MoveSet {
                                         EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
                                 guard.setDropChance(EquipmentSlot.HEAD, 0);
                             });
+            Picks.share(attack, guards);
             for (Skeleton guard : guards) {
                 Vec3 at = guard.position();
                 Fx.column(level, ParticleTypes.SOUL_FIRE_FLAME, at, 2.4, 0.6, 30, 0.02);

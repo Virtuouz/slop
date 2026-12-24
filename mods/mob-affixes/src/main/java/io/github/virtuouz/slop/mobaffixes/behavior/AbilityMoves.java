@@ -109,7 +109,11 @@ final class AbilityMoves {
         }
         if (!ready.isEmpty() && !isAtWork(mob) && mob.hasLineOfSight(target)) {
             Keyword keyword = ready.get(mob.getRandom().nextInt(ready.size()));
-            start(mob, Abilities.get(keyword).move(), new Values(keyword), target);
+            Move move = Abilities.get(keyword).move();
+            Values values = new Values(keyword);
+            LivingEntity aim =
+                    Picks.instead(mob, target, values, move, foe -> move.suits(mob, foe, values));
+            start(mob, move, values, aim, target);
         }
     }
 
@@ -137,20 +141,24 @@ final class AbilityMoves {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             Ability ability = Abilities.get(keyword);
             if (ability != null && ability.move() != null && keyword.id().equals(name)) {
-                start(mob, ability.move(), new Values(keyword), mob.getTarget());
+                LivingEntity target = mob.getTarget();
+                start(mob, ability.move(), new Values(keyword), target, target);
                 return true;
             }
         }
         return false;
     }
 
-    private static void start(Mob mob, Move move, Values values, LivingEntity target) {
-        Attack attack = new Attack(move, mob, values, target, 1);
+    /**
+     * @param main the mob's own target, which {@code aim} may differ from
+     */
+    private static void start(
+            Mob mob, Move move, Values values, LivingEntity aim, LivingEntity main) {
+        Attack attack = new Attack(move, mob, values, aim, 1);
         mob.setAttached(ATTACK, attack);
         mob.getNavigation().stop();
         Cooldowns.start(mob, MoveSet.key(move), values.ticks(move.name() + "_cooldown_seconds"));
-        BossPoses.play(mob, move.name(), attack.windUp);
-        move.begin(attack);
+        attack.start(main);
     }
 
     /** Ends the running ability, if there is one. */
@@ -159,7 +167,7 @@ final class AbilityMoves {
         if (attack == null) {
             return;
         }
-        attack.move.end(attack);
+        attack.end();
         BossPoses.stop(mob);
         rest(mob, attack.values.ticks(attack.move.name() + "_pause_seconds"));
     }

@@ -74,6 +74,17 @@ final class SilkTyrantMoves extends MoveSet {
         super.tick(mob, values);
     }
 
+    @Override
+    protected double mark(Mob mob, LivingEntity foe, Values values) {
+        return isPrey(foe) ? 1 : 0;
+    }
+
+    /** Whoever is caught comes first, except for the spit that catches them. */
+    @Override
+    protected boolean prefersMarked(Move move) {
+        return !move.name().equals("silk_spit");
+    }
+
     /** Whether it is caught. Milk ends the slowness, and with it this. */
     private static boolean isPrey(LivingEntity foe) {
         if (!Cooldowns.ready(foe, SNARED) && foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
@@ -704,7 +715,7 @@ final class SilkTyrantMoves extends MoveSet {
     }
 
     /** Whether there is a floor under a spot, so that she never goes over a drop. */
-    private static boolean overGround(Mob mob, Vec3 spot) {
+    static boolean overGround(Mob mob, Vec3 spot) {
         return mob.level()
                         .clip(Aim.clip(spot.add(0, 0.5, 0), spot.subtract(0, 3, 0), mob))
                         .getType()

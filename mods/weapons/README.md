@@ -1,9 +1,114 @@
 # Slop Weapons
 
 Weapons with random effects whose total power is still known, shown as tier I to V. **It is in
-preparation and adds nothing to the game yet.**
+development: there are three weapons with six effects, but no mob or chest drops them yet.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
+
+## The score
+
+The total power of a weapon is a score from 0 to 1, shown as tiers I to V in equal fifths. Tier II
+is about diamond, III about netherite and V about 1.5 times netherite. Effects and some parts are
+paid for out of the damage, at most 40% of it.
+
+## The weapons
+
+Sword, dagger and hammer are in the Combat tab. A weapon given without anything else is tier I:
+
+```
+/give @s slop_weapons:hammer
+/give @s slop_weapons:hammer[slop_weapons:weapon={score:0.72,rarity:"slop_weapons:rare",material:"slop_weapons:bone",blade:"slop_weapons:maul_head",handle:"slop_weapons:long_handle"}]
+```
+
+`sword` uses `straight_blade` and `dagger` uses `shiv_blade`, both with `short_grip`. The materials
+are `bone` and `iron`.
+
+- The hammer is two-handed: while it is in the main hand, the off hand does nothing.
+- With Slop Combat each has its own moveset, attached by data files in
+  `data/slop_weapons/slop_combat/weapon/`.
+- No enchantments.
+- At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
+  material. A weapon without a material can't be repaired that way.
+- The looks are placeholders.
+
+## Rolled weapons
+
+`/slopweapons give <tiers> [type]` (operators) gives you a new weapon. `<tiers>` is one tier such as
+`4` or a range such as `4-5`, and `[type]` a weapon type such as `slop_weapons:hammer`.
+
+The score is spread evenly over the asked tiers. Type, rarity, blade and handle are picked by the
+`weight` in their data, and the material evenly among those with something to repair them.
+Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%.
+
+Loot tables use the function `slop_weapons:weapon`, which replaces the entry's item. `type` may be
+left out or `"any"`:
+
+```json
+{ "type": "minecraft:item", "name": "slop_weapons:sword",
+  "functions": [ { "function": "slop_weapons:weapon", "tiers": [4, 5], "type": "any" } ] }
+```
+
+Other Slop mods ask for weapons through the core's `LootRequests`.
+
+## Effects
+
+A rolled weapon gets as many effects as its rarity says. Their cost comes out of its damage, so
+stronger effects mean a little less damage and the tier stays the same. They work while the weapon
+is in the main hand, and the tooltip names each one with its numbers.
+
+| Effect | What it does | Numbers on a tier III weapon |
+|---|---|---|
+| Bleeding | Each hit does damage over 3 s, up to 6 stacks. Not on skeletons, golems and others without blood | about 1 damage per sword hit |
+| Grave Chill | 20% chance on a hit to slow for 3 s, half as long on bosses | 26% to 43% slower |
+| Opportunist | More damage to enemies in a weak state or below 30% health | about +2 to +3 per sword hit |
+| Vitality | More health | +2 to +4 health |
+| Swiftness | More movement speed, at most 10% | +5% to +9% |
+| Last Breath | A kill with the weapon heals | 1.5 to 2.5 health |
+
+- Without Slop Combat only a fully ready swing counts as a hit, so fast clicking sets off nothing.
+- Damage from an effect ignores armor and never sets off an effect, so a kill by bleeding doesn't
+  heal.
+- Effects never harm villagers or your own pets, and other players only where PvP is allowed.
+- Health that goes with a weapon comes back if you take it in hand again within 3 s.
+- An effect that needs a mod that isn't there, or any effect of a broken weapon, is asleep: the
+  tooltip says why, and it costs no damage.
+- The "weapon skill" key (V) is for effects from data packs or other mods; none of the six uses it.
+
+### Own effects
+
+`data/<pack>/slop_weapons/effect/<name>.json` combines a trigger, conditions and actions:
+
+```json
+{ "trigger": "slop_weapons:hit", "chance": 0.2,
+  "conditions": [ { "type": "slop_weapons:target_has_blood" } ],
+  "actions": [ { "type": "slop_weapons:slow", "amount": "$strength", "seconds": 3 } ],
+  "price": { "type": "per_unit", "points": 3 }, "maximum": 0.6,
+  "share": [0.06, 0.1], "types": "#slop_weapons:any", "weight": 10 }
+```
+
+| Part | Choices (`slop_weapons:`) |
+|---|---|
+| `trigger` | `hit`, `kill`, `hurt`, `use`, `target_exposed`, `while_held` (`seconds`), `every_n_hits` (`n`); with Slop Combat also `heavy_hit`, `block`, `perfect_block`, `roll` |
+| `conditions` | `target_has_blood`, `target_exposed`, `target_health_below` (`fraction`), `any_of` (`conditions`) |
+| `actions` | `damage_over_time` (`amount`, `seconds`, `max_stacks`), `slow` (`amount`, `seconds`), `bonus_damage` (`amount`), `heal` (`amount`) |
+| `price` | `damage_per_second` (`uptime`, default 1), `per_unit` (`points`) |
+
+`"$strength"` is what the weapon's share pays for. A stat boost has `attribute` and `operation`
+instead of trigger, conditions and actions. `cooldown` (seconds), `maximum` and `requires` (a mod
+ID) may be added. A weapon type of your own gets effects once it is in the weapon type tag that
+`types` names. The entity tags `slop_weapons:bloodless` and `slop_weapons:bosses` can be extended.
+
+Other mods add triggers, conditions, actions and prices through
+`io.github.virtuouz.slop.weapons.api.effect`.
+
+## Settings and data
+
+`config/slop_weapons.json`, applied by `/slop reload`: `power_scale` (default 1) scales the power of
+every weapon, `max_share` (default 0.4) limits what effects and parts may cost. Weapons that already
+exist are updated when they are next in a player's inventory.
+
+Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `part`, `material`, `rarity`,
+`effect` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).

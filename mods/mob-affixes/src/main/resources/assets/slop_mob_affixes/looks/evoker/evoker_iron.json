@@ -1,0 +1,27 @@
+{
+  "size": 1.25,
+  "speeds": {
+    "walk": 1.66
+  },
+  "strikes": {
+    "fang_cross": 1.2,
+    "rusted_halo": 1
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_halo"
+      ],
+      [
+        "warn_eyes"
+      ]
+    ]
+  },
+  "parts": {
+    "playing_rusted_halo": {
+      "show": [
+        "burst"
+      ]
+    }
+  }
+}

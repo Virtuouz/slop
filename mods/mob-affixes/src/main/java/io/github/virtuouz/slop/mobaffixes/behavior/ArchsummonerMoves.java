@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Archsummoner: a blood priest with a chained grimoire. His congregation wards him, and his
@@ -121,13 +122,41 @@ final class ArchsummonerMoves extends MoveSet {
         ServerLevel level = (ServerLevel) mob.level();
         Vec3 heart = mob.getBoundingBox().getCenter();
         for (Mob servant : servants) {
-            Vec3 other = servant.getBoundingBox().getCenter();
-            Fx.line(level, BLOOD.dust(1), heart, other, 0.4);
-            // A bright bead runs along the thread toward him.
-            double along = level.getGameTime() % 20 / 20.0;
-            Fx.dot(level, BLOOD.dust(1.6), other.lerp(heart, along));
+            thread(level, heart, servant.getBoundingBox().getCenter(), 1);
         }
         Fx.ring(level, BLOOD.dust(0.8), heart, 0.9, 10, level.getGameTime() * 0.1);
+    }
+
+    /** A red thread of a ward, from the one it keeps safe to one who keeps it so. */
+    static void thread(ServerLevel level, Vec3 heart, Vec3 other, double size) {
+        Fx.line(level, BLOOD.dust(size), heart, other, 0.4);
+        // A bright bead runs along the thread toward him.
+        double along = level.getGameTime() % 20 / 20.0;
+        Fx.dot(level, BLOOD.dust(1.6 * size), other.lerp(heart, along));
+    }
+
+    /**
+     * Real fangs on this spot. They bite anything that isn't a raider, so none open under a
+     * bystander.
+     */
+    @Nullable
+    static EvokerFangs fangs(Mob mob, ServerLevel level, Vec3 at) {
+        AABB jaws = new AABB(at, at).inflate(0.5, 0, 0.5).expandTowards(0, 1, 0);
+        if (!level.getEntitiesOfClass(
+                        LivingEntity.class,
+                        jaws,
+                        other ->
+                                !(other instanceof Player)
+                                        && !Foes.isFoe(mob, other)
+                                        && !mob.isAlliedTo(other))
+                .isEmpty()) {
+            return null;
+        }
+        Vec3 way = at.subtract(mob.position());
+        float yaw = (float) Mth.atan2(way.z, way.x);
+        EvokerFangs fangs = new EvokerFangs(level, at.x, at.y, at.z, yaw, 0, mob);
+        level.addFreshEntity(fangs);
+        return fangs;
     }
 
     @Override
@@ -646,21 +675,9 @@ final class ArchsummonerMoves extends MoveSet {
         }
 
         private static void bite(Mob mob, ServerLevel level, Vec3 at) {
-            // Real fangs bite anything that isn't a raider, so none open under a bystander.
-            AABB jaws = new AABB(at, at).inflate(0.5, 0, 0.5).expandTowards(0, 1, 0);
-            if (!level.getEntitiesOfClass(
-                            LivingEntity.class,
-                            jaws,
-                            other ->
-                                    !(other instanceof Player)
-                                            && !Foes.isFoe(mob, other)
-                                            && !mob.isAlliedTo(other))
-                    .isEmpty()) {
+            if (ArchsummonerMoves.fangs(mob, level, at) == null) {
                 return;
             }
-            Vec3 way = at.subtract(mob.position());
-            float yaw = (float) Mth.atan2(way.z, way.x);
-            level.addFreshEntity(new EvokerFangs(level, at.x, at.y, at.z, yaw, 0, mob));
             Fx.burst(level, BLOOD.fading(1.2), above(at, 0.3), 4, 0.2, 0);
             Fx.debris(level, at, 3, 0.2);
         }
@@ -725,6 +742,7 @@ final class ArchsummonerMoves extends MoveSet {
                             attack.whole("vexes"),
                             max,
                             vex -> serve(vex, mob)));
+            Picks.share(attack, called);
             for (Mob servant : called) {
                 Vec3 foot = servant.position();
                 Fx.column(level, BLOOD.fading(2), foot, 2.5, 0.6, 30, 0);
@@ -1043,12 +1061,27 @@ final class ArchsummonerMoves extends MoveSet {
 
         /** Toward the target, rising or falling only as far as the ground between them does. */
         private static void middle(Attack attack) {
-            Vec3 way =
-                    attack.reachable()
-                            ? attack.target.position().subtract(attack.mob.position())
-                            : Vec3.directionFromRotation(0, attack.mob.getYRot());
+            attack.aim =
+                    toward(
+                            attack,
+                            attack.reachable()
+                                    ? attack.target.position().subtract(attack.mob.position())
+                                    : Vec3.directionFromRotation(0, attack.mob.getYRot()));
+            // Shared, the pages of a fan are split between the players.
+            attack.spots.clear();
+            List<LivingEntity> players = attack.shared();
+            if (players.size() > 1) {
+                int meant = Math.max(0, Math.min(players.size(), attack.whole("pages") - 1));
+                for (LivingEntity player : players.subList(0, meant)) {
+                    Vec3 way = player.position().subtract(attack.mob.position());
+                    attack.spots.add(toward(attack, way));
+                }
+            }
+        }
+
+        private static Vec3 toward(Attack attack, Vec3 way) {
             double flat = Math.max(1, way.horizontalDistance());
-            attack.aim = new Vec3(way.x / flat, way.y / flat, way.z / flat);
+            return new Vec3(way.x / flat, way.y / flat, way.z / flat);
         }
 
         /** Every other fan is turned by half a step, into the gaps of the one before. */
@@ -1056,8 +1089,14 @@ final class ArchsummonerMoves extends MoveSet {
             int pages = attack.whole("pages") - wave % 2;
             double spread = attack.get("spread_degrees");
             List<Vec3> lanes = new ArrayList<>();
-            for (int i = 0; i < pages; i++) {
-                lanes.add(Aim.fan(attack.aim, (i - (pages - 1) / 2.0) * spread));
+            List<Vec3> middles = attack.spots.isEmpty() ? List.of(attack.aim) : attack.spots;
+            for (int j = 0; j < middles.size(); j++) {
+                int share = pages / middles.size() + (j < pages % middles.size() ? 1 : 0);
+                // Split fans have the same pages each time, so the next is turned half a step.
+                double shift = middles.size() > 1 ? (wave % 2) * 0.5 : 0;
+                for (int i = 0; i < share; i++) {
+                    lanes.add(Aim.fan(middles.get(j), (i - (share - 1) / 2.0 + shift) * spread));
+                }
             }
             return lanes;
         }
@@ -1143,7 +1182,11 @@ final class ArchsummonerMoves extends MoveSet {
 
         @Override
         void begin(Attack attack) {
-            attack.spot = Aim.ground(attack.mob, attack.mob.position());
+            // Around himself, or around another player that he means.
+            attack.spot =
+                    Aim.ground(
+                            attack.mob,
+                            attack.aside() ? attack.target.position() : attack.mob.position());
             // Turned differently each time. It follows the clock, so it can be worked out.
             double turn = Math.toRadians(attack.start * 37 % 72);
             attack.aim = new Vec3(Math.cos(turn), 0, Math.sin(turn));
