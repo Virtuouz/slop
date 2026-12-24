@@ -62,6 +62,8 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | Rift Colossus, Star-Eater (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield. When its eye seals shut it hunts by sound: hit it, then sneak aside |
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her | Drink milk, and break her line of sight to end the lantern's tether |
 | Crimson Pontiff, Sleeping God (evoker) | Patterns of fangs, pages and turning beams, behind a ward that lasts while its followers live. Then the grimoire chains him to his knees and throws his followers back, and they walk to him to be sacrificed (Blood Price) | Stand in the gaps, walk with the beams, and kill the followers first. While he kneels, split between hitting him and stopping the walkers |
+| Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her. When her lantern goes out they all fly back to her, and each one makes her easier to hurt while she flees | Drink milk, and break her line of sight to end the lantern's tether. Carry curses into the Reckoning for a bigger opening, then chase her |
+| Crimson Pontiff, Sleeping God (evoker) | Patterns of fangs, pages and turning beams, behind a ward that lasts while its followers live | Stand in the gaps, walk with the beams, and kill the followers first |
 
 ## Commands
 

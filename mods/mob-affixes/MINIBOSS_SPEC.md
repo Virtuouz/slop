@@ -169,3 +169,16 @@ The stone is made of block displays, so players without the mod see it too. They
 - Every hit it takes is a noise at the attacker's place, at any distance.
 
 In a group the loudest wins (a hit, then running and fighting, then walking), and of equally loud ones the nearest. A hit always turns it. Otherwise it stays with a noise's maker for 1 s before another that is no louder can take over, so a friend can lure it away by running. The noise it follows shows as violet ripples. Damage doesn't turn it (`Aggro`) while it is blind. A second before the end it stops, turns to whoever did it the most damage lately, or else the nearest player, and opens its eye on them.
+
+#### The Reckoning (Blight Matron, Mother of Plagues)
+
+Her curses feed her. When the lantern goes out, every one of them comes home.
+
+- **Seen coming:** her lantern burns lower with each special move. It is also a green flame by her right shoulder, about a block tall while full and a little shorter and narrower with each move, so it can be read from 12 blocks without the mod. It flickers and smokes when one move or none is left.
+- **The start:** it goes out. Every curse on players within `reckoning_range` (24) tears loose and flies back to her as a green wisp from above their head, and they are cleansed. Drinking milk just before wastes the opening.
+- **The opening:** for 7 s she takes x1.25 damage, plus `reckoning_per_curse` (0.15) for each curse that returned, up to `reckoning_max_multiplier` (2.5). The curses of all players add up and circle her head as green orbs, one for each, so the opening can be counted. With none it still happens, at x1.25. Nothing heals her meanwhile.
+- **She only flees,** screaming: she runs from whoever is nearest, and every `reckoning_step_seconds` (2), the first after 1 s, she Smoke Steps away, at most `reckoning_step_range` (6) blocks, only to where she could stand and see from where she was. A cornered one stays. A step leaves no cloud, but a trail of smoke with a green head pointing where she went. After each one she stands panting for `reckoning_breath_seconds` (0.8), which is the moment to strike.
+- **Rushing in isn't free:** each `reckoning_health_step` (10%) of her maximum health lost knocks a curse off her and makes her drop a potion (`reckoning_cloud_radius` 2.5, `reckoning_cloud_seconds` 3, `reckoning_cloud_damage` 2 a second), which starts to hurt a second after it breaks.
+- **The end:** for the last `reckoning_relight_seconds` (1.5) she stands still and relights the lantern.
+- What she threw before the state still lands, but curses nobody while it lasts. The curses are gone for good, also if she dies.
+- Of two witch bosses, the first to reckon takes every curse there is.

@@ -807,7 +807,7 @@
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
         "vulnerable_seconds": 7.0,
-        "vulnerable_damage_multiplier": 1.75,
+        "vulnerable_damage_multiplier": 1.25,
         "curse_max": 5.0,
         "curse_mark_seconds": 8.0,
         "curse_damage_per_mark": 0.15,
@@ -848,7 +848,18 @@
         "crow_swarm_circle_seconds": 0.6,
         "crow_swarm_interval_seconds": 0.9,
         "crow_swarm_speed": 0.6,
-        "crow_swarm_damage": 4.0
+        "crow_swarm_damage": 4.0,
+        "reckoning_range": 24.0,
+        "reckoning_per_curse": 0.15,
+        "reckoning_max_multiplier": 2.5,
+        "reckoning_step_seconds": 2.0,
+        "reckoning_step_range": 6.0,
+        "reckoning_breath_seconds": 0.8,
+        "reckoning_relight_seconds": 1.5,
+        "reckoning_health_step": 0.1,
+        "reckoning_cloud_radius": 2.5,
+        "reckoning_cloud_seconds": 3.0,
+        "reckoning_cloud_damage": 2.0
       }
     },
     "archsummoner": {

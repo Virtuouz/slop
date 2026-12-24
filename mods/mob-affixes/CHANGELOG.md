@@ -22,6 +22,10 @@
   a turn, a sound and a line of particles to its new target. `aggro` in the config tunes this or
   turns it off, and `/affix inspect` shows the list.
 - Zombies that a mob calls no longer come as chicken jockeys, which stayed behind on their chicken.
+- The Blight Matron and the Mother of Plagues have a weak state, the Reckoning: her lantern dims
+  with each move, then every curse she laid flies back to her and she flees, the easier to hurt the
+  more curses she got back. A green flame by her shoulder shows how many moves are left, and she
+  stops for breath after each step of her flight.
 - `/affix move` makes a titled miniboss use one of its moves.
 - The Crimson Pontiff and the Sleeping God can be caught paying their Blood Price: chained to
   their knees without their ward, while those they called walk to them to be sacrificed.
