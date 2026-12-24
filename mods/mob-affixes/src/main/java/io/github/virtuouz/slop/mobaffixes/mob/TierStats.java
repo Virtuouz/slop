@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
@@ -79,6 +80,14 @@ public final class TierStats {
             instance.addOrReplacePermanentModifier(
                     new AttributeModifier(TIER, multiplier - 1, Operation.ADD_MULTIPLIED_TOTAL));
         }
+    }
+
+    /** How many times more each health point counts for with Slop Combat. 1 without it. */
+    public static double combatToughness(Mob mob) {
+        Tier tier = AffixedMobs.get(mob).tier();
+        return CombatSignals.isActive() && tier.isMiniboss()
+                ? 1 + SlopMobAffixes.CONFIG.get().tiers().miniboss(tier).combatHealth() / 100
+                : 1;
     }
 
     /**

@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.testbed;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
@@ -9,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
@@ -16,6 +19,10 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,8 +36,11 @@ import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -81,6 +91,8 @@ public final class BalanceGameTest implements FabricGameTest {
     private static final Logger LOG = LoggerFactory.getLogger("slop_balance");
     private static final String MODE = System.getProperty("slop.balance", "");
     // Fights run side by side, each on its own floor.
+    private static final Path CONFIG_FILE =
+            FabricLoader.getInstance().getConfigDir().resolve("slop_mob_affixes.json");
     private static final int AT_ONCE = 36;
     // Unenchanted diamond instead of the netherite, a bow instead of the sword, and two players.
     private static final boolean DIAMOND =
@@ -198,6 +210,61 @@ public final class BalanceGameTest implements FabricGameTest {
         int fills;
         double stagger;
         final Map<Entity, Integer> called = new HashMap<>();
+    }
+
+    // The config as it was, while a vanilla measurement has it changed.
+    private static String kept;
+
+    /**
+     * Slop Combat is installed here even for a vanilla measurement, so the settings that only hold
+     * with it are set to what holds without it.
+     */
+    @BeforeBatch(batch = "balance")
+    public void withoutCombatSettings(ServerLevel level) {
+        if (!MODE.equals("vanilla")) {
+            return;
+        }
+        kept = read(CONFIG_FILE);
+        JsonObject config = JsonParser.parseString(kept).getAsJsonObject();
+        for (String tier : List.of("netherite", "nether_star")) {
+            config.getAsJsonObject("tiers")
+                    .getAsJsonObject(tier)
+                    .addProperty("combat_health_percent", 0);
+        }
+        JsonObject zombie =
+                config.getAsJsonObject("keywords")
+                        .getAsJsonObject("gravelord")
+                        .getAsJsonObject("values");
+        for (String time : List.of("vulnerable_seconds", "unburdened_max_seconds")) {
+            zombie.add("combat_" + time, zombie.get(time));
+        }
+        load(config.toString());
+    }
+
+    @AfterBatch(batch = "balance")
+    public void combatSettingsAgain(ServerLevel level) {
+        if (kept != null) {
+            load(kept);
+        }
+    }
+
+    private static String read(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void load(String config) {
+        try {
+            Files.writeString(CONFIG_FILE, config);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (!SlopMobAffixes.CONFIG.load()) {
+            throw new IllegalStateException("The config was refused");
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "balance", timeoutTicks = 1_000_000)

@@ -16,7 +16,13 @@ import org.junit.jupiter.api.Test;
 class WitchLookFilesTest {
     private static final String ASSETS = "/assets/slop_mob_affixes/";
     private static final List<String> LOOKS =
-            List.of("witch_leather", "witch_gold", "witch_iron", "witch_diamond");
+            List.of(
+                    "witch_leather",
+                    "witch_gold",
+                    "witch_iron",
+                    "witch_diamond",
+                    "witch_netherite",
+                    "witch_nether_star");
 
     // GeckoLib cuts out of the texture every pixel that the glow picture doesn't leave wholly
     // empty, and draws it as see-through as it is there. So anything in between makes a hole in
