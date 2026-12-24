@@ -2,9 +2,6 @@ package io.github.virtuouz.slop.poi.world;
 
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.impl.Settings;
-import io.github.virtuouz.slop.poi.planner.data.IntRange;
-import io.github.virtuouz.slop.poi.planner.data.Poi;
-import io.github.virtuouz.slop.poi.planner.data.Size;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -55,7 +52,7 @@ public final class PlacementGameTest implements FabricGameTest {
     private static final ResourceKey<Structure> NETHER =
             ResourceKey.create(
                     Registries.STRUCTURE,
-                    ResourceLocation.fromNamespaceAndPath(SlopPoi.MOD_ID, "nether"));
+                    ResourceLocation.fromNamespaceAndPath(SlopPoi.MOD_ID, "below_ceiling"));
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "slopPoiWorld")
     public void aLocatedPlaceIsBuiltAcrossItsChunks(GameTestHelper helper) {
@@ -277,48 +274,6 @@ public final class PlacementGameTest implements FabricGameTest {
         helper.assertTrue(
                 !level.getBlockState(at.atY(-61)).is(Blocks.GRASS_BLOCK), "No floor on the ground");
         helper.succeed();
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiWorld")
-    public void sitesAreFoundUndergroundAndNotOverTheVoid(GameTestHelper helper) {
-        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
-        ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
-        Poi underground = poi("slop_poi:underground");
-        var found = PoiWorld.SITES.find(generation(nether, new ChunkPos(10, 10)), underground);
-        helper.assertTrue(found.isPresent(), "Nothing underground");
-        helper.assertTrue(found.get().origin().getY() >= nether.getMinBuildHeight() + 8, "Too low");
-        // Between the middle island and the outer ones there is nothing to stand on.
-        helper.assertTrue(
-                PoiWorld.SITES
-                        .find(generation(end, new ChunkPos(30, 30)), poi("slop_poi:end"))
-                        .isEmpty(),
-                "A site over the void");
-        helper.succeed();
-    }
-
-    private static Poi poi(String site) {
-        IntRange side = new IntRange(9, 9);
-        return new Poi(
-                "slop_poi_test:watchtower",
-                List.of(),
-                List.of(),
-                site,
-                new Size(side, side, side),
-                1);
-    }
-
-    private static Structure.GenerationContext generation(ServerLevel level, ChunkPos chunk) {
-        var source = level.getChunkSource();
-        return new Structure.GenerationContext(
-                level.registryAccess(),
-                source.getGenerator(),
-                source.getGenerator().getBiomeSource(),
-                source.randomState(),
-                level.getStructureManager(),
-                level.getSeed(),
-                chunk,
-                level,
-                biome -> true);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

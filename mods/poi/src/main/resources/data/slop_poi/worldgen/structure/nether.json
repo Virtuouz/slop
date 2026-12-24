@@ -1,8 +1,0 @@
-{
-  "type": "slop_poi:place",
-  "site": "slop_poi:nether",
-  "biomes": "#slop_poi:has_place/nether",
-  "step": "surface_structures",
-  "terrain_adaptation": "beard_box",
-  "spawn_overrides": {}
-}

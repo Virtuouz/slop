@@ -196,7 +196,8 @@ and where else the map alone rules it out.
 ## In the world
 
 Places are a normal structure type, `slop_poi:place`. The mod has one structure for each kind of
-site, `slop_poi:surface`, `slop_poi:underground`, `slop_poi:nether` and `slop_poi:end`, all in the
+site, `slop_poi:surface`, `slop_poi:underground`, `slop_poi:below_ceiling` and
+`slop_poi:floating_island`, all in the
 structure set `slop_poi:places`. So `/locate structure slop_poi:surface` finds the nearest one.
 Where they may stand is set by the biome tags `#slop_poi:has_place/<kind>`. A structure with no
 `poi` file for its kind is never looked for, and costs nothing.
@@ -224,9 +225,12 @@ its style and history. Each chunk then builds its own part. A place that was sta
 the same way even if its data pack has changed or gone. A saved plan that can't be read is left as
 it is, with a line in the log. A place may reach 8 chunks from where it starts.
 
-In the package `world`, three parts are meant to be replaced, all named in `PoiWorld`: the
-`SiteFinder` (now a rectangle around the chunk's middle, at a height that roughly fits), the
-planner's `test_building` step, and the `Builder` that turns a plan into blocks. A builder only
+Out of the box they are looked for in the Overworld (`surface`, `underground`), the Nether
+(`below_ceiling`) and the outer End (`floating_island`). A structure searches for a site only where
+its biomes are at the middle of the chunk, and for 3 of its places at most.
+
+In the package `world`, two parts are meant to be replaced, both named in `PoiWorld`: the
+planner's `test_building` step and the `Builder` that turns a plan into blocks. A builder only
 writes to a `Canvas`, which can't be read, so the order of chunks can't matter.
 
 ## The planner

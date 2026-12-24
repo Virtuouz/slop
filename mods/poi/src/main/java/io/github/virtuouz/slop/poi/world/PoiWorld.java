@@ -12,13 +12,10 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 /**
  * Where the planner meets the world. None of these types are sent to players.
  *
- * <p>The three parts that other steps of the engine replace are {@link #SITES}, {@link #PLANNER}
- * and {@link #BUILDER}. They are used by many threads at once and must not change anything of their
- * own.
+ * <p>The two parts that other steps of the engine replace are {@link #PLANNER} and {@link
+ * #BUILDER}. They are used by many threads at once and must not change anything of their own.
  */
 public final class PoiWorld {
-    public static final SiteFinder SITES = new SimpleSiteFinder();
-
     /**
      * Until there are steps for walls and rooms, every place gets the same hand-written building.
      */
