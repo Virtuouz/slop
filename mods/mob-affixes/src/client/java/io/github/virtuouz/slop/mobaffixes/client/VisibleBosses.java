@@ -116,12 +116,6 @@ public final class VisibleBosses {
         return look == null ? List.of() : look.marks();
     }
 
-    /** The ticks of a creeper's fuse, or 0 if the server never said. */
-    public static int fuse(Entity entity) {
-        MobLooks.Look look = LOOKS.get(entity.getId());
-        return look == null ? 0 : look.fuse();
-    }
-
     public static void setFactory(Function<EntityRendererProvider.Context, Models> renderers) {
         factory = renderers;
     }
