@@ -4,7 +4,13 @@
   "strikes": {
     "swipe": 0.5,
     "veil": 1.5,
-    "void_pull": 1.5
+    "void_pull": 1.5,
+    "void_gaze": 1.5,
+    "rift_orbs": 1,
+    "enrage": 1,
+    "eye_seals": 0.4,
+    "eye_opens": 0.8,
+    "spawn": 2
   },
   "speeds": {
     "walk": 5,
@@ -19,23 +25,56 @@
   "warnings": {
     "default": [
       [
-        "warn_1"
+        "warn_1",
+        "heart_1"
       ],
       [
-        "warn_2"
+        "warn_2",
+        "heart_2"
       ],
       [
-        "warn_3"
+        "warn_3",
+        "heart_3"
       ]
     ],
     "swipe": [
       [
         "warn_claws_right",
-        "warn_claws_left"
+        "warn_claws_left",
+        "heart_1"
       ],
       [
-        "warn_1"
+        "warn_1",
+        "heart_2"
       ]
-    ]
+    ],
+    "veil": [
+      [
+        "warn_claws_right",
+        "warn_claws_left",
+        "heart_1"
+      ],
+      [
+        "heart_2"
+      ],
+      [
+        "heart_3"
+      ]
+    ],
+    "void_pull": [
+      [
+        "warn_claws_right",
+        "heart_1"
+      ],
+      [
+        "heart_2"
+      ],
+      [
+        "heart_3"
+      ]
+    ],
+    "eye_seals": [],
+    "eye_opens": [],
+    "spawn": []
   }
 }

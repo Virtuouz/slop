@@ -1,6 +1,6 @@
 // The Nether Star form, the Star-Eater: tall, starved and too still.
 import{Model,sh,mix}from'./kit.mjs';
-import{fingers,strands,warnings,clawLight}from'./enderman_boss_kit.mjs';
+import{fingers,strands,warnings,clawLight,heart,claws,crest,faceEdge}from'./enderman_boss_kit.mjs';
 import{starMoves}from'./enderman_boss_moves.mjs';
 import{V,VD,sky,solid}from'./enderman_lib.mjs';
 import{skin,cloth,lining,sheen,ribs,bonem,pale,tip,strut,chain,drape,fray,veins,burn,shard,HERALD_CLOTH}from'./enderman_parts.mjs';
@@ -141,9 +141,13 @@ export function starved(){
  // small hands come out of the night inside it and hold on to the edges
  for(const[s,n]of[[1,'right'],[-1,'left']])[[94,.0],[75,1.2],[100,.6]].slice(0,s>0?3:2).forEach(([y,d],j)=>fingers(m,'torso',[0,1,2].map(i=>[[s*2,y-i*2+d,-2],[s*(5.6+(i==1)),y-i*2+d+.8,-6],[s*(3.6+(i==1)*.5),y-i*2+d-1.6,-6.4]]),'inner_hand_'+n+j));
  strands(m,'torso',[[-7,99,-3,24,-2],[6,97,-4,31,2],[-4,68,-3,19,-1],[3,70,-3,27,1],[-8,92,2,40,-2,2],[8,90,2,35,2,2],[0,101,4,48,0,4]]);
- for(const[s,n]of[[1,'right'],[-1,'left']]){strands(m,'forearm_'+n,[[s*10.3,56,-2,16,s],[s*10.2,42,-4,12,0]]);strands(m,'arm_'+n,[[s*9,82,0,20,s]]);clawLight(m,n,[s*11,14,-9],22)}
- warnings(m,'torso',{first:[[22,96,-4,24,2,24],[20,66,-6,20,2,-12]],second:[[13,152,-10,26,2,14],[30,82,2,30,3,52],[28,120,0,18,2,38],[26,44,-4,22,2,-34]],eye:{y:84,z:-18,w:64,h:56}});
+ for(const[s,n]of[[1,'right'],[-1,'left']]){strands(m,'forearm_'+n,[[s*10.3,56,-2,16,s],[s*10.2,42,-4,12,0]]);strands(m,'arm_'+n,[[s*9,82,0,20,s]]);clawLight(m,n)}
+ // the swallowed star, and shards out of the spine and the sides of the ribs
+ heart(m,'torso',[0,68.5,-4.5]);
+ warnings(m,'torso',[[[0,103,-3],[0,1,.2],30,5],[[5,99,-2],[.75,.8,0],34,5],[[5.5,93,0],[1,.3,0],30,4],[[5.5,87,0],[1,-.1,0],36,4],[[4.5,80,0],[1,-.45,0],28,4],[[2,88,3],[.5,.45,1],22,4]]);
  m.pack();fray(m,7);
+ // eye lights that still show from fifteen blocks
+ for(const c of m.bones.flatMap(b=>b.cubes))if(c.name=='point')c.inflate=-.1;
  // further back in that night, other eyes, small and in pairs
  {const c=m.bones.flatMap(b=>b.cubes).find(c=>c.name=='sky'),[w,,d]=c.size;for(const[x,y]of[[1,3],[5,6],[2,22],[4,25],[5,19],[1,11]])for(const i of[0,2]){const k=((c.uv[1]+d+y)*m.tw+c.uv[0]+d+x+i)*4;m.tex.set([236,226,255,255],k);m.glow.set([236,226,255,255],k)}}
  const around=['north','east','west','south'];
@@ -152,5 +156,6 @@ export function starved(){
  veins(m,/^(sleeve|foot)_/,{share:.5,faces:around,min:3});
  veins(m,/^drape_\w+_top$/,{share:.3,faces:['north','south'],min:8});
  burn(m,/^drape_\w+_end$/,.4);
+ claws(m);faceEdge(m);crest(m,/^(shoulder|bridge|skull)_/,[206,198,240],83);
  m.anims=starMoves(m);return m}
 

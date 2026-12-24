@@ -4,7 +4,7 @@ import{Model,sh,mix}from'./kit.mjs';
 import{V,VD,sky}from'./enderman_lib.mjs';
 import{skin,cloth,lining,sheen,ribs,bonem,pale,tip,strut,chain,drape,fray,veins,burn,shard,HOT}from'./enderman_parts.mjs';
 import{skull}from'./enderman_starved.mjs';
-import{fingers,strands,warnings,clawLight,writeLook}from'./enderman_boss_kit.mjs';
+import{fingers,strands,warnings,clawLight,claws,crest,writeLook}from'./enderman_boss_kit.mjs';
 import{colossusMoves,starMoves,GAITS}from'./enderman_boss_moves.mjs';
 import{starved}from'./enderman_starved.mjs';
 const SIDES=[[1,'right'],[-1,'left']],lid=pale(.46,.16),lid_=pale(.34,.12),ridge=pale(.42,.14);
@@ -74,13 +74,17 @@ export function colossus(){const m=new Model('enderman_netherite',256,512,61);
  // small hands have hooked themselves over the edges of its chest from inside
  for(const[s,n]of SIDES)fingers(m,'torso',[0,1,2,3].map(i=>{const y=54+i*3.2+(s<0?1.4:0),out=i==1||i==2?1.5:0;return[[s*4.5,y,-10],[s*(7.6+out*.3),y+.6,-15.5-out*.4],[s*(5.4-out*.5),y-1.4,-15.8]]}),'inner_hand_'+n);
  strands(m,'torso',[[-9,58,-11,16,-2],[-5,50,-10,22,1],[3,49,-9,13,0],[8,55,-11,27,2],[-13,60,-6,30,-1],[12,62,-2,19,1],[0,69,8,24,0,3],[6,66,12,34,1,2]]);
- for(const[s,n]of SIDES){strands(m,'forearm_'+n,[[s*(s>0?18:16),s>0?36:40,-10,17,s],[s*15.5,24,-18,9,0]]);clawLight(m,n,[s*(s>0?15:13),6,s>0?-33:-28],18)}
- warnings(m,'torso',{first:[[27,70,-6,20,2,28],[24,38,-10,16,2,-14]],second:[[14,92,-4,22,2,12],[34,54,2,24,3,50],[30,82,4,14,2,40]],eye:{y:60,z:-19,w:58,h:46}});
- m.pack();fray(m,8);paint(m);m.anims=colossusMoves(m);return m}
+ for(const[s,n]of SIDES){strands(m,'forearm_'+n,[[s*(s>0?18:16),s>0?36:40,-10,17,s],[s*15.5,24,-18,9,0]]);clawLight(m,n)}
+ // shards out of the arch of the back and out of the ribs
+ warnings(m,'torso',[[[0,73,-4],[0,1,.25],30,5],[[0,67,9],[0,.6,1],24,5],[[5,69,4],[.6,.8,.4],28,5],[[9,66,-6],[1,.55,0],30,5],[[9,61,-11],[1,0,-.35],24,4],[[6,57,-10],[.9,-.55,-.4],18,4],[[4,71,-12],[.35,1,-.35],22,4]]);
+ m.pack();fray(m,8);paint(m);claws(m);m.anims=colossusMoves(m);return m}
 
-/** The settings files of TIERS.md. Three stages before every move; a sweep catches light on its claws first. */
-export const settings=star=>({size:star?3.1:1.8,shadow:star?1.9:1.7,strikes:{swipe:.5,veil:1.5,void_pull:1.5},speeds:{walk:GAITS[star?'star':'colossus'].speed/16,run:GAITS[star?'star_run':'colossus_run'].speed/16},
- tracking:{bone:'look',range:32,yaw:70,pitch:35},warnings:{default:[['warn_1'],['warn_2'],['warn_3']],swipe:[['warn_claws_right','warn_claws_left'],['warn_1']]}});
+/** The settings files of TIERS.md. The shards grow in three stages; a veil and a sweep light the claws instead, and
+ * a pull lights the one hand that takes hold. */
+export const settings=star=>{const both=['warn_claws_right','warn_claws_left'],light=(stages)=>stages.map((s,i)=>star?[...s,'heart_'+(i+1)]:s);
+ return{size:star?3.1:1.8,shadow:star?1.9:1.7,strikes:{swipe:.5,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,enrage:1,eye_seals:.4,eye_opens:.8,spawn:2},
+ speeds:{walk:GAITS[star?'star':'colossus'].speed/16,run:GAITS[star?'star_run':'colossus_run'].speed/16},tracking:{bone:'look',range:32,yaw:70,pitch:35},
+ warnings:{default:light([['warn_1'],['warn_2'],['warn_3']]),swipe:light([both,['warn_1']]),veil:light([both,[],[]]),void_pull:light([['warn_claws_right'],[],[]]),eye_seals:[],eye_opens:[],spawn:[]}}};
 
 /** Cracks all over the body, the more the bigger the piece; the hems burn. */
 function paint(m){const around=['north','east','west','south'],big=/^(spine|pelvis|breast|shoulder|neck|thigh)/;

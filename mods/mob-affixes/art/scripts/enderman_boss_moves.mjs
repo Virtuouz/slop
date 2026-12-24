@@ -13,6 +13,10 @@ const cloths=m=>m.bones.filter(b=>/^(mantle|waist)_/.test(b.name)&&b.cubes.lengt
 const flare=(m,list)=>Object.fromEntries(cloths(m).map(b=>{const s=Math.sign(b.pivot[0])||1,back=b.pivot[2]>0?-1:1,side=/side/.test(b.name);
  return[b.name,{r:list.map(([t,a])=>[t,side?[0,0,s*a]:[back*a,0,s*a*.3]])}]}));
 
+/** Where the middle of the face is in a pose, in model pixels. */
+function faceAt(m,pose){const b=bone(m,'head_right'),h=bone(m,'head').pivot,p=[h[0],h[1]+8,h[2]-5];m.pose=pose;const a=m.matrix(b);m.pose=null;
+ return[0,1,2].map(i=>a[i*4]*p[0]+a[i*4+1]*p[1]+a[i*4+2]*p[2]+a[i*4+3])}
+
 /** boss: speed in pixels a second, half the stride, how long each foot stands, the crouch, and what walks. */
 export const GAITS={colossus:{speed:72,half:26,share:.62,drop:5,limbs:[['foot_left',0],['hand_left',.25],['foot_right',.5],['hand_right',.75]]},
  star:{speed:80,half:28,share:.6,drop:11,limbs:[['foot_left',0],['foot_right',.5]]},
@@ -42,12 +46,14 @@ function walk(m,kind){const{speed,half,share,drop,limbs}=GAITS[kind],len=+(2*hal
  if(!quad)for(const[s,n]of SIDES){keys['arm_'+n]={r:[0,.25,.5,.75,1].map(u=>[+(len*u).toFixed(4),[Math.sin(u*2*Math.PI)*-s*8+5,0,s*4]])};keys['forearm_'+n]={r:K([0,[8,0,0]],[len,[8,0,0]])}}
  for(const b of cloths(m)){const back=b.pivot[2]>0?-1:1,side=/side/.test(b.name),s=Math.sign(b.pivot[0])||1,ph=b.pivot[0]*.7+b.pivot[2];
   keys[b.name]={r:[0,.25,.5,.75,1].map(u=>{const v=Math.sin(u*2*Math.PI+ph)-Math.sin(ph);return[+(len*u).toFixed(4),side?[0,0,s*(4+v*2)]:[back*(10+v*3),0,0]]})}}
- return{length:len,loop:'loop',keys:only(m,keys)}}
+ return{length:len,loop:'loop',steps:limbs.map(([,off])=>Math.max(.02,+(off*len).toFixed(3))).sort((a,b)=>a-b),keys:only(m,keys)}}
 
 /** Puts hands where a move wants them: list is [time, target or null, wrist turn], base(t) the body at that time. */
 function hands(m,keys,n,list){const out={['arm_'+n]:[],['forearm_'+n]:[],['hand_'+n]:[]};let guess=[20,0,0];
- for(const[t,target,wrist,base]of list){let o=null;if(target){o=reach(m,[['arm_'+n,0,guess[0],-160,170],['arm_'+n,2,guess[2],-100,100],['forearm_'+n,0,guess[1],-110,120]],'hand_'+n,target,base||{});guess=[o['arm_'+n][0],o['forearm_'+n][0],o['arm_'+n][2]]}
-  out['arm_'+n].push([t,o?o['arm_'+n]:[0,0,0]]);out['forearm_'+n].push([t,o?o['forearm_'+n]:[0,0,0]]);out['hand_'+n].push([t,wrist||[0,0,0]])}
+ for(const[t,target,wrist,base]of list){let o=null;if(wrist?.hang!==undefined)guess=[130,0,0];if(target){o=reach(m,[['arm_'+n,0,guess[0],-160,170],['arm_'+n,2,guess[2],-100,100],['forearm_'+n,0,guess[1],-110,150],...(wrist?.hang===undefined?[]:[['forearm_'+n,2,0,-110,110]])],'hand_'+n,target,base||{});guess=[o['arm_'+n][0],o['forearm_'+n][0],o['arm_'+n][2]]}
+  // {hang: x} turns the hand back against the arm, so that the claws keep that angle to the ground
+  const turn=wrist?.hang===undefined?wrist||[0,0,0]:[+(wrist.hang-o['arm_'+n][0]-o['forearm_'+n][0]-(base?.torso?.r[0]||0)).toFixed(1),0,-o['arm_'+n][2]];
+  out['arm_'+n].push([t,o?o['arm_'+n]:[0,0,0]]);out['forearm_'+n].push([t,o?o['forearm_'+n]:[0,0,0]]);out['hand_'+n].push([t,turn])}
  for(const[b,ks]of Object.entries(out))keys[b]={r:ks}}
 
 function hurt(m,quad){const k={torso:R([0],[.05,[quad?6:11,0,4]],[.18,[quad?5:10,0,3]],[.4]),neck:R([0],[.05,[-8,0,-10]],[.18,[-7,0,-9]],[.4]),head:R([0],[.05,[0,0,16]],[.18,[0,0,14]],[.4])};
@@ -67,6 +73,68 @@ function angry(m){const L=1.6,k={head:R([0],[1,[0,0,0]],[1.04,[0,0,14]],[1.09],[
   k['head_'+n]=P([0,[s*1.2,0,0]],[1,[s*1.2,0,0]],[1.06,[s*2,0,0]],[1.2,[s*1.2,0,0]],[L,[s*1.2,0,0]])}
  return{length:L,loop:'loop',keys:only(m,k)}}
 
+/** The face turns, the tears, the scream, the weak state, the carried block and the arrival. */
+function rest(m,quad){const item=n=>bone(m,'item_'+n).pivot,both=f=>{const k={};for(const[s,n]of SIDES)f(k,s,n);return k};
+ const turn=bone(m,'head').rotation[2];// how far the face is from upright
+ const right=-turn;
+ // gaze, 1.5 and two seconds after: all else stops while the face comes round, the right way up, and then parts
+ const gaze=(()=>{const L=4.2,k=both((k,s,n)=>{hands(m,k,n,quad?[[0],[1,[s*30,8,-20],[0,0,0],{}],[3.5,[s*30,8,-20],[0,0,0],{}],[L]]:[[0],[1.3,[s*34,40,-6],[0,0,s*20],{}],[3.5,[s*34,40,-6],[0,0,s*20],{}],[L]]);
+    k['head_'+n]=P([0],[1.4,[s*.3,0,0]],[1.5,[s*4,0,0]],[3.5,[s*4,0,0]],[3.9]);k['claws_'+n]=R([0],[1.4,[15,0,0]],[1.5,[35,0,0]],[3.5,[35,0,0]],[L])});
+  k.torso=R([0],[1.4,[quad?8:-12,0,0]],[3.5,[quad?8:-12,0,0]],[L]);
+  k.neck=R([0],[1.4,[quad?30:24,0,quad?-6:0]],[3.5,[quad?30:24,0,quad?-6:0]],[L]);
+  k.head={r:K([0],[.4,[0,0,right*.1]],[1.4,[0,0,right]],[3.5,[0,0,right]],[L]),s:[[0,1],[1.4,1],[1.5,1.3],[3.5,1.3],[3.9,1],[L,1]]};
+  k.chest_eye={s:[[0,1],[1,.6],[1.5,.3],[3.5,.3],[L,1]]};return once(m,L,k)})();
+ // orbs, 1: the hands go back over the shoulders, take hold of the dark there and pull it open
+ const orbs=(()=>{const L=3,o={root:{p:[0,quad?-4:0,0]},torso:{r:[quad?6:-6,0,0]}},k=both((k,s,n)=>{const y=quad?84:132,x=quad?30:28;
+    hands(m,k,n,[[0],[.6,[s*10,y,18],[-20,0,0],o],[.9,[s*8,y,20],[-20,0,0],o],[1,[s*x,y+4,14],[20,0,s*30],o],[2.6,[s*(x+3),y+6,14],[20,0,s*35],o],[L]]);
+    k['claws_'+n]=R([0],[.6,[-50,0,0]],[.9,[-70,0,0]],[1,[35,0,0]],[2.6,[35,0,0]],[L]);k['rift_'+n]=P([0],[.9],[1,[s*4,0,0]],[2.6,[s*4,0,0]],[L])});
+  k.torso=R([0],[.9,[quad?-8:-14,0,0]],[1,[quad?10:8,0,0]],[2.6,[quad?9:7,0,0]],[L]);
+  k.neck=R([0],[.9,[quad?-18:14,0,0]],[1,[quad?10:-10,0,0]],[2.6,[quad?10:-10,0,0]],[L]);
+  return once(m,L,{...k,...flare(m,[[0,0],[.9,-6],[1,24],[2.6,16],[L,0]])})})();
+ // enrage, 1: it curls up round itself and then there is nothing of it that is not spread wide
+ const enrage=(()=>{const L=1.8,curl={root:{p:[0,-10,0]},torso:{r:[-22,0,0]}},wide={root:{p:[0,0,6]},torso:{r:[24,0,0]}},k=both((k,s,n)=>{
+    hands(m,k,n,[[0],[.7,[s*4,quad?34:64,-28],[-40,0,0],curl],[.9,[s*3,quad?32:60,-28],[-40,0,0],curl],[1,[s*(quad?44:52),quad?60:108,-6],[10,0,s*40],wide],[1.5,[s*(quad?46:54),quad?62:110,-4],[15,0,s*45],wide],[L]]);
+    k['claws_'+n]=R([0],[.9,[-60,0,0]],[1,[40,0,0]],[1.5,[40,0,0]],[L]);
+    k['head_'+n]=P([0],[.9],[1,[s*5,0,0]],[1.2,[s*4,0,0]],[1.3,[s*6,0,0]],[1.5,[s*5,0,0]],[L]);k['rift_'+n]=P([0],[.9],[1,[s*7,0,0]],[1.5,[s*7,0,0]],[L])});
+  k.root=P([0],[.7,[0,-10,0]],[.9,[0,-11,0]],[1,[0,0,7]],[1.5,[0,0,7]],[L]);
+  k.torso=R([0],[.7,[-22,0,0]],[.9,[-24,0,0]],[1,[24,0,0]],[1.15,[23,0,3]],[1.25,[25,0,-3]],[1.35,[24,0,2]],[1.5,[23,0,0]],[L]);
+  k.neck=R([0],[.9,[-30,0,0]],[1,[quad?20:-16,0,0]],[1.5,[quad?20:-16,0,0]],[L]);
+  k.chest_eye={s:[[0,1],[.9,.3],[1,1.9],[1.5,1.8],[L,1]]};
+  return once(m,L,{...k,...flare(m,[[0,0],[.9,-9],[1,34],[1.5,26],[L,0]])})})();
+ // Sightless: the hands go up and lie over the face, and the eye in the chest shuts
+ const low={root:{p:[0,quad?-9:-18,0]},torso:{r:[quad?-6:-34,0,0]}},neck=quad?[6,0,0]:[30,0,0];
+ const bowed={...low,neck:{r:neck}},at=faceAt(m,bowed);
+ const cover=both((k,s,n)=>hands(m,k,n,[[0],[0.001,[at[0]+s*(quad?4:3),at[1]+(quad?5:13),at[2]-(quad?10:8)],{hang:quad?-75:0},bowed],[1]]));
+ const covered=Object.fromEntries(Object.entries(cover).map(([b,c])=>[b,c.r[1][1]]));
+ const held=(extra,L)=>({...Object.fromEntries(Object.entries(covered).map(([b,v])=>[b,R([0,v],[L,v])])),...extra});
+ const closed=L=>({s:[[0,.1],[L,.1]]});
+ const seals={length:.8,loop:'hold',keys:only(m,{...Object.fromEntries(Object.entries(covered).map(([b,v])=>[b,R([0],[.4,v],[.8,v])])),
+  root:P([0],[.4,low.root.p],[.8,low.root.p]),torso:R([0],[.4,low.torso.r],[.8,low.torso.r]),neck:R([0],[.4,neck],[.8,neck]),chest_eye:{s:[[0,1],[.3,1],[.4,.1],[.8,.1]]}})};
+ // listening: it stays low behind its hands, and the head goes quickly from one sound to another
+ const listen=(()=>{const L=2.4,k=held({root:P([0,low.root.p],[L,low.root.p]),torso:R([0,low.torso.r],[1.2,low.torso.r.map((v,i)=>v+(i?0:3))],[L,low.torso.r]),
+   neck:R([0,neck],[.5,neck],[.6,[neck[0]-6,24,0]],[1.4,[neck[0]-6,24,0]],[1.5,[neck[0]+4,-26,8]],[2.1,[neck[0]+4,-26,8]],[L,neck]),chest_eye:closed(L)},L);
+  return{length:L,loop:'loop',keys:only(m,k)}})();
+ // feeling its way: the walk, with the head sweeping and the eye shut
+ const grope=(()=>{const w=walk(m,quad?'colossus':'star'),L=w.length;return{...w,keys:only(m,{...w.keys,neck:R([0,[quad?-4:14,-26,0]],[L/2,[quad?-4:14,26,0]],[L,[quad?-4:14,-26,0]]),chest_eye:closed(L)})}})();
+ const opens={length:1,loop:'hold',keys:only(m,{...Object.fromEntries(Object.entries(covered).map(([b,v])=>[b,R([0,v],[.6,v],[.8,[0,0,0]],[1])])),
+  root:P([0,low.root.p],[.6,low.root.p],[.8],[1]),torso:R([0,low.torso.r],[.6,low.torso.r],[.8,[8,0,0]],[1]),neck:R([0,neck],[.6,neck],[.8,[-8,0,0]],[1]),chest_eye:{s:[[0,.1],[.7,.1],[.8,1.7],[1,1]]}})};
+ // carrying: the Colossus tucks the block under its face with one hand and goes on three; the Star-Eater holds it to its belly
+ const carry=(()=>{const k={},sides=quad?[[1,'right']]:SIDES;for(const[s,n]of sides){const target=quad?[5,24,-30]:[s*7,66,-18];
+    const o=reach(m,[['arm_'+n,0,20,-160,170],['arm_'+n,2,0,-100,100],['forearm_'+n,0,30,-20,150]],'item_'+n,target);
+    k['arm_'+n]=R([0,o['arm_'+n]],[1,o['arm_'+n]]);k['forearm_'+n]=R([0,o['forearm_'+n]],[1,o['forearm_'+n]]);
+    const curl=R([0,[quad?35:-30,0,0]],[1,[quad?35:-30,0,0]]);k['claws_'+n]=curl}
+  return{length:1,loop:'loop',keys:only(m,k)}})();
+ m.pose=carry.keys.arm_right&&Object.fromEntries(Object.entries(carry.keys).map(([b,c])=>[b,{r:c.r[0][1]}]));
+ {const at=m.matrix(bone(m,'item_right')),p=item('right'),grip=[0,1,2].map(i=>at[i*4]*p[0]+at[i*4+1]*p[1]+at[i*4+2]*p[2]+at[i*4+3]);
+  bone(m,'carried_block').pivot=[quad?+grip[0].toFixed(1):0,+grip[1].toFixed(1),+grip[2].toFixed(1)]}m.pose=null;
+ // arriving, 2: it comes up out of the floor folded, head last to lift, and opens
+ const spawn=(()=>{const L=2,sunk=quad?-66:-112,k=both((k,s,n)=>{k['arm_'+n]=R([0,[-20,0,s*40]],[1.2,[-30,0,s*50]],[1.7,[6,0,s*6]],[L]);k['forearm_'+n]=R([0,[110,0,0]],[1.2,[90,0,0]],[1.7,[0,0,0]],[L]);
+    k['claws_'+n]=R([0,[-60,0,0]],[1.4,[35,0,0]],[L]);k['rift_'+n]=P([0],[1.6],[1.72,[s*6,0,0]],[L])});
+  k.root=P([0,[0,sunk,0]],[.4,[0,sunk*.72,0]],[.55,[0,sunk*.7,0]],[1,[0,sunk*.34,0]],[1.15,[0,sunk*.32,0]],[1.6,[0,-6,0]],[L]);
+  k.torso=R([0,[-30,0,0]],[1.2,[-24,0,0]],[1.7,[8,0,0]],[L]);k.neck=R([0,[-40,0,0]],[1.5,[-40,0,0]],[1.62,[14,0,0]],[L]);
+  k.chest_eye={s:[[0,.1],[1.6,.1],[1.72,1.8],[L,1]]};return{length:L,loop:'once',keys:only(m,k)}})();
+ return{void_gaze:gaze,rift_orbs:orbs,enrage,eye_seals:seals,sightless:listen,sightless_walk:grope,eye_opens:opens,carry,spawn}}
+
 /** The Colossus. Its hands are its front feet, so a blow is one of them leaving the floor. */
 export function colossusMoves(m){const A=bone(m,'hand_right').pivot,B=bone(m,'hand_left').pivot;
  const idle=(()=>{const L=8,k={torso:{r:wave(L,(a,c)=>[(c-1)*-.7,0,0],8)},
@@ -80,21 +148,25 @@ export function colossusMoves(m){const A=bone(m,'hand_right').pivot,B=bone(m,'ha
    torso:R([0],[.3,[9,-14,-6]],[.4,[10,-15,-6]],[.5,[-14,18,6]],[.7,[-13,17,6]],[L]),neck:R([0],[.4,[-6,14,0]],[.5,[10,-20,0]],[.7,[9,-18,0]],[L])};
   hands(m,k,'right',[[0],[.3,[34,66,-20],[-30,0,0],up],[.4,[36,68,-18],[-35,0,0],up],[.5,[2,26,-58],[25,0,0],hit],[.62,[-22,20,-46],[30,0,0],hit],[.75,[-22,20,-46],[30,0,0],hit],[L]]);
   return once(m,L,{...k,...flare(m,[[0,0],[.4,-6],[.55,20],[.75,12],[L,0]])})})();
- // veil, 1.5: it folds down into itself and shakes, then the arms are wide and it has already struck
- const veil=(()=>{const L=2.3,low={root:{p:[0,-16,6]},torso:{r:[-12,0,0]}},out={root:{p:[0,-4,-6]},torso:{r:[8,0,0]}},shake=[...Array(9)].map((_,i)=>[.7+i*.08,[-12+(i%2?2.5:-1),0,i%2?3:-3]]);
-  const k={root:P([0],[.6,[0,-16,6]],[1.36,[0,-18,7]],[1.5,[0,-4,-6]],[1.75,[0,-6,-6]],[L]),torso:R([0],[.6,[-12,0,0]],...shake,[1.5,[8,0,0]],[1.75,[6,0,0]],[L]),
-   neck:R([0],[.6,[-26,0,0]],[1.36,[-30,0,0]],[1.5,[24,0,0]],[1.75,[22,0,0]],[L])};
-  for(const[s,n]of SIDES){hands(m,k,n,[[0],[.6,[s*8,16,-20],[0,0,0],low],[1.36,[s*6,18,-18],[0,0,0],low],[1.5,[s*34,48,-30],[-20,0,s*18],out],[1.62,[s*6,26,-56],[35,0,0],out],[1.85,[s*5,24,-54],[30,0,0],out],[L]]);
-   k['rift_'+n]=P([0],[1.36],[1.5,[s*5,0,0]],[1.85,[s*4,0,0]],[L]);k['leg_'+n]=R([0],[.6,[16,0,s*4]],[1.36,[18,0,s*4]],[1.5],[L]);k['shin_'+n]=R([0],[.6,[-28,0,0]],[1.36,[-30,0,0]],[1.5],[L])}
-  return once(m,L,{...k,...flare(m,[[0,0],[.6,-7],[1.36,-9],[1.5,30],[1.75,24],[L,0]])})})();
- // void pull, 1.5: it rears up off its hands, spreads them, and the eye in its chest opens
- const pull=(()=>{const L=2.5,up={root:{p:[0,2,8]},torso:{r:[24,0,0]}},drag={root:{p:[0,-9,4]},torso:{r:[2,0,0]}};
-  const k={root:P([0],[.9,[0,2,8]],[1.38,[0,3,9]],[1.5,[0,-9,4]],[2,[0,-9,4]],[L]),torso:R([0],[.9,[22,0,0]],[1.38,[25,0,0]],[1.5,[2,0,0]],[2,[2,0,0]],[L]),
-   neck:R([0],[.9,[-22,0,14]],[1.38,[-26,0,16]],[1.5,[14,0,0]],[2,[14,0,0]],[L]),chest_eye:{s:[[0,1],[.5,1],[.9,1.3],[1.38,1.4],[1.5,1.9],[2,1.9],[L,1]]}};
-  for(const[s,n]of SIDES){hands(m,k,n,[[0],[.9,[s*38,60,-24],[-15,0,s*25],up],[1.38,[s*40,66,-22],[-20,0,s*28],up],[1.5,[s*24,14,-30],[20,0,0],drag],[2,[s*20,12,-26],[25,0,0],drag],[L]]);
-   k['rift_'+n]=P([0],[.6],[.9,[s*3,0,0]],[1.38,[s*4,0,0]],[1.5,[s*6,0,0]],[2,[s*6,0,0]],[L])}
-  return once(m,L,{...k,...flare(m,[[0,0],[.9,8],[1.38,12],[1.5,34],[2,28],[L,0]])})})();
- return{idle,walk:walk(m,'colossus'),run:walk(m,'colossus_run'),angry:angry(m),attack:swipe,swipe,veil,void_pull:pull,hurt:hurt(m,true),death:death(m,true)}}
+ // veil, 1.5: the arms open wide, close over the face like a curtain and hang there shaking; then it is torn open
+ const veil=(()=>{const L=2.3,wide={root:{p:[0,-4,4]},torso:{r:[14,0,0]}},shut={root:{p:[0,-10,4]},torso:{r:[2,0,0]}},tremble=[...Array(5)].map((_,i)=>[.9+i*.1,[2+(i%2?2:-1),0,i%2?2:-2]]);
+  const k={root:P([0],[.35,[0,-4,4]],[.8,[0,-10,4]],[1.36,[0,-11,4]],[1.5,[0,-4,-8]],[1.75,[0,-5,-8]],[L]),torso:R([0],[.35,[14,0,0]],[.8,[2,0,0]],...tremble,[1.5,[10,0,0]],[1.75,[8,0,0]],[L]),
+   neck:R([0],[.8,[-14,0,0]],[1.36,[-16,0,0]],[1.5,[22,0,0]],[1.75,[20,0,0]],[L])};
+  for(const[s,n]of SIDES){const y=s>0?40:33,z=s>0?-42:-39;
+   hands(m,k,n,[[0],[.35,[s*40,52,-22],[-20,0,s*20],wide],[.8,[-s*1,y,z],{hang:-80},shut],[1.36,[-s*3,y-2,z],{hang:-85},shut],[1.5,[s*38,46,-30],[-20,0,s*25],{}],[1.8,[s*34,40,-30],[-10,0,s*20],{}],[L]]);
+   k['claws_'+n]=R([0],[.8,[-10,0,0]],[1.36,[-15,0,0]],[1.5,[40,0,0]],[L]);
+   k['rift_'+n]=P([0],[1.36],[1.5,[s*5,0,0]],[1.85,[s*4,0,0]],[L])}
+  return once(m,L,{...k,...flare(m,[[0,0],[.35,10],[.8,-8],[1.36,-9],[1.5,30],[1.75,24],[L,0]])})})();
+ // void pull, 1.5: it leans back off its hands, one arm goes out to the place, and the hand closes on it and hauls
+ const pull=(()=>{const L=2.5,back={root:{p:[0,0,10]},torso:{r:[22,-14,0]}},haul={root:{p:[0,-6,12]},torso:{r:[28,8,0]}};
+  const k={root:P([0],[.7,[0,0,9]],[1.38,[0,1,11]],[1.5,[0,-6,13]],[2,[0,-6,13]],[L]),torso:R([0],[.7,[20,-14,0]],[1.38,[24,-16,0]],[1.5,[29,8,0]],[2,[28,8,0]],[L]),
+   neck:R([0],[.7,[-20,12,0]],[1.38,[-22,12,0]],[1.5,[-10,-10,0]],[2,[-10,-10,0]],[L]),chest_eye:{s:[[0,1],[.7,1],[1.38,1.25],[1.5,1.6],[2,1.6],[L,1]]}};
+  hands(m,k,'right',[[0],[.7,[8,52,-58],[0,0,0],back],[1.38,[6,54,-64],[0,0,0],back],[1.5,[24,50,-24],[25,0,0],haul],[2,[24,48,-22],[25,0,0],haul],[L]]);
+  hands(m,k,'left',[[0],[.7,[-30,34,34],[30,0,-20],back],[1.38,[-32,38,36],[35,0,-20],back],[1.5,[-36,30,22],[30,0,-20],haul],[2,[-36,30,22],[30,0,-20],haul],[L]]);
+  k.claws_right=R([0],[.7,[30,0,0]],[1.2,[38,0,0]],[1.38,[-30,0,0]],[1.5,[-85,0,0]],[2,[-85,0,0]],[L]);k.thumb_right=R([0],[.7,[-20,-20,0]],[1.2,[-25,-25,0]],[1.5,[55,35,0]],[2,[55,35,0]],[L]);
+  for(const[s,n]of SIDES)k['rift_'+n]=P([0],[.9,[s*2,0,0]],[1.5,[s*3,0,0]],[2,[s*3,0,0]],[L]);
+  return once(m,L,{...k,...flare(m,[[0,0],[.7,-6],[1.38,-8],[1.5,30],[2,24],[L,0]])})})();
+ return{idle,walk:walk(m,'colossus'),run:walk(m,'colossus_run'),angry:angry(m),attack:swipe,swipe,veil,void_pull:pull,hurt:hurt(m,true),death:death(m,true),...rest(m,true)}}
 
 /** The Star-Eater. It stands very straight and very still; to reach you it has to fold the whole way down. */
 export function starMoves(m){const wound=(n,i)=>'finger_'+n+'_'+i;
@@ -114,20 +186,24 @@ export function starMoves(m){const wound=(n,i)=>'finger_'+n+'_'+i;
   legs(k,[[0,0],[.36,8],[.5,20],[.72,20],[L,0]]);
   hands(m,k,'right',[[0],[.3,[40,104,14],[-25,0,0],up],[.4,[42,108,16],[-30,0,0],up],[.5,[4,22,-58],[20,0,0],hit],[.62,[-30,24,-40],[30,0,0],hit],[.78,[-30,24,-40],[30,0,0],hit],[L]]);
   return once(m,L,{...k,...flare(m,[[0,0],[.4,-5],[.55,22],[.75,14],[L,0]])})})();
- // veil, 1.5: it draws itself up taller than it can be, shuddering, and is suddenly folded over you with both hands
- const veil=(()=>{const L=2.3,up=bow(0,9).pose,hit=bow(22,-52).pose,shake=[...Array(9)].map((_,i)=>[.7+i*.08,[9+(i%2?2:-1),i%2?5:-5,i%2?3:-3]]);
-  const k={root:P([0],[.6,[0,4,0]],[1.36,[0,5,0]],[1.5,[0,-22,0]],[1.75,[0,-22,0]],[L]),torso:R([0],[.6,[9,0,0]],...shake,[1.5,[-52,0,0]],[1.75,[-50,0,0]],[L]),
-   neck:R([0],[.6,[-20,0,18]],[1.36,[-24,0,22]],[1.5,[46,0,0]],[1.75,[44,0,0]],[L])};
+ // veil, 1.5: it draws up, the long arms open, and close before its face and breast like two curtains
+ const veil=(()=>{const L=2.3,open=bow(0,10).pose,shut={...bow(4,-20).pose,neck:{r:[-10,0,0]}},face=faceAt(m,shut),hit=bow(22,-48).pose,tremble=[...Array(5)].map((_,i)=>[.9+i*.1,[-20+(i%2?1.5:-1),0,i%2?2:-2]]);
+  const k={root:P([0],[.35,[0,3,0]],[.8,[0,-4,0]],[1.36,[0,-4,0]],[1.5,[0,-22,0]],[1.75,[0,-22,0]],[L]),torso:R([0],[.35,[10,0,0]],[.8,[-20,0,0]],...tremble,[1.5,[-48,0,0]],[1.75,[-46,0,0]],[L]),
+   neck:R([0],[.8,[-10,0,0]],[1.36,[-10,0,0]],[1.5,[42,0,0]],[1.75,[40,0,0]],[L])};
   legs(k,[[0,0],[1.36,0],[1.5,22],[1.75,22],[L,0]]);
-  for(const[s,n]of SIDES){hands(m,k,n,[[0],[.6,[s*30,100,0],[-20,0,s*15],up],[1.36,[s*36,116,4],[-30,0,s*20],up],[1.5,[s*22,40,-58],[10,0,s*20],hit],[1.62,[s*4,30,-56],[35,0,0],hit],[1.85,[s*4,30,-54],[30,0,0],hit],[L]]);
-   k['rift_'+n]=P([0],[1.36],[1.5,[s*7,0,0]],[1.85,[s*6,0,0]],[L])}
-  return once(m,L,{...k,...flare(m,[[0,0],[.6,-4],[1.36,-6],[1.5,30],[1.75,22],[L,0]])})})();
- // void pull, 1.5: the two hands that held the wound shut let go of it
- const pull=(()=>{const L=2.5,k={root:P([0],[1.38],[1.5,[0,-7,0]],[2,[0,-7,0]],[L]),torso:R([0],[1.38,[7,0,0]],[1.5,[-13,0,0]],[2,[-13,0,0]],[L]),
-   neck:R([0],[.9,[-14,0,-14]],[1.38,[-18,0,-16]],[1.5,[22,0,0]],[2,[22,0,0]],[L]),chest_eye:{s:[[0,1],[.6,1],[1.38,1.25],[1.5,2.1],[2,2.1],[L,1]]}};
-  legs(k,[[0,0],[1.38,0],[1.5,7],[2,7],[L,0]]);
-  for(const[s,n]of SIDES){k['rift_'+n]={p:K([0],[.6,[s*2,0,0]],[1.38,[s*4,0,-2]],[1.5,[s*15,0,-6]],[2,[s*15,0,-6]],[L]),r:K([0],[1.38],[1.5,[0,-s*30,s*8]],[2,[0,-s*30,s*8]],[L])};
-   for(const i of[0,1])k[wound(n,i)]=R([0],[1.38,[0,0,0]],[1.5,[0,s*40,s*(i?-18:18)]],[2,[0,s*40,s*(i?-18:18)]],[L]);
-   hands(m,k,n,[[0],[.9,[s*30,56,-14],[0,0,s*20],{}],[1.38,[s*36,66,-14],[0,0,s*25],{}],[1.5,[s*44,86,-20],[-30,0,s*35],{}],[2,[s*44,86,-20],[-30,0,s*35],{}],[L]])}
-  return once(m,L,{...k,...flare(m,[[0,0],[1.38,6],[1.5,34],[2,30],[L,0]])})})();
- return{idle,walk:walk(m,'star'),run:walk(m,'star_run'),angry:angry(m),attack:swipe,swipe,veil,void_pull:pull,hurt:hurt(m,false),death:death(m,false)}}
+  for(const[s,n]of SIDES){const y=face[1]+(s>0?13:8),z=face[2]-(s>0?11:7);
+   hands(m,k,n,[[0],[.35,[s*48,100,-10],[-20,0,s*30],open],[.8,[face[0]+s*4,y,z],{hang:0},shut],[1.36,[face[0]+s*2,y,z],{hang:0},shut],[1.5,[s*40,60,-44],[10,0,s*30],hit],[1.85,[s*36,48,-46],[20,0,s*20],hit],[L]]);
+   k['claws_'+n]=R([0],[1.36],[1.5,[40,0,0]],[1.8,[30,0,0]],[L]);
+   k['rift_'+n]=P([0],[.8],[1.36],[1.5,[s*7,0,0]],[1.85,[s*6,0,0]],[L])}
+  return once(m,L,{...k,...flare(m,[[0,0],[.35,8],[.8,-5],[1.36,-6],[1.5,30],[1.75,22],[L,0]])})})();
+ // void pull, 1.5: it leans far back, one impossibly long arm goes out to the place, and the fingers close on it
+ const pull=(()=>{const L=2.5,back={root:{p:[0,-4,0]},torso:{r:[20,-18,0]}},haul={root:{p:[0,-8,0]},torso:{r:[27,12,0]}};
+  const k={root:P([0],[.7,[0,-4,3]],[1.38,[0,-5,4]],[1.5,[0,-9,6]],[2,[0,-9,6]],[L]),torso:R([0],[.7,[18,-18,0]],[1.38,[22,-20,0]],[1.5,[28,12,0]],[2,[27,12,0]],[L]),
+   neck:R([0],[.7,[-24,16,0]],[1.38,[-28,16,0]],[1.5,[-14,-12,0]],[2,[-14,-12,0]],[L]),chest_eye:{s:[[0,1],[.6,1],[1.38,1.25],[1.5,1.8],[2,1.8],[L,1]]}};
+  legs(k,[[0,0],[.7,5],[1.38,6],[1.5,10],[2,10],[L,0]]);
+  hands(m,k,'right',[[0],[.7,[10,96,-66],[0,0,0],back],[1.38,[8,100,-72],[0,0,0],back],[1.5,[30,86,-26],[25,0,0],haul],[2,[30,84,-24],[25,0,0],haul],[L]]);
+  hands(m,k,'left',[[0],[.7,[-24,54,36],[30,0,-15],back],[1.38,[-26,58,38],[35,0,-15],back],[1.5,[-34,46,20],[30,0,-15],haul],[2,[-34,46,20],[30,0,-15],haul],[L]]);
+  k.claws_right=R([0],[.7,[35,0,0]],[1.2,[45,0,0]],[1.38,[-20,0,0]],[1.5,[-80,0,0]],[2,[-80,0,0]],[L]);k.thumb_right=R([0],[.7,[-25,0,20]],[1.2,[-30,0,25]],[1.5,[60,0,-20]],[2,[60,0,-20]],[L]);
+  for(const[s,n]of SIDES)k['rift_'+n]=P([0],[.9,[s*2,0,0]],[1.5,[s*4,0,0]],[2,[s*4,0,0]],[L]);
+  return once(m,L,{...k,...flare(m,[[0,0],[.7,-5],[1.38,-8],[1.5,30],[2,24],[L,0]])})})();
+ return{idle,walk:walk(m,'star'),run:walk(m,'star_run'),angry:angry(m),attack:swipe,swipe,veil,void_pull:pull,hurt:hurt(m,false),death:death(m,false),...rest(m,false)}}
