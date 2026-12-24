@@ -26,6 +26,7 @@ public final class WeaponRegistries {
     public static final ResourceKey<Registry<Loaded<Material>>> MATERIALS = key("material");
     public static final ResourceKey<Registry<Loaded<Rarity>>> RARITIES = key("rarity");
     public static final ResourceKey<Registry<Loaded<PowerCurve>>> CURVES = key("power_curve");
+    public static final ResourceKey<Registry<Loaded<EffectData>>> EFFECTS = key("effect");
 
     private static final ResourceLocation DEFAULT_CURVE = id("default");
 
@@ -37,6 +38,7 @@ public final class WeaponRegistries {
         DynamicRegistries.registerSynced(MATERIALS, Loaded.codec(Material.CODEC));
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(CURVES, Loaded.codec(CurveData.CODEC));
+        DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
     }
 
     private static ResourceLocation id(String path) {
@@ -80,6 +82,7 @@ public final class WeaponRegistries {
         report(registries, MATERIALS, problems);
         report(registries, RARITIES, problems);
         report(registries, CURVES, problems);
+        report(registries, EFFECTS, problems);
         return problems;
     }
 

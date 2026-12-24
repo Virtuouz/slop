@@ -1,0 +1,19 @@
+{
+  "values": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:wither_skeleton",
+    "minecraft:skeleton_horse",
+    "minecraft:wither",
+    "minecraft:iron_golem",
+    "minecraft:snow_golem",
+    "minecraft:blaze",
+    "minecraft:breeze",
+    "minecraft:vex",
+    "minecraft:shulker",
+    "minecraft:slime",
+    "minecraft:magma_cube",
+    "minecraft:armor_stand"
+  ]
+}

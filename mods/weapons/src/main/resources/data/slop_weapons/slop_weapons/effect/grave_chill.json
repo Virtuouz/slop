@@ -1,0 +1,10 @@
+{
+  "trigger": "slop_weapons:hit",
+  "chance": 0.2,
+  "actions": [{ "type": "slop_weapons:slow", "amount": "$strength", "seconds": 3 }],
+  "price": { "type": "per_unit", "points": 3 },
+  "maximum": 0.6,
+  "share": [0.06, 0.1],
+  "types": "#slop_weapons:any",
+  "weight": 10
+}
