@@ -181,13 +181,18 @@ final class MobStates {
         return pose != null && !pose.move().isEmpty();
     }
 
+    private static boolean dying(Entity entity) {
+        return entity instanceof LivingEntity living && living.isDeadOrDying();
+    }
+
     private static PlayState mood(
             AnimationState<BossAnimations> state,
             BossAnimations boss,
             LookSpec look,
             BossGeoModel model) {
         Entity entity = state.getData(DataTickets.ENTITY);
-        if (entity != null) {
+        // The death animation moves the same bones.
+        if (entity != null && !dying(entity)) {
             String angry = is(entity, "angry") ? pick(boss, look, model, "angry") : null;
             if (angry != null) {
                 return state.setAndContinue(RawAnimation.begin().thenLoop(angry));
@@ -239,7 +244,7 @@ final class MobStates {
         private PlayState play(
                 AnimationState<BossAnimations> state, BossAnimations boss, BossGeoModel model) {
             Entity entity = state.getData(DataTickets.ENTITY);
-            if (entity instanceof Creeper creeper) {
+            if (entity instanceof Creeper creeper && !dying(creeper)) {
                 float swelling = creeper.getSwelling(state.getPartialTick());
                 Animation swell = swelling > 0 ? model.getAnimation(boss, "swell") : null;
                 if (swell != null) {
