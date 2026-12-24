@@ -105,9 +105,9 @@ function faithful(m,n,[x,z],k,yaw){m.bone(n,'root',[x,0,z],[0,yaw,0]);
  c(head,[0,19.8,0],[5.2,1.2,4.2],wool);c(head,[0,20.2,.3],[3.6,.8,3.4],wool);c(head,[0,19.6,-2.4],[4.8,.9,1],hem,[14,0,0]);
  for(const s of[-1,1]){c(head,[s*2.6,16.8,.1],[.9,5.2,3.8],wool,[0,0,s*4]);c(head,[s*2.35,18.4,-2],[1,2.4,1.2],hem,[0,0,s*24]);c(head,[s*2.7,13.9,0],[1.4,2.6,3.4],wool,[0,0,s*22])}
  c(head,[0,16.4,1.7],[5,6,1.4],wool);c(head,[0,15.2,2.6],[3.4,4,1],wool,[-12,0,0]);}
-/** The three faithful stay part of her model until the mod has followers (#190). Then false leaves them out, with all
- * they did in her animations: as creatures of their own they are morwenna_nun.mjs. */
-export const FAITHFUL=true;
+/** The faithful are creatures of their own now (morwenna_nun.mjs). True puts them back into her model, as it was
+ * before them, with all they did in her animations. */
+export const FAITHFUL=false;
 /** Where the drowned hands are: x, z, height of the wrist, lean. */
 export const HANDS=[[-18,-33,13,8],[2,-38,8,-6],[20,-31,15,-14],[-35,-20,11,20],[36,-17,10,-24],[-9,-28,7,-10],[30,44,10,-22]];
 /** One drowned hand: a thin arm out of the water, a flat palm, four bent fingers and a thumb. */

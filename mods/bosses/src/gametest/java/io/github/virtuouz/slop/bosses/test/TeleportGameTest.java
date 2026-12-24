@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.morwenna.DanceSettings;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaBehavior;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
+import io.github.virtuouz.slop.bosses.morwenna.NunSettings;
 import io.github.virtuouz.slop.bosses.morwenna.TeleportSettings;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -65,7 +66,8 @@ public final class TeleportGameTest implements FabricGameTest {
                                         t.poolSeconds(),
                                         t.poolRadius(),
                                         t.poolDamage(),
-                                        t.decoys())));
+                                        t.decoys()),
+                                NunSettings.DEFAULT));
     }
 
     private static boolean teleport(Scene scene, Boss boss, ServerPlayer... players) {

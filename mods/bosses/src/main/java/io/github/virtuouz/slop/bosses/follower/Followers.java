@@ -212,6 +212,7 @@ public final class Followers {
         follower.setYHeadRot(slot.yaw);
         follower.getAttribute(Attributes.SCALE).setBaseValue(boss.getScale());
         follower.refreshDimensions();
+        follower.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(slot.kind.speed());
         follower.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth(slot.kind));
         follower.setHealth(slot.state == Slot.State.UP ? slot.health : 1);
         follower.setLook(slot.look);
@@ -444,6 +445,16 @@ public final class Followers {
 
     public boolean isReviving() {
         return !revived.isEmpty();
+    }
+
+    /** The ticks until those being revived are up. */
+    public int reviveLeft() {
+        return reviveLeft;
+    }
+
+    /** Whether one lies dead that could be revived. */
+    public boolean anyDead() {
+        return slots.stream().anyMatch(slot -> slot.state == Slot.State.DOWN);
     }
 
     private List<Slot> dead() {

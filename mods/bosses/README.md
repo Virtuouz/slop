@@ -23,7 +23,7 @@ For operators.
 | `/slop_bosses hide <bone>`, `show <bone>` | Stops or starts drawing a bone |
 | `/slop_bosses prop <look>` | Puts a further model in its arena for half a minute |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
-| `/slop_bosses move <name>` | Starts one of its moves: `dance` or `teleport` for Morwenna |
+| `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
 
@@ -78,6 +78,27 @@ Without a level, solid and dry place wide enough for her pool she stays.
 Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_seconds`,
 `pause_seconds`, `close_range`, `close_seconds`, `close_damage_share`, `min_distance`,
 `max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage` and `decoys`.
+
+**The three nuns.** They kneel at the foot of her gown and are creatures of their own: a few good
+hits fell one, her light goes out and her cloak stays. No drops and no experience. Only one casts at
+a time, and none while Morwenna dances.
+
+| Nun | Spell | Against it |
+| --- | --- | --- |
+| of the Ember | a slow ball of fire at one player | step aside, or a shield |
+| of the Chain | a circle on the ground, out of which drowned hands reach and slow whoever is in it | leave the circle |
+| of the Veil | a thread of light to Morwenna that halves what she suffers | step into the thread, or fell the nun |
+
+A nun who has lain for 10 seconds is raised: Morwenna draws her cloak up for 3 seconds, and enough
+damage breaks it off. The nun comes back with half her health. No more often than every 25 seconds;
+below a third of her health all the fallen at once. When she leaves through her pool they follow on
+their knees. They die with her.
+
+Their spells are under `morwenna.nuns` in the config: `spell_range`, `ember_damage`, `ember_speed`,
+`ember_fire_seconds`, `chain_radius`, `chain_warn_seconds`, `chain_slow_seconds`,
+`chain_rest_seconds`, `veil_share`, `veil_seconds`, `veil_rest_seconds` and
+`revive_delay_seconds`. Their health and turns are under `followers`: `morwenna`, `nun_ember`,
+`nun_chain` and `nun_veil`.
 
 ## Configuration
 

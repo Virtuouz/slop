@@ -51,6 +51,11 @@ public class BossBehavior {
      */
     public void reviveEnded(Boss boss, boolean done) {}
 
+    /** What a hit takes from it, given what it would take. */
+    public float damageTaken(Boss boss, float amount) {
+        return amount;
+    }
+
     /** It was defeated, and only its death is left to show. Stop whatever still attacks. */
     public void died(Boss boss) {}
 
