@@ -95,7 +95,8 @@ if(want('weak'))grid(dir+'weak.png',4,[...moments('weak','WEAK',[0,1,2,3],'day',
 if(want('weak'))grid(dir+'weak_moves.png',4,[...moments('weak_start','GOING DOWN',[0,.35,.65,1],'day',205),...moments('weak_end','GETTING UP',[0,.5,.9,1.2],'day',205)]);
 // what a player standing 3 blocks before her sees of her while she kneels, and beside her for height
 if(want('weak'))grid(dir+'weak_reach.png',2,[pair(900,640,'FRONT, A PLAYER IN REACH',{scale:8,base:600,yaw:180,pitch:4,env:'day'},{anim:'weak',t:0},38),
- pair(900,640,'SIDE, A PLAYER IN REACH',{scale:8,base:600,yaw:270,pitch:4,env:'day'},{anim:'weak',t:0},42)]);
+ pair(900,640,'SIDE, A PLAYER IN REACH',{scale:8,base:600,yaw:270,pitch:4,env:'day'},{anim:'weak',t:0},42),
+ pair(900,640,'THREE QUARTER',{scale:8,base:600,yaw:220,pitch:12,env:'day'},{anim:'weak',t:0},48),pair(900,640,'OTHER SIDE',{scale:8,base:600,yaw:90,pitch:4,env:'day'},{anim:'weak',t:0},46)]);
 if(want('phase'))grid(dir+'phase.png',4,moments('phase','CHANGE OF PHASE',[0,.5,.9,1.15,1.35,1.6,1.9,2.4],'fog'));
 if(want('death'))grid(dir+'death.png',4,moments('death','DEATH',[0,.1,.22,.35,.5,.65,.78,.9]));
 // her skin at three brightnesses
@@ -104,3 +105,8 @@ if(want('skin')){const levels=[[.42,'DIMMER 0.42'],[.55,'CHOSEN 0.55'],[.7,'BRIG
  grid(dir+'skin_far.png',3,envs.flatMap(([env,en])=>models.map((m,i)=>panel(600,520,`${levels[i][1]} - ${en}`,[{m,x:0,anim:'idle',t:0}],{scale:3.8,base:500,yaw:190,pitch:6,env}))));}
 // from 10 blocks: rest and the height of the blow
 if(want('hurt'))grid(dir+'hurt_far.png',4,[['idle',0,'AT REST'],['hurt',.1,'HURT 0.10 S'],['hurt',.2,'HURT 0.20 S'],['hurt',.34,'HURT 0.34 S']].map(([a,t,l])=>pair(480,540,l,{scale:3.4,base:510,yaw:190,pitch:6,env:'stone'},{anim:a,t},60)));
+if(want('hurt'))grid(dir+'hurt_kneeling.png',4,moments('weak_hurt','HURT KNEELING',[0,.1,.2,.34],'stone',190));
+// the teleport: down here, up there
+if(want('teleport')){grid(dir+'teleport.png',4,[...moments('sink','SINK',[0,.2,.35,.45,.55,.65,.72,.8]),...moments('rise','RISE',[0,.15,.3,.45,.6,.7,.85,1])]);
+ const two=(env,label)=>[pair(700,640,`SINK 0.40 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'sink',t:.4},72),pair(700,640,`DEATH 0.45 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'death',t:.45},72)];
+ grid(dir+'sink_death.png',2,[...two('day','BY DAY'),...two('stone','DARK STONE')]);}

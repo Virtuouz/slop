@@ -120,11 +120,18 @@ const box=(m,b,c,s,mat,o)=>m.cube(b,c.map((v,i)=>v-s[i]/2),s,mat,o);
 function slab(m,bone_,th,ra,ya,rb,yb,w,mat,{t=1,cz=2,cx=0,squash=.72}={}){const s=Math.sin(th*R),c=Math.cos(th*R),k=Math.hypot(s,c*squash),r=(ra+rb)/2*k,len=Math.round(Math.hypot((rb-ra)*k,ya-yb));
  const tilt=Math.atan2((rb-ra)*k,ya-yb)/R,dir=Math.atan2(s,c*squash)/R;box(m,bone_,[cx+Math.sin(dir*R)*r,(ya+yb)/2,cz-Math.cos(dir*R)*r],[w,len,t],mat,{rot:[tilt,-dir,0]})}
 
+/** slab(), on a bone of its own that is turned to face outward and stands on the hem: a turn about x then lays the
+ * strip flatter, its top coming down and in. At rest it is exactly where slab() would put it. */
+function strip(m,name,parent,th,ra,ya,rb,yb,w,mat,{t=1,cz=2,cx=0,squash=.72}={}){const s=Math.sin(th*R),c=Math.cos(th*R),k=Math.hypot(s,c*squash),r=(ra+rb)/2*k,
+ len=Math.round(Math.hypot((rb-ra)*k,ya-yb)),tilt=Math.atan2((rb-ra)*k,ya-yb)/R,dir=Math.atan2(s,c*squash)/R;
+ const hem=[cx+Math.sin(dir*R)*rb*k,yb,cz-Math.cos(dir*R)*rb*k];m.bone(name,parent,hem,[0,-dir,0]);
+ box(m,name,[hem[0],(ya+yb)/2,hem[2]+rb*k-r],[w,len,t],mat,{rot:[tilt,0,0]})}
+
 // ---- her skin and face, painted at three texels per unit. One picture of the face in head coordinates (x from the
 // middle, y from the chin) is laid over all the boxes that build it, so the boxes give the profile and the paint stays whole.
 // Her face, neck and hands give their own light. She lives in the Nether, which has no day, so the skin is painted at
 // the brightness it is seen at, with its shading in the paint: LIGHT is that brightness, against SKIN fully lit.
-const SKIN=[216,198,192];
+const SKIN=[221,198,187];
 let LIGHT=.55;
 const skin=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=.97+g[y*w+x]*.05;if(f=='east'||f=='west')k*=.82;if(f=='down')k*=.6;if(f=='up')k*=.72;if(x==0&&w>2)k*=.88;if(f!='up'&&f!='down'){const t=y/h;k*=1.04-.16*t*t;if(w>2&&x==w-1)k*=.82}return[...sh(SKIN,k*LIGHT*.9),1]}};
 const CHIN=84.6;
@@ -191,7 +198,8 @@ box(m,'body',[0,13,2],[18,26,12],robe());box(m,'body',[1,34,2],[11,20,7],robe())
 const TIERS=[['skirt_top',10,0,4.6,61,9.5,40,7,1.6],['skirt_mid',12,0,9,43,14,20,8,1],['skirt_low',15,0,13,23,30,1,11,.3]];
 for(const[name,n,off,ra,ya,rb,yb,w,cx]of TIERS){
  m.bone(name,'body',[cx,ya,2]);for(let i=0;i<n;i++){const th=off+i*360/n,front=Math.cos(th*R)>.88;if(front&&name!='skirt_top')continue;const mat=rim(robe(name=='skirt_low'?1:(i%2)));
-  slab(m,name,th,ra,ya,rb*(.95+.1*((i*7)%5)/4),yb+(name=='skirt_low'?(i*5)%3:0),w,mat,{t:1+(i%3==0),cx})}}
+  const far=rb*(.95+.1*((i*7)%5)/4),low=yb+(name=='skirt_low'?(i*5)%3:0),cloth=mat,o={t:1+(i%3==0),cx};
+  if(name=='skirt_top')slab(m,name,th,ra,ya,far,low,w,cloth,o);else strip(m,name+'_'+i,name,th,ra,ya,far,low,w,cloth,o)}}
 m.bone('rose','body',[1,34,-6]);
 for(const[th,w,y0,r0,y1,r1]of[[0,7,45,8,22,12],[-11,5,24,12,1,25],[11,5,24,12,1,25],[0,7,23,11.5,1,24]])slab(m,'rose',th,r0,y0,r1,y1,w,ember,{cx:.8});
 for(const s of[-1,1]){const p=[[1+s*2.5,58,-3],[1+s*4.5,44,-6],[1+s*5.5,22,-9],[s*10,2,-18.5]];p.slice(1).forEach((q,i)=>strut(m,'body',p[i],q,i<1?1:2,i==1?silver:bone))}
