@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 /** Both mods watch the same attack, and only together could one swing set an effect off twice. */
 public final class SwingEffectGameTest implements FabricGameTest {
     // Close enough to a sword's hit moment for the server's window.
-    private static final int HIT = 7;
+    private static final int HIT = 2;
 
     static final Map<UUID, List<String>> ACTED = new ConcurrentHashMap<>();
 
@@ -79,7 +79,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
             List<String> effects,
             List<String> acting) {
         // A sword's heavy swing hits later than its light one.
-        int hit = kind == 0 ? HIT : 10;
+        int hit = kind == 0 ? HIT : 4;
         ServerPlayer player = player(helper, weapon(helper, effects));
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
         husk.setNoAi(true);

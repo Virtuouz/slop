@@ -284,9 +284,14 @@ public final class RollGameTest implements FabricGameTest {
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
         husk.setNoAi(true);
-        // A sword's first attack hits 5.6 ticks into its swing: after 3 ticks a roll calls it off.
-        helper.runAfterDelay(2, () -> Swings.attack(player, 1, 0));
-        helper.runAfterDelay(5, () -> helper.assertTrue(roll(player, 1), "Early roll refused"));
+        // A sword's first attack hits in the second tick of its swing: only a roll in the tick it
+        // starts calls it off.
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    Swings.attack(player, 1, 0);
+                    helper.assertTrue(roll(player, 1), "Early roll refused");
+                });
         helper.runAfterDelay(
                 9,
                 () -> {
@@ -294,11 +299,11 @@ public final class RollGameTest implements FabricGameTest {
                     helper.assertTrue(
                             husk.getHealth() == husk.getMaxHealth(), "The swing still hit");
                 });
-        // After 4 ticks it is too late: refused until the hit is in.
+        // A tick later it is too late: refused until the hit is in.
         helper.runAfterDelay(30, () -> Swings.attack(player, 2, 0));
-        helper.runAfterDelay(34, () -> helper.assertTrue(!roll(player, 2), "Late roll taken"));
+        helper.runAfterDelay(31, () -> helper.assertTrue(!roll(player, 2), "Late roll taken"));
         helper.runAfterDelay(
-                36,
+                32,
                 () -> {
                     helper.assertTrue(
                             Swings.hits(player, 2, List.of(husk.getId())), "Hits refused");

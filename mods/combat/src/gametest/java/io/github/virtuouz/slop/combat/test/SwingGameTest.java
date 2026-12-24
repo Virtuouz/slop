@@ -49,8 +49,9 @@ public final class SwingGameTest implements FabricGameTest {
     // A diamond sword's 7 damage, as its two light attacks do it.
     private static final float FIRST = 7 * 0.95F;
 
-    // A sword swing is 12.5 ticks and hits at 0.55 of that.
-    private static final int HIT = 7;
+    // A sword swing is 12.5 ticks long and hits in its second.
+    private static final int HIT = 2;
+    private static final int HEAVY_HIT = 4;
 
     private static final String PART = "slop_combat_part";
     private static final Map<ServerPlayer, EmbeddedChannel> CHANNELS = new HashMap<>();
@@ -216,7 +217,7 @@ public final class SwingGameTest implements FabricGameTest {
             }
             if (state[0] <= swings) {
                 helper.assertTrue(swing(player, (int) state[0]), "Swing " + state[0] + " refused");
-                state[2] = now + Math.round(next.attack().hitAt() * next.length());
+                state[2] = now + next.attack().hitTick(next.length());
                 return;
             }
             // Vanilla's rate is one full hit for every 1 / attack speed seconds.
@@ -274,12 +275,13 @@ public final class SwingGameTest implements FabricGameTest {
                 1,
                 () -> {
                     helper.assertFalse(Swings.attack(player, 1, 7), "An unknown kind");
-                    helper.assertTrue(swing(player, 1), "Swing refused");
+                    // Heavy: a light hit comes too soon after its start to be far too early.
+                    helper.assertTrue(heavy(player, 1), "Swing refused");
                     helper.assertFalse(swing(player, 2), "A second swing at once");
                     helper.assertFalse(hit(player, 1, cow), "Hits far too early");
                     helper.assertFalse(hit(player, 9, cow), "Hits of an unknown swing");
                     helper.runAfterDelay(
-                            HIT,
+                            HEAVY_HIT,
                             () -> {
                                 expectLost(helper, cow, 0, "Before the true hits");
                                 helper.assertTrue(
@@ -289,7 +291,7 @@ public final class SwingGameTest implements FabricGameTest {
                                 helper.assertFalse(
                                         hit(player, 1, cow), "A second message for one swing");
                                 helper.runAfterDelay(
-                                        8,
+                                        16,
                                         () -> {
                                             helper.assertFalse(
                                                     swing(player, 1), "A number used before");
@@ -586,7 +588,7 @@ public final class SwingGameTest implements FabricGameTest {
                                             helper.assertFalse(
                                                     slowed(watching), "Slowed as a spectator");
                                             helper.runAfterDelay(
-                                                    8,
+                                                    13,
                                                     () -> {
                                                         helper.assertFalse(
                                                                 slowed(finishing),
@@ -609,18 +611,14 @@ public final class SwingGameTest implements FabricGameTest {
                 1,
                 () -> {
                     swing(player, 1);
+                    helper.assertTrue(hit(player, 1, cow), "Hits refused");
+                    expectLost(helper, cow, 0, "Before the hit moment");
+                    player.getInventory().selected = 1;
                     helper.runAfterDelay(
-                            HIT - 2,
+                            4,
                             () -> {
-                                helper.assertTrue(hit(player, 1, cow), "Hits refused");
-                                expectLost(helper, cow, 0, "Before the hit moment");
-                                player.getInventory().selected = 1;
-                                helper.runAfterDelay(
-                                        4,
-                                        () -> {
-                                            expectLost(helper, cow, 0, "After switching");
-                                            end(helper, player);
-                                        });
+                                expectLost(helper, cow, 0, "After switching");
+                                end(helper, player);
                             });
                 });
     }
@@ -673,9 +671,9 @@ public final class SwingGameTest implements FabricGameTest {
                     expectStamina(helper, player, 80);
                     helper.assertTrue(slowed(player), "Not slowed");
                     helper.assertFalse(hit(player, 1, creeper), "Hits before the wind-up");
-                    // A sword's heavy swing is 18.75 ticks and hits at 0.55 of that.
+                    // A sword's heavy swing is 18.75 ticks long and hits in its fourth.
                     helper.runAfterDelay(
-                            8,
+                            2,
                             () -> {
                                 helper.assertTrue(hit(player, 1, creeper), "Hits refused");
                                 expectLost(helper, creeper, 0, "Before the hit moment");
@@ -728,7 +726,7 @@ public final class SwingGameTest implements FabricGameTest {
                                             expectStamina(helper, player, 19);
                                             // A second after its use it is back at 20 a second.
                                             helper.runAfterDelay(
-                                                    22,
+                                                    27,
                                                     () -> {
                                                         expectStamina(helper, player, 19 + 10);
                                                         end(helper, player);
