@@ -1,132 +1,14 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
-import java.util.Optional;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
-/** Titles for endermen and witches, and the registry of the evoker's. */
+/** Titles for endermen, witches and evokers. */
 final class ArcaneTitleKeywords {
     private ArcaneTitleKeywords() {}
 
     static void register() {
-        Behaviors.add(Keywords.VOID_HERALD, new VoidHerald());
+        Behaviors.add(Keywords.VOID_HERALD, new VoidHeraldMoves());
         Behaviors.add(Keywords.HEXMOTHER, new HexmotherMoves());
         Behaviors.add(Keywords.ARCHSUMMONER, new ArchsummonerMoves());
-    }
-
-    private static boolean inRange(Mob mob, LivingEntity target) {
-        return target.level() == mob.level()
-                && Effects.canAffect(target)
-                && mob.distanceTo(target) <= mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-    }
-
-    /** The target an attack may start on, or null. */
-    private static LivingEntity target(Mob mob) {
-        LivingEntity target = mob.getTarget();
-        return target != null && inRange(mob, target) && mob.hasLineOfSight(target) ? target : null;
-    }
-
-    private static final class VoidHerald implements Behavior {
-        private static final int WARNING_TICKS = 30;
-        private static final double WARNING_RADIUS = 1.5;
-        private static final double[] DISTANCES_BEHIND = {2, 1.5, 3};
-        private static final int[] HEIGHTS = {0, 1, -1};
-
-        @Override
-        public void tick(Mob mob, Values values) {
-            String cooldown = values.keyword().id();
-            String warning = cooldown + ".warning";
-            if (!Cooldowns.ready(mob, cooldown) || !Cooldowns.ready(mob, warning)) {
-                return;
-            }
-            LivingEntity target = target(mob);
-            if (target == null || mob.isPassenger() || behind(mob, target).isEmpty()) {
-                return;
-            }
-            ServerLevel level = (ServerLevel) mob.level();
-            Cooldowns.start(mob, warning, WARNING_TICKS + 1);
-            AreaAttacks.warn(
-                    level,
-                    target.position(),
-                    WARNING_TICKS,
-                    ParticleTypes.PORTAL,
-                    WARNING_RADIUS,
-                    SoundEvents.ENDERMAN_STARE);
-            Delayed.run(level, WARNING_TICKS, () -> arrive(mob, target, values));
-        }
-
-        private static void arrive(Mob mob, LivingEntity target, Values values) {
-            if (!mob.isAlive() || mob.isRemoved() || mob.isPassenger() || !inRange(mob, target)) {
-                return;
-            }
-            Optional<Vec3> spot = behind(mob, target);
-            if (spot.isEmpty()) {
-                return;
-            }
-            Vec3 from = mob.position();
-            mob.getNavigation().stop();
-            mob.teleportTo(spot.get().x, spot.get().y, spot.get().z);
-            mob.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
-            show(mob, from);
-            show(mob, spot.get());
-            Effects.give(target, MobEffects.BLINDNESS, values.ticks("blindness_seconds"), 1, mob);
-            Cooldowns.start(mob, values.keyword().id(), values.ticks("cooldown_seconds"));
-        }
-
-        /** A safe place for the mob just behind where the target is looking. */
-        private static Optional<Vec3> behind(Mob mob, LivingEntity target) {
-            Vec3 back = Vec3.directionFromRotation(0, target.getViewYRot(1)).scale(-1);
-            for (double distance : DISTANCES_BEHIND) {
-                for (int height : HEIGHTS) {
-                    Vec3 spot =
-                            new Vec3(
-                                    target.getX() + back.x * distance,
-                                    target.getBlockY() + height,
-                                    target.getZ() + back.z * distance);
-                    if (safe(mob, spot)) {
-                        return Optional.of(spot);
-                    }
-                }
-            }
-            return Optional.empty();
-        }
-
-        private static boolean safe(Mob mob, Vec3 spot) {
-            Level level = mob.level();
-            BlockPos below = BlockPos.containing(spot.x, spot.y - 0.5, spot.z);
-            AABB box = mob.getDimensions(Pose.STANDING).makeBoundingBox(spot);
-            return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
-                    && level.noCollision(mob, box)
-                    && !level.containsAnyLiquid(box);
-        }
-
-        private static void show(Mob mob, Vec3 spot) {
-            ServerLevel level = (ServerLevel) mob.level();
-            double half = mob.getBbHeight() / 2;
-            level.sendParticles(
-                    ParticleTypes.PORTAL, spot.x, spot.y + half, spot.z, 32, 0.3, half, 0.3, 0.5);
-            level.playSound(
-                    null,
-                    spot.x,
-                    spot.y,
-                    spot.z,
-                    SoundEvents.ENDERMAN_TELEPORT,
-                    mob.getSoundSource(),
-                    1,
-                    1);
-        }
     }
 }

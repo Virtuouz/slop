@@ -168,10 +168,11 @@ public final class MoveBalanceGameTest implements FabricGameTest {
                 boss.setHealth(boss.getMaxHealth() * 0.3F);
             }
             TestMobs.onlyMoves(boss, title);
-            Vec3 place = at.add(0, 0, MELEE.contains(move) ? CLOSE : AWAY);
+            Vec3 place = at.add(0, 0, distance(move));
             ServerPlayer player = tank(helper, place);
             // Facing it, for the gaze.
             player.moveTo(place.x, place.y, place.z, 180, 0);
+            player.setYHeadRot(180);
             bosses.add(boss);
             players.add(player);
             damage.put(move, 0.0);
@@ -184,6 +185,9 @@ public final class MoveBalanceGameTest implements FabricGameTest {
                         TestMobs.onlyMoves(boss, title); // or it would use it again
                     });
             helper.onEachTick(() -> {
+                if (move.equals("void_pull")) {
+                    drift(player);
+                }
                 float lost = player.getMaxHealth() - player.getHealth();
                 if (lost > 0 && helper.getTick() > PLAYER_READY) {
                     damage.merge(move, (double) lost, Double::sum);
@@ -201,10 +205,26 @@ public final class MoveBalanceGameTest implements FabricGameTest {
                     for (int i = 0; i < moves.size(); i++) {
                         floor(helper, LOWEST + i * APART, Blocks.AIR);
                     }
+                    damage.forEach(
+                            (move, total) -> helper.assertTrue(total > 0, move + " did no damage"));
                     damage.forEach((move, total) ->
                             helper.assertTrue(total < 20, move + " did " + total + " damage"));
                     helper.succeed();
                 });
+    }
+
+    private static double distance(String move) {
+        if (move.equals("blood_sigil")) {
+            return 6.9; // on its ring, as the star inside has safe gaps
+        }
+        return MELEE.contains(move) ? CLOSE : AWAY;
+    }
+
+    /** Moves it the way a real player's own game would when something shoves it. */
+    private static void drift(ServerPlayer player) {
+        Vec3 speed = player.getDeltaMovement().multiply(1, 0, 1);
+        player.setPos(player.position().add(speed));
+        player.setDeltaMovement(speed.scale(0.546)); // what the ground leaves of it
     }
 
     private static void loadChunks(GameTestHelper helper) {

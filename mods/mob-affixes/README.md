@@ -38,7 +38,7 @@ dangerous below 35% health.
 | Gravelord (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind | Stand on a grave for a second to seal it, and fight from the front |
 | Bone Sovereign (skeleton) | A sniper. Projectiles can't harm it while its guards live | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close |
 | Silk Tyrant (spider) | Hunts whoever is caught in silk, for 60% more damage | Stay out of webs, drink milk against the slowness, and jump over the lash |
-| Void Herald (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and hit its slow orbs away |
+| Void Herald (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield |
 | Hexmother (witch) | Her curses pile up. Each makes her hits stronger and heals her | Drink milk, and break her line of sight to end the lantern's tether |
 | Archsummoner (evoker) | Patterns of fangs, pages and turning beams, behind a ward that lasts while its followers live | Stand in the gaps, walk with the beams, and kill the followers first |
 
