@@ -11,6 +11,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.AggroGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.PicksGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossRulesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.WeaponRewardGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossPrefixKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossEndingKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MartialTitleKeywordsGameTest",
