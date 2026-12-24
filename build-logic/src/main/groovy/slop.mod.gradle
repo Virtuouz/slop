@@ -30,6 +30,10 @@ repositories {
         forRepository { maven { name = 'Shedaniel'; url = 'https://maven.shedaniel.me/' } }
         filter { includeGroupByRegex 'me\\.shedaniel.*' }
     }
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 loom {

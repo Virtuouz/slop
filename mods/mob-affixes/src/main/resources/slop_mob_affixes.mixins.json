@@ -6,10 +6,14 @@
     "CreeperAccessor",
     "CreeperMixin",
     "LivingEntityMixin",
+    "MeleeAttackGoalMixin",
     "MobMixin",
     "NameTagItemMixin",
     "PersistentEntitySectionManagerMixin",
-    "SlimeMixin"
+    "RangedAttackMixin",
+    "SlimeMixin",
+    "SpellGoalMixin",
+    "SwellGoalMixin"
   ],
   "injectors": {
     "defaultRequire": 1

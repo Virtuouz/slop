@@ -2,11 +2,14 @@ package io.github.virtuouz.slop.mobaffixes.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest;
@@ -17,6 +20,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -24,6 +28,7 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.core.Holder;
@@ -33,13 +38,16 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 public final class AffixCommand {
     private static final double INSPECT_RANGE = 32;
@@ -49,6 +57,9 @@ public final class AffixCommand {
     private static final SimpleCommandExceptionType NOT_ELIGIBLE =
             new SimpleCommandExceptionType(
                     text("spawn.not_eligible", "That entity can't have keywords"));
+    private static final SimpleCommandExceptionType CANNOT_MOVE =
+            new SimpleCommandExceptionType(
+                    text("move.failed", "That mob can't use that move right now"));
     private static final SimpleCommandExceptionType NO_TARGET =
             new SimpleCommandExceptionType(text("inspect.no_target", "Look at a mob first"));
 
@@ -96,6 +107,7 @@ public final class AffixCommand {
                                                                                                 .getString(
                                                                                                         context,
                                                                                                         "keywords"))))))
+                        .then(moveCommand())
                         .then(
                                 Commands.literal("inspect")
                                         .requires(AffixCommand::isOperator)
@@ -107,6 +119,64 @@ public final class AffixCommand {
                                 Commands.literal("reload")
                                         .requires(AffixCommand::isOperator)
                                         .executes(context -> reload(context.getSource()))));
+    }
+
+    /** {@code /affix move <mob> <move> [target]}, to try out a titled miniboss. */
+    private static LiteralArgumentBuilder<CommandSourceStack> moveCommand() {
+        return Commands.literal("move")
+                .requires(AffixCommand::isOperator)
+                .then(
+                        Commands.argument("mob", EntityArgument.entity())
+                                .then(
+                                        Commands.argument("move", StringArgumentType.word())
+                                                .suggests((context, builder) ->
+                                                        suggestMoves(context, builder))
+                                                .executes(context -> move(context, null))
+                                                .then(
+                                                        Commands.argument(
+                                                                        "target",
+                                                                        EntityArgument.entity())
+                                                                .executes(context ->
+                                                                        move(
+                                                                                context,
+                                                                                EntityArgument
+                                                                                        .getEntity(
+                                                                                                context,
+                                                                                                "target"))))));
+    }
+
+    private static CompletableFuture<Suggestions> suggestMoves(
+            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+        List<String> moves = new ArrayList<>();
+        for (Keyword title : Behaviors.titlesWithMoves()) {
+            moves.addAll(Behaviors.moveNames(title));
+        }
+        moves.add("enrage");
+        return SharedSuggestionProvider.suggest(moves, builder);
+    }
+
+    private static int move(CommandContext<CommandSourceStack> context, @Nullable Entity target)
+            throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "mob");
+        String name = StringArgumentType.getString(context, "move");
+        if (entity instanceof Mob mob) {
+            if (target instanceof LivingEntity living) {
+                mob.setTarget(living);
+            }
+            if (Behaviors.startMove(mob, name)) {
+                context.getSource()
+                        .sendSuccess(
+                                () ->
+                                        text(
+                                                "move.success",
+                                                "%s uses %s",
+                                                mob.getDisplayName(),
+                                                name),
+                                true);
+                return 1;
+            }
+        }
+        throw CANNOT_MOVE.create();
     }
 
     private static boolean isOperator(CommandSourceStack source) {

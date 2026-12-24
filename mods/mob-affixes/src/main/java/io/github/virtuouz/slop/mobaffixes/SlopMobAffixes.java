@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.command.AffixCommand;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import net.fabricmc.api.ModInitializer;
@@ -23,6 +24,7 @@ public final class SlopMobAffixes implements ModInitializer {
         AffixedMobs.register();
         Behaviors.register();
         Minibosses.register();
+        BossPoses.register(Behaviors.titlesWithMoves());
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> AffixCommand.register(dispatcher, access));
     }

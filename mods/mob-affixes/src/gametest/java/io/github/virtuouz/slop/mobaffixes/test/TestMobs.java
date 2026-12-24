@@ -1,8 +1,11 @@
 package io.github.virtuouz.slop.mobaffixes.test;
 
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -27,6 +30,14 @@ final class TestMobs {
         AffixedMobs.assign(mob, tier, List.of(keywords), false);
         helper.getLevel().addFreshEntity(mob);
         return mob;
+    }
+
+    /** Keeps a titled miniboss from using any but these moves, so a test knows what comes. */
+    static void onlyMoves(Mob boss, Keyword title, String... allowed) {
+        List<String> names = new ArrayList<>(Behaviors.moveNames(title));
+        names.add("enrage");
+        names.removeAll(List.of(allowed));
+        names.forEach(name -> Cooldowns.start(boss, "move." + name, 1_000_000));
     }
 
     static void same(GameTestHelper helper, Object expected, Object actual, String what) {

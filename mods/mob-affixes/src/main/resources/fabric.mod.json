@@ -8,15 +8,22 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.mobaffixes.SlopMobAffixes"]
+    "main": ["io.github.virtuouz.slop.mobaffixes.SlopMobAffixes"],
+    "client": ["io.github.virtuouz.slop.mobaffixes.client.SlopMobAffixesClient"]
   },
-  "mixins": ["slop_mob_affixes.mixins.json"],
+  "mixins": [
+    "slop_mob_affixes.mixins.json",
+    { "config": "slop_mob_affixes.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
     "slop_core": ">=0.1.0"
+  },
+  "suggests": {
+    "geckolib": ">=4.9.6 <5"
   },
   "custom": {
     "slop:side": "server"

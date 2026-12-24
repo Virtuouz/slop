@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -33,6 +34,8 @@ public final class Behaviors {
     public static void register() {
         Cooldowns.register();
         Delayed.register();
+        MoveSet.register();
+        Spells.register();
         Summons.register();
         TemporaryWebs.register();
         StatKeywords.register();
@@ -76,6 +79,44 @@ public final class Behaviors {
         if (ALL.put(keyword, behavior) != null) {
             throw new IllegalStateException("Two behaviors for " + keyword.id());
         }
+    }
+
+    /** Titles whose mob has its own attacks, and a custom model for players with the mod. */
+    public static Set<Keyword> titlesWithMoves() {
+        return ALL.entrySet().stream()
+                .filter(entry -> entry.getValue() instanceof MoveSet)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    public static boolean hasOwnMoves(Mob mob) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The names of the moves of a title, without the enrage. Empty if it has none. */
+    public static List<String> moveNames(Keyword title) {
+        return ALL.get(title) instanceof MoveSet set ? set.moveNames() : List.of();
+    }
+
+    /** Makes a titled miniboss use a move now, at its target if it has one. False if it can't. */
+    public static boolean startMove(Mob mob, String move) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet set
+                    && set.force(move, mob, new Values(keyword))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** It is in the middle of one of its own moves, and must stand still. */
+    public static boolean isAttacking(Mob mob) {
+        return MoveSet.isAttacking(mob);
     }
 
     public static boolean isImplemented(Keyword keyword) {
@@ -144,6 +185,15 @@ public final class Behaviors {
     public static double otherDamageMultiplier(Mob mob) {
         double[] result = {1};
         forEach(mob, (b, values) -> result[0] *= b.otherDamageMultiplier(mob, values));
+        return result[0];
+    }
+
+    public static double incomingDamageMultiplier(Mob mob, DamageSource source) {
+        if (mob.level().isClientSide || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return 1;
+        }
+        double[] result = {1};
+        forEach(mob, (b, values) -> result[0] *= b.incomingDamageMultiplier(mob, source, values));
         return result[0];
     }
 
