@@ -1,8 +1,12 @@
 package io.github.virtuouz.slop.mobaffixes.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -12,5 +16,32 @@ abstract class MobMixin {
     @ModifyReturnValue(method = "isSunBurnTick", at = @At("RETURN"))
     private boolean slop_mob_affixes$minibossesDontBurn(boolean burns) {
         return burns && !AffixedMobs.get((Mob) (Object) this).tier().isMiniboss();
+    }
+
+    /** While it is steered, its goals choose neither where to go nor whom to fight. */
+    @WrapOperation(
+            method = "serverAiStep",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/world/entity/ai/goal/GoalSelector;tick()V"))
+    private void slop_mob_affixes$steerGoals(GoalSelector goals, Operation<Void> original) {
+        if (!Steering.isHeld((Mob) (Object) this)) {
+            original.call(goals);
+        }
+    }
+
+    @WrapOperation(
+            method = "serverAiStep",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/ai/goal/GoalSelector;tickRunningGoals(Z)V"))
+    private void slop_mob_affixes$steerRunningGoals(
+            GoalSelector goals, boolean all, Operation<Void> original) {
+        if (!Steering.isHeld((Mob) (Object) this)) {
+            original.call(goals, all);
+        }
     }
 }

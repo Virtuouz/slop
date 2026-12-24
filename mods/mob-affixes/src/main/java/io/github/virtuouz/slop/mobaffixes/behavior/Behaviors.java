@@ -35,6 +35,8 @@ public final class Behaviors {
         Cooldowns.register();
         Delayed.register();
         MoveSet.register();
+        Steering.register();
+        Temporary.register();
         Spells.register();
         Summons.register();
         TemporaryWebs.register();
@@ -56,6 +58,7 @@ public final class Behaviors {
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
+                MoveSet.release(mob);
                 LOADED.remove(mob);
             }
         });
@@ -70,6 +73,7 @@ public final class Behaviors {
                         || !preventsDeath(mob, source));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof Mob mob) {
+                MoveSet.release(mob);
                 forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
             }
         });
@@ -119,6 +123,16 @@ public final class Behaviors {
         return MoveSet.isAttacking(mob);
     }
 
+    /** It is in the weak state of its title. */
+    public static boolean isExposed(Mob mob) {
+        return MoveSet.isExposed(mob);
+    }
+
+    /** It must stand still, for a move or a weak state. */
+    public static boolean isImmobile(Mob mob) {
+        return MoveSet.isAttacking(mob) || MoveSet.isHeld(mob);
+    }
+
     public static boolean isImplemented(Keyword keyword) {
         return ALL.containsKey(keyword);
     }
@@ -159,6 +173,7 @@ public final class Behaviors {
 
     private static void afterDamage(LivingEntity target, DamageSource source, boolean blocked) {
         if (!blocked && target instanceof Mob mob) {
+            MoveSet.hurtWhileExposed(mob, source);
             forEach(mob, (behavior, values) -> behavior.onHurt(mob, source, values));
         }
         if (source.getEntity() instanceof Mob mob && mob != target && isHit(mob, source)) {

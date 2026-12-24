@@ -647,7 +647,12 @@ public final class Keywords {
             return value("pause_seconds", 1)
                     .value("enrage_health", 0.35)
                     .value("enrage_windup_seconds", 1)
-                    .value("enrage_cooldown_seconds", 60);
+                    .value("enrage_cooldown_seconds", 60)
+                    .value("vulnerable_after_moves", 5)
+                    .value("vulnerable_enraged_after_moves", 4)
+                    .value("vulnerable_min_gap_seconds", 25)
+                    .value("vulnerable_seconds", 7)
+                    .value("vulnerable_damage_multiplier", 1.75);
         }
 
         private Builder summons(int count, double cooldownSeconds) {

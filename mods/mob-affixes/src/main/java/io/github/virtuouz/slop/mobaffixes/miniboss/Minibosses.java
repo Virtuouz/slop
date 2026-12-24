@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.miniboss;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.config.MinibossRules;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -129,13 +130,19 @@ public final class Minibosses {
         }
     }
 
+    /** White while it is in its weak state, else its tier's color. */
+    public static BossEvent.BossBarColor barColor(Mob mob) {
+        if (Behaviors.isExposed(mob)) {
+            return BossEvent.BossBarColor.WHITE;
+        }
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR
+                ? BossEvent.BossBarColor.PURPLE
+                : BossEvent.BossBarColor.RED;
+    }
+
     private static ServerBossEvent createBar(Mob mob) {
         return new ServerBossEvent(
-                mob.getDisplayName(),
-                AffixedMobs.get(mob).tier() == Tier.NETHER_STAR
-                        ? BossEvent.BossBarColor.PURPLE
-                        : BossEvent.BossBarColor.RED,
-                BossEvent.BossBarOverlay.PROGRESS);
+                mob.getDisplayName(), barColor(mob), BossEvent.BossBarOverlay.PROGRESS);
     }
 
     private static void updateBars(ServerLevel level) {
@@ -148,6 +155,7 @@ public final class Minibosses {
                 return;
             }
             bar.setName(mob.getDisplayName());
+            bar.setColor(barColor(mob));
             bar.setProgress(Math.clamp(mob.getHealth() / mob.getMaxHealth(), 0F, 1F));
             for (ServerPlayer player : level.players()) {
                 if (mob.isAlive() && player.distanceTo(mob) <= range) {
