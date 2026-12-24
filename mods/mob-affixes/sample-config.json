@@ -807,7 +807,7 @@
         "sightless_loud_range": 16.0,
         "sightless_quiet_range": 5.0,
         "sightless_speed": 1.2,
-        "sightless_swipe_windup": 0.9,
+        "sightless_swipe_windup": 1.1,
         "swipe_windup_seconds": 0.5,
         "swipe_cooldown_seconds": 1.5,
         "swipe_reach": 2.0,

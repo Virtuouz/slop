@@ -432,7 +432,7 @@ public final class Keywords {
                     .value("sightless_loud_range", 16)
                     .value("sightless_quiet_range", 5)
                     .value("sightless_speed", 1.2)
-                    .value("sightless_swipe_windup", 0.9)
+                    .value("sightless_swipe_windup", 1.1)
                     .value("swipe_windup_seconds", 0.5)
                     .value("swipe_cooldown_seconds", 1.5)
                     .value("swipe_reach", 2)

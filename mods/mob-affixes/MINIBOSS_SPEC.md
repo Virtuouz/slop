@@ -107,7 +107,7 @@ After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that
 
 `behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
 
-**Void Herald: Sightless** (9 s). Its eye tears and seals shut with a scream. It can't teleport in any way, projectiles hit it, and its normal AI chooses nothing. It walks (`sightless_speed` 1.2) to the last noise it heard and sweeps there with Swipe, which winds up for 0.9 s instead of 0.5 (`sightless_swipe_windup`) and follows through as much slower:
+**Void Herald: Sightless** (9 s). Its eye tears and seals shut with a scream. It can't teleport in any way, projectiles hit it, and its normal AI chooses nothing. It walks (`sightless_speed` 1.2) to the last noise it heard and sweeps there with Swipe, which winds up for 1.1 s instead of 0.5 (`sightless_swipe_windup`) and follows through as much slower. In this state its reach is a circle, 2.63 blocks from its middle to the victim's at today's size, so a sneaking player gets straight away from 1.2 blocks or more:
 
 - Heard within 16 blocks (`sightless_loud_range`): sprinting, jumping, landing, swinging, taking damage, shooting, eating and drinking, and a projectile landing.
 - Heard within 5 blocks (`sightless_quiet_range`): walking.

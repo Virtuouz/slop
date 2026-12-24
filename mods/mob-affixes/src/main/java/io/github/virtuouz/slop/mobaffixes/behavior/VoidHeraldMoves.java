@@ -61,6 +61,8 @@ final class VoidHeraldMoves extends MoveSet {
     /** The long claws rake everything in front of it. */
     private static final class Swipe extends Move {
         private static final int RECOVERY = 13;
+        // Half its width and half a player's, at today's size.
+        private static final double BODIES = 0.63;
 
         private Swipe() {
             super("swipe", RECOVERY);
@@ -116,13 +118,19 @@ final class VoidHeraldMoves extends MoveSet {
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
             double reach = attack.get("reach");
+            // Without its eye it sweeps a circle, which can be left in every direction alike. The
+            // square of its usual reach is much longer toward the corners.
+            Sightless blind = exposure(mob, Sightless.class);
+            double circle = blind == null ? 0 : blind.grown(reach + BODIES);
+            double around = blind == null ? reach : circle;
             Vec3 front = Vec3.directionFromRotation(0, mob.getYRot());
             double edge = Math.cos(Math.toRadians(attack.get("arc_degrees") / 2));
             for (LivingEntity victim :
-                    Foes.in(mob, mob.getBoundingBox().inflate(reach, 1, reach))) {
+                    Foes.in(mob, mob.getBoundingBox().inflate(around, 1, around))) {
                 Vec3 way = victim.position().subtract(mob.position()).multiply(1, 0, 1);
                 if ((way.length() < 0.8 || way.normalize().dot(front) >= edge)
-                        && AreaAttacks.inReach(mob, victim, reach)
+                        && AreaAttacks.inReach(mob, victim, around)
+                        && (blind == null || way.length() <= circle)
                         && mob.hasLineOfSight(victim)) {
                     AreaAttacks.melee(mob, victim, attack.get("damage"));
                 }

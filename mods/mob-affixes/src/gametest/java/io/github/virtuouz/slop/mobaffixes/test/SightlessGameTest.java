@@ -376,26 +376,49 @@ public final class SightlessGameTest implements FabricGameTest {
         room.done(START + LENGTH + 6);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_away", timeoutTicks = 300)
-    public void whoeverHitsItCanSneakBackOutOfTheSweep(GameTestHelper helper) {
-        Room room = new Room(helper, 230);
-        // As far as it walks up to a noise before it sweeps.
-        Actor player = room.player(0, 1.8);
-        boolean[] leaves = {true};
-        int[] sweeps = new int[1];
-        int[] began = new int[1];
-        String[] last = {""};
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_away_close", timeoutTicks = 200)
+    public void sneakingStraightBackFromCloseEscapesTheSweep(GameTestHelper helper) {
+        hitAndLeave(helper, 230, 1.25, 0, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_away", timeoutTicks = 200)
+    public void sneakingStraightBackEscapesTheSweep(GameTestHelper helper) {
+        hitAndLeave(helper, 290, 1.8, 0, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_corner_close", timeoutTicks = 200)
+    public void sneakingOffCornerwiseFromCloseEscapesTheSweep(GameTestHelper helper) {
+        hitAndLeave(helper, 310, 1.25, 45, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_corner", timeoutTicks = 200)
+    public void sneakingOffCornerwiseEscapesTheSweep(GameTestHelper helper) {
+        hitAndLeave(helper, 330, 1.8, 45, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_stood", timeoutTicks = 200)
+    public void standingStillIsSwept(GameTestHelper helper) {
+        hitAndLeave(helper, 350, 1.8, 45, false);
+    }
+
+    /**
+     * A player this far from it, this many degrees east of south, hits it and, if they leave,
+     * sneaks straight away from it from the moment the sweep winds up.
+     */
+    private static void hitAndLeave(
+            GameTestHelper helper, int height, double distance, double degrees, boolean leaves) {
+        Room room = new Room(helper, height);
+        Vec3 way =
+                new Vec3(Math.sin(Math.toRadians(degrees)), 0, Math.cos(Math.toRadians(degrees)));
+        Actor player = room.player(way.x * distance, way.z * distance);
+        boolean[] swept = new boolean[1];
         helper.onEachTick(() -> {
             String move = BossPoses.pose(room.herald, Keywords.VOID_HERALD).move();
-            if (move.equals("swipe") && !last[0].equals("swipe")) {
-                sweeps[0]++;
-                began[0] = 0;
-            }
-            last[0] = move;
-            if (leaves[0] && move.equals("swipe") && began[0]++ < 30) {
+            swept[0] |= move.equals("swipe");
+            if (leaves && move.equals("swipe")) {
                 // A sneaking player covers 1.3 blocks in a second.
                 player.body.setShiftKeyDown(true);
-                player.body.setPos(player.body.position().add(0, 0, 0.065));
+                player.body.setPos(player.body.position().add(way.scale(0.065)));
             }
         });
         helper.runAtTickTime(
@@ -410,20 +433,14 @@ public final class SightlessGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 110,
                 () -> {
-                    same(helper, 1, sweeps[0], "sweeps");
-                    same(helper, player.body.getMaxHealth(), player.body.getHealth(), "got away");
-                    // The same again without moving, to see that the claws do reach there.
-                    leaves[0] = false;
-                    player.go(Gait.STILL, 0, 1.8);
-                    room.hurtBy(player, 4);
+                    same(helper, true, swept[0], "swept at them");
+                    same(
+                            helper,
+                            leaves,
+                            player.body.getHealth() == player.body.getMaxHealth(),
+                            "unhurt");
                 });
-        helper.runAtTickTime(
-                150,
-                () ->
-                        helper.assertTrue(
-                                player.body.getHealth() < player.body.getMaxHealth(),
-                                "stayed and wasn't swept"));
-        room.done(151);
+        room.done(111);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_own", timeoutTicks = 300)
