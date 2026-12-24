@@ -26,18 +26,28 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The attack key with a weapon: plays the swing at once, asks the server for it, and at the hit
- * moment tells the server what was in the way.
+ * The attack key with a weapon: a tap swings a light attack, holding it a heavy one. It plays the
+ * swing at once, asks the server for it, and at the hit moment tells the server what was in the
+ * way.
  */
 final class ClientSwings {
+    private final StaminaBar stamina;
     private SwingTimer timer = new SwingTimer();
     private long ticks;
     private int number;
-    private boolean wanted;
+    // The attack to swing as soon as the last one ends, or null.
+    @Nullable private Kind wanted;
+    // When the press that may still become a heavy attack began, or -1.
+    private long heldSince = -1;
     // What the current press of the attack key does: it keeps doing it until released.
     private Press press = Press.NONE;
     @Nullable private Pending pending;
     private int slot = -1;
+
+    private enum Kind {
+        LIGHT,
+        HEAVY
+    }
 
     private enum Press {
         NONE,
@@ -48,14 +58,19 @@ final class ClientSwings {
     private static final class Pending {
         Movesets.Found weapon;
         SwingTimer.Swing swing;
+        boolean heavy;
         int number;
         int slot;
         long start;
         double length;
     }
 
-    static void register() {
-        ClientSwings swings = new ClientSwings();
+    private ClientSwings(StaminaBar stamina) {
+        this.stamina = stamina;
+    }
+
+    static void register(StaminaBar stamina) {
+        ClientSwings swings = new ClientSwings(stamina);
         ClientPreAttackCallback.EVENT.register(swings::attackKey);
         ClientTickEvents.END_CLIENT_TICK.register(swings::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> swings.reset());
@@ -65,7 +80,8 @@ final class ClientSwings {
 
     private void reset() {
         timer = new SwingTimer();
-        wanted = false;
+        wanted = null;
+        heldSince = -1;
         press = Press.NONE;
         pending = null;
         slot = -1;
@@ -92,22 +108,36 @@ final class ClientSwings {
         Optional<Movesets.Found> weapon = weapon(client, player);
         if (weapon.isEmpty()) {
             press = Press.NONE;
+            heldSince = -1;
             return false;
         }
         if (clicks > 0 || press == Press.NONE) {
-            boolean block =
-                    client.hitResult != null && client.hitResult.getType() == HitResult.Type.BLOCK;
-            press =
-                    block
-                                    && Targets.mines(
-                                            player,
-                                            weapon.get().moveset().light().getFirst().shape())
-                            ? Press.MINE
-                            : Press.SWING;
+            // Clicked again before the last press was settled: that one was a tap.
+            if (heldSince >= 0) {
+                wanted = Kind.LIGHT;
+                heldSince = -1;
+            }
+            press = mines(client, player, weapon.get()) ? Press.MINE : Press.SWING;
             // One click during a swing is remembered and follows it.
-            wanted |= clicks > 0 && press == Press.SWING;
+            if (clicks > 0 && press == Press.SWING) {
+                if (weapon.get().moveset().heavy().isPresent()) {
+                    heldSince = ticks;
+                } else {
+                    wanted = Kind.LIGHT;
+                }
+            }
+        } else if (heldSince >= 0 && mines(client, player, weapon.get())) {
+            // The crosshair moved on to a block while holding: they want to mine it.
+            press = Press.MINE;
+            heldSince = -1;
         }
         return press == Press.SWING;
+    }
+
+    private static boolean mines(Minecraft client, LocalPlayer player, Movesets.Found weapon) {
+        return client.hitResult != null
+                && client.hitResult.getType() == HitResult.Type.BLOCK
+                && Targets.mines(player, weapon.moveset().light().getFirst().shape());
     }
 
     private void tick(Minecraft client) {
@@ -122,36 +152,54 @@ final class ClientSwings {
         if (slot != player.getInventory().selected) {
             slot = player.getInventory().selected;
             timer.resetCombo();
-            wanted = false;
+            wanted = null;
+            heldSince = -1;
+        }
+        if (heldSince >= 0) {
+            if (client.screen != null) {
+                // Opening a screen lets go of every key, which is no tap.
+                heldSince = -1;
+            } else if (!client.options.keyAttack.isDown()) {
+                wanted = Kind.LIGHT;
+                heldSince = -1;
+            } else if (ticks - heldSince >= stamina.holdTicks()) {
+                wanted = Kind.HEAVY;
+                heldSince = -1;
+            }
         }
         if (pending != null) {
             hit(client, player, pending);
         }
-        if (wanted) {
+        if (wanted != null) {
             Optional<Movesets.Found> weapon = weapon(client, player);
             if (weapon.isEmpty() || client.screen != null) {
-                wanted = false;
+                wanted = null;
             } else if (timer.free(ticks, 0)) {
-                wanted = false;
-                swing(client, player, weapon.get());
+                Kind kind = wanted;
+                wanted = null;
+                swing(client, player, weapon.get(), kind == Kind.HEAVY);
             }
         }
     }
 
-    private void swing(Minecraft client, LocalPlayer player, Movesets.Found weapon) {
+    private void swing(Minecraft client, LocalPlayer player, Movesets.Found weapon, boolean heavy) {
+        // The server decides. This only spares a swing that it is sure to refuse.
+        if (heavy && !stamina.enough(player)) {
+            stamina.refused(client);
+            return;
+        }
+        double speed = player.getAttributeValue(Attributes.ATTACK_SPEED);
         Optional<SwingTimer.Swing> started =
-                timer.start(
-                        ticks,
-                        0,
-                        weapon.id(),
-                        weapon.moveset(),
-                        player.getAttributeValue(Attributes.ATTACK_SPEED));
+                heavy
+                        ? timer.startHeavy(ticks, 0, weapon.moveset(), speed)
+                        : timer.start(ticks, 0, weapon.id(), weapon.moveset(), speed);
         if (started.isEmpty()) {
             return;
         }
         Pending next = new Pending();
         next.weapon = weapon;
         next.swing = started.get();
+        next.heavy = heavy;
         next.number = ++number;
         next.slot = player.getInventory().selected;
         next.start = ticks;
@@ -159,8 +207,12 @@ final class ClientSwings {
         pending = next;
         // The server has to know which item is held before it hears of the swing.
         ((MultiPlayerGameModeAccessor) client.gameMode).slop_combat$sendCarriedItem();
-        ClientPlayNetworking.send(new AttackMessage(next.number, AttackMessage.LIGHT));
-        player.swing(InteractionHand.MAIN_HAND);
+        ClientPlayNetworking.send(
+                new AttackMessage(next.number, heavy ? AttackMessage.HEAVY : AttackMessage.LIGHT));
+        // A heavy attack winds up: the weapon dips now and the arm swings at the hit.
+        if (!heavy) {
+            player.swing(InteractionHand.MAIN_HAND);
+        }
         // Lowers the weapon and runs the crosshair's indicator, as after a vanilla attack.
         player.resetAttackStrengthTicker();
     }
@@ -174,6 +226,9 @@ final class ClientSwings {
             return;
         }
         pending = null;
+        if (swing.heavy) {
+            player.swing(InteractionHand.MAIN_HAND);
+        }
         Set<Integer> ids = new LinkedHashSet<>();
         if (client.hitResult instanceof EntityHitResult aimed) {
             ids.add(aimed.getEntity().getId());
@@ -191,10 +246,17 @@ final class ClientSwings {
     }
 
     private void answered(SwingReply reply) {
+        if (reply.tired()) {
+            stamina.refused(Minecraft.getInstance());
+        }
         if (pending == null || pending.number != reply.number()) {
             return;
         }
         if (!reply.accepted()) {
+            // The server isn't swinging, so there is no long heavy swing to wait out.
+            if (pending.heavy) {
+                timer = new SwingTimer();
+            }
             pending = null;
             return;
         }
@@ -204,6 +266,10 @@ final class ClientSwings {
         var light = pending.weapon.moveset().light();
         pending.swing =
                 new SwingTimer.Swing(
-                        reply.step(), light.get(reply.step() % light.size()), reply.length());
+                        reply.step(),
+                        pending.heavy
+                                ? pending.swing.attack()
+                                : light.get(reply.step() % light.size()),
+                        reply.length());
     }
 }
