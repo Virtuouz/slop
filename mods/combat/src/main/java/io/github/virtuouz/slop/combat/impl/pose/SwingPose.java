@@ -194,18 +194,22 @@ public record SwingPose(
         double turn = Math.toRadians(seen);
         // At the hit a falling cut's blade stands steeper in one's own view than a level one's,
         // and a rising one's lies flat.
-        double rise = up * 0.9 + 16 + 0.9 * tilt;
+        double back = Math.max(0, -way);
+        // It starts no lower than can be seen above the hotbar, and a heavy one stands more upright
+        // as it cuts.
+        double rise =
+                Math.clamp(up * 0.9 + 16 + 0.9 * tilt + (heavy ? 18 * (1 - back) : 0), -12, 88);
         // In one's own view the tip trails the hand, so that the blade lies across the view as it
         // cuts, and at the hit its tip is in the middle.
         // Held back, it stays far enough in front to be seen.
-        double back = Math.max(0, -way);
         double most = way < 0 ? 58 : 78;
         Vec3 blade = direction(Math.clamp(azimuth * 0.55 + side * LAG, -most, most), rise);
         double trail = direction(side * LAG, rise).x * Frame.BLADE;
         Vec3 hand =
                 new Vec3(
                         0.5 * Math.sin(turn) - trail,
-                        -0.34 + 0.005 * up - 0.0022 * tilt,
+                        Math.max(-0.38, -0.34 + 0.005 * up - 0.0022 * tilt)
+                                - (heavy ? 0.05 * (1 - back) : 0),
                         0.6
                                 + 0.12 * reach
                                 + 0.12 * Math.cos(turn)
@@ -223,7 +227,9 @@ public record SwingPose(
         Vec3 moving =
                 swept(way + 0.05, -side * (way + 0.05) * wide)
                         .subtract(swept(way - 0.05, -side * (way - 0.05) * wide));
-        Vec3 flat = tool.cross(moving).normalize();
+        // The wrist rolls it a little past that, so that others don't see it as a line.
+        Vec3 square = tool.cross(moving).normalize();
+        Vec3 flat = square.scale(Math.signum(square.y)).add(0.7, 0, 0).normalize();
         // A heavy swing takes the shoulders through with it.
         double twist = azimuth * 0.45 - (heavy ? side * 20 * (1 + Math.min(0, way)) : 0);
         double bend = heavy ? 26 : tilt < 0 ? -9 : Math.clamp(tilt * 0.4, 2, 14);

@@ -81,7 +81,9 @@ without any art:
 - **Which movement:** a `line` thrusts, a `circle` around you spins and one in front of you slams,
   and an `arc` sweeps from one side to the other. A narrow arc (up to 60 degrees, or 100 for a heavy
   attack) chops down from over the head.
-- **Which way:** the light combo goes there and back.
+- **Which way:** the light combo goes there and back. A backhand rises, a narrow arc falls on the
+  slant, and a heavy attack comes down from high with the body behind it. Standing still, you step
+  into a hard hit.
 - **When:** the blade passes the enemy at the hit moment, and stays there for a moment. That moment
   changes nothing about the timing.
 - **How heavy:** slow weapons and two-handed ones wind back further, strike later and bounce where

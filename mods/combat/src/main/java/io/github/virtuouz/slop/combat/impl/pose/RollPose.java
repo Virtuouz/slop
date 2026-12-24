@@ -85,7 +85,7 @@ public final class RollPose {
                                         part.box[(i & 4) == 0 ? 2 : 5])
                                 .rotate(turned)
                                 .add(limb.x, limb.y, limb.z)
-                                .mul(PIXEL, -PIXEL, PIXEL);
+                                .mul(-PIXEL, -PIXEL, PIXEL);
                 corners.add(corner.add(0, ORIGIN, 0));
             }
         }
