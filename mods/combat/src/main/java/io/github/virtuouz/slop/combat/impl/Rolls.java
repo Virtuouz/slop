@@ -131,10 +131,9 @@ public final class Rolls {
         }
         player.resetLastActionTime();
         Swings.cancelForRoll(player);
-        // A roll ends a raised shield.
-        if (player.isUsingItem()) {
-            player.stopUsingItem();
-        }
+        // A roll ends a block, a weapon's or a shield's.
+        Blocks.lower(player);
+        Blocks.rolled(player, config.ticks());
         direction = direction.normalize();
         state.lastNumber = number;
         state.refused = 0;

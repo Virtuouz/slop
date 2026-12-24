@@ -181,6 +181,7 @@ public final class ClientRolls {
                         .normalize();
         factor = slowness();
         swings.roll();
+        ClientBlocks.lower();
         if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);
         }

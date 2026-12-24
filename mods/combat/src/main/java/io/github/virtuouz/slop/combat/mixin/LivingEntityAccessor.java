@@ -10,6 +10,9 @@ public interface LivingEntityAccessor {
     @Accessor("attackStrengthTicker")
     void slop_combat$setAttackStrengthTicker(int ticks);
 
+    @Accessor("lastHurt")
+    float slop_combat$lastHurt();
+
     @Invoker("detectEquipmentUpdates")
     void slop_combat$updateEquipment();
 }
