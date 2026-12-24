@@ -74,8 +74,8 @@ public final class HitboxGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
-    public void theTailIsAHitboxToo(GameTestHelper helper) {
-        shootEveryBox(new Scene(helper, 22), "ondine", 2);
+    public void theTailAndHeadAreHitboxesToo(GameTestHelper helper) {
+        shootEveryBox(new Scene(helper, 22), "ondine", 3);
     }
 
     /** One arrow at each box, from in front of it. */

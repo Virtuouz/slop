@@ -52,9 +52,10 @@ strip('hurt','hurt',[0,.05,.16,.4],{yaw:205,scale:4.2},['HURT: BEFORE','FLINCH',
 strip('weak','weak',[0,.9,1.8,2.55],{yaw:205,scale:4.2,at:[10,30,8]},['WEAK: DOWN','BREATHES IN','BREATHES OUT','SHUDDERS']);
 strip('weak_side','weak',[0,.9,1.8,2.55],{yaw:100,scale:4,at:[0,30,8]},['WEAK, SIDE 1','2','3','4']);
 strip('phase','phase',[.5,.72,.95,1.3],{yaw:195,scale:3.3},['CHANGE: DRAWS IN','UPPER PAIR FIRST','THEN THE LOWER','SETTLES']);
-strip('death','death',[.14,.36,.6,.9],{yaw:160,scale:3,at:[0,40,0]},['DEATH: JOLT','EYES GO OUT','WINGS CRUMBLE','OVER']);
-strip('death_side','death',[0,.36,.6,.9],{yaw:105,scale:3.4,at:[0,40,0]},['SIDE: STANDS','SINKS','FALLS','OVER']);
-make('death_weak',1900,()=>[row([panel(alone('weak',.9),950,560,{yaw:205,pitch:8,scale:5,label:'WEAK: ON HER KNEES',...day}),panel(alone('death',.9),950,560,{yaw:205,pitch:8,scale:5,label:'DEAD',...day})]),
- row([panel(alone('weak',.9),950,560,{yaw:205,pitch:8,scale:5,label:'WEAK, AT NIGHT',...night}),panel(alone('death',.9),950,560,{yaw:205,pitch:8,scale:5,label:'DEAD, AT NIGHT',...night})])]);
+strip('death','death',[0,.55,1.1,1.5],{yaw:160,scale:3,at:[0,40,0]},['DEATH 0.0 S','0.55: SIGHS','1.1: EYES CLOSE','1.5: SINKS']);
+strip('death_2','death',[1.9,2.25,2.6,3],{yaw:160,scale:3,at:[0,40,0]},['1.9: WINGS CRUMBLE','2.25','2.6: DOWN','3.0: HELD']);
+strip('death_side','death',[1.1,1.9,2.4,3],{yaw:105,scale:3.4,at:[0,40,0]},['SIDE 1.1','1.9','2.4','3.0']);
+make('death_weak',1900,()=>[row([panel(alone('weak',.9),950,560,{yaw:205,pitch:8,scale:5,label:'WEAK: ON HER KNEES',...day}),panel(alone('death',3),950,560,{yaw:205,pitch:8,scale:5,label:'DEAD',...day})]),
+ row([panel(alone('weak',.9),950,560,{yaw:205,pitch:8,scale:5,label:'WEAK, AT NIGHT',...night}),panel(alone('death',3),950,560,{yaw:205,pitch:8,scale:5,label:'DEAD, AT NIGHT',...night})])]);
 make('hurt_far',1920,()=>{const far=(anim,t,label)=>{const o=frame(anim,t,480,300,{yaw:200,scale:1.6,label,foot:20});return o};
  return[row([far('idle',0,'10 BLOCKS: STANDING'),far('hurt',.05,'HIT'),far('hover',0,'HOVERING'),far('hurt',.05,'HIT')])]});

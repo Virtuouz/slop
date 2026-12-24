@@ -158,6 +158,7 @@ function waved(ways,head){const out=[[0,35,4]],len=[13,13,14,15,16,15,14];
  ways.forEach((w,i)=>{const l=Math.hypot(...w);out.push(out[i].map((v,k)=>+(v+w[k]/l*len[i]).toFixed(2)))});return[...out,head]}
 /** How far her body tips forward when she is down on her knees. */
 export const SLUMP=16,PRONE=74;
+export{euler,cross};
 const PATHS={
  rest:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[24,92,19],[25,98,5],[-.12,-.3,-.95]],
  look:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[26,92,19],[27,98,5],[.48,-.24,-.85]],
@@ -368,7 +369,7 @@ function poses(m){
 if(import.meta.url==pathToFileURL(process.argv[1]).href){const m=ondine(),R_=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
  for(const[k,A]of Object.entries(m.anims))for(const[b,ch]of Object.entries(A.keys)){if(!m.bones.some(x=>x.name==b))throw Error(k+': '+b);for(const ks of Object.values(ch))ks.forEach((x,i)=>{if(i&&x[0]<=ks[i-1][0]||x[0]>A.length+1e-6)throw Error(`${k} ${b} ${x[0]}`)})}
  const out=(f,d)=>{fs.mkdirSync(R_+f.slice(0,f.lastIndexOf('/')),{recursive:true});fs.writeFileSync(R_+f,d)};
- fs.writeFileSync(new URL('../ondine.bbmodel',import.meta.url).pathname,JSON.stringify(m.bbmodel()));
- out('geo/entity/ondine.geo.json',JSON.stringify(m.geo()));out('animations/entity/ondine.animation.json',JSON.stringify(m.gecko()));
+ fs.writeFileSync(new URL('../ondine.bbmodel',import.meta.url).pathname,JSON.stringify(m.bbmodel())+'\n');
+ out('geo/entity/ondine.geo.json',JSON.stringify(m.geo())+'\n');out('animations/entity/ondine.animation.json',JSON.stringify(m.gecko())+'\n');
  for(const[k,v]of[['ondine',m],['ondine_pale',ondine({vision:true})]]){out(`textures/entity/${k}.png`,png(v.tw,v.th,v.tex));out(`textures/entity/${k}_glowmask.png`,png(v.tw,v.th,v.glow))}
  console.log('bounds',JSON.stringify(m.bounds()),'boxes',m.cubes().length,'bones',m.bones.length,'rows',m.used)}

@@ -2,7 +2,7 @@
 // idle and walk stand her on the points of her feet; hover and fly are the air; takeoff and land join the two.
 // Her flight is slow and dreamy. The tail behind her never is: it looks elsewhere, tastes the air, snaps and swallows.
 // spawn, hurt, weak, phase and death are the names the mod asks for. Attacks are not here: they come with the fight.
-import{LEAN,SLUMP,PRONE}from'./ondine.mjs';
+import{LEAN,SLUMP,PRONE,euler,cross}from'./ondine.mjs';
 import{ease,track,tremble}from'../../../mob-affixes/art/scripts/boss_kit.mjs';
 
 const TAU=2*Math.PI,DEG=180/Math.PI,sin=(x,lag=0)=>Math.sin(TAU*(x-lag)),fix=v=>+v.toFixed(3);
@@ -180,6 +180,11 @@ function weak(m,L,t){const x=t/WEAK,P=slumped(m,L);
  for(const[s,side]of SIDES){r(P,'wing_fore_'+side,0,0,s*(1.5*b+4*k));r(P,'wing_hind_'+side,0,s*2*b,0);r(P,'hand_'+side,3*k)}
  jaws(P,12+10*sin(x,.1));r(P,'tail_head',0,4*sin(x),0);for(let i=1;i<=7;i++)add(P,`tail${i}_swell`,'s',1+.1*Math.max(0,sin(x*2,i*.08)));return P}
 
+/** The same flinch on her knees: the game lays it over the weak loop and it replaces what it keys, so it starts from
+ * the pose she is in. Without it a hit on her while weak would not show. */
+function weakHurt(m,L,t){const P=weak(m,L,0),H=hurt(m,L,t),o={};
+ for(const[b,ch]of Object.entries(H)){o[b]=copy({[b]:P[b]??{}})[b];for(const[c,v]of Object.entries(ch))add(o,b,c,c=='s'?v:v.map(q=>q*.6))}return o}
+
 /** A change of phase: she draws into herself, then throws everything open. */
 const PHASE=1.5;
 function phase(m,L,t){const rest=hover(m,L,0),inward=mix(rest,shut(m,.3),.42),open=flare(m,L);
@@ -196,28 +201,65 @@ function phase(m,L,t){const rest=hover(m,L,0),inward=mix(rest,shut(m,.3),.42),op
  const k=tremble(t,.8,1.15,10)*(t<1.15?1:0);r(P,'chest',2.5*k);r(P,'head',0,3*k,0);for(const[s,side]of SIDES)r(P,'wing_fore_'+side,0,s*3*k,0);
  for(let i=1;i<=7;i++){const q=t-.3-(7-i)*.08;add(P,`tail${i}_swell`,'s',1+(q>0&&q<.3?.45*Math.sin(q/.3*Math.PI):0))}return P}
 
-/** At most 0.9 seconds, and nothing like the weak state: the eyes of her wings go out one after another, the wings
- * crumble from their edges inward to bare spars, the maw shuts, the tail goes limp and she falls on her face. */
-const DEATH=.9,EYES=['wing_eye_fore_right','wing_eye_fore_left','wing_eye_hind_right','wing_eye_hind_left'];
+/** Three slow seconds, and nothing like the weak state: she sighs and opens to the sky, the eyes of her wings close
+ * one after another, she sinks like a falling leaf while the wings come down about her and crumble from their edges
+ * inward, and she lies still on her face with what is left of them, spars and all, flat on the floor. */
+const DEATH=3,EYES=['wing_eye_fore_right','wing_eye_fore_left','wing_eye_hind_right','wing_eye_hind_left'];
+/** Where each wing comes to lie: U, where its length points, on the floor (to her side, back), and the height of
+ * its root and of its far end above the floor. */
+const LAID={fore:[[.8,.6],9,2.5],hind:[[.45,.9],7,1.5],veil:[[.75,.65],5,1.5]},REACH={fore:50,hind:40,veil:20};
+const mul3=(M,v)=>[0,1,2].map(i=>M[i*4]*v[0]+M[i*4+1]*v[1]+M[i*4+2]*v[2]),at3=(M,v)=>mul3(M,v).map((q,i)=>q+M[i*4+3]);
+const unit3=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)};
+/** Lays every wing flat on the floor, whatever the body under it does. P: the pose of the body. */
+function laid(m,P){m.pose=P;
+ for(const[s,side]of SIDES)for(const[kind,[[out,aft],high,low]]of Object.entries(LAID)){
+  const name=`wing_${kind}_${side}`,bone=m.bones.find(b=>b.name==name),M=m.matrix(m.bones.find(b=>b.name==bone.parent)),
+   root=at3(M,bone.pivot),n=Math.hypot(out,aft),
+   // +X of the model is her right
+   U=unit3([s*out/n,(low-high)/REACH[kind],aft/n]),X=U.map(v=>v*s),V=unit3(cross([0,1,0],U).map(v=>v*s)),Z=cross(X,V),
+   // into the parent's own axes: its matrix turns only, so the way back is its transpose
+   back=v=>[0,1,2].map(i=>M[i]*v[0]+M[4+i]*v[1]+M[8+i]*v[2]),
+   want=euler([X,V,Z].map(back)).map((v,i)=>v-bone.rotation[i]),other=euler([X,V,Z].map(back));
+  // of the two ways to say the same turn, the one nearer to how the wing was
+  const alt=[other[0]+180,180-other[1],other[2]+180].map((v,i)=>v-bone.rotation[i]),near=v=>v.map(q=>((q+180)%360+360)%360-180),size=v=>v.reduce((k,q)=>k+Math.abs(q),0),
+   rot=[near(want),near(alt)].sort((a,b)=>size(a)-size(b))[0];
+  const to=[root[0],high,root[2]],d=to.map((v,i)=>v-root[i]);
+  P[name]={r:rot,p:back(d)};const tip=m.bones.find(b=>b.name==`wing_${kind}_tip_${side}`);P[tip.name]={r:tip.rotation.map(v=>-v)}}
+ m.pose=null;return P}
 /** Flat on the floor, tipped forward. */
 function prone(m){const P={};
  p(P,'body',0,-48,0);r(P,'body',-PRONE,0,5);r(P,'chest',-6,5,0);r(P,'neck',-2);r(P,'head',34,18,22);
  r(P,'arm_left',150,0,-16);r(P,'forearm_left',-118,0,30);r(P,'arm_right',-8,0,14);r(P,'forearm_right',-20);r(P,'hand_right',-10);
  for(const[s,side]of SIDES){r(P,'leg_'+side,-22,0,s*7);r(P,`leg_${side}_lower`,s>0?-3:12);r(P,'antenna_'+side,-55,0,-s*40);
-  for(const[kind,droop]of[['fore',22],['hind',6],['veil',4]])r(P,`wing_${kind}_${side}`,-4,-s*14,-s*droop);add(P,'wing_hind_'+side,'s',.85);
   r(P,'shroud_'+side,-6,0,s*34);add(P,'shroud_'+side,'s',.55)}
  r(P,'mane',-6);r(P,'shroud_back',-6);add(P,'shroud_back','s',.6);add(P,'shroud_front','s',.3);add(P,'shroud_front2','s',.5);
- m.dead.forEach((v,i)=>r(P,i<7?'tail'+(i+1):'tail_head',...v));jaws(P,-26);add(P,'throat','s',.05);return P}
-function death(m,L,t){const jolt=mix(idle(m,L,0),flare(m,L),.35),down=prone(m);
- const P=copy(through(t,[0,idle(m,L,0)],[.12,jolt],[.3,mix(jolt,down,.18)],[.78,down],[DEATH,down]));
- // the maw is shut before she is down, and its light with it
- const shutting=through(t,[.1,jolt],[.3,down]);for(const b of['jaw_up','jaw_down','jaw_left','jaw_right','throat'])if(shutting[b])P[b]=shutting[b];
- EYES.forEach((b,i)=>add(P,b,'s',track([.12+.11*i,1],[.19+.11*i,0])(t)));
- // the pieces break off, the outer ones first, drop towards the floor as she then lies, and are gone
- const lean=-(P.body?.r?.[0]??0)*Math.PI/180;
- for(const b of m.bones){const piece=b.name.match(/_piece(\d)$/);if(!piece)continue;
-  const n=[...b.name].reduce((a,c)=>(a*31+c.charCodeAt(0))%97,7)/97,at=(piece[1]=='2'?.24:.48)+n*.14,u=Math.max(0,Math.min(1,(t-at)/.26)),fall=(10+14*n)*u*u;
-  p(P,b.name,(n-.5)*12*u,-fall*Math.cos(lean),-fall*Math.sin(lean));r(P,b.name,60*u*(n-.5),0,(n>.5?1:-1)*80*u);add(P,b.name,'s',1-ease(u))}
+ m.dead.forEach((v,i)=>r(P,i<7?'tail'+(i+1):'tail_head',...v));jaws(P,-26);add(P,'throat','s',.05);return laid(m,P)}
+/** The sigh: she lifts a little, head back, arms and wings opening. */
+function sigh(m,L){const P=mix(idle(m,L,0),flare(m,L),.22);p(P,'body',0,5,0);r(P,'head',10,0,-6);r(P,'chest',5);return P}
+/** The sorrow: head bowed to one side, a hand to her breast, the wings hanging, already sinking. */
+function grief(m,L){const P=idle(m,L,0);p(P,'body',0,-4,0);r(P,'body',-6,0,-4);r(P,'chest',-7,-4,0);r(P,'neck',-6);r(P,'head',-16,-8,-14);
+ r(P,'arm_right',34,0,-8);r(P,'forearm_right',62,0,-26);r(P,'arm_left',8,0,-6);r(P,'hand_left',-24);r(P,'mane',5);
+ for(const[s,side]of SIDES){for(const[kind,f]of[['fore',1],['hind',.6],['veil',.5]]){r(P,`wing_${kind}_${side}`,0,-s*16*f,-s*24*f);r(P,`wing_${kind}_tip_${side}`,0,-s*8,-s*14*f)}
+  r(P,'leg_'+side,-8);r(P,`leg_${side}_lower`,16);r(P,'antenna_'+side,-24,0,-s*16)}
+ for(let i=1;i<=7;i++)r(P,'tail'+i,-2.5,0,1.5);jaws(P,-10);return P}
+function death(m,L,t){const down=prone(m),heart=grief(m,L);
+ const P=copy(through(t,[0,idle(m,L,0)],[.55,sigh(m,L)],[1.35,heart],[2.65,down],[DEATH,down]));
+ // she rocks as she falls, like a leaf, and is still at the end
+ const rock=track([0,0],[.9,0],[1.5,1],[2.05,-.7],[2.45,.25],[2.7,0])(t);p(P,'body',3*rock,track([0,0],[1.3,0],[1.8,8],[2.2,4],[2.65,0])(t),0);r(P,'body',0,0,5*rock);
+ // the maw sinks shut and its light goes; the tail stirs once more, and no more
+ const shut=through(t,[.6,sigh(m,L)],[1.9,down]);for(const b of['jaw_up','jaw_down','jaw_left','jaw_right','throat'])if(t>.6&&shut[b])P[b]=shut[b];
+ const stir=track([0,0],[.5,1],[1.6,.6],[2.4,0])(t);for(let i=1;i<=7;i++)r(P,'tail'+i,0,0,2.4*stir*sin(t/1.9,i*.12));
+ // her eyes close, slowly, one and then the next
+ EYES.forEach((b,i)=>add(P,b,'s',track([.55+.32*i,1],[.9+.32*i,0])(t)));
+ // the pieces come loose, the outer ones first, drift down from side to side and are gone
+ m.pose=P;const M=Object.fromEntries(m.bones.filter(b=>/_piece\d$/.test(b.name)).map(b=>[b.name,[b,m.matrix(b)]]));m.pose=null;
+ for(const[name,[b,W]]of Object.entries(M)){const n=[...name].reduce((a,c)=>(a*31+c.charCodeAt(0))%97,7)/97,from=(name.endsWith('2')?1.15:1.75)+n*.35,u=Math.max(0,Math.min(1,(t-from)/.75));
+  if(!u)continue;
+  // down and to the side in the world, told in the axes of the wing it hangs on
+  const Q=m.matrix.call({bones:m.bones,pose:P,matrix:m.matrix},m.bones.find(q=>q.name==b.parent)),k=Math.hypot(Q[0],Q[4],Q[8])||1,
+   way=[7*u*Math.sin(u*8+n*6),-Math.min(Math.max(0,at3(W,b.pivot)[1]-2),24*u*u),4*u*Math.cos(u*7+n*4)],
+   local=[0,1,2].map(i=>(Q[i]*way[0]+Q[4+i]*way[1]+Q[8+i]*way[2])/(k*k));
+  p(P,name,...local);r(P,name,40*u*Math.sin(u*9+n),0,(n>.5?1:-1)*50*u);add(P,name,'s',1-ease(Math.max(0,(u-.35)/.65)))}
  return P}
 
 function bake(m,L,len,loop,pose,hz=10){const N=Math.round(len*hz),keys={};
@@ -232,6 +274,6 @@ export function animate(m){const L=legs(m);
  const a={idle:bake(m,L,4.8,'loop',idle),walk:bake(m,L,WALK,'loop',walk,20),hover:bake(m,L,HOVER,'loop',hover),fly:bake(m,L,FLY,'loop',fly),
   takeoff:bake(m,L,UP,'hold',takeoff,20),land:bake(m,L,UP,'hold',land,20)};
  a.walk.steps=[0,WALK/2];m.anims={...a,...m.anims};
- Object.assign(m.anims,{spawn:bake(m,L,SPAWN,'hold',spawn,20),hurt:bake(m,L,.45,'once',hurt,20),weak:bake(m,L,WEAK,'loop',weak),phase:bake(m,L,PHASE,'once',phase,20),death:bake(m,L,DEATH,'hold',death,20)});return m}
+ Object.assign(m.anims,{spawn:bake(m,L,SPAWN,'hold',spawn,20),hurt:bake(m,L,.45,'once',hurt,20),weak:bake(m,L,WEAK,'loop',weak),phase:bake(m,L,PHASE,'once',phase,20),death:bake(m,L,DEATH,'hold',death,20),weak_hurt:bake(m,L,.45,'once',weakHurt,20)});return m}
 /** Blocks a second the moving animations are made for. */
 export const SPEEDS={walk:+(2*STRIDE/(STANCE*WALK)/16).toFixed(2),fly:4.5};
