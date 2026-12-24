@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -36,6 +37,8 @@ import software.bernie.geckolib.util.RenderUtil;
  */
 final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> {
     private static final float BABY = 0.5F;
+    // A little more than the game takes to glide a mob to its new place.
+    private static final int GLIDE_TICKS = 4;
 
     private final LookSpec look;
     // Reused for every face drawn. All drawing is on one thread.
@@ -43,6 +46,9 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     // The mobs that were last drawn without their small detail, and whether the one now drawn is.
     private final Set<Mob> farAway = Collections.newSetFromMap(new WeakHashMap<>());
     private boolean withoutDetail;
+    // The mobs last drawn lying, and until which tick one that lay down or got up is moved.
+    private final Set<Mob> lying = Collections.newSetFromMap(new WeakHashMap<>());
+    private final Map<Mob, Integer> moved = new WeakHashMap<>();
     // While the glow is drawn, the faces that have any of it. Null to draw every face.
     @Nullable private Map<GeoCube, GeoQuad[]> glowing;
 
@@ -64,6 +70,34 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         }
         withScale(1 / look.size());
         shadowRadius = look.shadow();
+    }
+
+    /**
+     * The game glides a mob to where it now is. A body that lies down or gets up is at once where
+     * its animation has it.
+     */
+    @Override
+    public void render(
+            Mob mob,
+            float yaw,
+            float partialTick,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light) {
+        boolean down = mob.hasPose(Pose.SLEEPING);
+        if (down ? lying.add(mob) : lying.remove(mob)) {
+            moved.put(mob, mob.tickCount + GLIDE_TICKS);
+        }
+        Integer until = moved.get(mob);
+        pose.pushPose();
+        if (until != null && mob.tickCount < until) {
+            pose.translate(
+                    mob.lerpTargetX() - Mth.lerp(partialTick, mob.xOld, mob.getX()),
+                    mob.lerpTargetY() - Mth.lerp(partialTick, mob.yOld, mob.getY()),
+                    mob.lerpTargetZ() - Mth.lerp(partialTick, mob.zOld, mob.getZ()));
+        }
+        super.render(mob, yaw, partialTick, pose, buffers, light);
+        pose.popPose();
     }
 
     /** Sets which faces the next drawing is limited to, or null for all of them. */

@@ -8,6 +8,8 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -165,6 +167,11 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                     zombie.setYBodyRot(zombie.getYRot());
                     near(helper, less, damage(zombie, behind, 10), "the third");
                     near(helper, full, damage(zombie, behind, 10), "the plate is gone");
+                });
+        helper.runAtTickTime(
+                START + 3,
+                () -> {
+                    helper.assertTrue(MobLooks.isMarked(zombie, "plate_lost"), "plate on model");
                     behind.discard();
                     scene.finish();
                 });
@@ -428,6 +435,37 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 fall + GRAVE + 45,
                 () -> {
                     helper.assertTrue(scene.lost() > 0, "the storm comes once it is up");
+                    scene.finish();
+                });
+    }
+
+    /** Its model lies in the grave, and its getting up ends at the tick it stands. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = "zombie_grave_model")
+    public void itsModelLiesAndGetsUp(GameTestHelper helper) {
+        Scene scene = shallowGrave(helper);
+        Zombie zombie = scene.zombie;
+        helper.runAtTickTime(
+                START, () -> zombie.hurt(helper.getLevel().damageSources().magic(), 1000));
+        helper.runAtTickTime(
+                START + GRAVE - 60,
+                () -> {
+                    same(helper, "buried", BossPoses.pose(zombie, null).loop(), "lying");
+                    same(helper, "", BossPoses.pose(zombie, null).move(), "not yet rising");
+                });
+        helper.runAtTickTime(
+                START + GRAVE - 20,
+                () -> {
+                    BossPoses.Pose pose = BossPoses.pose(zombie, null);
+                    same(helper, "rise", pose.move(), "getting up");
+                    helper.assertTrue(
+                            Math.abs(pose.strikeIn() - 20) <= 1, "up in " + pose.strikeIn());
+                });
+        helper.runAtTickTime(
+                START + GRAVE + 5,
+                () -> {
+                    BossPoses.Pose pose = BossPoses.pose(zombie, null);
+                    same(helper, "", pose.loop(), "no longer lying");
+                    same(helper, "", pose.move(), "up");
                     scene.finish();
                 });
     }
