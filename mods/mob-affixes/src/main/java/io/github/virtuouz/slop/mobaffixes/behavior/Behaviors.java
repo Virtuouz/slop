@@ -53,6 +53,7 @@ public final class Behaviors {
         WildKeywords.register();
         UndeadKeywords.register();
         Abilities.register();
+        ZombieAbilities.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob && AffixedMobs.get(mob).tier() != Tier.NONE) {
@@ -145,7 +146,10 @@ public final class Behaviors {
     public static void forEach(Mob mob, BiConsumer<Behavior, Values> action) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             Behavior behavior = ALL.get(keyword);
-            if (behavior != null) {
+            // In its grave nothing else of it acts: no storms, auras or calls for help.
+            if (behavior != null
+                    && (behavior instanceof ZombieAbilities.ShallowGrave
+                            || !ZombieAbilities.ShallowGrave.isBuried(mob))) {
                 action.accept(behavior, new Values(keyword));
             }
         }
