@@ -35,6 +35,8 @@ final class Teleport {
     private static final int TRIES = 64;
     // Between her and where she was aimed for, or from a decoy to her, at least this.
     private static final double APART = 5;
+    // Between the several pools late in the fight: far enough that they don't run into each other.
+    private static final double POOLS_APART = 8;
     // How much higher or lower than she is a place may be.
     private static final double HEIGHT = 6;
     // How often the hands hurt, and for how long their hold lasts after someone gets out.
@@ -73,7 +75,7 @@ final class Teleport {
 
     /** Starts to sink, if there is somewhere to rise. */
     boolean start(Boss boss, TeleportSettings settings, List<ServerPlayer> fighters) {
-        Spot place = find(boss, settings, fighters, List.of(boss.position()));
+        Spot place = find(boss, settings, fighters, List.of(boss.position()), APART);
         if (place == null) {
             return false;
         }
@@ -127,7 +129,7 @@ final class Teleport {
         }
         List<Vec3> taken = new ArrayList<>(List.of(to));
         for (int i = 0; i < settings.decoys(); i++) {
-            Spot spot = find(boss, settings, fighters, taken);
+            Spot spot = find(boss, settings, fighters, taken, POOLS_APART);
             if (spot != null) {
                 Vec3 place = spot.at();
                 taken.add(place);
@@ -204,7 +206,11 @@ final class Teleport {
      */
     @Nullable
     private static Spot find(
-            Boss boss, TeleportSettings settings, List<ServerPlayer> fighters, List<Vec3> taken) {
+            Boss boss,
+            TeleportSettings settings,
+            List<ServerPlayer> fighters,
+            List<Vec3> taken,
+            double apart) {
         if (fighters.isEmpty()) {
             return null;
         }
@@ -227,7 +233,7 @@ final class Teleport {
                 if (place == null
                         || Math.abs(place.y - boss.getY()) > HEIGHT
                         || across(place, home) > settings.arenaRadius()
-                        || taken.stream().anyMatch(other -> across(place, other) < APART)) {
+                        || taken.stream().anyMatch(other -> across(place, other) < apart)) {
                     continue;
                 }
                 double nearest =
