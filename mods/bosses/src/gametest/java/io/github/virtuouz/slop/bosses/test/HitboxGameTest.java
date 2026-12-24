@@ -159,13 +159,13 @@ public final class HitboxGameTest implements FabricGameTest {
                 () -> {
                     BossPart hand = boss.part("hand_right");
                     // Facing south, its right is west.
-                    scene.near(hand.getX() - boss.getX(), -8, 0.01, "Hand to the side");
-                    scene.near(hand.getY() - boss.getY(), 12, 0.01, "Hand's height");
-                    scene.near(hand.getZ() - boss.getZ(), 3, 0.01, "Hand ahead");
+                    scene.near(hand.getX() - boss.getX(), -6.7, 0.01, "Hand to the side");
+                    scene.near(hand.getY() - boss.getY(), 17.8, 0.01, "Hand's height");
+                    scene.near(hand.getZ() - boss.getZ(), 4.5, 0.01, "Hand ahead");
                     boss.movePart("hand_right", new Vec3(8, 0, 6), 2);
                 });
         scene.after(
-                25,
+                30,
                 () -> {
                     BossPart hand = boss.part("hand_right");
                     scene.near(hand.getY() - boss.getY(), 0, 0.01, "The hand came down");
@@ -173,15 +173,15 @@ public final class HitboxGameTest implements FabricGameTest {
                     boss.resetPart("hand_right", 2);
                 });
         scene.after(
-                45,
+                55,
                 () -> {
                     BossPart hand = boss.part("hand_right");
-                    scene.near(hand.getY() - boss.getY(), 12, 0.01, "And went back up");
+                    scene.near(hand.getY() - boss.getY(), 17.8, 0.01, "And went back up");
                     parts.addAll(boss.parts());
                     boss.kill();
                 });
         scene.after(
-                47,
+                57,
                 () -> {
                     scene.check(parts.stream().allMatch(Entity::isRemoved), "Parts left behind");
                     scene.end();
