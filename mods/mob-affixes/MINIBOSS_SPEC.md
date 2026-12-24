@@ -159,3 +159,13 @@ The chains of the gravestone creak more with each special move, then snap. After
 - If he gets no nearer for 3 s, the chains drag the stone back and the state ends.
 
 The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none yet grows with the number of players.
+
+**Void Herald: Sightless** (9 s). Its eye tears and seals shut with a scream. It can't teleport in any way, projectiles hit it, and its normal AI chooses nothing. It walks (`sightless_speed` 1.2) to the last noise it heard and sweeps there with Swipe, which winds up for 1.1 s instead of 0.5 (`sightless_swipe_windup`) and follows through as much slower. In this state its reach is a circle, 2.63 blocks from its middle to the victim's at today's size, so a sneaking player gets straight away from 1.2 blocks or more:
+
+- Heard within 16 blocks (`sightless_loud_range`): sprinting, jumping, landing, swinging, taking damage, shooting, eating and drinking, and a projectile landing.
+- Heard within 5 blocks (`sightless_quiet_range`): walking.
+- Silent: sneaking and standing still. Jumping and landing are heard even from a sneaking player.
+- Its own claws give no one away: not the pain, what lingers from it, or the flight and landing they throw a player into.
+- Every hit it takes is a noise at the attacker's place, at any distance.
+
+In a group the loudest wins (a hit, then running and fighting, then walking), and of equally loud ones the nearest. A hit always turns it. Otherwise it stays with a noise's maker for 1 s before another that is no louder can take over, so a friend can lure it away by running. The noise it follows shows as violet ripples. Damage doesn't turn it (`Aggro`) while it is blind. A second before the end it stops, turns to whoever did it the most damage lately, or else the nearest player, and opens its eye on them.

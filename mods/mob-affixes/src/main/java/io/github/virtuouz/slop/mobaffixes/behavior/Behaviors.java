@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
@@ -142,6 +143,11 @@ public final class Behaviors {
     /** It is in the weak state of its title. */
     public static boolean isExposed(Mob mob) {
         return MoveSet.isExposed(mob);
+    }
+
+    /** The enderman boss in its weak state, which can't teleport and can be shot. */
+    public static boolean isSightless(Entity entity) {
+        return entity instanceof Mob mob && VoidHeraldMoves.isSightless(mob);
     }
 
     /** It must stand still, for a move, an ability or a weak state. */

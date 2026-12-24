@@ -8,6 +8,8 @@
   players read are new, one for Netherite and one for Nether Star. IDs and commands stay the same.
 - An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
   the new defaults.
+- The enderman boss has a weak state, Sightless: its eye seals shut and it hunts by sound, so
+  sneaking and standing still hide you.
 - Mobs grow with their tier, and the Netherite and Nether Star bosses are giants. Their areas and
   warnings grow with them. The sizes and hitboxes are in the config under `sizes`.
 - A giant boss without room to spawn breaks open the space it needs, without drops and without

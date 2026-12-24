@@ -55,6 +55,11 @@ public final class TestExposure {
         MoveSet.countMoves(mob, count);
     }
 
+    /** Where the enderman boss thinks the noise it follows is, or null. */
+    public static Vec3 heard(Mob mob) {
+        return MoveSet.exposure(mob, VoidHeraldMoves.Sightless.class).heard();
+    }
+
     /** As {@link Attack#expose} does. */
     public static void ask(Mob mob) {
         MoveSet.askForExposure(mob);
