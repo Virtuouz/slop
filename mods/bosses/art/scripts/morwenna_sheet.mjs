@@ -123,7 +123,7 @@ if(want('dance')){const eight=[0,.2,.4,.6,.8,1,1.2,1.4],at=(t,label,yaw,extra=[]
  grid(dir+'dance_pillars.png',4,[.4,.5,.7,1,1.2,1.3,1.5,.2].map(t=>at(t,`PILLARS ${t.toFixed(1)} S`,180,[...pillar(t,.4,62),...pillar(t,1.2,-46)],'stone')));
  grid(dir+'dance_joins.png',4,[...moments('dance_start','INTO THE DANCE',[0,.35,.6,1],'day',190),...moments('dance_end','OUT OF IT',[0,.42,.8,1.2],'day',190)]);}
 // the three nuns, and Morwenna raising one
-if(want('nuns')||want('revive')){const N=buildNun(),of=v=>onlyBones(N.bones.map(b=>b.name).filter(n=>!VARIANTS.some(o=>o!=v&&n.startsWith(o+'_'))),N),nun=Object.fromEntries(VARIANTS.map(v=>[v,of(v)]));
+if(want('nuns')||want('revive')||want('fallen')){const N=buildNun(),of=v=>onlyBones(N.bones.map(b=>b.name).filter(n=>!VARIANTS.some(o=>o!=v&&n.startsWith(o+'_'))),N),nun=Object.fromEntries(VARIANTS.map(v=>[v,of(v)]));
  const NAMES={ember:'EMBER',chain:'CHAIN',veil:'VEIL'};
  if(want('nuns')){const row=(W,H,label,o,anim='idle',t=0)=>panel(W,H,label,[{m:P,x:-38},...VARIANTS.map((v,i)=>({m:nun[v],x:-14+i*24,anim,t}))],o);
   grid(dir+'nuns.png',2,[row(960,520,'EMBER, CHAIN, VEIL',{scale:10,base:470,yaw:180,pitch:6,env:'nether'}),row(960,520,'THREE QUARTER',{scale:10,base:470,yaw:215,pitch:8,env:'nether'}),
@@ -134,6 +134,9 @@ if(want('nuns')||want('revive')){const N=buildNun(),of=v=>onlyBones(N.bones.map(
   grid(dir+'nuns_death.png',5,each('death','DEATH',[0,.25,.45,.65,.9]));
   grid(dir+'nuns_revive.png',5,each('revive','REVIVE',[0,.45,.8,1.1,1.5]));
   grid(dir+'nuns_moves.png',4,[...each('walk','WALK',[0,.5]),...each('cast_hold','HOLD',[0]),...each('hurt','HURT',[.08])]);}
+ // the three fallen, beside one who still kneels
+ if(want('fallen')){const row=(W,H,label,o)=>panel(W,H,label,[{m:P,x:-50},{m:nun.ember,x:-27,anim:'idle',t:0},...VARIANTS.map((v,i)=>({m:nun[v],x:-3+i*23,anim:'death',t:.9}))],o);
+  grid(dir+'nuns_fallen.png',1,[row(1100,320,'LIVING, THEN FALLEN: EMBER, CHAIN, VEIL',{scale:10,base:270,yaw:195,pitch:18,env:'nether'}),row(1100,320,'15 BLOCKS',{scale:2.4,base:220,yaw:190,pitch:12,env:'nether'}),row(1100,320,'15 BLOCKS, NIGHT',{scale:2.4,base:220,yaw:190,pitch:12,env:'night'})]);}
  if(want('revive')){
   // model space: she faces -z. The fallen cloak lies before her, the other two beside it.
   const put=(m,anim,t,x,z,turn=0)=>({m,x:0,pose:{...m.sample(anim,t),root:{...m.sample(anim,t).root,p:[x,0,z],r:[0,turn,0]}}});

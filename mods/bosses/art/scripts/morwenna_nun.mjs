@@ -13,11 +13,15 @@ const K=1.1,R=Math.PI/180;
 const light=(hi,lo)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>[...mix(hi,lo,Math.min(1,y/Math.max(1,h-1)*.8+g[y*w+x]*.35)),1]};
 const coal=light([255,226,130],[232,82,24]),cold=light([236,248,255],[120,168,230]),thread=light([250,240,255],[182,150,236]);
 const iron=(f,w,h,r)=>(x,y)=>[...((y+x)%3==0?[70,62,74]:[18,14,20]),0];
+/** What is left of her light on a fallen cloak: dim and still. A glowing pixel shows its own colour, so dim is weak. */
+const dim=(a,b,share=1)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>{const n=g[y*w+x];return n<share?[...mix(a,b,n/share),1]:[20,15,22,0]}};
+/** The edge of a fallen cloak, a little lighter than its folds, so that it can be found on dark ground. */
+const edge=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>[...sh([48,38,52],.8+g[y*w+x]*.4),1]};
 /** The long veil: ash-pale gauze with darker folds, its lower edge torn. */
 const veil=(f,w,h,r)=>{const torn=[...Array(w)].map(()=>Math.floor(r()*3));return(x,y)=>{const k=[1,.82,.66,.9][x%4];return[...sh([128,116,134],k*(f=='down'?.6:1)),0,y>=h-torn[x]?0:1]}};
 
 export function build(){
- const m=new Model('morwenna_nun',256,128,190),at=(x,y,z)=>[x*K,y*K,z*K];
+ const m=new Model('morwenna_nun',256,256,190),at=(x,y,z)=>[x*K,y*K,z*K];
  const c=(b,p,size,mat,rot,hd=1.5)=>hb(m,b,at(...p),size.map(v=>v*K),mat,{rot,hd});
  const limb=(b,a,z,w,mat,d=w)=>bar(m,b,at(...a),at(...z),w*K,mat,{hd:1.5,d:d*K});
  const fall=(b,th,ra,ya,rb,yb,w,mat,cz=0)=>{const s=Math.sin(th*R),co=Math.cos(th*R),r=(ra+rb)/2,len=Math.hypot(rb-ra,ya-yb);
@@ -54,12 +58,34 @@ export function build(){
  lit('chain',[0,23.6,-5.8]);c('chain_light',[0,23.4,-5.8],[2.6,2.6,2.6],cold,[0,45,45]);
  // Veil: arms held wide, a thread of light stretched from hand to hand, and a long veil over her face
  arms('veil');pair('veil',[7,9.6,-1.6],[8.2,12.6,-4.6],[9,14.4,-5.2]);
- lit('veil',[0,13.8,-5.2]);c('veil_light',[0,13.8,-5.2],[17.4,.7,.7],thread);for(const s of[-1,1])c('veil_light',[s*8.8,14,-5.2],[1.6,1.6,1.6],thread,[0,45,45]);
+  lit('veil',[0,13.8,-5.2]);const hang=x=>[x,14.3-2.8*(1-(x/9)**2),-5.2];for(let x=-9;x<9;x+=3)limb('veil_light',hang(x),hang(x+3),.45,thread);
+ for(const s of[-1,1])c('veil_light',[s*9,14.4,-5.2],[1.1,1.1,1.1],thread,[0,45,45]);
  m.bone('veil_cloth','head',at(0,20.4,-1.6));
  c('veil_cloth',[0,17,-3.5],[5.8,7,.4],veil,[7,0,0]);c('veil_cloth',[0,11,-4.2],[5,5.6,.4],veil,[4,0,0]);c('veil_cloth',[0,20.6,-1.4],[5.8,.6,4.4],veil);
  for(const s of[-1,1])c('veil_cloth',[s*3,15.6,-2.2],[.5,9.6,2.6],veil,[0,0,s*4]);
+ remains(m,c,limb);
  for(const b of m.bones)for(const q of b.cubes)q.name=b.name;
  animate(m);m.pack();return m}
+
+// ---- what lies on the cloak when she has fallen (it has no size while she lives): a lighter hem, and something of hers.
+function remains(m,c,limb){
+ for(const n of['cloak_edge','ember_relic','chain_relic','veil_relic'])m.bone(n,'root',[0,0,0]);
+ const ring=[...Array(12)].map((_,i)=>{const t=i/12*Math.PI*2;return[Math.sin(t)*(8.2+(i%3)*.4),.7+(i%2)*.3,1-Math.cos(t)*(i<3||i>9?6.6:8.2)]});
+ ring.forEach((p,i)=>limb('cloak_edge',p,ring[(i+1)%12],.3,edge));
+ // Ember: the coal, burnt down, and what broke off it
+ const coalDim=dim([168,70,22],[70,20,10]);
+ c('ember_relic',[.3,4.6,-1.6],[2.8,1.6,2.6],coalDim,[0,30,0]);c('ember_relic',[-.4,5.4,-1.2],[1.4,1,1.4],coalDim,[0,-10,12]);
+ for(const[x,y,z]of[[2.8,4.2,-3],[-2.6,4.2,.2],[1.6,4.3,1.2]])c('ember_relic',[x,y,z],[.8,.7,.8],coalDim,[0,45,0]);
+ // Chain: the prayer chain flung across it, a pale gleam on its links
+ const gleam=dim([150,176,206],[82,104,140],.4);
+ const run=[[-7.4,2.2,-4],[-3.6,4.4,-2.2],[0,4.9,-1],[3.4,4.5,1.4],[7.2,2.4,3]];
+ run.slice(1).forEach((p,i)=>limb('chain_relic',run[i],p,1,gleam));
+ for(const[a,z]of[[[0,4.9,-1],[2.6,4.3,-3.8]],[[2.6,4.3,-3.8],[-.4,3.9,-5.4]],[[-.4,3.9,-5.4],[-1.8,4.6,-2]]])limb('chain_relic',a,z,.8,gleam);
+ c('chain_relic',[-1.8,4.8,-2],[1.4,1.4,1.4],gleam,[0,45,45]);
+ // Veil: the long veil spread over it, and the thread, torn in two
+ c('veil_relic',[0,4.5,0],[8.4,.5,9],veil,[0,12,0]);c('veil_relic',[1.4,3.6,-5.4],[5.6,.5,4],veil,[-22,-8,0]);
+ const torn=dim([158,136,196],[104,86,146]);
+ for(const run of[[[-8,3,-1],[-5,4.9,-2.6],[-2.2,5.1,-2]],[[1.4,5.1,.8],[4,4.9,.2],[5.4,4.4,2.6],[8,2.6,3]]])run.slice(1).forEach((p,i)=>limb('veil_relic',run[i],p,.45,torn));}
 
 // ---- animations. Every set of arms is moved, shown or not.
 const each=f=>Object.fromEntries(VARIANTS.flatMap(f)),all=v=>[v,v,v];
@@ -85,18 +111,22 @@ function hurt(){const L=.4,k=v=>({r:[[0,O],[.08,v],[.16,v.map(x=>x*.6)],[.28,v.m
  return moves(L,'once',{top:k([13,8,5]),head:k([9,18,11]),...each(n=>[[n+'_arms',k([-16,0,7])]]),chain_hang:k([20,0,10]),veil_cloth:k([14,0,8]),train:k([0,6,0])})}
 /** The pose of an empty cloak on the ground, and how it got there: death, and revive the other way round. */
 const DOWN={top:{p:[0,-5.4,0],r:[6,0,0],s:[1.16,.2,1.3]},head:{p:[0,-1,0],r:[-16,0,6],s:[1.05,.7,1.05]},hem:{s:[1.08,.42,1.08]},face:{s:all(0)},
- ...each(n=>[[n+'_arms',{s:all(0)}],[n+'_light',{s:all(0)}]]),chain_hang:{s:all(0)},veil_cloth:{p:[0,-1,0],r:[-14,0,0],s:[1,.5,1]}};
-const rest=c=>c=='s'?all(1):O;
+ ...each(n=>[[n+'_arms',{s:all(0)}],[n+'_light',{s:all(0)}]]),chain_hang:{s:all(0)},veil_cloth:{p:[0,-1,0],r:[-14,0,0],s:[1,.5,1]},
+ cloak_edge:{s:all(1)},...each(n=>[[n+'_relic',{s:all(1)}]])};
+/** The bones of the fallen cloak have no size while she lives. */
+const REMAINS=['cloak_edge',...VARIANTS.map(v=>v+'_relic')];
+const rest=(c,b)=>c=='s'?all(REMAINS.includes(b)?0:1):O;
 /** bones from the rest pose to DOWN: when(bone) gives the time span, via a pose on the way. */
 function between(L,when,back,via={}){return Object.fromEntries(Object.entries(DOWN).map(([b,ch])=>[b,Object.fromEntries(Object.entries(ch).map(([c,v])=>{const[a,z]=when(b),V=via[b]?.[c],
- ks=back?[[0,v],[a,v],...(V?[[(a+z)/2,V]]:[]),[z,rest(c)],[L,rest(c)]]:[[0,rest(c)],[a,rest(c)],...(V?[[(a+z)/2,V]]:[]),[z,v],[L,v]];return[c,ks]}))]))}
+ ks=back?[[0,v],[a,v],...(V?[[(a+z)/2,V]]:[]),[z,rest(c,b)],[L,rest(c,b)]]:[[0,rest(c,b)],[a,rest(c,b)],...(V?[[(a+z)/2,V]]:[]),[z,v],[L,v]];return[c,ks]}))]))}
 /** 0.9 s: the light goes out, and she sinks together until only the cloak is left. */
-const death=()=>{const b=between(.9,n=>/_light$/.test(n)?[.05,.45]:n=='face'?[.45,.7]:/_(arms|hang)$/.test(n)?[.35,.75]:n=='hem'?[.4,.85]:[.2,.85],false,
+const death=()=>{const b=between(.9,n=>REMAINS.includes(n)?[.6,.9]:/_light$/.test(n)?[.05,.45]:n=='face'?[.45,.7]:/_(arms|hang)$/.test(n)?[.35,.75]:n=='hem'?[.4,.85]:[.2,.85],false,
  {top:{r:[-28,0,0],s:[1,.85,1],p:[0,-1,0]},head:{r:[-22,0,8]}});return moves(.9,'hold',b)};
 /** 1.5 s: the cloak fills from below, the hood rises, a face is in it, then arms, then her light. */
-const revive=()=>{const L=1.5,b=between(L,n=>n=='hem'?[0,.45]:n=='top'?[.2,.95]:n=='head'?[.35,1.05]:n=='veil_cloth'?[.45,1.1]:n=='face'?[.85,1.05]:/_light$/.test(n)?[1.15,1.45]:[.8,1.2],true,
+const revive=()=>{const L=1.5,b=between(L,n=>REMAINS.includes(n)?[.1,.5]:n=='hem'?[0,.45]:n=='top'?[.2,.95]:n=='head'?[.35,1.05]:n=='veil_cloth'?[.45,1.1]:n=='face'?[.85,1.05]:/_light$/.test(n)?[1.15,1.45]:[.8,1.2],true,
  {top:{s:[1.05,.6,1.1],r:[-30,0,0],p:[0,-3,0]},head:{r:[-30,0,0]}});return moves(L,'once',b)};
-function animate(m){m.anims={idle:idle(),walk:walk(),cast:cast(),cast_hold:castHold(),hurt:hurt(),death:death(),revive:revive()}}
+function animate(m){m.anims={idle:idle(),walk:walk(),cast:cast(),cast_hold:castHold(),hurt:hurt(),death:death(),revive:revive()};
+ for(const[n,A]of Object.entries(m.anims))if(n!='death'&&n!='revive')for(const b of REMAINS)A.keys[b]={s:[[0,all(0)],[A.length,all(0)]]}}
 
 if(import.meta.url==pathToFileURL(process.argv[1]).href){
  const m=build(),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
