@@ -16,12 +16,14 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -32,7 +34,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Bodies of parts: every hit on a part reaches the mob once, and no part stays behind. */
@@ -239,6 +244,132 @@ public final class BodyGameTest implements FabricGameTest {
                     Interaction body = Bodies.parts(boss).getFirst();
                     near(helper, 1, body.getY() - boss.getY(), "down in her weak state");
                     arena.close(mobs);
+                    helper.succeed();
+                });
+    }
+
+    private static final Arena.Boss ZOMBIE = Arena.Boss.ALL.get(1);
+
+    /** No part is in a block: they went the way the head took, through the opening. */
+    private static void partsAreClear(GameTestHelper helper, Mob boss) {
+        for (Interaction part : Bodies.parts(boss)) {
+            helper.assertTrue(
+                    helper.getLevel().noBlockCollision(part, part.getBoundingBox().deflate(0.05)),
+                    "a part in a block at " + part.position().subtract(boss.position()));
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800, batch = "bodies_trail")
+    public void theGraveOfNationsTrailsItsBodyBehind(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 4, 30);
+        Mob[] mobs = walkCourse(arena, ZOMBIE);
+        Mob boss = mobs[0];
+        boolean[] there = sendTo(helper, boss, mobs[1], 4);
+        helper.runAtTickTime(
+                600,
+                () -> {
+                    helper.assertTrue(
+                            there[0], "stopped at " + boss.position().subtract(arena.spot(0, 0)));
+                    List<Interaction> parts = Bodies.parts(boss);
+                    same(helper, 5, parts.size(), "parts");
+                    double tail = parts.getLast().position().distanceTo(boss.position());
+                    helper.assertTrue(tail > 7 && tail < 10, "tail " + tail + " behind");
+                    partsAreClear(helper, boss);
+                    everyPartCanBeHit(helper, arena, boss);
+                    arena.close(mobs);
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "bodies_ledge")
+    public void theRearFollowsDownALedge(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 5, 30);
+        arena.fill(-8, 1, -28, 8, 3, -6, Blocks.STONE);
+        Mob cow = arena.victim(0, 20);
+        Mob boss = arena.boss(ZOMBIE, Tier.NETHER_STAR, 0, -12);
+        boss.moveTo(arena.spot(0, -12).add(0, 3, 0));
+        TestMobs.onlyMoves(boss, ZOMBIE.title());
+        double floor = arena.spot(0, 0).y;
+        boolean[] draped = {false};
+        sendTo(helper, boss, cow, 4);
+        helper.onEachTick(() -> {
+            List<Interaction> parts = Bodies.parts(boss);
+            // The head below while the tail is still up.
+            draped[0] |=
+                    !parts.isEmpty()
+                            && boss.getY() < floor + 0.1
+                            && parts.getLast().getY() > floor + 2.9;
+        });
+        helper.runAtTickTime(
+                500,
+                () -> {
+                    helper.assertTrue(draped[0], "the tail came down after the head");
+                    for (Interaction part : Bodies.parts(boss)) {
+                        near(helper, floor, part.getY(), "all of it arrived");
+                    }
+                    arena.close(boss, cow);
+                    helper.succeed();
+                });
+    }
+
+    /** Dying, unloading and saving leave no part, and a loaded boss has its body again. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "bodies_life")
+    public void noPartIsLeftBehind(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Arena arena = Arena.at(level, ARENAS + 6, 30);
+        Mob dies = arena.boss(ZOMBIE, Tier.NETHER_STAR, -20, 0);
+        Mob unloads = arena.boss(SPIDER, Tier.NETHER_STAR, 0, 0);
+        Mob leaves = arena.boss(EVOKER, Tier.NETHER_STAR, 20, 0);
+        List<Interaction> old = new ArrayList<>();
+        CompoundTag saved = new CompoundTag();
+        CompoundTag savedSpider = new CompoundTag();
+        Mob[] loaded = new Mob[1];
+        helper.runAtTickTime(
+                20,
+                () -> {
+                    old.addAll(Bodies.parts(dies));
+                    old.addAll(Bodies.parts(unloads));
+                    same(helper, 14, old.size(), "parts");
+                    leaves.saveAsPassenger(saved);
+                    unloads.saveAsPassenger(savedSpider);
+                    helper.assertFalse(
+                            saved.toString().contains("slop_mob_affixes:hover"),
+                            "nothing of the floating is saved");
+                    same(helper, 0, savedSpider.getList("Passengers", 10).size(), "passengers");
+                    old.forEach(part -> helper.assertFalse(part.shouldBeSaved(), "saved part"));
+                    dies.kill();
+                    unloads.discard();
+                    leaves.changeDimension(
+                            new DimensionTransition(
+                                    level.getServer().getLevel(Level.NETHER),
+                                    new Vec3(0, 100, 0),
+                                    Vec3.ZERO,
+                                    0,
+                                    0,
+                                    DimensionTransition.DO_NOTHING));
+                });
+        helper.runAtTickTime(
+                23,
+                () -> {
+                    helper.assertTrue(old.stream().allMatch(Interaction::isRemoved), "all gone");
+                    loaded[0] = (Mob) EntityType.loadEntityRecursive(savedSpider, level, e -> e);
+                    level.addFreshEntity(loaded[0]);
+                });
+        helper.runAtTickTime(
+                30,
+                () -> {
+                    same(helper, 9, Bodies.parts(loaded[0]).size(), "its body again");
+                    AABB around = loaded[0].getBoundingBox().inflate(30, 10, 10);
+                    same(
+                            helper,
+                            9,
+                            level.getEntitiesOfClass(
+                                            Interaction.class,
+                                            around,
+                                            part -> Bodies.owner(part) != null)
+                                    .size(),
+                            "no other parts");
+                    arena.close(loaded[0]);
                     helper.succeed();
                 });
     }

@@ -38,7 +38,7 @@ public abstract class Body {
     protected abstract List<Slot> layout(Mob mob);
 
     /** How far players with the mod draw the model under the feet, in blocks. */
-    protected float sink() {
+    public float sink() {
         return 0;
     }
 
