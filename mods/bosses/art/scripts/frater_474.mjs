@@ -248,7 +248,16 @@ m.anims={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',key
 
 
 // ---- arrival, hurt, weak, change of phase and death. #161 plays them as spawn, hurt, weak, phase and death.
-export const SPAWN=2.5,HURT=.45,WEAK=6,PHASE=1.5,DEATH=.9;
+export const SPAWN=2.5,HURT=.45,WEAK=6,PHASE=1.5,FALL=.9,DEATH=3;
+// Deaths are laid out over FALL seconds and then drawn out: the robe empties slowly, there is a long stillness, and only
+// then the hand takes hold. From where the last pose is reached it holds. Each stretch eases in and out.
+const WARP=[[0,0],[.1,.25],[.5,1.4],[.66,1.85],[.76,2.45],[FALL,2.85]];
+const later=t=>{const i=Math.max(1,WARP.findIndex(w=>w[0]>=t-1e-9)),[a,x]=WARP[i-1],[b,y]=WARP[i];return x+(y-x)*(t-a)/(b-a)};
+export const slow=keys=>Object.fromEntries(Object.entries(keys).map(([bone,ch])=>[bone,Object.fromEntries(Object.entries(ch).map(([c,ks])=>{const out=[];
+ ks.forEach(([t,v],i)=>{const at=later(t);if(i){const[u,w]=ks[i-1],from=later(u),same=JSON.stringify(w)==JSON.stringify(v),A=[w].flat(),B=[v].flat(),n=Math.max(A.length,B.length);
+   if(!same&&at-from>.25)for(const q of[.25,.5,.75]){const e=q*q*(3-2*q),m=[...Array(n)].map((_,k)=>(A[k]??A[0])+((B[k]??B[0])-(A[k]??A[0]))*e);out.push([+(from+(at-from)*q).toFixed(3),n==1?m[0]:m])}}
+  out.push([+at.toFixed(3),v])});
+ if(out.at(-1)[0]<DEATH)out.push([DEATH,out.at(-1)[1]]);return[c,out]}))]));
 /** Scale keys for a part that isn't there until a and is whole at b. */
 export const come=(len,a,b,from=SLIT)=>({s:[[0,NONE],...(a?[[a,NONE]]:[]),[round((a+b)/2),from],[b,ONE],...(b<len?[[len,ONE]]:[])]});
 const hold=(len,v)=>[[0,v],[len,v]];
@@ -308,22 +317,22 @@ const third=m.bones.find(b=>b.name=='third').pivot,lie=[8,1.8,-24].map((v,i)=>+(
 const drop=(len,a,b,dy,k,r)=>({p:[[0,[0,0,0]],[a,[0,0,0]],[b,[0,dy,0]],[len,[0,dy,0]]],s:[[0,ONE],[a,ONE],[b,k],[len,k]],...(r&&{r:[[0,[0,0,0]],[a,[0,0,0]],[b,r],[len,r]]})});
 const fall=(from)=>{const d={};
  const c0=from?LIFT.cloth:[0,0,0],p0=from?OVER:[0,0,0];
- d.cloth={r:[[0,c0],[.2,c0],[.42,from?[160,0,0]:[34,0,0]],[.6,[90,0,0]],[DEATH,[90,0,0]]],p:[[0,p0],[.2,p0],[.42,from?[0,-12,-9]:[0,-24,-7]],[.6,[0,-49,-12]],[DEATH,[0,-49,-12]]]};
- for(const b of['cloth_mid','cloth_tip'])d[b]={r:[[0,from?LIFT[b]:[0,0,0]],[.2,from?LIFT[b]:[0,0,0]],[.6,[0,0,0]],[DEATH,[0,0,0]]]};
- d.gaze={s:[[0,ONE],[.15,ONE],[.4,NONE],[DEATH,NONE]]};
- d.halo={s:[[0,from?[RING,RING,RING]:ONE],[.3,from?[RING,RING,RING]:ONE],[.62,NONE],[DEATH,NONE]],...(from&&{p:hold(DEATH,OUT)})};
- d.halo_eye={s:[[0,ONE],[.45,ONE],[.66,NONE],[DEATH,NONE]],...(from&&{p:hold(DEATH,OUT)})};
+ d.cloth={r:[[0,c0],[.2,c0],[.42,from?[160,0,0]:[34,0,0]],[.6,[90,0,0]],[FALL,[90,0,0]]],p:[[0,p0],[.2,p0],[.42,from?[0,-12,-9]:[0,-24,-7]],[.6,[0,-49,-12]],[FALL,[0,-49,-12]]]};
+ for(const b of['cloth_mid','cloth_tip'])d[b]={r:[[0,from?LIFT[b]:[0,0,0]],[.2,from?LIFT[b]:[0,0,0]],[.6,[0,0,0]],[FALL,[0,0,0]]]};
+ d.gaze={s:[[0,ONE],[.15,ONE],[.4,NONE],[FALL,NONE]]};
+ d.halo={s:[[0,from?[RING,RING,RING]:ONE],[.3,from?[RING,RING,RING]:ONE],[.62,NONE],[FALL,NONE]],...(from&&{p:hold(FALL,OUT)})};
+ d.halo_eye={s:[[0,ONE],[.45,ONE],[.66,NONE],[FALL,NONE]],...(from&&{p:hold(FALL,OUT)})};
  // the robe: the folds spread and sink into a low heap, the hood and shoulders come down on it
- d.hips=drop(DEATH,.12,.52,-24.3,[1.12,.1,1.12]);
- ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);d['skirt'+i]={r:[[0,[0,0,0]],[.12,[0,0,0]],[.5,[-dz*16,0,dx*16]],[DEATH,[-dz*16,0,dx*16]]]}});
- d.hood=drop(DEATH,.18,.52,-41.5,[1,.3,1],[-12,0,0]);d.mantle=drop(DEATH,.14,.5,-36,[1.05,.2,1]);
- for(const n of['left','right']){d['chest_'+n]=drop(DEATH,.14,.48,-28,[1.2,.15,1]);for(const b of['upper_','fore_','sleeve_','hand_'])d[b+n]={s:[[0,ONE],[.14,ONE],[.36,[.4,.6,.4]],[.46,NONE],[DEATH,NONE]]};d['foot_'+n]=away(.3,.5,[.6,.6,.6],DEATH)}
- d.depth=away(.14,.46,[.05,1,1],DEATH);
- CORDS.forEach((_,k)=>d['cord'+k]={r:[[0,[0,0,0]],[.1,[0,0,0]],[.4,[30,0,0]],[DEATH,[30,0,0]]],s:[[0,ONE],[.3,ONE],[.55,NONE],[DEATH,NONE]]});
- for(let i=0;i<10;i++)d['drop'+i+'_fine']=away(.1,.4,[.5,.5,.5],DEATH);
- d.third={p:[[0,[0,0,0]],[.14,[0,0,0]],[.44,lie],[.76,lie],[DEATH,[lie[0]-3.8,lie[1],lie[2]]]],r:[[0,[0,0,0]],[.14,[0,0,0]],[.44,[0,0,90]],[DEATH,[0,0,90]]]};
- d.third_fingers_fine={r:[[0,[0,0,0]],[.76,[0,0,0]],[DEATH,[0,-24,0]]],s:[[0,ONE],[.76,ONE],[DEATH,[.75,1,1]]]};
- return d};
+ d.hips=drop(FALL,.12,.52,-24.3,[1.12,.1,1.12]);
+ ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);d['skirt'+i]={r:[[0,[0,0,0]],[.12,[0,0,0]],[.5,[-dz*16,0,dx*16]],[FALL,[-dz*16,0,dx*16]]]}});
+ d.hood=drop(FALL,.18,.52,-41.5,[1,.3,1],[-12,0,0]);d.mantle=drop(FALL,.14,.5,-36,[1.05,.2,1]);
+ for(const n of['left','right']){d['chest_'+n]=drop(FALL,.14,.48,-28,[1.2,.15,1]);for(const b of['upper_','fore_','sleeve_','hand_'])d[b+n]={s:[[0,ONE],[.14,ONE],[.36,[.4,.6,.4]],[.46,NONE],[FALL,NONE]]};d['foot_'+n]=away(.3,.5,[.6,.6,.6],FALL)}
+ d.depth=away(.14,.46,[.05,1,1],FALL);
+ CORDS.forEach((_,k)=>d['cord'+k]={r:[[0,[0,0,0]],[.1,[0,0,0]],[.4,[30,0,0]],[FALL,[30,0,0]]],s:[[0,ONE],[.3,ONE],[.55,NONE],[FALL,NONE]]});
+ for(let i=0;i<10;i++)d['drop'+i+'_fine']=away(.1,.4,[.5,.5,.5],FALL);
+ d.third={p:[[0,[0,0,0]],[.14,[0,0,0]],[.44,lie],[.76,lie],[FALL,[lie[0]-3.8,lie[1],lie[2]]]],r:[[0,[0,0,0]],[.14,[0,0,0]],[.44,[0,0,90]],[FALL,[0,0,90]]]};
+ d.third_fingers_fine={r:[[0,[0,0,0]],[.76,[0,0,0]],[FALL,[0,-24,0]]],s:[[0,ONE],[.76,ONE],[FALL,[.75,1,1]]]};
+ return slow(d)};
 Object.assign(m.anims,{spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:HURT,loop:'once',keys:hurt},weak:{length:WEAK,loop:'loop',keys:weak},
  phase:{length:PHASE,loop:'hold',keys:phase},death:{length:DEATH,loop:'hold',keys:fall(false)}});
 
@@ -338,6 +347,15 @@ for(const name of['idle','watched','walk','weak','vanish','appear','gesture','hu
 // his ring is already bare and large there, so it is knocked less far out, where it is
 Object.assign(m.anims.hurt_1.keys,{halo:{p:hold(HURT,OUT),s:[[0,[1,1,1]],[.04,[1.65,.6,1]],[.22,[1.55,.65,1]],[.28,[.85,1.15,1]],[.36,ONE],[HURT,ONE]].map(([t,k])=>[t,k.map(x=>x*RING)])},halo_eye:{p:hold(HURT,OUT)}});
 m.anims.death_1={length:DEATH,loop:'hold',keys:fall(true)};
+const rest=c=>c=='s'?[1,1,1]:[0,0,0];
+for(const end of['','_1']){const W=m.anims['weak'+end].keys,S=m.anims['idle'+end].keys,start={},up={},hit={};
+ // from how he stands into the weak pose over a second, and back
+ for(const[b,ch]of Object.entries(W))for(const[c,ks]of Object.entries(ch)){const a=all3(S[b]?.[c]?.[0][1]??rest(c)),z=all3(ks[0][1]),ramp=[0,.25,.5,.75,1].map(t=>{const e=t*t*(3-2*t);return[t,a.map((v,i)=>+(v+(z[i]-v)*e).toFixed(3))]});
+  (start[b]??={})[c]=ramp;(up[b]??={})[c]=ramp.map(([t],i)=>[t,ramp[4-i][1]])}
+ // the usual flinch would stand him up again: the same knocks, laid over the weak pose
+ for(const[b,ch]of Object.entries(hurt))for(const[c,ks]of Object.entries(ch)){const base=all3(W[b]?.[c]?.[0][1]??S[b]?.[c]?.[0][1]??rest(c));
+  (hit[b]??={})[c]=ks.map(([t,v])=>[t,all3(v).map((x,i)=>+(c=='s'?base[i]*(1+(x-1)*.5):base[i]+x).toFixed(3))])}
+ Object.assign(m.anims,{['weak_start'+end]:{length:1,loop:'once',keys:start},['weak_end'+end]:{length:1,loop:'once',keys:up},['weak_hurt'+end]:{length:HURT,loop:'once',keys:hit}})}
 m.pack();m.id='frater';
 export default m;
 if(process.argv[1]&&realpathSync(process.argv[1])==fileURLToPath(import.meta.url))ship(m);

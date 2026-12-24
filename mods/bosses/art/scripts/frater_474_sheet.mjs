@@ -1,10 +1,13 @@
 // Sheets of Frater 474: node frater_474_sheet.mjs <out folder> [name]. Names: see the bottom of the file.
 import M from'./frater_474.mjs';
-import Br from'./frater_474_brother.mjs';
-import{you}from'./frater_474_mirror.mjs';
+import Br,{STAGES as BRS}from'./frater_474_brother.mjs';
+import{you,STAGES as YOUS}from'./frater_474_mirror.mjs';
 import{scene,text,save,blit,player}from'./frater_474_lib.mjs';
 const OUT=process.argv[2]+'/frater_',only=process.argv[3],P=player(),DAY={bg:[92,98,108],floor:[70,72,70]},NIGHT={dark:1,bg:[11,12,20],floor:[8,8,12]};
 const want=k=>!only||only==k;
+/** A model as the game shows it at a stage: without the bones that stage leaves out, and all on them. */
+const staged=(m,rules,n)=>{const by=Object.fromEntries(m.bones.map(b=>[b.name,b])),off=b=>!!b&&(rules.some(([p,a,z=99])=>b.name.startsWith(p)&&(n<a||n>z))||off(by[b.parent])),
+ v=Object.assign(Object.create(Object.getPrototypeOf(m)),m,{bones:m.bones.map(b=>off(b)?{...b,cubes:[]}:b)});return v};
 /** A model moved to a place on the floor (and scaled), as its own thing with its own clock. */
 const place=(m,[x,z],k=1)=>({tex:m.tex,glow:m.glow,tw:m.tw,set pose(v){m.pose=v},sample:(a,t)=>m.sample(a,t),quads:()=>m.quads().map(q=>({...q,p:q.p.map(p=>[p[0]*k+x,p[1]*k,p[2]*k+z])}))});
 const mine=(which,slim,at,anim,t)=>you(which,slim).map(m=>({m:place(m,at,.9375),x:0,anim,t}));
@@ -50,6 +53,15 @@ const together=(file,anim,times)=>strip(file,anim,times.map(t=>[t,t+' S']),{w:64
 if(want('together')){together('together_vanish.png','vanish',[0,.4,.8,1.1,1.45,1.8,2,2.1]);together('together_appear.png','appear',[.1,.3,.9,1.1,1.5,1.7,2,2.4]);
  together('together_gesture.png','gesture',[.9,1.4,2.2,2.8,3.4,4.2,4.8,5.4]);
  strip('together_walk.png','walk',[0,1,2,3].map(t=>[t,t+' S']),{w:640,h:520,scale:6.4,yaw:205,items:t=>three('walk',t)})}
+// struck: the two brothers at each step, and coming apart and back
+const bro=(n,at=[0,0])=>({m:place(staged(Br,BRS,n),at),x:0}),you_=(n,which='a',slim=false,at=[0,0])=>you(which,slim).map(m=>({m:place(staged(m,YOUS,n),at,.9375),x:0}));
+const one=(who,n,anim,t)=>who=='brother'?[{...bro(n),anim,t}]:you_(n,...(who=='slim'?['b',true]:['a',false])).map(i=>({...i,anim,t}));
+const SIZE={brother:{w:500,h:720,scale:10.5},mirror:{w:500,h:560,scale:13},slim:{w:500,h:560,scale:13}};
+const sheet=(file,who,frames)=>{const{w,h,scale}=SIZE[who];grid(file,4,w,h,frames.map(([n,anim,t,l,yaw=196,o=DAY])=>view(w,h,one(who,n,anim,t),yaw,l,{scale,o})))};
+if(want('wounds'))for(const who of['brother','mirror','slim'])sheet('wounds_'+who+'.png',who,[[DAY,196,''],[NIGHT,188,', NIGHT']].flatMap(([o,yaw,l])=>[0,1,2,3].map(n=>[n,n?'idle_'+n:'idle',1,(n?n+(n>1?' BLOWS':' BLOW'):'WHOLE')+l,yaw,o])));
+if(want('struck'))for(const who of['brother','mirror'])sheet('struck_'+who+'.png',who,[1,2,3].flatMap(n=>[0,.06,.2,.5].map(t=>[n,'hurt_'+n,t,'BLOW '+n+', '+t+' S'])));
+if(want('break'))for(const who of['brother','mirror'])sheet('break_'+who+'.png',who,[0,.25,.45,.6,.75,.9,1.05,1.2].map(t=>[3,'break',t,'BREAKS, '+t+' S']));
+if(want('return'))for(const who of['brother','mirror'])sheet('return_'+who+'.png',who,[.15,.35,.55,.75,.95,1.15,1.32,1.5].map(t=>[0,'return',t,'RETURNS, '+t+' S']));
 // step 3
 const times=(ts,words={})=>ts.map(t=>[t,t+' S'+(words[t]?'  '+words[t]:'')]);
 if(want('spawn'))strip('spawn.png','spawn',times([.5,.8,1.1,1.5,1.75,2.05,2.3,2.5],{.5:'A DOOR',1.1:'A RING IN IT',1.75:'THE CLOTH',2.5:'THE THIRD HAND'}));
@@ -61,10 +73,10 @@ if(want('weak')){strip('weak.png','weak',[[0,'FRONT',180],[1.5,'THREE QUARTER',2
  grid('weak_close.png',2,800,800,[near(800,800,[0,36,-6],180,20,'WEAK, THE RING BARE',{anim:'weak',t:1}),near(800,800,[0,36,-6],215,20,'WEAK',{anim:'weak',t:2.5})])}
 if(want('phase')){strip('phase.png','phase',times([0,.45,.9,1.5],{.45:'DRAWN IN',.9:'IT LIFTS',1.5:'ONLY THE RING'}));
  strip('stage_1.png','idle_1',[[0,'STAGE 1  FRONT',180],[2.8,'THREE QUARTER',215],[1,'SIDE',270],[0,'BACK',0]],{h:700,scale:7})}
-if(want('death')){const f=times([0,.25,.38,.5,.6,.72,.83,.9],{.25:'EMPTY',.6:'FACE UP',.72:'STILL',.9:'THE HAND TAKES HOLD'});
+if(want('death')){const f=times([0,.5,1,1.4,1.9,2.4,2.65,3],{1:'EMPTY',1.9:'FACE UP',2.4:'STILL',3:'THE HAND HAS TAKEN HOLD'});
  strip('death.png','death',f,{pitch:0});
- strip('death_stage_1.png','death_1',times([0,.3,.5,.9]),{pitch:8,scale:7,h:700});
- grid('death_floor.png',2,900,640,[[196,'THE END, AS A PLAYER SEES IT',.72],[196,'A MOMENT LATER',.9]].map(([yaw,l,t])=>view(900,640,[{m:M,x:0,anim:'death',t}],yaw,l,{scale:10,pitch:32,base:640-300})))}
+ strip('death_stage_1.png','death_1',times([0,.9,1.6,3]),{pitch:8,scale:7,h:700});
+ grid('death_floor.png',2,900,640,[[196,'THE END, AS A PLAYER SEES IT',2.4],[196,'A MOMENT LATER',3]].map(([yaw,l,t])=>view(900,640,[{m:M,x:0,anim:'death',t}],yaw,l,{scale:10,pitch:32,base:640-300})))}
 if(want('back'))grid('back.png',4,520,620,[['idle',0],['idle',6],['walk',1],['walk',3]].map(([anim,t])=>view(520,620,[{m:M,x:0,anim,t}],0,anim+' '+t+' S, THE BACK',{scale:8.6})));
 if(want('step3_together')){together('together_spawn.png','spawn',[.8,1.6,2.1,2.5,2.9,3.3,3.6,3.9]);together('together_weak.png','weak',[0,1.5,3,4.5]);
- together('together_hurt.png','hurt',[.08,.9,1.5,2]);together('together_phase.png','phase',[.45,1.5,2.1,2.9]);together('together_death.png','death',[.5,.9,1.3,1.7,1.9,2.05,2.15,2.35])}
+ together('together_hurt.png','hurt',[.08,.9,1.5,2]);together('together_phase.png','phase',[.45,1.5,2.1,2.9]);strip('together_death.png','death',[0,.5,1,1.5,2,2.5,2.75,3].map(t=>[t,t+' S']),{w:640,h:520,scale:6.4,items:t=>three('death',t,false)})}

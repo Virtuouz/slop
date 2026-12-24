@@ -1,6 +1,7 @@
 // The brother who is you. A vanilla player's boxes in the 64 x 64 skin layout, outer layer included, with what is
 // wrong about him made from bones. One geo file for wide arms and one for slim ones, one animation file for both.
 //
+// Bones named over_torn_<n>_ are the rents of a brother struck n times: show them from stage n (entity/Frater.java).
 // Each geo is drawn twice with two textures (see "Drawing the mirror brother" at the end of this comment):
 //  1. with the skin of whoever looks: every bone whose name does not start with `over_`;
 //  2. with textures/entity/frater_mirror_overlay.png (and its glowmask): only the bones whose names start with `over_`:
@@ -25,7 +26,7 @@
 import{realpathSync}from'node:fs';
 import{fileURLToPath}from'node:url';
 import{Model,FACES,png,sh,h2,strut,at,rng,ship,put}from'./frater_474_lib.mjs';
-import{seedOf,out,LIGHT,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,strike,SPAWN,HURT,WEAK,PHASE,DEATH}from'./frater_474.mjs';
+import{seedOf,out,LIGHT,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,strike,SPAWN,HURT,WEAK,PHASE,FALL,DEATH,slow}from'./frater_474.mjs';
 
 // ---- the vanilla layout: bone, box origin in model units, size, uv, outer bone, its uv, its inflate, pivot, parent
 const layout=slim=>{const a=slim?3:4;return[['head',[-4,24,-4],[8,8,8],[0,0],['hat',[32,0],.5],[0,24,0],'look'],
@@ -57,6 +58,11 @@ const night=(f,w,h,r,c)=>{const s=seedOf(c)+f.length;return(x,y)=>{if(f!='up'&&y
 const gap=()=>()=>[...VOID,0];
 /** A hole that goes in: a lid of shadow round it, black, and one thin glint far back. */
 const hole=(f,w,h)=>(x,y)=>x==Math.floor(w*.6)&&y==Math.floor(h*.5)?[...LIGHT,1]:y==0||x==0||x==w-1?[34,22,24,0]:[...VOID,0];
+/** A rent: black, a dim frayed edge, and in the deepest ones one thin light far back. */
+const rent=(seed,lit)=>(f,w,h)=>(x,y)=>{const d=Math.abs(x-(w-1)/2-Math.sin(y*.9+seed)*w*.18)/(w/2)+Math.abs(y-(h-1)/2)/(h/2)+(h2(x+seed,y)-.5)*.35;
+ if(d>1.05)return[0,0,0,-1];if(lit&&x==w>>1&&Math.abs(y-h*.6)<2)return[...LIGHT,1];return d>.72?[...sh([60,66,96],.9),0]:[...VOID,0]};
+/** An arm that is turning to night from below: whole at the bottom, ragged toward the top, with skin between. */
+const eaten=seed=>(f,w,h)=>(x,y)=>f=='up'?[0,0,0,-1]:f=='down'?[...VOID,0]:y<h*(.1+.45*h2(x+seed+f.length*7,3))?[0,0,0,-1]:[...sh([22,24,38],[1.4,.9,.6][(x+seed)%3]),0];
 /** Bands that have left their place: bone, part, uv of that part's front, its top row, the row inside it, front z. */
 const SLICES=[['slice0','head',[8,8],32,2,-4.7],['slice1','head',[8,8],32,5,-4.7],['slice2','body',[20,20],24,3,-2.4]];
 
@@ -81,6 +87,14 @@ function build(slim){const m=new Model('frater_mirror'+(slim?'_slim':''),64,64,4
  for(const s of[-1,1]){C('over_eyes',[s*2,27.5,-4.62],[2,1,0],hole);last('over_eyes').px=4}
  for(const s of[-1,1]){const n='over_threads_'+(s>0?'right':'left');B(n,'stump_'+(s>0?'right':'left'),[s*2,6,0]);for(let k=0;k<4;k++){const x=s*2+(k%2?1.2:-1.2),z=k<2?-1.2:1.2;
    strut(m,n,[x,6,z],[x+s*(k-1.5)*.3,6-2.5-((k*3+s+5)%5)*.8,z],1,night,n+'_'+count++)}}
+ // struck: rents in him, and in the end parts of him that are night. Both arm widths share one layout, so the boxes
+ // over an arm are as wide as a wide one.
+ const patch=(name,on,p,size,mat)=>{B(name,on,p);C(name,p,size,mat)},ax=s=>s*(slim?5.5:6);
+ patch('over_torn_1_chest','body',[1,19.5,-2.4],[5,7,0],rent(1));patch('over_torn_1_face','head',[2.5,29.5,-4.75],[3,5,0],rent(2));
+ patch('over_torn_1_arm','arm_right',[ax(1),19,-2.45],[3,5,0],rent(3));
+ patch('over_torn_2_arm','arm_left',[ax(-1),15,0],[5,7,5],eaten(4));patch('over_torn_2_chest','body',[-2,15.5,-2.45],[4,7,0],rent(5));
+ patch('over_torn_3_arm','arm_right',[ax(1),16,0],[5,9,5],eaten(6));patch('over_torn_3_face','head',[-2.5,28.5,-4.8],[4,8,0],rent(7,1));
+ patch('over_torn_3_chest','body',[.5,17,-2.55],[6,9,0],rent(8,1));
  // pack them into a layout of their own
  m.tex=new Uint8ClampedArray(128*128*4);m.glow=new Uint8ClampedArray(128*128*4);let x=0,y=0,row=0;
  for(const b of m.bones.filter(b=>b.name.startsWith('over_')))for(const c of b.cubes){const k=c.px||1,faces={};
@@ -126,14 +140,44 @@ const weak={...slices(WEAK),head:{r:wave(WEAK,[1,0,0],1).map(([t,v])=>[t,[-18+v[
 // change of phase: the head goes slowly over to the other side and back
 const phase={...slices(PHASE),head:{r:[[0,tilt()],[.25,tilt()],[.75,[0,0,-33]],[1,[0,0,-33]],[PHASE,tilt()]],p:hold(PHASE,[0,.6,0])}};
 // death: it holds its head straight, everything that was wrong goes back into place, its eyes are yours. Then it is gone.
-const mend=x=>[[0,x],[.12,x],[.42,[0,0,0]],[DEATH,[0,0,0]]],gone=(a,b)=>({s:[[0,ONE],[a,ONE],[b,NONE],[DEATH,NONE]]});
-const death={head:{r:mend(tilt()),p:mend([0,.6,0]),...away(.76,.9,[.05,1.04,.3],DEATH)},slice0:{p:mend([1,0,0]),...gone(.42,.45)},slice1:{p:mend([-1,0,0]),...gone(.42,.45)},slice2:{p:mend([-1,0,0]),...gone(.42,.45)},
+const mend=x=>[[0,x],[.12,x],[.42,[0,0,0]],[FALL,[0,0,0]]],gone=(a,b)=>({s:[[0,ONE],[a,ONE],[b,NONE],[FALL,NONE]]});
+const death={head:{r:mend(tilt()),p:mend([0,.6,0]),...away(.76,.9,[.05,1.04,.3],FALL)},slice0:{p:mend([1,0,0]),...gone(.42,.45)},slice1:{p:mend([-1,0,0]),...gone(.42,.45)},slice2:{p:mend([-1,0,0]),...gone(.42,.45)},
  over_eyes:gone(.42,.45),over_face:gone(.42,.45),over_chest:gone(.42,.45)};
-for(const n of['right','left']){death['over_threads_'+n]=gone(.3,.5);death['stump_'+n]=away(.7,.82,[.05,1,.3],DEATH);death['arm_'+n]=away(.72,.86,[.05,1,.3],DEATH)}
-for(const b of['chest','jacket'])death[b]=away(.74,.88,[.05,1,.3],DEATH);
+for(const n of['right','left']){death['over_threads_'+n]=gone(.3,.5);death['stump_'+n]=away(.7,.82,[.05,1,.3],FALL);death['arm_'+n]=away(.72,.86,[.05,1,.3],FALL)}
+for(const b of['chest','jacket'])death[b]=away(.74,.88,[.05,1,.3],FALL);
+// ---- struck: three blows, each leaving it lower and further out of true, then it comes apart for a while
+const SLUMP=[0,1,2,3].map(n=>({'head.r':[[0,-5,-10,-18][n],0,[33,42,50,60][n]],'body.r':[[0,-5,-10,-17][n],0,[0,2,-3,4][n]],'waist.p':[0,[0,-.3,-.6,-1][n],0],
+ 'arm_right.r':[[0,4,10,18][n],0,0],'arm_left.r':[[0,3,8,14][n],0,0],'slice0.p':[[1,1.6,2.2,3][n],0,0],'slice1.p':[[-1,-1.6,-2.4,-3.2][n],0,0],'slice2.p':[[-1,-1.4,-2,-2.6][n],0,0]}));
+const plus=(a,b)=>a.map((v,i)=>+(v+b[i]).toFixed(3));
+/** Idle or walk at a stage: what differs from the whole brother's pose is added to every key. */
+const posed=(keys,len,n)=>{const out={...keys};for(const[k,v]of Object.entries(SLUMP[n])){const[b,c]=k.split('.'),d=v.map((x,i)=>x-SLUMP[0][k][i]),ks=out[b]?.[c]??[[0,SLUMP[0][k]],[len,SLUMP[0][k]]];
+  out[b]={...out[b],[c]:ks.map(([t,w])=>[t,plus(w,d)])}}return out};
+const STRUCK=.5,BREAK=1.2,RETURN=1.5;
+const blow=n=>{const o={},go=(k,knock,from=[0,0,0],to=from)=>{const[b,c]=k.split('.');(o[b]??={})[c]=[[0,from],[.06,plus(to,knock)],[.2,plus(to,knock.map(v=>v*.6))],[.34,plus(to,knock.map(v=>v*-.2))],[STRUCK,to]]};
+ const s=n==2?-1:1,K={'head.r':[n*5,0,s*(8+n*6)],'body.r':[6+n*3,s*n*4,0],'waist.p':[0,0,.5+n*.5],'arm_right.r':[14+n*8,0,10*n],'arm_left.r':[10+n*6,0,-8*n],'slice0.p':[2+n,0,0],'slice1.p':[-2-n,0,0],'slice2.p':[s*(1+n),0,0]};
+ for(const k in K)go(k,K[k],SLUMP[n-1][k],SLUMP[n][k]);go('head.p',[0,0,0],[0,.6,0]);go('root.p',[0,0,.8*n]);for(const d of['right','left'])go('over_threads_'+d+'.r',[14*n,0,6*n]);return o};
+const drift=(a,b,from,p,end,len)=>({p:[[0,from],[a,from],[b,plus(from,p)],[len,plus(from,p)]],s:[[0,ONE],[a,ONE],...(end?[[+(b-.1).toFixed(3),end]]:[]),[b,NONE],[len,NONE]]});
+// comes apart: the bands run out sideways, the arms slide off, the body closes to a line, your face last
+const broken=(()=>{const o=posed(idle,BREAK,3),still=b=>{for(const c in o[b]??{})o[b][c]=[[0,o[b][c][0][1]],[BREAK,o[b][c][0][1]]]};for(const b in o)still(b);
+ const at=b=>o[b]?.p?.[0][1]??[0,0,0],go=(b,a,z,p,end=[.02,1,1])=>o[b]={...o[b],...drift(a,z,at(b),p,end,BREAK)};
+ go('slice0',.05,.4,[9,0,0],null);go('slice1',.1,.45,[-10,0,0],null);go('slice2',.15,.5,[8,0,0],null);
+ go('arm_right',.15,.6,[7,-2,0]);go('arm_left',.25,.7,[-7,-5,0]);go('stump_right',.35,.75,[3,-5,0]);go('stump_left',.4,.8,[-4,-3,0]);
+ go('body',.6,1,[3,0,0]);go('head',.75,1.1,[-4,1,0]);return o})();
+const gone_={root:{s:[[0,NONE],[1,NONE]]}};
+const gather=(a,b,p)=>({p:[[0,p],[a,p],[b,[0,0,0]],[RETURN,[0,0,0]]],s:[[0,NONE],[a,NONE],[+((a+b)/2).toFixed(3),[.05,1,1]],[b,ONE],[RETURN,ONE]]});
+const returned={...slices(RETURN),head:{...head(RETURN),s:come(RETURN,1.1,1.4,[.05,1,1]).s},stump_right:gather(.2,.6,[4,-3,0]),stump_left:gather(.3,.7,[-4,-3,0]),
+ body:gather(.45,.9,[3,0,0]),arm_right:gather(.7,1.1,[7,0,0]),arm_left:gather(.8,1.2,[-7,0,0])};
+for(const d of['right','left'])returned['over_threads_'+d]=gather(.02,.35,[0,-5,0]);
+/** Bones that only some stages show: [prefix, first, last]. The same is in the look's line in entity/Bosses. */
+export const STAGES=[['over_torn_1_',1],['over_torn_2_',2],['over_torn_3_',3]];
+// his rents go and come with the chest they are in, and in death mend with all the rest
+for(const n of[1,2,3]){const b='over_torn_'+n+'_chest';for(const A of[vanish,appear,spawn])A[b]=A.over_chest}
+for(const b of['1_chest','1_face','1_arm','2_arm','2_chest','3_arm','3_face','3_chest'])death['over_torn_'+b]=gone(.42,.45);
 export const ANIMS={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',keys:watched},walk:{length:G,loop:'loop',keys:walk},
  vanish:{length:V,loop:'hold',keys:vanish},appear:{length:A_,loop:'once',keys:appear},gesture:{length:4,loop:'once',keys:gesture},
- spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:HURT,loop:'once',keys:hurt},weak:{length:WEAK,loop:'loop',keys:weak},phase:{length:PHASE,loop:'once',keys:phase},death:{length:DEATH,loop:'hold',keys:death}};
+ spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:HURT,loop:'once',keys:hurt},weak:{length:WEAK,loop:'loop',keys:weak},phase:{length:PHASE,loop:'once',keys:phase},death:{length:DEATH,loop:'hold',keys:slow(death)},
+ break:{length:BREAK,loop:'hold',keys:broken},gone:{length:1,loop:'loop',keys:gone_},return:{length:RETURN,loop:'once',keys:returned}};
+for(const n of[1,2,3])Object.assign(ANIMS,{['idle_'+n]:{length:L,loop:'loop',keys:posed(idle,L,n)},['walk_'+n]:{length:G,loop:'loop',keys:posed(walk,G,n)},['hurt_'+n]:{length:STRUCK,loop:'once',keys:blow(n)}});
 
 const wide=build(false),slim=build(true);wide.anims=slim.anims=ANIMS;
 /** Both passes of him wearing a test skin. */

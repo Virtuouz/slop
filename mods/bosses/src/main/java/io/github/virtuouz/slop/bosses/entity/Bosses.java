@@ -153,13 +153,13 @@ public final class Bosses {
                                     "",
                                     Look.of("frater"),
                                     "brother",
-                                    Look.of("frater_brother"),
+                                    Frater.BROTHER,
                                     "mirror",
-                                    Look.viewerSkin("frater_mirror")),
+                                    Frater.MIRROR),
                             2,
                             Map.of(),
                             BossConfig.Numbers::frater,
-                            BossBehavior::new),
+                            Frater::new),
                     // For tests, and for trying out what the bosses share.
                     new BossKind(
                             "placeholder",
