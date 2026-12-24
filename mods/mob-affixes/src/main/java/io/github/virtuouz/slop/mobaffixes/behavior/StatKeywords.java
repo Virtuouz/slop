@@ -105,7 +105,7 @@ final class StatKeywords {
                     public void tick(Mob mob, Values values) {
                         if (Cooldowns.every(
                                 mob, values.keyword().id(), values.ticks("interval_seconds"))) {
-                            mob.heal((float) values.get("heal"));
+                            mob.heal(Fight.flatHeal(mob, values.get("heal")));
                         }
                     }
                 });

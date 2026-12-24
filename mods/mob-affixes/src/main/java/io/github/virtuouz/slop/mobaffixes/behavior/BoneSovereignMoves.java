@@ -237,6 +237,8 @@ final class BoneSovereignMoves extends MoveSet {
         private static final double NOTICE = 32;
         // Two or more this close on different sides have it surrounded.
         private static final double SURROUND = 4;
+        // His guards split between those this close.
+        private static final double GUARDED_OFF = 12;
         private static final int LEAP_TICKS = 12;
         private static final int LEAP_REST_TICKS = 60;
         private static final int BONES_FLY_TICKS = 12;
@@ -250,6 +252,8 @@ final class BoneSovereignMoves extends MoveSet {
         private boolean shrunk;
         private boolean rebuilding;
         private boolean cracked;
+        // Set as he falls apart, so that it doesn't move while players hit the skull.
+        private double groupNeed;
         private boolean running;
         private int beat;
         private int stalls;
@@ -288,6 +292,7 @@ final class BoneSovereignMoves extends MoveSet {
 
         @Override
         void begin() {
+            groupNeed = Fight.threshold(mob);
             rebuildAt =
                     values.ticks("unstrung_collapse_seconds") + values.ticks("vulnerable_seconds");
             heap = Aim.ground(mob, mob.position());
@@ -612,6 +617,14 @@ final class BoneSovereignMoves extends MoveSet {
                 leapReady = age() + LEAP_REST_TICKS;
                 return true;
             }
+            // No room to leap anywhere, so it slips back to its bones, unless they wait there too.
+            if (flat(from, heap) > SURROUND
+                    && threats().stream()
+                            .noneMatch(foe -> flat(foe.position(), heap) <= SURROUND)) {
+                leapReady = age() + LEAP_REST_TICKS;
+                vanish();
+                return true;
+            }
             return false;
         }
 
@@ -709,12 +722,17 @@ final class BoneSovereignMoves extends MoveSet {
             if (guards.isEmpty()) {
                 return;
             }
-            LivingEntity threat = nearest(threats());
-            Vec3 toward =
-                    threat == null
-                            ? Vec3.ZERO
-                            : threat.position().subtract(mob.position()).multiply(1, 0, 1);
-            Vec3 front = toward.normalize();
+            // Between it and each of those closing in, or else the nearest one.
+            List<LivingEntity> threats = new ArrayList<>(threats());
+            threats.sort(Comparator.comparingDouble(mob::distanceToSqr));
+            int closing =
+                    (int)
+                            threats.stream()
+                                    .filter(foe ->
+                                            foe instanceof Player
+                                                    && foe.closerThan(mob, GUARDED_OFF))
+                                    .count();
+            int fronts = Math.min(guards.size(), Math.max(1, closing));
             for (int i = 0; i < guards.size(); i++) {
                 Mob guard = guards.get(i);
                 if (guard.level() != mob.level()) {
@@ -723,7 +741,17 @@ final class BoneSovereignMoves extends MoveSet {
                 Steering.hold(guard);
                 if (age() % 5 == 1) {
                     // Side by side, a little way out from the skull.
-                    double side = (i - (guards.size() - 1) / 2.0) * 0.9;
+                    int post = i % fronts;
+                    Vec3 toward =
+                            threats.isEmpty()
+                                    ? Vec3.ZERO
+                                    : threats.get(post)
+                                            .position()
+                                            .subtract(mob.position())
+                                            .multiply(1, 0, 1);
+                    Vec3 front = toward.normalize();
+                    int here = (guards.size() - post + fronts - 1) / fronts;
+                    double side = (i / fronts - (here - 1) / 2.0) * 0.9;
                     Vec3 spot =
                             mob.position()
                                     .add(front.scale(Math.min(1.8, toward.length() / 2)))
@@ -781,7 +809,8 @@ final class BoneSovereignMoves extends MoveSet {
 
         /** How much damage during the state cracks the crown. */
         private float crackAt() {
-            return (float) (mob.getMaxHealth() * values.get("unstrung_crack_percent") / 100);
+            return (float)
+                    (mob.getMaxHealth() * values.get("unstrung_crack_percent") / 100 * groupNeed);
         }
 
         @Override

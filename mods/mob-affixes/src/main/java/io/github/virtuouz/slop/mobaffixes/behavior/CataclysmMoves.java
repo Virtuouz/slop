@@ -97,6 +97,12 @@ final class CataclysmMoves extends MoveSet {
         return new BurntOut();
     }
 
+    @Override
+    void calm(Mob mob) {
+        super.calm(mob);
+        BossPoses.glow(mob, 1); // its heat is back
+    }
+
     /** It burns out when its heat is gone, not after a number of moves. */
     @Override
     protected boolean exposesByCount() {
@@ -481,9 +487,15 @@ final class CataclysmMoves extends MoveSet {
                     .orElse(null);
         }
 
-        private record Spot(Vec3 at, BlockPos pos, double distance) {}
+        /**
+         * @param guards the players close to it, counted only when there are several in the fight
+         */
+        private record Spot(Vec3 at, BlockPos pos, double distance, long guards) {}
 
-        /** The nearest fire it can walk to: one behind a wall with no way round doesn't count. */
+        /**
+         * The nearest fire it can walk to among those that players guard least: one behind a wall
+         * with no way round doesn't count.
+         */
         private void findFire() {
             fire = null;
             path = null;
@@ -526,7 +538,7 @@ final class CataclysmMoves extends MoveSet {
                                     this::isTorch)) {
                 add(spots, torch.position(), range);
             }
-            spots.sort(Comparator.comparingDouble(Spot::distance));
+            spots.sort(Comparator.comparingLong(Spot::guards).thenComparingDouble(Spot::distance));
             List<Vec3> failed = new ArrayList<>();
             for (Spot spot : spots) {
                 if (failed.size() >= PATH_TRIES) {
@@ -549,8 +561,20 @@ final class CataclysmMoves extends MoveSet {
         private void add(List<Spot> spots, Vec3 at, double range) {
             double distance = at.distanceTo(mob.position());
             if (distance <= range) {
-                spots.add(new Spot(at, BlockPos.containing(at.add(0, 0.1, 0)), distance));
+                spots.add(
+                        new Spot(at, BlockPos.containing(at.add(0, 0.1, 0)), distance, guards(at)));
             }
+        }
+
+        /** Players standing by a fire. Alone, only the distance counts, so that it is 0. */
+        private long guards(Vec3 at) {
+            List<LivingEntity> fighters = Picks.fighters(mob);
+            double near = values.get("burnout_guard_radius");
+            return fighters.size() < 2
+                    ? 0
+                    : fighters.stream()
+                            .filter(foe -> !foe.isOnFire() && foe.position().closerThan(at, near))
+                            .count();
         }
 
         /** Flames leaning from the fire to its core: this is what it wants. */
