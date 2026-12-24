@@ -177,7 +177,8 @@ public final class Bosses {
                             WeakPose.NONE,
                             0,
                             BossConfig.Numbers::frater,
-                            Frater::new),
+                            Frater::new)
+                            .withOwnDeath(),
                     // For tests, and for trying out what the bosses share.
                     new BossKind(
                             "placeholder",

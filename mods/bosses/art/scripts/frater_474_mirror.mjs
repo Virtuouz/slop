@@ -58,9 +58,11 @@ const night=(f,w,h,r,c)=>{const s=seedOf(c)+f.length;return(x,y)=>{if(f!='up'&&y
 const gap=()=>()=>[...VOID,0];
 /** A hole that goes in: a lid of shadow round it, black, and one thin glint far back. */
 const hole=(f,w,h)=>(x,y)=>x==Math.floor(w*.6)&&y==Math.floor(h*.5)?[...LIGHT,1]:y==0||x==0||x==w-1?[34,22,24,0]:[...VOID,0];
-/** A rent: black, a dim frayed edge, and in the deepest ones one thin light far back. */
-const rent=(seed,lit)=>(f,w,h)=>(x,y)=>{const d=Math.abs(x-(w-1)/2-Math.sin(y*.9+seed)*w*.18)/(w/2)+Math.abs(y-(h-1)/2)/(h/2)+(h2(x+seed,y)-.5)*.35;
- if(d>1.05)return[0,0,0,-1];if(lit&&x==w>>1&&Math.abs(y-h*.6)<2)return[...LIGHT,1];return d>.72?[...sh([60,66,96],.9),0]:[...VOID,0]};
+/** The light in a torn place, its corners off. */
+const sore=(f,w,h)=>(x,y)=>(x==0||x==w-1)&&(y==0||y==h-1)?[0,0,0,-1]:[...LIGHT,1];
+/** A rent: black with a dim frayed edge. */
+const rent=seed=>(f,w,h)=>(x,y)=>{const d=Math.abs(x-(w-1)/2-Math.sin(y*.9+seed)*w*.18)/(w/2)+Math.abs(y-(h-1)/2)/(h/2)+(h2(x+seed,y)-.5)*.35;
+ if(d>1.05)return[0,0,0,-1];return d>.72?[...sh([60,66,96],.9),0]:[...VOID,0]};
 /** An arm that is turning to night from below: whole at the bottom, ragged toward the top, with skin between. */
 const eaten=seed=>(f,w,h)=>(x,y)=>f=='up'?[0,0,0,-1]:f=='down'?[...VOID,0]:y<h*(.1+.45*h2(x+seed+f.length*7,3))?[0,0,0,-1]:[...sh([22,24,38],[1.4,.9,.6][(x+seed)%3]),0];
 /** Bands that have left their place: bone, part, uv of that part's front, its top row, the row inside it, front z. */
@@ -93,8 +95,12 @@ function build(slim){const m=new Model('frater_mirror'+(slim?'_slim':''),64,64,4
  patch('over_torn_1_chest','body',[1,19.5,-2.4],[5,7,0],rent(1));patch('over_torn_1_face','head',[2.5,29.5,-4.75],[3,5,0],rent(2));
  patch('over_torn_1_arm','arm_right',[ax(1),19,-2.45],[3,5,0],rent(3));
  patch('over_torn_2_arm','arm_left',[ax(-1),15,0],[5,7,5],eaten(4));patch('over_torn_2_chest','body',[-2,15.5,-2.45],[4,7,0],rent(5));
- patch('over_torn_3_arm','arm_right',[ax(1),16,0],[5,9,5],eaten(6));patch('over_torn_3_face','head',[-2.5,28.5,-4.8],[4,8,0],rent(7,1));
- patch('over_torn_3_chest','body',[.5,17,-2.55],[6,9,0],rent(8,1));
+ patch('over_torn_3_arm','arm_right',[ax(1),16,0],[5,9,5],eaten(6));patch('over_torn_3_face','head',[-2.5,28.5,-4.8],[4,8,0],rent(7));
+ patch('over_torn_3_chest','body',[.5,17,-2.55],[6,9,0],rent(8));
+ // one light for each blow, to be counted from far off and in the dark: chest, then the left arm, then the head. Each
+ // goes right through, to show in front and behind.
+ patch('over_torn_1_light','body',[1,20,0],[2,4,6],sore);patch('over_torn_2_light','arm_left',[ax(-1),14,0],[2,4,6],sore);
+ patch('over_torn_3_light','head',[2,29,0],[2,4,10],sore);
  // pack them into a layout of their own
  m.tex=new Uint8ClampedArray(128*128*4);m.glow=new Uint8ClampedArray(128*128*4);let x=0,y=0,row=0;
  for(const b of m.bones.filter(b=>b.name.startsWith('over_')))for(const c of b.cubes){const k=c.px||1,faces={};
@@ -173,6 +179,8 @@ export const STAGES=[['over_torn_1_',1],['over_torn_2_',2],['over_torn_3_',3]];
 // his rents go and come with the chest they are in, and in death mend with all the rest
 for(const n of[1,2,3]){const b='over_torn_'+n+'_chest';for(const A of[vanish,appear,spawn])A[b]=A.over_chest}
 for(const b of['1_chest','1_face','1_arm','2_arm','2_chest','3_arm','3_face','3_chest'])death['over_torn_'+b]=gone(.42,.45);
+for(const n of[1,2,3])death['over_torn_'+n+'_light']=gone(.42,.45);
+for(const A of[vanish,appear,spawn])A.over_torn_1_light=A.over_chest;
 export const ANIMS={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',keys:watched},walk:{length:G,loop:'loop',keys:walk},
  vanish:{length:V,loop:'hold',keys:vanish},appear:{length:A_,loop:'once',keys:appear},gesture:{length:4,loop:'once',keys:gesture},
  spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:HURT,loop:'once',keys:hurt},weak:{length:WEAK,loop:'loop',keys:weak},phase:{length:PHASE,loop:'once',keys:phase},death:{length:DEATH,loop:'hold',keys:slow(death)},

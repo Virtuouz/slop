@@ -109,6 +109,8 @@ down, says how long `weak_start` and `weak_end` take, and can keep the head from
 A kind with `farewellTicks` plays `farewell` when its health runs out, before `death`. It is
 defeated from the start of it: the drops are out and nothing hurts it.
 
+A kind `withOwnDeath()` goes without the puff of smoke at the end of its death.
+
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
 at once; `Look.blendTicks` has the value for each. A bone called `look` or `head_look`

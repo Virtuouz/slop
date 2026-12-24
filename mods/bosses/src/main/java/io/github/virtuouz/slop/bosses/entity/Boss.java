@@ -1006,7 +1006,9 @@ public class Boss extends Monster implements Animated {
         if (deathTime >= kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds()))
                 && !level().isClientSide()
                 && !isRemoved()) {
-            level().broadcastEntityEvent(this, EntityEvent.POOF);
+            if (!kind().ownDeath()) {
+                level().broadcastEntityEvent(this, EntityEvent.POOF);
+            }
             remove(RemovalReason.KILLED);
         }
     }

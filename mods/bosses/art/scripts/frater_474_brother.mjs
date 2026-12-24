@@ -5,7 +5,7 @@
 import{realpathSync}from'node:fs';
 import{fileURLToPath}from'node:url';
 import{Model,sh,h2,strut,at,ship}from'./frater_474_lib.mjs';
-import{out,seedOf,wax,DIM,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,GESTURE,SPAWN,HURT,WEAK,PHASE,FALL,DEATH,slow}from'./frater_474.mjs';
+import{out,seedOf,wax,LIGHT,DIM,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,GESTURE,SPAWN,HURT,WEAK,PHASE,FALL,DEATH,slow}from'./frater_474.mjs';
 const NIGHT=[31,34,52],INK=[9,10,18];
 /** Folded shadow cloth; `tear` eats it from below in upright strips of unequal length, down to single threads. */
 const shade=({tear=0,k=1,inner}={})=>(f,w,h,r,c)=>{const s=seedOf(c)+f.length*5;return(x,y)=>{
@@ -24,7 +24,7 @@ const m=new Model('frater_474_brother',256,128,475);
 const B=(n,p,v)=>m.bone(n,p,v),C=(b,p,s,mat,o)=>at(m,b,p,s,mat,o),S=(b,a,z,th,mat,name,dz)=>strut(m,b,a,z,th,mat,name,dz);
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),nz=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
 B('root',null,[0,0,0]);B('hips','root',[0,27,0]);
-const LOST=[[0,7],[1,5,9],[3,4,8]];
+const LOST=[[0,7,9],[1,5],[3,4,8]];
 [36,66,97,128,160,200,232,263,294,324].forEach((a,i)=>{const dx=-Math.sin(a*Math.PI/180),dz=-Math.cos(a*Math.PI/180),sq=dz>0?.9:.7,P=(rad,y)=>[dx*rad,y,dz*rad*sq];
  const slab=(b,p,q,w,mat)=>{const h=Math.round(Math.hypot(...q.map((v,k)=>v-p[k])))+1;C(b,lerp(p,q,.5),[w,h,1],mat,{rot:[Math.atan2(Math.hypot(q[0],q[2])-Math.hypot(p[0],p[2]),p[1]-q[1])*180/Math.PI,a,0],name:'fold'})};
  B('skirt'+i,'hips',P(5.8,28));B('hem'+i,'skirt'+i,P(7.6,15));
@@ -53,7 +53,7 @@ for(const[n,A]of Object.entries(ARM)){const{Sh,E,W}=A,d=W.map((v,i)=>v-E[i]),yaw
  B('arm_'+n,'torso',Sh);B('forearm_'+n,'arm_'+n,E);B('hand_'+n,'forearm_'+n,W);
  S('arm_'+n,Sh,lerp(Sh,E,1.1),4,shade(),'upper',5);S('forearm_'+n,E,W,3,shade({k:.7}),'fore',3);
  [[.2,8],[.52,13],[.84,18]].forEach(([t,D],i)=>{const p=lerp(E,W,t),off=2+i*1;
-  const lost=n=='left'&&i==2?1:n=='left'&&i==1||n=='right'&&i==2?2:0,on=lost?'whole_'+lost+'_sleeve_'+n+i:'forearm_'+n;
+  const lost=i?(n=='left'?1:2):0,on=lost?'whole_'+lost+'_sleeve_'+n+i:'forearm_'+n;
   if(lost){B(on,'forearm_'+n,E);const t='torn_'+lost+'_sleeve_'+n+i;B(t,'forearm_'+n,E);S(t,[p[0],p[1]+1,p[2]],[p[0]+side[0],p[1]-6-i*2,p[2]+side[2]],1,shade({tear:.2,k:1.5}),t)}
   for(const q of[-1,1]){const x=p.map((v,k)=>v+side[k]*off*q);x[1]=p[1]+2-D/2;C(on,x,[1,D,4],shade({tear:.45,inner:q>0?'west':'east'}),{rot:[0,yaw,0],name:'sleeve'})}
   C(on,[p[0],p[1]+2.3,p[2]],[Math.round(off*2),1,4],shade(),{rot:[0,yaw,0],name:'sleeve_top'})});
@@ -62,7 +62,11 @@ for(const[n,A]of Object.entries(ARM)){const{Sh,E,W}=A,d=W.map((v,i)=>v-E[i]),yaw
  for(let i=0;i<3;i++){const base=W.map((v,k)=>v+f[k]*3+across[k]*(i-1)*1.2);S(hand,base,base.map((v,k)=>v+f[k]*(6-Math.abs(i-1))+across[k]*(i-1)*.7),1,wax(.36),'finger')}}
 // a rent in the chest, frayed at its edge
 const rent=(f,w,h)=>(x,y)=>{const d=Math.abs(x-(w-1)/2-Math.sin(y*.9)*.6)/(w/2)+Math.abs(y-(h-1)/2)/(h/2);return d>1.2?[0,0,0,-1]:d>.75?[...sh(NIGHT,2.1),0]:[...VOID,0]};
-B('torn_1_chest','torso',[0,33,0]);C('torn_1_chest',[-3,35,-3.6],[3,6,0],rent,{name:'rent'});
+B('torn_1_chest','torso',[0,33,0]);C('torn_1_chest',[-2,34,-3.6],[6,9,0],rent,{name:'rent'});
+// One light for each blow, to be counted from far off and in the dark: chest, then low in the robe on the other side,
+// then the hood. Front and back.
+const sore=(f,w,h)=>(x,y)=>(x==0||x==w-1)&&(y==0||y==h-1)?[0,0,0,-1]:[...LIGHT,1];
+for(const[n,on,x,y,front,back]of[[1,'torso',-2,34,-4.7,5.7],[2,'hips',5,14,-6.5,8],[3,'head',4,49,-6.8,6.2]]){const b='torn_'+n+'_light';B(b,on,[x,y,0]);for(const z of[front,back])C(b,[x,y,z],[3,4,1],sore,{name:'sore'})}
 B('torn_2_chest','torso',[0,33,0]);C('torn_2_chest',[1.5,33,-3.6],[5,8,0],rent,{name:'rent'});B('torn_3_chest','torso',[0,33,0]);C('torn_3_chest',[-2.5,31,-3.7],[4,9,0],rent,{name:'rent'});
 // loose threads that hang from him
 [[-6,28,2],[6,28,2],[-6,28,-2],[6,28,-2],[-3,28,4],[3,28,4]].forEach(([x,y,z],i)=>{B('thread'+i,'hips',[x,y,z]);S('thread'+i,[x,y,z],[x*1.5,y-13-(i*5)%8,z*1.8],1,shade({tear:.3,k:1.3}),'thread')});
@@ -104,6 +108,7 @@ function round3(v){return+v.toFixed(3)}
 const returned={};for(let i=0;i<6;i++)returned['thread'+i]=gather(.02+i*.03,.35+i*.03,[0,-10,0],[.2,.6,.2]);
 for(let i=0;i<10;i++){const a=i*36*Math.PI/180;returned['skirt'+i]=gather(.25+(i*3%10)*.03,.7+(i*3%10)*.03,[-Math.sin(a)*6,0,-Math.cos(a)*6])}
 returned.torso=gather(.5,.9,[4,0,0],[.05,1,1]);returned.mantle=gather(.75,1.05,[-5,0,0]);returned.arm_right=gather(.85,1.15,[6,0,0]);returned.arm_left=gather(.9,1.2,[-6,0,0]);returned.head=gather(1.1,1.42,[0,4,0],[1,.05,1]);
+broken.torn_2_light=drift(.3,.55,[0,0,0]);returned.torn_2_light=come(RETURN,.55,.8,[.2,.6,.2]);
 /** Bones that only some stages show: [prefix, first, last]. The same is in the look's line in entity/Bosses. */
 export const STAGES=[['whole_1_',0,0],['whole_2_',0,1],['whole_3_',0,2],['torn_1_',1],['torn_2_',2],['torn_3_',3],['veil_full',0,0],['veil_mid',1,2],['veil_last',3]];
 const has=A=>Object.fromEntries(Object.entries(A).filter(([b])=>m.bones.some(x=>x.name==b)));
