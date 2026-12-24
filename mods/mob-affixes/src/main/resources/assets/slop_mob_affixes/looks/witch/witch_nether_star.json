@@ -1,0 +1,119 @@
+{
+  "size": 3.2,
+  "shadow": 2.8,
+  "speeds": {
+    "walk": 1.5
+  },
+  "strikes": {
+    "potion_bolt": 1,
+    "triple_hex": 2,
+    "lantern_ray": 1.5,
+    "smoke_step": 0.5,
+    "crow_swarm": 1,
+    "relight": 1.2,
+    "enrage": 1
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_lantern_1",
+        "warn_hand_1"
+      ],
+      [
+        "warn_lantern_2",
+        "warn_hound",
+        "warn_boar",
+        "warn_toad",
+        "warn_goat"
+      ],
+      [
+        "warn_crown",
+        "warn_hand_2"
+      ]
+    ],
+    "triple_hex": [
+      [
+        "warn_lantern_1",
+        "warn_hand_1"
+      ],
+      [
+        "warn_lantern_2",
+        "warn_hound",
+        "warn_boar",
+        "warn_toad",
+        "warn_goat"
+      ],
+      [
+        "warn_crown",
+        "warn_hand_2"
+      ]
+    ],
+    "potion_bolt": [
+      [
+        "warn_hand_1"
+      ],
+      [
+        "warn_hand_2"
+      ]
+    ],
+    "lantern_ray": [
+      [
+        "warn_lantern_1"
+      ],
+      [
+        "warn_lantern_2"
+      ],
+      [
+        "warn_lantern_3"
+      ]
+    ],
+    "smoke_step": [
+      [
+        "warn_lantern_1"
+      ],
+      [
+        "warn_lantern_2"
+      ]
+    ],
+    "crow_swarm": [
+      [
+        "warn_lantern_1"
+      ],
+      [
+        "warn_hound",
+        "warn_boar",
+        "warn_toad",
+        "warn_goat"
+      ]
+    ],
+    "relight": [
+      [
+        "warn_lantern_1"
+      ],
+      [
+        "warn_lantern_2"
+      ],
+      [
+        "warn_lantern_3"
+      ]
+    ],
+    "enrage": [
+      [
+        "warn_hound",
+        "warn_boar",
+        "warn_toad",
+        "warn_goat"
+      ],
+      [
+        "warn_crown",
+        "warn_toad",
+        "warn_hound"
+      ],
+      [
+        "warn_crown",
+        "warn_lantern_2"
+      ]
+    ]
+  },
+  "parts": {}
+}

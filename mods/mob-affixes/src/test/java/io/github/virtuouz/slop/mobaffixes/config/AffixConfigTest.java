@@ -142,12 +142,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(3, config.version());
+        assertEquals(4, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -189,6 +189,25 @@ class AffixConfigTest {
         assertEquals(Tier.GOLD, config.unlocks().start());
         assertEquals(3, config.keyword(Keywords.SWIFT).weight());
         assertTrue(Files.readString(dir.resolve("test.json")).contains("keep me"));
+    }
+
+    @Test
+    void onlyHitboxesTheOwnerNeverChangedGetTheNewSize() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 3, "rewards": {"gold": []},
+                         "sizes": {"mobs": {"minecraft:witch": {
+                           "netherite": {"scale": 2.1, "width": 2.2, "height": 0},
+                           "nether_star": {"scale": 3.2, "width": 4.0, "height": 0}}}}}\
+                        """);
+        assertTrue(file.load());
+        var sizes = file.get().sizes().mobs().get("minecraft:witch");
+        assertEquals(3, sizes.get(Tier.NETHERITE).width());
+        assertEquals(5.2, sizes.get(Tier.NETHERITE).height());
+        assertEquals(4.0, sizes.get(Tier.NETHER_STAR).width());
+        assertEquals(0, sizes.get(Tier.NETHER_STAR).height());
+        assertEquals(List.of(), file.get().rewards().get(Tier.GOLD));
     }
 
     @Test
@@ -283,7 +302,7 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         String upgraded = Files.readString(dir.resolve("test.json"));
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         AffixConfig config = file.get();
         // Weapons are added once.
         assertTrue(file.load());
@@ -358,7 +377,7 @@ class AffixConfigTest {
                         "{\"weapon\": {\"tiers\": [4, 6]}}",
                         "{\"weapon\": {\"tiers\": [4, 5], \"type\": \"Not An Id\"}}",
                         "{\"weapon\": {\"tiers\": [4, 5]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
-            var file = file("{\"config_version\": 3, \"rewards\": {\"iron\": [" + entry + "]}}");
+            var file = file("{\"config_version\": 4, \"rewards\": {\"iron\": [" + entry + "]}}");
             assertFalse(file.load(), entry);
         }
     }

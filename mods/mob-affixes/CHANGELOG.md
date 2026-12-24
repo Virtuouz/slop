@@ -1,5 +1,8 @@
 # Unreleased
 
+- The Blight Matron and the Mother of Plagues have their own models: a tall stilt-walking matron, and
+  a woman rising out of a chimera. Their hitboxes fit them; older configs get the new sizes where the
+  old ones were left as they were.
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
   followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and
