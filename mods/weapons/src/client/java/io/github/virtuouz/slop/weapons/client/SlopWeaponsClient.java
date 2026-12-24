@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import org.lwjgl.glfw.GLFW;
 
@@ -16,6 +17,8 @@ public final class SlopWeaponsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MenuScreens.register(Workbench.MENU, WorkbenchScreen::new);
+        GemVisuals.register();
+        Network.viewer(() -> Minecraft.getInstance().player);
         KeyMapping skill =
                 KeyBindingHelper.registerKeyBinding(
                         new KeyMapping(

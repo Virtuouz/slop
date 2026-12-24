@@ -112,8 +112,7 @@ public final class WeaponItem extends Item {
                                     .orElseGet(() -> name.withStyle(ChatFormatting.GRAY)));
                 });
         Weapons.shownEffects(stack, registries).forEach(effect -> EffectTooltip.add(lines, effect));
-        // No gem exists yet, so each one is unknown.
-        data.gems().forEach(gem -> lines.add(name("gem", gem, false)));
+        GemTooltip.add(lines, stack, registries, Network.viewer());
 
         WeaponComponent component = stack.get(WeaponComponent.TYPE);
         if (component != null && component.data().isEmpty()) {

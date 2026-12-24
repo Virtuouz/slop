@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl.effect;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -71,15 +72,21 @@ public final class EffectHooks {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> EffectEngine.clear());
     }
 
+    /** What an attack on this entity hurts, or null. */
+    public static LivingEntity living(Entity target) {
+        Entity whole = target instanceof EnderDragonPart part ? part.parentMob : target;
+        return whole instanceof LivingEntity living ? living : null;
+    }
+
     /** A vanilla attack that did damage. With the combat engine its signals count instead. */
-    public static void vanillaHit(ServerPlayer player, Entity target, float strength) {
+    public static void vanillaHit(
+            ServerPlayer player, LivingEntity target, float strength, float damage) {
         if (CombatSignals.isActive() || strength <= FULL_SWING) {
             return;
         }
-        Entity whole = target instanceof EnderDragonPart part ? part.parentMob : target;
-        if (whole instanceof LivingEntity living) {
-            EffectEngine.fire(EffectTypes.HIT, player, living);
-        }
+        // Gems first: the hit counts for them even if an effect then kills.
+        Gems.hit(player, target, damage);
+        EffectEngine.fire(EffectTypes.HIT, player, target);
     }
 
     private static void blocked(

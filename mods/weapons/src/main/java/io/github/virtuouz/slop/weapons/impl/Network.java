@@ -3,9 +3,11 @@ package io.github.virtuouz.slop.weapons.impl;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.effect.Effects;
+import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import io.netty.buffer.ByteBuf;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -15,12 +17,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 
 /** The weapon skill key, and the settings a player's game needs for the tooltip's numbers. */
 public final class Network {
     private Network() {}
 
-    public record Settings(double powerScale, double maxShare, boolean engine)
+    public record Settings(
+            double powerScale, double maxShare, boolean engine, int gemsPerWeapon, int activeGems)
             implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<Settings> TYPE = payload("settings");
         static final StreamCodec<ByteBuf, Settings> CODEC =
@@ -31,12 +35,21 @@ public final class Network {
                         Settings::maxShare,
                         ByteBufCodecs.BOOL,
                         Settings::engine,
+                        ByteBufCodecs.VAR_INT,
+                        Settings::gemsPerWeapon,
+                        ByteBufCodecs.VAR_INT,
+                        Settings::activeGems,
                         Settings::new);
 
         /** What this game has itself. */
         public static Settings own() {
             WeaponConfig config = WeaponConfig.file().get();
-            return new Settings(config.powerScale(), config.maxShare(), CombatSignals.isActive());
+            return new Settings(
+                    config.powerScale(),
+                    config.maxShare(),
+                    CombatSignals.isActive(),
+                    config.gemsPerWeapon(),
+                    config.activeGems());
         }
 
         @Override
@@ -60,15 +73,25 @@ public final class Network {
     private static final int SKILL_TICKS = 10;
     private static final Map<ServerPlayer, Integer> PRESSED = new WeakHashMap<>();
     private static Settings sent;
+    // The player's game says who looks at tooltips; a server has nobody.
+    private static Supplier<Player> viewer = () -> null;
     // Set by the player's game to what the server sent.
     private static volatile Settings received;
+
+    public static void viewer(Supplier<Player> player) {
+        viewer = player;
+    }
+
+    static Player viewer() {
+        return viewer.get();
+    }
 
     public static void receive(Settings settings) {
         received = settings;
     }
 
     /** The server's settings, or this game's own while it has none. */
-    static Settings shown() {
+    public static Settings shown() {
         Settings settings = received;
         return settings == null ? Settings.own() : settings;
     }
@@ -100,6 +123,7 @@ public final class Network {
             PRESSED.put(player, now);
             Effects.fire(
                     ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "use"), player, null);
+            Gems.skill(player);
         }
     }
 
