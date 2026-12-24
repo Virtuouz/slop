@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -41,18 +41,18 @@ public record AffixConfig(
     /**
      * Raise the number when an older file has something to take over. Files from before version 2
      * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
-     * that version 3 added.
+     * that version 3 added. Every older file gets the new sizes of bosses, where it still has the
+     * old ones.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, AffixConfig::upgrade);
+            new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, AffixConfig::change);
 
-    private static void upgrade(JsonObject file) {
-        // Version 3 added the weapons to the rewards.
-        if (!(file.get("config_version") instanceof JsonElement version
+    private static void change(JsonObject file) {
+        if (!(file.get("config_version") instanceof JsonPrimitive version
                 && version.getAsInt() >= 3)) {
             Reward.addWeapons(file);
         }
-        SizeSettings.resizeStarEater(file);
+        SizeSettings.resize(file);
     }
 
     public static final AffixConfig DEFAULT =

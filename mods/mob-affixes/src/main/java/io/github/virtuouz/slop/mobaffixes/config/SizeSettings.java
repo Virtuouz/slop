@@ -2,8 +2,8 @@ package io.github.virtuouz.slop.mobaffixes.config;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -39,24 +39,6 @@ public record SizeSettings(double scale, double width, double height) {
 
     /** By entity ID, then by tier. */
     static final Map<String, Map<Tier, SizeSettings>> DEFAULTS = defaults();
-
-    /**
-     * Gives an older file's Nether Star enderman the size of its model, if the owner had left that
-     * entry alone.
-     */
-    static void resizeStarEater(JsonObject file) {
-        if (file.get("sizes") instanceof JsonObject sizes
-                && sizes.get("mobs") instanceof JsonObject mobs
-                && mobs.get("minecraft:enderman") instanceof JsonObject tiers
-                && tiers.get("nether_star") instanceof JsonElement entry
-                && ONE.parse(JsonOps.INSTANCE, entry)
-                        .result()
-                        .filter(new SizeSettings(2.6, 2.7, 0)::equals)
-                        .isPresent()) {
-            SizeSettings now = DEFAULTS.get("minecraft:enderman").get(Tier.NETHER_STAR);
-            tiers.add("nether_star", ONE.encodeStart(JsonOps.INSTANCE, now).getOrThrow());
-        }
-    }
 
     private static final Codec<SizeSettings> ONE =
             RecordCodecBuilder.create(i ->
@@ -101,6 +83,59 @@ public record SizeSettings(double scale, double width, double height) {
         boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(1.9, 0), of(2.9, 0));
         all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));
         return all;
+    }
+
+    /**
+     * A boss's size that a newer version changed: the default an older file has, then the new one.
+     */
+    record Resize(String mob, Tier tier, SizeSettings old, SizeSettings now) {}
+
+    /**
+     * Every change to the default sizes since files are upgraded, oldest first. A new line goes
+     * with a new version in {@link AffixConfig#UPGRADE}.
+     */
+    private static final List<Resize> RESIZED =
+            List.of(
+                    new Resize(
+                            "minecraft:enderman",
+                            Tier.NETHER_STAR,
+                            new SizeSettings(2.6, 2.7, 0),
+                            new SizeSettings(3.1, 1.6, 9)));
+
+    /** Gives an older file the new sizes, where it still has the old ones. */
+    static void resize(JsonObject file) {
+        resize(file, RESIZED);
+    }
+
+    static void resize(JsonObject file, List<Resize> resized) {
+        if (!(file.get("sizes") instanceof JsonObject sizes
+                && sizes.get("mobs") instanceof JsonObject mobs)) {
+            return;
+        }
+        for (Resize change : resized) {
+            if (mobs.get(change.mob()) instanceof JsonObject tiers
+                    && tiers.get(change.tier().getSerializedName()) instanceof JsonObject size
+                    && has(size, "scale", change.old().scale(), 1)
+                    && has(size, "width", change.old().width(), 0)
+                    && has(size, "height", change.old().height(), 0)) {
+                size.addProperty("scale", change.now().scale());
+                size.addProperty("width", change.now().width());
+                size.addProperty("height", change.now().height());
+            }
+        }
+    }
+
+    /**
+     * @param missing what a file that leaves it out means
+     */
+    private static boolean has(JsonObject size, String name, double value, double missing) {
+        JsonElement found = size.get(name);
+        if (found == null) {
+            return value == missing;
+        }
+        return found instanceof JsonPrimitive number
+                && number.isNumber()
+                && number.getAsDouble() == value;
     }
 
     private static double[] of(double... numbers) {
