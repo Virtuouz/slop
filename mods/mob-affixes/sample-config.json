@@ -1330,12 +1330,12 @@
         },
         "netherite": {
           "scale": 2.2,
-          "width": 2.3,
+          "width": 3.5,
           "height": 0.0
         },
         "nether_star": {
           "scale": 3.5,
-          "width": 3.6,
+          "width": 5.8,
           "height": 0.0
         }
       },
@@ -1799,7 +1799,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 5,
+  "config_version": 6,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

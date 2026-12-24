@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
@@ -114,6 +115,51 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 BREATH + 45,
                 () -> {
                     fight.unhurt("a dead boss breathes nothing");
+                    fight.finish();
+                });
+    }
+
+    /** While it hauls itself up nothing hurts it, and then it is done with that. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BURNT)
+    public void worldEnderCantBeHurtUntilItHasArrived(GameTestHelper helper) {
+        Creeper boss =
+                TestMobs.spawn(
+                        helper, EntityType.CREEPER, Tier.NETHER_STAR, Keywords.WALKING_CATACLYSM);
+        Behaviors.arrive(boss);
+        float full = boss.getHealth();
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    boss.hurt(boss.damageSources().generic(), 20);
+                    helper.assertTrue(boss.getHealth() == full, "hurt while arriving");
+                    String move = BossPoses.pose(boss, Keywords.WALKING_CATACLYSM).move();
+                    helper.assertTrue(move.equals("spawn"), "playing " + move);
+                });
+        helper.runAtTickTime(
+                80,
+                () -> {
+                    String move = BossPoses.pose(boss, Keywords.WALKING_CATACLYSM).move();
+                    helper.assertTrue(move.isEmpty(), "still playing " + move);
+                    boss.hurt(boss.damageSources().generic(), 20);
+                    helper.assertTrue(boss.getHealth() < full, "not hurt after arriving");
+                    boss.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** Players see it swell and flash by the fuse, so that has to last as long as the warning. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BURNT)
+    public void cataclysmFuseLastsAsLongAsItsWarning(GameTestHelper helper) {
+        Fight fight = Fight.of(helper, "cataclysm", false);
+        helper.runAtTickTime(
+                START + 5,
+                () -> {
+                    CompoundTag saved = fight.boss.saveWithoutId(new CompoundTag());
+                    same(
+                            helper,
+                            ticksOf("cataclysm_windup_seconds"),
+                            (int) saved.getShort("Fuse"),
+                            "fuse in ticks");
                     fight.finish();
                 });
     }
