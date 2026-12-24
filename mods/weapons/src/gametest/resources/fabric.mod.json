@@ -8,6 +8,7 @@
     "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
       "io.github.virtuouz.slop.weapons.test.WeaponItemGameTest",
       "io.github.virtuouz.slop.weapons.test.WeaponRollGameTest",
-      "io.github.virtuouz.slop.weapons.test.EffectGameTest"]
+      "io.github.virtuouz.slop.weapons.test.EffectGameTest",
+      "io.github.virtuouz.slop.weapons.test.AnvilRerollGameTest"]
   }
 }

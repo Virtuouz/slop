@@ -82,8 +82,12 @@ public final class WeaponItem extends Item {
 
         MutableComponent tier =
                 Component.translatable("tooltip.slop_weapons.tier", roman(Tiers.of(data.score())));
+        boolean preview = stack.has(WeaponComponent.PREVIEW);
         data.rarity()
                 .ifPresent(id -> tier.append(" - ").append(name("rarity", id, rarity.isPresent())));
+        if (preview) {
+            tier.append(" - ???");
+        }
         lines.add(
                 rarity.map(found -> tier.withStyle(style -> style.withColor(found.color())))
                         .orElseGet(() -> tier.withStyle(ChatFormatting.GRAY)));
@@ -112,8 +116,12 @@ public final class WeaponItem extends Item {
                                     .orElseGet(() -> name.withStyle(ChatFormatting.GRAY)));
                 });
         Weapons.shownEffects(stack, registries).forEach(effect -> EffectTooltip.add(lines, effect));
-        // No gem exists yet, so each one is unknown.
-        data.gems().forEach(gem -> lines.add(name("gem", gem, false)));
+        if (preview) {
+            AnvilReroll.describe(lines, data, registries);
+        } else {
+            // No gem exists yet, so each one is unknown.
+            data.gems().forEach(gem -> lines.add(name("gem", gem, false)));
+        }
 
         WeaponComponent component = stack.get(WeaponComponent.TYPE);
         if (component != null && component.data().isEmpty()) {

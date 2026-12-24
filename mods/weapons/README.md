@@ -102,11 +102,27 @@ ID) may be added. A weapon type of your own gets effects once it is in the weapo
 Other mods add triggers, conditions, actions and prices through
 `io.github.virtuouz.slop.weapons.api.effect`.
 
+## Re-roll at an anvil
+
+Put a weapon on the left and 8 amethyst shards on the right. For 10 levels you get the same weapon
+with a new rarity and new effects. Tier, exact score, type, parts, material, name and wear stay.
+
+- The result slot shows `???`: nothing is rolled until you take the weapon, so there is no looking
+  first. Each roll is as likely as for a new weapon, so you may get the same or a worse one.
+- The price is the same every time. Weapons never gather vanilla's repair cost, so repairing them
+  doesn't get dearer either. Renaming in the same step costs 1 level more.
+- A damaged weapon with its repair material is repaired, not re-rolled.
+- Named weapons and weapons with damaged data are refused.
+- Gems without a slot in the new rarity break. The tooltip of the result warns first.
+
+The price is the item tag `slop_weapons:reroll_material` and two settings below.
+
 ## Settings and data
 
 `config/slop_weapons.json`, applied by `/slop reload`: `power_scale` (default 1) scales the power of
-every weapon, `max_share` (default 0.4) limits what effects and parts may cost. Weapons that already
-exist are updated when they are next in a player's inventory.
+every weapon, `max_share` (default 0.4) limits what effects and parts may cost, `reroll_materials`
+(default 8, 1 to 64) and `reroll_levels` (default 10, 0 to 38) are the price of a re-roll. Weapons
+that already exist are updated when they are next in a player's inventory.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `part`, `material`, `rarity`,
 `effect` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.

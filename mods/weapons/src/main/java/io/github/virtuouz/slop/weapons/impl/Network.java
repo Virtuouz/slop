@@ -16,11 +16,16 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
-/** The weapon skill key, and the settings a player's game needs for the tooltip's numbers. */
+/** The weapon skill key, and the settings a player's game needs for the tooltip and the anvil. */
 public final class Network {
     private Network() {}
 
-    public record Settings(double powerScale, double maxShare, boolean engine)
+    public record Settings(
+            double powerScale,
+            double maxShare,
+            boolean engine,
+            int rerollMaterials,
+            int rerollLevels)
             implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<Settings> TYPE = payload("settings");
         static final StreamCodec<ByteBuf, Settings> CODEC =
@@ -31,12 +36,21 @@ public final class Network {
                         Settings::maxShare,
                         ByteBufCodecs.BOOL,
                         Settings::engine,
+                        ByteBufCodecs.VAR_INT,
+                        Settings::rerollMaterials,
+                        ByteBufCodecs.VAR_INT,
+                        Settings::rerollLevels,
                         Settings::new);
 
         /** What this game has itself. */
         public static Settings own() {
             WeaponConfig config = WeaponConfig.file().get();
-            return new Settings(config.powerScale(), config.maxShare(), CombatSignals.isActive());
+            return new Settings(
+                    config.powerScale(),
+                    config.maxShare(),
+                    CombatSignals.isActive(),
+                    config.rerollMaterials(),
+                    config.rerollLevels());
         }
 
         @Override

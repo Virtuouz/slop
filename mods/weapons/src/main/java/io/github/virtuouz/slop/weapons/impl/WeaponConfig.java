@@ -9,9 +9,18 @@ import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 
 /** {@code config/slop_weapons.json}. */
-public record WeaponConfig(double powerScale, double maxShare) {
+public record WeaponConfig(
+        double powerScale, double maxShare, int rerollMaterials, int rerollLevels) {
+    private static final int REROLL_MATERIALS = 8;
+    private static final int REROLL_LEVELS = 10;
+
     public static final WeaponConfig DEFAULT =
             new WeaponConfig(ScoreSettings.DEFAULT.powerScale(), ScoreSettings.DEFAULT.maxShare());
+
+    /** With the usual price for a re-roll. */
+    public WeaponConfig(double powerScale, double maxShare) {
+        this(powerScale, maxShare, REROLL_MATERIALS, REROLL_LEVELS);
+    }
 
     public static final Codec<WeaponConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -25,7 +34,18 @@ public record WeaponConfig(double powerScale, double maxShare) {
                                                     "max_share",
                                                     number("max_share", 0, 0.9),
                                                     DEFAULT.maxShare())
-                                            .forGetter(WeaponConfig::maxShare))
+                                            .forGetter(WeaponConfig::maxShare),
+                                    Settings.setting(
+                                                    "reroll_materials",
+                                                    Codec.intRange(1, 64),
+                                                    REROLL_MATERIALS)
+                                            .forGetter(WeaponConfig::rerollMaterials),
+                                    // Above 38 the anvil's screen would say "Too Expensive".
+                                    Settings.setting(
+                                                    "reroll_levels",
+                                                    Codec.intRange(0, 38),
+                                                    REROLL_LEVELS)
+                                            .forGetter(WeaponConfig::rerollLevels))
                             .apply(i, WeaponConfig::new));
 
     private static ConfigFile<WeaponConfig> file;

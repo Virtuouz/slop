@@ -43,19 +43,24 @@ public record WeaponData(
                                         ResourceLocation.CODEC.fieldOf("id").forGetter(Effect::id),
                                         number("share").fieldOf("share").forGetter(Effect::share))
                                 .apply(i, Effect::new));
-    }
 
-    private static Codec<Double> number(String name) {
-        return Codec.DOUBLE.validate(value ->
-                value >= 0 && value <= 1
-                        ? DataResult.success(value)
-                        : DataResult.error(() -> name + ": must be from 0 to 1, but is " + value));
+        // Here and not in WeaponData: its codec needs this one, so reaching back would leave a
+        // null behind whenever an effect is the first of the two to be used.
+        private static Codec<Double> number(String name) {
+            return Codec.DOUBLE.validate(value ->
+                    value >= 0 && value <= 1
+                            ? DataResult.success(value)
+                            : DataResult.error(
+                                    () -> name + ": must be from 0 to 1, but is " + value));
+        }
     }
 
     static final Codec<WeaponData> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
-                                    number("score").fieldOf("score").forGetter(WeaponData::score),
+                                    Effect.number("score")
+                                            .fieldOf("score")
+                                            .forGetter(WeaponData::score),
                                     ResourceLocation.CODEC
                                             .optionalFieldOf("rarity")
                                             .forGetter(WeaponData::rarity),
