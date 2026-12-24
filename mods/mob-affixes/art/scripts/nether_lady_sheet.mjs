@@ -55,7 +55,7 @@ const both=[[P,'PLAYER'],[L,'']];
 {const o={W:900,H:760,scale:11.5,base:1270};
  stack(dir+'nether_lady_close.png',1800,[side([pn([[L,'']],{...o,yaw:180,pitch:0,label:'FRONT'}),pn([[L,'']],{...o,yaw:215,pitch:4,label:'THREE QUARTER'})])]);}
 // head and shoulders, large. The camera is centred on her head, not on the whole figure.
-{const bone=L.bones.find(b=>b.name=='head'),M=L.matrix(bone),c=[0,1,2].map(i=>M[i*4]+M[i*4+1]*89+M[i*4+2]*0+M[i*4+3]);
+{const bone=L.bones.find(b=>b.name=='head'),M=L.matrix(bone),c=[0,1,2].map(i=>M[i*4]+M[i*4+1]*90+M[i*4+2]*0+M[i*4+3]);
  // the side view leaves out what hangs between the camera and her profile
  const bare=Object.assign(Object.create(Object.getPrototypeOf(L)),L,{bones:L.bones.map(b=>/^(lamp_|crown|eclipse|hair_|veil|arm_|sleeve_|forearm_|hand_)/.test(b.name)?{...b,cubes:[]}:b)});
  const cell=(yaw,label,L2=L)=>{const W=640,H=720,S=21,b=new Uint8ClampedArray(W*H*4),a=yaw*Math.PI/180;scene(b,W,H,[{m:L2,x:W/2/S-(Math.cos(a)*c[0]+Math.sin(a)*c[2])}],{yaw,pitch:0,scale:S,base:H*.47+c[1]*S,...day});text(b,W,label,label.length*6+20,10,3);return{w:W,b}};

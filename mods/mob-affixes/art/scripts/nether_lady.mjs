@@ -57,33 +57,37 @@ function slab(m,bone_,th,ra,ya,rb,yb,w,mat,{t=1,cz=2,cx=0,squash=.72}={}){const 
 // middle, y from the chin) is laid over all the boxes that build it, so the boxes give the profile and the paint stays whole.
 const SKIN=[216,198,192],SG=.3;
 const skin=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=.97+g[y*w+x]*.05;if(f=='east'||f=='west')k*=.86;if(f=='down')k*=.66;if(f=='up')k*=.74;if(x==0&&w>2)k*=.9;return[...sh(SKIN,k),SG]}};
-const CHIN=83.5;
+const CHIN=84.6;
 function facePaint(x,y){const a=Math.abs(x);let c=SKIN;const to=(col,t)=>c=mix(c,col,Math.max(0,Math.min(1,t)));
- // planes of the face: temples, jaw, the hollow under the cheekbone, light on forehead and cheekbone
- if(a>3.1)to([150,118,122],(a-3.1)*.55);if(y<2&&a>1.2)to([158,126,128],.3);
- const hollow=Math.abs((y-4.7)+(a-3.6)*.85);if(a>2.2&&a<4.3&&y<4.9&&hollow<.65)to([152,112,120],.55);
- if(a>2&&a<3.8&&y>5.3&&y<6.2)to([232,214,208],.45);if(a<1.6&&y>9.6&&y<11.4)to([236,222,214],.45);
- // the sockets, heavy lids and eyes
- const ex=a-2.05;if(Math.abs(ex)<1.5&&y>6.6&&y<8.55)to([144,106,122],.42);
- if(Math.abs(ex)<1.2&&y>=7.65&&y<8.1)to([120,84,104],.55);
- if(Math.abs(ex)<1.2&&y>=6.7&&y<7.65){c=[182,164,166];if(Math.abs(ex+.05)<.5)c=[186,30,42];if(Math.abs(ex+.05)<.17&&y<7.3)c=[58,4,12]}
- if(Math.abs(ex)<1.35&&y>=7.5+(ex>.8?.15:0)&&y<7.85+(ex>.8?.15:0))c=[34,18,26];
- if(Math.abs(ex)<.95&&y>=6.4&&y<6.72)to([120,84,92],.5);
- // brows: low at the nose, high toward the temples
- const by=8.55+Math.min(a-.7,2.1)*.3-Math.max(0,a-2.8)*.6;if(a>.7&&a<3.6&&Math.abs(y-by)<.24)c=[48,32,36];
- // the nose is drawn by one shadow and its underside
- if(x>.35&&x<1&&y>4.9&&y<8.1)to([150,116,118],.5);if(a<.35&&y>5.2&&y<8)to([238,224,216],.5);
- if(y>4.25&&y<4.75&&a<.95){to([132,94,100],.55);if(a>.35&&a<.8)c=[88,52,60]}
- // closed lips
- const top=3.6-(a<.3?.2:0)-Math.max(0,a-.9)*.45;if(a<1.65&&y<=top&&y>3.05)c=[104,30,50];
- if(a<1.3-Math.max(0,2.55-y)*.8&&y<=3.05&&y>2.2)c=y>2.55&&y<2.95&&a<.6?[160,66,80]:[132,42,62];
- if(a<1.75&&Math.abs(y-(3.05-Math.max(0,a-1.1)*.35))<.17)c=[54,12,28];
- if(a<1&&y>1.6&&y<2.2)to([158,120,122],.4);
+ // planes of the face: temples, the soft hollow under the cheekbone, light on forehead and cheekbone
+ if(a>3.2)to([160,128,132],(a-3.2)*.5);
+ const hollow=Math.abs((y-4.6)+(a-3.4)*.8);if(a>2.3&&a<4.2&&hollow<.8)to([168,130,136],.3*(1-hollow/.8));
+ if(a>2.2&&a<3.8&&y>5.6&&y<6.4)to([232,214,208],.35);if(a<1.6&&y>9.8&&y<11.4)to([236,222,214],.35);
+ // eyes: large, set apart, under a dark lash line; heavy soft lids
+ const ex=a-2.25,open=1-(ex/1.25)**2,flick=Math.max(0,ex-.5)*.22;
+ if(Math.abs(ex)<1.5&&y>6.6&&y<8.7)to([152,116,130],.3);
+ if(open>0){const lo=7.45-.55*Math.sqrt(open),hi=7.45+.45*Math.sqrt(open)+flick;
+  if(y>=lo&&y<hi){c=[194,178,180];if(Math.abs(ex+.08)<.52)c=[172,32,46];if(Math.abs(ex+.08)<.18&&y<7.6)c=[52,4,12]}
+  if(y>=hi-.05&&y<hi+.3)c=[30,16,24];if(y>=hi+.3&&y<hi+.62)to([124,88,108],.45);if(y>=lo-.25&&y<lo)to([124,88,96],.45)}
+ if(ex>1&&ex<1.55&&Math.abs(y-(7.62+(ex-1)*.5))<.16)c=[40,22,30];
+ // thin arched brows
+ const by=8.95+.5*(1-((a-2.65)/1.7)**2);if(a>1.05&&a<4&&Math.abs(y-by)<.14)c=[64,44,48];
+ // a short narrow nose: one soft shadow and its underside
+ if(x>.25&&x<.7&&y>5.3&&y<7.8)to([158,124,126],.32);if(a<.25&&y>5.6&&y<7.6)to([236,222,214],.35);
+ if(y>4.75&&y<5.15&&a<.65){to([146,108,112],.45);if(a>.25&&a<.55)to([100,66,74],.6)}
+ // small calm lips, closed
+ const mo=3.6;if(a<1.12&&y>=mo&&y<mo+.48-Math.max(0,a-.45)*.6)c=[112,54,66];
+ if(a<.92&&y<mo&&y>mo-.58+Math.max(0,a-.4)*.75)c=[134,70,80];
+ if(a<1&&Math.abs(y-mo)<.12)c=[84,40,52];
+ if(a<.7&&y>2.4&&y<2.9)to([168,132,134],.3);
  // one thin dark tear line
- if(x<-1.95&&x>-2.3&&y<6.6&&y>4.1)to([52,24,36],y>5?.85:.55);
+ if(x<-2.15&&x>-2.38&&y<6.75&&y>4.6)to([52,24,36],y>5.3?.8:.5);
  return[...c,SG]}
-const face=(f,w,h,r,c)=>{const g=noise(w,h,r),plain=skin(f,w,h,r);if(f!='north')return plain;return(i,j)=>{const x=c.from[0]+c.size[0]*(1-(i+.5)/w),y=c.from[1]+c.size[1]*(1-(j+.5)/h)-CHIN;
- const v=facePaint(x,y);return[...sh(v.slice(0,3),.985+g[j*w+i]*.03),v[3]]}};
+const face=(f,w,h,r,c)=>{const g=noise(w,h,r),plain=skin(f,w,h,r);if(f!='north')return plain;const t=c.rotation[2]*R,cs=Math.cos(t),sn=Math.sin(t);return(i,j)=>{
+ const px=c.from[0]+c.size[0]*(1-(i+.5)/w)-c.pivot[0],py=c.from[1]+c.size[1]*(1-(j+.5)/h)-c.pivot[1];
+ const v=facePaint(c.pivot[0]+px*cs-py*sn,c.pivot[1]+px*sn+py*cs-CHIN);return[...sh(v.slice(0,3),.99+g[j*w+i]*.02),v[3]]}};
+/** Her neck stands a shade darker than the face, darkest right under the jaw. */
+const throat=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=f=='up'||f=='down'?0:y/h;let k=t<.3?.52:t<.45?.6:.71;if(f=='east'||f=='west')k*=.9;return[...sh(SKIN,k*(.98+g[y*w+x]*.04)),SG*.5]}};
 /** The thin black veil, painted on its inner side, which lies against her hair until it comes forward: her features as a shadow through it. */
 const gauze=(f,w,h,r,c)=>{const g=noise(w,h,r);return(i,j)=>{const fold=(i%4==0?1.5:i%4==2?.7:1)*(.9+g[j*w+i]*.2),base=sh([20,14,24],fold);if(f!='north')return[...base,0];
  const x=c.from[0]+c.size[0]*(1-(i+.5)/w),y=c.from[1]+c.size[1]*(1-(j+.5)/h)-CHIN;if(y<0||y>12.4||Math.abs(x)>4.3-Math.max(0,2.4-y))return[...base,0];
@@ -153,11 +157,14 @@ for(const[n,s,el,wr]of[['left',-1,[-17,62,.5],[-28,55,-4]],['right',1,[19,61.5,1
  bar(m,'hand_'+n+'_fine',P(.8,1.2,-.4),P(2.6,3,-1.2),1.1,skin,{hd:3});bar(m,'hand_'+n+'_fine',P(2.6,3,-1.2),P(4.4,3.4,-1.8),.8,skin,{hd:3})}
 // ---- head: forehead, eyes set back, cheekbones, a narrow jaw and chin, a slim nose. A little bowed and tilted.
 m.bone('neck','chest',[1,79,2],[-3,0,-3]).bone('head','neck',[1,84,2],[-6,9,-7]);
-hb(m,'neck',[1,82.2,1.8],[3.8,6.4,3.6],skin,{hd:3});hb(m,'neck',[1,79.8,1.8],[4.8,1.8,4.4],silver,{hd:2});
-const F=(y0,y1,w,z,d=2,x=0)=>hb(m,'head',[x,CHIN+(y0+y1)/2,z+d/2],[w,y1-y0,d],face,{hd:3});
+hb(m,'neck',[1,83.1,1.8],[2.8,8.2,2.6],throat,{hd:3});
+hb(m,'neck',[1,79.8,1.8],[4.8,1.8,4.4],silver,{hd:2});
+const F=(y0,y1,w,z,d=2)=>hb(m,'head',[0,CHIN+(y0+y1)/2,z+d/2],[w,y1-y0,d],face,{hd:4});
 // the face is painted about x=0; the finished head is moved over the neck at the end
-F(9,12.4,8.4,-1.5,3);F(6.4,9,8.2,-1.3,3);F(4.4,6.4,8.6,-1.42,3);F(2.4,4.4,7,-1.34,3);F(1,2.4,5.2,-1.25,3);F(0,1,3.2,-1.3,2.5);
-F(4.6,7.6,1,-2.1,.8);F(4.4,5.5,1.6,-2.35,1);
+F(9,12.4,8.2,-1.3,3);F(5,9,8.5,-1.38,3);F(.7,5.2,2,-1.36,2.6);
+// the jaw: one straight line on each side from the cheekbone down to a small chin
+for(const s of[-1,1])hb(m,'head',[s*1.56,CHIN+3.63,-1.34+(s<0?.01:0)+1.3],[2.6,5.36,2.6],face,{hd:4,rot:[0,0,-s*36.7]});
+F(5.2,7.6,.7,-1.9,.7);F(5,5.8,1.05,-2.05,.9);
 hb(m,'head',[0,CHIN+7.6,4.3],[9.4,11,5.4],hair,{hd:2});hb(m,'head',[0,CHIN+12.8,2.6],[8.6,1.8,7.6],hair,{hd:2});
 // hair parted in the middle: two sweeps off the forehead, curtains beside the face
 for(const s of[-1,1]){
@@ -167,6 +174,9 @@ for(const s of[-1,1]){
  const n='hair_'+(s<0?'left':'right');m.bone(n,'head',[s*4.6,CHIN+9,1]).bone(n+'_2',n,[s*7,80,-1]);
  for(const[pts,w]of[[[[4.8,CHIN+8,2],[5.6,CHIN-1,.8],[7.6,79,-2.4],[7.8,70,-3.6],[6.8,62,-3.4]],3],[[[5,CHIN+7,3],[7.4,CHIN-2,2.4],[10.2,77,-1],[10.6,66,-1.6],[11.8+(s<0?1:0),57,-.8]],2.2],[[[4.6,CHIN+2,1.6],[4.8,81,-2.6],[5.2,73,-3.8],[4.4,67,-3.4]],1.4]]){
   const P=pts.map(([x,y,z])=>[x*s,y,z]);P.slice(1).forEach((q,i)=>bar(m,i<2?n:n+'_2',P[i],q,w*(1-i*.17),hair,{d:1}))}}
+// two thin loose strands over the edge of forehead and cheeks, so that the face has no hard edge
+for(const[s,p]of[[-1,[[1,12.4],[3.3,10.2],[3.9,7],[3.5,3.6],[4.2,.4]]],[1,[[1.6,12.3],[3.9,9.6],[4.1,6.4],[4.6,3],[4.1,-1]]]]){
+ const P=p.map(([x,y],i)=>[x*s,CHIN+y,-1.75-(i==1||i==2?.25:0)]);P.slice(1).forEach((q,i)=>bar(m,'head',P[i],q,.42-i*.05,hair,{hd:3,d:.3}))}
 m.bone('hair_back','head',[0,CHIN+8,6]).bone('hair_back_2','hair_back',[0,74,9]);
 for(const[x,l,w]of[[-5,62,4],[-1.8,54,4.4],[1.8,58,4.4],[5,66,4]]){const a=[x*.8,CHIN+9,6],b=[x*1.6,79,8.4],c=[x*2,l,9.2+Math.abs(x)*.2];bar(m,'hair_back',a,b,w,hair,{d:1.6});bar(m,'hair_back_2',b,c,w*.8,hair,{d:1})}
 // ---- the outer strands rise and harden into thorn branches: hair first, black wood after
