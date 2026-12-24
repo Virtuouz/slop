@@ -1,0 +1,25 @@
+package io.github.virtuouz.slop.combat.impl.net;
+
+import io.github.virtuouz.slop.combat.impl.Swings;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
+/** The engine's messages while playing. */
+public final class Messages {
+    private Messages() {}
+
+    public static void register() {
+        PayloadTypeRegistry.playC2S().register(AttackMessage.TYPE, AttackMessage.CODEC);
+        PayloadTypeRegistry.playC2S().register(HitsMessage.TYPE, HitsMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
+        // Both arrive on the server's thread.
+        ServerPlayNetworking.registerGlobalReceiver(
+                AttackMessage.TYPE,
+                (message, context) ->
+                        Swings.attack(context.player(), message.number(), message.kind()));
+        ServerPlayNetworking.registerGlobalReceiver(
+                HitsMessage.TYPE,
+                (message, context) ->
+                        Swings.hits(context.player(), message.number(), message.entities()));
+    }
+}
