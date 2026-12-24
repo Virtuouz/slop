@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Slop Combat",
   "description": "Weapons swing in movesets, with light and heavy attacks, rolls, stamina, blocks and perfect blocks.",
-  "authors": ["Gio"],
+  "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
