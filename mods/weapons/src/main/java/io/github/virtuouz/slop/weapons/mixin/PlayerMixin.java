@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.weapons.impl.effect.EffectHooks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,9 +38,12 @@ public abstract class PlayerMixin {
             float amount,
             Operation<Boolean> original,
             @Share("strength") LocalFloatRef strength) {
+        LivingEntity living = EffectHooks.living(target);
+        float before = living == null ? 0 : living.getHealth() + living.getAbsorptionAmount();
         boolean hurt = original.call(target, source, amount);
-        if (hurt && (Object) this instanceof ServerPlayer player) {
-            EffectHooks.vanillaHit(player, target, strength.get());
+        if (hurt && living != null && (Object) this instanceof ServerPlayer player) {
+            float dealt = before - living.getHealth() - living.getAbsorptionAmount();
+            EffectHooks.vanillaHit(player, living, strength.get(), dealt);
         }
         return hurt;
     }

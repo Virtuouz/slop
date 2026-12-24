@@ -1,8 +1,11 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -16,16 +19,22 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The workbench's slots: the weapon, the material that pays, and the player's inventory. What lies
- * in the first two is the player's and goes back when the screen closes, however it closes.
+ * The workbench's slots: the weapon, the material that pays, a gem, and the player's inventory.
+ * What lies in the first three is the player's and goes back when the screen closes, however it
+ * closes.
  *
- * <p>There is no result slot, so nothing here is ever a second copy of an item: a swap changes the
- * weapon where it lies. More slots of the workbench's own go before the inventory's.
+ * <p>There is no result slot, so nothing here is ever a second copy of an item: a swap or a gem
+ * changes the weapon where it lies. More slots of the workbench's own go before the inventory's.
  */
 public final class WorkbenchMenu extends AbstractContainerMenu {
     public static final int WEAPON = 0;
     public static final int MATERIAL = 1;
-    public static final int OWN_SLOTS = 2;
+    public static final int GEM = 2;
+    public static final int OWN_SLOTS = 3;
+
+    /** Button numbers from here on set the gem into the slot that many further. */
+    public static final int GEM_BUTTONS = 10_000;
+
     private static final int MAIN_SLOTS = 27;
 
     private final Container inputs = new SimpleContainer(OWN_SLOTS);
@@ -42,7 +51,7 @@ public final class WorkbenchMenu extends AbstractContainerMenu {
         this.access = access;
         this.registries = inventory.player.level().registryAccess();
         addSlot(
-                new Slot(inputs, WEAPON, 15, 22) {
+                new Slot(inputs, WEAPON, 15, 20) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return WeaponRegistries.typeOf(registries, stack.getItem()).isPresent();
@@ -54,10 +63,17 @@ public final class WorkbenchMenu extends AbstractContainerMenu {
                     }
                 });
         addSlot(
-                new Slot(inputs, MATERIAL, 15, 46) {
+                new Slot(inputs, MATERIAL, 15, 40) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return isMaterial(stack);
+                    }
+                });
+        addSlot(
+                new Slot(inputs, GEM, 15, 60) {
+                    @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        return stack.is(GemItem.ITEM);
                     }
                 });
         for (int row = 0; row < 3; row++) {
@@ -82,19 +98,31 @@ public final class WorkbenchMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Swaps in the part at this place of {@link Rework#parts}. The message comes from a player's
-     * game, so everything is checked here; the screen shows the same reasons before it sends.
+     * Swaps in the part at this place of {@link Rework#parts}, or sets the gem. The message comes
+     * from a player's game, so everything is checked here; the screen shows the same reasons before
+     * it sends.
      */
     @Override
     public boolean clickMenuButton(Player player, int button) {
         List<ResourceLocation> parts = Rework.parts(registries);
-        if (player.level().isClientSide() || button < 0 || button >= parts.size()) {
+        boolean gem = button >= GEM_BUTTONS;
+        if (player.level().isClientSide() || button < 0 || !gem && button >= parts.size()) {
             return false;
         }
         ItemStack weapon = slots.get(WEAPON).getItem();
-        ItemStack payment = slots.get(MATERIAL).getItem();
-        if (weapon.isEmpty()
-                || Rework.swap(registries, weapon, payment, parts.get(button)).isPresent()) {
+        if (weapon.isEmpty()) {
+            return false;
+        }
+        Optional<Component> refusal =
+                gem
+                        ? Rework.setGem(
+                                registries, weapon, slots.get(GEM).getItem(), button - GEM_BUTTONS)
+                        : Rework.swap(
+                                registries,
+                                weapon,
+                                slots.get(MATERIAL).getItem(),
+                                parts.get(button));
+        if (refusal.isPresent()) {
             return false;
         }
         inputs.setChanged();

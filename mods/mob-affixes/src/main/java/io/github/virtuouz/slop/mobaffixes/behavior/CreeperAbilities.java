@@ -311,6 +311,8 @@ final class CreeperAbilities {
                 return false;
             }
             Tally.add(creeper, USED);
+            // For its look: what closed over the fire is gone for good.
+            MobLooks.mark(creeper, USED, true);
             int ticks = values.ticks("burnt_out_seconds");
             // Before the blast, so that Thorns armor can't kill it with its old health.
             creeper.setHealth((float) (creeper.getMaxHealth() * values.get("health")));
@@ -342,6 +344,10 @@ final class CreeperAbilities {
 
         @Override
         public void tick(Mob mob, Values values) {
+            // Marks aren't saved, so after loading it is set again.
+            if (!MobLooks.isMarked(mob, USED) && Tally.get(mob, USED) > 0) {
+                MobLooks.mark(mob, USED, true);
+            }
             Long until = mob.getAttached(BurntOut.UNTIL);
             if (until == null || !(mob instanceof Creeper creeper)) {
                 return;

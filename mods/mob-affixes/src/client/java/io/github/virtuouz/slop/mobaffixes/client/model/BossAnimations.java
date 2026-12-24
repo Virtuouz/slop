@@ -69,6 +69,8 @@ final class BossAnimations implements GeoReplacedEntity {
         // Whether the speed follows the mob's, and so changes while the animation runs.
         private boolean paced;
         private double speedSoFar = 1;
+        // Whether it was lying in a grave or getting up out of it.
+        private boolean down;
 
         Body(BossAnimations boss) {
             super(
@@ -120,6 +122,10 @@ final class BossAnimations implements GeoReplacedEntity {
         BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
         state.setControllerSpeed(1);
         body.paced = false;
+        // The game lays a body down and stands it up at once, so no blend into or out of that.
+        boolean down = pose != null && (pose.move().equals("rise") || pose.loop().equals("buried"));
+        state.getController().transitionLength(down || body.down ? 0 : BLEND_TICKS);
+        body.down = down;
         if (entity instanceof LivingEntity living && living.isDeadOrDying()) {
             return state.setAndContinue(DEATH);
         }

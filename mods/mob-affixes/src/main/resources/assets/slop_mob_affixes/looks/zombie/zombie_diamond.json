@@ -1,0 +1,14 @@
+{
+  "size": 1.5,
+  "tracking": {
+    "yaw": 90
+  },
+  "strikes": {
+    "grave_slam": 1,
+    "short_chain": 1.5,
+    "rise": 2.2
+  },
+  "speeds": {
+    "walk": 2.1
+  }
+}
