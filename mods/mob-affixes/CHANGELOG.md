@@ -1,5 +1,8 @@
 # Unreleased
 
+- The Marrow King and the Ossuary Leviathan have new models with their own idle, movement and
+  three shots. The Leviathan has its body, which swims in the ground and takes 2.5 s to heave itself
+  out; its hitbox is now 3 by 4 blocks, and older configs that kept the old numbers get the new ones.
 - The Blight Matron and the Mother of Plagues have their own models: a tall stilt-walking matron, and
   a woman rising out of a chimera. Their hitboxes fit them; older configs get the new sizes where the
   old ones were left as they were. Every move
@@ -50,6 +53,10 @@
 - Spiders from Leather to Diamond have their own looks: many-legged things that wear a person's face,
   with their own walks, climbing, warnings and death. Cave spiders stay as
   they are.
+- The titled spiders have new models: the Crimson Matriarch, whose face splits open before she
+  strikes, and the Thousandfold Maw, whose body hangs on a thread between eight stilts and drops
+  to attack. The Maw takes 2.5 s to arrive and can't be hurt meanwhile. The Matriarch's cocoon is a
+  model of its own, which splits open as players tear at it.
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
   each throw and drinks her potions.

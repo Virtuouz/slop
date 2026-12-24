@@ -4,7 +4,7 @@
 // below it is hidden. Its antlers are the bow. The dig_ bones mark where it breaks the ground, for the game's particles.
 import{sh,mix}from'./kit.mjs';
 import*as L from'./skeleton_lib.mjs';
-const{bar,path,make,torn,write}=L;
+const{bar,path,make,torn}=L;
 const cloth=torn([52,30,42],{tear:.45,holes:.05});
 
 // ---- quiet bone: broad, soft patches and no speckles. Soil stains are added afterwards, by height
@@ -28,6 +28,8 @@ const taper=(m,bn,pts,from,to,mat,name)=>path(m,bn,pts,pts.slice(1).map((_,i)=>f
 
 /** A rib: a broad curved blade that narrows all the way to a point. */
 const rib=(m,bn,pts,th)=>path(m,bn,pts,pts.slice(1).map((_,i)=>{const k=1-i/(pts.length-2);return[Math.max(1.2,th*.62*k),Math.max(1.2,th*1.15*k)]}),old,'rib');
+/** The game's script adds its warning parts here, before the texture is packed. */
+export const hooks={};
 export function leviathan(){
  const m=make('skeleton_nether_star',512,9,.88),roll=15,dig=[];
  m.zoom={bones:['head','jaw','antler_left','antler_right','bow','string_top','string_bottom'],about:[0,0,-14],k:1.14};
@@ -117,23 +119,8 @@ export function leviathan(){
  for(const[n,p]of[['tabard','body'],['leg_left','root'],['shin_left','leg_left'],['leg_right','root'],['shin_right','leg_right'],['soul','torso'],['drape_left','torso'],['drape_right','torso'],['cape_mid','torso'],['cape_mid_low','cape_mid'],['cape_left','torso'],['cape_left_low','cape_left'],['cape_right','torso'],['cape_right_low','cape_right']])m.bone(n,p,[0,20,0]);
  // the origin, where the hitbox stands, is under the middle of the skull
  const dz=22,back=p=>[p[0],p[1],p[2]+dz];for(const b of m.bones){if(!['root','dive','body','dig'].includes(b.name))b.pivot=back(b.pivot);for(const c of b.cubes){c.from=back(c.from);c.pivot=back(c.pivot)}}
- m.pack();soil(m);L.rime(m,['antler','tine','vertebra']);swim(m);return m}
-/** It swims: the humps rise and sink one after another, the hands pull in turn, and the jaw drags. */
-function swim(m){const has=n=>m.bones.some(b=>b.name==n),N=16;
- const track=(len,fn)=>[...Array(N+1)].map((_,i)=>{const u=i/N;return[+(len*u).toFixed(4),fn(u*2*Math.PI).map(v=>+v.toFixed(3))]});
- const make=(len,a,walk)=>{const k={};
-  for(let g=0;g<4;g++)k['spine_'+g]={p:track(len,t=>[walk?Math.sin(t-g*1.4)*1.5:0,Math.sin(t-g*1.4)*a*(5-g*.6),0])};
-  // a hand lifts, reaches on, comes down and draws back, while the other is half a stroke away
-  for(const[s,n]of[[1,'left'],[-1,'right']]){const off=s>0?0:Math.PI;
-   k['arm_'+n]=walk?{p:track(len,t=>[0,Math.max(0,Math.sin(t+off))*7,-Math.cos(t+off)*7]),r:track(len,t=>[Math.max(0,Math.sin(t+off))*-7,0,0])}:{p:track(len,t=>[0,Math.max(0,Math.sin(t+off))**6*2.5,0])};}
-  k.jaw={r:track(len,t=>[walk?2+Math.sin(t*2)*2:Math.sin(t)*1.5,walk?Math.sin(t)*3:0,0])};
-  k.neck={p:track(len,t=>[0,Math.sin(t*(walk?2:1))*a*1.2,0])};
-  k.head={r:track(len,t=>walk?[Math.sin(t*2+1)*2,Math.sin(t)*4,Math.sin(t)*3]:[0,0,Math.max(0,Math.sin(t))**3*14])};
-  for(const n of['charm_0','charm_1'])if(has(n))k[n]={r:track(len,t=>[Math.sin(t+1)*(walk?9:3),0,0])};
-  return{length:len,loop:'loop',keys:k}};
- m.anims={idle:make(6,.4,0),walk:make(3.2,1.5,1)}}
+ hooks.build?.(m);m.pack();soil(m);L.rime(m,['antler','tine','vertebra']);return m}
 /** Stains the bone with earth, the more the nearer it is to the ground. */
 function soil(m,top=30,earth=[60,48,36]){for(const{p,uv:[u,v,w,h]}of m.quads())for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=(i+.5)/w,b=(j+.5)/h,
   y=(p[0][1]*(1-a)+p[1][1]*a)*(1-b)+(p[3][1]*(1-a)+p[2][1]*a)*b,k=Math.min(1,Math.max(0,1-y/top))*.7,at=((v+j)*m.tw+u+i)*4;
   if(m.glow[at+3]>100||!k)continue;for(let c=0;c<3;c++)m.tex[at+c]=m.tex[at+c]*(1-k)+earth[c]*k;if(m.glow[at+3])for(let c=0;c<3;c++)m.glow[at+c]=m.tex[at+c]}}
-if(process.argv[1].endsWith('skeleton_leviathan.mjs'))write(leviathan())
