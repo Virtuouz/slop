@@ -14,7 +14,7 @@ import net.minecraft.network.chat.TextColor;
  * @param model which of the gem item's looks it has, 0 for a plain stone
  */
 public record GemData(GemBehavior behavior, TextColor color, int weight, int model) {
-    static final Codec<GemData> CODEC =
+    public static final Codec<GemData> CODEC =
             DataCodecs.strict(
                     RecordCodecBuilder.create(i ->
                             i.group(

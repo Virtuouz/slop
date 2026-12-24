@@ -5,6 +5,7 @@
   "mixins": [
     "AnvilMenuMixin",
     "BloodDebtMixin",
+    "ItemCombinerMenuMixin",
     "ItemStackMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",

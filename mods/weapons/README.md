@@ -1,7 +1,7 @@
 # Slop Weapons
 
 Weapons with random effects whose total power is still known, shown as tier I to V. **It is in
-development: there are three weapons with six effects, but no mob or chest drops them yet.**
+development: there are three weapons with six effects and two gems, but no mob or chest drops a weapon yet.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
@@ -118,15 +118,72 @@ ID) may be added. A weapon type of your own gets effects once it is in the weapo
 Other mods add triggers, conditions, actions and prices through
 `io.github.virtuouz.slop.weapons.api.effect`.
 
+## Re-roll at an anvil
+
+Put a weapon on the left and 8 amethyst shards on the right. For 10 levels you get the same weapon
+with a new rarity and new effects. Tier, exact score, type, parts, material, name and wear stay.
+
+- The result slot shows `???`: nothing is rolled until you take the weapon, so there is no looking
+  first. Each roll is as likely as for a new weapon, so you may get the same or a worse one.
+- The price is the same every time. Weapons never gather vanilla's repair cost, so repairing them
+  doesn't get dearer either. Renaming in the same step costs 1 level more.
+- A damaged weapon with its repair material is repaired, not re-rolled.
+- Named weapons and weapons with damaged data are refused.
+- Gems without a slot in the new rarity break. The tooltip of the result warns first.
+
+The price is the item tag `slop_weapons:reroll_material` and two settings below.
+
+## Gems
+
+Gems change how you fight. They don't count toward the tier. Epic weapons have one gem slot and
+Legendary weapons two.
+
+| Gem | What it does |
+|---|---|
+| Blood Debt | Damage you take is held back for 4 s. Your hits pay it off with half of what they deal. What is left then hits at once and can kill |
+| Left-Behind Shade | The weapon skill key (V) leaves your shade where you stand. Press it again within 6 s to go back to it, at most 16 blocks away. Then it rests 12 s |
+
+- **Setting:** at the weapon workbench, choose the Gems tab, put the gem in the lowest of the three
+  slots, pick a gem slot and press Set. A gem that is already there breaks; the screen says so
+  first. A weapon can't hold the same gem twice.
+- **How many work:** at most 2 per weapon and 2 per player. The main hand counts first, then the off
+  hand. The others sleep, and the tooltip says why. A gem you hold twice works once, and a
+  two-handed or broken weapon's rules apply.
+- **Finding them:** the chests of ancient cities, bastion treasure rooms, strongholds' libraries and
+  end cities hold one 15% of the time. `/give @s slop_weapons:gem[slop_weapons:gem="slop_weapons:blood_debt"]`
+  gives one.
+- **Blood Debt:** armor, resistance and absorption count before damage is held. The void and `/kill`
+  aren't held. The debt stays when you swap weapons, change worlds or log out, and only your death
+  ends it. Payment needs the gem at work; without Slop Combat only fully ready swings pay.
+- **Shade:** you must stand on the ground to leave it. Going back is refused, and the shade stays,
+  if its place is filled, its floor is gone, it is too far or in another world. You can't go back
+  while riding or sleeping.
+
+A gem is a file, `data/<pack>/slop_weapons/gem/<name>.json`:
+
+```json
+{ "behavior": { "type": "slop_weapons:blood_debt", "seconds": 4, "repaid": 0.5 },
+  "color": "#C4343A", "weight": 10, "model": 1 }
+```
+
+`blood_debt` takes `seconds` and `repaid` (the part of a hit's damage that pays), and
+`left_behind_shade` takes `seconds`, `range` and `rest`. `weight` is how often chests pick it, and
+`model` the item's look (0 a plain stone). Its name is the lang key `gem.<pack>.<name>`. Other mods
+add behaviors through `io.github.virtuouz.slop.weapons.api.gem`. The chance in chests is the loot
+table `slop_weapons:gems`, and its function `slop_weapons:gem` picks a gem (or the one in `gem`).
+
 ## Settings and data
 
 `config/slop_weapons.json`, applied by `/slop reload`: `power_scale` (default 1) scales the power of
-every weapon, `max_share` (default 0.4) limits what effects and parts may cost. Weapons that already
-exist are updated when they are next in a player's inventory.
+every weapon, `max_share` (default 0.4) limits what effects and parts may cost, `reroll_materials`
+(default 8, 1 to 64) and `reroll_levels` (default 10, 0 to 38) are the price of a re-roll. Weapons
+that already exist are updated when they are next in a player's inventory.
+`gems_per_weapon` (default 2, 0 to 4) and `active_gems` (default 2, 0 to 16) cap the gems, and
+`gem_chests` lists the loot tables that may hold one (applied by `/reload`).
 
 A material's `swap_cost` (0 to 64, default 4) is what a swap takes at the workbench.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `part`, `material`, `rarity`,
-`effect` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
+`effect`, `gem` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).

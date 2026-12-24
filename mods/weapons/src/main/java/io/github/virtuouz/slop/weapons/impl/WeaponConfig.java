@@ -16,26 +16,53 @@ import net.minecraft.resources.ResourceLocation;
  * @param gemsPerWeapon the most gems one weapon has at work
  * @param activeGems the most gems at work for one player, both hands together
  * @param gemChests loot tables that may hold a gem
+ * @param rerollMaterials how many items a re-roll takes
+ * @param rerollLevels how many levels a re-roll takes
  */
 public record WeaponConfig(
         double powerScale,
         double maxShare,
         int gemsPerWeapon,
         int activeGems,
-        List<ResourceLocation> gemChests) {
+        List<ResourceLocation> gemChests,
+        int rerollMaterials,
+        int rerollLevels) {
+    private static final int GEMS_PER_WEAPON = 2;
+    private static final int ACTIVE_GEMS = 2;
     private static final List<ResourceLocation> CHESTS =
             List.of(
                     ResourceLocation.withDefaultNamespace("chests/ancient_city"),
                     ResourceLocation.withDefaultNamespace("chests/bastion_treasure"),
                     ResourceLocation.withDefaultNamespace("chests/end_city_treasure"),
                     ResourceLocation.withDefaultNamespace("chests/stronghold_library"));
+    private static final int REROLL_MATERIALS = 8;
+    private static final int REROLL_LEVELS = 10;
 
     public static final WeaponConfig DEFAULT =
             new WeaponConfig(ScoreSettings.DEFAULT.powerScale(), ScoreSettings.DEFAULT.maxShare());
 
-    /** The score settings, with the usual gem settings. */
+    /** The score settings, with the usual gem settings and price for a re-roll. */
     public WeaponConfig(double powerScale, double maxShare) {
-        this(powerScale, maxShare, 2, 2, CHESTS);
+        this(
+                powerScale,
+                maxShare,
+                GEMS_PER_WEAPON,
+                ACTIVE_GEMS,
+                CHESTS,
+                REROLL_MATERIALS,
+                REROLL_LEVELS);
+    }
+
+    /** With the usual gem settings. */
+    public WeaponConfig(double powerScale, double maxShare, int rerollMaterials, int rerollLevels) {
+        this(
+                powerScale,
+                maxShare,
+                GEMS_PER_WEAPON,
+                ACTIVE_GEMS,
+                CHESTS,
+                rerollMaterials,
+                rerollLevels);
     }
 
     public static final Codec<WeaponConfig> CODEC =
@@ -65,7 +92,18 @@ public record WeaponConfig(
                                                     "gem_chests",
                                                     ResourceLocation.CODEC.listOf(),
                                                     DEFAULT.gemChests())
-                                            .forGetter(WeaponConfig::gemChests))
+                                            .forGetter(WeaponConfig::gemChests),
+                                    Settings.setting(
+                                                    "reroll_materials",
+                                                    Codec.intRange(1, 64),
+                                                    REROLL_MATERIALS)
+                                            .forGetter(WeaponConfig::rerollMaterials),
+                                    // Above 38 the anvil's screen would say "Too Expensive".
+                                    Settings.setting(
+                                                    "reroll_levels",
+                                                    Codec.intRange(0, 38),
+                                                    REROLL_LEVELS)
+                                            .forGetter(WeaponConfig::rerollLevels))
                             .apply(i, WeaponConfig::new));
 
     private static ConfigFile<WeaponConfig> file;

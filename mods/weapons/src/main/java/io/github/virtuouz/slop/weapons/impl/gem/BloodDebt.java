@@ -145,8 +145,8 @@ public record BloodDebt(double seconds, double repaid) implements GemBehavior {
         if (owed == null || !player.isAlive()) {
             return;
         }
-        // Only an operator can make a player creative, and then nothing hurts.
-        if (player.isCreative()) {
+        // Creative mode, which only an operator can give, and then nothing hurts.
+        if (player.getAbilities().invulnerable && !player.isSpectator()) {
             store(player, List.of());
             return;
         }

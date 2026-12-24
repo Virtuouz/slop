@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl.gem;
 
+import com.mojang.serialization.DynamicOps;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
 import io.github.virtuouz.slop.weapons.api.gem.GemContext;
@@ -7,6 +8,7 @@ import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.data.GemData;
+import io.github.virtuouz.slop.weapons.impl.data.Loaded;
 import io.github.virtuouz.slop.weapons.impl.data.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
@@ -58,6 +60,11 @@ public final class Gems {
                 Shade.tick(player);
             }
         });
+    }
+
+    /** What is wrong with a gem file, or nothing. */
+    public static <D> String codecError(DynamicOps<D> ops, D file) {
+        return Loaded.codec(GemData.CODEC).parse(ops, file).result().map(Loaded::error).orElse("");
     }
 
     /** Where a player's gems count, the first first. Trinkets would be added here. */

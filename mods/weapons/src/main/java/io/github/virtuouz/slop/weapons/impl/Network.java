@@ -12,34 +12,48 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
-/** The weapon skill key, and the settings a player's game needs for the tooltip's numbers. */
+/** The weapon skill key, and the settings a player's game needs for the tooltip and the anvil. */
 public final class Network {
     private Network() {}
 
     public record Settings(
-            double powerScale, double maxShare, boolean engine, int gemsPerWeapon, int activeGems)
+            double powerScale,
+            double maxShare,
+            boolean engine,
+            int gemsPerWeapon,
+            int activeGems,
+            int rerollMaterials,
+            int rerollLevels)
             implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<Settings> TYPE = payload("settings");
+        // By hand: there are more fields than composite takes.
         static final StreamCodec<ByteBuf, Settings> CODEC =
-                StreamCodec.composite(
-                        ByteBufCodecs.DOUBLE,
-                        Settings::powerScale,
-                        ByteBufCodecs.DOUBLE,
-                        Settings::maxShare,
-                        ByteBufCodecs.BOOL,
-                        Settings::engine,
-                        ByteBufCodecs.VAR_INT,
-                        Settings::gemsPerWeapon,
-                        ByteBufCodecs.VAR_INT,
-                        Settings::activeGems,
-                        Settings::new);
+                StreamCodec.of(
+                        (buffer, settings) -> {
+                            buffer.writeDouble(settings.powerScale);
+                            buffer.writeDouble(settings.maxShare);
+                            buffer.writeBoolean(settings.engine);
+                            VarInt.write(buffer, settings.gemsPerWeapon);
+                            VarInt.write(buffer, settings.activeGems);
+                            VarInt.write(buffer, settings.rerollMaterials);
+                            VarInt.write(buffer, settings.rerollLevels);
+                        },
+                        buffer ->
+                                new Settings(
+                                        buffer.readDouble(),
+                                        buffer.readDouble(),
+                                        buffer.readBoolean(),
+                                        VarInt.read(buffer),
+                                        VarInt.read(buffer),
+                                        VarInt.read(buffer),
+                                        VarInt.read(buffer)));
 
         /** What this game has itself. */
         public static Settings own() {
@@ -49,7 +63,9 @@ public final class Network {
                     config.maxShare(),
                     CombatSignals.isActive(),
                     config.gemsPerWeapon(),
-                    config.activeGems());
+                    config.activeGems(),
+                    config.rerollMaterials(),
+                    config.rerollLevels());
         }
 
         @Override

@@ -5,6 +5,8 @@
   "tooltip.slop_weapons.tier": "Tier %s",
   "tooltip.slop_weapons.two_handed": "Two-handed",
   "tooltip.slop_weapons.broken": "Broken: repair it at an anvil",
+  "tooltip.slop_weapons.reroll": "New rarity and effects: ???",
+  "tooltip.slop_weapons.reroll.gems": "Gems break if the new rarity has no slot for them:",
   "tooltip.slop_weapons.damaged_data": "Its data is damaged",
   "tooltip.slop_weapons.unknown.part": "Unknown part (%s)",
   "tooltip.slop_weapons.unknown.material": "Unknown material (%s)",
