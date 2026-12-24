@@ -44,7 +44,7 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
                                 48,
                                 32,
                                 64,
-                                1),
+                                3.5),
                         new BossSettings(
                                 200,
                                 0,
