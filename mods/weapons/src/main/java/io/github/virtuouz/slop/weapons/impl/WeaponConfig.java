@@ -7,19 +7,62 @@ import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 
-/** {@code config/slop_weapons.json}. */
+/**
+ * {@code config/slop_weapons.json}.
+ *
+ * @param gemsPerWeapon the most gems one weapon has at work
+ * @param activeGems the most gems at work for one player, both hands together
+ * @param gemChests loot tables that may hold a gem
+ * @param rerollMaterials how many items a re-roll takes
+ * @param rerollLevels how many levels a re-roll takes
+ */
 public record WeaponConfig(
-        double powerScale, double maxShare, int rerollMaterials, int rerollLevels) {
+        double powerScale,
+        double maxShare,
+        int gemsPerWeapon,
+        int activeGems,
+        List<ResourceLocation> gemChests,
+        int rerollMaterials,
+        int rerollLevels) {
+    private static final int GEMS_PER_WEAPON = 2;
+    private static final int ACTIVE_GEMS = 2;
+    private static final List<ResourceLocation> CHESTS =
+            List.of(
+                    ResourceLocation.withDefaultNamespace("chests/ancient_city"),
+                    ResourceLocation.withDefaultNamespace("chests/bastion_treasure"),
+                    ResourceLocation.withDefaultNamespace("chests/end_city_treasure"),
+                    ResourceLocation.withDefaultNamespace("chests/stronghold_library"));
     private static final int REROLL_MATERIALS = 8;
     private static final int REROLL_LEVELS = 10;
 
     public static final WeaponConfig DEFAULT =
             new WeaponConfig(ScoreSettings.DEFAULT.powerScale(), ScoreSettings.DEFAULT.maxShare());
 
-    /** With the usual price for a re-roll. */
+    /** The score settings, with the usual gem settings and price for a re-roll. */
     public WeaponConfig(double powerScale, double maxShare) {
-        this(powerScale, maxShare, REROLL_MATERIALS, REROLL_LEVELS);
+        this(
+                powerScale,
+                maxShare,
+                GEMS_PER_WEAPON,
+                ACTIVE_GEMS,
+                CHESTS,
+                REROLL_MATERIALS,
+                REROLL_LEVELS);
+    }
+
+    /** With the usual gem settings. */
+    public WeaponConfig(double powerScale, double maxShare, int rerollMaterials, int rerollLevels) {
+        this(
+                powerScale,
+                maxShare,
+                GEMS_PER_WEAPON,
+                ACTIVE_GEMS,
+                CHESTS,
+                rerollMaterials,
+                rerollLevels);
     }
 
     public static final Codec<WeaponConfig> CODEC =
@@ -35,6 +78,21 @@ public record WeaponConfig(
                                                     number("max_share", 0, 0.9),
                                                     DEFAULT.maxShare())
                                             .forGetter(WeaponConfig::maxShare),
+                                    Settings.setting(
+                                                    "gems_per_weapon",
+                                                    Codec.intRange(0, 4),
+                                                    DEFAULT.gemsPerWeapon())
+                                            .forGetter(WeaponConfig::gemsPerWeapon),
+                                    Settings.setting(
+                                                    "active_gems",
+                                                    Codec.intRange(0, 16),
+                                                    DEFAULT.activeGems())
+                                            .forGetter(WeaponConfig::activeGems),
+                                    Settings.setting(
+                                                    "gem_chests",
+                                                    ResourceLocation.CODEC.listOf(),
+                                                    DEFAULT.gemChests())
+                                            .forGetter(WeaponConfig::gemChests),
                                     Settings.setting(
                                                     "reroll_materials",
                                                     Codec.intRange(1, 64),

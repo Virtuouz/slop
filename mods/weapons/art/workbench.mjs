@@ -136,9 +136,17 @@ const blood = [112, 24, 26], bone = [196, 184, 150];
         t.rect(x, y, 17, 17, ironLight);
         t.rect(x, y, 16, 16, [58, 54, 60], 4);
     };
-    // Where the items go: the weapon, the material, the inventory and the hotbar.
-    slot(15, 22);
-    slot(15, 46);
+    // Where the items go: the weapon, the material, a gem, the inventory and the hotbar.
+    slot(15, 20);
+    slot(15, 40);
+    slot(15, 60);
+    // A dim socket shows which of them takes the gem.
+    for (const [y, x0, x1] of [[63, 7, 8], [64, 6, 9], [65, 5, 10], [66, 4, 11], [67, 4, 11], [68, 5, 10], [69, 6, 9], [70, 7, 8]]) {
+        t.rect(15 + x0, y, 1, 1, [96, 56, 66]);
+        t.rect(15 + x1, y, 1, 1, [96, 56, 66]);
+    }
+    t.rect(22, 62, 2, 1, [96, 56, 66]);
+    t.rect(22, 71, 2, 1, [96, 56, 66]);
     for (let row = 0; row < 3; row++) for (let c = 0; c < 9; c++) slot(8 + c * 18, 132 + row * 18);
     for (let c = 0; c < 9; c++) slot(8 + c * 18, 190);
     // The list of parts and the line that says what will happen.
