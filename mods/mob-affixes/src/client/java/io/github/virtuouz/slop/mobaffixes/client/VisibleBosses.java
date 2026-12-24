@@ -119,6 +119,10 @@ public final class VisibleBosses {
         return POSES.get(entity.getId());
     }
 
+    static boolean isPart(Entity entity) {
+        return BODIES.values().stream().anyMatch(body -> body.parts().contains(entity.getId()));
+    }
+
     @Nullable
     public static BodyPose body(Entity entity) {
         return BODIES.get(entity.getId());

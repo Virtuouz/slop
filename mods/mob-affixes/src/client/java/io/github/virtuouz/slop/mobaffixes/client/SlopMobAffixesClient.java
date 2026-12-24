@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.client;
 
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
 import io.github.virtuouz.slop.mobaffixes.client.model.BossModels;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -18,6 +19,8 @@ public final class SlopMobAffixesClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 BossPoses.Pose.TYPE,
                 (pose, context) -> VisibleBosses.put(pose, context.player().level().getGameTime()));
+        EnemyHitboxes.register(
+                entity -> entity.level().isClientSide() && VisibleBosses.isPart(entity));
         ClientPlayNetworking.registerGlobalReceiver(
                 BodyPose.TYPE, (body, context) -> VisibleBosses.put(body));
         ClientPlayNetworking.registerGlobalReceiver(

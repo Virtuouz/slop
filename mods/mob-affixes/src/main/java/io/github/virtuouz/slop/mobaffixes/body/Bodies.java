@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.body;
 
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
@@ -78,6 +79,7 @@ public final class Bodies {
 
     public static void register() {
         PayloadTypeRegistry.playS2C().register(BodyPose.TYPE, BodyPose.CODEC);
+        EnemyHitboxes.register(entity -> owner(entity) != null);
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
             if (entity instanceof Mob mob
                     && mob.getAttached(BODY) instanceof Body body
@@ -127,9 +129,10 @@ public final class Bodies {
     private static void tell(Mob mob, Body body) {
         body.untold = false;
         BodyPose pose = pose(mob, body);
-        // A body of hit parts only has nothing for a model.
+        // A floating boss without parts has nothing to tell.
         if (pose.equals(body.told)
                 || body.told == null
+                        && pose.parts().isEmpty()
                         && pose.sink() == 0
                         && pose.drop() == 0
                         && pose.path().isEmpty()) {
@@ -144,7 +147,12 @@ public final class Bodies {
     }
 
     private static BodyPose pose(Mob mob, Body body) {
-        return new BodyPose(mob.getId(), body.sink(), body.drop(), body.path(mob));
+        return new BodyPose(
+                mob.getId(),
+                body.sink(),
+                body.drop(),
+                body.path(mob),
+                body.parts.stream().map(Entity::getId).toList());
     }
 
     /** Gives this mob its title's body although its model isn't in the game yet. For tests. */

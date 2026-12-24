@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.api.HitShape;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.world.entity.Entity;
@@ -69,7 +70,8 @@ public final class Targets {
      * a click at a block from mining.
      */
     public static boolean enemy(Entity target) {
-        if (target instanceof EnderDragonPart) {
+        // Another mob's hitbox, such as a part of a long boss.
+        if (target instanceof EnderDragonPart || EnemyHitboxes.is(target)) {
             return true;
         }
         if (!(target instanceof Mob mob)
