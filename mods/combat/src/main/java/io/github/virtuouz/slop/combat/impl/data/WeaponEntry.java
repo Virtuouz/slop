@@ -24,7 +24,7 @@ public record WeaponEntry(
 
     /** An item ID, or with {@code #} an item tag. */
     public record ItemRef(boolean tag, ResourceLocation id) {
-        static final Codec<ItemRef> CODEC =
+        public static final Codec<ItemRef> CODEC =
                 Codec.STRING.comapFlatMap(
                         text -> {
                             boolean tag = text.startsWith("#");
@@ -69,7 +69,7 @@ public record WeaponEntry(
     /** A player's attack speed and damage with the item in the main hand. */
     public record AttackStats(double speed, double damage) {}
 
-    private static final Codec<List<ItemRef>> ITEMS =
+    static final Codec<List<ItemRef>> ITEMS =
             Codec.withAlternative(
                     ItemRef.CODEC.listOf(1, 1024), ItemRef.CODEC.xmap(List::of, List::getFirst));
 

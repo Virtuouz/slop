@@ -26,7 +26,8 @@ public record WeaponConfig(
         int activeGems,
         List<ResourceLocation> gemChests,
         int rerollMaterials,
-        int rerollLevels) {
+        int rerollLevels,
+        OtherWeapons otherWeapons) {
     private static final int GEMS_PER_WEAPON = 2;
     private static final int ACTIVE_GEMS = 2;
     private static final List<ResourceLocation> CHESTS =
@@ -50,7 +51,28 @@ public record WeaponConfig(
                 ACTIVE_GEMS,
                 CHESTS,
                 REROLL_MATERIALS,
-                REROLL_LEVELS);
+                REROLL_LEVELS,
+                OtherWeapons.DEFAULT);
+    }
+
+    /** With the usual settings for other weapons. */
+    public WeaponConfig(
+            double powerScale,
+            double maxShare,
+            int gemsPerWeapon,
+            int activeGems,
+            List<ResourceLocation> gemChests,
+            int rerollMaterials,
+            int rerollLevels) {
+        this(
+                powerScale,
+                maxShare,
+                gemsPerWeapon,
+                activeGems,
+                gemChests,
+                rerollMaterials,
+                rerollLevels,
+                OtherWeapons.DEFAULT);
     }
 
     /** With the usual gem settings. */
@@ -62,7 +84,8 @@ public record WeaponConfig(
                 ACTIVE_GEMS,
                 CHESTS,
                 rerollMaterials,
-                rerollLevels);
+                rerollLevels,
+                OtherWeapons.DEFAULT);
     }
 
     public static final Codec<WeaponConfig> CODEC =
@@ -103,7 +126,12 @@ public record WeaponConfig(
                                                     "reroll_levels",
                                                     Codec.intRange(0, 38),
                                                     REROLL_LEVELS)
-                                            .forGetter(WeaponConfig::rerollLevels))
+                                            .forGetter(WeaponConfig::rerollLevels),
+                                    Settings.setting(
+                                                    "other_weapons",
+                                                    OtherWeapons.CODEC,
+                                                    OtherWeapons.DEFAULT)
+                                            .forGetter(WeaponConfig::otherWeapons))
                             .apply(i, WeaponConfig::new));
 
     private static ConfigFile<WeaponConfig> file;

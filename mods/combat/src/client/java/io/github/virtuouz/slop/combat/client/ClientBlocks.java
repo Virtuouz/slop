@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.Blocks;
@@ -74,7 +75,9 @@ public final class ClientBlocks {
         }
         ItemStack stack = player.getMainHandItem();
         var moveset =
-                Movesets.of(player.level().registryAccess(), stack)
+                DualWielding.of(player)
+                        .map(DualWielding.Pair::weapon)
+                        .or(() -> Movesets.of(player.level().registryAccess(), stack))
                         .map(Movesets.Found::moveset)
                         .filter(found -> found.block().isPresent());
         if (moveset.isEmpty()) {

@@ -51,7 +51,8 @@ public final class RollBossGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "roll_cleave", timeoutTicks = 1000)
     public void aMeleeHit(GameTestHelper helper) {
-        new Fight(helper, EntityType.ZOMBIE, "cleave", 2, false, "gravelord", "venomous").start();
+        // Three blocks off: the Titan is 3.5 wide, and boxes that overlap push each other apart.
+        new Fight(helper, EntityType.ZOMBIE, "cleave", 3, false, "gravelord", "venomous").start();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "roll_fissure", timeoutTicks = 1000)

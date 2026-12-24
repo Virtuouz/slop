@@ -20,6 +20,8 @@ import java.util.Optional;
  * @param block how it blocks, if it can
  * @param comboReset how long after a swing the next one still continues the combo, where 1 is one
  *     swing at the weapon's attack speed
+ * @param grip how much of the grip attribute holding it in one hand of a pair takes, if it is
+ *     two-handed
  */
 public record Moveset(
         boolean twoHanded,
@@ -27,7 +29,8 @@ public record Moveset(
         List<Attack> light,
         Optional<Attack> heavy,
         Optional<Guard> block,
-        double comboReset) {
+        double comboReset,
+        double grip) {
     /** How far a light combo's damage per time may be from single swings. */
     public static final double BALANCE_TOLERANCE = 0.02;
 
@@ -61,12 +64,32 @@ public record Moveset(
                                                             .forGetter(Moveset::block),
                                                     number("combo_reset", 0, 10)
                                                             .optionalFieldOf("combo_reset", 1.0)
-                                                            .forGetter(Moveset::comboReset))
+                                                            .forGetter(Moveset::comboReset),
+                                                    number("grip", 0, 1024)
+                                                            .optionalFieldOf("grip", 1.0)
+                                                            .forGetter(Moveset::grip))
                                             .apply(i, Moveset::new)))
                     .codec();
 
     public Moveset {
         light = List.copyOf(light);
+    }
+
+    public Moveset(
+            boolean twoHanded,
+            double moveSpeed,
+            List<Attack> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double comboReset) {
+        this(twoHanded, moveSpeed, light, heavy, block, comboReset, 1);
+    }
+
+    /** The same weapon, held in one hand or in both. */
+    public Moveset withTwoHanded(boolean both) {
+        return both == twoHanded
+                ? this
+                : new Moveset(both, moveSpeed, light, heavy, block, comboReset, grip);
     }
 
     /** The light combo's damage per time, where single swings are 1. */

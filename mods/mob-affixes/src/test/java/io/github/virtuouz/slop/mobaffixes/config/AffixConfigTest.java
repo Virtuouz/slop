@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class AffixConfigTest {
+    private static final int CURRENT = AffixConfig.UPGRADE.version();
+
     @TempDir Path dir;
 
     private ConfigFile<AffixConfig> file(String json) throws IOException {
@@ -91,6 +93,22 @@ class AffixConfigTest {
     }
 
     @Test
+    void theNewZombieBoxReachesOlderFilesButNotOverAnOwnersBox() throws IOException {
+        for (double width : new double[] {4.3, 4}) {
+            var file =
+                    file(
+                            "{\"config_version\": 3, \"sizes\": {\"mobs\": {\"minecraft:zombie\":"
+                                    + " {\"nether_star\": {\"scale\": 3.4, \"width\": "
+                                    + width
+                                    + ", \"height\": 7.7}}}}}");
+            assertTrue(file.load());
+            var box = file.get().sizes().mobs().get("minecraft:zombie").get(Tier.NETHER_STAR);
+            assertEquals(width == 4.3 ? 3 : 4, box.width());
+            assertEquals(width == 4.3 ? 5 : 7.7, box.height());
+        }
+    }
+
+    @Test
     void wrongValuesAreRefused() throws IOException {
         for (String setting :
                 List.of(
@@ -142,12 +160,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(4, config.version());
+        assertEquals(CURRENT, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 4"));
+        assertTrue(upgraded.contains("\"config_version\": " + CURRENT));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -189,6 +207,23 @@ class AffixConfigTest {
         assertEquals(Tier.GOLD, config.unlocks().start());
         assertEquals(3, config.keyword(Keywords.SWIFT).weight());
         assertTrue(Files.readString(dir.resolve("test.json")).contains("keep me"));
+    }
+
+    @Test
+    void onlyHitboxesTheOwnerNeverChangedGetTheNewWidth() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 3, "rewards": {"gold": []},
+                         "sizes": {"mobs": {"minecraft:creeper": {
+                           "netherite": {"scale": 2.2, "width": 2.3},
+                           "nether_star": {"scale": 3.5, "width": 4.0}}}}}\
+                        """);
+        assertTrue(file.load());
+        var sizes = file.get().sizes().mobs().get("minecraft:creeper");
+        assertEquals(3.5, sizes.get(Tier.NETHERITE).width());
+        assertEquals(4.0, sizes.get(Tier.NETHER_STAR).width());
+        assertEquals(List.of(), file.get().rewards().get(Tier.GOLD));
     }
 
     @Test
@@ -323,7 +358,7 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         String upgraded = Files.readString(dir.resolve("test.json"));
-        assertTrue(upgraded.contains("\"config_version\": 4"));
+        assertTrue(upgraded.contains("\"config_version\": " + CURRENT));
         AffixConfig config = file.get();
         // Weapons are added once.
         assertTrue(file.load());
@@ -398,7 +433,13 @@ class AffixConfigTest {
                         "{\"weapon\": {\"tiers\": [4, 6]}}",
                         "{\"weapon\": {\"tiers\": [4, 5], \"type\": \"Not An Id\"}}",
                         "{\"weapon\": {\"tiers\": [4, 5]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
-            var file = file("{\"config_version\": 4, \"rewards\": {\"iron\": [" + entry + "]}}");
+            var file =
+                    file(
+                            "{\"config_version\": "
+                                    + CURRENT
+                                    + ", \"rewards\": {\"iron\": ["
+                                    + entry
+                                    + "]}}");
             assertFalse(file.load(), entry);
         }
     }

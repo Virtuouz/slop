@@ -8,6 +8,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.behavior.BoneShards;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
 import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
@@ -134,7 +135,12 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                     same(helper, 3, Summons.of(boss).size(), "first call");
                     for (Mob guard : Summons.of(boss)) {
                         same(helper, EntityType.SKELETON, guard.getType(), "guard");
-                        same(helper, Items.BOW, guard.getMainHandItem().getItem(), "weapon");
+                        // One in a hundred rolls Diamond, and throws bone shards instead.
+                        same(
+                                helper,
+                                BoneShards.throwsShards(guard) ? Items.AIR : Items.BOW,
+                                guard.getMainHandItem().getItem(),
+                                "weapon");
                         same(
                                 helper,
                                 Items.IRON_HELMET,

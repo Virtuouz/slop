@@ -4,6 +4,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
@@ -62,7 +63,7 @@ public final class GiantsGameTest implements FabricGameTest {
         Arena arena = Arena.at(helper.getLevel(), ARENAS, 12);
         Tier[] tiers = {Tier.LEATHER, Tier.DIAMOND, Tier.NETHERITE, Tier.NETHER_STAR};
         double[] scales = {1, 1.5, 2.2, 3.5};
-        double[] widths = {0.6, 0.9, 2.3, 3.6};
+        double[] widths = {0.6, 0.9, 3.5, 5.8};
         for (int i = 0; i < tiers.length; i++) {
             Mob creeper = EntityType.CREEPER.create(helper.getLevel());
             creeper.moveTo(arena.spot(0, 0));
@@ -96,6 +97,47 @@ public final class GiantsGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "giants_walk_planned_star")
     public void netherStarBodiesStillToComeWalkAndHit(GameTestHelper helper) {
         walkAll(helper, Tier.NETHER_STAR, ARENAS + 37, true);
+    }
+
+    /**
+     * The other walks send the boss along a path. Here it finds its player and walks up by its own
+     * goals, as a spawned one does. Only the two that fight up close: the others keep their
+     * distance.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260, batch = "giants_chase")
+    public void netherStarBossesComeForAPlayer(GameTestHelper helper) {
+        List<Arena> arenas = new ArrayList<>();
+        List<Mob> bosses = new ArrayList<>();
+        List<ServerPlayer> players = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Arena.Boss kind = Arena.Boss.ALL.get(i);
+            Arena arena = Arena.at(helper.getLevel(), ARENAS + 45 + i, 24);
+            Mob boss = kind.type().create(helper.getLevel());
+            boss.moveTo(arena.spot(0, -10));
+            boss.setPersistenceRequired();
+            AffixedMobs.assign(boss, Tier.NETHER_STAR, List.of(kind.title()), false);
+            helper.getLevel().addFreshEntity(boss);
+            TestMobs.onlyMoves(boss, kind.title());
+            arenas.add(arena);
+            bosses.add(boss);
+            players.add(player(helper.getLevel(), arena.spot(0, 2)));
+        }
+        helper.runAtTickTime(
+                200,
+                () -> {
+                    try {
+                        for (int i = 0; i < bosses.size(); i++) {
+                            double left = bosses.get(i).distanceTo(players.get(i));
+                            helper.assertTrue(left <= 8, Arena.Boss.ALL.get(i) + ": " + left);
+                        }
+                    } finally {
+                        players.forEach(helper.getLevel().getServer().getPlayerList()::remove);
+                        for (int i = 0; i < bosses.size(); i++) {
+                            arenas.get(i).close(bosses.get(i));
+                        }
+                    }
+                    helper.succeed();
+                });
     }
 
     /** Far from as tall as wide: a thin tower and a low, broad slab. */
@@ -189,7 +231,8 @@ public final class GiantsGameTest implements FabricGameTest {
             if (boss.getBoundingBox().inflate(1.5).intersects(cow.getBoundingBox())) {
                 there[0] = true;
                 boss.getNavigation().stop();
-                cow.moveTo(boss.position().add(0, 0, boss.getBbWidth() / 2 + 0.7));
+                // On the floor, also under one that floats.
+                cow.moveTo(Bodies.foot(boss).add(0, 0, boss.getBbWidth() / 2 + 0.7));
                 boss.lookAt(cow, 360, 90);
                 boss.setYBodyRot(boss.getYRot());
                 boss.setTarget(cow);
