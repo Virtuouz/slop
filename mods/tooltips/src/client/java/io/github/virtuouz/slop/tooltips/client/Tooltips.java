@@ -1,21 +1,26 @@
 package io.github.virtuouz.slop.tooltips.client;
 
 import io.github.virtuouz.slop.tooltips.client.mixin.ClientTextTooltipAccessor;
+import io.github.virtuouz.slop.tooltips.client.style.StylePainter;
+import io.github.virtuouz.slop.tooltips.client.style.Styles;
 import io.github.virtuouz.slop.tooltips.impl.Marks;
 import io.github.virtuouz.slop.tooltips.impl.Placement;
 import io.github.virtuouz.slop.tooltips.impl.Scrolling;
 import io.github.virtuouz.slop.tooltips.impl.Settings;
 import io.github.virtuouz.slop.tooltips.impl.Wrap;
+import io.github.virtuouz.slop.tooltips.impl.style.TooltipStyle;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTextTooltip;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Vector2i;
 import org.joml.Vector2ic;
 
@@ -31,6 +36,14 @@ public final class Tooltips {
     private static String scrolled = "";
     private static int offset;
     private static double wheel;
+
+    // The tooltip being drawn: its style, or null for vanilla's look, and where it is.
+    private static TooltipStyle style;
+    private static int nameHeight;
+    private static int left;
+    private static int top;
+    private static int boxWidth;
+    private static int boxHeight;
 
     private Tooltips() {}
 
@@ -62,30 +75,86 @@ public final class Tooltips {
 
     public static List<ClientTooltipComponent> arrange(
             Font font, List<ClientTooltipComponent> parts, int width, int height) {
+        style = null;
+        nameHeight = 0;
         if (parts.isEmpty()) {
             return parts;
         }
+        FormattedCharSequence first = text(parts.getFirst());
+        ItemStack item = first == null || !settings.styles() ? null : Styles.item(first);
+        if (item != null) {
+            style = Styles.of(item);
+        }
+        ItemStack picture = style != null && style.picture() ? item : ItemStack.EMPTY;
+        int beside = picture.isEmpty() ? 0 : HeaderTooltip.BESIDE;
+
         List<ClientTooltipComponent> shown = details(parts);
+        if (item != null) {
+            shown = new ArrayList<>(shown);
+            Styles.addParts(item, shown);
+        }
         if (settings.wrap()) {
-            shown = wrap(font, shown, settings.wrapWidth(width));
+            int max = Math.min(settings.wrapWidth(width), width - 2 * side());
+            shown = wrap(font, shown, max, max - beside);
+        }
+        if (style != null) {
+            shown = new ArrayList<>(shown);
+            shown.set(0, new HeaderTooltip(shown.getFirst(), picture, style.minWidth()));
+            // A line under the name only where something follows it.
+            nameHeight = shown.size() > 1 ? shown.getFirst().getHeight() : 0;
         }
         if (settings.scroll()) {
-            shown = fit(font, shown, height - 2 * Placement.FRAME);
+            shown = fit(font, shown, height - above() - below());
         }
         return shown;
     }
 
+    // How far the box and its ornaments reach beyond the content.
+    private static int side() {
+        return Placement.FRAME + (style == null ? 0 : style.sideReach());
+    }
+
+    private static int above() {
+        return Placement.FRAME + (style == null ? 0 : style.topReach());
+    }
+
+    private static int below() {
+        return Placement.FRAME + (style == null ? 0 : style.bottomReach());
+    }
+
     public static ClientTooltipPositioner place(ClientTooltipPositioner positioner) {
-        if (!settings.keepOnScreen()) {
-            return positioner;
-        }
         return (screenWidth, screenHeight, x, y, width, height) -> {
             Vector2ic at =
                     positioner.positionTooltip(screenWidth, screenHeight, x, y, width, height);
-            return new Vector2i(
-                    Placement.clamp(at.x(), width, screenWidth),
-                    Placement.clamp(at.y(), height, screenHeight));
+            if (settings.keepOnScreen()) {
+                at =
+                        new Vector2i(
+                                Placement.clamp(at.x(), width, screenWidth, side(), side()),
+                                Placement.clamp(at.y(), height, screenHeight, above(), below()));
+            }
+            left = at.x();
+            top = at.y();
+            boxWidth = width;
+            boxHeight = height;
+            return at;
         };
+    }
+
+    /** Draws the styled background, or null to leave the background to vanilla. */
+    public static Runnable background(GuiGraphics graphics) {
+        if (style == null) {
+            return null;
+        }
+        return () ->
+                StylePainter.paint(
+                        graphics,
+                        style,
+                        left,
+                        top,
+                        boxWidth,
+                        boxHeight,
+                        nameHeight,
+                        settings.animate());
     }
 
     /** The text of a plain line, or null for anything that draws its own content. */
@@ -123,7 +192,7 @@ public final class Tooltips {
     }
 
     private static List<ClientTooltipComponent> wrap(
-            Font font, List<ClientTooltipComponent> parts, int max) {
+            Font font, List<ClientTooltipComponent> parts, int max, int nameMax) {
         Wrap.Widths widths =
                 (codePoint, style) ->
                         font.getSplitter()
@@ -133,7 +202,9 @@ public final class Tooltips {
         for (int i = 0; i < parts.size(); i++) {
             FormattedCharSequence text = text(parts.get(i));
             List<FormattedCharSequence> lines =
-                    text == null ? List.of() : Wrap.wrap(text, max, widths, rightToLeft);
+                    text == null
+                            ? List.of()
+                            : Wrap.wrap(text, i == 0 ? nameMax : max, widths, rightToLeft);
             if (lines.size() < 2) {
                 wrapped.add(parts.get(i));
             } else if (i == 0) {
@@ -186,6 +257,9 @@ public final class Tooltips {
     private static String identity(List<ClientTooltipComponent> parts) {
         StringBuilder identity = new StringBuilder().append(parts.size()).append(' ');
         ClientTooltipComponent name = parts.getFirst();
+        if (name instanceof HeaderTooltip header) {
+            name = header.name();
+        }
         List<ClientTooltipComponent> lines =
                 name instanceof NameTooltip wrapped ? wrapped.lines() : List.of(name);
         for (ClientTooltipComponent line : lines) {
