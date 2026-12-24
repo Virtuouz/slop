@@ -112,7 +112,7 @@ const IDLE=[
  // Wild: folded at the hips, legs spread, the claw braced on the ground like a forefoot and the scythe held short,
  // just behind its head, like a claw of her own. Quick breath; her head jerks.
  p=>{const a=p*TAU,b=S(a*2),j=step(p,.28,.06),k=step(p,.71,.045);
-  return{wing:[34+b*4,S(a)*5,b*4],hips:[S(a)*.9,-7.6+b*.55,2.5],hipsR:[-13,-8+j*6,5],waist:[-17+b*1.5,4,5],chest:[-13-b*3,8,5],head:[42-j*14+b*2,-6+j*26-k*20,-14-j*18+k*22],
+  return{wing:[34+b*4,S(a)*5,b*4],hips:[S(a)*.9,-7.6+b*.55,2.5],hipsR:[-13,-8+j*6,5],waist:[-17+b*1.5,4,5],chest:[-13-b*3,8,5],head:[42-j*14+b*2,-4+j*14-k*10,-12-j*18+k*20],
    feet:{right:{at:[6.5,0,6],pole:[.7,0,-1]},left:{at:[-6,0,-6.5],pole:[-.6,0,-1]}},
    scythe:short([12,15+b*.3,-5],[.56,-.04,-.83],[.8,-.22,.54],17),
    hands:{right:{grip:17,pole:[1,.6,.6]},left:{at:[-10,13.2,-11],pole:[-1,.5,.4],open:.2+k*.5}},...hang(wave(p,2,1.6))}},

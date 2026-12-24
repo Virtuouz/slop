@@ -27,7 +27,7 @@ const cloth2=(base,fold=5)=>(f,w,h,r)=>{const col=[...Array(w)].map((_,i)=>{cons
 const leather=(base=[52,40,40])=>(f,w,h,r)=>(x,y)=>{let k=1.08-.2*(y/h);if(y==0)k*=1.55;if(y==2&&x%3&&h>4)k*=1.3;if(x==0||x==w-1)k*=.78;return[...dim(sh(base,k*(.96+r()*.08)),f),0]};
 /** A glow of SOFT: her skin gives light of its own, at about two thirds of its colour, with the shading painted in. */
 const SOFT=-1;
-const skin=(k=1,drop=0)=>(f,w,h,r)=>(x,y)=>{const e=w>2&&(x==0||x==w-1)?.84:1,under=1-drop*Math.max(0,1-y/h*1.5);return[...dim(sh([222,200,194],k*e*under*(.985+r()*.03)),f),SOFT]};
+const skin=(k=1,drop=0)=>(f,w,h,r)=>(x,y)=>{const e=w>2&&(x==0||x==w-1)?.84:1,under=1-drop*Math.max(0,1-y/h*1.5);return[...sh([222,200,194],k*e*under*(.985+r()*.03)*(f=='down'?1.3:1)),SOFT]};
 /** The cold light from inside: only at the throat, the ribs and one knee. */
 const cold=()=>(x,y)=>[...sh(TEAL,y?.75:1),.9];
 /** Burnt lacquer, like bark: nearly black, a warm gloss on the upper edge, a ragged lower edge. */
@@ -59,6 +59,7 @@ const LOCKS=[[10,0,1,17,5],[9,0,3,9,4],[10,0,6,8,3],[11,0,14,11,4],[12,0,19.5,15
 const fringe=()=>(x,y)=>{let best=null;for(const[i,[ax,ay,bx,by,wd]]of LOCKS.entries()){if(y>by)continue;const t=y/by,c=ax+(bx-ax)*t*t*.6+(bx-ax)*t*.4,half=wd/2*(1-t*t)+.3,u=(x+.5-c)/half;
   if(Math.abs(u)<=1){const k=(u<-.35?1.07:u>.45?.82:.97)*(i%2?.97:1.02);let col=sh(HAIRC,k);if(k<.9)col=mix(col,HAIRD,.35);if(t>.7)col=mix(col,[108,212,204],.55);best=[...col,.26]}}
  return best||(y<3?[...sh(HAIRC,.96+(x%3)*.03),.24]:null)};
+const only=(side,mat)=>(f,...a)=>f==side?mat(f,...a):()=>null;
 const locks=end=>(f,w,h,r)=>{const L=[...Array(w)].map((_,i)=>end(w>1?i/(w-1):.5,r,i)*h),col=[...Array(w)].map((_,i)=>[1.05,.9,1,.82,1.09,.95][(i*5+1)%6]);
  return(x,y)=>{if(y>=L[x])return null;const low=y>L[x]-h*.22;let c=sh(HAIRC,col[x]*(.97+r()*.06));if(col[x]<.92)c=mix(c,HAIRD,.4);if(low)c=mix(c,[96,210,200],.6);return[...c,low?.45:.26]}};
 /** One long tail, painted as one piece over all its segments. from/to: where this segment lies along the tail.
@@ -113,7 +114,7 @@ const cell=(X,Y)=>[cl(Math.floor((2.5-X)*4),0,19),cl(Math.floor((45+DY-Y)*4),0,2
 const EYES=(col,row)=>row>=11&&row<=13&&(col>=4&&col<=6||col>=13&&col<=15);
 const face=world((X,Y,Z,f)=>{const[col,row]=cell(X,Y);let ch=f=='north'?ART[row]?.[col]||'.':'.';let c=KEY[ch]||SKIN,g=SOFT;
  if(ch=='a'||ch=='A'||ch=='B')g=1;else if(ch=='t')g=.55;else if(ch=='q')g=.9;else{const side=Math.abs(col-9.5),lit=(row<7?.86:1)*(side>7.5?.82:side>6.5?.92:1)*(row>22?.84:1)*(row==8&&side<8?.96:1);c=sh(c,lit)}
- if(f=='east'||f=='west')c=sh(c,.92);if(f=='down')c=sh(c,.74);if(f=='up')c=sh(c,.78);return[...c,g]});
+ if(f=='east'||f=='west')c=sh(c,.92);if(f=='down')c=sh(c,1.3);if(f=='up')c=sh(c,.9);return[...c,g]});
 /** The growth on her face, one layer per stage: a patch at the eye; jaw, cheek and temple; then her whole left half. */
 const FACE_RUNS=[null,
  [[[17.5,9],[18,12],[17,15],[16,17]],[[18,11],[16.5,10],[14,9]],[[17,15],[14.5,15.5]]],
@@ -121,7 +122,7 @@ const FACE_RUNS=[null,
  [[[10.5,24],[12,20],[11,17],[11.5,13]],[[13,16],[11,14],[9.5,11],[8,9],[6,6]],[[14,9],[11,5],[11.5,1]],[[14,19],[9,23],[6,24]]]];
 const near=(x,y,[a,b],[c,d])=>{const t=cl(((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);return Math.hypot(x-a-(c-a)*t,y-b-(d-b)*t)};
 const TAR=[34,24,32],HORNL=[112,76,76],CRACK=[255,128,34];
-const faceGrowth=stage=>world((X,Y,Z,f)=>{const[col,row]=cell(X,Y);const iris=AMBER[row]?.[col];if(stage==1&&f=='north'&&col>=13&&(iris=='B'||iris=='a'))return[...KEY[iris],1];
+const faceGrowth=stage=>world((X,Y,Z,f)=>{if(f=='up'||f=='down')return null;const[col,row]=cell(X,Y);const iris=AMBER[row]?.[col];if(stage==1&&f=='north'&&col>=13&&(iris=='B'||iris=='a'))return[...KEY[iris],1];
  if(EYES(col,row)||X>1.4&&stage<3)return null;
  let d=9;for(const line of FACE_RUNS[stage])for(let k=1;k<line.length;k++)d=Math.min(d,near(col+.5,row+.5,line[k-1],line[k]));
  // the last stage fills her left half, ragged toward the middle
@@ -189,9 +190,9 @@ for(const n of[1,2,3]){B(`growth_${n}_face`,'head',[0,39,0]);for(const q of SLAB
 box('head',0,40.5,1.4,[5,4.5,3.5],scalp());box('head',0,39.5,1.5,[4,1,3],scalp());box('head',0,45,.1,[4.5,.5,4.5],scalp());box('head',0,45.5,.3,[3,.5,3],scalp());
 box('head',0,44.5,-1.9,[5,1,1.5],scalp());
 for(const s of[-1,1])C('head',[s*2.4-.25,40,0],[.5,5,2],scalp(),{inflate:.05});
-C('head',[-3,40.5,-2.85],[6,5,0],fringe,{px:4,name:'fringe'});
-for(const s of[-1,1]){C('head',[s*2.4-.25,40.75,-.9],[.5,1.25,.75],skin(.9),{px:4,name:'ear'});C('head',[s*2.7,37,-1.6],[0,8,1],locks((u,r)=>.6+r()*.4),{name:'sideburn'});
- C('head',[s*2.7-.75,33,-2.45],[1.5,11.5,0],locks((u,r,i)=>i==1?1:.6+r()*.35),{rot:[-4,0,s*3],pivot:[s*2.6,44.5,-2.55],name:'lock'});
+C('head',[-3,40.5,-2.85],[6,5,0],only('north',fringe),{px:4,name:'fringe'});
+for(const s of[-1,1]){C('head',[s*2.4-.25,40.75,-.9],[.5,1.25,.75],skin(.9),{px:4,name:'ear'});C('head',[s*2.7,37,-1.6],[0,8,1],only(s>0?'east':'west',locks((u,r)=>.6+r()*.4)),{name:'sideburn'});
+ C('head',[s*2.7-.75,33,-2.45],[1.5,11.5,0],only('north',locks((u,r,i)=>i==1?1:.6+r()*.35)),{rot:[-4,0,s*3],pivot:[s*2.6,44.5,-2.55],name:'lock'});
  box('head',s*2.6,42.5,1.1,[1.5,2.5,2.5],scalp(),{name:'knot'});box('head',s*3.2,43.4,1,[.75,1.25,1],ribbon,{px:4,name:'ribbon'});
  for(const d of[-1,1]){C('head',[s*3.3-.25,43.6,1+d*1.2-1],[.5,1,2],ribbon,{px:4,name:'ribbon_loop',rot:[-d*24,0,0],pivot:[s*3.3,44.1,1]});
   C('head',[s*3.35-.25,40,1+d*.5-.5],[.5,3.5,1],ribbonEnd,{px:4,name:'ribbon_end',rot:[-d*11,0,s*7],pivot:[s*3.35,43.6,1]})}}

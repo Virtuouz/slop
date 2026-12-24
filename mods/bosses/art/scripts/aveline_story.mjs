@@ -138,10 +138,10 @@ function death(m){const a=IDLE[3](0),knight=IDLE[0](0),oath={...knight,...KNEEL,
   scythe:{at:[10,21.3,-5],up:[.02,1,0],blade:[.95,0,.35]},hands:{right:holds(7,[1,-.4,.5]),left:free(-2,31,-5,.3,[-1,-.6,.1])}};
  const going={...between(self,oath,.55),head:[-8,0,0]};
  const rest={...oath,head:[-27,-3,3],chest:[-13,2,0],waist:[-9,0,0],hips:[0,-10.6,3]};
- const body=[[0,a],[.2,struck],[.65,reel],[.85,reel],[1.45,self],[1.8,self],[2.25,going],[2.6,oath],[3,rest]];
+ const body=[[0,a],[.2,struck],[.55,reel],[.7,reel],[1.2,self],[1.5,self],[1.85,going],[2.15,oath],[2.45,rest],[3,rest]];
  const hung=hang(STILL).tails;
- return play(m,3,body,{sizes:release(m,.35,1.3),hair:[[0,a.tails],[.5,slack(a.tails)],[1.5,knight.tails],[1.9,knight.tails],[2.6,hung],[3,hung]],
-  coat:[[0,a.cloth],[1.45,knight.cloth],[3,knight.cloth]]})}
+ return play(m,3,body,{sizes:release(m,.3,1.1),hair:[[0,a.tails],[.45,slack(a.tails)],[1.25,knight.tails],[1.6,knight.tails],[2.3,hung],[3,hung]],
+  coat:[[0,a.cloth],[1.2,knight.cloth],[3,knight.cloth]]})}
 
 export function story(m){const A=m.anims;A.arrival=arrival(m);A.death=death(m);A.change_0_1=first(m);A.change_1_2=second(m);A.change_2_3=third(m);
  for(const s of[0,1,2,3]){A['hurt_'+s]=hurt(m,s);A['weak_'+s]=weak(m,s)}}

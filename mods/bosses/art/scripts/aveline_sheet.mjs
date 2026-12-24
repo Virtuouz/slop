@@ -27,7 +27,7 @@ const FRAMES={idle:len=>[0,.25,.5,.75].map((p,i)=>[p*len,(p*len).toFixed(1)+' S'
 const YAW={idle:200,walk:232,run:262,dash:245,turn:200};
 const STORY={arrival:[[0,'KNEELS'],[1.2,'LOOKS UP'],[1.8,'RISES'],[2.5,'ON GUARD']],
  change_0_1:[[0,'BEFORE'],[.55,'HER EYE'],[1.2,'SLIPS'],[2.5,'AFTER']],change_1_2:[[.35,'DRAGGED'],[.95,'DOWN'],[1.7,'TRIES TO STAND'],[2.5,'CANNOT']],
- change_2_3:[[0,'BEFORE'],[1,'BENT BACK'],[1.55,'ON THE CLAW'],[2.5,'FALLEN']],death:[[0,'0.0'],[.2,'STRUCK 0.2'],[.65,'REELS 0.65'],[1.1,'IT LETS GO 1.1'],[1.6,'HERSELF 1.6'],[2.25,'GOES DOWN 2.25'],[2.6,'KNEELS 2.6'],[3,'HELD 3.0']],
+ change_2_3:[[0,'BEFORE'],[1,'BENT BACK'],[1.55,'ON THE CLAW'],[2.5,'FALLEN']],death:[[0,'0.0'],[.2,'STRUCK 0.2'],[.6,'REELS 0.6'],[.9,'IT LETS GO 0.9'],[1.35,'HERSELF 1.35'],[1.85,'GOES DOWN 1.85'],[2.45,'BOWS 2.45'],[3,'HELD 3.0']],
  hurt:[[0,'BEFORE'],[.1,'HIT'],[.25,'HELD'],[.45,'BACK']],weak:[[0,'LOW'],[.33,'BREATH OUT'],[.65,'BREATH IN'],[1,'LOW']]};
 const TITLE={arrival:'ARRIVAL',death:'DEATH',change_0_1:'CHANGE 0 TO 1',change_1_2:'CHANGE 1 TO 2',change_2_3:'CHANGE 2 TO 3'};
 // her story: several frames of one stage, or of two while she changes

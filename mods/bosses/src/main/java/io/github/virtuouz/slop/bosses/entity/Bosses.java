@@ -60,10 +60,11 @@ public final class Bosses {
                             BossBarColor.RED,
                             7,
                             5,
-                            List.of(),
+                            // Standing it is inside her own box; kneeling it comes down and forward.
+                            List.of(new PartSpec("head", 0, 2.35, 0, 0.6F, 0.6F)),
                             Map.of("", AVELINE),
                             1.5F,
-                            Map.of(),
+                            Map.of("head", new Vec3(-0.1, 1.45, 0.4)),
                             BossConfig.Numbers::aveline,
                             BossBehavior::new),
                     new BossKind(
