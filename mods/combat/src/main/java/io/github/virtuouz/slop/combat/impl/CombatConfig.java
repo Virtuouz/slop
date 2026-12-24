@@ -15,9 +15,18 @@ public record CombatConfig(
         double heavyCost,
         double heavyHoldSeconds,
         RollConfig roll,
-        BlockSettings block) {
+        BlockSettings block,
+        StaggerSettings stagger) {
     public static final CombatConfig DEFAULT =
-            new CombatConfig(100, 20, 1, 20, 0.3, RollConfig.DEFAULT, BlockSettings.DEFAULT);
+            new CombatConfig(
+                    100,
+                    20,
+                    1,
+                    20,
+                    0.3,
+                    RollConfig.DEFAULT,
+                    BlockSettings.DEFAULT,
+                    StaggerSettings.DEFAULT);
 
     public static final Codec<CombatConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -49,7 +58,12 @@ public record CombatConfig(
                                             .forGetter(CombatConfig::heavyHoldSeconds),
                                     RollConfig.CODEC.forGetter(CombatConfig::roll),
                                     Settings.setting("block", BlockSettings.CODEC, DEFAULT.block())
-                                            .forGetter(CombatConfig::block))
+                                            .forGetter(CombatConfig::block),
+                                    Settings.setting(
+                                                    "stagger",
+                                                    StaggerSettings.CODEC,
+                                                    DEFAULT.stagger())
+                                            .forGetter(CombatConfig::stagger))
                             .apply(i, CombatConfig::new));
 
     private static ConfigFile<CombatConfig> file;

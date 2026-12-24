@@ -177,7 +177,9 @@ final class Posing {
         float time = entity.tickCount + state.getPartialTick();
         float step = 1 - (float) Math.pow(1 - TURN_PER_TICK, Math.clamp(time - gaze.time, 0, 10));
         gaze.time = time;
-        Player watched = idle(entity, state) ? nearest(entity, tracking.range()) : null;
+        // On a wall the look is tipped over, where a turn to the side would cock the face.
+        boolean free = idle(entity, state) && !MobStates.is(entity, "climbing");
+        Player watched = free ? nearest(entity, tracking.range()) : null;
         float targetYaw = 0;
         float targetPitch = 0;
         if (watched != null && entity instanceof LivingEntity living) {

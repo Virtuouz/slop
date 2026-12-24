@@ -10,7 +10,10 @@
     "RollPlayerMixin",
     "RollProjectileMixin",
     "PlayerMixin",
-    "ServerGamePacketListenerMixin"
+    "ServerGamePacketListenerMixin",
+    "StaggeredMixin",
+    "StunnedGoalsAccessor",
+    "WitherBossAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

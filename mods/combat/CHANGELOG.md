@@ -28,3 +28,6 @@
   still. No damage, knockback or effects in the first 0.3 seconds, whatever the attack; only the
   void and `/kill` get through. A roll calls off a swing until just before its hit.
 - A roll ends a block, and holding the button through it gives no perfect block.
+- Stagger bars: heavy attacks and perfect blocks fill them, and they grow with the group. The Wither,
+  the Warden and the Elder Guardian stop for 3 seconds with a full one and take more damage. Other
+  mods can give their mobs one. The bar is drawn under the boss bar.

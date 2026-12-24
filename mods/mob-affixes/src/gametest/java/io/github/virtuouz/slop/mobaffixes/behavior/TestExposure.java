@@ -55,6 +55,11 @@ public final class TestExposure {
         MoveSet.countMoves(mob, count);
     }
 
+    /** How many special moves it has counted since its last state. */
+    public static int movesDone(Mob mob) {
+        return MoveSet.movesDone(mob);
+    }
+
     /** Where the enderman boss thinks the noise it follows is, or null. */
     public static Vec3 heard(Mob mob) {
         return MoveSet.exposure(mob, VoidHeraldMoves.Sightless.class).heard();

@@ -1,8 +1,7 @@
 # Slop Combat
 
-A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. **So
-far it has light and heavy attacks, rolls, stamina and blocks.** The bosses' stagger bars aren't
-built yet.
+A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. It has
+light and heavy attacks, rolls, stamina, blocks and the bosses' stagger bars.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
 what to install when joining. Fabric API is required, and the Slop core is included.
@@ -108,8 +107,25 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 
 ## Stagger
 
-Heavy attacks report the moveset's `stagger` for each mob they hurt (sword 15, hammer 22.5, dagger
-9), and perfect blocks report 15 for the attacker. Nothing keeps stagger bars yet.
+Heavy attacks and perfect blocks fill a boss's stagger bar, light attacks don't. A heavy attack adds
+its moveset's `stagger` (sword 15, hammer 22.5, axe 18, dagger 9), a perfect block 15. Some weapon
+effects add points too.
+
+- **Who has one:** the Wither, the Warden and the Elder Guardian (the entity tag
+  `slop_combat:staggerable`), and the mobs another mod registers. Ordinary mobs and players have
+  none. The Ender Dragon has none either, even in the tag: it flies by its fight's own phases.
+- **Size:** 100 for a vanilla boss. Each further player who has hurt it in the last minute adds half
+  of that, up to four of them (300).
+- **Falling:** after 8 seconds without a gain it loses 3 points a second.
+- **Full:** a vanilla boss can't act for 3 seconds and takes 1.25 times the damage. It counts as a
+  weak state, so effects that wait for one work, and nothing goes into the bar meanwhile. The Wither
+  takes nothing while it appears, nor the Warden while it digs itself in or out.
+- **Where you see it:** a thin bar right under the boss's own bar. A mob without a boss bar, such as
+  the Warden, gets its name and the bar below the last boss bar, for the players who fought it in the
+  last minute and are within 48 blocks, once something is in it. Full, it lights up and pulses, and
+  runs out while the boss is stopped.
+
+Nothing is saved: a bar is gone when its mob dies or unloads and when the server stops.
 
 ## Settings
 
@@ -127,6 +143,17 @@ Heavy attacks report the moveset's `stagger` for each mob they hurt (sword 15, h
 | `roll_seconds` | How long a roll takes (0.1 to 2) | `0.6` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
 | `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.2` |
+
+The `stagger` setting holds the values of the stagger bars:
+
+| In `stagger` | Meaning | Default |
+|---|---|---|
+| `vanilla_bar` | A vanilla boss's bar, for one player | `100` |
+| `per_extra_player`, `max_extra_players` | How much of it each further player adds, and for how many | `0.5`, `4` |
+| `player_memory_seconds` | How long after their last hit a player still counts | `60` |
+| `fall_per_second`, `fall_delay_seconds` | How fast a bar falls, and how long after the last gain | `3`, `8` |
+| `stun_seconds`, `stun_damage` | How long a vanilla boss is stopped, and the factor on damage meanwhile | `3`, `1.25` |
+| `full_hold_seconds` | How long another mod's full bar waits for its weak state | `60` |
 
 The `block` setting holds the values of blocking:
 
@@ -252,6 +279,10 @@ vanilla:
 ## For other mods
 
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
-item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape, and
+item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape,
 `Stamina.get` and `Stamina.spend` read and use a player's stamina on the server. A roll fires the
 core's `CombatSignals.ROLL` once, on the server.
+
+A mob gets a stagger bar with the core's `Stagger.register`. Its `StaggerTarget` gives the size for
+one player (0 while it can't be filled), is told once when the bar is full, and may give the mob's
+boss bar to draw under. A full bar is emptied when `WeakStates.STARTED` fires for the mob.
