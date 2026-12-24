@@ -187,15 +187,36 @@ for(const s of[-1,1]){const d=s<0?0:1;
 }
 strand([hs(0,184,10),[-2,164,15],[1,136,20],[-4,108,24],[2,84,32],[-6,68,42]],[13,19,18,14,10],0,{n:5});
 
-// ---- crown: a city that sits on her head, small enough that the face leads
-const wall=masonry(.7),roof=night({plate:4,base:[60,42,112]});
-C('crown',[0,186,-8.5],[17,3,3],wall);for(const s of[-1,1])C('crown',[s*9,186,-3],[3,3,9],wall,{rot:[0,s*-9,0]});
-C('crown',[0,186,6],[15,3,3],wall);C('crown',[0,188.5,-1],[19,2,15],night({plate:3,base:VIOLET}));C('crown',[0,188,-9.5],[19,1,2],gold(.35));C('crown',[0,184.5,-9.5],[17,1,2],gold(.35));
-C('crown',[0,187,-10.5],[3,3,1],star,{rot:[0,0,45]});
-function tower(b,x,z,h,w,rot=0){const y=189.5;C(b,[x,y+h/2,z],[w,h,w],wall,{rot:[0,rot,0],name:'tower'});const t=Math.max(1,w-2),k=Math.round(h*.4);
- C(b,[x,y+h+k/2,z],[t,k,t],roof,{rot:[0,rot+45,0]});S(b,[x,y+h+k,z],[x,y+h+k+Math.round(h*.45),z],1,gold(.4));}
-tower('crown',0,0,13,5);tower('crown',-6,-3,9,4,14);tower('crown',6,-3,10,4,-12);
-for(const[x,z,h,w]of[[-3,-6,5,2],[3,-6,4,2],[-8,2,5,3],[8,3,7,3],[-4,4,10,3],[4,5,8,3],[0,-7,3,2]])tower('city_fine',x,z,h,w);
+// ---- the hair on her head: full over the skull, parted where the crack runs, swept over the temples
+const lock=hair(.2,.42,5),side=hair(.24,.5,9),dome=(f,w,h,r,c)=>{const q=solid(f,w,h,r,c);return(x,y)=>{const[R,G,B,g]=q(x,y);return[R*.86,G*.82,B*.93,g]}};
+C('head',[0,183,2.5],[23,7,14],dome);C('head',[0,183,2.5],[19,7,18],dome);C('head',[0,187.5,2],[21,3,12],dome);C('head',[0,187.5,2],[17,3,16],dome);C('head',[0,189.5,2],[17,2,11],dome);C('head',[0,190.5,2],[12,2,8],dome);
+C('head',[0,176,8],[19,22,7],dome);
+for(const s of[-1,1]){const f=s<0?'face_r':'face_l',c=CRACK;
+ C('head',[s*10.8,174,1.5],[3,19,12],dome);C(f,[s*10.6,178,-6],[2,11,5],side);
+ // rows from the parting to the temple, each a little lower and further out
+ S(f,[c+s*.6,189.5,-7],[s*7.5,186.5,-8.5],4,lock,'lock',4);S(f,[c+s*.6,187,-9],[s*8.5,182.5,-9.8],4,lock,'lock',3);
+ S(f,[c+s*1.2,185.5,-10],[s*9.5,179,-10],3,lock,'lock',2);
+ S(f,[s*8.5,184,-9.3],[s*11.2,174,-9],4,lock,'lock',3);S(f,[s*11,176,-9],[s*11.6,163,-7.5],3,side,'lock',3);
+ S(f,[s*11.8,180,-5],[s*12.2,162,-4],4,side,'lock',3);
+}
+for(const s of[-1,1]){
+ // two long locks in front of the shoulders, and a loose one
+ strand([hs(s*11.3,167,-8),hs(s*12.2,156,-8),[s*12,141,-10],[s*10,124,-11],[s*12,106,-13]],[4,5,5,4,3],s*8,{n:5});
+ strand([hs(s*11.8,176,-6),hs(s*14,162,-6),[s*17,147,-6],[s*18,130,-9]],[4,5,5,3],s*30);
+}
+
+// ---- crown: a city that stands in her hair, set back so that the hair shows in front of it and around it
+const wall=masonry(.7),roof=night({plate:4,base:[60,42,112]}),UP=3.5,BACK=3;
+C('crown',[0,186.5+UP,-5+BACK],[13,2,2],wall);for(const s of[-1,1])C('crown',[s*9,185.8+UP,0+BACK],[7,2,4],wall,{rot:[0,0,s*-14]});
+C('crown',[0,187+UP,0+BACK],[13,2,8],night({plate:3,base:VIOLET}));
+// a thin gold band lies in the hair and holds the star over the parting
+for(const s of[-1,1]){S('crown',[0,187.5,-11.6],[s*9,189,-9.5],1,gold(.4),'band');S('crown',[s*9,189,-9.5],[s*11.5,189.5,0],1,gold(.4),'band')}
+C('crown',[0,187.5,-12],[3,3,1],star,{rot:[0,0,45]});
+function tower(b,x,z,h,w,rot=0){const y=189+UP-Math.abs(x)*.22;z+=BACK;const lean=x*-1.6;h=Math.round(h*.8);
+ const top=(d)=>[x+Math.sin(-lean*Math.PI/180)*d,y+Math.cos(lean*Math.PI/180)*d,z],t=Math.max(1,w-2),k=Math.max(1,Math.round(h*.4));
+ S(b,top(-1),top(h),w,wall,'tower');S(b,top(h),top(h+k),t,roof,'tower');S(b,top(h+k),top(h+k+Math.round(h*.5)),1,gold(.4))}
+tower('crown',0,0,13,4);tower('crown',-4.5,.5,9,3);tower('crown',4.5,.5,10,3);tower('crown',-8.5,1.5,6,3);tower('crown',8.5,1.5,7,3);
+for(const[x,z,h,w]of[[-2.4,-2.5,6,2],[2.4,-2.5,5,2],[-6.6,-1,5,2],[6.6,-1,4,2],[-10.5,2,3,2],[10.5,2,4,2],[-2.5,3.5,8,2],[2.5,3.5,9,2],[0,-4,3,2]])tower('city_fine',x,z,h,w);
 
 // ---- orbits: wide of her face and body
 ORBIT.forEach(([n,[cx,cy,cz],,r,seg],k)=>{const P=a=>[cx+Math.cos(a)*r,cy+Math.sin(a)*r,cz];for(let i=0;i<seg;i++)S(n,P(i/seg*2*Math.PI),P((i+1)/seg*2*Math.PI),1,gold(.6),'orbit');
