@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl.gem;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
@@ -83,6 +84,9 @@ public final class GemLoot extends LootItemConditionalFunction {
                         holder.value()
                                 .value()
                                 .filter(data -> data.weight() > 0)
+                                // Of no use to anyone without the engine.
+                                .filter(data ->
+                                        CombatSignals.isActive() || !data.behavior().oneHanded())
                                 .ifPresent(data ->
                                         choices.add(
                                                 new Choice(
