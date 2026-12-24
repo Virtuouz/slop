@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_weapons",
+  "version": "${version}",
+  "name": "Slop Weapons",
+  "description": "Weapons with random effects and a known total power. In preparation.",
+  "authors": ["Gio"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.weapons.SlopWeapons"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.2.0"
+  },
+  "custom": {
+    "slop:side": "both"
+  }
+}
