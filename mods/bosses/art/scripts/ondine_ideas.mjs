@@ -1,5 +1,5 @@
 // Three rough body plans for the fever moth: few boxes, flat colors.
-import{Cut,stone}from'./fever_moth_lib.mjs';
+import{Cut,stone}from'./ondine_lib.mjs';
 const flat=c=>stone(c,c.map(v=>v*.92),{edge:.85});
 const BODY=flat([96,58,108]),FUR=flat([170,156,170]),WING=flat([122,74,128]),WING2=flat([112,118,56]),TAIL=flat([70,44,84]),MAW=flat([168,188,60]),PALE=flat([214,204,168]);
 function kit(id){const m=new Cut(id,512,512,5);m.bone('root',null,[0,0,0]);

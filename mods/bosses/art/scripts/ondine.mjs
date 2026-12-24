@@ -1,10 +1,11 @@
-// The fever moth: concept model of a flying poison boss (issue 83). Model units, 16 to a block. It faces -Z.
-// A tall moth woman, closed in chitin and fur, and her own grub body grown on as a tail that arches over her
-// right shoulder and ends in a four-petal maw. `node fever_moth.mjs` writes the draft files;
-// fever_moth_sheet.mjs draws the pictures.
+// Ondine, Our Lady of Delirium (issues 83 and 165): a flying poison boss. Model units, 16 to a block. She faces -Z
+// and +X is her right. A woman with three pairs of wings, and her own grub body grown on as a tail that arches over
+// her right shoulder and ends in a four-petal maw. `node ondine.mjs` writes the finished files into the mod's assets
+// and ondine.bbmodel beside the scripts; ondine_anims.mjs moves her, ondine_sheet.mjs draws the pictures.
 import fs from'node:fs';import{pathToFileURL}from'node:url';
-import{Cut,FACES,png,sh,mix,stone}from'./fever_moth_lib.mjs';
-import{wave,R,P}from'./kit.mjs';
+import{Cut,FACES,png,sh,mix,stone}from'./ondine_lib.mjs';
+import{wave,R,P}from'../../../mob-affixes/art/scripts/kit.mjs';
+import{animate}from'./ondine_anims.mjs';
 
 // ---- colors. SICK is bright and kept for the wing eyes, the palms and deep in the maw.
 const INK=[20,13,23],PLUM=[50,30,54],BRUISE=[76,50,82],MAUVE=[118,94,116],SICK=[180,204,66],DULL=[104,104,66],OLIVE=[82,82,50],PALE=[196,186,154],
@@ -95,8 +96,8 @@ const swell=(f,w,h,r)=>{const col=[...Array(w)].map(()=>r());return(x,y)=>{let k
 const bristle=(f,w,h,r)=>{const top=[...Array(w)].map((_,i)=>i%2?h:Math.floor(r()*h*.55));return(x,y)=>{if(y<top[x])return HOLE;const t=y-top[x];return t<2?[...sh(DULL,1.25),0]:[...sh(y>h-3?PLUM:PALE,.5+hash(x,y)*.25),0]}};
 /** A feathered antenna: a stem with combed barbs, the whole a see-through leaf. side: which edge the stem runs on. */
 const feather=(flip)=>(f,w,h,r)=>(x,y)=>{const X=(f=='north'?flip<0:flip>0)?x:w-1-x,t=1-y/(h-1),stem=1+t*t*(w-4),d=X-stem,
- wide=Math.sin(Math.min(1,t*.92+.08)*Math.PI)*w*.55+1;if(Math.abs(d)<.9)return[...sh(PALE,.78+t*.22),0];
- if(Math.abs(d)>wide||(y+Math.round(Math.abs(d)*.7))%3==2)return HOLE;return[...sh(mix(PALE,[112,96,78],Math.abs(d)/wide),.9+hash(x,y)*.15),0]};
+ wide=Math.sin(Math.min(1,t*.92+.08)*Math.PI)*w*.55+1;if(Math.abs(d)<1.3)return[...sh(PALE,.78+t*.22),0];
+ if(Math.abs(d)>wide||(y+Math.round(Math.abs(d)*.8))%5>2)return HOLE;return[...sh(mix(PALE,[112,96,78],Math.abs(d)/wide),.9+hash(x,y)*.15),0]};
 const tooth=(f,w,h,r)=>(x,y)=>[...mix([206,196,166],[108,80,66],h>1?y/(h-1)*.9+r()*.1:r()*.5),0];
 /** Deep in the maw: the one bright thing of the tail. */
 const throat=(f,w,h,r)=>(x,y)=>{const d=Math.hypot(x-(w-1)/2,y-(h-1)/2)/(w/2);if(d<.36)return[...sh(SICK,1.12),1];if(d<.55)return[...sh(SICK,.55),.6];return[...sh([92,28,48],Math.floor(d*5)%2?1.2:.8),0]};
@@ -108,10 +109,11 @@ const near=(x,y,[a,b],[c,d])=>{const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*
 const WINGS={
  fore:{z:6.6,split:22,out:[[0,-3],[6,7],[15,16],[29,24],[45,31],[54,32],[50,26],[53,21],[46,18],[50,10],[41,9],[42,1],[33,2],[31,-7],[23,-4],[17,-10],[10,-6],[3,-8]],
   veins:[[[0,0],[27,20],[52,31]],[[0,0],[24,12],[48,19]],[[0,0],[22,5],[47,9]],[[0,0],[18,-1],[31,-6]],[[0,-1],[9,-5],[17,-9]]],spot:[32,13,10.5],holes:[[46,26,1.8],[22,-9,2.2],[43,8,1.4]]},
- hind:{z:7.6,split:15,out:[[0,3],[13,6],[26,3],[34,-6],[29,-9],[32,-16],[23,-19],[23,-27],[28,-35],[34,-46],[29,-47],[22,-40],[17,-30],[14,-21],[7,-22],[5,-14],[0,-10]],
+ hind:{lid:true,z:7.6,split:15,out:[[0,3],[13,6],[26,3],[34,-6],[29,-9],[32,-16],[23,-19],[23,-27],[28,-35],[34,-46],[29,-47],[22,-40],[17,-30],[14,-21],[7,-22],[5,-14],[0,-10]],
   veins:[[[0,0],[18,1],[32,-6]],[[0,0],[17,-7],[29,-15]],[[0,-2],[15,-22],[24,-37],[32,-46]],[[0,-3],[6,-13],[9,-20]]],spot:[19,-10,8.4],holes:[[27,-33,2],[9,-17,1.6]]},
  veil:{z:5.4,split:9,out:[[0,2],[9,0],[17,-7],[13,-9],[19,-18],[13,-16],[15,-27],[8,-18],[5,-21],[0,-8]],veins:[[[0,0],[10,-7],[17,-17]],[[0,0],[9,-13],[14,-25]]]}};
 /** Color of one wing texel at (u outward, v up), or a hole. seed: the fraying differs from wing to wing. */
+let VISION=false;
 function scaleDust(W,u,v,seed){
  if(!inside(W.out,u,v))return HOLE;
  let edge=1e9;for(let i=1;i<W.out.length;i++)edge=Math.min(edge,near(u,v,W.out[i-1],W.out[i]));
@@ -120,7 +122,9 @@ function scaleDust(W,u,v,seed){
  if(u>9&&(edge<1&&torn>.4||edge<2&&torn>.9))return HOLE;
  let vein=1e9;for(const line of W.veins)for(let i=1;i<line.length;i++)vein=Math.min(vein,near(u,v,line[i-1],line[i]));
  if(W.spot){const[cx,cy,rad]=W.spot,q=Math.hypot(u-cx,(v-cy)*1.08)/rad;
-  if(q<1.3){if(q<.32)return Math.hypot(u-cx+1.5,v-cy-1.8)<1.3?[236,244,200,.8]:[...INK,0];
+  if(q<1.3){if(VISION&&W.lid&&q<.82){const dy=(v-cy)/rad,dx=(u-cx)/rad,line=dy-(.06-.3*(1-(dx/.82)**2));
+    return Math.abs(line)<.17||line<0&&line>-.4&&Math.abs(Math.round(u-cx))%3==0?[...INK,0]:[...sh(mix(PLUM,PALE,.45),line>0?1.05-dy*.2:.8),.1]}
+   if(q<.32)return Math.hypot(u-cx+1.5,v-cy-1.8)<1.3?[236,244,200,.8]:[...INK,0];
    if(q<.6)return[...sh(SICK,.94+n*.1),.6];if(q<.82)return[...INK,0];if(q<1.02)return[...sh(PALE,.95+n*.08),.1];return[...sh(PLUM,.8),0]}}
  let k=.95+n*.1;
  if(edge<1.7)return[...sh(PALE,.62*k),0];
@@ -132,26 +136,36 @@ function scaleDust(W,u,v,seed){
 const wingMat=(W,s,sx,sy,seed)=>(f,w,h,r,c)=>(x,y)=>{const X=f=='north'?c.from[0]+w-1-x+.5:c.from[0]+x+.5,Y=c.from[1]+h-1-y+.5;return scaleDust(W,s*(X-sx),Y-sy,seed)};
 
 // ---- building
-const rad=Math.PI/180;
 // The tail is posed by the path it should take: joints in model units, then the way the second head points.
+/** How far she lies forward in flight, about the middle of her hips; a path drawn for flight is turned back by it. */
+export const LEAN=27;
+const rad=Math.PI/180;
+function trail(path){const c=Math.cos(LEAN*rad),s=Math.sin(LEAN*rad),turn=([x,y,z])=>[x,c*y-s*z,s*y+c*z];
+ return path.map((p,i)=>i==8?turn(p):turn([p[0],p[1]-36,p[2]]).map((v,k)=>k==1?v+36:v))}
 const PATHS={
  rest:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[24,92,19],[25,98,5],[-.12,-.3,-.95]],
  look:[[0,35,4],[2,31,16],[6,37,28],[11,50,33],[16,65,33],[21,80,29],[26,92,19],[27,98,5],[.48,-.24,-.85]],
  coil:[[0,35,4],[4,30,15],[10,33,27],[15,44,35],[19,57,38],[23,72,35],[26,85,27],[26,92,14],[-.1,-.15,-.98]],
  bite:[[0,35,4],[5,32,16],[15,35,22],[24,43,16],[28,48,4],[27,47,-10],[23,42,-22],[18,36,-32],[-.35,-.35,-.87]],
+ // stretched out past her side as far as it goes
+ reach:[[0,35,4],[7,33,13],[17,36,13],[27,41,6],[32,44,-6],[32,43,-21],[28,39,-36],[23,34,-50],[-.25,-.28,-.93]],
+ // streaming behind her in flight, the head riding over her back. Given as it looks from outside (see LEAN)
+ fly:trail([[0,35,4],[3,29,16],[8,27,29],[14,29,42],[20,35,53],[26,45,59],[30,57,58],[31,68,51],[-.2,-.2,-.96]]),
  // drawn in behind her back while the wings are shut
  keep:[[0,35,4],[3,27,13],[11,29,19],[14,40,23],[7,50,24],[-5,50,23],[-11,40,21],[-4,33,19],[1,.3,0]]};
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /** Local rotations (ZYX, degrees) of the seven segments and the head. The back of the grub stays outward. */
 function pose(path){const pts=path.slice(0,8),dirs=[...pts.slice(1).map((p,i)=>sub(p,pts[i])),path[8]];
- let back=[0,-1,0],P=[[1,0,0],[0,1,0],[0,0,1]];const rot=[],len=dirs.map(d=>Math.hypot(...d));
+ let back=[0,-1,0],P=[[1,0,0],[0,1,0],[0,0,1]];const rot=[],frames=[],len=dirs.map(d=>Math.hypot(...d));
  for(const d of dirs){const y=unit(d);back=unit(sub(back,y.map(v=>v*dot(back,y))));const W=[cross(y,back),y,back];
   // W and P hold the columns of a rotation; local = parent transposed times world
   const M=(i,j)=>dot(P[i],W[j]),ry=Math.asin(Math.max(-1,Math.min(1,-M(2,0)))),rx=Math.atan2(M(2,1),M(2,2)),rz=Math.atan2(M(1,0),M(0,0));
-  rot.push([rx/rad,ry/rad,rz/rad]);P=W}
- return{rot,len}}
-/** Keyframe offsets from the resting tail to another path, per bone. */
-const tailTo=name=>{const a=pose(PATHS.rest).rot,b=pose(PATHS[name]).rot;return a.map((r,i)=>r.map((v,k)=>+(((b[i][k]-v)%360+540)%360-180).toFixed(2)))};
+  rot.push([rx/rad,ry/rad,rz/rad]);P=W;frames.push(W)}
+ return{rot,len,frames}}
+/** Keyframe offsets from the resting tail to another path, per bone: the seven segments, then the head, which hangs
+ * under tail_counter and so has a turn of its own to make. */
+const tailTo=name=>{const A=pose(PATHS.rest),B=pose(PATHS[name]),head=euler(times(A.frames[6],times(back(B.frames[6]),B.frames[7]))),base=euler(A.frames[7]);
+ const wrap=(b,a)=>+(((b-a)%360+540)%360-180).toFixed(2);return[...A.rot.slice(0,7).map((r,i)=>r.map((v,k)=>wrap(B.rot[i][k],v))),head.map((v,k)=>wrap(v,base[k]))]};
 const TAIL=['tail1','tail2','tail3','tail4','tail5','tail6','tail7','tail_head'];
 
 const axis=(k,a)=>{const c=Math.cos(a*rad),s=Math.sin(a*rad);return k=='y'?[[c,0,-s],[0,1,0],[s,0,c]]:[[c,s,0],[-s,c,0],[0,0,1]]},  // columns
@@ -163,26 +177,27 @@ function strut(m,bone,a,b,th,mat,name=bone){const d=b.map((v,i)=>v-a[i]),l=Math.
 /** A thorn: two bars, thick then thin, bending on the way. */
 function thorn(m,bone,a,mid,tip,mat=pale(),th=2){strut(m,bone,a,mid,th,mat);strut(m,bone,mid,tip,1,mat)}
 
-export function fever(){const m=new Cut('fever_moth',1024,512,83);
+export function ondine({vision=false}={}){VISION=vision;const m=new Cut('ondine',1024,512,83);
  const B=(n,p,pivot,rot)=>{m.bone(n,p,pivot,rot);return n},C=(b,from,size,mat,o)=>m.cube(b,from,size,mat,o);
  const limbm=chitin([44,28,48]),plate=chitin([58,36,62]),edge=chitin([78,54,80]);
  const gown=silk([142,108,134]),gown2=silk([112,80,110]),bodice=shell([124,88,114]),under=silk([82,56,86],{vein:0});
  /** A box centred on x and z, two texels to the unit. */
  const box=(b,x,y,z,s,mat,o={})=>C(b,[x-s[0]/2,y,z-s[2]/2],s,mat,{px:2,...o});
- B('root',null,[0,0,0]);B('body','root',[0,36,0]);
+ B('root',null,[0,0,0]);B('body','root',[0,36,0]);B('shroud_center','body',[0,44,0]);
  // hips, waist, ribs, shoulders: one closed, tailored line
- box('body',0,35,0,[10,5,6],gown);box('body',0,39,0,[9,4,5.5],gown);box('body',0,41.5,0,[8,2,5.5],shell([96,70,88]),{name:'sash'});
+ box('body',0,35,0,[10,5,6],gown);box('body',0,39,0,[9,4,5.5],gown);box('body',0,41.5,0,[8,2,5.5],shell([96,70,88]),{name:'sash',inflate:.06});
  B('waist','body',[0,42,0]);box('waist',0,42.5,0,[7,6,4.5],bodice);box('waist',0,46.5,0,[8,3,5],bodice);
  B('chest','waist',[0,49,0]);box('chest',0,49,0,[9,4,5.5],bodice);box('chest',0,52.5,0,[10,4,6],bodice);box('chest',0,56.5,0,[11,2.5,5],gown2);box('chest',0,59,0,[7,1,4],gown2);
- for(const s of[-1,1])C('chest',[s*4.5-2.5,57.5,-2],[5,2,4],gown2,{px:2,rot:[0,0,-s*17],pivot:[s*4.5,58.5,0],name:'slope'});
+ for(const s of[-1,1])C('chest',[s*4.5-2.5,57.5,-2],[5,2,4],gown2,{px:2,rot:[0,0,-s*17],pivot:[s*4.5,58.5,0],name:'slope',inflate:.04});
  C('chest',[-.5,44,-3.5],[1,15,.5],shell([170,148,140]),{px:2,name:'keel'});
  // the moth fur, a low stole on the shoulders and a band about the throat
  const tuft=(x,y,z,w,h,rx,rz,ry=0,bone='chest',name='collar',base=FUR)=>C(bone,[x-w/2,y-h,z-.5],[w,h,1],fur(base),{rot:[rx,ry,rz],pivot:[x,y,z],name,px:2});
  for(let i=0;i<12;i++){const a=(i+.5)/12*2*Math.PI,x=Math.sin(a),z=Math.cos(a),front=z<-.7;tuft(x*5.2,60.5,z*3.2,4,front?3:5,-z*42,x*42,a/rad,'chest','collar',mix(FUR,DOWN,.25))}
- box('chest',0,59.5,0,[4.5,1.5,4],fur(mix(FUR,DOWN,.5),{rag:0}),{name:'choker'});
+ box('chest',0,59.5,0,[4.5,1.5,4],fur(mix(FUR,DOWN,.5),{rag:0}),{name:'choker',inflate:.04});
  B('neck','chest',[0,60,0]);box('neck',0,59,0,[3,7,3],skin(.8,.16),{name:'throat'});
  // ---- head, tilted: forehead, eyes, cheeks, mouth and chin are boxes of their own, so that she has a profile
- B('head','neck',[0,65,0],[-6,-7,8]);
+ // look: never keyframed, the game turns it to whoever she watches
+ B('look','neck',[0,65,0]);B('head','look',[0,65,0],[-6,-7,8]);B('mouth','head',[0,67,-4.6]);
  // one box for brow and eyes; below it her outline in two straight pieces a side, down to a small round chin
  const skull=(x,y,w,h,z,d,o={})=>C('head',[x-w/2,y,z],[w,h,d],face,{px:4,name:'face',...o});
  skull(0,V[0][1],8.5,76.25-V[0][1],-4,5);skull(0,66,4.5,4,-3.99,3.5);skull(0,64.75,2.5,2.25,-3.98,2.5);skull(0,64.5,1.5,.75,-3.975,2);
@@ -206,9 +221,9 @@ export function fever(){const m=new Cut('fever_moth',1024,512,83);
  B('tongue_fine','head',[0,66.75,-1]);{const pt=[[0,67,-1],[0,67,-2.5],[0,68.5,-2.5],[0,68.5,-1],[0,67.8,-1]];for(let i=1;i<pt.length;i++)strut(m,'tongue_fine',pt[i-1],pt[i],1,limbm)}
  // a low crown of pale coral, and the antennae
  B('crown_fine','head',[0,77,0]);
- for(const s of[-1,1]){thorn(m,'crown_fine',[s*1.5,77,-2],[s*2.5,81,-3],[s*2,84,-2]);thorn(m,'crown_fine',[s*4,76,0],[s*6.5,79,0],[s*7,83,1],pale(),1)}
+ for(const s of[-1,1]){strut(m,'crown_fine',[s*1.5,77,-2],[s*2.5,81.5,-3],2,pale());strut(m,'crown_fine',[s*2.5,80,-3],[s*2,84,-2],1,pale());strut(m,'crown_fine',[s*4,76,0],[s*6.7,79.5,0],2,pale());strut(m,'crown_fine',[s*6.2,78.5,0],[s*7,83,1],1,pale())}
  for(const s of[-1,1]){const n=B(s<0?'antenna_right':'antenna_left','head',[s*3,77,0],[-10,0,-s*40]);
-  C(n,[s<0?s*3-11:s*3-1,77,0],[12,20,0],feather(s),{name:'antenna'})}
+  C(n,[s<0?s*3-11:s*3-1,77,0],[12,20,0],feather(s),{name:'antenna',px:2})}
  // ---- arms: sleeves of silk to the elbow, bare forearms, five fingers. One hand lifted as if to show what is on it,
  // the other let fall away from her side.
  const ARM={1:{a:[6,0,19],f:[24,0,-4],h:[8,-30,6]},[-1]:{a:[16,0,-12],f:[128,0,-40],h:[14,52,0]}};
@@ -216,7 +231,7 @@ export function fever(){const m=new Cut('fever_moth',1024,512,83);
   const a=B('arm_'+side,'chest',[x,57.5,0],P.a);box(a,x,55,0,[3.5,3.5,3.5],gown,{name:'shoulder'});box(a,x,45.5,0,[2.5,10,2.5],gown);
   const f=B('forearm_'+side,a,[x,46,0],P.f);box(f,x,42,0,[2.5,4.5,2.5],gown2,{name:'cuff'});box(f,x,36,0,[2,6.5,2],skin(.99,.2),{name:'forearm'});box(f,x,34.5,0,[1.5,2,1.5],skin(.96,.2),{name:'wrist'});
   C(f,[x-3.5+s,28,1.5],[7,17,0],strip([150,116,142],s+2),{px:2,name:'sleeve_silk',rot:[-8,s*20,0],pivot:[x,45,1.5]});
-  const h=B('hand_'+side,f,[x,34.75,0],P.h);box(h,x,32,0,[2.5,3,1],skin(1,.24),{name:'palm'});
+  const h=B('hand_'+side,f,[x,34.75,0],P.h);B('cast_'+side,h,[x,30.5,-1]);box(h,x,32,0,[2.5,3,1],skin(1,.24),{name:'palm'});
   C(h,[x-.5,32.5,-.75],[1,1.5,.5],glow(SICK,.9),{px:2,name:'dust'});
   // four fingers, each a little more curled than the last, and the thumb on the side of her body's middle... away
   [[-.95,2.75,8],[-.3,3.25,13],[.35,3,19],[1,2.25,26]].forEach(([dx,l,c],i)=>C(h,[x+s*dx-.25,32.25-l,-.25],[.5,l,.5],skin(i%2?.95:1.02,.24),{px:4,name:'finger',rot:[c,0,s*dx*3],pivot:[x+s*dx,32.25,0]}));
@@ -225,10 +240,10 @@ export function fever(){const m=new Cut('fever_moth',1024,512,83);
  // and end in long pale points
  for(const s of[-1,1]){const side=s<0?'right':'left',x=s*2.4,bent=s<0;
   const t=B('leg_'+side,'body',[x,37,0],[bent?30:7,0,bent?-2:1]);box(t,x,27,0,[5,11,5],gown);box(t,x,19,0,[4,9,4],gown);
-  const k=B('shin_'+side,t,[x,20,0],[bent?-52:-9,0,0]);box(k,x,11,0,[3,10,3],under);box(k,x,3,0,[2.5,9,2.5],shell([84,58,86]),{name:'greave'});
+  const k=B('leg_'+side+'_lower',t,[x,20,0],[bent?-52:-9,0,0]);box(k,x,11,0,[3,10,3],under);box(k,x,3,0,[2.5,9,2.5],shell([84,58,86]),{name:'greave'});
   C(k,[x-2,8,-1.75],[4,13,0],strip([136,100,130],s+6),{px:2,name:'knee_silk',rot:[-4,0,0],pivot:[x,21,-1.75]});
-  thorn(m,k,[x,19,-1.5],[x,22,-4],[x,27,-4.5],pale(),1);
-  const ft=B('foot_'+side,k,[x,3,0],[bent?12:6,0,0]);box(ft,x,-2,0,[2,6,2],shell([110,88,96]),{name:'point'});thorn(m,ft,[x,-1.5,0],[x,-7,-.5],[x,-13,0],pale(),1);
+  thorn(m,k,[x,18.5,-1],[x,21,-3],[x,24,-3.2],pale(),1);
+  const ft=B('leg_'+side+'_foot',k,[x,3,0],[bent?12:6,0,0]);box(ft,x,-2,0,[2,6,2],shell([110,88,96]),{name:'point'});thorn(m,ft,[x,-1.5,0],[x,-7,-.5],[x,-13,0],pale(),1);
   thorn(m,ft,[x+s*.6,1,.5],[x+s*1.6,-3,1.5],[x+s*1.2,-7,2],pale(),1)}
  // the gown below: long torn strips of wing silk from hips and thighs
  const tail3=(bone,x,y,z,w,h,rx,ry,rz,col,seed)=>C(bone,[x-w/2,y-h,z],[w,h,0],strip(col,seed),{px:2,name:'train',rot:[rx,ry,rz],pivot:[x,y,z]});
@@ -251,14 +266,17 @@ export function fever(){const m=new Cut('fever_moth',1024,512,83);
  let parent='body',y=35;
  for(let i=0;i<7;i++){const n=`tail${i+1}`,L=rest.len[i],H=Math.round(L),w=[7,8,9,11,12,13,14][i],d=w-1;
   B(n,parent,[0,y,4],rest.rot[i]);parent=n;
-  C(n,[-w/2,y+1,4-d/2],[w,H-1,d],grub,{name:'plate'});C(n,[-w/2+1,y,4-d/2-1.5],[w-2,H,2],belly,{name:'belly'});
-  C(n,[-w/2-1,y+L-2,4-d/2-1],[w+2,5,d+2],swell,{name:'swell'});
+  C(n,[-w/2,y+1,4-d/2],[w,H-1,d],grub,{name:'plate'});C(n,[-w/2+1,y,4-d/2-1.5],[w-2,H,2],belly,{name:'belly',inflate:.04});
+  B(n+'_swell',n,[0,y+L,4]);C(n+'_swell',[-w/2-1,y+L-2,4-d/2-1],[w+2,5,d+2],swell,{name:'swell'});
   const h=B(`tail${i+1}_hair_fine`,n,[0,y+L/2,4+d/2]);
   C(h,[0,y,4+d/2-1],[0,H,5],(f,W,H,r)=>{const p=bristle(f,H,W,r);return(x,y)=>p(y,f=='east'?x:W-1-x)},{name:'crest'});
   if(i>2)for(const s of[-1,1])C(h,[s*(w/2+2)-3,y+H-9,4],[6,7,0],bristle,{name:'tuft',rot:[-12,0,-s*62]});
   y+=L}
  // the second head: blind, and a maw of four broad petals that hangs half open
- B('tail_head',parent,[0,y,4],rest.rot[7]);
+ // tail_counter undoes the tail's arch, so that tail_look stands square to the model at rest: the game turns
+ // tail_look to whoever the maw watches, as it turns look, and no animation moves either
+ B('tail_counter',parent,[0,y,4],euler(back(rest.frames[6])));B('tail_look','tail_counter',[0,y,4]);
+ B('tail_head','tail_look',[0,y,4],euler(rest.frames[7]));B('maw','tail_head',[0,y+22,4]);B('gullet','tail_head',[0,y+6,4]);
  C('tail_head',[-9,y-1,-4],[18,14,15],grub,{name:'skull'});C('tail_head',[-6,y,-5.5],[12,11,2],belly,{name:'chin'});C('tail_head',[-10,y+4,-2],[20,6,14],swell,{name:'jowl'});
  for(const s of[-1,1]){C('tail_head',[s*11.5-3.5,y+2,4],[7,9,0],bristle,{name:'cheek_hair',rot:[0,0,-s*78]});thorn(m,'tail_head',[s*6,y+9,10],[s*11,y+12,15],[s*12,y+20,16])}
  B('throat','tail_head',[0,y+13,4]);C('throat',[-8,y+12,-3],[16,2,14],throat);
@@ -266,43 +284,33 @@ export function fever(){const m=new Cut('fever_moth',1024,512,83);
  const petal=chitin([70,44,66]);
  for(const[name,dx,dz]of[['up',0,1],['down',0,-1],['left',1,0],['right',-1,0]]){const hx=dx*8,hz=dz*7,n=B('jaw_'+name,'tail_head',[hx,y+13,4+hz],[dz*26,0,-dx*26]);
   // a petal: a broad base, a narrower middle and a hooked tip, lined with raw flesh
-  const slab=(off,y0,h,w,t,mat,nm)=>{const sx=dx?t:w,sz=dz?t:w,o=off+(dz?-1:0);C(n,[dx*o-sx/2,y0,4+dz*o-sz/2],[sx,h,sz],mat,{name:nm})};
+  const slab=(off,y0,h,w,t,mat,nm,inflate=0)=>{const sx=dx?t:w,sz=dz?t:w,o=off+(dz?-1:0);C(n,[dx*o-sx/2,y0,4+dz*o-sz/2],[sx,h,sz],mat,{name:nm,inflate})};
   const W=dx?13:15;
   slab(7.6,y+12,9,W,2,petal,'petal');slab(6.4,y+20,7,W-4,2,petal,'petal_mid');slab(4.6,y+26,5,4,2,pale([158,142,112]),'petal_tip');
-  slab(6.2,y+13,8,W-2,1,flesh,'gum');slab(5.2,y+20,6,W-6,1,flesh,'gum');
+  slab(6.2,y+13,8,W-2,1,flesh,'gum',.04);slab(5.2,y+20,6,W-6,1,flesh,'gum',.04);
   for(let k=0;k<3;k++)for(const e of[-1,1]){const off=5.6-k*.7-(dz?1:0),wid=W/2-.8-k*1.6,a=[dx*off+(dz?e*wid:0),y+15+k*5,4+dz*off+(dx?e*wid:0)];
    strut(m,n,a,[a[0]-dx*3.6,a[1]+2,a[2]-dz*3.6],1,tooth)}}
- anims(m);m.pack();
+ poses(m);m.pack();
  const flip=n=>n.replace(/left|right/,s=>s=='left'?'right':'left');
  for(const b of m.bones){b.name=flip(b.name);if(b.parent)b.parent=flip(b.parent)}
  for(const A of Object.values(m.anims))A.keys=Object.fromEntries(Object.entries(A.keys).map(([b,k])=>[flip(b),k]));
- // stand her so that the lowest foot hangs 8 units over the ground
- const low=Math.min(...m.quads().filter(q=>/foot|shin/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
+ // she is modelled as she hovers: the lowest point of a foot hangs 8 units over the ground
+ const low=Math.min(...m.quads().filter(q=>/^leg_/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
  for(const b of m.bones){const d=8-low;b.pivot=[b.pivot[0],b.pivot[1]+d,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+d,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+d,c.pivot[2]]}}
- return m}
+ animate(m);if(vision)fade(m);return m}
 
-// ---- rough animations: how she holds herself, the bite, and the shroud
-function anims(m){
- const idle={},T=4,w=(amp,phase=0,n=1)=>R(wave(T,(s,c)=>{const a=Math.asin(s)*n+phase;return amp.map(v=>v*Math.sin(a))},12).map(([t],i)=>[t,...amp.map(v=>v*Math.sin(2*Math.PI*n*i/12+phase))]));
- idle.root=P([...Array(13)].map((_,i)=>[i*T/12,0,2.2*Math.sin(2*Math.PI*i/12),0]));
- for(const[s,side]of[[-1,'right'],[1,'left']]){
-  idle[`wing_fore_${side}`]=w([0,-s*14,s*5],0,2);idle[`wing_fore_tip_${side}`]=w([0,-s*12,0],-.9,2);
-  idle[`wing_hind_${side}`]=w([0,-s*11,s*3],-.6,2);idle[`wing_hind_tip_${side}`]=w([0,-s*10,0],-1.5,2);
-  idle[`wing_veil_${side}`]=w([0,-s*8,0],-1.2,2);idle[`wing_veil_tip_${side}`]=w([0,-s*9,0],-2,2);
-  idle['arm_'+side]=w([1.5,0,s*2],s);idle['forearm_'+side]=w([3,0,0],s+1);idle['leg_'+side]=w([3,0,0],s+2);idle['shin_'+side]=w([4,0,0],s+1.2);
-  idle['antenna_'+side]=w([5,0,s*4],s,2);idle['shroud_'+side]=w([0,0,s*4],1)}
- for(let i=1;i<=7;i++)idle['tail'+i]=w([2.5,0,3],-i*.8);
- // the second head looks somewhere else than she does
- {const look=tailTo('look')[7],back=look.map(v=>-v*.8);idle.tail_head=R([[0,0,0,0],[.8,...look],[1.9,...look],[2.7,...back],[3.4,...back],[4,0,0,0]])}
- idle.head=R([[0,0,0,0],[1,4,14,5],[2.6,2,12,4],[3.2,0,-8,-3],[4,0,0,0]]);
- for(const[n,x,z]of[['up',1,0],['down',-1,0],['left',0,-1],['right',0,1]])idle['jaw_'+n]=R([[0,0,0,0],[1.2,x*14,0,z*14],[1.5,0,0,0],[2.6,x*9,0,z*9],[4,0,0,0]]);
- idle.shroud_front=w([5,0,0],0);idle.shroud_front2=w([8,0,0],-1);idle.shroud_back=w([-6,0,0],.5);
- // the bite: rear back, then the tail lunges forward past her side
- const S={length:1.8,loop:'once',keys:{}},K=S.keys,to=(b,back,hit)=>K[b]=R([[0,0,0,0],[.5,...back],[.85,...hit],[1.15,...hit],[1.8,0,0,0]]);
- {const c=tailTo('coil'),h=tailTo('bite');TAIL.forEach((n,i)=>to(n,c[i],h[i]))}
- for(const[n,x,z]of[['up',1,0],['down',-1,0],['left',0,-1],['right',0,1]])to('jaw_'+n,[x*10,0,z*10],[x*48,0,z*48]);
- to('chest',[-6,0,0],[14,0,0]);to('head',[-8,0,0],[-6,-12,0]);
- for(const[s,side]of[[-1,'right'],[1,'left']]){to('arm_'+side,[0,0,s*8],[-18,0,s*16]);to(`wing_fore_${side}`,[0,-s*22,s*8],[0,s*20,-s*6]);to(`wing_hind_${side}`,[0,-s*16,0],[0,s*16,0])}
+/** The pale pictures of a copy that isn't real: washed towards moonlight, its glow weaker. */
+function fade(m){const moon=[176,178,196];for(let k=0;k<m.tex.length;k+=4){if(!m.tex[k+3])continue;const l=.3*m.tex[k]+.55*m.tex[k+1]+.15*m.tex[k+2];
+  for(const[t,strength]of[[m.tex,.34],[m.glow,.34]]){if(!t[k+3])continue;for(let i=0;i<3;i++){const grey=t[k+i]+(l-t[k+i])*.45;t[k+i]=grey+(moon[i]-grey)*strength*(1-l/400)}}
+  if(m.glow[k+3])for(let i=0;i<3;i++)m.glow[k+i]*=.8}}
+
+// ---- poses that show what the rig can do, held on their last frame. The attacks come with the fight, in their own issue.
+function poses(m){
+ const hold=(len,keys={})=>({length:len,loop:'hold',keys}),jaws=(A,a,len=.5)=>{for(const[n,x,z]of[['up',1,0],['down',-1,0],['left',0,-1],['right',0,1]])A.keys['jaw_'+n]=R([[0,0,0,0],[len,x*a,0,z*a]])};
+ const tail=(path,a,len=.5)=>{const A=hold(len);tailTo(path).forEach((v,i)=>A.keys[TAIL[i]]=R([[0,0,0,0],[len,...v]]));jaws(A,a,len);return A};
+ const bite=tail('bite',48),reach=tail('reach',34),swallow=tail('coil',-24,.4);
+ // the jaws shut and a lump goes down from the head to the small of her back
+ swallow.length=1.6;for(let i=1;i<=7;i++){const at=.4+(7-i)*.13;swallow.keys[`tail${i}_swell`]={s:[[0,1],[at,1],[at+.18,1.55],[at+.36,1]]}}
  // the shroud: wings close round her, knees up, head bowed; only the tail keeps watch
  const Q={length:1,loop:'hold',keys:{}},close=(b,...v)=>Q.keys[b]=R([[0,0,0,0],[1,...v]]);
  for(const[s,side]of[[-1,'right'],[1,'left']]){
@@ -313,21 +321,22 @@ function anims(m){
    const inner=`wing_${kind}_${side}`,bone=m.bones.find(b=>b.name==inner),tip=m.bones.find(b=>b.name==`wing_${kind}_tip_${side}`);
    const X=U.map(v=>v*s),e=euler([X,V,cross(X,V)]).map((v,i)=>+(v-bone.rotation[i]).toFixed(2));close(inner,...e);close(tip.name,...tip.rotation.map(v=>-v));
    Q.keys[inner].p=[[0,[0,0,0]],[1,[x-bone.pivot[0],y-bone.pivot[1],z-bone.pivot[2]]]];Q.keys[inner].s=[[0,1],[1,grow]]}
-  close('arm_'+side,s>0?-6:-20,0,-s*(s>0?19:-14));close('forearm_'+side,s>0?-24:-90,0,s>0?4:-34);close('leg_'+side,-18,0,-s*6);close('shin_'+side,30,0,0);close('antenna_'+side,80,0,s*30);
+  close('arm_'+side,s>0?-6:-20,0,-s*(s>0?19:-14));close('forearm_'+side,s>0?-24:-90,0,s>0?4:-34);close('leg_'+side,-18,0,-s*6);close(`leg_${side}_lower`,30,0,0);close('antenna_'+side,80,0,s*30);
   Q.keys['antenna_'+side].s=[[0,1],[1,.3]];close('shroud_'+side,0,0,s*10)}
  close('head',20,0,0);close('neck',6,0,0);
  // she sinks into her own collar and draws her legs up, so that only the false face is left
  const move=(b,c,v)=>Q.keys[b]={...Q.keys[b],[c]:[[0,c=='s'?1:[0,0,0]],[1,v]]};
  move('neck','p',[0,-13,3]);move('crown_fine','s',.35);move('mane','s',.7);
  for(const side of['right','left']){move('leg_'+side,'p',[0,9,3]);move('leg_'+side,'s',.72)}
- tailTo('keep').forEach((v,i)=>close(TAIL[i],...v));Q.keys.tail1.s=[[0,1],[1,.5]];
- // the breath: the proboscis unrolls out of her mouth, head forward
- const V={length:1.6,loop:'once',keys:{}},v=(b,c,out)=>V.keys[b]={...V.keys[b],[c]:[[0,c=='s'?1:[0,0,0]],[.4,out],[1.2,out],[1.6,c=='s'?1:[0,0,0]]]};
- v('tongue_fine','p',[0,-1,-5]);v('tongue_fine','s',3);v('head','r',[-10,0,0]);v('neck','r',[14,0,0]);v('jaw_up','r',[30,0,0]);v('jaw_down','r',[-30,0,0]);v('jaw_left','r',[0,0,30]);v('jaw_right','r',[0,0,-30]);
- m.anims={breath:V,idle:{length:T,loop:'loop',keys:idle},tail_strike:S,cocoon:Q}}
+ {const way=tailTo('coil');tailTo('keep').forEach((v,i)=>Q.keys[TAIL[i]]=R([[0,0,0,0],[.5,...way[i]],[1,...v]]));}Q.keys.tail1.s=[[0,1],[1,.5]];
+  // how far the head turns when it looks its own way
+ m.gaze=tailTo('look')[7];m.trail=tailTo('fly');
+ m.anims={pose_tail_bite:bite,pose_tail_reach:reach,pose_tail_swallow:swallow,pose_shroud:Q}}
 
-if(import.meta.url==pathToFileURL(process.argv[1]).href){const m=fever(),dir=new URL('../drafts/new_bosses/fever_moth/',import.meta.url).pathname;fs.mkdirSync(dir,{recursive:true});
+if(import.meta.url==pathToFileURL(process.argv[1]).href){const m=ondine(),R_=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
  for(const[k,A]of Object.entries(m.anims))for(const[b,ch]of Object.entries(A.keys)){if(!m.bones.some(x=>x.name==b))throw Error(k+': '+b);for(const ks of Object.values(ch))ks.forEach((x,i)=>{if(i&&x[0]<=ks[i-1][0]||x[0]>A.length+1e-6)throw Error(`${k} ${b} ${x[0]}`)})}
- const out=(f,d)=>fs.writeFileSync(dir+f,d);out('fever_moth.bbmodel',JSON.stringify(m.bbmodel()));out('fever_moth.geo.json',JSON.stringify(m.geo()));out('fever_moth.animation.json',JSON.stringify(m.gecko()));
- out('fever_moth.png',png(m.tw,m.th,m.tex));out('fever_moth_glowmask.png',png(m.tw,m.th,m.glow));
- console.log('bounds',JSON.stringify(m.bounds()),'boxes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'rows',m.used)}
+ const out=(f,d)=>{fs.mkdirSync(R_+f.slice(0,f.lastIndexOf('/')),{recursive:true});fs.writeFileSync(R_+f,d)};
+ fs.writeFileSync(new URL('../ondine.bbmodel',import.meta.url).pathname,JSON.stringify(m.bbmodel()));
+ out('geo/entity/ondine.geo.json',JSON.stringify(m.geo()));out('animations/entity/ondine.animation.json',JSON.stringify(m.gecko()));
+ for(const[k,v]of[['ondine',m],['ondine_pale',ondine({vision:true})]]){out(`textures/entity/${k}.png`,png(v.tw,v.th,v.tex));out(`textures/entity/${k}_glowmask.png`,png(v.tw,v.th,v.glow))}
+ console.log('bounds',JSON.stringify(m.bounds()),'boxes',m.cubes().length,'bones',m.bones.length,'rows',m.used)}
