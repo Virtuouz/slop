@@ -127,6 +127,10 @@ export function centipede(){
  m.bone('look','torso',hp).bone('head','look',hp,[0,0,7]);
  const H=(n,f,sz,mat,rot)=>add(m,'head',n,[hp[0]+f[0],hp[1]+f[1],hp[2]+f[2]],sz,mat,rot);
  head(m,'head',[hp[0],hp[1]-5,hp[2]-8],{w:12,h:18,side:WAXY,lids:true});
+ // a face with bones under it: a hanging brow, jutting cheeks and jaw, and the eyes deep between them
+ for(const g of[-1,1]){H('brow_ridge',[g*3.2-2.5,7,-10.4],[5,2,3],WAXY,[10,0,g*-14]);H('cheek_bone',[g*4.6-1.5,1,-9.8],[3,3,3],WAXY,[0,g*24,g*22]);
+  H('cheek_hollow',[g*3.6-1.5,-2,-8.4],[3,3,1],F.dim(WAXY,.6));H('jaw_angle',[g*5-1,-4,-8],[2,4,4],WAXY,[0,g*12,g*-10])}
+ H('brow_root',[-1,7,-9.6],[2,2,2],WAXY);H('jaw_point',[-2,-6,-10],[4,3,3],WAXY,[-8,0,0]);
  m.bone('gullet','head',[0,hp[1]-2,hp[2]-6]);add(m,'gullet','gullet',[hp[0]-1,hp[1]-2,hp[2]-6],[2,1,1],Z.dark);
   // long wet hair from the crown
  strands(m,'head',[[1,[-2,13.6,-4],[-6.2,10,-6.2],[-6,-2,-6]],[1,[-1,14,-1],[-6.4,11,-1],[-7.6,-6,-1]],[1,[0,14,2],[-5.4,10,5],[-4,-10,6]],
@@ -146,9 +150,10 @@ export function centipede(){
  Z.pack(m);return m}
 
 /** Green wounds along the whole length, so that its size shows at night. */
-function embers(m,J,hp,C){const E=(b,p)=>F.onSkin(m,b,p);
- for(let i=3;i<N;i++){const O=J[i],g=i%2?1:-1,x=7.8*Math.max(.75,TAPER[i]);E('seg_'+(i+1),[g*x,O[1]+2,O[2]+4]);if(i%3==1)E('seg_'+(i+1),[-g*x*.9,O[1]-1,O[2]+13]);if(i==10)E('seg_11',[0,O[1]+4,O[2]+SPAN])}
- for(const g of[-1,1])E('torso',[C[0]+g*12.4,C[1]+5,C[2]-1]);E('torso',[C[0]-4,C[1]-9,C[2]-3.4]);}
+function embers(m,J,hp,C){const E=(b,p)=>F.onSkin(m,b,p,6);
+ for(const[i,g]of[[4,1],[6,-1],[9,1],[11,-1]]){const O=J[i-1];E('seg_'+i,[g*7.8*Math.max(.75,TAPER[i-1]),O[1]+3,O[2]+6])}
+ for(const g of[-1,1])E('torso',[C[0]+g*12.4,C[1]+5,C[2]-3]);
+ for(const x of[-4,1])add(m,'head','eye',[hp[0]+x,hp[1]+4.5,hp[2]-8.2],[3,2,1],F.eye);}
 /** The grave light climbs from the tail to the head: each segment's flanks and spine, the breast, the stone, the face. */
 function warnings(m,J,hp,C){
  const light=(f,w,h,r)=>(x,y)=>[...Z.mix(Z.GREEND,Z.GREEN,.3+r()*.7),1];

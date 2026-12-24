@@ -118,9 +118,10 @@ export function titan(){
  warnings(m);
  Z.pack(m);return m}
 /** Green wounds on what makes up his outline, to be seen at night. */
-function embers(m){const E=(b,p)=>F.onSkin(m,b,p);
- for(const[s,n]of sides){E('arm_'+n,[s*18,48,-8]);E('arm_'+n,[s*(ELBOW[0]+4),ELBOW[1]+4,ELBOW[2]]);E('forearm_'+n,[s*(HAND[0]+4),16,HAND[2]+6]);E('leg_'+n,[s*13,10,22])}
- E('grave',[-12,52,9]);E('grave',[11,40,12]);}
+function embers(m){const E=(b,p)=>F.onSkin(m,b,p,6);
+ for(const[s,n]of sides)E('arm_'+n,[s*20,51,-12]);
+ E('torso',[-7,54,-2]);E('grave',[9,50,10]);
+ for(const x of[-4,1])add(m,'head','eye',[x,27.5,-29.2],[3,2,1],F.eye);}
 
 /** Chains pull tight one after another, then the grave light: the arms' wounds, the chest, the stone, the face. */
 function warnings(m){

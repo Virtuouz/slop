@@ -32,7 +32,9 @@ export function onSkin(m,bone,at,size=3){const D=Math.PI/180;let best,far=Infini
    n=Math.hypot(...at.map((v,i)=>v-w[i]));if(n<far){far=n;best=w}}
  m.cube(bone,best.map(v=>v-size/2),[size,size,size],ember,{name:'ember'})}
 /** A wound on the outline that the grave light shows through: small, and the only thing to see at night. */
-export const ember=(f,w,h,r)=>(x,y)=>x==Math.floor(w/2)&&y>=Math.floor(h/2)-(h>2?1:0)&&y<=Math.floor(h/2)?[96,190,90,.85]:[...sh(RED,.85+r()*.3),0];
+export const ember=(f,w,h,r)=>(x,y)=>x>0&&x<w-1&&y>=Math.floor(h/2)-1&&y<=Math.floor(h/2)?[92,180,86,.8]:[...sh(RED,.85+r()*.3),0];
+/** An eye that is never quite shut: small, and lit enough to find the face at night. */
+export const eye=(f,w,h,r)=>()=>[...sh([112,214,100],.9+r()*.15),.9];
 /** Bone that has been through the earth. */
 export const bone=Z.old_bone([150,134,102]);
 /** A painter seen in less light. */
