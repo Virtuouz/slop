@@ -279,8 +279,18 @@ Every field is optional, but the file must be there.
 | `tracking` | The bone turns smoothly towards the nearest player while the mob is idle, and not while it attacks. Leave it out for the plain vanilla head turn |
 
 Conditions for `parts`: `charged`, `angry`, `drawing` (a bow), `drinking`, `casting`, `climbing`,
-`carrying` (an enderman's block), `baby`, `burning`, and any mark the server sets with
+`carrying` (an enderman's block), `baby`, `burning`, `holding_<item>` (in either hand), and any mark the server sets with
 `MobLooks.mark(mob, "name", true)`, such as a plate that broke off.
+
+A model can have its own version of a held item, such as the skeleton's bow of spine:
+
+```json
+"parts": { "holding_bow": { "show": ["bow"] } }
+```
+
+The `bow` bones then show only while the mob holds a bow, and the game doesn't draw the bow item
+itself. With a sword or nothing they are gone, and the sword is drawn at `item_right` or
+`item_left` as usual. Items of other mods are written `holding_<mod>:<item>`.
 
 ## Bone names
 

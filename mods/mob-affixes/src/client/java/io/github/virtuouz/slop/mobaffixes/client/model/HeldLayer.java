@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,13 +44,18 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
         Mob mob = renderer.getCurrentEntity();
         LookSpec.Anchor right = at(bone, "item_right");
         if (right != null) {
-            ItemStack stack = mob.isLeftHanded() ? mob.getOffhandItem() : mob.getMainHandItem();
-            return right.bows() || !(stack.getItem() instanceof BowItem) ? stack : null;
+            return drawn(mob.isLeftHanded() ? mob.getOffhandItem() : mob.getMainHandItem());
         }
         if (at(bone, "item_left") != null) {
-            return mob.isLeftHanded() ? mob.getMainHandItem() : mob.getOffhandItem();
+            return drawn(mob.isLeftHanded() ? mob.getMainHandItem() : mob.getOffhandItem());
         }
         return null;
+    }
+
+    /** Nothing if the model has bones of its own that show while this is held. */
+    private ItemStack drawn(ItemStack stack) {
+        LookSpec.Part own = look.parts().get(MobStates.holding(stack));
+        return own == null || own.show().isEmpty() ? stack : null;
     }
 
     @Override

@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -12,6 +14,7 @@ import net.minecraft.world.entity.monster.SpellcasterIllager;
 import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.Animation;
@@ -24,6 +27,7 @@ import software.bernie.geckolib.constant.DataTickets;
 /** The animations for what the vanilla model would show, each only if the look has it. */
 final class MobStates {
     private static final int BLEND_TICKS = 2;
+    private static final String HOLDING = "holding_";
 
     private MobStates() {}
 
@@ -47,8 +51,22 @@ final class MobStates {
                     entity instanceof EnderMan enderman && enderman.getCarriedBlock() != null;
             case "baby" -> entity instanceof LivingEntity living && living.isBaby();
             case "burning" -> entity.isOnFire();
-            default -> VisibleBosses.marks(entity).contains(condition);
+            default ->
+                    condition.startsWith(HOLDING)
+                            ? entity instanceof LivingEntity living
+                                    && (condition.equals(holding(living.getMainHandItem()))
+                                            || condition.equals(holding(living.getOffhandItem())))
+                            : VisibleBosses.marks(entity).contains(condition);
         };
+    }
+
+    /** The condition that is true while this is held, such as {@code holding_bow}. */
+    static String holding(ItemStack stack) {
+        ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return HOLDING
+                + (item.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
+                        ? item.getPath()
+                        : item.toString());
     }
 
     /** The animation for this: the look's own, or a stand-in, or null if it has neither. */

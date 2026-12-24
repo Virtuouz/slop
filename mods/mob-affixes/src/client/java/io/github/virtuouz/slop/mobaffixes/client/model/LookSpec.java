@@ -31,16 +31,8 @@ record LookSpec(
 
     record Tracking(String bone, float range, float yaw, float pitch) {}
 
-    /**
-     * A bone of the model, and how far from its pivot in pixels.
-     *
-     * @param bows whether a bow is drawn there, or the model has its own
-     */
-    record Anchor(String bone, float x, float y, float z, boolean bows) {
-        Anchor(String bone, float x, float y, float z) {
-            this(bone, x, y, z, true);
-        }
-    }
+    /** A bone of the model, and how far from its pivot in pixels. */
+    record Anchor(String bone, float x, float y, float z) {}
 
     static ResourceLocation geo(String path) {
         return SlopMobAffixes.id("geo/" + path + ".geo.json");

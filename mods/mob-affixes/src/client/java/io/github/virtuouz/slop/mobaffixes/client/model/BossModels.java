@@ -109,7 +109,7 @@ public final class BossModels {
     record Title(Look look, Map<String, String> standIns, Map<String, LookSpec.Anchor> anchors) {
         /**
          * @param toned drawn for a tier below the bosses: without the glow, and showing what the
-         *     normal mob does
+         *     normal mob does and holds
          */
         LookSpec spec(boolean toned) {
             String name = look.title();
@@ -122,10 +122,10 @@ public final class BossModels {
                     !toned,
                     look.strikes(),
                     Map.of(),
-                    Map.of(),
+                    toned ? PARTS.getOrDefault(name, Map.of()) : Map.of(),
                     null,
                     toned ? standIns : Map.of(),
-                    anchors);
+                    toned ? anchors : Map.of());
         }
     }
 
@@ -144,7 +144,7 @@ public final class BossModels {
                     "gravelord",
                     Map.of("item_right", new LookSpec.Anchor("forearm_right", 0, -9, -1)),
                     "bone_sovereign",
-                    Map.of("item_right", new LookSpec.Anchor("forearm_left", 0, -9, -1, false)),
+                    Map.of("item_right", new LookSpec.Anchor("forearm_right", 0, -9, -1)),
                     "void_herald",
                     Map.of(
                             "item_right", new LookSpec.Anchor("hand_right", 0, -3, 0),
@@ -153,6 +153,12 @@ public final class BossModels {
                     Map.of("item_right", new LookSpec.Anchor("hand_right", 0, -2, 0)),
                     "archsummoner",
                     Map.of("item_right", new LookSpec.Anchor("hand_right", 0, -2, 0)));
+
+    // A skeleton with a sword or nothing has no bow of spine.
+    private static final Map<String, Map<String, LookSpec.Part>> PARTS =
+            Map.of(
+                    "bone_sovereign",
+                    Map.of("holding_bow", new LookSpec.Part(List.of("bow"), List.of())));
 
     private static final Map<String, Title> TITLES =
             ALL.stream()
