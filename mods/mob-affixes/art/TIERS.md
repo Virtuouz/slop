@@ -15,8 +15,9 @@ is how far a tier look's glow is drawn (default 32 blocks, times the mob's size)
 vanilla ones, unless they are in the middle of an ability.
 
 A titled boss keeps its boss model even with the setting on, until a finished look is made for
-exactly its mob and tier. A settings file with `"placeholder": true`, such as those of the creeper
-examples, is not finished: leave the line out of a real look.
+exactly its mob and tier. A finished Netherite or Nether Star look then replaces the boss model
+for everyone with GeckoLib, with the setting on or off. A settings file with `"placeholder": true`
+is not finished: leave the line out of a real look.
 
 ## Look names
 
@@ -67,7 +68,7 @@ The editable Blockbench file is `art/looks/<mob>/<look>.bbmodel`. A family's scr
 1. Read the family's page below, and look at `tier_outlines.png`.
 2. Write `art/scripts/<mob>_tiers.mjs`. `creeper_tiers.mjs` shows the shape: a function that
    builds the model for a tier, and one call of `finishLook(model, { look, settings })` for each.
-   The `netherite` and `nether_star` creepers are still placeholders, until the bosses are made.
+   The `netherite` and `nether_star` creepers are the bosses, made by `creeper_bosses.mjs`.
 3. Keep the bone names of the boss model. A script that starts from a boss script, which writes
    left and right the other way round, passes `swapped: true`.
 4. Give Leather all of `idle`, `walk`, `attack`, `hurt`, `death`, and an animation for each ability
@@ -82,6 +83,31 @@ The editable Blockbench file is `art/looks/<mob>/<look>.bbmodel`. A family's scr
    gives each tier its size by itself.
 
 Once a model has been edited by hand in Blockbench, don't run its script again.
+
+## Putting in a boss pair
+
+1. Files: `art/scripts/<mob>_bosses.mjs` (the two shapes and their settings, ending in `writeLook`), its
+   animations beside it, both on `boss_kit.mjs`; `creeper_bosses.mjs` shows it. `./install.sh <mob>_bosses`.
+2. A finished settings file (no `placeholder`) replaces the old boss model whatever `tier_looks` says.
+3. Bones: those of the old boss model, under `body`, `torso`, `neck`, `look`, `head`; `warn_*` parts for
+   warnings; each leg with a `_lower` and a `_foot` child. Never key `look`, or a jaw that hangs still.
+4. Strikes: `strikes` in the settings holds the second the config says (`<move>_windup_seconds`). Put the
+   blow's keyframe exactly there, and don't shift it to make up for display delay.
+5. A sheet shows day and night from front, side, back and a corner with a player beside it; each move
+   building up, striking and after; strips of standing still and walking.
+6. For pictures: an invulnerable mob can't be targeted, so a boss only strolls after it. With a player or a
+   mob it can target in range it fights from where it is. Film a walk by moving it with `tp` every tick, and
+   test that it walks with a game test (`GiantsGameTest`).
+
+## Footsteps, camera shake and arriving
+
+- **Footsteps.** Give a walk the times its feet come down, `walk.steps = [0.1, 0.57]` in seconds, before
+  `gecko()` writes it. On each, a client makes a low step and dust, and shakes the view within 12 blocks
+  (`camera_shake` in the client settings). Loudness and shake go by the mob's scale, full from 3.5.
+- **Arriving.** In the boss's `MoveSet`, override `arrivalTicks(mob)` with how long it takes (0 for a tier
+  that doesn't) and `arriving(mob)` with its sounds and particles. Put `"spawn": <seconds>`, the same
+  length, in the look's `strikes` and make a `spawn` animation. Meanwhile it stands still, uses no move and
+  can't be hurt. This happens when it appears by itself or by `/affix spawn`, not when it is loaded again.
 
 ## Materials and helpers
 

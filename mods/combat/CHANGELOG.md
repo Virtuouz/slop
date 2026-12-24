@@ -36,3 +36,7 @@
 - Stagger bars: heavy attacks and perfect blocks fill them, and they grow with the group. The Wither,
   the Warden and the Elder Guardian stop for 3 seconds with a full one and take more damage. Other
   mods can give their mobs one. The bar is drawn under the boss bar.
+- A weapon in each hand: the light combo alternates the hands, the heavy attack uses both, each
+  weapon hits with its own numbers, and a pair does 15% more damage over time and blocks 40%.
+  Two-handed weapons need the grip attribute or the `one_handed` component. Pairs can be set in data
+  packs and in the config.

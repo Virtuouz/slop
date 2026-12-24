@@ -4,21 +4,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
-/** Brings what an older version of the mod wrote up to date, and keeps the owner's own values. */
+/** Balance values that changed, so that a file that never touched them gets the new ones. */
 final class OldDefaults {
     private OldDefaults() {}
 
-    static void takeOver(JsonObject file) {
-        // Only once, or weapons the owner has taken out since would come back.
-        if (!(file.get("config_version") instanceof JsonPrimitive version)
-                || version.getAsInt() < 3) {
-            Reward.addWeapons(file);
-        }
-        forgetBalance(file);
-    }
-
-    /** Version 4 made the bosses tougher, and changed their weak states to go with it. */
-    private static void forgetBalance(JsonObject file) {
+    /** Version 8 made the bosses tougher, and changed their weak states to go with it. */
+    static void forget(JsonObject file) {
         forget(file, 300, "tiers", "netherite", "health");
         forget(file, 600, "tiers", "nether_star", "health");
         value(file, "walking_cataclysm", "vulnerable_seconds", 8);
@@ -27,6 +18,7 @@ final class OldDefaults {
         value(file, "gravelord", "vulnerable_enraged_after_moves", 4);
         value(file, "gravelord", "vulnerable_seconds", 6);
         value(file, "gravelord", "unburdened_back_multiplier", 2);
+        value(file, "gravelord", "unburdened_max_seconds", 12);
         value(file, "bone_sovereign", "unstrung_crack_percent", 12);
         value(file, "silk_tyrant", "vulnerable_damage_multiplier", 1.5);
         value(file, "silk_tyrant", "cocoon_heal_percent", 3);

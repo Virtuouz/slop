@@ -447,7 +447,7 @@
         "vulnerable_after_moves": 3.0,
         "vulnerable_enraged_after_moves": 3.0,
         "vulnerable_min_gap_seconds": 25.0,
-        "vulnerable_seconds": 9.0,
+        "vulnerable_seconds": 8.0,
         "vulnerable_damage_multiplier": 1.0,
         "cleave_windup_seconds": 0.6,
         "cleave_cooldown_seconds": 1.5,
@@ -486,7 +486,7 @@
         "gravestone_damage": 0.3,
         "gravestone_arc_degrees": 140.0,
         "knockback_resistance": 0.8,
-        "unburdened_max_seconds": 12.0,
+        "unburdened_max_seconds": 14.0,
         "unburdened_turn_seconds": 4.0,
         "unburdened_back_multiplier": 3.0,
         "unburdened_cleave_speed": 1.25,
@@ -1331,12 +1331,12 @@
         },
         "netherite": {
           "scale": 2.2,
-          "width": 2.3,
+          "width": 3.5,
           "height": 0.0
         },
         "nether_star": {
           "scale": 3.5,
-          "width": 3.6,
+          "width": 5.8,
           "height": 0.0
         }
       },
@@ -1363,13 +1363,13 @@
         },
         "netherite": {
           "scale": 2.2,
-          "width": 2.8,
-          "height": 5.0
+          "width": 3.5,
+          "height": 3.3
         },
         "nether_star": {
           "scale": 3.4,
-          "width": 4.3,
-          "height": 7.7
+          "width": 3.0,
+          "height": 5.0
         }
       },
       "minecraft:skeleton": {
@@ -1463,9 +1463,9 @@
           "height": 0.0
         },
         "nether_star": {
-          "scale": 2.6,
-          "width": 2.7,
-          "height": 0.0
+          "scale": 3.1,
+          "width": 1.6,
+          "height": 9.0
         }
       },
       "minecraft:witch": {
@@ -1523,8 +1523,8 @@
         },
         "netherite": {
           "scale": 2.1,
-          "width": 1.9,
-          "height": 0.0
+          "width": 3.0,
+          "height": 4.9
         },
         "nether_star": {
           "scale": 3.2,
@@ -1800,7 +1800,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 4,
+  "config_version": 8,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

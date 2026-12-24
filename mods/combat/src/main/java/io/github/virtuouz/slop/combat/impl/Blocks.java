@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Guard;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
@@ -226,7 +227,9 @@ public final class Blocks {
 
     @Nullable
     private static Guard guard(ServerPlayer player, ItemStack stack) {
-        return Movesets.of(player.registryAccess(), stack)
+        return DualWielding.of(player)
+                .map(DualWielding.Pair::weapon)
+                .or(() -> Movesets.of(player.registryAccess(), stack))
                 .flatMap(found -> found.moveset().block())
                 .orElse(null);
     }

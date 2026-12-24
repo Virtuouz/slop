@@ -18,6 +18,7 @@ same file,
 `glow_distance` (default 32) and `detail_distance` (default 16) set how many blocks away their glow
 and small details are still drawn. Beyond `look_distance` (default 48) mobs from Leather to Diamond
 look like vanilla ones, except during an ability. Bigger mobs keep all three up to further away.
+`camera_shake` (default on) shakes your view with the steps of a large boss within 12 blocks.
 
 ## Tiers
 

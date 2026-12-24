@@ -54,7 +54,8 @@ public final class WorkbenchMenu extends AbstractContainerMenu {
                 new Slot(inputs, WEAPON, 15, 20) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
-                        return WeaponRegistries.typeOf(registries, stack.getItem()).isPresent();
+                        return WeaponRegistries.typeOf(registries, stack.getItem()).isPresent()
+                                || Weapons.isRolled(stack);
                     }
 
                     @Override

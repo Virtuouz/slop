@@ -29,11 +29,14 @@ public final class CombatData {
     public static final ResourceKey<Registry<Loaded<Moveset>>> MOVESETS = key("moveset");
     public static final ResourceKey<Registry<Loaded<WeaponEntry>>> WEAPONS = key("weapon");
 
+    public static final ResourceKey<Registry<Loaded<DualEntry>>> DUALS = key("dual");
+
     private CombatData() {}
 
     public static void register() {
         DynamicRegistries.registerSynced(MOVESETS, Loaded.codec(Moveset.CODEC));
         DynamicRegistries.registerSynced(WEAPONS, Loaded.codec(WeaponEntry.CODEC));
+        DynamicRegistries.registerSynced(DUALS, Loaded.codec(DualEntry.CODEC));
         ServerLifecycleEvents.SERVER_STARTING.register(
                 server -> problems(server.registryAccess()).forEach(SlopCombat.LOGGER::warn));
     }
@@ -71,7 +74,21 @@ public final class CombatData {
                                 file(WEAPONS, id) + " is skipped: moveset: there is no " + moveset);
                     }
                 });
+        all(registries, DUALS)
+                .forEach((id, loaded) -> {
+                    if (loaded.value().isEmpty()) {
+                        problems.add(file(DUALS, id) + " is skipped: " + loaded.error());
+                    }
+                });
         return problems;
+    }
+
+    /** The pair files that could be read. */
+    public static Map<ResourceLocation, DualEntry> duals(RegistryAccess registries) {
+        Map<ResourceLocation, DualEntry> duals = new LinkedHashMap<>();
+        all(registries, DUALS)
+                .forEach((id, loaded) -> loaded.value().ifPresent(e -> duals.put(id, e)));
+        return duals;
     }
 
     private static String file(ResourceKey<?> registry, ResourceLocation id) {
