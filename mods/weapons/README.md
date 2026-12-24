@@ -1,8 +1,8 @@
 # Slop Weapons
 
 Weapons with random effects whose total power is still known, shown as tier I to V. **It is in
-development: there are three weapons with six effects, two gems and one named weapon. Only bosses of
-Mob Affixes drop weapons yet.**
+development: there are three weapons with seven effects, three gems and one named weapon. Only bosses of
+Mob Affixes drop these three yet; vanilla's and other mods' weapons roll too.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
@@ -109,6 +109,48 @@ rarity, effects and gems stay; damage, speed, reach and the effects' numbers are
 The line under the slots says why something can't be done. A weapon without a material, such as one
 from a plain `/give`, can't be reworked.
 
+## Vanilla's and other mods' weapons
+
+Their melee weapons roll a rarity, effects and gem slots too. They keep their look, damage, speed,
+durability, enchantments and abilities; the roll only adds.
+
+**Which:** anything that doesn't stack and hits harder than a bare hand, such as swords, axes and the
+mace. Pickaxes, shovels and hoes don't roll, and bows, crossbows and tridents don't yet.
+
+**When,** once in an item's life:
+
+| It comes from | Chance to roll |
+|---|---|
+| Chests, vaults, archaeology | 25% |
+| Fishing | 25% |
+| A trade, as you take it | 25% |
+| Crafting or a crafter, as it is made or taken; Rare at most | 25% |
+| A mob that came with it | 10% |
+| A boss | 100% |
+
+A weapon that comes up empty stays exactly as vanilla makes it. Weapons you already have, ones from
+`/give` or the creative menu, and ones a mob picked up never draw. The result slot of a crafting
+grid or a trade says that the weapon may roll. The anvil rolls any of them, the first time too, for
+the price of a re-roll and with every rarity.
+
+- **Tier** follows the weapon's damage and speed: about II for diamond and III for netherite. A
+  smithing upgrade keeps the roll and raises the tier.
+- **Effects** work at half the strength of ours, because the damage isn't reduced for them.
+  Featherweight is either on or off, so it can't work at half: it works fully and rolls half as
+  often instead (its `weight` times `effect_power`). The gem works fully.
+- **Kind,** for which effects fit: the item tag `slop_weapons:kind/sword`, `kind/dagger` or
+  `kind/hammer`, else how Slop Combat swings it, else its tags, damage and speed.
+- Gems are set at the workbench. Parts can't be swapped.
+- Enchanting and repairing work as always. Grid repair and the grindstone refuse combinations that
+  would lose a roll.
+- The roll is kept in the item's vanilla custom data, so without this mod the weapon is still there.
+
+In `config/slop_weapons.json`, under `other_weapons`: `enabled`, `chest_chance`, `fishing_chance`,
+`trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance`, `crafted_max_rarity` (`uncommon` or
+`rare`), `effect_power` (0.5), `excluded` (item IDs or mod IDs) and `kinds` (item or mod ID to weapon
+type). Items in the tag `slop_weapons:no_roll` never roll. Turning it off stops new rolls; rolled
+weapons keep theirs. An effect's own `other_weapons` number scales it further.
+
 ## Effects
 
 A rolled weapon gets as many effects as its rarity says. Their cost comes out of its damage, so
@@ -123,6 +165,7 @@ is in the main hand, and the tooltip names each one with its numbers.
 | Vitality | More health | +2 to +4 health |
 | Swiftness | More movement speed, at most 10% | +5% to +9% |
 | Last Breath | A kill with the weapon heals | 1.5 to 2.5 health |
+| Featherweight | A two-handed weapon is held in one hand, so it can be one of a [pair](../combat/README.md). Only two-handed weapons roll it, and only with Slop Combat | on or off; takes 15% to 20% of the budget |
 
 - Without Slop Combat only a fully ready swing counts as a hit, so fast clicking sets off nothing.
 - Damage from an effect ignores armor and never sets off an effect, so a kill by bleeding doesn't
@@ -131,7 +174,7 @@ is in the main hand, and the tooltip names each one with its numbers.
 - Health that goes with a weapon comes back if you take it in hand again within 3 s.
 - An effect that needs a mod that isn't there, or any effect of a broken weapon, is asleep: the
   tooltip says why, and it costs no damage.
-- The "weapon skill" key (V) is for effects from data packs or other mods; none of the six uses it.
+- The "weapon skill" key (V) is for effects from data packs or other mods; none of the seven uses it.
 
 ### Own effects
 
@@ -153,7 +196,8 @@ is in the main hand, and the tooltip names each one with its numbers.
 | `price` | `damage_per_second` (`uptime`, default 1), `per_unit` (`points`) |
 
 `"$strength"` is what the weapon's share pays for. A stat boost has `attribute` and `operation`
-instead of trigger, conditions and actions. `cooldown` (seconds), `maximum` and `requires` (a mod
+instead of trigger, conditions and actions, and `"one_handed": true` in their place makes a
+two-handed weapon one-handed (only such weapons roll it). `cooldown` (seconds), `maximum` and `requires` (a mod
 ID) may be added. A weapon type of your own gets effects once it is in the weapon type tag that
 `types` names. The entity tags `slop_weapons:bloodless` and `slop_weapons:bosses` can be extended.
 
@@ -184,6 +228,7 @@ Legendary weapons two.
 |---|---|
 | Blood Debt | Damage you take is held back for 4 s. Your hits pay it off with half of what they deal. What is left then hits at once and can kill |
 | Left-Behind Shade | The weapon skill key (V) leaves your shade where you stand. Press it again within 6 s to go back to it, at most 16 blocks away. Then it rests 12 s |
+| Giant's Grip | Its weapon is held in one hand, so a two-handed one can be one of a pair. It works from either hand, doesn't count toward the two at work, and each weapon needs its own. Only found with Slop Combat |
 
 - **Setting:** at the weapon workbench, choose the Gems tab, put the gem in the lowest of the three
   slots, pick a gem slot and press Set. A gem that is already there breaks; the screen says so
@@ -209,7 +254,8 @@ A gem is a file, `data/<pack>/slop_weapons/gem/<name>.json`:
 ```
 
 `blood_debt` takes `seconds` and `repaid` (the part of a hit's damage that pays), and
-`left_behind_shade` takes `seconds`, `range` and `rest`. `weight` is how often chests pick it, and
+`left_behind_shade` takes `seconds`, `range` and `rest`, and
+`one_handed` takes nothing. `weight` is how often chests pick it, and
 `model` the item's look (0 a plain stone). Its name is the lang key `gem.<pack>.<name>`. Other mods
 add behaviors through `io.github.virtuouz.slop.weapons.api.gem`. The chance in chests is the loot
 table `slop_weapons:gems`, and its function `slop_weapons:gem` picks a gem (or the one in `gem`).

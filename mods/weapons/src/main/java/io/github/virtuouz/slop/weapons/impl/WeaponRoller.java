@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.Tiers;
+import io.github.virtuouz.slop.weapons.impl.data.EffectData;
 import io.github.virtuouz.slop.weapons.impl.data.Loaded;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
@@ -20,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -45,12 +48,20 @@ public final class WeaponRoller {
     public record EffectChoice(ResourceLocation id, double minShare, double maxShare, int weight) {}
 
     /**
-     * The effects a weapon of this type may get: those whose types it is in and that can act here.
+     * The effects a weapon may get: those whose types its type is in and that can act here. One
+     * that makes a weapon one-handed is only for a weapon that takes both hands, and rolls less
+     * often on vanilla's and other mods', where it can't work at half its strength.
      */
     private static List<EffectChoice> effectsFor(
-            HolderLookup.Provider registries, ResourceLocation type) {
+            HolderLookup.Provider registries, ResourceLocation type, ItemStack stack) {
+        boolean both =
+                registries instanceof RegistryAccess access && DualWield.twoHanded(access, stack);
+        double other =
+                stack.getItem() instanceof WeaponItem
+                        ? 1
+                        : Math.min(1, WeaponConfig.file().get().otherWeapons().effectPower());
         return all(registries, WeaponRegistries.EFFECTS).stream()
-                .filter(e -> e.value().weight() > 0)
+                .filter(e -> !e.value().oneHanded() || both)
                 .filter(e -> Weapons.asleep(e.value(), CombatSignals.isActive()).isEmpty())
                 .filter(e ->
                         e.value().typeTag().map(tag -> isIn(registries, type, tag)).orElse(true))
@@ -59,8 +70,17 @@ public final class WeaponRoller {
                                 e.id(),
                                 e.value().share().min(),
                                 e.value().share().max(),
-                                e.value().weight()))
+                                weight(e.value(), stack, other)))
+                .filter(choice -> choice.weight() > 0)
                 .toList();
+    }
+
+    private static int weight(EffectData effect, ItemStack stack, double other) {
+        if (!effect.oneHanded() || stack.getItem() instanceof WeaponItem) {
+            return effect.weight();
+        }
+        double part = other * Math.min(1, effect.otherWeapons());
+        return (int) Math.round(effect.weight() * part);
     }
 
     private static boolean isIn(
@@ -99,7 +119,17 @@ public final class WeaponRoller {
                             .orElse(true);
             return ofType ? NamedWeapons.create(id, registries, random) : Optional.empty();
         }
-        return roll(request, registries, random, type -> effectsFor(registries, type));
+        return roll(
+                request,
+                registries,
+                random,
+                type -> effectsFor(registries, type, weaponOf(registries, type)));
+    }
+
+    private static ItemStack weaponOf(HolderLookup.Provider registries, ResourceLocation type) {
+        return WeaponRegistries.get(registries, WeaponRegistries.TYPES, type)
+                .map(found -> new ItemStack(BuiltInRegistries.ITEM.get(found.item())))
+                .orElse(ItemStack.EMPTY);
     }
 
     /** Like {@link #roll}, from these effects. */
@@ -176,13 +206,17 @@ public final class WeaponRoller {
             ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
         WeaponData data = Weapons.data(stack);
         Optional<ResourceLocation> type =
-                all(registries, WeaponRegistries.TYPES).stream()
-                        .filter(e ->
-                                e.value()
-                                        .item()
-                                        .equals(BuiltInRegistries.ITEM.getKey(stack.getItem())))
-                        .map(Entry::id)
-                        .findFirst();
+                stack.getItem() instanceof WeaponItem
+                        ? all(registries, WeaponRegistries.TYPES).stream()
+                                .filter(e ->
+                                        e.value()
+                                                .item()
+                                                .equals(
+                                                        BuiltInRegistries.ITEM.getKey(
+                                                                stack.getItem())))
+                                .map(Entry::id)
+                                .findFirst()
+                        : Optional.of(OtherKinds.kind(registries, stack));
         Optional<Entry<Rarity>> rarity =
                 pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random);
         if (type.isEmpty() || rarity.isEmpty()) {
@@ -205,7 +239,7 @@ public final class WeaponRoller {
                         data.blade(),
                         data.handle(),
                         effects(
-                                effectsFor(registries, type.get()),
+                                effectsFor(registries, type.get(), stack),
                                 rarity.get().value().effects(),
                                 room,
                                 random),
@@ -214,6 +248,45 @@ public final class WeaponRoller {
                                         0, Math.min(gems.size(), rarity.get().value().gems()))),
                         data.named(),
                         data.version()));
+    }
+
+    /**
+     * Gives another weapon its first roll.
+     *
+     * @param best the name of the best rarity it may get, of this mod's; with it no rarity rolls
+     *     that has more effects or gem slots
+     */
+    static void first(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            Optional<String> best) {
+        List<Entry<Rarity>> rarities = all(registries, WeaponRegistries.RARITIES);
+        if (best.isPresent()) {
+            ResourceLocation id =
+                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, best.get());
+            Optional<Rarity> limit =
+                    WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id);
+            rarities =
+                    rarities.stream()
+                            .filter(e ->
+                                    limit.map(most ->
+                                                    e.value().effects() <= most.effects()
+                                                            && e.value().gems() <= most.gems())
+                                            .orElse(false))
+                            .toList();
+        }
+        Optional<Entry<Rarity>> rarity = pick(rarities, e -> e.value().weight(), random);
+        if (rarity.isEmpty()) {
+            return;
+        }
+        List<WeaponData.Effect> effects =
+                effects(
+                        effectsFor(registries, OtherKinds.kind(registries, stack), stack),
+                        rarity.get().value().effects(),
+                        WeaponConfig.file().get().maxShare(),
+                        random);
+        new OtherRoll(rarity.map(Entry::id), effects, List.of()).write(stack);
     }
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */

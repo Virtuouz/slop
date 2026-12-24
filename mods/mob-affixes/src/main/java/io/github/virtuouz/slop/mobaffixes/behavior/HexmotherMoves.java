@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
@@ -55,6 +56,10 @@ final class HexmotherMoves extends MoveSet {
     // The other two hexes, beside the green of poison.
     static final Fx.Theme WEAK = new Fx.Theme(0x8E8697, 0x2A2630);
     private static final Fx.Theme SLOW = new Fx.Theme(0x6E4FA8, 0x1B1230);
+
+    // The health her curses have given back.
+    private static final AttachmentType<Float> HEALED =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("hexmother_healed"), Codec.FLOAT);
 
     HexmotherMoves() {
         super(
@@ -196,6 +201,22 @@ final class HexmotherMoves extends MoveSet {
             }
         }
 
+        /**
+         * Heals her from her curses, which the lantern's tether draws on too. What they can give is
+         * capped for the whole of her life, so that she can be beaten without washing them off.
+         */
+        private static boolean feed(Mob mob, Values values, float amount) {
+            float healed = mob.getAttachedOrElse(HEALED, 0F);
+            double left = mob.getMaxHealth() * values.get("curse_heal_cap_percent") / 100 - healed;
+            float before = mob.getHealth();
+            mob.heal((float) Math.clamp(left, 0, amount));
+            if (mob.getHealth() <= before) {
+                return false;
+            }
+            mob.setAttached(HEALED, healed + mob.getHealth() - before);
+            return true;
+        }
+
         /** Runes circle the cursed, and she draws life from every mark on those nearby. */
         private static void haunt(Mob mob, Values values, long time) {
             double range = values.get("curse_heal_range");
@@ -209,8 +230,9 @@ final class HexmotherMoves extends MoveSet {
                 runes(level, victim, marks, values.whole("curse_max"));
                 heal += marks * values.get("curse_heal_per_mark");
             }
-            if (heal > 0 && time % HEAL_TICKS == 0 && mob.getHealth() < mob.getMaxHealth()) {
-                mob.heal(Fight.flatHeal(mob, heal));
+            if (heal > 0
+                    && time % HEAL_TICKS == 0
+                    && feed(mob, values, Fight.flatHeal(mob, heal))) {
                 Fx.burst(level, ParticleTypes.WITCH, mob.getEyePosition(), 10, 0.3, 0);
             }
         }
@@ -792,7 +814,8 @@ final class HexmotherMoves extends MoveSet {
                 return;
             }
             float taken = before - victim.getHealth() - victim.getAbsorptionAmount();
-            mob.heal(Fight.flatHeal(mob, Math.max(0, taken) * attack.get("heal_share")));
+            float share = Fight.flatHeal(mob, Math.max(0, taken) * attack.get("heal_share"));
+            Curse.feed(mob, attack.values, share);
             ServerLevel level = attack.level();
             Vec3 middle = victim.getBoundingBox().getCenter();
             Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, middle, 4, 0.2, 0.1);

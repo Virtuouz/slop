@@ -1,10 +1,12 @@
-// DRAFT, third round, #39: the Netherite evoker, the Crimson Pontiff of the second round: a tall bell of a robe,
+// The evoker's two bosses (#39), in the shapes the owner approved. Writes their looks to out/ (install.sh
+// evoker_bosses copies them). The Netherite one, the Crimson Pontiff: a tall bell of a robe,
 // a red blindfold, a broken wheel and many hands that hold the open book. Bone names of archsummoner, so that
 // its moves play on it, and shins of its own so that it can kneel in Blood Price. +X is the boss's right.
-import{Model,stone,stamp,wave}from'./kit.mjs';
-import{HOTR,RED,GOLD,pale,cold,habit,orphrey,waxen,rusted,hide,hidebound,leaf,limb,sides,ray,strut,chain,packed,write,find,lowest,point}from'./evoker_lib.mjs';
+import{Model,stamp}from'./kit.mjs';
+import{moonlit,arcs,ember,core,flame,HOTR,RED,GOLD,pale,cold,habit,orphrey,waxen,rusted,hide,hidebound,leaf,limb,sides,ray,strut,chain,packed,write,find,lowest,point}from'./evoker_lib.mjs';
 import{sleepingGod,rest,sway}from'./evoker_god.mjs';
-export{sleepingGod};
+import{animate}from'./evoker_boss_anims.mjs';
+import{writeBoss}from'./evoker_boss_write.mjs';
 const gown=habit([54,42,54],{trim:[128,100,58]}),gown2=habit([70,56,68]),gownD=habit([40,30,42]),frock=habit([96,86,82],{trim:[120,40,36]}),
  gilt=rusted([158,122,64]),iron=rusted([64,56,60]),ironD=rusted([50,44,50]),leather=hidebound(),wax=waxen(),
  flesh=hide([146,138,132]),marble=hide([174,166,156],.08),red=habit([128,26,28],{rag:0}),redT=habit([120,24,26],{trim:GOLD}),
@@ -19,7 +21,7 @@ function hand(m,b,[x,y,z],side,{w=4,long=[4,6,5,4],curl=14,mat=marble}={}){
   m.cube(b,[fx,k[1]-(l-a)-.2,k[2]-.8],[1,l-a+1,1],flesh,{name:'finger_tip',inflate:-.12,rot:[curl*1.6+i*3,0,0],pivot:[fx,k[1],k[2]]})});
  strut(m,b,[x-side*w/2,y-1,z-.5],[x-side*(w/2+2),y-4,z-1.5],[2,2],mat,'thumb');strut(m,b,[x-side*(w/2+2),y-4,z-1.5],[x-side*(w/2+1.6),y-6.4,z-2.6],[1,1],flesh,'thumb_tip')}
 
-export function pontiff(){const m=packed(build);animate(m);return m}
+export function pontiff(){const m=packed(build);m.anims={};bloodPrice(m);return m}
 function build(tw,th){const m=new Model('evoker_netherite',tw,th,211);
  m.bone('root',null,[0,0,0]).bone('body','root',[0,22,0]);
  for(const[n,s]of sides){const x=s*5;m.bone('leg_'+n,'root',[x,22,0]).cube('leg_'+n,[x-2.5,11,-3],[5,11,6],gownD,{name:'thigh'});
@@ -98,20 +100,32 @@ function build(tw,th){const m=new Model('evoker_netherite',tw,th,211);
   const[hx,hy,hz]=Q(h);m.cube(b,[hx-1.5,hy-2,hz-1],[3,4,2],marble,{name:'extra_hand'});
   [1.6,0,-1.6].forEach((dy,j)=>{strut(m,b,[hx,hy+dy,hz-.6],[hx-s*3,hy+dy*1.25+.3,hz-1.6-j*.1],[1,1],marble,'extra_finger');strut(m,b,[hx-s*3,hy+dy*1.25+.3,hz-1.6-j*.1],[hx-s*(5.4-j*.5),hy+dy*1.3-.6,hz-.8],[1,1],flesh,'extra_tip')});}
  // nine links from the girdle to the foot of the book, as on the boss
+ warnings(m,(a,r)=>[3+r*Math.cos(a*Math.PI/180),55+r*Math.sin(a*Math.PI/180),8]);
+ arcs(m,'halo','warn_wheel',8,9);
+ moonlit(m,/^halo/,/^(shoulder|shoulder_trim|veil|veil_edge|veil_side|crown|crown_tooth|sleeve|sleeve_low|extra_sleeve|bell|bell_mouth|cuff|back_slab|hump|collar_back|train|back)$/,{k:.6,a:.8,tone:[104,114,152],ring:[138,150,192]});
  const L=links([4,25,-7],[2,24,-14]);L.forEach(({p,r},i)=>m.bone('chain_'+i,'body',p,r).cube('chain_'+i,[p[0]-(i%2?.5:1.5),p[1]-1.5,p[2]-(i%2?1.5:.5)],i%2?[1,3,3]:[3,3,1],iron,{name:'link',inflate:-.1}));
  return m}
+
+/** What lights up before a blow: the wheel, then the candles and the open book, and last the eyes. */
+function warnings(m,P){
+ m.bone('warn_wheel','halo',[3,55,8]);
+ const arc=(angles,R)=>angles.slice(1).forEach((b,i)=>strut(m,'warn_wheel',P(angles[i],R),P(b,R),[2,4],ember,'warn'));
+ arc([108,128,151,172,196,214,240],19);arc([262,283,305,330,352,372,396,420,442],19);arc([22,50,71,98,124],12.5);
+ // the bright heart that runs round the wheel
+ m.bone('warn_ring','halo',[3,55,8]);
+ for(const a of[118,298])strut(m,'warn_ring',P(a,19),P(a+24,19),[3,5],core,'warn');
+ m.bone('warn_candles','torso',[0,52,0]);
+ for(const[x,z,h]of[[-14,0,5],[-12,2,3],[-10.5,-1,2],[11,1,4],[13,-1,2]]){const y=(x<0?49.5:49.6)+h;
+  m.cube('warn_candles',[x-1.5,y,z-1.5],[3,5,3],flame,{name:'warn'}).cube('warn_candles',[x-.5,y+5,z-.5],[1,4,1],flame,{name:'warn'});}
+ m.bone('warn_book','book',[0,31,-15]);
+ for(const[x,y,w,h]of[[-9,30,18,2],[-1,25,2,13],[-7,35,14,1],[-6,26,12,1]])m.cube('warn_book',[x,y,-17],[w,h,1],ember,{name:'warn'});
+ m.bone('warn_eyes','head',[0,57,-10]);
+ for(const x of[-4,1])m.cube('warn_eyes',[x,56,-11],[3,2,1],flame,{name:'warn'});
+ m.cube('warn_eyes',[-5,58,-10.4],[10,1,1],ember,{name:'warn'}).cube('warn_eyes',[-2,62,-10],[4,4,2],flame,{name:'warn',rot:[0,0,45]});}
 
 /** Positions and turns of the nine links of a sagging chain from a to b. */
 function links(a,b,sag=4){const at=f=>a.map((v,i)=>v+(b[i]-v)*f-(i==1?4*sag*f*(1-f):0));
  return[...Array(9)].map((_,i)=>{const f=(i+.5)/9,p=at(f),v=at(f+.04).map((q,k)=>q-at(f-.04)[k]),l=Math.hypot(...v),[x,y,z]=v.map(k=>k/l);return{p,r:[Math.asin(z)*180/Math.PI,0,Math.atan2(-x,y)*180/Math.PI]}})}
-
-function animate(m){const S=(L,...a)=>({r:sway(L,...a)});
- const idle={torso:S(5,[0,0,0],[1.2,0,0]),head:S(5,[0,0,0],[2,0,2],.2),halo:S(5,[0,0,0],[0,0,7],.1),book:{p:sway(5,[0,0,0],[0,.8,0],.3)},stole_left:S(5,[1,0,0],[1.5,0,0],.2),stole_right:S(5,[1,0,0],[1.5,0,0],.45),skirt_back:S(5,[0,0,0],[1.2,0,0],.3)};
- for(const[n,s]of sides)Object.assign(idle,{['arm_'+n]:S(5,[0,0,0],[0,0,s*2.5],.1),['hand_'+n]:S(5,[0,0,0],[6,0,s*4],.3)});
- const walk={body:{p:sway(2.2,[0,0,0],[0,.8,0],0,2),r:sway(2.2,[0,0,0],[0,3,2])},torso:S(2.2,[-4,0,0],[1.5,-3,-1.5]),head:S(2.2,[4,0,0],[0,2,0],.2),halo:S(2.2,[0,0,0],[0,0,9]),
-  skirt_front:S(2.2,[-3,0,0],[4,0,0]),skirt_back:S(2.2,[-6,0,0],[3,0,0],.25),stole_left:S(2.2,[8,0,0],[6,0,2]),stole_right:S(2.2,[8,0,0],[6,0,2],.5),book:S(2.2,[0,0,0],[5,0,3],.2)};
- for(const[n,s]of sides)Object.assign(walk,{['leg_'+n]:S(2.2,[0,0,0],[14,0,0],s>0?0:.5),['shin_'+n]:S(2.2,[-6,0,0],[6,0,0],s>0?.25:.75),['arm_'+n]:S(2.2,[0,0,0],[s*7,0,s*2],.1)});
- m.anims={idle:{length:5,loop:'loop',keys:idle},walk:{length:2.2,loop:'loop',keys:walk}};bloodPrice(m)}
 
 /** Blood Price: it kneels, bowed, its arms drawn up and out, and the chained book stands open in the air over it,
  * turned down toward it. The thin arms have let go and fold away; the chain runs from the girdle up to the book. */
@@ -136,4 +150,16 @@ function bloodPrice(m){const L=4,pose={torso:[-24,0,0],head:[-20,0,6],halo:[14,0
  for(const[b,a]of[['torso',[1.5,0,0]],['head',[2,0,1.5]]])keys[b]={r:sway(L,pose[b],a,b=='head'?.25:0)};
  keys.book.r=sway(L,[-68,0,0],[2,0,4]);}
 
-if(process.argv[1].endsWith('evoker_bosses.mjs'))for(const m of[pontiff(),sleepingGod()])write(m);
+
+/** The settings file of TIERS.md. The eyes come last, as the whole family's warnings do. */
+function settings(star){
+ const n=(p,from=0,to=8)=>[...Array(to-from)].map((_,i)=>p+(from+i)),ring=star?'warn_halo_':'warn_wheel_';
+ const warn=star?[n('warn_thread_'),['warn_ring',...n(ring)],['warn_eyes']]:[['warn_ring',...n(ring)],['warn_candles','warn_book'],['warn_eyes']];
+ // the halo of the Iron Halo leaves its threads dark, and lights half after half
+ const halo=[['warn_ring',...n(ring,0,4)],[...n(ring,4,8),...(star?[]:['warn_candles','warn_book'])],['warn_eyes']];
+ return{size:star?3.2:2.1,shadow:star?1.8:2,speeds:{walk:star?1.6:1.4},
+  strikes:{iron_halo:1,crimson_verdict:1.5,blood_sigil:2,fang_line:1,dark_congregation:2.5,grimoire_pages:1,enrage:1,price_paid:.3,spawn:2.5},
+  warnings:{default:warn,iron_halo:halo,spawn:[[],[],['warn_eyes']]},parts:{}};
+}
+export const boss=star=>{const m=star?sleepingGod():pontiff();animate(m,star);return m};
+if(process.argv[1].endsWith('evoker_bosses.mjs'))for(const star of[false,true])writeBoss(boss(star),settings(star));

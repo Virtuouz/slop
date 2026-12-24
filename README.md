@@ -35,6 +35,7 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 | `./gradlew :testbed:runClient` | The game with all mods, Mod Menu and Cloth Config |
 | `./gradlew :testbed:runServer` | A development server with all mods |
 | `./gradlew :testbed:prodServer` | A real server with the finished jars, for use before a release |
+| `./gradlew :testbed:runGameTest -Pbalance=vanilla` | Measures how long each boss fight takes, with a scripted player. `combat` uses Slop Combat. See `BalanceGameTest` for the options |
 | `./gradlew :mods:<name>:publishMods` | Release dry run |
 
 The server commands stop the first time until you accept Minecraft's EULA in the `eula.txt`

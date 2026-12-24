@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
+import io.github.virtuouz.slop.mobaffixes.client.Footsteps;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.MoveClock;
@@ -79,6 +80,7 @@ final class BossAnimations implements GeoReplacedEntity {
         private boolean moving;
         private boolean blended;
         private final MoveClock clock = new MoveClock();
+        private Entity walker;
         private double moveSpeed;
         // What turns GeckoLib's time into ticks since the move began.
         private double moveOffset;
@@ -89,6 +91,12 @@ final class BossAnimations implements GeoReplacedEntity {
                     "body",
                     BLEND_TICKS,
                     state -> boss.body(state, (Body) state.getController()));
+            // The only sounds an animation asks for so far are its footfalls.
+            setSoundKeyframeHandler(event -> {
+                if (walker != null) {
+                    Footsteps.step(walker);
+                }
+            });
         }
 
         /**
@@ -149,6 +157,7 @@ final class BossAnimations implements GeoReplacedEntity {
 
     private PlayState body(AnimationState<BossAnimations> state, Body body) {
         Entity entity = state.getData(DataTickets.ENTITY);
+        body.walker = entity;
         BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
         // What the server says arrives a tick before the game lays the body down or stands it up,
         // and these animations only look right on a body as the game has it.

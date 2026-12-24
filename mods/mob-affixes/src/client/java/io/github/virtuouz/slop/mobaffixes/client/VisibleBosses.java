@@ -165,7 +165,11 @@ public final class VisibleBosses {
         BossPoses.Pose pose = POSES.get(entity.getId());
         String title = pose == null ? "" : pose.title();
         MobLooks.Look look = LOOKS.get(entity.getId());
-        if (look != null && ClientSettings.get().tierLooks() && !tooFar(entity, look, pose)) {
+        // A boss's own finished look replaces its old model whether tier looks are on or not.
+        boolean newBoss =
+                look != null && !title.isEmpty() && LookNames.tier(look.look()).isMiniboss();
+        if (look != null
+                && (newBoss || ClientSettings.get().tierLooks() && !tooFar(entity, look, pose))) {
             EntityRenderer<?> renderer =
                     title.isEmpty() ? models.look(look.look()) : models.ownLook(look.look());
             if (renderer != null) {

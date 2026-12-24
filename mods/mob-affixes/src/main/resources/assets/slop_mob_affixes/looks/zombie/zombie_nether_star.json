@@ -1,0 +1,56 @@
+{
+  "size": 3.4,
+  "shadow": 2.2,
+  "speeds": {
+    "walk": 1.3
+  },
+  "tracking": {
+    "yaw": 90
+  },
+  "strikes": {
+    "cleave": 0.6,
+    "raise_dead": 2,
+    "chain_drag": 1.5,
+    "grasping_dead": 1.5,
+    "enrage": 1,
+    "stone_falls": 1,
+    "stone_lift": 1.5,
+    "unburdened_cleave": 0.6,
+    "spawn": 2.5
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_seg_11",
+        "warn_seg_10",
+        "warn_seg_9"
+      ],
+      [
+        "warn_seg_8",
+        "warn_seg_7",
+        "warn_seg_6"
+      ],
+      [
+        "warn_seg_5",
+        "warn_seg_4"
+      ],
+      [
+        "warn_chest",
+        "warn_grave"
+      ],
+      [
+        "warn_face"
+      ]
+    ],
+    "spawn": [],
+    "stone_falls": [],
+    "stone_lift": []
+  },
+  "parts": {
+    "playing_chain_drag": {
+      "show": [
+        "chain_long"
+      ]
+    }
+  }
+}

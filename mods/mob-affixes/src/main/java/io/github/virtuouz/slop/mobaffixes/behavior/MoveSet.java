@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -66,6 +67,12 @@ class MoveSet implements Behavior {
         this.reference = size;
     }
 
+    /** Until when it is still arriving. {@link #DUE} from its spawn to its first tick. */
+    private static final AttachmentType<Long> ARRIVING =
+            AttachmentRegistry.create(SlopMobAffixes.id("arriving"));
+
+    private static final long DUE = -1;
+
     static void register() {
         // Loading the class registers the attachments.
     }
@@ -88,8 +95,11 @@ class MoveSet implements Behavior {
         return mob.hasAttached(EXPOSED);
     }
 
-    /** It is in a weak state that holds it where it is. */
+    /** It is in a weak state that holds it where it is, or has yet to finish arriving. */
     static boolean isHeld(Mob mob) {
+        if (mob.hasAttached(ARRIVING)) {
+            return true;
+        }
         Exposure exposure = mob.getAttached(EXPOSED);
         return exposure != null && exposure.control() == Exposure.Control.HELD;
     }
@@ -134,6 +144,44 @@ class MoveSet implements Behavior {
      */
     protected void specialFinished(Mob mob, Values values, int done, int limit) {}
 
+    /**
+     * How long one that has just appeared takes to arrive. Meanwhile it plays {@code spawn}, stands
+     * where it is, uses no move and can't be hurt.
+     */
+    protected int arrivalTicks(Mob mob) {
+        return 0;
+    }
+
+    /** It has started to arrive, for its sounds. */
+    protected void arriving(Mob mob) {}
+
+    /** It has just appeared in the world, as opposed to having been loaded again. */
+    final void arrive(Mob mob) {
+        if (arrivalTicks(mob) > 0) {
+            mob.setAttached(ARRIVING, DUE);
+        }
+    }
+
+    /** Whether it is arriving, which is all it does then. */
+    private boolean stillArriving(Mob mob) {
+        Long until = mob.getAttached(ARRIVING);
+        if (until == null) {
+            return false;
+        }
+        long now = mob.level().getGameTime();
+        if (until == DUE) {
+            int ticks = arrivalTicks(mob);
+            mob.setAttached(ARRIVING, now + ticks);
+            BossPoses.play(mob, "spawn", ticks);
+            arriving(mob);
+        } else if (now >= until) {
+            mob.removeAttached(ARRIVING);
+            BossPoses.stop(mob);
+            return false;
+        }
+        return true;
+    }
+
     /** The boss's own protection or weakness. A weak state may switch it off. */
     protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
         return 1;
@@ -141,6 +189,10 @@ class MoveSet implements Behavior {
 
     @Override
     public final double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+        // Nothing but what kills outright.
+        if (mob.hasAttached(ARRIVING) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return 0;
+        }
         Exposure exposure = mob.getAttached(EXPOSED);
         if (exposure == null) {
             return ownDamageMultiplier(mob, source, values);
@@ -190,6 +242,9 @@ class MoveSet implements Behavior {
 
     @Override
     public void tick(Mob mob, Values values) {
+        if (stillArriving(mob)) {
+            return;
+        }
         long now = mob.level().getGameTime();
         Exposure exposure = mob.getAttached(EXPOSED);
         if (exposure != null && now - exposure.lastTick > 1) {

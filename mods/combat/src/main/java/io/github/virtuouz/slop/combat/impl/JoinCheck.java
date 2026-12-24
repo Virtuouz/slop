@@ -18,7 +18,7 @@ public final class JoinCheck implements CustomPacketPayload {
     /** Raise the number when the engine's messages change, so older games are turned away too. */
     public static final CustomPacketPayload.Type<JoinCheck> TYPE =
             new CustomPacketPayload.Type<>(
-                    ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "engine_7"));
+                    ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "engine_8"));
 
     private static final JoinCheck INSTANCE = new JoinCheck();
 

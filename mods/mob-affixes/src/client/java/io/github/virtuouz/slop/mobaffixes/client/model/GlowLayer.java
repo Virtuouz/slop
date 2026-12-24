@@ -115,7 +115,9 @@ final class GlowLayer extends AutoGlowingGeoLayer<BossAnimations> {
                 buffers.getBuffer(type),
                 partialTick,
                 FULL_LIGHT,
-                overlay,
+                // On a giant the fire keeps its color while the body flashes: the low half of the
+                // overlay is the white.
+                look.size() < 2 ? overlay : overlay & 0xFFFF0000,
                 FastColor.ARGB32.color(
                         FastColor.ARGB32.alpha(color),
                         (int) (FastColor.ARGB32.red(color) * bright),

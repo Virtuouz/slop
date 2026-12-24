@@ -24,9 +24,9 @@ public record Tiers(
                     new TierSettings(3, 2, 1, 1.75, 1.35, 1.15, 4),
                     new TierSettings(0.9, 2, 2, 3, 1.6, 1.4, 8),
                     new MinibossSettings(
-                            0.09, List.of(25.0, 50.0, 25.0), 300, 30, 16, 8, 2, 30, 150),
+                            0.09, List.of(25.0, 50.0, 25.0), 900, 30, 16, 8, 2, 30, 150),
                     new MinibossSettings(
-                            0.01, List.of(0.0, 0.0, 0.0, 1.0), 600, 50, 24, 14, 3, 60, 250),
+                            0.01, List.of(0.0, 0.0, 0.0, 1.0), 900, 50, 24, 14, 3, 60, 250),
                     BoneShardSettings.DEFAULT);
 
     static final Codec<Tiers> CODEC =

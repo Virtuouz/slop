@@ -3,6 +3,7 @@
   "package": "io.github.virtuouz.slop.mobaffixes.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CameraMixin",
     "EntityRenderDispatcherMixin"
   ],
   "injectors": {

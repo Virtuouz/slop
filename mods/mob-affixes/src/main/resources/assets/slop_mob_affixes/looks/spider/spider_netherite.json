@@ -1,0 +1,133 @@
+{
+  "size": 2.6,
+  "shadow": 2.2,
+  "speeds": {
+    "walk": 1.45,
+    "climb": 1.45
+  },
+  "strikes": {
+    "slash": 0.5,
+    "web_pounce": 1.5,
+    "silk_spit": 1,
+    "silk_lash": 1.5,
+    "ambush": 1,
+    "ambush_drop": 1.5,
+    "enrage": 1,
+    "cocoon_spin": 1.5,
+    "cocoon_heal": 0.2,
+    "cocoon_torn": 0.4,
+    "cocoon_rise": 0.4,
+    "cocoon_burst": 0.1
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_face_upper_right",
+        "warn_face_upper_left",
+        "warn_face_lower_right",
+        "warn_face_lower_left"
+      ],
+      [
+        "warn_seam_1",
+        "warn_core2_upper_right",
+        "warn_core2_upper_left",
+        "warn_core2_lower_right",
+        "warn_core2_lower_left"
+      ],
+      [
+        "warn_seam_2",
+        "warn_seam_core2",
+        "warn_core3_upper_right",
+        "warn_core3_upper_left",
+        "warn_core3_lower_right",
+        "warn_core3_lower_left"
+      ],
+      [
+        "warn_maw",
+        "warn_seam_core3"
+      ]
+    ],
+    "slash": [
+      [
+        "warn_blade_right",
+        "warn_blade_right_tip",
+        "warn_blade_left",
+        "warn_blade_left_tip",
+        "warn_face_upper_right",
+        "warn_face_upper_left",
+        "warn_face_lower_right",
+        "warn_face_lower_left"
+      ],
+      [
+        "warn_seam_1",
+        "warn_core2_upper_right",
+        "warn_core2_upper_left",
+        "warn_core2_lower_right",
+        "warn_core2_lower_left"
+      ],
+      [
+        "warn_maw",
+        "warn_seam_2",
+        "warn_seam_core2",
+        "warn_core3_upper_right",
+        "warn_core3_upper_left",
+        "warn_core3_lower_right",
+        "warn_core3_lower_left"
+      ]
+    ],
+    "cocoon_spin": [],
+    "cocoon_heal": [],
+    "cocoon_torn": [],
+    "cocoon_rise": [],
+    "cocoon_burst": []
+  },
+  "parts": {
+    "wrapped": {
+      "show": [
+        "pod"
+      ],
+      "hide": [
+        "body"
+      ]
+    },
+    "cocoon_split_1": {
+      "show": [
+        "pod_split_1"
+      ],
+      "hide": [
+        "pod_bands_a"
+      ]
+    },
+    "cocoon_split_2": {
+      "show": [
+        "pod_split_2"
+      ],
+      "hide": [
+        "pod_bands_b"
+      ]
+    },
+    "playing_cocoon_spin": {
+      "show": [
+        "wisps"
+      ],
+      "hide": []
+    },
+    "playing_cocoon_torn": {
+      "show": [
+        "shreds"
+      ],
+      "hide": []
+    },
+    "playing_cocoon_burst": {
+      "show": [
+        "shreds"
+      ],
+      "hide": []
+    }
+  },
+  "tracking": {
+    "bone": "mask",
+    "yaw": 18,
+    "pitch": 10
+  }
+}

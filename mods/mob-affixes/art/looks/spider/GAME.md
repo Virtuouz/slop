@@ -1,8 +1,23 @@
 # The spider looks in the game
 
-`art/scripts/spider_tiers.mjs` writes Leather to Diamond (`./install.sh spider_tiers`). The
-Netherite and Nether Star `.bbmodel` files are the accepted boss forms, not yet in the game: titled
-spiders keep the boss model. Cave spiders stay vanilla.
+`art/scripts/spider_tiers.mjs` writes Leather to Diamond (`./install.sh spider_tiers`) and
+`spider_bosses.mjs` the Crimson Matriarch (Netherite) and the Thousandfold Maw (Nether Star). Cave
+spiders stay vanilla.
+
+## The two bosses
+
+- The game lowers the Maw's bone `lift` while she attacks or lies weak, in half a second. The moves
+  stretch the bone `strand` to match, along its length only. As she rises the server loops `reel`,
+  which draws it in again.
+- Her `spawn` takes as long as her arrival on the server (`strikes.spawn` in the look).
+- The Matriarch's cocoon is a thing of its own in her geometry (bone `pod`). While the server's
+  `wrapped` mark is on, `pod` is shown and `body` hidden, so there is never a frame with both or
+  neither; `cocoon_split_1` and `_2` break it further at a third and two thirds of the damage that
+  tears it. The Maw keeps her two halves of silk (`shell`).
+- The Matriarch's walk marks two footfalls for the shared step sound, dust and shake. The Maw has
+  none: eight thin feet tap lightly, played by the server.
+
+## Leather to Diamond
 
 - The server sets the `brood_wrap` mark while the wrap heals (shows `wrap`, plays `brood_wrap`),
   and `wrap_torn` from when it has ended or been torn (shows `rags`, which hang on the outside of the sac).

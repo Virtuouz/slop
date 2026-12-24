@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
@@ -118,6 +119,51 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 });
     }
 
+    /** While it hauls itself up nothing hurts it, and then it is done with that. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BURNT)
+    public void worldEnderCantBeHurtUntilItHasArrived(GameTestHelper helper) {
+        Creeper boss =
+                TestMobs.spawn(
+                        helper, EntityType.CREEPER, Tier.NETHER_STAR, Keywords.WALKING_CATACLYSM);
+        Behaviors.arrive(boss);
+        float full = boss.getHealth();
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    boss.hurt(boss.damageSources().generic(), 20);
+                    helper.assertTrue(boss.getHealth() == full, "hurt while arriving");
+                    String move = BossPoses.pose(boss, Keywords.WALKING_CATACLYSM).move();
+                    helper.assertTrue(move.equals("spawn"), "playing " + move);
+                });
+        helper.runAtTickTime(
+                80,
+                () -> {
+                    String move = BossPoses.pose(boss, Keywords.WALKING_CATACLYSM).move();
+                    helper.assertTrue(move.isEmpty(), "still playing " + move);
+                    boss.hurt(boss.damageSources().generic(), 20);
+                    helper.assertTrue(boss.getHealth() < full, "not hurt after arriving");
+                    boss.discard();
+                    helper.succeed();
+                });
+    }
+
+    /** Players see it swell and flash by the fuse, so that has to last as long as the warning. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BURNT)
+    public void cataclysmFuseLastsAsLongAsItsWarning(GameTestHelper helper) {
+        Fight fight = Fight.of(helper, "cataclysm", false);
+        helper.runAtTickTime(
+                START + 5,
+                () -> {
+                    CompoundTag saved = fight.boss.saveWithoutId(new CompoundTag());
+                    same(
+                            helper,
+                            ticksOf("cataclysm_windup_seconds"),
+                            (int) saved.getShort("Fuse"),
+                            "fuse in ticks");
+                    fight.finish();
+                });
+    }
+
     /** The blast spends all its heat: it burns out for eight seconds and takes far more damage. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BURNT)
     public void cataclysmLeavesItBurntOut(GameTestHelper helper) {
@@ -157,7 +203,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     helper.assertTrue(Behaviors.isExposed(fight.boss), "burnt out");
                     same(helper, "burnout", fight.pose().loop(), "animation");
                     near(helper, 0, fight.pose().glow(), "dark");
-                    near(helper, 17.5, fight.damageFrom(10), "vulnerable");
+                    near(helper, 15, fight.damageFrom(10), "vulnerable");
                 });
         helper.runAtTickTime(
                 cold + ticks - 4,
@@ -457,9 +503,9 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 30,
                 () -> helper.assertTrue(level.isRainingAt(room.boss.blockPosition()), "rained on"));
         helper.runAtTickTime(
-                230, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+                210, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
         helper.runAtTickTime(
-                260,
+                240,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "only twice");
                     room.finish();
@@ -480,11 +526,11 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         for (int at = 20; at <= 60; at += 20) {
             helper.runAtTickTime(at, () -> room.splash());
         }
-        // Eight seconds and four more, from tick 2.
+        // Seven seconds and four more, from tick 2.
         helper.runAtTickTime(
-                235, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+                215, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
         helper.runAtTickTime(
-                250,
+                230,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "no third time");
                     room.finish();
@@ -497,9 +543,9 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         helper.setBlock(ROOM_BOSS, Blocks.WATER);
         helper.setBlock(ROOM_BOSS.offset(1, -1, 0), Blocks.MAGMA_BLOCK);
         helper.runAtTickTime(
-                230, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+                210, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
         helper.runAtTickTime(
-                260,
+                240,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "only twice");
                     helper.setBlock(ROOM_BOSS, Blocks.AIR);
