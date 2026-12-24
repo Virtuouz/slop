@@ -25,6 +25,15 @@ public record Material(String items, int durability, TextColor color) {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(ResourceLocation.parse(items));
     }
 
+    /** Whether there is any item to repair it with. */
+    public boolean hasItems() {
+        if (items.startsWith("#")) {
+            var tag = TagKey.create(Registries.ITEM, ResourceLocation.parse(items.substring(1)));
+            return BuiltInRegistries.ITEM.getTag(tag).map(found -> found.size() > 0).orElse(false);
+        }
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(items));
+    }
+
     private static final Codec<String> ITEMS =
             Codec.STRING.validate(text ->
                     ResourceLocation.tryParse(text.startsWith("#") ? text.substring(1) : text)

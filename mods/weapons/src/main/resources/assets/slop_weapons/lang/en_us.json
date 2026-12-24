@@ -22,5 +22,9 @@
   "rarity.slop_weapons.uncommon": "Uncommon",
   "rarity.slop_weapons.rare": "Rare",
   "rarity.slop_weapons.epic": "Epic",
-  "rarity.slop_weapons.legendary": "Legendary"
+  "rarity.slop_weapons.legendary": "Legendary",
+  "commands.slop_weapons.give": "Gave %s a %s of tier %s",
+  "commands.slop_weapons.give.rare": "Gave %s a %s of tier %s, %s",
+  "commands.slop_weapons.give.tiers": "Tiers are 1 to 5, such as 4 or 4-5",
+  "commands.slop_weapons.give.nothing": "No weapon could be made. See the server log."
 }

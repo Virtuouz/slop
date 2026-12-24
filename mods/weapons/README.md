@@ -1,7 +1,8 @@
 # Slop Weapons
 
 Weapons with random effects whose total power is still known, shown as tier I to V. **It is in
-development: there are three weapons, but nothing drops them yet and they have no effects.**
+development: there are three weapons, but no mob or chest drops them yet and they have no
+effects.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
@@ -31,6 +32,25 @@ are `bone` and `iron`.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
   material. A weapon without a material can't be repaired that way.
 - The looks are placeholders.
+
+## Rolled weapons
+
+`/slopweapons give <tiers> [type]` (operators) gives you a new weapon. `<tiers>` is one tier such as
+`4` or a range such as `4-5`, and `[type]` a weapon type such as `slop_weapons:hammer`.
+
+The score is spread evenly over the asked tiers. Type, rarity, blade and handle are picked by the
+`weight` in their data, and the material evenly among those with something to repair them.
+Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%.
+
+Loot tables use the function `slop_weapons:weapon`, which replaces the entry's item. `type` may be
+left out or `"any"`:
+
+```json
+{ "type": "minecraft:item", "name": "slop_weapons:sword",
+  "functions": [ { "function": "slop_weapons:weapon", "tiers": [4, 5], "type": "any" } ] }
+```
+
+Other Slop mods ask for weapons through the core's `LootRequests`.
 
 ## Settings and data
 
