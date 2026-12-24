@@ -7,3 +7,7 @@
 - Rolled weapons: tiers, type, rarity, parts and material from data, through loot requests, the loot
   function `slop_weapons:weapon` and `/slopweapons give <tiers> [type]`.
 - `config/slop_weapons.json` with `power_scale` and `max_share`.
+- Weapon effects: Bleeding, Grave Chill, Opportunist, Vitality, Swiftness and Last Breath, paid for
+  out of the damage and named in the tooltip.
+- Effects are data (trigger, conditions, actions), with an API for other mods, and a weapon skill
+  key.
