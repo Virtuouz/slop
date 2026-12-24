@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -19,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -413,6 +415,8 @@ final class ZombieAbilities {
             // isn't pushed about, and doesn't turn into a drowned down there.
             mob.setInvulnerable(true);
             mob.setNoAi(true);
+            // It falls the way its body faces. The client turns the body to match these.
+            mob.setYRot(mob.yBodyRot);
             AbilityMoves.hold(mob, values.ticks("grave_seconds"));
             lie(mob, buried);
             ServerLevel level = (ServerLevel) mob.level();
@@ -450,6 +454,7 @@ final class ZombieAbilities {
             mob.removeAttached(State.GRAVE);
             mob.setInvulnerable(false);
             mob.setNoAi(buried.noAi);
+            mob.setPos(buried.at);
             if (grave.sealer() == null) {
                 rise(mob, values);
             } else {
@@ -457,10 +462,17 @@ final class ZombieAbilities {
             }
         }
 
-        /** Flat on its back where it fell. */
+        /** Flat on its back, with its middle where it fell. */
         private static void lie(Mob mob, Buried buried) {
             mob.setPose(Pose.SLEEPING);
-            mob.setPos(buried.at);
+            float yaw = mob.getYRot();
+            mob.setYBodyRot(yaw);
+            mob.setYHeadRot(yaw);
+            // Where the client draws the head of a sleeping body with no bed, seen from its feet.
+            double turn = Math.toRadians(yaw);
+            Vec3 head = new Vec3(-Math.cos(turn), 0, Math.sin(turn));
+            double half = mob.getDimensions(Pose.STANDING).height() / 2;
+            mob.setPos(buried.at.subtract(head.scale(half)));
             mob.setDeltaMovement(Vec3.ZERO);
             mob.clearFire();
         }
@@ -489,6 +501,20 @@ final class ZombieAbilities {
             Fx.sound(level, feet, SoundEvents.WARDEN_EMERGE, SIZE, 1.5);
             Fx.debris(level, feet, 30, 0.4);
             Fx.column(level, ParticleTypes.SOUL_FIRE_FLAME, feet, 2, 0.4, 12, 0.02);
+            hunt(mob);
+        }
+
+        /** Gets up going for who has hurt it most, or else whoever is nearest. */
+        private static void hunt(Mob mob) {
+            double range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+            Aggro.fight(mob).stream()
+                    .filter(fighter -> fighter.distance() <= range)
+                    .map(Aggro.Fighter::player)
+                    .findFirst()
+                    .or(() ->
+                            Effects.playersNear(mob, range).stream()
+                                    .min(Comparator.comparingDouble(mob::distanceToSqr)))
+                    .ifPresent(player -> Aggro.turnTo(mob, player));
         }
 
         /** Sealed: it dies for good, as that player's kill. */

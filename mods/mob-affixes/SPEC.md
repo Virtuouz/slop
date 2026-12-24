@@ -142,7 +142,7 @@ Smaller and quieter forms of the Charnel Titan’s moves, answered the same way.
 | `short_chain` | Diamond | 1.5 s, 14 s | A chain along a marked line at a target 5 to 10 blocks away: 4 damage, and it drags the first one it catches to it. A shield, a sidestep or anything that hides the target stops it. It lets go of one who dies, leaves or changes dimension |
 | `shallow_grave` | Diamond | passive, once | The first time it would die it lies in a grave for 8 s, where only `/kill`, the void and creative players can reach it, then rises with 35% health. A player who stands on the grave for 1 s seals it, and that is their kill. Loot and XP come once, at the real death |
 
-While it lies in its grave it has no AI, so it neither moves nor turns into a drowned. Over a drop of more than 6 blocks there is nothing to dig, so it dies at once.
+While it lies in its grave it has no AI, so it neither moves nor turns into a drowned. None of its other keywords or abilities act, and it forgets nobody who hurt it: the time there doesn’t count. It lies with the middle of its body on the grave, and rises going for whoever did it the most damage, or else the nearest player. Over a drop of more than 6 blocks there is nothing to dig, so it dies at once.
 
 #### Skeleton
 

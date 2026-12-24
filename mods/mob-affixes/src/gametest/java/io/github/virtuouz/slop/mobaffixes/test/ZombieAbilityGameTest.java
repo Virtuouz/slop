@@ -4,6 +4,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
@@ -44,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** The zombie's lesser abilities (#15). */
 public final class ZombieAbilityGameTest implements FabricGameTest {
+    // Not the default batch, where they would move other classes' tests about.
+    private static final String BATCH = "zombie";
     // A move used at this tick strikes a wind-up later.
     private static final int START = 2;
     private static final int SLAM = START + 20;
@@ -53,7 +56,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
     // A new player can't be hurt for this long.
     private static final int PLAYER_READY = 65;
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void graveSlamHits(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 2, "grave_slam");
         helper.runAtTickTime(SLAM - 2, () -> scene.unhurt("no damage before the strike"));
@@ -66,7 +69,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
     }
 
     /** Its reach is 2.5 from the edge of its body to the edge of the target's. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void graveSlamReachIsFromTheEdge(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 2, "grave_slam");
         double edges = (scene.zombie.getBbWidth() + scene.cow.getBbWidth()) / 2;
@@ -88,7 +91,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void graveSlamCanBeSteppedOutOf(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 2, "grave_slam");
         helper.runAtTickTime(SLAM - 8, () -> scene.move(0, 5));
@@ -101,7 +104,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
     }
 
     /** After it has stopped turning: beside it, outside the arc, is safe. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void graveSlamCanBeGotBeside(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 2, "grave_slam");
         // 70 degrees from where it faces, so outside 120 degrees but inside the boss's arc.
@@ -114,7 +117,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void dyingStopsGraveSlam(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 2, "grave_slam");
         helper.runAtTickTime(SLAM - 5, scene.zombie::kill);
@@ -143,7 +146,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void rustPlateTakesThreeHitsFromBehind(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.IRON, 2, null, keyword("rust_plate"));
         Zombie zombie = scene.zombie;
@@ -167,7 +170,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BATCH)
     public void shortChainDragsItsTargetIn(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "short_chain");
         helper.runAtTickTime(CHAIN - 2, () -> scene.unhurt("no damage before the strike"));
@@ -182,7 +185,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void shortChainCanBeSidestepped(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "short_chain");
         helper.runAtTickTime(CHAIN - 6, () -> scene.move(3, 8));
@@ -207,7 +210,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void dyingStopsShortChain(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.DIAMOND, 8, "short_chain");
         helper.runAtTickTime(CHAIN - 5, scene.zombie::kill);
@@ -245,7 +248,9 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
             helper.runAtTickTime(
                     from + 33,
                     () -> {
-                        helper.assertTrue(victim.getHealth() < victim.getMaxHealth(), "caught");
+                        helper.assertTrue(
+                                victim.getHealth() < victim.getMaxHealth(),
+                                "caught, round " + round);
                         near(helper, bystander.getMaxHealth(), bystander.getHealth(), "only one");
                         switch (round) {
                             case 0 -> victim.kill();
@@ -272,7 +277,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BATCH)
     public void shallowGraveGetsUpOnceAndDropsOnce(GameTestHelper helper) {
         Scene scene = shallowGrave(helper);
         Zombie zombie = scene.zombie;
@@ -348,7 +353,134 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    /** Where it fell is the middle of its body, which is where the ring is. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = BATCH)
+    public void itLiesWithItsMiddleOnItsGrave(GameTestHelper helper) {
+        liesAcross(helper, 0, -1, 0);
+    }
+
+    /** Facing west, its head lies to the south. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = BATCH)
+    public void itLiesWithItsMiddleOnItsGraveFacingWest(GameTestHelper helper) {
+        liesAcross(helper, 90, 0, 1);
+    }
+
+    /**
+     * @param x where its head then lies from its feet, as the client draws it
+     * @param z likewise
+     */
+    private static void liesAcross(GameTestHelper helper, float yaw, int x, int z) {
+        Scene scene = shallowGrave(helper);
+        Zombie zombie = scene.zombie;
+        Vec3 grave = scene.at(0, 0);
+        double half = zombie.getBbHeight() / 2;
+        helper.runAtTickTime(
+                START,
+                () -> {
+                    zombie.setYBodyRot(yaw);
+                    zombie.hurt(helper.getLevel().damageSources().magic(), 1000);
+                });
+        helper.runAtTickTime(
+                START + 20,
+                () -> {
+                    near(helper, grave.x, zombie.getX() + x * half, "the middle, east");
+                    near(helper, grave.z, zombie.getZ() + z * half, "the middle, south");
+                });
+        helper.runAtTickTime(
+                START + GRAVE + 5,
+                () -> {
+                    near(helper, grave.x, zombie.getX(), "rises from its grave");
+                    near(helper, grave.z, zombie.getZ(), "rises from its grave");
+                    scene.finish();
+                });
+    }
+
+    /** A storm that falls due while it lies there waits, and nobody comes to its help. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 450, batch = "zombie_grave_storm")
+    public void nothingElseOfItActsInItsGrave(GameTestHelper helper) {
+        Scene scene =
+                Scene.of(
+                        helper,
+                        Tier.DIAMOND,
+                        6,
+                        null,
+                        keyword("shallow_grave"),
+                        Keywords.STORM,
+                        Keywords.HORDE);
+        Zombie zombie = scene.zombie;
+        // The first storm is due after 12 seconds, so while it is down.
+        int fall = 200;
+        helper.runAtTickTime(START, () -> zombie.setTarget(scene.cow));
+        helper.runAtTickTime(
+                fall,
+                () -> {
+                    scene.unhurt("too early for a storm");
+                    zombie.hurt(helper.getLevel().damageSources().magic(), 1000);
+                    AABB around = zombie.getBoundingBox().inflate(6);
+                    same(
+                            helper,
+                            1,
+                            helper.getLevel().getEntitiesOfClass(Zombie.class, around).size(),
+                            "zombies, after the blow that felled it");
+                });
+        helper.runAtTickTime(fall + GRAVE - 5, () -> scene.unhurt("a storm from its grave"));
+        helper.runAtTickTime(
+                fall + GRAVE + 45,
+                () -> {
+                    helper.assertTrue(scene.lost() > 0, "the storm comes once it is up");
+                    scene.finish();
+                });
+    }
+
+    /**
+     * It gets up going for who hurt it most, though that was longer ago than it remembers damage:
+     * the time in the grave doesn't count.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 350, batch = "zombie_grave_aggro")
+    public void itRisesForWhoHurtItMost(GameTestHelper helper) {
+        Scene scene = shallowGrave(helper);
+        Zombie zombie = scene.zombie;
+        ServerPlayer hitter = player(helper, scene.at(0, 8));
+        ServerPlayer near = player(helper, scene.at(0, 3));
+        int fall = 100;
+        helper.runAtTickTime(
+                START,
+                () -> zombie.hurt(helper.getLevel().damageSources().playerAttack(hitter), 5));
+        helper.runAtTickTime(
+                fall,
+                () -> {
+                    zombie.invulnerableTime = 0;
+                    zombie.hurt(helper.getLevel().damageSources().magic(), 1000);
+                });
+        helper.runAtTickTime(
+                fall + GRAVE + 5,
+                () -> {
+                    same(helper, hitter, zombie.getTarget(), "target");
+                    helper.assertTrue(
+                            Aggro.fight(zombie).getFirst().damage() > 0, "forgot the damage");
+                    remove(helper, hitter, near);
+                    scene.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = "zombie_grave_nearest")
+    public void itRisesForTheNearestIfNobodyHurtIt(GameTestHelper helper) {
+        Scene scene = shallowGrave(helper);
+        Zombie zombie = scene.zombie;
+        ServerPlayer far = player(helper, scene.at(0, 8));
+        ServerPlayer near = player(helper, scene.at(0, 3));
+        helper.runAtTickTime(
+                START, () -> zombie.hurt(helper.getLevel().damageSources().magic(), 1000));
+        helper.runAtTickTime(
+                START + GRAVE + 5,
+                () -> {
+                    same(helper, near, zombie.getTarget(), "target");
+                    remove(helper, far, near);
+                    scene.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BATCH)
     public void shallowGraveLastsThroughSavingAndLoading(GameTestHelper helper) {
         Scene scene = shallowGrave(helper);
         ServerLevel level = helper.getLevel();
@@ -383,7 +515,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = BATCH)
     public void aBabyZombieHasItsGraveToo(GameTestHelper helper) {
         Scene scene = shallowGrave(helper);
         Zombie zombie = scene.zombie;
@@ -400,7 +532,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
     }
 
     /** It doesn't turn while it lies there, and as a drowned it is like any other. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BATCH)
     public void aDrowningZombieTurnsOnlyAfterItIsUp(GameTestHelper helper) {
         Scene scene = shallowGrave(helper);
         Zombie zombie = scene.zombie;
@@ -431,7 +563,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void killAndTheVoidKillForGood(GameTestHelper helper) {
         Scene scene = shallowGrave(helper);
         ServerLevel level = helper.getLevel();
@@ -458,7 +590,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void fallingIntoItsGraveStopsItsAbility(GameTestHelper helper) {
         Scene scene =
                 Scene.of(
@@ -480,7 +612,7 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
     public void vanillaZombiesDieTheFirstTime(GameTestHelper helper) {
         Scene scene = Scene.of(helper, Tier.NONE, 2, null);
         helper.runAtTickTime(
@@ -556,6 +688,11 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         player.teleportTo(level, at.x, at.y, at.z, 0, 0);
+        // A new player can't be hurt for its first 60 ticks. They only pass once the chunks
+        // around it have loaded, which can take longer than the test waits, so they pass now.
+        for (int i = 0; i < 60; i++) {
+            player.tick();
+        }
         return player;
     }
 
@@ -685,7 +822,8 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                     BlockPos pos = new BlockPos(x, HEIGHT, z);
                     ChunkPos chunk = new ChunkPos(helper.absolutePos(pos));
                     helper.getLevel().setChunkForced(chunk.x, chunk.z, true);
-                    helper.setBlock(pos, there ? Blocks.BEDROCK : Blocks.AIR);
+                    // Barriers, which shade nothing: other tests below need the sun.
+                    helper.setBlock(pos, there ? Blocks.BARRIER : Blocks.AIR);
                 }
             }
         }
