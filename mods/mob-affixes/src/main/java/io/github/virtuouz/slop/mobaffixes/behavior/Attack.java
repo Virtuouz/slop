@@ -15,6 +15,8 @@ import org.jetbrains.annotations.Nullable;
 
 /** A {@link Move} in progress. */
 final class Attack {
+    private static final float TURN_DEGREES = 12;
+
     final Move move;
     final Mob mob;
     final Values values;
@@ -23,6 +25,10 @@ final class Attack {
     @Nullable final LivingEntity target;
 
     final int windUp;
+
+    /** Above 1 it runs faster than usual. */
+    final double speed;
+
     final long start;
     long lastTick;
 
@@ -40,12 +46,13 @@ final class Attack {
 
     private final Map<Entity, Long> hurtAgainAt = new HashMap<>();
 
-    Attack(Move move, Mob mob, Values values, @Nullable LivingEntity target) {
+    Attack(Move move, Mob mob, Values values, @Nullable LivingEntity target, double speed) {
         this.move = move;
         this.mob = mob;
         this.values = values;
         this.target = target;
-        this.windUp = Math.max(1, move.windUp(values));
+        this.speed = speed;
+        this.windUp = Math.max(1, (int) Math.round(move.windUp(values) / speed));
         this.start = mob.level().getGameTime();
         this.lastTick = start;
         this.spot = target == null ? mob.position() : target.position();
@@ -53,6 +60,35 @@ final class Attack {
                 target == null
                         ? Vec3.directionFromRotation(0, mob.getYRot())
                         : Aim.at(mob.getEyePosition(), target);
+    }
+
+    /**
+     * Has the boss enter its weak state once this move is over, however many moves it has used and
+     * however recently it was in one.
+     */
+    void expose() {
+        MoveSet.askForExposure(mob);
+    }
+
+    /**
+     * One tick of it: turns the mob and calls the move's hook. True once the recovery is over.
+     *
+     * @param tick since it started
+     */
+    boolean step(int tick) {
+        if (reachable() && move.facesTarget(this, tick)) {
+            mob.lookAt(target, TURN_DEGREES, 30);
+            mob.setYHeadRot(mob.getYRot());
+            mob.setYBodyRot(mob.getYRot());
+        }
+        if (tick < windUp) {
+            move.warn(this, tick);
+        } else if (tick == windUp) {
+            move.strike(this);
+        } else {
+            move.follow(this, tick - windUp);
+        }
+        return tick >= windUp + move.recovery(this);
     }
 
     ServerLevel level() {

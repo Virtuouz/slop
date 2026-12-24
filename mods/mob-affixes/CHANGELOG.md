@@ -1,11 +1,20 @@
 # Unreleased
 
-- Creepers, zombies, skeletons, spiders, endermen, witches and evokers with a tier are drawn with a
-  model for that tier, for players with GeckoLib. Until a mob's own models are made it borrows its
-  boss model. Turn it off with `tier_looks` in `config/slop_mob_affixes_client.json`.
+- The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
+  witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
+  `config/slop_mob_affixes_client.json` to try the placeholders.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
   fight. The models need GeckoLib and are optional for players.
+- Iron and Diamond mobs are much more common, and Leather a little less. A kill gives less iron and
+  fewer diamonds. About 72% of mobs are ordinary.
+- Mobs with a titled miniboss are called by their form from Leather to Diamond, and the titles
+  players read are new, one for Netherite and one for Nether Star. IDs and commands stay the same.
+- An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
+  the new defaults.
 - `/affix move` makes a titled miniboss use one of its moves.
+- Iron and Diamond creepers have their own abilities, weaker forms of the Bloodfire Behemoth's: a
+  Cinder Husk spits embers or leaps at you, and a Furnace Abomination cracks the ground and survives
+  its first blast.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

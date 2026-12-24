@@ -31,6 +31,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
@@ -63,7 +66,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
         same(helper, before, AffixedMobs.get(loaded), "affixes");
         same(
                 helper,
-                "Ancient Swift Zombie, the Gravelord",
+                "Ancient Swift Zombie, the Charnel Titan",
                 loaded.getCustomName().getString(),
                 "name");
         near(helper, 300, loaded.getMaxHealth(), "max health");
@@ -88,7 +91,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
             same(helper, MobAffixes.NONE, AffixedMobs.get(cow), "cow");
             cow.discard();
         }
-        // 30% on average. Outside this range is less likely than one in a million.
+        // 28% on average. Outside this range is less likely than one in a million.
         helper.assertTrue(withKeywords > 25 && withKeywords < 100, "rolled " + withKeywords);
         for (EntityType<? extends Mob> boss :
                 List.of(EntityType.WARDEN, EntityType.WITHER, EntityType.ELDER_GUARDIAN)) {
@@ -107,22 +110,128 @@ public final class MobAffixesGameTest implements FabricGameTest {
         Mob target = helper.spawnWithNoFreeWill(EntityType.COW, POS);
         DamageSource magic = helper.getLevel().damageSources().indirectMagic(zombie, zombie);
         target.hurt(magic, 5);
-        near(helper, 10 - 5 * 1.2, target.getHealth(), "cow health after scaled magic");
+        near(helper, 10 - 5, target.getHealth(), "Gold raises only melee damage");
         helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void minibossesDontBurnInDaylight(GameTestHelper helper) {
         Mob boss = spawn(helper, EntityType.ZOMBIE, Tier.NETHERITE);
-        Mob plain = spawn(helper, EntityType.ZOMBIE, Tier.NONE);
+        // The sun sets one alight only by chance, and now and then misses one for all this time.
+        List<Mob> plain = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            plain.add(spawn(helper, EntityType.ZOMBIE, Tier.NONE));
+        }
         helper.runAtTickTime(
                 95,
                 () -> {
-                    // Only means something if it is day, which the plain zombie shows.
-                    helper.assertTrue(plain.isOnFire(), "a normal zombie should burn");
+                    // Only means something if it is day, which the plain zombies show.
+                    helper.assertTrue(
+                            plain.stream().anyMatch(Mob::isOnFire), "normal zombies should burn");
                     helper.assertFalse(boss.isOnFire(), "a miniboss shouldn't");
                     helper.succeed();
                 });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mobWithoutATierHasNothingOnIt(GameTestHelper helper) {
+        Mob zombie = spawn(helper, EntityType.ZOMBIE, Tier.NONE);
+        same(helper, MobAffixes.NONE, AffixedMobs.get(zombie), "affixes");
+        helper.assertFalse(zombie.hasCustomName(), "no name");
+        near(helper, 20, zombie.getMaxHealth(), "health");
+        near(helper, 3, zombie.getAttributeValue(Attributes.ATTACK_DAMAGE), "damage");
+        helper.assertTrue(
+                zombie.getAttribute(Attributes.MAX_HEALTH).getModifiers().stream()
+                        .noneMatch(m -> m.id().getNamespace().equals(SlopMobAffixes.MOD_ID)),
+                "no bonus from the mod");
+
+        // Converting keeps the name it had, as it would without the mod.
+        zombie.setCustomName(Component.literal("Bob"));
+        Mob drowned = zombie.convertTo(EntityType.DROWNED, true);
+        same(helper, "Bob", drowned.getCustomName().getString(), "name after converting");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void leatherHasOneKeywordAndAForm(GameTestHelper helper) {
+        AffixRoller roller = new AffixRoller(AffixConfig.DEFAULT, helper.getLevel().getRandom());
+        Mob zombie = EntityType.ZOMBIE.create(helper.getLevel());
+        List<Keyword> keywords =
+                roller.rollKeywords(Tier.LEATHER, AffixedMobs.typeOf(zombie), false);
+        same(helper, 1, keywords.size(), "keywords");
+        AffixedMobs.assign(zombie, Tier.LEATHER, List.of(), false);
+        same(helper, "Barrow Zombie", zombie.getCustomName().getString(), "name");
+        near(helper, 20 * 1.15, zombie.getMaxHealth(), "health");
+        Mob husk = spawn(helper, EntityType.HUSK, Tier.LEATHER, Keywords.SWIFT);
+        same(helper, "Swift Husk", husk.getCustomName().getString(), "name without a form");
+        helper.succeed();
+    }
+
+    /** A Diamond mob of 0.1.0 had four keywords and 2.5 times the health. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mobsFromAnOlderVersionKeepWhatTheyHad(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Mob mob =
+                spawn(
+                        helper,
+                        EntityType.ZOMBIE,
+                        Tier.DIAMOND,
+                        Keywords.SWIFT,
+                        Keywords.MOLTEN,
+                        Keywords.BLINKING,
+                        Keywords.HORDE);
+        AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
+        health.addOrReplacePermanentModifier(
+                new AttributeModifier(
+                        SlopMobAffixes.id("tier"), 1.5, Operation.ADD_MULTIPLIED_TOTAL));
+        mob.setCustomName(Component.literal("Swift Molten Zombie of Blinking and the Horde"));
+        MobAffixes before = AffixedMobs.get(mob);
+        Mob loaded = reload(helper, mob);
+        same(helper, before, AffixedMobs.get(loaded), "affixes");
+        near(helper, 50, loaded.getMaxHealth(), "health");
+        same(
+                helper,
+                "Swift Molten Zombie of Blinking and the Horde",
+                loaded.getCustomName().getString(),
+                "name");
+        level.getEntity(loaded.getUUID()).discard();
+        helper.succeed();
+    }
+
+    /** Bosses show their new title, also those saved before it changed. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void savedBossesGetTheirNewTitle(GameTestHelper helper) {
+        Mob mob =
+                spawn(
+                        helper,
+                        EntityType.ZOMBIE,
+                        Tier.NETHER_STAR,
+                        Keywords.ANCIENT,
+                        Keywords.GRAVELORD);
+        same(
+                helper,
+                "Ancient Zombie, the Grave of Nations",
+                mob.getCustomName().getString(),
+                "name");
+        mob.setCustomName(Component.literal("Ancient Zombie, the Gravelord"));
+        Mob loaded = reload(helper, mob);
+        same(
+                helper,
+                "Ancient Zombie, the Grave of Nations",
+                loaded.getCustomName().getString(),
+                "name after loading");
+        loaded.discard();
+        helper.succeed();
+    }
+
+    private static Mob reload(GameTestHelper helper, Mob mob) {
+        ServerLevel level = helper.getLevel();
+        CompoundTag saved = new CompoundTag();
+        helper.assertTrue(mob.save(saved), "mob should save");
+        mob.discard();
+        Mob loaded = (Mob) EntityType.loadEntityRecursive(saved, level, entity -> entity);
+        level.addWithUUID(loaded);
+        return loaded;
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -206,7 +315,7 @@ public final class MobAffixesGameTest implements FabricGameTest {
                                 m -> m.getType() == EntityType.SKELETON)
                         .getFirst();
         same(helper, Tier.IRON, AffixedMobs.get(skeleton).tier(), "tier");
-        same(helper, "Hexed Swift Skeleton", skeleton.getCustomName().getString(), "name");
+        same(helper, "Hexed Swift Boneguard", skeleton.getCustomName().getString(), "name");
 
         for (String wrong :
                 List.of("affix spawn cow swift", "affix spawn zombie hexed", "affix inspect")) {

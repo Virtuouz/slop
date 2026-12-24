@@ -4,9 +4,16 @@ Every tier from Leather up has its own model. This guide says what the files are
 are named, how to add a look, and what each of the seven families must look like.
 
 Adding a look needs no Java: the game finds it by its files. Players without GeckoLib or without
-the mod see the vanilla mob, at the size the server gives it, with the tier particles. A player can
-turn tier looks off with `tier_looks` in `config/slop_mob_affixes_client.json`; `glow_distance`
-there is how far the glow layer is drawn (default 32 blocks, times the mob's size).
+the mod see the vanilla mob, at the size the server gives it, with the tier particles.
+
+**Tier looks are off until the art for them has arrived.** To see them, set `tier_looks` to `true`
+in `config/slop_mob_affixes_client.json` and restart the game. While it is off,
+bosses keep their GeckoLib models and every other mob is vanilla. `glow_distance` in the same file
+is how far a tier look's glow is drawn (default 32 blocks, times the mob's size).
+
+A titled boss keeps its boss model even with the setting on, until a finished look is made for
+exactly its mob and tier. A settings file with `"placeholder": true`, such as those of the creeper
+examples, is not finished: leave the line out of a real look.
 
 ## Look names
 
@@ -33,7 +40,8 @@ today's boss model:
 | witch | `hexmother` |
 | evoker | `archsummoner` |
 
-Below boss tier that fallback is drawn without its glow.
+Below boss tier that fallback is drawn without its glow. A titled boss never falls back: it has its
+boss model until its own look is finished.
 
 ## Files
 

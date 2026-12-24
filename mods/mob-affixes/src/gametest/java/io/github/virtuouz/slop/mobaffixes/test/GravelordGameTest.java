@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -271,15 +272,22 @@ public final class GravelordGameTest implements FabricGameTest {
                     near(helper, full, cow.getHealth(), "warning first");
                     move(helper, cow, waits);
                 });
+        // Looked at as it rises, because it walks off at once.
+        List<Double> fromGrave = new ArrayList<>();
+        helper.onEachTick(() -> {
+            List<Mob> guards = Summons.of(boss);
+            if (helper.getTick() > 95 && guards.size() == 4 && fromGrave.isEmpty()) {
+                guards.forEach(
+                        guard -> fromGrave.add(guard.position().distanceTo(bottom(helper, GRAVE))));
+            }
+        });
         helper.runAtTickTime(
                 115,
                 () -> {
                     same(helper, 4, Summons.of(boss).size(), "risen again");
                     helper.assertTrue(
-                            Summons.of(boss).stream()
-                                    .anyMatch(guard ->
-                                            guard.position().distanceTo(bottom(helper, GRAVE)) < 1),
-                            "out of its grave");
+                            fromGrave.stream().anyMatch(distance -> distance < 1),
+                            "out of its grave, but " + fromGrave + " away");
                     if (caught) {
                         helper.assertTrue(cow.getHealth() < full, "seized");
                         same(

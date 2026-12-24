@@ -42,7 +42,8 @@ function creeper(tier){
  m.bone('charge_marks','head',at(0,27,-1));for(const s of[-1,1])box('charge_marks',[s*3,26,-1],[1,2,1],(f,w,h,r)=>()=>[120,190,255,1]);
  m.pack();
  const stages=warnings.map(n=>[n]);
- const settings={size:k,warnings:{default:stages,fuse:stages},parts:{charged:{show:['charge_marks']}}};
+ // A placeholder never takes the place of a boss's own model.
+ const settings={placeholder:true,size:k,warnings:{default:stages,fuse:stages},parts:{charged:{show:['charge_marks']}}};
  if(tier=='leather'){
   settings.strikes={cinder_spit:1,cinder_dash:1.5,lesser_fissure:1.5};
   const legs={};['leg_front_left','leg_front_right','leg_back_left','leg_back_right'].forEach((l,i)=>{const s=i==0||i==3?1:-1;legs[l]={r:wave(1,a=>[a*28*s,0,0])};legs[l+'_lower']={r:wave(1,(a,c)=>[-Math.max(0,c*s)*20,0,0])}});

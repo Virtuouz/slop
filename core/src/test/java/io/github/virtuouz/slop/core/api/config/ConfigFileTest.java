@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.CoreConfig;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -74,5 +75,20 @@ class ConfigFileTest {
         assertEquals("{ oops", Files.readString(dir.resolve("test.json.bak")));
         assertTrue(config.load());
         assertTrue(config.get().debugLogging());
+    }
+
+    @Test
+    void newerFilesAreNotUpgraded() throws IOException {
+        var upgraded =
+                new ConfigFile<>(
+                        "test",
+                        path,
+                        CoreConfig.CODEC,
+                        CoreConfig.DEFAULT,
+                        new ConfigFile.Upgrade(2, Set.of("debug_logging")));
+        Files.writeString(path, "{\"config_version\": 3, \"debug_logging\": true}");
+        assertTrue(upgraded.load());
+        assertTrue(upgraded.get().debugLogging());
+        assertFalse(Files.exists(dir.resolve("test.json.old")));
     }
 }

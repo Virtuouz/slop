@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.POS;
+import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
@@ -89,6 +90,11 @@ public final class MinibossRulesGameTest implements FabricGameTest {
         helper.assertTrue(dropped(helper, netherite, Items.ENCHANTED_BOOK) == 1, "book");
         clearDrops(helper, netherite);
 
+        Mob iron = spawn(helper, EntityType.HUSK, Tier.IRON);
+        iron.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
+        helper.assertTrue(dropped(helper, iron, Items.IRON_INGOT) == 1, "one iron ingot");
+        clearDrops(helper, iron);
+
         Mob titled =
                 spawn(
                         helper,
@@ -98,10 +104,24 @@ public final class MinibossRulesGameTest implements FabricGameTest {
                         Keywords.HEXMOTHER);
         titled.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
         helper.assertTrue(dropped(helper, titled, Items.CAULDRON) == 1, "trophy");
+        same(
+                helper,
+                "Cauldron of the Blight Matron",
+                helper
+                        .getLevel()
+                        .getEntitiesOfClass(ItemEntity.class, titled.getBoundingBox().inflate(3))
+                        .stream()
+                        .map(drop -> drop.getItem())
+                        .filter(stack -> stack.is(Items.CAULDRON))
+                        .findFirst()
+                        .orElseThrow()
+                        .getHoverName()
+                        .getString(),
+                "trophy name");
         clearDrops(helper, titled);
         KillLog.Kill last = KillLog.all(helper.getLevel().getServer()).getFirst();
         helper.assertTrue(
-                last.boss().getString().equals("Ancient Witch, the Hexmother"),
+                last.boss().getString().equals("Ancient Witch, the Blight Matron"),
                 "log has " + last.boss().getString());
 
         // Without a player there is no reward.

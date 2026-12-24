@@ -5,8 +5,11 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Kind;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BinaryOperator;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 
@@ -60,7 +63,13 @@ public record AffixRequest(Tier tier, List<Keyword> keywords) {
             }
             keywords.add(keyword);
         }
-        return new AffixRequest(tier != null ? tier : infer(keywords), keywords);
+        if (tier == null) {
+            tier = infer(keywords);
+        }
+        if (tier.isMiniboss() && keywords.stream().anyMatch(k -> k.kind() == Kind.ABILITY)) {
+            throw new InvalidRequestException("Minibosses have no lesser abilities");
+        }
+        return new AffixRequest(tier, keywords);
     }
 
     private static Tier infer(List<Keyword> keywords) throws InvalidRequestException {
@@ -77,16 +86,27 @@ public record AffixRequest(Tier tier, List<Keyword> keywords) {
             }
             return normal == 3 ? Tier.NETHER_STAR : Tier.NETHERITE;
         }
-        return switch ((int) normal) {
-            case 0 -> throw new InvalidRequestException("Give at least one keyword or a tier");
-            case 1 -> Tier.LEATHER;
-            case 2 -> Tier.GOLD;
-            case 3 -> Tier.IRON;
-            case 4 -> Tier.DIAMOND;
-            default ->
-                    throw new InvalidRequestException(
-                            "No tier has " + normal + " keywords. Add a tier to skip this.");
-        };
+        // Counts upgrades: the keywords and ability slots of Leather to Diamond add up to 1 to 4.
+        Tier counted =
+                switch ((int) normal) {
+                    case 0 ->
+                            throw new InvalidRequestException(
+                                    "Give at least one keyword or a tier");
+                    case 1 -> Tier.LEATHER;
+                    case 2 -> Tier.GOLD;
+                    case 3 -> Tier.IRON;
+                    case 4 -> Tier.DIAMOND;
+                    default ->
+                            throw new InvalidRequestException(
+                                    "No tier has "
+                                            + normal
+                                            + " keywords. Add a tier to skip this.");
+                };
+        // An ability asks for at least the tier that rolls it.
+        return keywords.stream()
+                .map(Keyword::abilityTier)
+                .filter(Objects::nonNull)
+                .reduce(counted, BinaryOperator.maxBy(Comparator.naturalOrder()));
     }
 
     /** What could follow the words typed so far. */

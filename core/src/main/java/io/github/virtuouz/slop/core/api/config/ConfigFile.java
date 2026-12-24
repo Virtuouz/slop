@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.api.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
@@ -12,9 +13,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentSkipListMap;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -28,27 +32,82 @@ public final class ConfigFile<T> {
     private static final Gson GSON =
             new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final Map<String, ConfigFile<?>> ALL = new ConcurrentSkipListMap<>();
+    private static final String VERSION = "config_version";
+
+    /**
+     * What to do with a file from an older version of a mod. A file holds every setting, so one
+     * whose default changed would otherwise keep its old value next to the new ones.
+     *
+     * <p>The file's {@code config_version}, which the codec must write, tells how old it is. A file
+     * with a lower number, or none, is first copied to {@code <name>.old}.
+     *
+     * @param version the current number
+     * @param reset the top level settings that go back to their defaults
+     */
+    public record Upgrade(int version, Set<String> reset) {
+        /** Changes an older file's settings. Returns false if the file isn't older. */
+        private boolean apply(JsonElement json) {
+            if (!json.isJsonObject()) {
+                return false;
+            }
+            JsonObject file = json.getAsJsonObject();
+            JsonElement found = file.get(VERSION);
+            // Anything but a number is left for the codec to refuse.
+            if (found != null
+                    && !(found.isJsonPrimitive()
+                            && found.getAsJsonPrimitive().isNumber()
+                            && found.getAsInt() < version)) {
+                return false;
+            }
+            reset.forEach(file::remove);
+            file.addProperty(VERSION, version);
+            return true;
+        }
+    }
 
     private final String modId;
     private final Path path;
     private final Codec<T> codec;
     private final T defaults;
+    private final Optional<Upgrade> upgrade;
     private volatile T value;
     private volatile boolean unreadable;
 
     /** Not registered, so {@code /slop reload} won't see it. Use {@link #register} in mods. */
     public ConfigFile(String modId, Path path, Codec<T> codec, T defaults) {
+        this(modId, path, codec, defaults, Optional.empty());
+    }
+
+    /** Like the one above, for a file that older versions of the mod wrote differently. */
+    public ConfigFile(String modId, Path path, Codec<T> codec, T defaults, Upgrade upgrade) {
+        this(modId, path, codec, defaults, Optional.of(upgrade));
+    }
+
+    private ConfigFile(
+            String modId, Path path, Codec<T> codec, T defaults, Optional<Upgrade> upgrade) {
         this.modId = modId;
         this.path = path;
         this.codec = codec;
         this.defaults = defaults;
+        this.upgrade = upgrade;
         this.value = defaults;
     }
 
     /** Creates and loads {@code config/<modId>.json}, writing the defaults if it is missing. */
     public static <T> ConfigFile<T> register(String modId, Codec<T> codec, T defaults) {
+        return register(modId, codec, defaults, Optional.empty());
+    }
+
+    /** Like the one above, for a file that older versions of the mod wrote differently. */
+    public static <T> ConfigFile<T> register(
+            String modId, Codec<T> codec, T defaults, Upgrade upgrade) {
+        return register(modId, codec, defaults, Optional.of(upgrade));
+    }
+
+    private static <T> ConfigFile<T> register(
+            String modId, Codec<T> codec, T defaults, Optional<Upgrade> upgrade) {
         Path path = FabricLoader.getInstance().getConfigDir().resolve(modId + ".json");
-        ConfigFile<T> file = new ConfigFile<>(modId, path, codec, defaults);
+        ConfigFile<T> file = new ConfigFile<>(modId, path, codec, defaults, upgrade);
         if (ALL.putIfAbsent(modId, file) != null) {
             throw new IllegalStateException("Config already registered for " + modId);
         }
@@ -77,10 +136,12 @@ public final class ConfigFile<T> {
         }
         JsonElement json;
         boolean changed;
+        boolean older;
         try {
             json = JsonParser.parseString(Files.readString(path));
+            older = upgrade.isPresent() && upgrade.get().apply(json);
             T read = codec.parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
-            changed = addMissing(json, encode(read));
+            changed = addMissing(json, encode(read)) || older;
             value = read;
             unreadable = false;
         } catch (IOException | RuntimeException e) {
@@ -90,13 +151,42 @@ public final class ConfigFile<T> {
         }
         if (changed) {
             try {
-                write(json);
+                if (older) {
+                    // Nothing is written unless the old file is safe.
+                    Path kept = keepOld();
+                    write(json);
+                    SlopCore.LOGGER.warn(
+                            "Upgraded {}. These settings are back to their defaults: {}. The old"
+                                    + " file was kept as {}",
+                            path,
+                            String.join(", ", upgrade.get().reset()),
+                            kept.getFileName());
+                } else {
+                    write(json);
+                }
             } catch (IOException e) {
                 // The values were read and are in use, so this isn't a failed load.
                 SlopCore.LOGGER.warn("Could not add new settings to {}", path, e);
+                // A later save then keeps a copy of the file that couldn't be upgraded.
+                unreadable = older;
             }
         }
         return true;
+    }
+
+    /** Copies the file to {@code <name>.old}, without ever replacing an earlier copy. */
+    private Path keepOld() throws IOException {
+        byte[] current = Files.readAllBytes(path);
+        for (int number = 1; ; number++) {
+            String suffix = number == 1 ? ".old" : ".old." + number;
+            Path copy = path.resolveSibling(path.getFileName() + suffix);
+            if (Files.notExists(copy)) {
+                return Files.copy(path, copy);
+            }
+            if (Arrays.equals(Files.readAllBytes(copy), current)) {
+                return copy;
+            }
+        }
     }
 
     /**

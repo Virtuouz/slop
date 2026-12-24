@@ -9,11 +9,12 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 /**
  * Each player's own choices, in {@code config/slop_mob_affixes_client.json}.
  *
- * @param tierLooks draw mobs of a tier with their own models. Bosses keep theirs either way
+ * @param tierLooks draw mobs of a tier with their own models, which are not finished yet. Bosses
+ *     keep theirs either way, until a finished look replaces it
  * @param glowDistance glowing parts aren't drawn further away than this, in blocks
  */
 public record ClientSettings(boolean tierLooks, int glowDistance) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true, 32);
+    private static final ClientSettings DEFAULT = new ClientSettings(false, 32);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->

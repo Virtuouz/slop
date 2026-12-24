@@ -2,20 +2,24 @@ package io.github.virtuouz.slop.mobaffixes.config;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /**
+ * @param version of the file, which {@link #UPGRADE} goes by
  * @param enabled turns new rolls on or off. Mobs that already have keywords keep them.
  * @param specificKeywordChance how often a slot uses the mob's own list, from 0 to 1
  * @param maxBlastDamage the most a tier's blast may do before armor. It keeps a point-blank creeper
  *     from killing a player in full Protection IV netherite outright.
  */
 public record AffixConfig(
+        int version,
         boolean enabled,
         double specificKeywordChance,
         List<ResourceLocation> excludedEntities,
@@ -28,8 +32,13 @@ public record AffixConfig(
         Map<Tier, List<Reward>> rewards,
         Map<String, KeywordSettings> keywords) {
 
+    /** Raise the number when a default in one of these changes, so old files don't keep it. */
+    public static final ConfigFile.Upgrade UPGRADE =
+            new ConfigFile.Upgrade(2, Set.of("tiers", "rewards"));
+
     public static final AffixConfig DEFAULT =
             new AffixConfig(
+                    UPGRADE.version(),
                     true,
                     0.3,
                     List.of(
@@ -49,6 +58,8 @@ public record AffixConfig(
     public static final Codec<AffixConfig> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
+                                    Settings.setting("config_version", Codec.INT, DEFAULT.version)
+                                            .forGetter(AffixConfig::version),
                                     Settings.setting("enabled", Codec.BOOL, DEFAULT.enabled)
                                             .forGetter(AffixConfig::enabled),
                                     Settings.setting(
@@ -99,7 +110,8 @@ public record AffixConfig(
     }
 
     public KeywordSettings keyword(Keyword keyword) {
-        return keywords.get(keyword.id());
+        KeywordSettings found = keywords.get(keyword.id());
+        return found != null ? found : KeywordSettings.defaults(keyword);
     }
 
     public double value(Keyword keyword, String name) {

@@ -20,12 +20,21 @@
       "io.github.virtuouz.slop.mobaffixes.test.HexmotherGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ArchsummonerGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MoveBalanceGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.ExposureGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.StatKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HitKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ActionKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.RaiderKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.WildKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.UndeadKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.AbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.CreeperAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.ZombieAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SkeletonAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SpiderAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.EndermanAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.WitchAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.EvokerAbilityGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.LoadGameTest"
     ]
   }

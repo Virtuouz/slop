@@ -74,7 +74,7 @@ final class CataclysmMoves extends MoveSet {
     }
 
     @Override
-    public double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+    protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
         return mob.hasAttached(BURNT_OUT) ? values.get("burnout_damage_multiplier") : 1;
     }
 
@@ -111,8 +111,10 @@ final class CataclysmMoves extends MoveSet {
         return Aim.stop(mob, core(mob), Aim.point(mob, 1.05, 0.9, 0));
     }
 
+    // The creeper's lesser abilities use these too, smaller: a size of 1 is the boss's.
+
     /** Embers dragged in from all round. Flames coast, so they are aimed to stop at the point. */
-    private static void suck(ServerLevel level, Vec3 to, double radius, int count) {
+    static void suck(ServerLevel level, Vec3 to, double radius, int count) {
         for (int i = 0; i < count; i++) {
             Vec3 way = Vec3.ZERO.offsetRandom(level.getRandom(), 2).normalize();
             Fx.fling(
@@ -124,7 +126,7 @@ final class CataclysmMoves extends MoveSet {
     }
 
     /** Lava, flame and ash thrown out of one place. Larger sizes are wider and denser. */
-    private static void burst(ServerLevel level, Vec3 at, double size) {
+    static void burst(ServerLevel level, Vec3 at, double size) {
         Fx.burst(level, ParticleTypes.LAVA, at, (int) (10 * size), 0.3 * size, 0);
         Fx.burst(level, ParticleTypes.FLAME, at, (int) (25 * size), 0.2 * size, 0.12);
         Fx.burst(level, ParticleTypes.LARGE_SMOKE, at, (int) (12 * size), 0.4 * size, 0.04);
@@ -132,14 +134,14 @@ final class CataclysmMoves extends MoveSet {
     }
 
     /** Ground that still glows and smokes. Only for show. */
-    private static final class Smoulder implements Spells.Spell {
+    static final class Smoulder implements Spells.Spell {
         private static final int LIFE = 40;
 
         private final ServerLevel level;
         private final List<Vec3> points;
         private int age;
 
-        private Smoulder(ServerLevel level, List<Vec3> points) {
+        Smoulder(ServerLevel level, List<Vec3> points) {
             this.level = level;
             this.points = points;
         }
@@ -367,7 +369,7 @@ final class CataclysmMoves extends MoveSet {
     }
 
     /** Leaps at a marked spot and burns whatever it lands on. */
-    private static final class Lunge extends Move {
+    static final class Lunge extends Move {
         private static final int LOCK_TICKS = 8;
         private static final int FLIGHT_TICKS = 13;
         private static final double HEIGHT = 0.5;
@@ -378,6 +380,14 @@ final class CataclysmMoves extends MoveSet {
 
         private Lunge() {
             super("lunge", 20);
+        }
+
+        /** Throws it at a spot on the ground. It is there after about two thirds of a second. */
+        static void leap(Mob mob, Vec3 spot) {
+            Vec3 way = spot.subtract(mob.position()).multiply(1, 0, 1);
+            double speed = Math.min(way.length() / REACH, MAX_SPEED);
+            mob.setDeltaMovement(way.normalize().scale(speed).add(0, HEIGHT, 0));
+            mob.hasImpulse = true;
         }
 
         @Override
@@ -417,10 +427,7 @@ final class CataclysmMoves extends MoveSet {
         @Override
         void strike(Attack attack) {
             Mob mob = attack.mob;
-            Vec3 way = attack.spot.subtract(mob.position()).multiply(1, 0, 1);
-            double speed = Math.min(way.length() / REACH, MAX_SPEED);
-            mob.setDeltaMovement(way.normalize().scale(speed).add(0, HEIGHT, 0));
-            mob.hasImpulse = true;
+            leap(mob, attack.spot);
             mob.playSound(SoundEvents.BLAZE_SHOOT, 2, 0.6F);
             burst(attack.level(), mob.position().add(0, 0.3, 0), 1);
             Fx.debris(attack.level(), mob.position(), 30, 0.8);
@@ -643,7 +650,7 @@ final class CataclysmMoves extends MoveSet {
     }
 
     /** Lobs gobs of magma onto marked places, where they stay as burning pools. */
-    private static final class EmberSpit extends Move {
+    static final class EmberSpit extends Move {
         private static final int LOCK_TICKS = 10;
         private static final int BETWEEN = 4;
         private static final double GRAVITY = 0.05;
@@ -711,18 +718,21 @@ final class CataclysmMoves extends MoveSet {
             if (index >= attack.spots.size()) {
                 return;
             }
-            Mob mob = attack.mob;
-            Vec3 from = mouth(mob);
-            Vec3 spot = attack.spots.get(index);
+            float fire = (float) attack.get("fire_seconds");
+            lob(attack, mouth(attack.mob), attack.spots.get(index), fire, 1);
+        }
+
+        /** Throws one gob from a mouth onto a spot, where it leaves a pool. */
+        static void lob(Attack attack, Vec3 from, Vec3 spot, float poolFire, double size) {
             int flight = Math.max(1, attack.ticks("flight_seconds"));
             // A little under the ground, so that it lands on it and not just above.
             Vec3 way = spot.subtract(from).subtract(0, 0.2, 0);
             double rise = (way.y + GRAVITY * flight * (flight + 1) / 2) / flight;
             Vec3 velocity = new Vec3(way.x / flight, rise, way.z / flight);
-            new Gob(attack, from, velocity, spot, flight + 20).launch();
-            burst(attack.level(), from, 0.4);
-            Fx.sound(attack.level(), from, SoundEvents.LLAMA_SPIT, 2, 0.5);
-            Fx.sound(attack.level(), from, SoundEvents.BLAZE_SHOOT, 1.5, 0.5);
+            new Gob(attack, from, velocity, spot, flight + 20, poolFire, size).launch();
+            burst(attack.level(), from, 0.4 * size);
+            Fx.sound(attack.level(), from, SoundEvents.LLAMA_SPIT, 2 * size, 0.5);
+            Fx.sound(attack.level(), from, SoundEvents.BLAZE_SHOOT, 1.5 * size, 0.5);
         }
     }
 
@@ -733,13 +743,24 @@ final class CataclysmMoves extends MoveSet {
         private final double poolDamage;
         private final int poolTicks;
         private final float fireSeconds;
+        private final float poolFireSeconds;
+        private final double size;
 
-        private Gob(Attack attack, Vec3 from, Vec3 velocity, Vec3 mark, int life) {
+        private Gob(
+                Attack attack,
+                Vec3 from,
+                Vec3 velocity,
+                Vec3 mark,
+                int life,
+                float poolFire,
+                double size) {
             super(attack.mob, from, velocity);
             this.gravity = EmberSpit.GRAVITY;
             this.radius = 0.35;
             this.life = life;
             this.mark = mark;
+            this.poolFireSeconds = poolFire;
+            this.size = size;
             damage = attack.get("damage");
             poolRadius = attack.get("zone_radius");
             poolDamage = attack.get("zone_damage");
@@ -749,8 +770,8 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         protected void trail(Vec3 from, Vec3 to) {
-            Fx.burst(level, Fx.EMBER.fading(3.5), to, 5, 0.12, 0);
-            Fx.burst(level, ParticleTypes.FLAME, to, 4, 0.12, 0.01);
+            Fx.burst(level, Fx.EMBER.fading(3.5 * size), to, (int) (5 * size), 0.12 * size, 0);
+            Fx.burst(level, ParticleTypes.FLAME, to, (int) (4 * size), 0.12 * size, 0.01);
             Fx.burst(level, ParticleTypes.LAVA, to, 1, 0, 0);
             Fx.dot(level, ParticleTypes.LARGE_SMOKE, from);
             if (age % 4 == 1) {
@@ -773,41 +794,56 @@ final class CataclysmMoves extends MoveSet {
 
         private void splash() {
             Vec3 at = Aim.ground(caster, position);
-            burst(level, at.add(0, 0.2, 0), 0.8);
-            Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 0.6, 1.4);
-            Fx.sound(level, at, SoundEvents.LAVA_EXTINGUISH, 1, 0.6);
-            new Pool(caster, at, poolRadius, poolTicks, poolDamage, fireSeconds).open();
+            burst(level, at.add(0, 0.2, 0), 0.8 * size);
+            Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 0.6 * size, 1.4);
+            Fx.sound(level, at, SoundEvents.LAVA_EXTINGUISH, size, 0.6);
+            new Pool(caster, at, poolRadius, poolTicks, poolDamage, poolFireSeconds, size).open();
         }
     }
 
     private static final class Pool extends Zone {
         private final double damage;
         private final float fireSeconds;
+        private final double size;
 
-        private Pool(Mob caster, Vec3 center, double radius, int life, double damage, float fire) {
+        private Pool(
+                Mob caster,
+                Vec3 center,
+                double radius,
+                int life,
+                double damage,
+                float fire,
+                double size) {
             super(caster, center, radius, life, 10);
             this.damage = damage;
             this.fireSeconds = fire;
+            this.size = size;
         }
 
         @Override
         protected void show() {
             Vec3 at = center.add(0, 0.1, 0);
             if (age % 4 == 1) {
-                Fx.ring(level, Fx.EMBER.fading(1.6), at, radius, 16, age * 0.05);
-                Fx.burst(level, ParticleTypes.SMALL_FLAME, at, 8, radius * 0.45, 0.005);
-                Fx.burst(level, Fx.EMBER.shade(3), at, 6, radius * 0.45, 0);
+                Fx.ring(level, Fx.EMBER.fading(1.6 * size), at, radius, 16, age * 0.05);
+                Fx.burst(
+                        level,
+                        ParticleTypes.SMALL_FLAME,
+                        at,
+                        (int) (8 * size),
+                        radius * 0.45,
+                        0.005);
+                Fx.burst(level, Fx.EMBER.shade(3 * size), at, (int) (6 * size), radius * 0.45, 0);
             }
             if (age % 7 == 0) {
                 Fx.burst(level, ParticleTypes.LAVA, at, 1, radius * 0.4, 0);
-                Fx.burst(level, ParticleTypes.SMOKE, at, 4, radius * 0.45, 0.02);
-                Fx.sound(level, at, SoundEvents.LAVA_POP, 1, 0.7);
+                Fx.burst(level, ParticleTypes.SMOKE, at, (int) (4 * size), radius * 0.45, 0.02);
+                Fx.sound(level, at, SoundEvents.LAVA_POP, size, 0.7);
             }
         }
 
         @Override
         protected void touch(LivingEntity victim) {
-            if (Foes.hurt(caster, victim, damage, false)) {
+            if (Foes.hurt(caster, victim, damage, false) && fireSeconds > 0) {
                 victim.igniteForSeconds(fireSeconds);
             }
         }
@@ -817,7 +853,7 @@ final class CataclysmMoves extends MoveSet {
      * Stamps, and a crack runs along the ground toward the target, erupting a block further each
      * tick. Enraged, it forks into several.
      */
-    private static final class Fissure extends Move {
+    static final class Fissure extends Move {
         private static final int LOCK_TICKS = 10;
         private static final double FIRST = 1.5;
 
@@ -857,28 +893,37 @@ final class CataclysmMoves extends MoveSet {
             for (int crack = 0; crack < cracks; crack++) {
                 double turn = (crack + 1) / 2 * (crack % 2 == 0 ? -1 : 1);
                 Vec3 way = Aim.fan(ahead, turn * attack.get("fork_degrees"));
-                Vec3 last = attack.spot;
-                for (double far = FIRST; far <= attack.get("range"); far++) {
-                    Vec3 level = attack.spot.add(way.scale(far)).multiply(1, 0, 1);
-                    Vec3 probe = level.add(0, last.y, 0);
-                    BlockHitResult ground =
-                            mob.level()
-                                    .clip(
-                                            Aim.clip(
-                                                    probe.add(0, 1.2, 0),
-                                                    probe.subtract(0, 1.5, 0),
-                                                    mob));
-                    if (ground.getType() == HitResult.Type.MISS || ground.isInside()) {
-                        break;
-                    }
-                    Vec3 next = ground.getLocation();
-                    Vec3 over = last.add(0, 1.2, 0);
-                    if (!Aim.stop(mob, over, next.add(0, 1.2, 0)).equals(next.add(0, 1.2, 0))) {
-                        break;
-                    }
-                    attack.spots.add(next);
-                    last = next;
+                crack(attack, way, FIRST, attack.get("range"));
+            }
+        }
+
+        /**
+         * Adds the spots of one crack, a block apart, from {@code first} to {@code end} blocks from
+         * {@code attack.spot} along a level direction.
+         */
+        static void crack(Attack attack, Vec3 way, double first, double end) {
+            Mob mob = attack.mob;
+            Vec3 last = attack.spot;
+            for (double far = first; far <= end; far++) {
+                Vec3 level = attack.spot.add(way.scale(far)).multiply(1, 0, 1);
+                Vec3 probe = level.add(0, last.y, 0);
+                BlockHitResult ground =
+                        mob.level()
+                                .clip(
+                                        Aim.clip(
+                                                probe.add(0, 1.2, 0),
+                                                probe.subtract(0, 1.5, 0),
+                                                mob));
+                if (ground.getType() == HitResult.Type.MISS || ground.isInside()) {
+                    break;
                 }
+                Vec3 next = ground.getLocation();
+                Vec3 over = last.add(0, 1.2, 0);
+                if (!Aim.stop(mob, over, next.add(0, 1.2, 0)).equals(next.add(0, 1.2, 0))) {
+                    break;
+                }
+                attack.spots.add(next);
+                last = next;
             }
         }
 
@@ -896,9 +941,14 @@ final class CataclysmMoves extends MoveSet {
             }
             ServerLevel level = attack.level();
             suck(level, attack.mob.position().add(0, 0.2, 0), 1.6, 2);
-            if (tick % 4 != 1) {
-                return;
+            if (tick % 4 == 1) {
+                showCrack(attack, tick, 1);
             }
+        }
+
+        /** The marks over the spots, every few ticks of the warning. */
+        static void showCrack(Attack attack, int tick, double size) {
+            ServerLevel level = attack.level();
             double radius = attack.get("radius");
             for (Vec3 spot : attack.spots) {
                 Vec3 at = spot.add(0, 0.15, 0);
@@ -908,15 +958,15 @@ final class CataclysmMoves extends MoveSet {
                 Vec3 on = at.add(ahead.scale(0.5));
                 // The edges show how wide it is, the jagged middle where it runs.
                 for (Vec3 edge : new Vec3[] {side, side.reverse()}) {
-                    Fx.line(level, Fx.EMBER.dust(1.4), back.add(edge), on.add(edge), 0.5);
+                    Fx.line(level, Fx.EMBER.dust(1.4 * size), back.add(edge), on.add(edge), 0.5);
                 }
-                Fx.crackle(level, Fx.EMBER.shade(2), back, on, 0.3, 0.25);
+                Fx.crackle(level, Fx.EMBER.shade(2 * size), back, on, 0.3, 0.25);
                 Fx.dot(level, ParticleTypes.SMALL_FLAME, at.offsetRandom(level.getRandom(), 0.6F));
                 if (tick % 8 == 1) {
                     Fx.debris(level, spot, 3, 0.3);
                 }
             }
-            Fx.sound(level, attack.mob.position(), SoundEvents.GRAVEL_BREAK, 3, 0.5);
+            Fx.sound(level, attack.mob.position(), SoundEvents.GRAVEL_BREAK, 3 * size, 0.5);
         }
 
         @Override
@@ -928,30 +978,45 @@ final class CataclysmMoves extends MoveSet {
             Fx.sound(level, foot, SoundEvents.MACE_SMASH_GROUND_HEAVY, 3, 0.6);
             // The crack stays hot behind the eruptions.
             Spells.cast(attack.mob, new Smoulder(level, new ArrayList<>(attack.spots)));
-            erupt(attack, 0);
+            erupt(attack, 0, FIRST, 1);
         }
 
         @Override
         void follow(Attack attack, int tick) {
-            erupt(attack, tick);
+            erupt(attack, tick, FIRST, 1);
         }
 
-        private static void erupt(Attack attack, int step) {
+        /** The spots that lie {@code step} blocks after the first one go up. */
+        static void erupt(Attack attack, int step, double first, double size) {
             ServerLevel level = attack.level();
             boolean heard = false;
             for (Vec3 spot : attack.spots) {
                 double far = spot.subtract(attack.spot).horizontalDistance();
-                if (Math.round(far - FIRST) != step) {
+                if (Math.round(far - first) != step) {
                     continue;
                 }
-                Fx.column(level, ParticleTypes.LAVA, spot, 1, 0.8, 5, 0);
-                Fx.column(level, ParticleTypes.FLAME, spot, 3, 0.6, 18, 0.08);
-                Fx.column(level, ParticleTypes.LARGE_SMOKE, spot, 2.5, 1, 6, 0.04);
-                Fx.debris(level, spot, 16, 0.5);
+                Fx.column(level, ParticleTypes.LAVA, spot, size, 0.8 * size, (int) (5 * size), 0);
+                Fx.column(
+                        level,
+                        ParticleTypes.FLAME,
+                        spot,
+                        3 * size,
+                        0.6 * size,
+                        (int) (18 * size),
+                        0.08);
+                Fx.column(
+                        level,
+                        ParticleTypes.LARGE_SMOKE,
+                        spot,
+                        2.5 * size,
+                        size,
+                        (int) (6 * size),
+                        0.04);
+                Fx.debris(level, spot, (int) (16 * size), 0.5);
                 if (!heard) {
                     heard = true;
-                    Fx.sound(level, spot, SoundEvents.GENERIC_EXPLODE.value(), 0.8, 0.7);
-                    Fx.sound(level, spot, SoundEvents.BASALT_BREAK, 2, 0.5);
+                    Fx.sound(level, spot, SoundEvents.GENERIC_EXPLODE.value(), 0.8 * size, 0.7);
+                    Fx.sound(level, spot, SoundEvents.BASALT_BREAK, 2 * size, 0.5);
                 }
                 double radius = attack.get("radius");
                 for (LivingEntity victim : Foes.within(attack.mob, spot, radius, 1.5)) {

@@ -30,7 +30,7 @@ abstract class Move {
 
     /** Ticks after the strike before the mob can act again. */
     int recovery(Attack attack) {
-        return recovery;
+        return (int) Math.round(recovery / attack.speed);
     }
 
     /** Basic attacks are only used while no other move is ready and suits. */

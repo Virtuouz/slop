@@ -12,6 +12,10 @@ import net.minecraft.world.entity.monster.Zombie;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 
+/**
+ * Draws one model. A boss's own model is drawn as GeckoLib does it; the other looks also show what
+ * the normal mob would.
+ */
 final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> {
     private static final float BABY = 0.5F;
 
@@ -27,10 +31,12 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         super(context, model, new BossAnimations(EntityType.CREEPER, look, model));
         this.look = look;
         if (look.glow()) {
-            addRenderLayer(new NearGlowLayer(this));
+            addRenderLayer(new GlowLayer(this, look));
         }
-        addRenderLayer(new ChargedLayer(this));
-        addRenderLayer(new HeldLayer(this, look));
+        if (!look.boss()) {
+            addRenderLayer(new ChargedLayer(this));
+            addRenderLayer(new HeldLayer(this, look));
+        }
         withScale(1 / look.size());
         shadowRadius = look.shadow();
     }
@@ -44,6 +50,9 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     /** The shadow follows the size the mob really has, as vanilla shadows do. */
     @Override
     protected float getShadowRadius(Mob mob) {
+        if (look.boss()) {
+            return super.getShadowRadius(mob);
+        }
         return shadowRadius * mob.getScale() / look.size() * (mob.isBaby() ? BABY : 1);
     }
 
@@ -62,7 +71,7 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         super.scaleModelForRender(
                 width, height, pose, boss, model, isReRender, partialTick, light, overlay);
         Mob mob = getCurrentEntity();
-        if (isReRender) {
+        if (isReRender || look.boss()) {
             return;
         }
         if (mob.isBaby()) {
@@ -82,6 +91,9 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     @Override
     public int getPackedOverlay(BossAnimations boss, float white, float partialTick) {
         Mob mob = getCurrentEntity();
+        if (look.boss()) {
+            return super.getPackedOverlay(boss, white, partialTick);
+        }
         float flash = white;
         if (mob instanceof Creeper creeper) {
             float swelling = creeper.getSwelling(partialTick);
@@ -95,6 +107,9 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     @Override
     public boolean isShaking(BossAnimations boss) {
         Mob mob = getCurrentEntity();
+        if (look.boss()) {
+            return super.isShaking(boss);
+        }
         return super.isShaking(boss)
                 || mob instanceof Zombie zombie && zombie.isUnderWaterConverting()
                 || mob instanceof Skeleton skeleton && skeleton.isFreezeConverting();

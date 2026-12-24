@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 final class LookFiles {
     /** A settings file as written. Gson leaves out what isn't there as null. */
     private record Settings(
+            boolean placeholder,
             @Nullable Float size,
             @Nullable Float shadow,
             @Nullable Map<String, Float> strikes,
@@ -61,6 +62,11 @@ final class LookFiles {
 
     boolean has(String look) {
         return looks.containsKey(look);
+    }
+
+    /** Whether this very look is there and is more than a placeholder. */
+    boolean isFinished(String look) {
+        return has(look) && !looks.get(look).placeholder;
     }
 
     boolean exists(ResourceLocation file) {
@@ -108,6 +114,7 @@ final class LookFiles {
                             t.pitch == null ? 40 : t.pitch);
         }
         return new LookSpec(
+                false,
                 LookSpec.geo("look/" + folder(look)),
                 LookSpec.image("look/" + folder(look)),
                 animations,

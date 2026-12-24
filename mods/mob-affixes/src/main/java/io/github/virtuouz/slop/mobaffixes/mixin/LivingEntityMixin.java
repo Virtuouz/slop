@@ -25,6 +25,12 @@ abstract class LivingEntityMixin {
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
     private float slop_mob_affixes$scaleDamage(float amount, DamageSource source) {
         float scaled = TierStats.scaleDamage(source, amount);
+        if (source.getEntity() instanceof Mob attacker) {
+            scaled *=
+                    (float)
+                            Behaviors.outgoingDamageMultiplier(
+                                    attacker, (LivingEntity) (Object) this, source);
+        }
         return (Object) this instanceof Mob mob
                 ? (float) (scaled * Behaviors.incomingDamageMultiplier(mob, source))
                 : scaled;
@@ -33,7 +39,7 @@ abstract class LivingEntityMixin {
     /** Its normal AI would walk or turn it away in the middle of a move. */
     @ModifyReturnValue(method = "isImmobile", at = @At("RETURN"))
     private boolean slop_mob_affixes$standStillToAttack(boolean immobile) {
-        return immobile || (Object) this instanceof Mob mob && Behaviors.isAttacking(mob);
+        return immobile || (Object) this instanceof Mob mob && Behaviors.isImmobile(mob);
     }
 
     @ModifyReturnValue(method = "getExperienceReward", at = @At("RETURN"))

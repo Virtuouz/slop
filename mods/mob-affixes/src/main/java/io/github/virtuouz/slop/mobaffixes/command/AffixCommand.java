@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Abilities;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
@@ -121,7 +122,10 @@ public final class AffixCommand {
                                         .executes(context -> reload(context.getSource()))));
     }
 
-    /** {@code /affix move <mob> <move> [target]}, to try out a titled miniboss. */
+    /**
+     * {@code /affix move <mob> <move> [target]}, to try out a titled miniboss or a lesser ability.
+     * The move {@code vulnerable} starts a boss's weak state.
+     */
     private static LiteralArgumentBuilder<CommandSourceStack> moveCommand() {
         return Commands.literal("move")
                 .requires(AffixCommand::isOperator)
@@ -151,7 +155,9 @@ public final class AffixCommand {
         for (Keyword title : Behaviors.titlesWithMoves()) {
             moves.addAll(Behaviors.moveNames(title));
         }
+        moves.addAll(Abilities.activeNames());
         moves.add("enrage");
+        moves.add("vulnerable");
         return SharedSuggestionProvider.suggest(moves, builder);
     }
 

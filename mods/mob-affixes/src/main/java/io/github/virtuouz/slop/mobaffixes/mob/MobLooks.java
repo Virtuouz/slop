@@ -74,6 +74,10 @@ public final class MobLooks {
         }
     }
 
+    public static boolean isMarked(Mob mob, String name) {
+        return mob.getAttachedOrElse(MARKS, List.of()).contains(name);
+    }
+
     private static void send(Mob mob, Iterable<ServerPlayer> players) {
         String type = AffixedMobs.typeOf(mob).toString();
         LookNames.of(type, AffixedMobs.get(mob).tier())

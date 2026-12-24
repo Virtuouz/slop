@@ -31,6 +31,7 @@ final class BossAnimations implements GeoReplacedEntity {
     private final LookSpec look;
     private final BossGeoModel model;
     private final Map<String, RawAnimation> moves = new HashMap<>();
+    private final Map<String, RawAnimation> loops = new HashMap<>();
 
     BossAnimations(EntityType<?> type, LookSpec look, BossGeoModel model) {
         this.type = type;
@@ -79,6 +80,11 @@ final class BossAnimations implements GeoReplacedEntity {
             state.setControllerSpeed(
                     look.strikes().get(pose.move()) * 20 / Math.max(1, pose.strikeIn()));
             return state.setAndContinue(move);
+        }
+        String loop = pose == null ? "" : pose.loop();
+        if (!loop.isEmpty() && model.has(this, loop)) {
+            return state.setAndContinue(
+                    loops.computeIfAbsent(loop, name -> RawAnimation.begin().thenLoop(name)));
         }
         RawAnimation doing = MobStates.doing(entity, this, look, model);
         if (doing != null) {

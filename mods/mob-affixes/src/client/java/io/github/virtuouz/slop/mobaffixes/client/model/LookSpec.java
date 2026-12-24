@@ -9,11 +9,13 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Everything one renderer needs. The settings are those of {@code art/TIERS.md}.
  *
+ * @param boss a boss's own model, drawn as it is, without what the looks of the tiers add
  * @param animations searched in this order for each animation
  * @param standIns for a model without an animation such as {@code attack}, the one that is closest
  * @param anchors where held things go in a model without bones for them
  */
 record LookSpec(
+        boolean boss,
         ResourceLocation model,
         ResourceLocation texture,
         List<ResourceLocation> animations,

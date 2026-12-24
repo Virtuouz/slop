@@ -23,6 +23,10 @@ public final class VisibleBosses {
 
         @Nullable
         EntityRenderer<?> look(String look);
+
+        /** Only a finished look made for exactly this name, which may replace a boss's model. */
+        @Nullable
+        EntityRenderer<?> ownLook(String look);
     }
 
     private static final Models NONE =
@@ -34,6 +38,11 @@ public final class VisibleBosses {
 
                 @Override
                 public EntityRenderer<?> look(String look) {
+                    return null;
+                }
+
+                @Override
+                public EntityRenderer<?> ownLook(String look) {
                     return null;
                 }
             };
@@ -125,14 +134,16 @@ public final class VisibleBosses {
     /** The custom renderer, or null for the mob's own. */
     @Nullable
     public static EntityRenderer<?> renderer(Entity entity) {
+        BossPoses.Pose pose = POSES.get(entity.getId());
+        String title = pose == null ? "" : pose.title();
         MobLooks.Look look = LOOKS.get(entity.getId());
         if (look != null && ClientSettings.get().tierLooks()) {
-            EntityRenderer<?> renderer = models.look(look.look());
+            EntityRenderer<?> renderer =
+                    title.isEmpty() ? models.look(look.look()) : models.ownLook(look.look());
             if (renderer != null) {
                 return renderer;
             }
         }
-        BossPoses.Pose pose = POSES.get(entity.getId());
-        return pose == null || pose.title().isEmpty() ? null : models.title(pose.title());
+        return title.isEmpty() ? null : models.title(title);
     }
 }

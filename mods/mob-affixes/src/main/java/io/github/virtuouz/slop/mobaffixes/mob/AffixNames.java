@@ -3,13 +3,37 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword.Kind;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 
-/** Builds names such as "Ancient Swift Zombie of Blinking and Fortune, the Gravelord". */
+/** Builds names such as "Ancient Swift Zombie of Blinking and Fortune, the Charnel Titan". */
 public final class AffixNames {
     private AffixNames() {}
+
+    /**
+     * What the keywords are added to: a player's name tag, else the mob's form, else its usual
+     * name.
+     *
+     * @param forms whether the config has form names turned on
+     */
+    public static Component baseName(
+            ResourceLocation mob, Component typeName, MobAffixes affixes, boolean forms) {
+        return affixes.givenName()
+                .or(() -> forms ? Forms.name(mob, affixes.tier()) : Optional.empty())
+                .orElse(typeName);
+    }
+
+    /** A title as players read it, which for a boss depends on its tier. */
+    public static Component title(Keyword title, Tier tier) {
+        return Forms.displayName(title, tier);
+    }
+
+    public static boolean hasTitle(MobAffixes affixes) {
+        return affixes.keywords().stream().anyMatch(Forms::isTitle);
+    }
 
     public static Component build(Component mobName, MobAffixes affixes) {
         ChatFormatting color = affixes.tier().color();
@@ -29,7 +53,7 @@ public final class AffixNames {
         }
         for (Keyword ending : ofKind(affixes, Kind.MINIBOSS_ENDING)) {
             name.append(Component.literal(", ").withStyle(color))
-                    .append(ending.displayName().withStyle(color));
+                    .append(Forms.displayName(ending, affixes.tier()).withStyle(color));
         }
         return name;
     }

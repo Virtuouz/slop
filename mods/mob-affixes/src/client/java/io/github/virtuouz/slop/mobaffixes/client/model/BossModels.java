@@ -114,6 +114,7 @@ public final class BossModels {
         LookSpec spec(boolean toned) {
             String name = look.title();
             return new LookSpec(
+                    !toned,
                     LookSpec.geo("entity/" + name),
                     LookSpec.image(name),
                     List.of(LookSpec.animation("entity/" + name)),
@@ -200,6 +201,12 @@ public final class BossModels {
         @Override
         public EntityRenderer<?> look(String look) {
             return looks.computeIfAbsent(look, this::find);
+        }
+
+        @Override
+        @Nullable
+        public EntityRenderer<?> ownLook(String look) {
+            return files.isFinished(look) ? look(look) : null;
         }
 
         private BossRenderer find(String look) {
