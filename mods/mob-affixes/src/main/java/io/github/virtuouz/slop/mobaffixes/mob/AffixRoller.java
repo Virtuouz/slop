@@ -39,13 +39,24 @@ public final class AffixRoller {
             pick(Kind.MINIBOSS_PREFIX, mob, chosen).ifPresent(chosen::add);
             rollEnding(mob, chosen).ifPresent(chosen::add);
         }
-        // There are no abilities yet, so each ability slot is filled with one more keyword.
-        int count = rollCount(tier) + abilitySlots(tier);
+        int slots = abilitySlots(tier);
+        int abilities = 0;
+        // Called and split mobs never have abilities.
+        while (!summoned && abilities < slots) {
+            Optional<Keyword> ability = pickAbility(tier, mob, chosen);
+            if (ability.isEmpty()) {
+                break;
+            }
+            chosen.add(ability.get());
+            abilities++;
+        }
+        // A slot that no ability fills gets one more keyword instead.
+        int count = rollCount(tier) + slots - abilities;
         for (int slot = 0; slot < count; slot++) {
             List<Keyword> specific = new ArrayList<>();
             List<Keyword> universal = new ArrayList<>();
             for (Keyword keyword : Keywords.all()) {
-                if (!keyword.kind().isMiniboss()
+                if ((keyword.kind() == Kind.PREFIX || keyword.kind() == Kind.SUFFIX)
                         && canRoll(keyword, mob, tier, summoned)
                         && fits(keyword, chosen)) {
                     (keyword.isSpecific() ? specific : universal).add(keyword);
@@ -56,6 +67,14 @@ public final class AffixRoller {
             pick(useSpecific || universal.isEmpty() ? specific : universal).ifPresent(chosen::add);
         }
         return chosen;
+    }
+
+    private Optional<Keyword> pickAbility(Tier tier, ResourceLocation mob, List<Keyword> others) {
+        return pick(
+                Keywords.all().stream()
+                        .filter(k -> k.kind() == Kind.ABILITY && k.abilityTier() == tier)
+                        .filter(k -> k.worksOn(mob) && enabled(k) && fits(k, others))
+                        .toList());
     }
 
     /** The mob's own title if it has one, otherwise a universal miniboss suffix. */
