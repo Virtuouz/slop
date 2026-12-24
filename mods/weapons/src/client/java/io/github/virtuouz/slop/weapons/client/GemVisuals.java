@@ -38,7 +38,7 @@ final class GemVisuals {
                 });
         // Blood runs down, a payment rises, the shade's wisps drift.
         particle(GemParticles.DEBT_DRIP, 0.09F, 14, 0.6F, false);
-        particle(GemParticles.DEBT_PAID, 0.2F, 16, -0.08F, false);
+        particle(GemParticles.DEBT_PAID, 0.13F, 16, -0.08F, false);
         particle(GemParticles.SHADE_WISP, 0.14F, 20, -0.04F, false);
         particle(GemParticles.SHADE, 1.0F, 12, 0, true);
     }

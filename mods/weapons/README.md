@@ -147,8 +147,8 @@ Legendary weapons two.
   slots, pick a gem slot and press Set. A gem that is already there breaks; the screen says so
   first. A weapon can't hold the same gem twice.
 - **How many work:** at most 2 per weapon and 2 per player. The main hand counts first, then the off
-  hand. The others sleep, and the tooltip says why. A gem you hold twice works once, and a
-  two-handed or broken weapon's rules apply.
+  hand. The others sleep, and the tooltip says why: the same gem works only once, a broken weapon's
+  gems sleep, and so do the off hand's while a two-handed weapon is in the main hand.
 - **Finding them:** the chests of ancient cities, bastion treasure rooms, strongholds' libraries and
   end cities hold one 15% of the time. `/give @s slop_weapons:gem[slop_weapons:gem="slop_weapons:blood_debt"]`
   gives one.

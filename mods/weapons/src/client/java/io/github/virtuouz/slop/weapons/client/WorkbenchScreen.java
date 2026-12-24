@@ -144,6 +144,8 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
             if (pickedGem >= 0) {
                 minecraft.gameMode.handleInventoryButtonClick(
                         menu.containerId, WorkbenchMenu.GEM_BUTTONS + pickedGem);
+                pickedGem = -1;
+                update();
             }
             return;
         }
@@ -217,7 +219,7 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
                     slot < set.size()
                             ? line("gem.full", slot + 1, GemItem.name(set.get(slot)))
                             : line("gem.empty", slot + 1);
-            row.setMessage(marked(name, slot == pickedGem));
+            row.setMessage(slot == pickedGem ? lit(name) : name);
             row.setTooltip(slot < set.size() ? Tooltip.create(about(set.get(slot))) : null);
         }
         swap.setTooltip(
@@ -248,8 +250,11 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
     }
 
     private static Component tabName(String key, boolean chosen) {
-        Component name = line(key);
-        return chosen ? name.copy().withStyle(ChatFormatting.UNDERLINE, ChatFormatting.GOLD) : name;
+        return chosen ? lit(line(key)) : line(key);
+    }
+
+    private static Component lit(Component name) {
+        return name.copy().withStyle(ChatFormatting.UNDERLINE, ChatFormatting.GOLD);
     }
 
     private static Component marked(Component name, boolean chosen) {
