@@ -1,9 +1,12 @@
 // The Netherite boss, the Rift Colossus (the Nether Star form is in enderman_starved.mjs): folded over, as if it stood
 // under a ceiling too low for it. The back arches up, the hands rest on the ground, and the face hangs below the shoulders.
-import{Model,sh,mix,wave}from'./kit.mjs';
-import{V,VD,sky,write}from'./enderman_lib.mjs';
+import{Model,sh,mix}from'./kit.mjs';
+import{V,VD,sky}from'./enderman_lib.mjs';
 import{skin,cloth,lining,sheen,ribs,bonem,pale,tip,strut,chain,drape,fray,veins,burn,shard,HOT}from'./enderman_parts.mjs';
 import{skull}from'./enderman_starved.mjs';
+import{fingers,strands,warnings,clawLight,claws,crest,writeLook}from'./enderman_boss_kit.mjs';
+import{colossusMoves,starMoves,GAITS}from'./enderman_boss_moves.mjs';
+import{starved}from'./enderman_starved.mjs';
 const SIDES=[[1,'right'],[-1,'left']],lid=pale(.46,.16),lid_=pale(.34,.12),ridge=pale(.42,.14);
 
 export function colossus(){const m=new Model('enderman_netherite',256,512,61);
@@ -68,7 +71,20 @@ export function colossus(){const m=new Model('enderman_netherite',256,512,61);
  // pieces come loose and hang round the arch and the hanging head
  for(const[x,y,z,w,h,rz,mat]of[[-13,75,2,3,5,30,skin],[11,80,-6,2,4,-40,bonem],[-5,83,-4,2,2,45,ridge],[4,84,6,4,3,20,skin],[20,62,4,2,5,-25,skin],[-22,56,-10,2,3,35,bonem],[15,36,-24,2,2,45,sky(.3,1.2)],[-4,34,-22,1,1,30,sky(.3,1.2)],[1,29,-23,2,2,20,pale(.7,.3)]])shard(m,'torso',[x,y,z],[w,h,2],[20,15,rz],mat);
  m.bone('carried_block','body',[0,20,-24]);
- m.pack();fray(m,8);paint(m);m.anims=moves(m);return m}
+ // small hands have hooked themselves over the edges of its chest from inside
+ for(const[s,n]of SIDES)fingers(m,'torso',[0,1,2,3].map(i=>{const y=54+i*3.2+(s<0?1.4:0),out=i==1||i==2?1.5:0;return[[s*4.5,y,-10],[s*(7.6+out*.3),y+.6,-15.5-out*.4],[s*(5.4-out*.5),y-1.4,-15.8]]}),'inner_hand_'+n);
+ strands(m,'torso',[[-9,58,-11,16,-2],[-5,50,-10,22,1],[3,49,-9,13,0],[8,55,-11,27,2],[-13,60,-6,30,-1],[12,62,-2,19,1],[0,69,8,24,0,3],[6,66,12,34,1,2]]);
+ for(const[s,n]of SIDES){strands(m,'forearm_'+n,[[s*(s>0?18:16),s>0?36:40,-10,17,s],[s*15.5,24,-18,9,0]]);clawLight(m,n)}
+ // shards out of the arch of the back and out of the ribs
+ warnings(m,'torso',[[[0,73,-4],[0,1,.25],30,5],[[0,67,9],[0,.6,1],24,5],[[5,69,4],[.6,.8,.4],28,5],[[9,66,-6],[1,.55,0],30,5],[[9,61,-11],[1,0,-.35],24,4],[[6,57,-10],[.9,-.55,-.4],18,4],[[4,71,-12],[.35,1,-.35],22,4]]);
+ m.pack();fray(m,8);paint(m);claws(m);m.anims=colossusMoves(m);return m}
+
+/** The settings files of TIERS.md. The shards grow in three stages; a veil and a sweep light the claws instead, and
+ * a pull lights the one hand that takes hold. */
+export const settings=star=>{const both=['warn_claws_right','warn_claws_left'],light=(stages)=>stages.map((s,i)=>star?[...s,'heart_'+(i+1)]:s);
+ return{size:star?3.1:1.8,shadow:star?1.9:1.7,strikes:{swipe:.5,veil:1.5,void_pull:1.5,void_gaze:1.5,rift_orbs:1,enrage:1,eye_seals:.4,eye_opens:.8,spawn:2},
+ speeds:{walk:GAITS[star?'star':'colossus'].speed/16,run:GAITS[star?'star_run':'colossus_run'].speed/16},tracking:{bone:'look',range:32,yaw:70,pitch:35},
+ warnings:{default:light([['warn_1'],['warn_2'],['warn_3']]),swipe:light([both,['warn_1']]),veil:light([both,[],[]]),void_pull:light([['warn_claws_right'],[],[]]),eye_seals:[],eye_opens:[],spawn:[]}}};
 
 /** Cracks all over the body, the more the bigger the piece; the hems burn. */
 function paint(m){const around=['north','east','west','south'],big=/^(spine|pelvis|breast|shoulder|neck|thigh)/;
@@ -80,20 +96,4 @@ function paint(m){const around=['north','east','west','south'],big=/^(spine|pelv
  veins(m,/^(face_|skull_)/,{share:.3,glow:0,col:[[96,82,112],[96,82,112],[96,82,112]],min:1,branch:.3});
  burn(m,/^drape_\w+_end$/,.4)}
 
-/** Idle: it hardly breathes, and the hanging head swings a little. Walk: hands and feet, one corner after another. */
-function moves(m){const il=8,idle={torso:{r:wave(il,a=>[a*.9,0,0])},neck:{r:wave(il,(a,c)=>[0,0,a*3])},head:{r:wave(il,(a,c)=>[c*2,0,-a*6])}};
- for(const[s,n]of SIDES){idle['rift_'+n]={p:[[0,[0,0,0]],[4.6,[0,0,0]],[5.2,[s*.9,0,0]],[6,[0,0,0]],[il,[0,0,0]]]};
-  idle['mantle_back_'+n]={r:wave(il,a=>[a*3,0,0])}}
- const L=3,N=16,wv=f=>[...Array(N+1)].map((_,i)=>{const u=i/N*2*Math.PI;return[+(L*i/N).toFixed(4),f(Math.sin(u),Math.cos(u))]});
- const walk={torso:{r:wv((a,c)=>[0,a*4,c*2])},neck:{r:wv((a,c)=>[0,-a*4,-c*4])},head:{r:wv(a=>[0,0,a*7])}};
- for(const[s,n]of SIDES){
-  walk['leg_'+n]={r:wv(a=>[a*s*13,0,0])};walk['shin_'+n]={r:wv((a,c)=>[-Math.max(0,c*s)*20,0,0])};walk['foot_'+n]={r:wv((a,c)=>[-a*s*13+Math.max(0,c*s)*20,0,0])};
-  // the arm of one side goes with the leg of the other; it lifts from the elbow as it comes forward
-  walk['arm_'+n]={r:wv((a,c)=>[-a*s*10+Math.max(0,-c*s)*9,0,0])};walk['forearm_'+n]={r:wv((a,c)=>[Math.max(0,-c*s)*14,0,0])};walk['hand_'+n]={r:wv((a,c)=>[a*s*10-Math.max(0,-c*s)*23,0,0])};
-  for(const k of['mantle_back_','waist_back_','mantle_side_'])walk[k+n]={r:wv((a,c)=>[-4-c*s*3,0,0])}}
- walk.mantle_back_mid={r:wv(a=>[-5-Math.abs(a)*3,0,0])};
- m.anims={idle:{length:il,loop:'loop',keys:idle},walk:{length:L,loop:'loop',keys:walk}};
- const low=()=>Math.min(...m.quads().filter(q=>/^(foot|hand)_/.test(q.b)).flatMap(q=>q.p.map(v=>v[1])));
- m.pose=null;const rest=low();walk.root={p:[...Array(N+1)].map((_,i)=>{const t=+(L*i/N).toFixed(4);m.pose=m.sample('walk',t);return[t,[0,+(rest-low()).toFixed(2),0]]})};m.pose=null;return m.anims}
-
-if(process.argv[1]?.endsWith('enderman_bosses.mjs'))write(colossus());
+if(process.argv[1]?.endsWith('enderman_bosses.mjs'))for(const star of[false,true])writeLook(star?starved():colossus(),settings(star));

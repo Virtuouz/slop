@@ -33,6 +33,7 @@ public final class SlopWeaponsClient implements ClientModInitializer {
         });
         MenuScreens.register(Workbench.MENU, WorkbenchScreen::new);
         GemVisuals.register();
+        OtherTooltips.register();
         WeaponModels.register();
         Network.viewer(() -> Minecraft.getInstance().player);
         KeyMapping skill =

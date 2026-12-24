@@ -147,8 +147,14 @@ export function centipede(){
    chain(m,'chain_left',[c,a],2);chain(m,'chain_left_2',[a,b,e],2);add(m,'chain_left_2','weight',[e[0]-4,2,e[2]-2],[8,6,8],iron,[0,25,0])}}
  embers(m,J,hp,C);
  warnings(m,J,hp,C);
+ husk(m);
  Z.pack(m);return m}
 
+/** What hangs on each trailing segment goes into a bone of its own, which an animation may move: the game moves the
+ * segment. For its death. */
+function husk(m){for(let i=4;i<=11;i++){const seg='seg_'+i,at=m.bones.findIndex(b=>b.name==seg),name='husk_'+i,next='seg_'+(i+1);
+  for(const b of m.bones)if(b.parent==seg&&b.name!=next)b.parent=name;
+  m.bone(name,seg,m.bones[at].pivot);const h=m.bones.pop();h.cubes=m.bones[at].cubes;m.bones[at].cubes=[];m.bones.splice(at+1,0,h)}}
 /** Green wounds along the whole length, so that its size shows at night. */
 function embers(m,J,hp,C){const E=(b,p)=>F.onSkin(m,b,p,6);
  for(const[i,g]of[[4,1],[6,-1],[9,1],[11,-1]]){const O=J[i-1];E('seg_'+i,[g*7.8*Math.max(.75,TAPER[i-1]),O[1]+3,O[2]+6])}

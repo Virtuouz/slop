@@ -1,5 +1,12 @@
 # Unreleased
 
+- The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
+  own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
+  configs that still have the old size get the new one). Both take 2.5 s to arrive, during which they
+  can't be hurt. Blood Sigil throws up less when it strikes, and draws its lines thicker.
+- The enderman's Netherite and Nether Star bosses, the Rift Colossus and the Star-Eater, have their
+  own models. The Star-Eater is taller and thinner, and its hitbox with it (older configs that still
+  have the old size get the new one). Both take 2 s to arrive, during which they can't be hurt.
 - The Charnel Titan and the Grave of Nations have their own models and animations: a mound of dead
   flesh, and a long corpse centipede that draws itself together when it appears. Their hitboxes
   follow the new shapes, also in older config files that kept the old default sizes.

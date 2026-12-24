@@ -56,7 +56,8 @@ public final class Bodies {
     // Config files that exist keep their old boxes unless AffixConfig.UPGRADE resets them. The
     // Thousandfold Maw (#36) and the Sleeping God (#39) keep the sizes they have.
     // In the game: the Grave of Nations (zombie box 3 wide, 5 high, scale 3.4).
-    private static final Set<Keyword> MODELLED = Set.of(Keywords.GRAVELORD);
+    private static final Set<Keyword> MODELLED =
+            Set.of(Keywords.GRAVELORD, Keywords.VOID_HERALD, Keywords.ARCHSUMMONER);
 
     // A test asks for a mob's body although its model isn't in the game.
     private static final AttachmentType<Boolean> ALLOWED =

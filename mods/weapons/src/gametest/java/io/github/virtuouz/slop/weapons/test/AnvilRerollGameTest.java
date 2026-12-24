@@ -185,8 +185,9 @@ public final class AnvilRerollGameTest implements FabricGameTest {
                     helper.assertTrue(menu.getSlot(RESULT).getItem().isEmpty(), "Too few");
                     put(menu, hammer, new ItemStack(Items.DIAMOND, 8));
                     helper.assertTrue(menu.getSlot(RESULT).getItem().isEmpty(), "Diamonds");
-                    put(menu, new ItemStack(Items.DIAMOND_SWORD), shards(8));
-                    helper.assertTrue(menu.getSlot(RESULT).getItem().isEmpty(), "Vanilla");
+                    // A vanilla sword gets its first roll here, a tool none.
+                    put(menu, new ItemStack(Items.DIAMOND_PICKAXE), shards(8));
+                    helper.assertTrue(menu.getSlot(RESULT).getItem().isEmpty(), "A tool");
 
                     ItemStack named = hammer.copy();
                     WeaponData data = Weapons.data(named);

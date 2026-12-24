@@ -79,11 +79,9 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
     @Inject(method = "createResult", at = @At("RETURN"))
     private void slopWeapons$finish(CallbackInfo callback) {
         ItemStack weapon = getSlot(0).getItem();
-        if (!(weapon.getItem() instanceof WeaponItem)) {
-            return;
-        }
         ItemStack addition = getSlot(1).getItem();
-        if (addition.has(DataComponents.STORED_ENCHANTMENTS) || addition.isEnchanted()) {
+        boolean own = weapon.getItem() instanceof WeaponItem;
+        if (own && (addition.has(DataComponents.STORED_ENCHANTMENTS) || addition.isEnchanted())) {
             getSlot(2).set(ItemStack.EMPTY);
             cost.set(0);
             return;
@@ -95,6 +93,10 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
                     getSlot(2).set(offer.preview());
                     broadcastChanges();
                 });
+        // Other items keep vanilla's repair costs and enchanting.
+        if (!own) {
+            return;
+        }
         ItemStack result = getSlot(2).getItem();
         if (!result.isEmpty()) {
             result.set(DataComponents.REPAIR_COST, 0);

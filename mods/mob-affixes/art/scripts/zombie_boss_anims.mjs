@@ -42,6 +42,16 @@ function bake(m,len,loop,fps,pose){const N=Math.ceil(len*fps-1e-6),keys={},state
 /** A direction for a chain from this bone, so raised that what hangs rest away from its pivot stays on the floor. */
 function onFloor(m,pose,name,dir,rest,low){m.pose=pose;const p=apply(m.matrix(bone(m,name)),bone(m,name).pivot),len=Math.hypot(...rest),d=Math.hypot(...dir),u=dir.map(v=>v/d),
   min=Math.max(-1,Math.min(.6,(low-p[1])/len));if(u[1]>=min)return dir;const flat=Math.hypot(u[0],u[2])||1,k=Math.sqrt(1-min*min)/flat;return[u[0]*k,min,u[2]*k]}
+/** The lowest point of the bones that pick names, as posed. */
+function lowest(m,P,pick){m.pose=P;return Math.min(...m.quads().filter(q=>pick(q.b)).flatMap(q=>q.p.map(v=>v[1])))}
+/** Up, as nearly as it goes at a right angle to d. */
+function upright(d){const l=Math.hypot(...d),n=d.map(v=>v/l);return[-n[0]*n[1],1-n[1]*n[1],-n[2]*n[1]]}
+/** Aims the links of a chain, raising them all until none of them is under the floor. */
+function dangle(m,P,names,rests,dirs){let last=-1e9;for(let up=0;up<=1.9;up+=.15){
+  // with a second direction, or each frame would roll the links its own way and tumble them in between
+  names.forEach((n,i)=>{const d=dirs[i],l=Math.hypot(...d),to=[d[0]/l,d[1]/l+up,d[2]/l];aim(m,P,n,[rests[i],upright(rests[i])],[to,upright(to)])});
+  // or until raising no longer helps, as where the hand itself is at the earth
+  const low=lowest(m,P,b=>names.includes(b));if(low>=-1||low<last+.25)break;last=low}}
 const mix=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
 /** A point that moves through [time, point] stops, easing into each. */
 const way=(...ks)=>t=>{let i=ks.findIndex(k=>k[0]>t);if(i<0)return ks.at(-1)[1];if(!i)return ks[0][1];const[a,x]=ks[i-1],[b,y]=ks[i];return mix(x,y,ease((t-a)/(b-a)))};
@@ -60,7 +70,7 @@ export function animateTitan(m){
   for(const n of['right','left']){
    state[n]=reach(m,P,'arm_'+n,'forearm_'+n,tips[n],o.hands?.[n]??HANDS[n],state[n]);
    aim(m,P,'palm_'+n,[[0,-1,0],[0,0,-1]],[o.palm?.[n]?.[0]??[0,-1,0],o.palm?.[n]?.[1]??[0,0,-1]]);
-   const d=o.chain?.[n]??chainDir[n];aim(m,P,'chain_'+n,[chainDir[n]],[d]);aim(m,P,'chain_'+n+'_2',[[2*(n=='right'?1:-1),-1,11]],[o.chain?.[n]??[2*(n=='right'?1:-1),-1,11]])}
+   const rest=[2*(n=='right'?1:-1),-1,11];dangle(m,P,['chain_'+n,'chain_'+n+'_2'],[chainDir[n],rest],[o.chain?.[n]??chainDir[n],o.chain?.[n]??rest])}
   return P};
  /** The dead on him stir, each on its own. */
  const stir=(t,len,amp,extra={})=>{for(let i=1;i<=4;i++){const a=t/len*TAU,ph=i*1.7;extra['dead_'+i+'_head']={r:[sin(a+ph)*4*amp,sin(a*2+ph*2)*12*amp,0]};extra['dead_'+i]={r:[0,sin(a+ph*3)*3*amp,sin(a*2+ph)*2*amp]}}return extra};
@@ -104,10 +114,20 @@ export function animateTitan(m){
  const rest={grave:{s:0}},both=(x,y,z)=>({right:[x,y,z],left:[-x,y,z]});
  A.hurt=bake(m,.4,false,30,(t,s)=>{const k=track([0,0],[.08,1],[.4,0])(t);
   return solve({torso:{r:[k*5,k*3,-k*3],p:[0,-k*.5,k*1.5]},head:[-k*9,k*5,k*8],extra:{grave:{r:[k*5,0,-k*6]}}},s)});
- // everything gives at once and lies down on itself. Over in 0.9 s
- A.death=bake(m,.9,'hold',30,(t,s)=>{const k=ease(Math.min(1,t/.7)),land=knock(t,.62,.28),extra=chains(stir(t,.9,1),t,.9,6);
-  extra.body={p:[0,-12*k+land*1.5,-4*k]};for(const[n,sg]of[['right',1],['left',-1]])extra['leg_'+n]={r:[0,sg*14*k,0]};extra.grave={r:[-6*k+land*6,0,16*k]};
-  return solve({torso:{r:[-24*k,8*k,15*k]},head:[38*k,-10*k,42*k],extra,hands:{right:mix(HANDS.right,[33,3,-22],k),left:mix(HANDS.left,[-30,3,-30],k)}},s)});
+ // he pitches forward onto his fists, and the stone comes down on top of him. Over in 0.9 s
+ A.death=bake(m,.9,'hold',30,(t,s)=>{const k=Math.min(1,t/.5)**2,land=knock(t,.5,.3),g=Math.min(1,Math.max(0,t-.36)/.34)**2,crush=knock(t,.7,.2),extra=chains(stir(t,.9,1-k),t,.9,6);
+  const solveAt=(nod,lift)=>{extra.body={p:[0,-19*k+land*2.5-crush*2+lift,-10*k]};for(const[n,sg]of[['right',1],['left',-1]]){extra['leg_'+n]={r:[0,sg*30*k,0],p:[0,0,6*k]};extra['shin_'+n]={r:[0,sg*20*k,0]}}
+   // the stone slams onto his back from above
+   extra.grave={r:[-62*g+crush*8,0,8*g],p:[0,0,-12*g]};
+   // what drags from the stone keeps trailing, though the stone tips over
+   for(const i of[1,2,3])extra['drag_'+i]={r:[62*g,0,-8*g]};
+   return solve({torso:{r:[-30*k-crush*6,5*k,8*k]},head:[nod,-6*k,20*k],extra,hands:{right:mix(HANDS.right,[41,3,-37],k),left:mix(HANDS.left,[-39,3,-40],k)}},s)};
+  // the face stops at the earth, and so does the rest of him
+  let nod=27*k+land*8,P=solveAt(nod,0);const low=b=>lowest(m,P,b),face=b=>/^(head|warn_face)$/.test(b);
+  for(let n=0;n<10&&low(face)<-1;n++)P=solveAt(nod-=6,0);
+  const under=low(b=>/^(head|body|torso|warn_chest|warn_face)$/.test(b));if(under<-1)P=solveAt(nod,-under);
+  if(g>0){const top=lowest(m,P,b=>b=='torso')+30;P.grave.p[1]=(top-lowest(m,P,b=>b=='grave'))*g+(1-g)*22*Math.min(1,g*6)}
+  return P});
  // both hands go into the earth, take hold of the dead and drag them up. Strike 1.5
  A.grasping_dead=bake(m,2.3,false,20,(t,s)=>{const x=way([0,HANDS.right],[.45,[24,44,-22]],[.8,[11,2,-38]],[1.3,[11,2,-36]],[1.5,[17,36,-34]],[1.75,[18,34,-32]],[2.3,HANDS.right])(t),sh=tremble(t,.8,1.35,7);
   const pitch=track([0,0],[.45,8],[.8,-12],[1.3,-14],[1.5,12],[1.8,9],[2.3,0])(t),extra=stir(t,2.3,1.6);extra.body={p:[sh,track([0,0],[.8,-3],[1.3,-4],[1.5,1],[2.3,0])(t),0]};
@@ -159,7 +179,7 @@ export function animateCentipede(m){
    s[g.up]=reach(m,P,g.up,g.low,g.tip,[g.rest[0],g.rest[1]+dy,g.rest[2]+dz],s[g.up])}
   for(const n of['right','left'])s[n]=reach(m,P,'arm_'+n,'forearm_'+n,hands[n],o.hands?.[n]??hands[n],s[n]);
   const a=bone(m,'chain_left').pivot,b=bone(m,'chain_left_2').pivot,v=b.map((x,i)=>x-a[i]),w=[4,-1,29];
-  aim(m,P,'chain_left',[v],[onFloor(m,P,'chain_left',o.chain??v,v,6)]);aim(m,P,'chain_left_2',[w],[onFloor(m,P,'chain_left_2',o.chainEnd??o.chain??w,w,7)]);
+  dangle(m,P,['chain_left','chain_left_2'],[v,w],[onFloor(m,P,'chain_left',o.chain??v,v,6),o.chainEnd??o.chain??w]);
   return P};
  const reachers=(extra,a,amp)=>{for(const[b,ph]of[['seg_6_reach_right',0],['seg_9_reach_left',2.4]])extra[b]={r:[sin(a+ph)*14*amp,Math.cos(a+ph)*11*amp,sin(a*2+ph)*7*amp]};return extra};
  const A=m.anims={};
@@ -194,10 +214,19 @@ export function animateCentipede(m){
  const gone={grave:{s:0}},pair=(x,y,z)=>({right:[x,y,z],left:[-x,y,z]}),mirror=x=>({right:x,left:[-x[0],x[1],x[2]]}),rs=()=>[hands.right[0],hands.right[1],hands.right[2]];
  A.hurt=bake(m,.4,false,30,(t,s)=>{const k=track([0,0],[.08,1],[.4,0])(t);
   return solve({rear:[k*4,k*4,k*3],torso:[k*7,k*5,-k*4],head:[-k*10,k*6,k*10],extra:{grave:{r:[k*4,0,-k*5]}}},s)});
- // the reared part drops along its whole length and the face turns into the earth. Over in 0.9 s
- A.death=bake(m,.9,'hold',30,(t,s)=>{const k=ease(Math.min(1,t/.7)),land=knock(t,.64,.26),extra=reachers({},t*8,1-k);
-  return solve({rear:[-30*k+land*3,-32*k+land*3,-24*k],torso:[-30*k,10*k,14*k],head:[30*k,-12*k,44*k],extra,
-   hands:{right:mix(hands.right,[30,13,-34],k),left:mix(hands.left,[-32,13,-22],k)},gait:g=>[0,g.side*0-6*k]},s)});
+ // it comes apart from the tail forward, each segment dropping where it is and rolling off the line, and the reared
+ // part falls on its face last. Over in 0.9 s
+ const husks=[4,5,6,7,8,9,10,11].map(i=>{const name='husk_'+i,legs=limbs.filter(g=>g.i==i);
+  const at=(k,hop)=>{const side=i%2?1:-1,P={[name]:{r:[(i%3-1)*9*k,(i%2?7:-9)*k,side*(24+(i%3)*9)*k],p:[side*(2+i%3*2)*k,0,(i-3)*.7*k]}};
+   for(const g of legs)P[g.up]={r:[0,0,-g.side*(g.high?20:62)*k]};
+   const under=lowest(m,P,b=>{for(let c=bone(m,b);c;c=c.parent&&bone(m,c.parent))if(c.name==name)return!b.startsWith('warn');return false});
+   P[name].p[1]=-under*k+hop;return P};
+  return{start:(11-i)*.055,at}});
+ A.death=bake(m,.9,'hold',30,(t,s)=>{const k=Math.min(1,Math.max(0,t-.3)/.38)**2,land=knock(t,.68,.2),extra=reachers({},t*8,1-k);
+  const P=solve({rear:[-31*k+land*4,-33*k+land*4,-25*k],torso:[-32*k,10*k,14*k],head:[32*k+land*8,-12*k,44*k],extra,
+   hands:{right:mix(hands.right,[30,13,-34],k),left:mix(hands.left,[-32,13,-22],k)}},s);
+  for(const h of husks){const f=Math.min(1,Math.max(0,t-h.start)/.24)**2;Object.assign(P,h.at(f,knock(t,h.start+.24,.14)*2))}
+  return P});
  // it lies down on its hands, takes hold of what is under the earth and rears with it. Strike 1.5
  A.grasping_dead=bake(m,2.3,false,20,(t,s)=>{const x=way([0,rs()],[.45,[26,80,-20]],[.8,[13,9,-44]],[1.3,[13,9,-40]],[1.5,[22,66,-30]],[1.75,[23,62,-28]],[2.3,rs()])(t),sh=tremble(t,.8,1.35,7),
    up=track([0,0],[.45,.4],[.8,-1],[1.3,-1],[1.5,.9],[1.8,.7],[2.3,0])(t),R=up>0?[up*9,up*9,up*8]:[up*30,up*30,up*22];

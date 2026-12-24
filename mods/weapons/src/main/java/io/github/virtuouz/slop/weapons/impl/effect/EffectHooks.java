@@ -105,6 +105,7 @@ public final class EffectHooks {
         // Once a second is enough, and only the main hand of players is looked at.
         boolean second = server.getTickCount() % 20 == 0;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            RolledBoosts.tick(player);
             StatReturn.tick(player);
             if (second && player.isAlive()) {
                 EffectEngine.fire(EffectTypes.WHILE_HELD, player, null);

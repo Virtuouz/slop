@@ -153,7 +153,7 @@ const STAGES={netherite:[['warn_arm_left','warn_arm_right'],['warn_chest'],['war
 /** Lifts it where a moment of an animation would put a limb under the floor. Chains don't count: they may drag in it. */
 function grounded(m){for(const A of Object.values(m.anims)){const p=[];delete A.keys.root;for(let k=0;k<=48;k++){const t=+(A.length*k/48).toFixed(4);
   m.pose=m.sample(Object.keys(m.anims).find(n=>m.anims[n]==A),t);const lo=Math.min(...m.quads().filter(q=>!/^(chain|drag|warn)/.test(q.b)).flatMap(q=>q.p.map(v=>v[1])));
-  p.push([t,[0,+Math.min(2,Math.max(0,-.5-lo)).toFixed(2),0]])}
+  p.push([t,[0,+Math.min(4,Math.max(0,-.5-lo)).toFixed(2),0]])}
  m.pose=null;A.keys.root={p}}return m}
 /** The settings file of TIERS.md. */
 export const settings=tier=>({size:tier=='netherite'?2.2:3.4,shadow:tier=='netherite'?2:2.2,speeds:{walk:tier=='netherite'?SPEEDS.titan:SPEEDS.centipede},
