@@ -52,9 +52,15 @@ deepHooks.build=m=>{const B=n=>m.bones.find(b=>b.name==n),mid=c=>c.from.map((v,i
  // three: the sockets fill, and the sinew between the antlers turns to light
  const skull=B('head').cubes.find(c=>c.name=='cranium'),[x,y,z]=mid(skull);
  m.bone('warn_skull','head',[x,y,z]);for(const s of[-1,1]){star(m,'warn_skull',[x+s*6.5,y+1,z-3],7,cold);tongue(m,'warn_skull',[x+s*5,y+6,z],6,16,cold,-s*18)}
- for(const n of['top','bottom']){const b='string_'+n,w='warn_'+b;m.bone(w,b,[...B(b).pivot]);const c=B(b).cubes[0];m.cube(w,c.from,c.size,cold,{name:w,pivot:c.pivot,rot:c.rotation,inflate:c.inflate+1.5})}
+ // What is built from places already on the model has to undo the Leviathan's smaller drawing (make's k).
+ const K=.88,un=p=>p.map(v=>v/K);
+ for(const n of['top','bottom']){const b='string_'+n,w='warn_'+b;m.bone(w,b,un(B(b).pivot));const c=B(b).cubes[0],long=c.size.indexOf(Math.max(...c.size));
+  // a solid bar of light round the sinew, thick enough to read from the side
+  const size=c.size.map((v,i)=>(i==long?v:3)/K);
+  m.cube(w,c.from.map((v,i)=>(v+c.size[i]/2)/K-size[i]/2),size,()=>()=>[190,235,255,1],{name:w,pivot:un(c.pivot),rot:c.rotation})}
  // a glow where the arrow sits on the sinew, for the lance: it comes early and is as big as the skull
- {const at=B('arrow').pivot;m.bone('warn_nock','arrow',[...at]);star(m,'warn_nock',at,17,cold);star(m,'warn_nock',at,9,()=>()=>[232,250,255,1])}
+ {const at=un(B('arrow').pivot);m.bone('warn_nock','arrow',at);star(m,'warn_nock',at,25,cold);star(m,'warn_nock',at,13,()=>()=>[232,250,255,1]);
+  for(const[w,h,tilt]of[[15,34,6],[11,25,-32],[11,23,38]])tongue(m,'warn_nock',at,w,h,cold,tilt)}
  // the soul lance is another thing: the jaws open and light climbs the spine, hump by hump, into the antlers
  for(let g=0;g<4;g++){const n='spine_'+g,w='warn_hump_'+g;m.bone(w,n,[...B(n).pivot]);
   for(const[i,c]of B(n).cubes.filter(c=>c.name=='vertebra').entries())if(i%2==0){const p=mid(c);star(m,w,[p[0],p[1]+c.size[1]/2+2,p[2]],9-g,cold);tongue(m,w,[p[0],p[1]+c.size[1]/2,p[2]],7-g,15-g*2,cold)}}
