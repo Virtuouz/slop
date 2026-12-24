@@ -99,7 +99,7 @@ if(want('weak'))grid(dir+'weak_reach.png',2,[pair(900,640,'FRONT, A PLAYER IN RE
  pair(900,640,'SIDE, A PLAYER IN REACH',{scale:8,base:600,yaw:270,pitch:4,env:'day'},{anim:'weak',t:0},42),
  pair(900,640,'THREE QUARTER',{scale:8,base:600,yaw:220,pitch:12,env:'day'},{anim:'weak',t:0},48),pair(900,640,'OTHER SIDE',{scale:8,base:600,yaw:90,pitch:4,env:'day'},{anim:'weak',t:0},46)]);
 if(want('phase'))grid(dir+'phase.png',4,moments('phase','CHANGE OF PHASE',[0,.5,.9,1.15,1.35,1.6,1.9,2.4],'fog'));
-if(want('death'))grid(dir+'death.png',4,moments('death','DEATH',[0,.1,.22,.35,.5,.65,.78,.9]));
+if(want('death'))grid(dir+'death.png',4,moments('death','DEATH',[0,.4,.8,1.2,1.6,2,2.35,2.55,2.7,2.85,2.95,3]));
 // her skin at three brightnesses
 if(want('skin')){const levels=[[.42,'DIMMER 0.42'],[.55,'CHOSEN 0.55'],[.7,'BRIGHTER 0.70']],models=levels.map(([k])=>build(k)),envs=[['stone','DARK STONE'],['fog','RED FOG'],['lava','LAVA']];
  grid(dir+'skin.png',3,envs.flatMap(([env,en])=>models.map((m,i)=>view(600,560,`${levels[i][1]} - ${en}`,[1,86,0],{yaw:190,scale:13,env},{anim:'idle',t:0},m))));
@@ -109,7 +109,7 @@ if(want('hurt'))grid(dir+'hurt_far.png',4,[['idle',0,'AT REST'],['hurt',.1,'HURT
 if(want('hurt'))grid(dir+'hurt_kneeling.png',4,moments('weak_hurt','HURT KNEELING',[0,.1,.2,.34],'stone',190));
 // the teleport: down here, up there
 if(want('teleport')){grid(dir+'teleport.png',4,[...moments('sink','SINK',[0,.2,.35,.45,.55,.65,.72,.8]),...moments('rise','RISE',[0,.15,.3,.45,.6,.7,.85,1])]);
- const two=(env,label)=>[pair(700,640,`SINK 0.40 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'sink',t:.4},72),pair(700,640,`DEATH 0.45 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'death',t:.45},72)];
+ const two=(env,label)=>[pair(700,640,`SINK 0.40 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'sink',t:.4},72),pair(700,640,`DEATH 1.20 S - ${label}`,{scale:4,base:600,yaw:205,pitch:9,env},{anim:'death',t:1.2},72)];
  grid(dir+'sink_death.png',2,[...two('day','BY DAY'),...two('stone','DARK STONE')]);}
 // the dance, and two plain shapes where the game will raise its pillars
 if(want('dance')){const eight=[0,.2,.4,.6,.8,1,1.2,1.4],at=(t,label,yaw,extra=[],env='day')=>panel(620,640,label,[{m:M,x:across(yaw,[0,0,0])+(yaw==270?-12:8),anim:'dance',t},{m:P,x:-72},...extra],{scale:4,base:600,yaw,pitch:9,env});

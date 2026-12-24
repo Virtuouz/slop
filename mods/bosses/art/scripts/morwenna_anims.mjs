@@ -148,20 +148,23 @@ function phase(){const L=2.4,k=(a,b)=>({r:[[0,O],[.6,a],[.95,a],[1.3,b],[1.8,b],
   ...each(3,i=>[['faithful_'+i+'_top',{r:[[0,O],[.6,[-28,0,0]],[1.2,[-28,0,0]],[1.55,[16,0,0]],[L,O]]}],['faithful_'+i+'_head',{r:[[0,O],[1.2,[-10,0,0]],[1.55,[24,0,0]],[L,O]]}]]),
   ripple_0:burst(1.05,1.6,L),ripple_1:burst(1.2,1.9,L),ripple_2:burst(1.35,2.2,L)})}
 
-/** She dies, 0.9 s, and stays so: the corona goes out, the lanterns one after another, the sun falls, and she sinks into
- * her pool while the drowned reach up to take her. */
-function death(){const L=.9,down=(t0,depth)=>({p:[[0,O],[t0,O],[L,[0,depth,0]]]});
- return moves(L,'hold',{sun_corona:{s:[[0,1],[.06,1.3],[.2,0],[L,0]]},eclipse:{p:[[0,O],[.2,[0,3,0]],[.5,[0,-30,0]],[.85,[0,-132,0]]],s:[[0,1],[.85,.6]]},
-  body:{p:[[0,O],[.12,[0,2,0]],[.4,[0,-22,0]],[.65,[0,-64,0]],[L,[0,-132,0]]],r:[[0,O],[.12,[7,0,0]],[.6,[-6,0,4]]]},
-  neck:{r:[[0,O],[.14,[8,0,0]],[.5,[-10,0,0]]]},head:{r:[[0,O],[.14,[16,0,0]],[.55,[-12,8,8]]]},
-  ...each(2,i=>{const[n,s]=sides[i];return[['arm_'+n,{r:[[0,O],[.18,[0,0,s*22]],[.7,[0,0,s*70]]]}],['forearm_'+n,{r:[[0,O],[.2,[0,0,s*12]],[.75,[0,0,s*30]]]}],
-   ['hair_'+n,{r:[[0,O],[.6,[0,0,s*24]]]}],['sleeve_'+n,{r:[[0,O],[.7,[0,0,-s*88]]]}]]}),
-  hair_back_2:{r:[[0,O],[.7,[-30,0,0]]]},
-  ...each(6,i=>[['flame_'+i,{s:[[0,1],[.08+i*.08,1.3],[.16+i*.08,0]]}]]),
-  hands:{p:[[0,O],[.35,[0,9,0]],[.6,[0,6,0]],[L,[0,-40,0]]]},
-  ...each(7,i=>{const[x,z]=HANDS[i];return[['drowned_'+i,{p:[[0,O],[.35,[-x*.25,0,(2-z)*.25]],[.9,[-x*.45,0,(2-z)*.45]]],r:[[0,O],[.35,[(z<0?1:-1)*16,0,(x<0?-1:1)*18]]]}]]}),
-  ...each(3,i=>[['faithful_'+i+'_top',{r:[[0,O],[.5,[-34,0,0]]]}],['faithful_'+i,down(.45,-34)]]),
-  train:down(.3,-34),roots:{s:[[0,1],[.35,1],[.8,0]]},pool:{s:[[0,1],[.5,1.06],[L,.45]]},ripple_0:burst(.2,.7,L),ripple_1:burst(.4,.88,L)})}
+/** She dies, 3 s, and stays so. Her sun gutters out and her lanterns after it, one by one; she opens her arms, lifts
+ * her face and goes down upright into her pool while the drowned take her. Her face stays at the water a moment, the
+ * last of her, and then the pool closes. Unlike sink: slow, and everything that burns goes out. */
+function death(){const L=3,down=(t0,t1,depth)=>({p:[[0,O],[t0,O],[t1,[0,depth,0]]]});
+ return moves(L,'hold',{sun_corona:{s:[[0,1],[.25,1.12],[.8,0]]},eclipse:{p:[[0,O],[.6,[0,3,0]],[1.4,[0,-24,0]],[2.3,[0,-134,0]]],s:[[0,1],[.8,1],[2.3,.6]]},
+  body:{p:[[0,O],[.35,[0,2,0]],[1,[0,-18,0]],[1.7,[0,-56,0]],[2.15,[0,-77,0]],[2.5,[0,-81,0]],[2.85,[0,-136,0]]],r:[[0,O],[.35,[6,0,0]],[1.2,[0,0,3]],[2.2,[0,0,0]]]},
+  neck:{r:[[0,O],[.4,[6,0,0]],[1,[-8,0,0]],[2,[8,0,0]]]},head:{r:[[0,O],[.4,[12,0,0]],[1,[-10,6,6]],[2.1,[20,0,0]]]},
+  crown:{s:[[0,1],[1.5,1],[2.3,.25]]},
+  ...each(2,i=>{const[n,s]=sides[i];return[['arm_'+n,{r:[[0,O],[.6,[0,0,s*24]],[1.6,[0,0,s*62]],[2.3,[0,0,s*40]]]}],['forearm_'+n,{r:[[0,O],[.7,[0,0,s*12]],[1.8,[0,0,s*28]]]}],
+   ['hair_'+n,{r:[[0,O],[1.9,[0,0,s*30]]]}],['sleeve_'+n,{r:[[0,O],[.6,[0,0,-s*26]],[1.8,[0,0,-s*80]]]}]]}),
+  hair_back_2:{r:[[0,O],[1.9,[-34,0,0]]]},
+  ...each(6,i=>[['flame_'+i,{s:[[0,1],[.45+i*.2,1],[.75+i*.2,0]]}],['lantern_'+i,{r:[[0,O],[.45+i*.2,O],[1+i*.2,[0,0,(i%2?1:-1)*9]],[1.5+i*.2,O]]}]]),
+  hands:{p:[[0,O],[.9,[0,10,0]],[1.8,[0,7,0]],[2.4,[0,2,0]],[2.9,[0,-46,0]]]},
+  ...each(7,i=>{const[x,z]=HANDS[i];return[['drowned_'+i,{p:[[0,O],[1,[-x*.22,0,(2-z)*.22]],[2.4,[-x*.55,0,(2-z)*.55]]],r:[[0,O],[1,[(z<0?1:-1)*14,0,(x<0?-1:1)*16]],[2.3,[(z<0?1:-1)*24,0,(x<0?-1:1)*26]]]}]]}),
+  ...each(3,i=>[['faithful_'+i+'_top',{r:[[0,O],[.6,O],[1.6,[-34,0,0]]]}],['faithful_'+i,down(1.3,2.4,-36)]]),
+  train:down(.8,2.1,-34),roots:{s:[[0,1],[1,1],[2.2,0]]},pool:{s:[[0,1],[1.6,1.06],[2.6,.8],[3,0]]},
+  ripple_0:burst(.7,1.7,L),ripple_1:burst(1.6,2.5,L),ripple_2:burst(2.3,2.9,L)})}
 
 // ---- her way of leaving a player: down into the pool here, up out of it there. Between the two nothing of her is left,
 // whatever the ground is like: the whole model has no size at the end of sink and at the start of rise.
