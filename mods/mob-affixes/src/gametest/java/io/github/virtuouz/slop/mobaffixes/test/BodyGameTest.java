@@ -161,6 +161,88 @@ public final class BodyGameTest implements FabricGameTest {
                 });
     }
 
+    private static final Arena.Boss SPIDER = Arena.Boss.ALL.get(3);
+
+    /**
+     * A step up and down, a wall with its only opening far to one side and wide enough for the
+     * body, and a trench.
+     */
+    private static Mob[] walkCourse(Arena arena, Arena.Boss kind) {
+        arena.fill(-20, 1, -14, 20, 1, -11, Blocks.STONE);
+        arena.fill(-20, 1, -4, 20, 11, -4, Blocks.STONE);
+        arena.fill(6, 1, -4, 16, 11, -4, Blocks.AIR);
+        arena.fill(-20, 0, 6, 20, 0, 6, Blocks.AIR);
+        Mob cow = arena.victim(0, 16);
+        Mob boss = arena.boss(kind, Tier.NETHER_STAR, 0, -22);
+        TestMobs.onlyMoves(boss, kind.title());
+        return new Mob[] {boss, cow};
+    }
+
+    /** A blow from a player on each part costs the boss the same as one on its own box. */
+    private static void everyPartCanBeHit(GameTestHelper helper, Arena arena, Mob boss) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = player(level, arena.spot(0, -25));
+        try {
+            player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1000);
+            // Every blow from the same side, whichever part it lands on.
+            float blow = lost(boss, () -> player.attack(boss));
+            helper.assertTrue(blow > 0, "a blow hurts it at all");
+            for (Interaction part : Bodies.parts(boss)) {
+                helper.assertTrue(part.isPickable(), "players can aim at it");
+                near(helper, blow, lost(boss, () -> player.attack(part)), "a blow on a part");
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800, batch = "bodies_stilts")
+    public void theThousandfoldMawStandsOnStilts(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 3, 30);
+        Mob[] mobs = walkCourse(arena, SPIDER);
+        Mob boss = mobs[0];
+        boolean[] there = sendTo(helper, boss, mobs[1], 6);
+        // From a player's eyes, a sword reaches 4.62 blocks up from their feet.
+        helper.runAtTickTime(
+                600,
+                () -> {
+                    helper.assertTrue(
+                            there[0], "stopped at " + boss.position().subtract(arena.spot(0, 0)));
+                    List<Interaction> parts = Bodies.parts(boss);
+                    same(helper, 9, parts.size(), "a body and eight legs");
+                    helper.assertTrue(
+                            parts.getFirst().getY() - boss.getY() > 4.65, "the body is high");
+                    for (Interaction leg : parts.subList(1, parts.size())) {
+                        near(helper, boss.getY(), leg.getY(), "a leg is on the ground");
+                    }
+                    everyPartCanBeHit(helper, arena, boss);
+                    boss.setTarget(mobs[1]);
+                    helper.assertTrue(Behaviors.startMove(boss, "slash"), "strikes");
+                });
+        helper.runAtTickTime(
+                610,
+                () -> {
+                    Interaction body = Bodies.parts(boss).getFirst();
+                    near(helper, 1, body.getY() - boss.getY(), "lowered to strike");
+                    boss.setTarget(null);
+                });
+        helper.runAtTickTime(
+                680,
+                () -> {
+                    Interaction body = Bodies.parts(boss).getFirst();
+                    near(helper, 5, body.getY() - boss.getY(), "up again");
+                    helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "weak state");
+                });
+        helper.runAtTickTime(
+                700,
+                () -> {
+                    Interaction body = Bodies.parts(boss).getFirst();
+                    near(helper, 1, body.getY() - boss.getY(), "down in her weak state");
+                    arena.close(mobs);
+                    helper.succeed();
+                });
+    }
+
     /** A tail of two boxes, far behind a creeper that faces south. */
     private static final class Tail extends Body {
         @Override

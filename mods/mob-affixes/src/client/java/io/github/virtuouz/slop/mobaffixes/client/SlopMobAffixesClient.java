@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.client;
 
+import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
 import io.github.virtuouz.slop.mobaffixes.client.model.BossModels;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
@@ -17,6 +18,8 @@ public final class SlopMobAffixesClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 BossPoses.Pose.TYPE,
                 (pose, context) -> VisibleBosses.put(pose, context.player().level().getGameTime()));
+        ClientPlayNetworking.registerGlobalReceiver(
+                BodyPose.TYPE, (body, context) -> VisibleBosses.put(body));
         ClientPlayNetworking.registerGlobalReceiver(
                 MobLooks.Look.TYPE,
                 (look, context) -> VisibleBosses.put(look, context.client().level));

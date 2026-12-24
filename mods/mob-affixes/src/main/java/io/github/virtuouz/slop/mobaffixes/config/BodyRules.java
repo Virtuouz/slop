@@ -10,9 +10,18 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *
  * @param enabled off, they are a single box that walks, as below this tier
  * @param hoverHeight how far the Sleeping God floats over the ground
+ * @param stiltBodyHeight how high the Thousandfold Maw's body hangs, out of a sword's reach from
+ *     4.7
+ * @param stiltLoweredHeight how high it is while she strikes and in her weak state
+ * @param stiltLegSpread how far from her middle her feet are
  */
-public record BodyRules(boolean enabled, double hoverHeight) {
-    static final BodyRules DEFAULT = new BodyRules(true, 1.25);
+public record BodyRules(
+        boolean enabled,
+        double hoverHeight,
+        double stiltBodyHeight,
+        double stiltLoweredHeight,
+        double stiltLegSpread) {
+    static final BodyRules DEFAULT = new BodyRules(true, 1.25, 5, 1, 4.5);
 
     static final Codec<BodyRules> CODEC =
             RecordCodecBuilder.create(i ->
@@ -23,6 +32,21 @@ public record BodyRules(boolean enabled, double hoverHeight) {
                                                     "hover_height",
                                                     Codec.doubleRange(0, 4),
                                                     DEFAULT.hoverHeight)
-                                            .forGetter(BodyRules::hoverHeight))
+                                            .forGetter(BodyRules::hoverHeight),
+                                    Settings.setting(
+                                                    "stilt_body_height",
+                                                    Codec.doubleRange(0, 12),
+                                                    DEFAULT.stiltBodyHeight)
+                                            .forGetter(BodyRules::stiltBodyHeight),
+                                    Settings.setting(
+                                                    "stilt_lowered_height",
+                                                    Codec.doubleRange(0, 12),
+                                                    DEFAULT.stiltLoweredHeight)
+                                            .forGetter(BodyRules::stiltLoweredHeight),
+                                    Settings.setting(
+                                                    "stilt_leg_spread",
+                                                    Codec.doubleRange(1, 8),
+                                                    DEFAULT.stiltLegSpread)
+                                            .forGetter(BodyRules::stiltLegSpread))
                             .apply(i, BodyRules::new));
 }

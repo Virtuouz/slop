@@ -17,7 +17,12 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
@@ -38,8 +43,12 @@ public final class Bodies {
             AttachmentRegistry.create(SlopMobAffixes.id("part_of"));
 
     // By title. Only the Nether Star tier: Netherite keeps walking.
+    private static final int TELL_TICKS = 2;
+
     private static final Map<Keyword, Supplier<Body>> KINDS =
-            Map.of(Keywords.ARCHSUMMONER, Hover::new);
+            Map.of(
+                    Keywords.ARCHSUMMONER, Hover::new,
+                    Keywords.SILK_TYRANT, Stilts::new);
 
     // Parts of mobs that unloaded. Removing them right then would upset the unloading.
     private static final List<Interaction> ORPHANS = new ArrayList<>();
@@ -49,6 +58,15 @@ public final class Bodies {
     private Bodies() {}
 
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(BodyPose.TYPE, BodyPose.CODEC);
+        EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
+            if (entity instanceof Mob mob
+                    && mob.getAttached(BODY) instanceof Body body
+                    && body.told != null
+                    && ServerPlayNetworking.canSend(player, BodyPose.TYPE)) {
+                ServerPlayNetworking.send(player, body.told);
+            }
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             ORPHANS.forEach(Entity::discard);
             ORPHANS.clear();
@@ -79,7 +97,35 @@ public final class Bodies {
                         || body.parts.stream().anyMatch(Entity::isRemoved);
         if (changed || moved) {
             place(mob, body);
+            body.untold = true;
         }
+        if (body.untold && mob.tickCount % TELL_TICKS == 0) {
+            tell(mob, body);
+        }
+    }
+
+    /** Sends how it lies to those who see it and have the mod. */
+    private static void tell(Mob mob, Body body) {
+        body.untold = false;
+        BodyPose pose = pose(mob, body);
+        // A body of hit parts only has nothing for a model.
+        if (pose.equals(body.told)
+                || body.told == null
+                        && pose.sink() == 0
+                        && pose.drop() == 0
+                        && pose.path().isEmpty()) {
+            return;
+        }
+        body.told = pose;
+        for (ServerPlayer player : PlayerLookup.tracking(mob)) {
+            if (ServerPlayNetworking.canSend(player, BodyPose.TYPE)) {
+                ServerPlayNetworking.send(player, pose);
+            }
+        }
+    }
+
+    private static BodyPose pose(Mob mob, Body body) {
+        return new BodyPose(mob.getId(), body.sink(), body.drop(), body.path(mob));
     }
 
     /** Gives a mob this body, in place of any it had. For the kinds here and for tests. */

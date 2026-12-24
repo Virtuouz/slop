@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.client.model;
 
+import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.HashSet;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.cache.object.GeoBone;
@@ -26,6 +28,9 @@ import software.bernie.geckolib.model.data.EntityModelData;
 final class Posing {
     private static final float MOST_TURN = 45;
     private static final float TURN_PER_TICK = 0.15F;
+    // The centipede's segments that lie on the ground.
+    private static final int FIRST_SEGMENT = 4;
+    private static final int SEGMENTS = 8;
 
     /** Where a tracking head is, and how far it has left the normal pose. */
     private static final class Gaze {
@@ -54,8 +59,52 @@ final class Posing {
     void apply(
             Function<String, GeoBone> bones, Entity entity, AnimationState<BossAnimations> state) {
         head(bones, entity, state);
+        body(bones, entity, state.getPartialTick());
         if (!managed.isEmpty()) {
             parts(bones, entity, state.getPartialTick());
+        }
+    }
+
+    /**
+     * Lays the trailing segments of a long body, {@code seg_4} on, along the way the server says it
+     * went, and lowers {@code lift}. No animation may move these. Models without them are left as
+     * they are.
+     */
+    private void body(Function<String, GeoBone> bones, Entity entity, float partialTick) {
+        BodyPose body = VisibleBosses.body(entity);
+        GeoBone lift = bones.apply("lift");
+        // Model units are pixels of a mob at the size the model is drawn at.
+        float pixels =
+                entity instanceof LivingEntity living ? 16 * look.size() / living.getScale() : 16;
+        if (lift != null) {
+            lift.setPosY(body == null ? 0 : -body.drop() * pixels);
+        }
+        List<Vec3> path = body == null ? List.of() : body.path();
+        float turned =
+                entity instanceof LivingEntity living
+                        ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot)
+                        : 0;
+        for (int i = 0; i < SEGMENTS; i++) {
+            GeoBone bone = bones.apply("seg_" + (FIRST_SEGMENT + i));
+            if (bone == null) {
+                return;
+            }
+            if (i + 1 >= path.size()) {
+                bone.setPosX(0);
+                bone.setPosY(0);
+                bone.setPosZ(0);
+                continue;
+            }
+            // Into the model's space, which turns with the body and faces -z.
+            Vec3 joint = path.get(i).yRot(turned * Mth.DEG_TO_RAD).scale(pixels);
+            Vec3 back = path.get(i + 1).yRot(turned * Mth.DEG_TO_RAD).scale(pixels);
+            // GeckoLib mirrors x, both of positions and of pivots.
+            bone.setPosX((float) (joint.x - bone.getPivotX()));
+            bone.setPosY((float) joint.y);
+            bone.setPosZ((float) (-joint.z - bone.getPivotZ()));
+            Vec3 way = joint.subtract(back);
+            bone.setRotY((float) Mth.atan2(-way.x, way.z));
+            bone.setRotX((float) Mth.atan2(way.y, way.horizontalDistance()));
         }
     }
 

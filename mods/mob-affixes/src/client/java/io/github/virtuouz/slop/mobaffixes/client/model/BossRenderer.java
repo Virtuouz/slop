@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.mobaffixes.body.BodyPose;
+import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -79,6 +81,14 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
                 createVerticesOfQuad(quad, last.pose(), normal, buffer, light, overlay, color);
             }
         }
+    }
+
+    /** A boss that swims in the ground is drawn that far under it. */
+    @Override
+    public Vec3 getRenderOffset(Mob entity, float partialTick) {
+        Vec3 offset = super.getRenderOffset(entity, partialTick);
+        BodyPose body = VisibleBosses.body(entity);
+        return body == null ? offset : offset.add(0, -body.sink(), 0);
     }
 
     /** The death animation already ends on the ground. */

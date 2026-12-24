@@ -15,6 +15,9 @@ public abstract class Body {
     // Where it was when the parts were last placed.
     Vec3 placedAt;
     float placedYaw;
+    // What players with the mod were last told, and whether that is out of date.
+    BodyPose told;
+    boolean untold = true;
 
     /** The mob has the body now. Change attributes only with transient modifiers. */
     protected void attach(Mob mob) {}
