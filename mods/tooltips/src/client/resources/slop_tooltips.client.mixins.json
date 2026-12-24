@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.tooltips.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientTextTooltipAccessor",
+    "GuiGraphicsMixin",
+    "KeyMappingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

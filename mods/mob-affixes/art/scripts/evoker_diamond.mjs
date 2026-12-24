@@ -1,6 +1,6 @@
 // Diamond is today's boss: its model, texture and animations, plus the few parts and animations that the
 // Diamond abilities need. evoker_tiers.mjs writes its files.
-import fs from'node:fs';import zlib from'node:zlib';import{Model}from'./kit.mjs';import{strut,find,point,glowing}from'./evoker_lib.mjs';
+import fs from'node:fs';import zlib from'node:zlib';import{Model}from'./kit.mjs';import{strut,find,point,glowing,banner}from'./evoker_lib.mjs';
 import{png}from'./lib.mjs';
 import{animate,warnings,burst,fine,FINE}from'./evoker_anims.mjs';
 const unpng=b=>{let w,h,d=[];for(let i=8;i<b.length;){const n=b.readUInt32BE(i),t=b.toString('latin1',i+4,i+8),c=b.subarray(i+8,i+8+n);if(t=='IHDR'){w=c.readUInt32BE(0);h=c.readUInt32BE(4)}if(t=='IDAT')d.push(c);i+=n+12}
@@ -24,6 +24,7 @@ export function diamond(){const d=JSON.parse(fs.readFileSync(BOSS)),{width:w,hei
    add('ward_threads',[P[0]-.5,P[1],P[2]-.5],[1,l,1],{name:'thread',inflate:-.2,pivot:P,rot:[Math.asin(c)*180/Math.PI,0,Math.atan2(-a,b)*180/Math.PI]})}}
  // the rusted halo's pieces, in the ring's own metal
  m.waist=+(1.95*1.45*16*.55).toFixed(2);{const uv=find(m,'halo').cubes.find(c=>c.name=='ring').uv;burst(m,(bone,from,size,pivot,rot,i)=>find(m,bone).cubes.push({name:'shard',from,size,pivot,rotation:rot,inflate:0,uv:i%3?uv:[0,h]}),11.5,2)}
+ banner(m,10,10,15);
  const added=animate(m,3),extra=m.bones.filter(b=>!before.has(b.name));
  // ---- the .bbmodel: the boss's file with the new bones, cubes and animations added
  const src=m.bbmodel(),sid={},byName={};const walk=(n,f)=>{f(n);for(const c of n.children)if(typeof c!='string')walk(c,f)};

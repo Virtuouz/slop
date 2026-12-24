@@ -26,3 +26,6 @@
 - New for effects: counting hits on the same enemy, shown on the action bar, and the actions
   `extra_hit_damage`, `pin`, `stagger` and `if_boss`.
 - Without Slop Combat, a swing that does no damage no longer counts as a hit.
+- The weapons have their own looks, "Still Alive": every blade and handle has its own shape, the
+  material gives the color, and they grow with the tier. Tiers IV and V are a little larger in the
+  hand. Gravemaker carries a grave light.

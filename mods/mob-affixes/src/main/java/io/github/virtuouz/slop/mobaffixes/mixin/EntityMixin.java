@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import io.github.virtuouz.slop.mobaffixes.behavior.BoneShards;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
@@ -12,13 +13,30 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 abstract class EntityMixin {
+    /** A skeleton without a bow has no arrows either: bones drop in their place. */
+    @ModifyVariable(
+            method =
+                    "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;",
+            at = @At("HEAD"),
+            argsOnly = true)
+    private ItemStack slop_mob_affixes$bonesForArrows(ItemStack stack) {
+        return stack.is(Items.ARROW)
+                        && (Object) this instanceof Mob mob
+                        && BoneShards.throwsShards(mob)
+                ? new ItemStack(Items.BONE, stack.getCount())
+                : stack;
+    }
+
     /** A giant doesn't fit in a boat or a minecart. */
     @ModifyReturnValue(method = "canRide", at = @At("RETURN"))
     private boolean slop_mob_affixes$giantsStayOut(boolean can, Entity vehicle) {
