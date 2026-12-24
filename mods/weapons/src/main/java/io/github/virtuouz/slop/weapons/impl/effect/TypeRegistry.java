@@ -21,7 +21,7 @@ public final class TypeRegistry<T> {
     private final String kind;
     private final Codec<T> codec;
 
-    TypeRegistry(String kind, Function<T, ResourceLocation> typeOf) {
+    public TypeRegistry(String kind, Function<T, ResourceLocation> typeOf) {
         this.kind = kind;
         this.codec =
                 Codec.PASSTHROUGH.flatXmap(this::parse, value -> write(value, typeOf.apply(value)));

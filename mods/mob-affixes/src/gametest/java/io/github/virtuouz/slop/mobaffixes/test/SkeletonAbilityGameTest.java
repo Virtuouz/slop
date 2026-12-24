@@ -8,6 +8,8 @@ import static io.github.virtuouz.slop.mobaffixes.test.ZombieAbilityGameTest.remo
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
@@ -136,6 +138,9 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
                     near(helper, calm[0] * 1.5, damage(skeleton, blow), "mid-draw");
                     helper.assertFalse(skeleton.isUsingItem(), "still drawing");
                     helper.assertTrue(Behaviors.isImmobile(skeleton), "not staggered");
+                    helper.assertTrue(
+                            BossPoses.pose(skeleton, null).move().equals("unsteady_magic"),
+                            "no backfire to see");
                 });
         helper.runAtTickTime(
                 START + 45,
@@ -253,6 +258,8 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
                             speed * 1.1,
                             skeleton.getAttributeValue(Attributes.MOVEMENT_SPEED),
                             "speed");
+                    helper.assertTrue(MobLooks.isMarked(skeleton, "flesh_price_1"), "whole");
+                    helper.assertFalse(MobLooks.isMarked(skeleton, "flesh_price_2"), "two gone");
                 });
         // Nearly spent, it still doesn't kill him.
         helper.runAtTickTime(CLOSED, () -> skeleton.setHealth(2));
@@ -266,6 +273,7 @@ public final class SkeletonAbilityGameTest implements FabricGameTest {
                             speed * 1.2,
                             skeleton.getAttributeValue(Attributes.MOVEMENT_SPEED),
                             "speed after two");
+                    helper.assertTrue(MobLooks.isMarked(skeleton, "flesh_price_2"), "one gone");
                     scene.finish();
                 });
     }

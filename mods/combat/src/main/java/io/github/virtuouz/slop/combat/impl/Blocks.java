@@ -125,6 +125,7 @@ public final class Blocks {
         if (!canBlock(player)
                 || player.isUsingItem()
                 || now < state.brokenUntil
+                || Rolls.isRolling(player)
                 || Swings.swinging(player)
                 || guard(player, stack) == null) {
             reply(player, number, (int) Math.max(0, state.brokenUntil - now));
@@ -150,6 +151,19 @@ public final class Blocks {
         }
     }
 
+    /**
+     * A roll began and has ended any block. One that was up, or only just lowered, counts as
+     * lowered when the roll ends: the roll is longer than the rest between blocks, and holding the
+     * button through it mustn't give a perfect block.
+     */
+    static void rolled(ServerPlayer player, long ticks) {
+        State state = state(player);
+        long now = now(player);
+        if (!BlockRules.fresh(now, state.loweredAt, CombatConfig.get().block().rearmSeconds())) {
+            state.loweredAt = now + ticks;
+        }
+    }
+
     /** Puts a weapon's block down. */
     private static void drop(ServerPlayer player, boolean tell) {
         State state = PLAYERS.get(player.getUUID());
@@ -169,14 +183,19 @@ public final class Blocks {
         State state = state(player);
         long now = now(player);
         state.raisedAt = now;
+        // A shield can be taken up during a roll, but that is no timing.
         state.fresh =
-                BlockRules.fresh(now, state.loweredAt, CombatConfig.get().block().rearmSeconds());
+                !Rolls.isRolling(player)
+                        && BlockRules.fresh(
+                                now, state.loweredAt, CombatConfig.get().block().rearmSeconds());
         state.blocked.values().removeIf(at -> now - at >= SAME_HIT_TICKS);
     }
 
     /** A guard went down. */
     public static void lowered(ServerPlayer player) {
-        state(player).loweredAt = now(player);
+        State state = state(player);
+        // Not earlier than a roll has put it.
+        state.loweredAt = Math.max(state.loweredAt, now(player));
     }
 
     public static boolean isShield(ItemStack stack) {

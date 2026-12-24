@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.net.BlockMessage;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -49,6 +50,11 @@ public final class ClientBlocks {
         return up;
     }
 
+    /** Whether this is a shield that has to wait for a roll to end. */
+    public static boolean shieldWaits(ItemStack stack) {
+        return ClientRolls.rolling() && Blocks.isShield(stack);
+    }
+
     /** A click of the use key that nothing else took. */
     public static void raise(Minecraft client) {
         LocalPlayer player = client.player;
@@ -56,6 +62,7 @@ public final class ClientBlocks {
                 || broken > 0
                 || player == null
                 || swings.swinging()
+                || ClientRolls.rolling()
                 || !client.options.keyUse.isDown()
                 || client.gameMode.isDestroying()
                 || !ClientPlayNetworking.canSend(BlockMessage.TYPE)
@@ -94,12 +101,19 @@ public final class ClientBlocks {
                 || player.isUsingItem()
                 || player.getInventory().selected != slot
                 || player.getMainHandItem().getItem() != weapon.getItem()) {
-            up = false;
-            bar.blocking = false;
-            ClientPlayNetworking.send(new BlockMessage(number, false));
+            lower();
             return;
         }
         player.setSprinting(false);
+    }
+
+    /** Puts a weapon's block down, if one is up. */
+    static void lower() {
+        if (up) {
+            up = false;
+            bar.blocking = false;
+            ClientPlayNetworking.send(new BlockMessage(number, false));
+        }
     }
 
     private static void down(GuardMessage message) {

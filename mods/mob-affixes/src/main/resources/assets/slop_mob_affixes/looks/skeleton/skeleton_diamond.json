@@ -1,0 +1,65 @@
+{
+  "size": 1.18,
+  "speeds": {
+    "walk": 2.5
+  },
+  "shadow": 0.53,
+  "tracking": {
+    "bone": "look",
+    "range": 16,
+    "yaw": 70,
+    "pitch": 40
+  },
+  "strikes": {
+    "rune_circle": 1.5
+  },
+  "warnings": {
+    "rune_circle": [
+      [
+        "warn_brow"
+      ],
+      [
+        "warn_hands",
+        "warn_hands_other"
+      ]
+    ]
+  },
+  "parts": {
+    "holding_bow": {
+      "show": [
+        "bow"
+      ]
+    },
+    "flesh_price_1": {
+      "hide": [
+        "flesh_1"
+      ]
+    },
+    "flesh_price_2": {
+      "hide": [
+        "flesh_1",
+        "flesh_2_left",
+        "flesh_2_right"
+      ]
+    },
+    "flesh_price_3": {
+      "hide": [
+        "flesh_1",
+        "flesh_2_left",
+        "flesh_2_right",
+        "flesh_3",
+        "flesh_3_side"
+      ]
+    },
+    "flesh_price_4": {
+      "hide": [
+        "flesh_1",
+        "flesh_2_left",
+        "flesh_2_right",
+        "flesh_3",
+        "flesh_3_side",
+        "flesh_4"
+      ]
+    }
+  }
+}

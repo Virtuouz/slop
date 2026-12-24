@@ -5,7 +5,12 @@
   "client": [
     "AbstractClientPlayerMixin",
     "MinecraftMixin",
-    "MultiPlayerGameModeAccessor"
+    "MultiPlayerGameModeAccessor",
+    "MultiPlayerGameModeMixin",
+    "RollCameraMixin",
+    "RollInputMixin",
+    "RollInterruptMixin",
+    "RollMovementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

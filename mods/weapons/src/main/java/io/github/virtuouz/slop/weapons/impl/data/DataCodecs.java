@@ -7,10 +7,10 @@ import com.mojang.serialization.JsonOps;
 import java.util.Set;
 
 /** Checks whose messages name the field, so a pack's author finds the mistake. */
-final class DataCodecs {
+public final class DataCodecs {
     private DataCodecs() {}
 
-    static Codec<Double> number(String name, double min, double max) {
+    public static Codec<Double> number(String name, double min, double max) {
         return Codec.DOUBLE.validate(value ->
                 value >= min && value <= max
                         ? DataResult.success(value)

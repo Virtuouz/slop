@@ -16,3 +16,6 @@
 - The weapon workbench: swap a weapon's blade or handle for its material.
 - A second blade and handle for each weapon: Cleaver Blade, Hook Blade, Grave Slab, Long Grip and
   Short Haft.
+- Gems: Blood Debt and Left-Behind Shade, set and replaced on the weapon workbench's new Gems tab,
+  at most two per weapon and two at work per player. Some end game chests hold one. Gems are data
+  with behaviors other mods can add.

@@ -68,10 +68,15 @@ final class StaminaBar {
 
     /** Whether a heavy attack can be paid for, as far as this game knows. */
     boolean enough(LocalPlayer player) {
-        return player.isCreative() || latest.stamina() >= latest.heavyCost() - 0.001F;
+        return has(player, latest.heavyCost());
     }
 
-    /** A heavy attack was turned down: the bar shakes red, with a dull note. */
+    /** Whether there is this much, as far as this game knows. */
+    boolean has(LocalPlayer player, float cost) {
+        return player.isCreative() || latest.stamina() >= cost - 0.001F;
+    }
+
+    /** A heavy attack or a roll was turned down: the bar shakes red, with a dull note. */
     void refused(Minecraft client) {
         refused = REFUSED_TICKS;
         client.getSoundManager()

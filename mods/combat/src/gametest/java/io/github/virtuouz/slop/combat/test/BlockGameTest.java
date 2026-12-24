@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.test;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Stamina;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
@@ -502,6 +503,107 @@ public final class BlockGameTest implements FabricGameTest {
                                 Blocks.lower(fight.player());
                                 fight.helper().assertFalse(fight.player().isBlocking(), "Still up");
                                 fight.end();
+                            });
+                });
+    }
+
+    private static boolean roll(Fight fight, int number) {
+        fight.player().setOnGround(true);
+        return Rolls.roll(fight.player(), number, 0, 1);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aRollComesOutOfABlockAndComesFirst(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                fight -> {
+                    fight.raise(1);
+                    fight.after(
+                            2,
+                            () -> {
+                                fight.helper().assertTrue(roll(fight, 1), "No roll out of a block");
+                                fight.helper()
+                                        .assertFalse(Blocks.isUp(fight.player()), "Still blocking");
+                                fight.helper()
+                                        .assertFalse(
+                                                Blocks.raise(fight.player(), 2),
+                                                "Blocked in a roll");
+                                fight.expect(fight.hit(), 0, "Protected");
+                                fight.expectStamina(100 - 25);
+                                fight.expectSignals();
+                                fight.end();
+                            });
+                });
+    }
+
+    /** The roll is longer than the rest between blocks, which mustn't count from its start. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void holdingTheBlockThroughARollIsNeverPerfect(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                fight -> {
+                    fight.raise(1);
+                    fight.after(
+                            8,
+                            () -> {
+                                // The player's game lowers the block just before it asks for the
+                                // roll.
+                                fight.lower();
+                                fight.helper().assertTrue(roll(fight, 1), "Roll refused");
+                                fight.after(
+                                        12,
+                                        () -> {
+                                            fight.raise(2);
+                                            fight.expect(fight.hit(), 4, "Held through the roll");
+                                            fight.lower();
+                                        });
+                                // Ten ticks after that, a new raise is perfect again.
+                                fight.after(
+                                        22,
+                                        () -> {
+                                            fight.raise(3);
+                                            fight.expect(fight.hit(), 0, "A new raise");
+                                            fight.end();
+                                        });
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aRollEndsAShieldAndNoneBlocksDuringIt(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                fight -> {
+                    shield(fight);
+                    fight.after(
+                            8,
+                            () -> {
+                                fight.helper()
+                                        .assertTrue(
+                                                roll(fight, 1), "No roll out of a shield's block");
+                                fight.helper()
+                                        .assertFalse(
+                                                fight.player().isUsingItem(), "Shield still up");
+                                // As a changed game could.
+                                shield(fight);
+                                // Past the protection, still in the roll.
+                                fight.after(
+                                        8,
+                                        () -> {
+                                            fight.expect(fight.hit(), 10, "Shield in a roll");
+                                            fight.expectSignals();
+                                            fight.after(
+                                                    4,
+                                                    () -> {
+                                                        fight.expect(
+                                                                fight.hit(), 0, "After the roll");
+                                                        fight.expectSignals("block 10");
+                                                        fight.end();
+                                                    });
+                                        });
                             });
                 });
     }

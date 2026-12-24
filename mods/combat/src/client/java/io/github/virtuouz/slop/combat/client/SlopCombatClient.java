@@ -13,6 +13,8 @@ public final class SlopCombatClient implements ClientModInitializer {
         StaminaBar bar = StaminaBar.register();
         // First, so that its hold on the attack key comes before the swings'.
         ClientBlocks.register(bar);
-        ClientBlocks.follow(ClientSwings.register(bar));
+        ClientSwings swings = ClientSwings.register(bar);
+        ClientBlocks.follow(swings);
+        ClientRolls.register(bar, swings);
     }
 }

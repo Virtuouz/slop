@@ -51,7 +51,7 @@ Balance target (Normal difficulty, full Protection IV netherite): a Netherite me
 
 Format: prefixes, mob name, suffixes, then the miniboss title last after a comma. Color only the keywords with the tier color; the mob name stays white. Join several suffixes naturally, for example “Swift Molten Zombie of Blinking and Fortune”. Show names when looked at; minibosses also get a boss bar within 32 blocks. Keep a player’s name tag as the base name.
 
-From Leather to Diamond, a mob with a boss variant is called by its form, which takes the place of the mob name, in white: “Swift Boneguard of Blinking”. Mobs without a tier and other mobs keep their name, and a name tag wins over the form. `cosmetics.form_names` turns forms off.
+From Leather to Diamond, a mob with a boss variant is called by its form, which takes the place of the mob name, in white: “Swift Runebound Adept of Blinking”. Mobs without a tier and other mobs keep their name, and a name tag wins over the form. `cosmetics.form_names` turns forms off.
 
 Boss titles depend on the tier, such as “Ancient Zombie, the Charnel Titan” at Netherite and “Ancient Zombie, the Grave of Nations” at Nether Star. The IDs of the titles stay, in commands, the config and saves.
 
@@ -59,7 +59,7 @@ Boss titles depend on the tier, such as “Ancient Zombie, the Charnel Titan” 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Creeper | Charred Creeper | Hollow Creeper | Cinder Husk | Furnace Abomination | the Bloodfire Behemoth | the World-Ender | `walking_cataclysm` |
 | Zombie | Barrow Zombie | Gravebound Zombie | Rustbound Corpse | Corpse Goliath | the Charnel Titan | the Grave of Nations | `gravelord` |
-| Skeleton | Antlered Skeleton | Mourning Skeleton | Boneguard | Carrion Stag | the Marrow King | the Ossuary Leviathan | `bone_sovereign` |
+| Skeleton | Skeleton Apprentice | Fevered Scholar | Runebound Adept | Fleshless Magus | the Marrow King | the Ossuary Leviathan | `bone_sovereign` |
 | Spider | Pallid Spider | Masked Spider | Silk Stalker | Brood Horror | the Crimson Matriarch | the Thousandfold Maw | `silk_tyrant` |
 | Enderman | Shrouded Enderman | Watching Enderman | Riftwalker | Faceless Omen | the Rift Colossus | the Star-Eater | `void_herald` |
 | Witch | Horned Witch | Withered Witch | Charm Hag | Rotwood Horror | the Blight Matron | the Mother of Plagues | `hexmother` |

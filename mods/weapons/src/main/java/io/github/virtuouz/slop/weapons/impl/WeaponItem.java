@@ -119,8 +119,7 @@ public final class WeaponItem extends Item {
         if (preview) {
             AnvilReroll.describe(lines, data, registries);
         } else {
-            // No gem exists yet, so each one is unknown.
-            data.gems().forEach(gem -> lines.add(name("gem", gem, false)));
+            GemTooltip.add(lines, stack, registries, Network.viewer());
         }
 
         WeaponComponent component = stack.get(WeaponComponent.TYPE);

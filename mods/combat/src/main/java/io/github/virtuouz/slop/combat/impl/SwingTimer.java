@@ -95,6 +95,12 @@ public final class SwingTimer {
         comboUntil += longer;
     }
 
+    /** The running swing was called off: the next one may start, and starts the combo anew. */
+    public void cancel() {
+        freeAt = -1.0E9;
+        resetCombo();
+    }
+
     /** The next swing starts the combo anew. The wait for the running swing stays. */
     public void resetCombo() {
         moveset = null;

@@ -5,6 +5,10 @@
   "mixins": [
     "BlockingMixin",
     "LivingEntityAccessor",
+    "RollEntityMixin",
+    "RollLivingEntityMixin",
+    "RollPlayerMixin",
+    "RollProjectileMixin",
     "PlayerMixin",
     "ServerGamePacketListenerMixin"
   ],

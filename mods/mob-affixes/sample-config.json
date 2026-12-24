@@ -1775,5 +1775,14 @@
   },
   "config_version": 3,
   "enabled": true,
-  "specific_keyword_chance": 0.3
+  "specific_keyword_chance": 0.3,
+  "bodies": {
+    "stilt_lowered_height": 1.0,
+    "stilt_leg_spread": 4.5,
+    "centipede_length": 12.0,
+    "ground_sink": 1.5,
+    "enabled": true,
+    "hover_height": 1.25,
+    "stilt_body_height": 5.0
+  }
 }
