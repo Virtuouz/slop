@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param stiltLoweredHeight how high it is while she strikes and in her weak state
  * @param stiltLegSpread how far from her middle her feet are
  * @param centipedeLength how long the Grave of Nations is from the middle of its head to its tail
+ * @param groundSink how deep the Ossuary Leviathan is drawn in the ground
  */
 public record BodyRules(
         boolean enabled,
@@ -22,8 +23,9 @@ public record BodyRules(
         double stiltBodyHeight,
         double stiltLoweredHeight,
         double stiltLegSpread,
-        double centipedeLength) {
-    static final BodyRules DEFAULT = new BodyRules(true, 1.25, 5, 1, 4.5, 12);
+        double centipedeLength,
+        double groundSink) {
+    static final BodyRules DEFAULT = new BodyRules(true, 1.25, 5, 1, 4.5, 12, 1.5);
 
     static final Codec<BodyRules> CODEC =
             RecordCodecBuilder.create(i ->
@@ -54,6 +56,11 @@ public record BodyRules(
                                                     "centipede_length",
                                                     Codec.doubleRange(6, 24),
                                                     DEFAULT.centipedeLength)
-                                            .forGetter(BodyRules::centipedeLength))
+                                            .forGetter(BodyRules::centipedeLength),
+                                    Settings.setting(
+                                                    "ground_sink",
+                                                    Codec.doubleRange(0, 4),
+                                                    DEFAULT.groundSink)
+                                            .forGetter(BodyRules::groundSink))
                             .apply(i, BodyRules::new));
 }

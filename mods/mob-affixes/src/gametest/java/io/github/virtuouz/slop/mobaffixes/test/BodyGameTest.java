@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -370,6 +371,77 @@ public final class BodyGameTest implements FabricGameTest {
                                     .size(),
                             "no other parts");
                     arena.close(loaded[0]);
+                    helper.succeed();
+                });
+    }
+
+    private static final Arena.Boss SKELETON = Arena.Boss.ALL.get(2);
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800, batch = "bodies_ground")
+    public void theOssuaryLeviathanSwimsInTheGround(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 7, 30);
+        Mob[] mobs = walkCourse(arena, SKELETON);
+        Mob boss = mobs[0];
+        boolean[] there = sendTo(helper, boss, mobs[1], 5);
+        helper.runAtTickTime(
+                600,
+                () -> {
+                    helper.assertTrue(
+                            there[0], "stopped at " + boss.position().subtract(arena.spot(0, 0)));
+                    same(helper, 5, Bodies.parts(boss).size(), "parts");
+                    everyPartCanBeHit(helper, arena, boss);
+                    near(helper, 1.5, Bodies.of(boss).sink(), "swims in the ground");
+                    boss.setTarget(mobs[1]);
+                    helper.assertTrue(Behaviors.startMove(boss, "royal_guard"), "dives");
+                });
+        helper.runAtTickTime(
+                615,
+                () -> {
+                    near(helper, boss.getBbHeight(), Bodies.of(boss).sink(), "under");
+                    helper.assertTrue(
+                            Bodies.parts(boss).getFirst().getBbHeight() < 2, "little shows");
+                    helper.assertFalse(Bodies.parts(boss).getFirst().isRemoved(), "still there");
+                    boss.setTarget(null);
+                });
+        helper.runAtTickTime(
+                690,
+                () -> {
+                    near(helper, 1.5, Bodies.of(boss).sink(), "swimming again");
+                    arena.close(mobs);
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "bodies_bridge")
+    public void theLeviathanCrossesANarrowBridge(GameTestHelper helper) {
+        Arena arena = Arena.at(helper.getLevel(), ARENAS + 8, 30);
+        arena.fill(-20, 0, -6, 20, 0, 6, Blocks.AIR);
+        arena.fill(-1, 0, -6, 1, 0, 6, Blocks.STONE);
+        Mob cow = arena.victim(0, 20);
+        Mob boss = arena.boss(SKELETON, Tier.NETHER_STAR, 0, -20);
+        TestMobs.onlyMoves(boss, SKELETON.title());
+        boolean[] there = sendTo(helper, boss, cow, 5);
+        double floor = arena.spot(0, 0).y;
+        double[] sunk = {-1};
+        helper.onEachTick(() -> {
+            if (helper.getTick() > 40 && Math.abs(boss.getZ() - arena.spot(0, 0).z) < 1) {
+                sunk[0] = Bodies.of(boss) == null ? -1 : Bodies.of(boss).sink();
+                helper.assertTrue(boss.getY() > floor - 0.1, "fell off the bridge");
+            }
+        });
+        helper.runAtTickTime(
+                500,
+                () -> {
+                    helper.assertTrue(
+                            there[0], "stopped at " + boss.position().subtract(arena.spot(0, 0)));
+                    helper.assertTrue(sunk[0] == 0, "on top of a bridge: " + sunk[0]);
+                    for (int x = -1; x <= 1; x++) {
+                        BlockPos under = BlockPos.containing(arena.spot(x, 0).add(0, -0.5, 0));
+                        helper.assertTrue(
+                                helper.getLevel().getBlockState(under).is(Blocks.STONE),
+                                "no block changed");
+                    }
+                    arena.close(boss, cow);
                     helper.succeed();
                 });
     }

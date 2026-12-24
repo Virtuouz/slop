@@ -49,7 +49,8 @@ public final class Bodies {
             Map.of(
                     Keywords.ARCHSUMMONER, Hover::new,
                     Keywords.SILK_TYRANT, Stilts::new,
-                    Keywords.GRAVELORD, Centipede::new);
+                    Keywords.GRAVELORD, Centipede::new,
+                    Keywords.BONE_SOVEREIGN, Leviathan::new);
 
     // Parts of mobs that unloaded. Removing them right then would upset the unloading.
     private static final List<Interaction> ORPHANS = new ArrayList<>();
