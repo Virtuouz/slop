@@ -90,7 +90,10 @@ class MoveSet implements Behavior {
         }
         mob.setAttached(ENRAGED, enraged ? true : null);
         mob.setAttached(ROAR_DUE, enraged ? true : null);
-        BossPoses.update(mob);
+        if (!isAttacking(mob)) {
+            // In the middle of a move this would cut its animation short. Its end sends it too.
+            BossPoses.update(mob);
+        }
     }
 
     private void choose(Mob mob, Values values) {
