@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.field.ForceFields;
+import io.github.virtuouz.slop.bosses.fight.BossMemory;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
@@ -41,6 +42,7 @@ public final class SlopBosses implements ModInitializer {
         PlacedBlocks.register();
         ArenaReset.register();
         Scenes.register();
+        BossMemory.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
