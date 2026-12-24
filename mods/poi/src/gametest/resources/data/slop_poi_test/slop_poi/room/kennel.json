@@ -1,0 +1,4 @@
+{
+  "category": "service",
+  "joins": [{ "purpose": "slop_poi_test:watchtower", "as": "rare" }]
+}

@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -74,8 +76,73 @@ public final class HitboxGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
-    public void theTailIsAHitboxToo(GameTestHelper helper) {
-        shootEveryBox(new Scene(helper, 22), "ondine", 2);
+    public void theTailAndHeadAreHitboxesToo(GameTestHelper helper) {
+        shootEveryBox(new Scene(helper, 22), "ondine", 3);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void aKneelingBossIsNoHigherThanItLooks(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 25);
+        ServerPlayer player = scene.player(20, 20);
+        Boss boss = scene.still("ondine", 0, 0);
+        double standing = 5.5 * boss.getScale();
+        BlockPos roof = BlockPos.containing(boss.position()).above(4);
+        float[] health = new float[1];
+        scene.after(Scene.ARRIVED, () -> scene.check(boss.expose(100), "Not weak"));
+        scene.after(
+                Scene.ARRIVED + 30,
+                () -> {
+                    scene.near(boss.getBbHeight(), 3.7 * boss.getScale(), 0.01, "Kneeling");
+                    health[0] = boss.getHealth();
+                    shootFromFront(scene, player, boss, 4.6);
+                });
+        scene.after(
+                Scene.ARRIVED + 45,
+                () -> {
+                    scene.check(boss.getHealth() == health[0], "Hit in the air over its head");
+                    shootFromFront(scene, player, boss, 1);
+                });
+        scene.after(
+                Scene.ARRIVED + 60,
+                () -> {
+                    scene.check(boss.getHealth() < health[0], "No harm to its body");
+                    scene.level.setBlockAndUpdate(roof, Blocks.BEDROCK.defaultBlockState());
+                });
+        double[] at = new double[1];
+        scene.after(Scene.ARRIVED + 90, () -> at[0] = boss.getY());
+        scene.after(
+                Scene.ARRIVED + 150,
+                () -> {
+                    scene.check(!boss.isWeak(), "Still weak");
+                    scene.check(
+                            boss.getBoundingBox().maxY <= roof.getY() + 0.001,
+                            "Got up into the roof: " + boss.getBbHeight());
+                    scene.near(boss.getY(), at[0], 0.001, "Moved by getting up");
+                    scene.level.removeBlock(roof, false);
+                });
+        scene.after(
+                Scene.ARRIVED + 170,
+                () -> {
+                    scene.near(boss.getBbHeight(), standing, 0.01, "Standing again");
+                    health[0] = boss.getHealth();
+                    shootFromFront(scene, player, boss, 4.6);
+                });
+        scene.after(
+                Scene.ARRIVED + 185,
+                () -> {
+                    scene.check(boss.getHealth() < health[0], "No harm to its full height");
+                    scene.end();
+                });
+    }
+
+    private static void shootFromFront(Scene scene, ServerPlayer player, Boss boss, double up) {
+        Vec3 from = boss.position().add(0, up * boss.getScale(), 3);
+        Arrow arrow =
+                new Arrow(scene.level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
+        arrow.setOwner(player);
+        arrow.shoot(0, 0, -1, 2, 0);
+        boss.invulnerableTime = 0;
+        scene.level.addFreshEntity(arrow);
     }
 
     /** One arrow at each box, from in front of it. */
@@ -159,13 +226,13 @@ public final class HitboxGameTest implements FabricGameTest {
                 () -> {
                     BossPart hand = boss.part("hand_right");
                     // Facing south, its right is west.
-                    scene.near(hand.getX() - boss.getX(), -8, 0.01, "Hand to the side");
-                    scene.near(hand.getY() - boss.getY(), 12, 0.01, "Hand's height");
-                    scene.near(hand.getZ() - boss.getZ(), 3, 0.01, "Hand ahead");
+                    scene.near(hand.getX() - boss.getX(), -6.7, 0.01, "Hand to the side");
+                    scene.near(hand.getY() - boss.getY(), 17.8, 0.01, "Hand's height");
+                    scene.near(hand.getZ() - boss.getZ(), 4.5, 0.01, "Hand ahead");
                     boss.movePart("hand_right", new Vec3(8, 0, 6), 2);
                 });
         scene.after(
-                25,
+                30,
                 () -> {
                     BossPart hand = boss.part("hand_right");
                     scene.near(hand.getY() - boss.getY(), 0, 0.01, "The hand came down");
@@ -173,15 +240,15 @@ public final class HitboxGameTest implements FabricGameTest {
                     boss.resetPart("hand_right", 2);
                 });
         scene.after(
-                45,
+                55,
                 () -> {
                     BossPart hand = boss.part("hand_right");
-                    scene.near(hand.getY() - boss.getY(), 12, 0.01, "And went back up");
+                    scene.near(hand.getY() - boss.getY(), 17.8, 0.01, "And went back up");
                     parts.addAll(boss.parts());
                     boss.kill();
                 });
         scene.after(
-                47,
+                57,
                 () -> {
                     scene.check(parts.stream().allMatch(Entity::isRemoved), "Parts left behind");
                     scene.end();

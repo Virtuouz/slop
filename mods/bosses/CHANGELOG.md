@@ -1,6 +1,6 @@
 # Unreleased
 
-The base for five bosses of their own. None has its fight yet.
+The base for five bosses of their own. None has its fight yet. Ondine has her model.
 
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
@@ -9,4 +9,7 @@ The base for five bosses of their own. None has its fight yet.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
+- Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
+  in reach, and takes her farewell before she dies.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
+- Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.

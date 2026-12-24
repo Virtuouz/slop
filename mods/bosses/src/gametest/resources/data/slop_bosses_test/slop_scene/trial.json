@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {"at": 0, "type": "slop_bosses:title", "title": "Trial", "subtitle": "A test", "seconds": 2},
+    {"at": 0.5, "type": "slop_bosses:shake", "strength": 0.5, "seconds": 1},
+    {"at": 1, "safe": true, "type": "slop_bosses:sound", "sound": "minecraft:block.bell.use"},
+    {"at": 1, "type": "slop_bosses:place_entity", "entity": "slop_bosses:placeholder",
+     "name": "star", "offset": [2, 0, 0], "keep": "finished"},
+    {"at": 2, "type": "slop_bosses:animation", "animation": "weak", "target": "star", "seconds": 2},
+    {"at": 3, "type": "slop_bosses:wait", "until": {"type": "slop_bosses:player_near", "radius": 4},
+     "limit": 3},
+    {"at": 4, "type": "slop_bosses:title", "title": "Done", "seconds": 1}
+  ]
+}

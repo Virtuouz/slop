@@ -1,0 +1,11 @@
+{
+  "blocks": {
+    "wall": [{ "id": "minecraft:no_such_block" }],
+    "base": [{ "id": "minecraft:cobblestone" }],
+    "trim": [{ "id": "minecraft:cobblestone" }],
+    "floor": [{ "id": "minecraft:cobblestone" }],
+    "roof": [{ "id": "minecraft:cobblestone" }]
+  },
+  "roof_shapes": [{ "id": "slop_poi:cone" }],
+  "window_shapes": [{ "id": "slop_poi:slit" }]
+}

@@ -11,7 +11,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.BossEvent.BossBarColor;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The bosses. To add one: a {@link BossKind} here, a field in the config's numbers, its name in the
@@ -35,6 +34,8 @@ public final class Bosses {
                             new Look.StageBones("armor_3_", 3, 3))
                     .dying(3, 0)
                     .gaits(List.of(1.94, 2.43, 1.5, 2.46), List.of(3.71, 4.46, 3.63, 4.5));
+
+    private static final Look ONDINE = Look.of("ondine").gaits(List.of(1.64), List.of());
 
     // The placeholder has a little of everything a model can ask for, to try it out.
     private static final Look PLACEHOLDER =
@@ -63,7 +64,8 @@ public final class Bosses {
                             List.of(),
                             Map.of("", AVELINE),
                             1.5F,
-                            Map.of(),
+                            WeakPose.NONE,
+                            0,
                             BossConfig.Numbers::aveline,
                             BossBehavior::new),
                     new BossKind(
@@ -87,33 +89,43 @@ public final class Bosses {
                                     Look.of("morwenna_pool").textured("morwenna")),
                             4,
                             // On her knees her face comes down and forward.
-                            Map.of("face", new Vec3(0, 2.2, 1.8)),
+                            WeakPose.of(new PartSpec("face", 0, 2.2, 1.8, 1.5F, 1.5F)),
+                            0,
                             BossConfig.Numbers::morwenna,
                             BossBehavior::new),
                     new BossKind(
                             "celophane",
                             6,
                             18,
-                            26,
+                            34,
                             true,
                             1.5F,
                             true,
                             BossBarColor.PURPLE,
-                            40,
-                            36,
+                            62,
+                            68,
                             List.of(
-                                    new PartSpec("torso", 0, 18, 0, 5, 7),
-                                    new PartSpec("head", 0, 25, 0, 4, 5),
-                                    new PartSpec("hand_right", 8, 12, 3, 3, 3),
-                                    new PartSpec("hand_left", -8, 12, 3, 3, 3)),
-                            Map.of("", Look.of("celophane")),
-                            5,
-                            // She bows to the ground.
+                                    new PartSpec("torso", 0, 23, 0, 5, 6),
+                                    new PartSpec("head", 0, 31.5, 1, 4.5F, 5.5F),
+                                    new PartSpec("hand_right", 6.7, 17.8, 4.5, 3, 3),
+                                    new PartSpec("hand_left", -7, 17.8, 2, 3, 3)),
                             Map.of(
-                                    "torso", new Vec3(0, 8, 4),
-                                    "head", new Vec3(0, 1, 8),
-                                    "hand_right", new Vec3(8, 0, 6),
-                                    "hand_left", new Vec3(-8, 0, 6)),
+                                    "",
+                                    Look.of("celophane"),
+                                    "arm",
+                                    Look.of("celophane_arm").textured("celophane")),
+                            5,
+                            // She bows onto her forearms, her face down where swords reach it.
+                            new WeakPose(
+                                    List.of(
+                                            new PartSpec("torso", 0, 0.5, 3.5, 5, 4),
+                                            new PartSpec("head", 0, 1, 8.7, 4.5F, 5.5F),
+                                            new PartSpec("hand_right", 6, 0, 8.2, 3, 3),
+                                            new PartSpec("hand_left", -6, 0, 8.2, 3, 3)),
+                                    true,
+                                    50,
+                                    50),
+                            100,
                             BossConfig.Numbers::celophane,
                             BossBehavior::new),
                     new BossKind(
@@ -125,16 +137,21 @@ public final class Bosses {
                             0,
                             false,
                             BossBarColor.GREEN,
-                            10,
+                            12,
                             9,
-                            List.of(new PartSpec("tail", 0, 0.3, -2.5, 1.5F, 1.5F)),
-                            Map.of(
-                                    "",
-                                    Look.of("ondine"),
-                                    "pale",
-                                    Look.of("ondine").textured("ondine_pale")),
+                            // Her face, and the maw of her tail, which arches up past her right
+                            // shoulder.
+                            List.of(
+                                    new PartSpec("head", 0.1, 4, 0.1, 1.2F, 1.5F),
+                                    new PartSpec("tail", 1.6, 5.6, 0.8, 1.8F, 1.8F)),
+                            Map.of("", ONDINE, "pale", ONDINE.textured("ondine_pale")),
                             3,
-                            Map.of(),
+                            // On her knees her head comes down, and the maw lies beside her.
+                            WeakPose.of(
+                                            new PartSpec("head", 0, 2.1, 0.8, 1.2F, 1.5F),
+                                            new PartSpec("tail", 3.4, 0, 0.6, 1.8F, 1.8F))
+                                    .withHeight(3.7F),
+                            0,
                             BossConfig.Numbers::ondine,
                             BossBehavior::new),
                     new BossKind(
@@ -157,7 +174,8 @@ public final class Bosses {
                                     "mirror",
                                     Frater.MIRROR),
                             2,
-                            Map.of(),
+                            WeakPose.NONE,
+                            0,
                             BossConfig.Numbers::frater,
                             Frater::new),
                     // For tests, and for trying out what the bosses share.
@@ -181,7 +199,8 @@ public final class Bosses {
                                     "prop",
                                     Look.of("placeholder")),
                             1,
-                            Map.of(),
+                            WeakPose.NONE,
+                            0,
                             BossConfig.Numbers::placeholder,
                             BossBehavior::new));
 

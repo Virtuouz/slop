@@ -95,6 +95,7 @@ final class LookRenderer<E extends Entity & Animated>
         E entity = getCurrentEntity();
         int stage = entity == null ? 0 : entity.stage();
         return bossModel.animation(animatable, "death", stage) == null
+                        && bossModel.animation(animatable, "farewell", stage) == null
                 ? super.getDeathMaxRotation(animatable)
                 : 0;
     }
