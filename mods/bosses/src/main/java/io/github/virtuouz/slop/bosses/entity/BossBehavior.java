@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 
 /**
@@ -50,6 +52,11 @@ public class BossBehavior {
      * @param done they are up again; false if it was broken off
      */
     public void reviveEnded(Boss boss, boolean done) {}
+
+    /** What the thread is made of, from the boss to the follower it is raising. */
+    public ParticleOptions reviveThread() {
+        return ParticleTypes.SOUL_FIRE_FLAME;
+    }
 
     /** What a hit takes from it, given what it would take. */
     public float damageTaken(Boss boss, float amount) {

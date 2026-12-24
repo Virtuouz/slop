@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -164,6 +166,12 @@ public final class MorwennaBehavior extends BossBehavior {
 
     void veiled(VeilThread cast) {
         thread = cast;
+    }
+
+    // Orange, as all that she casts: not the blue of soul fire.
+    @Override
+    public ParticleOptions reviveThread() {
+        return ParticleTypes.SMALL_FLAME;
     }
 
     @Override

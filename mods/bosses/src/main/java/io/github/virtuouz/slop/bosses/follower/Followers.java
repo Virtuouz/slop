@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -507,7 +506,7 @@ public final class Followers {
         for (int i = 0; i <= steps; i++) {
             Vec3 at = from.lerp(to, (double) i / Math.max(1, steps));
             ((ServerLevel) boss.level())
-                    .sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+                    .sendParticles(boss.behavior().reviveThread(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
         }
     }
 
