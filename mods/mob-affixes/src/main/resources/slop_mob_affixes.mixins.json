@@ -17,6 +17,8 @@
     "MobMixin",
     "NameTagItemMixin",
     "PersistentEntitySectionManagerMixin",
+    "PlayerMixin",
+    "ProjectileMixin",
     "RangedAttackMixin",
     "SlimeMixin",
     "SpellGoalMixin",
