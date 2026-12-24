@@ -1,83 +1,18 @@
 {
-  "aggro": {
-    "enabled": true,
-    "memory_seconds": 10.0,
-    "switch_ratio": 1.3,
-    "boss_min_damage_percent": 3.0,
-    "min_damage_percent": 10.0,
-    "hold_seconds": 4.0,
-    "boss_hold_seconds": 6.0,
-    "unreachable_seconds": 8.0,
-    "fight_seconds": 20.0
-  },
-  "tiers": {
-    "diamond": {
-      "health_multiplier": 3.0,
-      "damage_multiplier": 1.6,
-      "other_damage_multiplier": 1.4,
-      "xp_multiplier": 8.0,
-      "chance_percent": 0.9,
-      "keywords": 2,
-      "ability_slots": 2
-    },
-    "netherite": {
-      "armor": 16.0,
-      "toughness": 8.0,
-      "other_damage_multiplier": 2.0,
-      "xp_multiplier": 30.0,
-      "chance_percent": 0.09,
-      "normal_keyword_count_weights": [
-        25.0,
-        50.0,
-        25.0
-      ],
-      "health": 300.0,
-      "melee_damage": 30.0
-    },
-    "nether_star": {
-      "armor": 24.0,
-      "toughness": 14.0,
-      "other_damage_multiplier": 3.0,
-      "xp_multiplier": 60.0,
-      "chance_percent": 0.01,
-      "normal_keyword_count_weights": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "health": 600.0,
-      "melee_damage": 50.0
-    },
-    "leather": {
-      "health_multiplier": 1.15,
-      "damage_multiplier": 1.1,
-      "other_damage_multiplier": 1.0,
-      "xp_multiplier": 1.5,
-      "chance_percent": 16.0,
-      "keywords": 1,
-      "ability_slots": 0
-    },
-    "gold": {
-      "health_multiplier": 1.35,
-      "damage_multiplier": 1.2,
-      "other_damage_multiplier": 1.0,
-      "xp_multiplier": 2.0,
-      "chance_percent": 8.0,
-      "keywords": 2,
-      "ability_slots": 0
-    },
-    "iron": {
-      "health_multiplier": 1.75,
-      "damage_multiplier": 1.35,
-      "other_damage_multiplier": 1.15,
-      "xp_multiplier": 4.0,
-      "chance_percent": 3.0,
-      "keywords": 2,
-      "ability_slots": 1
-    }
-  },
   "rewards": {
+    "netherite": [
+      {
+        "max": 2,
+        "item": "minecraft:netherite_scrap",
+        "min": 2
+      },
+      {
+        "max": 1,
+        "enchant_level": 30,
+        "item": "minecraft:book",
+        "min": 1
+      }
+    ],
     "iron": [
       {
         "max": 1,
@@ -96,19 +31,6 @@
         "max": 1,
         "enchant_level": 15,
         "chance": 0.25,
-        "item": "minecraft:book",
-        "min": 1
-      }
-    ],
-    "netherite": [
-      {
-        "max": 2,
-        "item": "minecraft:netherite_scrap",
-        "min": 2
-      },
-      {
-        "max": 1,
-        "enchant_level": 30,
         "item": "minecraft:book",
         "min": 1
       }
@@ -1024,12 +946,321 @@
         "burnt_out_seconds": 4.0,
         "damage_multiplier": 1.5
       }
+    },
+    "grave_slam": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "grave_slam_windup_seconds": 1.0,
+        "grave_slam_cooldown_seconds": 8.0,
+        "grave_slam_pause_seconds": 3.0,
+        "grave_slam_damage": 1.25,
+        "grave_slam_reach": 2.5,
+        "grave_slam_arc_degrees": 120.0
+      }
+    },
+    "rust_plate": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "damage_multiplier": 0.6,
+        "arc_degrees": 140.0,
+        "hits": 3.0
+      }
+    },
+    "short_chain": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "short_chain_windup_seconds": 1.5,
+        "short_chain_cooldown_seconds": 14.0,
+        "short_chain_pause_seconds": 3.0,
+        "short_chain_damage": 4.0,
+        "short_chain_min_range": 5.0,
+        "short_chain_range": 10.0,
+        "short_chain_width": 1.0,
+        "short_chain_pull_speed": 0.9,
+        "short_chain_pull_seconds": 0.8
+      }
+    },
+    "shallow_grave": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health": 0.35,
+        "grave_seconds": 8.0,
+        "seal_seconds": 1.0,
+        "seal_radius": 0.9
+      }
     }
   },
-  "unlocks": {
-    "world_start": "iron",
-    "nether_entered": "netherite",
-    "ender_dragon_killed": "nether_star"
+  "sizes": {
+    "break_blocks_to_spawn": true,
+    "blast_resistance_limit": 1200.0,
+    "loose_blocks_per_spawn": 256,
+    "mobs": {
+      "minecraft:creeper": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.1,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.25,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.5,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 2.2,
+          "width": 2.3,
+          "height": 0.0
+        },
+        "nether_star": {
+          "scale": 3.5,
+          "width": 3.6,
+          "height": 0.0
+        }
+      },
+      "minecraft:zombie": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.1,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.25,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.5,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 2.2,
+          "width": 2.8,
+          "height": 5.0
+        },
+        "nether_star": {
+          "scale": 3.4,
+          "width": 4.3,
+          "height": 7.7
+        }
+      },
+      "minecraft:skeleton": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.1,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.25,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.5,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 2.2,
+          "width": 2.2,
+          "height": 5.5
+        },
+        "nether_star": {
+          "scale": 3.4,
+          "width": 3.4,
+          "height": 8.4
+        }
+      },
+      "minecraft:spider": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.1,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.3,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.6,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 2.6,
+          "width": 0.0,
+          "height": 2.8
+        },
+        "nether_star": {
+          "scale": 4.2,
+          "width": 0.0,
+          "height": 4.5
+        }
+      },
+      "minecraft:enderman": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.05,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.15,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.3,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 1.8,
+          "width": 1.8,
+          "height": 0.0
+        },
+        "nether_star": {
+          "scale": 2.6,
+          "width": 2.7,
+          "height": 0.0
+        }
+      },
+      "minecraft:witch": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.1,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.25,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.45,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 2.1,
+          "width": 2.2,
+          "height": 0.0
+        },
+        "nether_star": {
+          "scale": 3.2,
+          "width": 3.4,
+          "height": 0.0
+        }
+      },
+      "minecraft:evoker": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.1,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.25,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.45,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 2.1,
+          "width": 1.9,
+          "height": 0.0
+        },
+        "nether_star": {
+          "scale": 3.2,
+          "width": 2.9,
+          "height": 0.0
+        }
+      },
+      "other": {
+        "leather": {
+          "scale": 1.0,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "gold": {
+          "scale": 1.05,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "iron": {
+          "scale": 1.1,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "diamond": {
+          "scale": 1.2,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "netherite": {
+          "scale": 1.5,
+          "width": 0.0,
+          "height": 0.0
+        },
+        "nether_star": {
+          "scale": 2.0,
+          "width": 0.0,
+          "height": 0.0
+        }
+      }
+    }
+  },
+  "giants": {
+    "step_height": 1.1,
+    "trample": true,
+    "unreachable_seconds": 10.0
   },
   "minibosses": {
     "announce": true,
@@ -1044,6 +1275,84 @@
     "trophies": true,
     "form_names": true
   },
+  "aggro": {
+    "boss_hold_seconds": 6.0,
+    "unreachable_seconds": 8.0,
+    "fight_seconds": 20.0,
+    "min_damage_percent": 10.0,
+    "hold_seconds": 4.0,
+    "enabled": true,
+    "memory_seconds": 10.0,
+    "switch_ratio": 1.3,
+    "boss_min_damage_percent": 3.0
+  },
+  "tiers": {
+    "diamond": {
+      "health_multiplier": 3.0,
+      "damage_multiplier": 1.6,
+      "other_damage_multiplier": 1.4,
+      "xp_multiplier": 8.0,
+      "chance_percent": 0.9,
+      "keywords": 2,
+      "ability_slots": 2
+    },
+    "netherite": {
+      "armor": 16.0,
+      "toughness": 8.0,
+      "other_damage_multiplier": 2.0,
+      "xp_multiplier": 30.0,
+      "chance_percent": 0.09,
+      "normal_keyword_count_weights": [
+        25.0,
+        50.0,
+        25.0
+      ],
+      "health": 300.0,
+      "melee_damage": 30.0
+    },
+    "nether_star": {
+      "armor": 24.0,
+      "toughness": 14.0,
+      "other_damage_multiplier": 3.0,
+      "xp_multiplier": 60.0,
+      "chance_percent": 0.01,
+      "normal_keyword_count_weights": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "health": 600.0,
+      "melee_damage": 50.0
+    },
+    "leather": {
+      "health_multiplier": 1.15,
+      "damage_multiplier": 1.1,
+      "other_damage_multiplier": 1.0,
+      "xp_multiplier": 1.5,
+      "chance_percent": 16.0,
+      "keywords": 1,
+      "ability_slots": 0
+    },
+    "gold": {
+      "health_multiplier": 1.35,
+      "damage_multiplier": 1.2,
+      "other_damage_multiplier": 1.0,
+      "xp_multiplier": 2.0,
+      "chance_percent": 8.0,
+      "keywords": 2,
+      "ability_slots": 0
+    },
+    "iron": {
+      "health_multiplier": 1.75,
+      "damage_multiplier": 1.35,
+      "other_damage_multiplier": 1.15,
+      "xp_multiplier": 4.0,
+      "chance_percent": 3.0,
+      "keywords": 2,
+      "ability_slots": 1
+    }
+  },
   "excluded_entities": [
     "minecraft:ender_dragon",
     "minecraft:wither",
@@ -1052,6 +1361,11 @@
   ],
   "excluded_mods": [],
   "max_blast_damage": 60.0,
+  "unlocks": {
+    "world_start": "iron",
+    "nether_entered": "netherite",
+    "ender_dragon_killed": "nether_star"
+  },
   "config_version": 2,
   "enabled": true,
   "specific_keyword_chance": 0.3

@@ -1037,7 +1037,7 @@ final class ArchsummonerMoves extends MoveSet {
         }
 
         private static Vec3 origin(Mob mob) {
-            return Aim.point(mob, 1, HEIGHT, 0);
+            return Aim.lowPoint(mob, 1, HEIGHT, 0);
         }
 
         /** Toward the target, rising or falling only as far as the ground between them does. */
