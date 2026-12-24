@@ -9,6 +9,7 @@ import java.util.List;
  *
  * @param site where it may stand
  * @param rarity 1 is common; a place with 4 is chosen a quarter as often
+ * @param floors how far it goes up and down from the entrance
  */
 public record Poi(
         String purpose,
@@ -16,7 +17,8 @@ public record Poi(
         List<Weighted> histories,
         SiteRules site,
         Size size,
-        int rarity) {
+        int rarity,
+        Floors floors) {
     /** The kinds of site the mod has. Other mods can register more. */
     public static final List<String> SITE_KINDS =
             List.of(
@@ -43,6 +45,8 @@ public record Poi(
                                                             Codec.intRange(1, 1_000_000),
                                                             "rarity",
                                                             1)
-                                                    .forGetter(Poi::rarity))
+                                                    .forGetter(Poi::rarity),
+                                            Fields.optional(Floors.CODEC, "floors", Floors.DEFAULT)
+                                                    .forGetter(Poi::floors))
                                     .apply(instance, Poi::new)));
 }

@@ -70,7 +70,9 @@ final class WorldCanvas implements Canvas {
         }
         // /place structure builds into the running world, which can't connect later but can now.
         if (level instanceof ServerLevel) {
-            level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), 2);
+            BlockState shaped = Block.updateFromNeighbourShapes(state, level, pos);
+            // A ladder whose wall is in a chunk still to come would break off; keep it for now.
+            level.setBlock(pos, shaped.isAir() ? state : shaped, 2);
             return;
         }
         level.setBlock(pos, state, 2);

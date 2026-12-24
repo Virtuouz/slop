@@ -5,8 +5,7 @@ Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs
 nothing else, no Slop core and none of the other Slop mods.
 
 **The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
-gets places generated, but all of them as the same test building: the planner has steps up to which
-room stands where on the map, and none for walls yet.
+gets places generated, for now as plain stone: walls, floors, doorways and stairs.
 
 ## Settings
 
@@ -42,7 +41,8 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `purpose` | A purpose |
 | `styles`, `histories` | Choices, at least one |
 | `site` | Where it may stand, see below |
-| `size` | Size of the whole place |
+| `size` | Size of the whole place; no more than 48 wide and long is used |
+| `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
 
 #### `site`
@@ -149,8 +149,21 @@ as often as one where nothing is preferred. Rooms are named by id or `#` tag.
 | `not_reached_through`: rooms | can be reached without passing any of these |
 
 A misspelled condition or a wrong value is a mistake of that file. Code adds conditions with
-`Conditions.register`. Size, outer walls and height aren't known before the layout, so there are no
-conditions about them yet.
+`Conditions.register`.
+
+These are about the room itself, which the layout makes:
+
+| Condition | The room |
+|---|---|
+| `floor: {min, max}` | is on one of these storeys; 0 is the entrance's, below it is negative |
+| `area: {min, max}` | has this much floor, in blocks |
+| `height: {min, max}` | is this high inside |
+| `outer_wall`: true or false | has a wall with the open air beyond, or none; never below ground |
+| `largest_room`: true or false | has as much floor as any other, or less |
+
+Rooms are chosen before the layout exists, so these don't count while they are chosen. The layout
+then draws floors and sizes that keep them, checks them once more at the end, and if it can't, the
+planner draws another map. A purpose's `rules` can use them like any other.
 
 Every category brings rules, so that a room with nothing but a category ends up somewhere sensible:
 
@@ -229,9 +242,16 @@ Out of the box they are looked for in the Overworld (`surface`, `underground`), 
 (`below_ceiling`) and the outer End (`floating_island`). A structure searches for a site only where
 its biomes are at the middle of the chunk, and for 3 of its places at most.
 
-In the package `world`, two parts are meant to be replaced, both named in `PoiWorld`: the
-planner's `test_building` step and the `Builder` that turns a plan into blocks. A builder only
-writes to a `Canvas`, which can't be read, so the order of chunks can't matter.
+Until there are proper builders, a plan is turned into plain stone in the blocks of its style:
+the volumes as shells, walls all around every room, corridor and flight of stairs, open doorways,
+straight stairs, spirals of slabs and ladders, and one block or mob for each marker. Cellars and
+places below ground are closed on every side, so no water or lava runs in; there the entrance ends
+in the rock. The layout puts no markers yet, so there are no chests, mobs or lights before a step
+does that.
+
+In the package `world`, two parts are meant to be replaced, both named in `PoiWorld`: the planner,
+with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
+`Canvas`, which can't be read, so the order of chunks can't matter.
 
 ## The planner
 
@@ -250,6 +270,26 @@ The steps so far:
 - `theme` chooses the style and history.
 - `map` draws the room map and works out the facts about each of its spots.
 - `rooms` gives every spot a room.
+- `layout` makes floors, stairs, rooms and doors of them.
+
+### Layout
+
+`x` and `z` count from the site's corner, `y` from the floor block of the entrance's storey. Rooms
+are boxes of air; walls, floors and ceilings are what is left between them.
+
+- Above ground the place is one large part (a tower or a hall) and up to two side buildings: the
+  `volumes`. Below ground, and in cellars, there is no outer shape.
+- Stairs are reserved first. Flights that share a stairwell stand on top of each other. They are
+  straight, spiral or a ladder; see `Stairs`.
+- Rooms sit on a grid of two blocks, so that walls line up, and grow into what is left over.
+- Every connection of the map is a door (with a corridor if the rooms share no wall) or a flight of
+  stairs, with the map's mark, and there are no other openings but the way in (`Opening` of kind
+  `doorway`), on the side the site's entrance faces.
+- The search is limited. If a map doesn't fit, the reason names the spot and floor, and the planner
+  draws another map.
+
+`LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
+pictures of a few sample places.
 
 ### Facts about each spot
 

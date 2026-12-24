@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
  * Everything needed to build a place, as it is saved with the world. The style and history are
  * copied, so that a place is finished as it was started even if its data pack changes or goes.
  *
- * @param origin where the plan's (0, 0, 0) is in the world
+ * @param origin where the plan's (0, 0, 0), a block of the entrance's floor, is in the world
  */
 public record SavedPlace(BlockPos origin, Plan plan, Style style, History history) {
     public static final Codec<SavedPlace> CODEC =

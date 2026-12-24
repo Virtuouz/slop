@@ -37,6 +37,8 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -108,10 +110,13 @@ public final class PlacementGameTest implements FabricGameTest {
                 BlockState connected = Block.updateFromNeighbourShapes(found, level, pos);
                 helper.assertTrue(connected == found, "Not connected at " + pos + ": " + found);
             }
-            if (block instanceof FenceBlock
-                    && ((pos.getX() & 15) == 0 || (pos.getX() & 15) == 15)
-                    && found.getValue(FenceBlock.EAST)
-                    && found.getValue(FenceBlock.WEST)) {
+            if (block instanceof WallBlock
+                    && (across(pos.getX(), found, WallBlock.EAST_WALL, WallBlock.WEST_WALL)
+                            || across(
+                                    pos.getZ(),
+                                    found,
+                                    WallBlock.NORTH_WALL,
+                                    WallBlock.SOUTH_WALL))) {
                 crossBorder++;
             }
             if (found.is(Blocks.LANTERN)) {
@@ -125,8 +130,12 @@ public final class PlacementGameTest implements FabricGameTest {
                 }
             }
         }
-        helper.assertTrue(connecting > 50, "Only " + connecting + " connecting blocks");
-        helper.assertTrue(crossBorder > 0, "No fence connects across a chunk border");
+        helper.assertTrue(connecting > 30, "Only " + connecting + " connecting blocks");
+        helper.assertTrue(
+                crossBorder > 0,
+                "No wall connects across a chunk border "
+                        + place.plan().volumes()
+                        + place.origin());
         helper.assertTrue(lanterns > 0, "No lantern was placed");
 
         long chests =
@@ -147,6 +156,14 @@ public final class PlacementGameTest implements FabricGameTest {
                                 EntityType.SPIDER, around, spider -> spider.isPersistenceRequired())
                         .size();
         helper.assertTrue(spiders == 2, "Not every spider once: " + spiders);
+    }
+
+    /** Whether the wall goes on to both sides over the border of its chunk. */
+    private static boolean across(
+            int at, BlockState wall, EnumProperty<WallSide> one, EnumProperty<WallSide> other) {
+        return ((at & 15) == 0 || (at & 15) == 15)
+                && wall.getValue(one) != WallSide.NONE
+                && wall.getValue(other) != WallSide.NONE;
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiWorld")

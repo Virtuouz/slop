@@ -9,7 +9,6 @@ import io.github.virtuouz.slop.poi.planner.Planner;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
-import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import io.github.virtuouz.slop.poi.site.SiteFinder;
 import java.util.ArrayList;
 import java.util.List;
@@ -175,7 +174,7 @@ public final class PoiStructure extends Structure {
             StructurePiecesBuilder pieces) {
         long seed = context.random().nextLong();
         try {
-            Planner.Result result = PoiWorld.PLANNER.plan(recipe, spot.site(), seed);
+            Planner.Result result = PoiWorld.planner().plan(recipe, spot.site(), seed);
             if (result.plan().isEmpty()) {
                 SlopPoi.LOGGER.warn(
                         "No plan for {} at {}: {}", recipe.id(), spot.origin(), result.reason());
@@ -184,7 +183,8 @@ public final class PoiStructure extends Structure {
             Plan plan = result.plan().get();
             SavedPlace place =
                     new SavedPlace(
-                            spot.origin(),
+                            // The finder says where one stands; a plan's y 0 is the floor.
+                            spot.origin().below(),
                             plan,
                             recipe.styles().get(plan.theme().style()),
                             recipe.histories().get(plan.theme().history()));
@@ -196,46 +196,77 @@ public final class PoiStructure extends Structure {
     }
 
     /**
-     * One piece for each volume of the plan, which is what the ground adapts to. The first one
-     * keeps the whole place.
+     * One piece for each volume of the plan, which is what the ground adapts to, and one for each
+     * room, corridor and flight of stairs outside them, with its walls. The first one keeps the
+     * whole place.
      */
     private void addPieces(ChunkPos start, SavedPlace place, StructurePiecesBuilder pieces) {
         TerrainAdjustment adaptation = terrainAdaptation();
         boolean onGround =
                 adaptation == TerrainAdjustment.BEARD_THIN
                         || adaptation == TerrainAdjustment.BEARD_BOX;
+        Plan plan = place.plan();
+        List<BoundingBox> volumes =
+                plan.volumes().stream()
+                        .map(volume -> bounds(place.origin(), volume.box(), 0))
+                        .toList();
+        List<Box> inner = new ArrayList<>();
+        plan.rooms().forEach(room -> inner.add(room.box()));
+        plan.doors().forEach(door -> inner.addAll(door.passage()));
+        plan.stairs().forEach(stairs -> inner.add(stairs.box()));
+        List<BoundingBox> all = new ArrayList<>(volumes);
+        inner.stream()
+                .map(box -> bounds(place.origin(), box, 1))
+                .filter(box -> volumes.stream().noneMatch(volume -> contains(volume, box)))
+                .forEach(all::add);
+
         List<BoundingBox> boxes = new ArrayList<>();
-        for (Volume volume : place.plan().volumes()) {
-            Box box = volume.box();
-            BlockPos from = place.origin().offset(box.from().x(), box.from().y(), box.from().z());
-            int bottom = from.getY();
-            int top = bottom + box.height() - 1;
-            if (onGround) {
-                // Cellars must not pull the ground down to their own floor.
-                bottom = Math.max(bottom, place.origin().getY());
-                top = Math.max(top, bottom);
-            }
-            BoundingBox bounds =
-                    new BoundingBox(
-                            from.getX(),
-                            bottom,
-                            from.getZ(),
-                            from.getX() + box.width() - 1,
-                            top,
-                            from.getZ() + box.length() - 1);
+        for (BoundingBox bounds : all) {
             if (Math.abs((bounds.minX() >> 4) - start.x) > REACH
                     || Math.abs((bounds.maxX() >> 4) - start.x) > REACH
                     || Math.abs((bounds.minZ() >> 4) - start.z) > REACH
                     || Math.abs((bounds.maxZ() >> 4) - start.z) > REACH) {
                 SlopPoi.LOGGER.warn(
-                        "{} at {} is too large to be built", place.plan().poi(), place.origin());
+                        "{} at {} is too large to be built", plan.poi(), place.origin());
                 return;
             }
-            boxes.add(bounds);
+            // Cellars must not pull the ground down to their own floor.
+            int walking = place.origin().getY() + 1;
+            boxes.add(
+                    onGround
+                            ? new BoundingBox(
+                                    bounds.minX(),
+                                    Math.max(bounds.minY(), walking),
+                                    bounds.minZ(),
+                                    bounds.maxX(),
+                                    Math.max(bounds.maxY(), walking),
+                                    bounds.maxZ())
+                            : bounds);
         }
         for (int i = 0; i < boxes.size(); i++) {
             pieces.addPiece(new PlanPiece(boxes.get(i), i == 0 ? place : null));
         }
+    }
+
+    private static BoundingBox bounds(BlockPos origin, Box box, int around) {
+        BlockPos from = origin.offset(box.from().x(), box.from().y(), box.from().z());
+        return new BoundingBox(
+                        from.getX(),
+                        from.getY(),
+                        from.getZ(),
+                        from.getX() + box.width() - 1,
+                        from.getY() + box.height() - 1,
+                        from.getZ() + box.length() - 1)
+                .inflatedBy(around);
+    }
+
+    private static boolean contains(BoundingBox outer, BoundingBox box) {
+        return box.minX() >= outer.minX()
+                && box.maxX() <= outer.maxX()
+                && box.minY() >= outer.minY()
+                && box.maxY() <= outer.maxY()
+                && box.minZ() >= outer.minZ()
+                && box.maxZ() <= outer.maxZ();
     }
 
     /** Called once for every chunk the place reaches, after its pieces. */
