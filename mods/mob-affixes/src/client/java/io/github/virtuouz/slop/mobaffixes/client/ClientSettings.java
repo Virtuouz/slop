@@ -17,7 +17,7 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
  */
 public record ClientSettings(
         boolean tierLooks, int glowDistance, int detailDistance, int lookDistance) {
-    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16, 32);
+    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16, 48);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->

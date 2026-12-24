@@ -11,7 +11,7 @@ in `config/slop_mob_affixes_client.json` and restart the game. While it is off,
 bosses keep their GeckoLib models and every other mob is vanilla. `glow_distance` in the same file
 is how far a tier look's glow is drawn (default 32 blocks, times the mob's size), and
 `detail_distance` how far its small detail is (default 16 blocks, also times the size). Beyond
-`look_distance` (default 32 blocks, also times the size) mobs from Leather to Diamond are drawn as
+`look_distance` (default 48 blocks, also times the size) mobs from Leather to Diamond are drawn as
 vanilla ones, unless they are in the middle of an ability.
 
 A titled boss keeps its boss model even with the setting on, until a finished look is made for
