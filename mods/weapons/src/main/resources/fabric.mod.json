@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Slop Weapons",
   "description": "Swords, daggers and hammers with a known total power. In development.",
-  "authors": ["Gio"],
+  "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {

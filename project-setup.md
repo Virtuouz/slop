@@ -866,7 +866,7 @@ public final class SlopCommand {
   "version": "${version}",
   "name": "Slop Core",
   "description": "Shared code for the Slop mods.",
-  "authors": ["Gio"],
+  "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
