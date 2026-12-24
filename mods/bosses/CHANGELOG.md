@@ -9,3 +9,4 @@ The base for five bosses of their own. None has its fight or its model yet.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
+- Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
