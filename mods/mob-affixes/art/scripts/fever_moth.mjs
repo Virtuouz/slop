@@ -21,11 +21,33 @@ const fur=(base,{rag=1}={})=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),le
  return(x,y)=>{if(f!='up'&&f!='down'&&y>=h-len[x])return HOLE;const s=hash(x,(y+x*2)/3,w*31+h);let k=col[x]*(.91+s*.18);if(f=='down')k*=.65;
   return[...sh(mix(base,PLUM,Math.min(.6,y/h*.7)),k),.07]}};
 const pale=(base=PALE)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>{let c=mix(base,[120,96,80],g[y*w+x]*.18+y/h*.35);if(h>3&&y%4==3)c=sh(c,.82);if(x==0&&w>1)c=sh(c,1.08);if(x==w-1&&w>1)c=sh(c,.85);return[...c,0]}};
-/** Her face, painted on the front of the head: heavy lids over two large dark moth eyes, a small shut mouth,
- *  thin cracks running down from the eyes. S skin, s shade, D dark eye, g glint, L lid, c crack, m mouth, h hair. */
-const FACE=['hhhhhhhhh','hhhhhhhhh','hhSSSSShh','sLLSSSLLs','sDDLSLDDs','sDgDSDgDs','sfDDSDDfs','SScSSSSSS','sScSSSScs','sSScSSScs','ssSsmsSss','hssSSSssh','hhssssshh'];
-const face=(f,w,h,r)=>(x,y)=>{if(f!='north'){const hair=f=='up'||f=='south'||y<3;return[...sh(hair?PLUM:SKIN,(hair?1:.66)*(.94+r()*.1)),hair?0:.06]}
- const ch=FACE[y]?.[x]||'S',c={S:SKIN,s:sh(SKIN,.76),f:[142,104,140],D:[24,14,30],g:[206,196,226],L:sh(SKIN,.55),c:[92,70,102],m:[96,50,86],h:PLUM}[ch];return[...sh(c,.98+r()*.04),ch=='g'?.6:ch=='h'?0:.12]};
+/** Her face, two texels to the unit: 16 wide, 24 high. Oval above, narrow at the chin, everything else clear. */
+const HALF=[6,7,8,8,8,8,8,8,8,8,8,8,7,7,7,6,6,5,5,4,4,3,2,2];
+// the eye, outer corner high: for each column from the outer side (u 1) to the nose (u 6), its first and last row
+const EYE={1:[8,10],2:[8,11],3:[9,12],4:[9,13],5:[10,13],6:[11,12]};
+const face=(f,w,h,r)=>(x,y)=>{if(Math.abs(x-7.5)>=HALF[y])return HOLE;
+ const u=x<8?x:15-x,e=EYE[u],n=r();
+ if(e&&y>=e[0]&&y<=e[1]){ // wholly dark, a dim lilac shimmer along the lower edge
+  if(y==e[1])return u>=3&&u<=5?[112,86,138,.45]:[70,50,92,.25];return y==e[0]?[12,7,16,0]:[22,13,28,0]}
+ let c=SKIN,g=.1;const d=Math.abs(x-7.5)/HALF[y];c=sh(c,1.06-d*d*.24-Math.max(0,y-16)*.012);
+ if(e){if(y==e[0]-1)c=[92,70,100];else if(y==e[0]-2)c=mix(c,[126,100,132],.75);       // the heavy lid
+  else if(y==e[1]+1)c=mix(c,[132,96,134],.6)}                                          // fever under the eye
+ if(y>=14&&y<=17&&u>=y-13&&u<=y-12)c=sh(c,.8);                                         // under the cheekbone
+ if(x==8&&y>=11&&y<=16||x==7&&y==16)c=sh(c,.82);                                       // the nose, one shadow
+ if(y==19&&x>=6&&x<=9)return[94,58,84,.08];                                            // the mouth
+ if(y==20&&x>=7&&x<=8)c=sh(c,.9);
+ // thin cracks: one up from the left temple, one up from the right jaw
+ if([[3,7],[3,6],[4,5],[4,4],[5,3],[5,5],[11,19],[12,18],[12,17],[13,16],[13,15],[12,14]].some(([a,b])=>a==x&&b==y))c=mix(c,[62,42,80],.78);
+ return[...sh(c,.99+n*.02),g]};
+/** Hair over the face: a parted fringe and loose strands falling past the edges. 22 wide, 32 high. */
+const locks=(f,w,h,r)=>{const col=[...Array(w)].map(()=>.8+r()*.45),len=[...Array(w)].map(()=>19+Math.floor(r()*13));return(x,y)=>{const dx=Math.abs(x-10.5),part=x<12?12-x:x-11;
+ if(y<9&&(dx/11.2)**2+((9-y)/9.6)**2>1)return HOLE;
+ let on=y<3+part*.75+(x%3==0?1:0)&&y<12;                                               // the fringe
+ if(dx>=7)on=y<len[x]||on;                                                             // the falls at the sides
+ if(dx>=8&&y>15&&x%3==1)on=false;                                                      // that part into strands
+ if(x==4&&y>=8&&y<23||x==18&&y>=9&&y<18)on=true;                                       // two stray ones
+ if(!on)return HOLE;const c=sh(PLUM,col[x]*(y>len[x]-4?.75:1));return[...(col[x]>1.14&&y%9<5?mix(c,MAUVE,.5):c),0]}};
+const tress=(f,w,h,r)=>{const len=[...Array(w)].map(()=>Math.floor(r()*h*.45)),col=[...Array(w)].map(()=>.75+r()*.5);return(x,y)=>y>=h-len[x]||y>h*.55&&x%2?HOLE:[...sh(PLUM,col[x]),0]};
 const glow=(base,k=1)=>(f,w,h,r)=>(x,y)=>[...sh(base,.7+r()*.45),k];
 /** Belly of the grub: rolled rings of dirty bone. */
 const belly=(f,w,h,r)=>(x,y)=>{let c=sh([128,112,88],[1.16,1.02,.9,.66][y%4]*(.96+r()*.08));if(x==0||x==w-1)c=sh(c,.75);return[...c,0]};
@@ -120,11 +142,15 @@ export function fever(){const m=new Cut('fever_moth',512,512,83);
  for(const s of[-1,1])thorn(m,'chest',[s*6,53,2],[s*11,59,4],[s*11,67,6]);
  // a long slender neck out of the collar
  B('neck','chest',[0,53,0]);C('neck',[-1.5,52,-1.5],[3,10,3],chitin(sh(SKIN,.7)));
- // her face: narrow, the chin narrower still, framed by dark hair and long pale fur
+ // her face: narrow, on a plane of finer pixels, hair over its edges so that the head is not a box
  B('head','neck',[0,61,0]);
- C('head',[-4.5,61,-4],[9,13,7],face);
- for(const s of[-1,1])C('head',[s*4.6-1,60,-3.6],[2,14,6],fur(PLUM),{name:'hair',rot:[0,0,s*3]});
- C('head',[-5,71,-4.4],[10,4,8],fur(PLUM),{name:'hairline'});
+ const dim=(k=1)=>(f,w,h,r)=>(x,y)=>[...sh(PLUM,k*(x%2?.86:1.05)),0],fine=(b,from,size,mat,name)=>{C(b,from,size,mat,{name});m.bones.find(q=>q.name==b).cubes.at(-1).px=2};
+ C('head',[-3.5,64,-4],[7,10,7],dim(.8),{name:'skull'});C('head',[-2,62,-3.8],[4,2,5],chitin(sh(SKIN,.6)),{name:'jaw_base'});
+ C('head',[-4,73,-3.5],[8,2,7],dim(),{name:'cap'});C('head',[-3,74.5,-3],[6,1,6],dim(1.1),{name:'cap_top'});
+ fine('head',[-4,62,-4.15],[8,12,0],face,'face');
+ fine('head',[-5.5,60,-4.6],[11,16,0],locks,'fringe');
+ for(const s of[-1,1]){C('head',[s*4.2,59,-3.5],[0,15,5],tress,{name:'tress',rot:[0,s*10,s*5]});C('head',[s*4.6,62,0],[0,12,4],tress,{name:'tress',rot:[0,-s*14,s*11]});
+  C('head',[s*3.4-1.5,57,2.2],[3,16,1],tress,{name:'tress_back',rot:[5,0,s*8]})}
  B('mane','head',[0,73,3]);C('mane',[-6,50,4],[12,23,1],fur(mix(FUR,PALE,.3)),{rot:[9,0,0]});
  for(const s of[-1,1])C('mane',[s*5-2,54,1],[4,20,3],fur(mix(FUR,PALE,.12)),{rot:[6,0,s*7]});
  // the proboscis, coiled away behind her mouth until she breathes
