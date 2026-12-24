@@ -2,9 +2,11 @@ package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
+import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A main route and a number of side branches that a purpose and a shape both allow.
@@ -15,9 +17,12 @@ import java.util.List;
  */
 record MapSize(int route, int branches, IntRange extra) {
     /** Every one there is. The counts alone never make planning fail. */
-    static List<MapSize> options(Purpose purpose, Shape shape) {
-        IntRange rooms = purpose.roomCount();
-        int fewest = Math.max(rooms.min(), requiredRooms(purpose));
+    static List<MapSize> options(Purpose purpose, Map<String, RoomType> types, Shape full) {
+        Shape shape = limited(full, types);
+        IntRange count = purpose.roomCount();
+        int fewest = Math.max(count.min(), RoomCounts.total(RoomCounts.needed(purpose, types)));
+        IntRange rooms =
+                new IntRange(count.min(), Math.min(count.max(), RoomCounts.most(purpose, types)));
         int longest =
                 Math.min(Math.min(purpose.routeLength().max(), shape.maxDepth() + 1), rooms.max());
         IntRange length = shape.branchLength();
@@ -35,8 +40,10 @@ record MapSize(int route, int branches, IntRange extra) {
         return options;
     }
 
-    static int requiredRooms(Purpose purpose) {
-        return purpose.rooms().required().stream().mapToInt(Purpose.Needed::count).sum();
+    /** No spot gets more doors than some room of the place can have. */
+    static Shape limited(Shape shape, Map<String, RoomType> types) {
+        return shape.limitedTo(
+                types.values().stream().mapToInt(RoomType::maxDoors).max().orElse(1));
     }
 
     /** How many branches can start, at most. Branches from branches add their own doors. */

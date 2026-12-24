@@ -32,6 +32,20 @@ public record Shape(
         IntRange secrets) {
     private static final IntRange NONE = new IntRange(0, 0);
 
+    /** This shape with no spot having more than this many connections. */
+    public Shape limitedTo(int most) {
+        return new Shape(
+                Math.min(doors, most),
+                hubs,
+                Math.min(hubDoors, most),
+                branchFrom,
+                branchLength,
+                maxDepth,
+                loopKinds,
+                locks,
+                secrets);
+    }
+
     public enum BranchFrom {
         /** The main route, but not the goal. */
         ROUTE,

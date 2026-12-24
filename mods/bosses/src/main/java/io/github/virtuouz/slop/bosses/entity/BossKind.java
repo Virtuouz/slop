@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Everything that tells one boss from another. Numbers to tune are in the config.
@@ -19,8 +18,9 @@ import net.minecraft.world.phys.Vec3;
  * @param drawnWidth how much room its model takes, which is when the game draws it
  * @param looks by name, with "" for the usual one, and those of further models in its arena
  * @param footing how far round it the ground should be solid where it arrives
- * @param weakParts where parts go in the weak state, by name, as the model kneels or bows: right,
- *     up and ahead as in {@link PartSpec}
+ * @param weak how it is in its weak state
+ * @param farewellTicks how long its {@code farewell} animation takes, shown before {@code death}
+ *     once it is defeated; 0 for none
  */
 public record BossKind(
         String name,
@@ -36,7 +36,8 @@ public record BossKind(
         List<PartSpec> parts,
         Map<String, Look> looks,
         float footing,
-        Map<String, Vec3> weakParts,
+        WeakPose weak,
+        int farewellTicks,
         Function<BossConfig.Numbers, BossSettings> numbers,
         Supplier<BossBehavior> behavior) {
 

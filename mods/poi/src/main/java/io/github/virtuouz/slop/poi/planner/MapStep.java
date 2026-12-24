@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
+import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
@@ -39,8 +41,9 @@ public final class MapStep implements Step {
     @Override
     public Optional<String> run(StepContext context) {
         Purpose purpose = context.recipe().purpose();
-        Shape shape = context.recipe().shape();
-        List<MapSize> options = MapSize.options(purpose, shape);
+        Map<String, RoomType> rooms = context.recipe().rooms();
+        Shape shape = MapSize.limited(context.recipe().shape(), rooms);
+        List<MapSize> options = MapSize.options(purpose, rooms, shape);
         if (options.isEmpty()) {
             return Optional.of("the counts of the purpose don't fit its shape");
         }
@@ -52,7 +55,7 @@ public final class MapStep implements Step {
         if (!drawing.loops(purpose.loops())) {
             return Optional.of("there is no place for enough loops");
         }
-        drawing.secrets(MapSize.requiredRooms(purpose));
+        drawing.secrets(RoomCounts.total(RoomCounts.needed(purpose, rooms)));
         drawing.locks();
         RoomMap map = drawing.map();
         // Each part keeps the map walkable. This makes sure that they also do together.

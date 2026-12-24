@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.bosses.placed.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockItemMixin",
+    "BucketItemMixin",
+    "FallingBlockEntityMixin",
+    "FireItemMixin",
+    "FluidMixin",
+    "LevelChunkMixin",
+    "PistonBaseBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
