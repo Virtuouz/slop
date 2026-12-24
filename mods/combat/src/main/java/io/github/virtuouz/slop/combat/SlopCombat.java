@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Shows;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
@@ -28,5 +29,6 @@ public final class SlopCombat implements ModInitializer {
         Blocks.register();
         Shows.register();
         Rolls.register();
+        StaggerBars.register();
     }
 }

@@ -91,6 +91,7 @@ public final class Behaviors {
         Abilities.register();
         ZombieAbilities.register();
         Bodies.register();
+        Fight.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
@@ -255,6 +256,9 @@ public final class Behaviors {
                 // A skull is small on purpose.
                 if (mob.tickCount % SIZE_CHECK_TICKS == 1 && !isSkull(mob)) {
                     Sizes.grow(mob);
+                }
+                if (AffixedMobs.get(mob).tier().isMiniboss()) {
+                    Fight.tick(mob);
                 }
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
                 AbilityMoves.tick(mob);

@@ -459,6 +459,8 @@ public final class ZombieAbilityGameTest implements FabricGameTest {
                     same(helper, "rise", pose.move(), "getting up");
                     helper.assertTrue(
                             Math.abs(pose.strikeIn() - 20) <= 1, "up in " + pose.strikeIn());
+                    // One who sees it only now can tell how far along it is.
+                    same(helper, 44, pose.windUp(), "of");
                 });
         helper.runAtTickTime(
                 START + GRAVE + 5,

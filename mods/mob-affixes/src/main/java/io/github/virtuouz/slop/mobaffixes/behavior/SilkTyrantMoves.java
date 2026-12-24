@@ -180,6 +180,8 @@ final class SilkTyrantMoves extends MoveSet {
         private Stage stage = Stage.SPINNING;
         private Vec3 back = Vec3.ZERO;
         private float torn;
+        // Set as she starts, so that it doesn't move while players tear at her.
+        private double groupNeed;
         private float flare;
         private int healIn = HEAL_TICKS;
         private int paused;
@@ -205,11 +207,13 @@ final class SilkTyrantMoves extends MoveSet {
 
         /** How much damage tears it open. The only place, so that it can grow with a group. */
         private float breakDamage() {
-            return (float) (mob.getMaxHealth() * values.get("cocoon_break_percent") / 100);
+            return (float)
+                    (mob.getMaxHealth() * values.get("cocoon_break_percent") / 100 * groupNeed);
         }
 
         @Override
         void begin() {
+            groupNeed = Fight.threshold(mob);
             LivingEntity threat = threat(mob, values);
             Vec3 away = Vec3.directionFromRotation(0, mob.getYRot()).scale(-1);
             if (threat != null) {

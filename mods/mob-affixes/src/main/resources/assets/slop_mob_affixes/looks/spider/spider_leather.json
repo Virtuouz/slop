@@ -1,0 +1,13 @@
+{
+  "size": 1,
+  "speeds": {
+    "walk": 4,
+    "climb": 4
+  },
+  "tracking": {
+    "bone": "mask",
+    "range": 8,
+    "yaw": 30,
+    "pitch": 15
+  }
+}

@@ -7,6 +7,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.ZombieAbilityGameTest.play
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -304,12 +305,19 @@ public final class SpiderAbilityGameTest implements FabricGameTest {
                     spider.setHealth(spider.getMaxHealth() * 0.3F);
                 });
         helper.runAtTickTime(
-                START + 6, () -> helper.assertTrue(Behaviors.isImmobile(spider), "not wrapped"));
+                START + 6,
+                () -> {
+                    helper.assertTrue(Behaviors.isImmobile(spider), "not wrapped");
+                    helper.assertTrue(MobLooks.isMarked(spider, "brood_wrap"), "wrap not shown");
+                    helper.assertFalse(MobLooks.isMarked(spider, "wrap_torn"), "rags early");
+                });
         helper.runAtTickTime(
                 START + 70,
                 () -> {
                     helper.assertFalse(Behaviors.isImmobile(spider), "still wrapped");
                     near(helper, spider.getMaxHealth() * 0.45, spider.getHealth(), "3 x 5%");
+                    helper.assertFalse(MobLooks.isMarked(spider, "brood_wrap"), "wrap still shown");
+                    helper.assertTrue(MobLooks.isMarked(spider, "wrap_torn"), "no rags");
                     spider.setHealth(spider.getMaxHealth() * 0.3F);
                 });
         helper.runAtTickTime(
@@ -334,6 +342,8 @@ public final class SpiderAbilityGameTest implements FabricGameTest {
                     spider.invulnerableTime = 0;
                     spider.hurt(spider.damageSources().magic(), 4);
                     helper.assertFalse(Behaviors.isImmobile(spider), "not torn by 4");
+                    helper.assertFalse(MobLooks.isMarked(spider, "brood_wrap"), "wrap still shown");
+                    helper.assertTrue(MobLooks.isMarked(spider, "wrap_torn"), "no rags");
                     left[0] = spider.getHealth();
                 });
         helper.runAtTickTime(
@@ -354,6 +364,7 @@ public final class SpiderAbilityGameTest implements FabricGameTest {
                 START + 30,
                 () -> {
                     helper.assertTrue(spider.getHealth() <= 0, "healed when dead");
+                    helper.assertFalse(MobLooks.isMarked(spider, "brood_wrap"), "wrap on the dead");
                     scene.finish();
                 });
     }

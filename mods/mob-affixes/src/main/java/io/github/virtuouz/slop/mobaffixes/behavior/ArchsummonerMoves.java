@@ -697,7 +697,13 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
             return mob.distanceTo(target) <= values.get("dark_congregation_range")
-                    && Summons.of(mob).size() < values.whole("dark_congregation_max");
+                    && Summons.of(mob).size()
+                            < values.whole("dark_congregation_max") + more(mob, values);
+        }
+
+        /** Followers on top for a group, so that one player can't stop them all. */
+        private static int more(Mob mob, Values values) {
+            return Fight.extra(mob) * values.whole("dark_congregation_per_extra_player");
         }
 
         @Override
@@ -726,20 +732,21 @@ final class ArchsummonerMoves extends MoveSet {
         void strike(Attack attack) {
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
-            int max = attack.whole("max");
+            int more = more(mob, attack.values);
+            int max = attack.whole("max") + more;
             List<Mob> called = new ArrayList<>();
             called.addAll(
                     Summons.call(
                             mob,
                             EntityType.VINDICATOR,
-                            attack.whole("vindicators"),
+                            attack.whole("vindicators") + (more + 1) / 2,
                             max,
                             DarkCongregation::giveKeyword));
             called.addAll(
                     Summons.call(
                             mob,
                             EntityType.VEX,
-                            attack.whole("vexes"),
+                            attack.whole("vexes") + more / 2,
                             max,
                             vex -> serve(vex, mob)));
             Picks.share(attack, called);
