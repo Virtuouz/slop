@@ -57,7 +57,8 @@ final class Attack {
         this.speed = speed;
         int least = Reach.chargedTicks(mob, values, move.name());
         // Speed never takes from the time it takes to walk out of a charged blast.
-        this.windUp = Math.max(least, Math.max(1, (int) Math.round(move.windUp(mob, values) / speed)));
+        this.windUp =
+                Math.max(least, Math.max(1, (int) Math.round(move.windUp(mob, values) / speed)));
         this.commits = Reach.commitTicks(values, move.name());
         this.start = mob.level().getGameTime();
         this.lastTick = start;
