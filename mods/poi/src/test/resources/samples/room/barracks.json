@@ -1,0 +1,2 @@
+{ "category": "living", "count": { "max": 3 },
+  "requires": [{ "not_next_to": ["#samples:precious", "#samples:cells"] }] }

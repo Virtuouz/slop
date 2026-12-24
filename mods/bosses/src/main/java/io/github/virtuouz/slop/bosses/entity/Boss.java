@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.fight.Loot;
+import io.github.virtuouz.slop.bosses.follower.Followers;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
@@ -29,11 +30,13 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -70,8 +73,13 @@ public class Boss extends Monster implements Animated {
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> WEAK =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
+    // Of its own box at scale 1, or 0 for as high as its kind.
+    private static final EntityDataAccessor<Float> HEIGHT =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> JUMPS =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FAREWELL =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> GONE =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> ARRIVING =
@@ -82,7 +90,7 @@ public class Boss extends Monster implements Animated {
     private static final int BAR_TICKS = 5;
     private static final int PHASE_TICKS = 30;
     private static final int WEAK_END_TICKS = 20;
-    // How fast parts go to where the weak state has them.
+    // How fast parts go to where the weak state has them, unless its kind says how long it takes.
     private static final double BOW_SPEED = 0.8;
     // As far as this it walks home; from farther off, or after this long, it is put there.
     private static final double WALK_HOME = 32;
@@ -94,6 +102,7 @@ public class Boss extends Monster implements Animated {
     private final BossKind kind;
     private final BossBehavior behavior;
     private final Fight fight = new Fight();
+    private final Followers followers;
     private final List<BossPart> parts = new ArrayList<>();
     private final List<BossProp> props = new ArrayList<>();
     // Where parts are now and where they are going, for those a fight has moved.
@@ -108,6 +117,8 @@ public class Boss extends Monster implements Animated {
     private int arrivalLeft;
     private int weakLeft;
     private int goneLeft;
+    // How far the parts are on their way to the weak pose, from 0 to 1.
+    private double bent;
     private long noWeakBefore;
     private boolean staggered;
     private int phase;
@@ -142,6 +153,7 @@ public class Boss extends Monster implements Animated {
         super(type, level);
         kind = Bosses.kind(type);
         behavior = kind.behavior().get();
+        followers = new Followers(this);
         setPersistenceRequired();
     }
 
@@ -178,6 +190,11 @@ public class Boss extends Monster implements Animated {
         return fight;
     }
 
+    /** The creatures that belong to it. */
+    public Followers followers() {
+        return followers;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -190,8 +207,10 @@ public class Boss extends Monster implements Animated {
         builder.define(WALK, "walk");
         builder.define(HIDDEN, "");
         builder.define(WEAK, false);
+        builder.define(HEIGHT, 0F);
         builder.define(ARRIVING, false);
         builder.define(GONE, false);
+        builder.define(FAREWELL, false);
         builder.define(JUMPS, 0);
     }
 
@@ -383,11 +402,18 @@ public class Boss extends Monster implements Animated {
         getNavigation().stop();
         teleportTo(to.x, to.y, to.z);
         entityData.set(JUMPS, entityData.get(JUMPS) + 1);
+        followers.bossJumped();
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (HEIGHT.equals(key)) {
+            // A box that changes size may be moved by the game to make room. It stays put.
+            Vec3 at = position();
+            refreshDimensions();
+            setPos(at);
+        }
         // The place arrives just before this, and the game has started to glide there.
         if (JUMPS.equals(key) && level().isClientSide && tickCount > 0) {
             setPos(lerpTargetX(), lerpTargetY(), lerpTargetZ());
@@ -444,7 +470,6 @@ public class Boss extends Monster implements Animated {
         staggered = false;
         entityData.set(WEAK, true);
         getNavigation().stop();
-        bow(true);
         behavior.weakStarted(this);
         WeakStates.STARTED.invoker().onChange(this);
         updateBar();
@@ -458,26 +483,78 @@ public class Boss extends Monster implements Animated {
         weakLeft = 0;
         noWeakBefore = level().getGameTime() + ticks(settings().weakMinGapSeconds());
         entityData.set(WEAK, false);
-        bow(false);
         // Not every model has one.
         if (animation().isEmpty()) {
-            play("weak_end", WEAK_END_TICKS);
+            int ticks = kind.weak().endTicks();
+            play("weak_end", ticks > 0 ? ticks : WEAK_END_TICKS);
         }
         behavior.weakEnded(this);
         WeakStates.ENDED.invoker().onChange(this);
         updateBar();
     }
 
-    /** Moves the parts to where the weak state has them, or back. */
-    private void bow(boolean down) {
-        kind.weakParts()
-                .forEach((name, to) -> {
-                    if (down) {
-                        movePart(name, to, BOW_SPEED);
-                    } else {
-                        resetPart(name, BOW_SPEED);
-                    }
-                });
+    /** A step of the parts to where the weak state has them, or back. */
+    private void bend() {
+        int ticks = isWeak() ? kind.weak().startTicks() : kind.weak().endTicks();
+        if (ticks <= 0) {
+            double farthest =
+                    kind.weak().parts().stream()
+                            .mapToDouble(to -> distance(to.name(), to))
+                            .max()
+                            .orElse(0);
+            ticks = Math.max(1, (int) Math.ceil(farthest / BOW_SPEED));
+        }
+        bent = Math.clamp(bent + (isWeak() ? 1.0 : -1.0) / ticks, 0, 1);
+    }
+
+    /**
+     * The height of its own box follows the bend, as the parts do. It only grows into room that is
+     * free, so that it doesn't get up into a ceiling.
+     */
+    private void crouch() {
+        float low = kind.weak().height();
+        if (low <= 0) {
+            return;
+        }
+        float now = entityData.get(HEIGHT) > 0 ? entityData.get(HEIGHT) : kind.height();
+        float wanted = Mth.lerp((float) bent, kind.height(), low);
+        if (wanted > now) {
+            AABB box = getBoundingBox();
+            AABB above =
+                    new AABB(
+                            box.minX,
+                            box.maxY,
+                            box.minZ,
+                            box.maxX,
+                            box.minY + wanted * getScale(),
+                            box.maxZ);
+            if (!level().noBlockCollision(this, above.deflate(1.0E-6))) {
+                return;
+            }
+        }
+        if (wanted != now) {
+            entityData.set(HEIGHT, wanted);
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        EntityDimensions usual = super.getDefaultDimensions(pose);
+        // Also asked before the kind is set.
+        float height = kind == null ? 0 : entityData.get(HEIGHT);
+        if (height <= 0) {
+            return usual;
+        }
+        return EntityDimensions.scalable(usual.width(), height)
+                .withEyeHeight(usual.eyeHeight() * height / usual.height());
+    }
+
+    private double distance(String name, PartSpec to) {
+        return kind.parts().stream()
+                .filter(spec -> spec.name().equals(name))
+                .mapToDouble(spec -> offset(spec).distanceTo(offset(to)))
+                .findFirst()
+                .orElse(0);
     }
 
     /** What the combat engine asks of its stagger bar, or null if it has none. */
@@ -500,6 +577,7 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide && isAlive()) {
             serverTick();
         }
+        followers.tick();
     }
 
     private void serverTick() {
@@ -530,6 +608,8 @@ public class Boss extends Monster implements Animated {
             turn();
         }
         behavior.tick(this);
+        bend();
+        crouch();
         placeParts();
         if (tickCount % BAR_TICKS == 0 || bar == null) {
             updateBar();
@@ -616,6 +696,7 @@ public class Boss extends Monster implements Animated {
         barName = null;
         partMoves.clear();
         partAt.clear();
+        bent = 0;
         loop("");
         setGait("idle", "walk");
         entityData.set(HIDDEN, "");
@@ -625,6 +706,7 @@ public class Boss extends Monster implements Animated {
         setTarget(null);
         getNavigation().stop();
         homeTicks = 0;
+        followers.reset();
         behavior.reset(this);
         updateBar();
     }
@@ -753,6 +835,15 @@ public class Boss extends Monster implements Animated {
                                 : at.add(left.normalize().scale(move.speed));
                 partAt.put(spec.name(), at);
             }
+            // The weak pose goes over wherever the part is otherwise.
+            PartSpec weak = weakSpec(spec.name());
+            float width = spec.width();
+            float height = spec.height();
+            if (weak != null) {
+                at = at.lerp(offset(weak), bent);
+                width = (float) Mth.lerp(bent, width, weak.width());
+                height = (float) Mth.lerp(bent, height, weak.height());
+            }
             Vec3 spot =
                     position()
                             .add(front.scale(at.z * scale))
@@ -765,17 +856,25 @@ public class Boss extends Monster implements Animated {
                 }
                 part = Bosses.partType().create(level());
                 part.belongTo(this, spec.name());
-                part.size(spec.width() * scale, spec.height() * scale);
+                part.size(width * scale, height * scale);
                 part.moveTo(spot.x, spot.y, spot.z, 0, 0);
                 parts.add(part);
                 level().addFreshEntity(part);
             } else {
-                part.size(spec.width() * scale, spec.height() * scale);
+                part.size(width * scale, height * scale);
                 if (!part.position().equals(spot)) {
                     part.setPos(spot);
                 }
             }
         }
+    }
+
+    @Nullable
+    private PartSpec weakSpec(String name) {
+        return kind.weak().parts().stream()
+                .filter(spec -> spec.name().equals(name))
+                .findFirst()
+                .orElse(null);
     }
 
     private void removeParts() {
@@ -830,6 +929,8 @@ public class Boss extends Monster implements Animated {
     public boolean isInvulnerableTo(DamageSource source) {
         return super.isInvulnerableTo(source)
                 || (isArriving() || isGone()) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || Followers.sameSide(this, source.getEntity())
+                        && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || source.is(DamageTypes.IN_WALL)
                 || source.is(DamageTypes.CRAMMING)
                 || source.is(DamageTypes.DROWN);
@@ -876,6 +977,7 @@ public class Boss extends Monster implements Animated {
         super.actuallyHurt(source, amount);
         ServerPlayer player = attacker(source);
         float lost = before - Math.max(0, getHealth());
+        followers.bossHurt(Math.max(0, lost));
         if (player != null && lost > 0) {
             fight.dealt(player.getUUID(), lost);
             fight.grow(this, settings().calmRange(), rules());
@@ -887,6 +989,7 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide) {
             endWeak();
             comeBack();
+            followers.bossDied();
             behavior.died(this);
             removeParts();
             removeBar();
@@ -894,18 +997,28 @@ public class Boss extends Monster implements Animated {
             if (!kind.rooted()) {
                 setNoGravity(false);
             }
+            entityData.set(FAREWELL, kind.farewellTicks() > 0 && !dead);
         }
         super.die(source);
     }
 
+    /** Defeated, and taking its farewell before its death. */
+    public boolean isFarewell() {
+        return entityData.get(FAREWELL);
+    }
+
     /**
-     * It stays as long as its death takes to show. It was defeated when its health ran out: the
-     * drops are out, nothing hurts it, and it does nothing any more, also after a restart.
+     * It stays as long as its farewell and its death take to show. It was defeated when its health
+     * ran out: the drops are out, nothing hurts it, and it does nothing any more, also after a
+     * restart.
      */
     @Override
     protected void tickDeath() {
         deathTime++;
-        if (deathTime >= Math.max(1, ticks(settings().deathSeconds()))
+        if (!level().isClientSide() && deathTime >= kind.farewellTicks()) {
+            entityData.set(FAREWELL, false);
+        }
+        if (deathTime >= kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds()))
                 && !level().isClientSide()
                 && !isRemoved()) {
             level().broadcastEntityEvent(this, EntityEvent.POOF);
@@ -928,6 +1041,7 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide) {
             removeParts();
             removeBar();
+            followers.dismiss();
         }
         super.remove(reason);
     }
@@ -1095,6 +1209,7 @@ public class Boss extends Monster implements Animated {
                     "bar_name", Component.Serializer.toJson(barName, level().registryAccess()));
         }
         fight.save(own);
+        followers.save(own);
         behavior.save(own);
         tag.put("slop_boss", own);
     }
@@ -1129,10 +1244,9 @@ public class Boss extends Monster implements Animated {
         entityData.set(WEAK, weakLeft > 0);
         entityData.set(GONE, goneLeft > 0);
         fight.load(own);
+        followers.load(own);
+        entityData.set(FAREWELL, isDeadOrDying() && deathTime < kind.farewellTicks());
         behavior.load(own);
-        if (weakLeft > 0) {
-            bow(true);
-        }
         // Its arrival goes on, with the animation from the start.
         if (arrivalLeft > 0) {
             play("spawn", arrivalLeft);

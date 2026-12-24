@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.Look;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +25,7 @@ record BossFiles(
     private static final float PLACEHOLDER_HEIGHT = 2;
 
     /** The look's own, or the placeholder's as large as the boss if one is missing. */
-    static BossFiles of(BossKind kind, Look look) {
+    static BossFiles of(String name, float height, Look look) {
         ResourceLocation model = found("geo", look.model(false) + ".geo.json");
         ResourceLocation animations = found("animations", look.animations() + ".animation.json");
         ResourceLocation texture = texture(look.texture());
@@ -45,7 +44,7 @@ record BossFiles(
         SlopBosses.LOGGER.warn(
                 "Files of the look {} of {} are missing: drawing the placeholder",
                 look.model(),
-                kind.name());
+                name);
         ResourceLocation standIn = SlopBosses.id("geo/entity/placeholder.geo.json");
         return new BossFiles(
                 standIn,
@@ -54,7 +53,7 @@ record BossFiles(
                 SlopBosses.id("animations/entity/placeholder.animation.json"),
                 null,
                 false,
-                kind.height() / PLACEHOLDER_HEIGHT);
+                height / PLACEHOLDER_HEIGHT);
     }
 
     /** In the folder's {@code entity} folder or directly in it, or null. */

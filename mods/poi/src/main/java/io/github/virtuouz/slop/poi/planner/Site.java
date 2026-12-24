@@ -1,0 +1,27 @@
+package io.github.virtuouz.slop.poi.planner;
+
+import io.github.virtuouz.slop.poi.planner.plan.Facing;
+import java.util.List;
+
+/**
+ * Where a place may be built, in blocks and free of the game's classes. Positions count from the
+ * site's corner with the lowest x and z.
+ *
+ * @param kind one of the kinds a {@code poi} file can name
+ * @param entrance the side the way in should face
+ * @param ground the ground's height for every column, row by row along x, or empty for flat ground
+ *     at 0
+ */
+public record Site(
+        String kind, int width, int length, int height, Facing entrance, List<Integer> ground) {
+    public Site {
+        ground = List.copyOf(ground);
+        if (!ground.isEmpty() && ground.size() != width * length) {
+            throw new IllegalArgumentException("The ground doesn't cover the site");
+        }
+    }
+
+    public int groundAt(int x, int z) {
+        return ground.isEmpty() ? 0 : ground.get(z * width + x);
+    }
+}

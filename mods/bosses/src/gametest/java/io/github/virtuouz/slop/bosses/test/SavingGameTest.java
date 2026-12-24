@@ -139,6 +139,61 @@ public final class SavingGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void aFarewellComesBeforeTheDeathAlsoAcrossARestart(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 63);
+        ServerPlayer player = scene.player(0, 14);
+        // Five seconds of farewell, then one of death.
+        Boss boss = scene.still("celophane", 0, 0);
+        CompoundTag saved = new CompoundTag();
+        int[] drops = new int[1];
+        Boss[] back = new Boss[1];
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    scene.hit(boss, player, 1_000_000);
+                    scene.check(boss.isDeadOrDying() && boss.isFarewell(), "Farewell");
+                    drops[0] = scene.drops(boss).size();
+                    scene.check(drops[0] > 0, "The drops are out at once");
+                });
+        scene.after(
+                Scene.ARRIVED + 40,
+                () -> {
+                    scene.check(boss.isFarewell(), "Still the farewell");
+                    boss.saveWithoutId(saved);
+                    boss.discard();
+                });
+        scene.after(
+                Scene.ARRIVED + 45,
+                () -> {
+                    Boss loaded = Bosses.type("celophane").create(scene.level);
+                    loaded.load(saved);
+                    scene.level.addFreshEntity(loaded);
+                    scene.keep(loaded);
+                    back[0] = loaded;
+                    scene.check(loaded.isFarewell(), "It goes on after a restart");
+                    loaded.invulnerableTime = 0;
+                    scene.check(
+                            !loaded.hurt(scene.level.damageSources().playerAttack(player), 50),
+                            "Nothing hurts it now");
+                });
+        // 60 of the 100 ticks were left, then 20 of death.
+        scene.after(
+                Scene.ARRIVED + 112,
+                () -> {
+                    scene.check(!back[0].isRemoved() && !back[0].isFarewell(), "Now the death");
+                });
+        scene.after(
+                Scene.ARRIVED + 135,
+                () -> {
+                    scene.check(back[0].isRemoved(), "Then it is gone");
+                    scene.check(
+                            scene.drops(back[0]).size() == drops[0],
+                            "No second drops: " + scene.drops(back[0]).size());
+                    scene.end();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 100)
     public void anArrivalGoesOnAfterARestart(GameTestHelper helper) {
         Scene scene = new Scene(helper, 61);
