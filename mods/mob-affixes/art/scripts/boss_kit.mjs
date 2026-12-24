@@ -20,6 +20,34 @@ export const track=(...ks)=>t=>{let i=ks.findIndex(k=>k[0]>t);if(i<0)return ks.a
 /** A tremble that grows from a to b, gone outside it. */
 export const tremble=(t,a,b,hz=11)=>t<a||t>b?0:Math.sin(t*hz*2*Math.PI)*(.25+.75*(t-a)/(b-a));
 
+/** Colours of a fire, from its dark edge to its core. */
+export const EMBER_FIRE=[[110,15,8],[150,30,9],[196,54,10],[238,108,18],[255,188,46]];
+/** The skin of one narrow tongue of flame: pointed at both ends so that it has no lower edge, dark at the root and the
+ * rim, a small core low down, and a tip broken off above a gap. The rest of the cube is empty. */
+export const tongueSkin=(ramp=EMBER_FIRE)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),phase=r()*6.3,bend=.5+r()*.7;
+ return(x,y)=>{if(f!='north'&&f!='south')return[0,0,0,0,0];
+  const t=(h-1-y)/Math.max(1,h-1),gap=Math.abs(t-.87)<.6/h+.012,
+   wide=w/2*(t<.3?.3+.7*t/.3:Math.max(0,1-(t-.3)/.72)**.75),mid=w/2+Math.sin(t*6+phase)*bend*Math.min(1,t*1.6),
+   off=Math.abs(x+.5-mid),n=g[y*w+x];
+  if(gap||off>Math.max(.55,wide+(n-.5)*.7))return[0,0,0,0,0];
+  const heat=(1-t)*(1-off/Math.max(1,wide)*.75)+(n-.5)*.14;
+  return[...ramp[t<.07||t>.86?0:heat>.48&&t<.45&&t>.1?4:heat>.42?3:heat>.22?2:t>.72?0:1],1]}};
+/** One tongue of fire as a crossed pair of planes on a bone of its own at its root, which flicker() moves. Root it
+ * inside the body. at: [x, y, z] of the root. size: [width, height] in pixels, 3 to 6 wide. Two cubes. */
+export function tongue(m,parent,name,[x,y,z],[w,h],ramp){const n=(m.flames??=[]).length,yaw=(n*37)%90-20,lean=[(n*7)%13-6,(n*11)%17-8],skin=tongueSkin(ramp);
+ m.bone(name,parent,[x,y,z]);m.flames.push(name);
+ for(const[turn,less]of[[0,0],[90,3]])m.cube(name,[x-w/2,y,z-.5],[w,h-less,1],skin,{name,pivot:[x,y,z],rot:[lean[0],yaw+turn,lean[1]]})}
+/** A fire at one place: count tongues of about this height around at, within spread pixels of it, the middle one tallest.
+ * It hangs under its own bone, `name`, so that a warning can show or hide it whole. */
+export function fire(m,parent,name,[x,y,z],{height,count=3,spread=8,width=5,ramp}){m.bone(name,parent,[x,y,z]);
+ for(let i=0;i<count;i++){const a=i*2.4,d=i?spread*(.5+.5*((i*5)%7)/6):0;
+  tongue(m,name,`${name}_${i}`,[Math.round(x+Math.cos(a)*d),y,Math.round(z+Math.sin(a)*d)],[width+(i%3==2?-1:i%3==0?1:0),Math.round(height*(i?.72+.2*((i*3)%5)/4:1))],ramp)}}
+/** Each tongue grows, shrinks and sways at its own pace, a few times a second, in every animation the model has so far.
+ * Call it after they are made. */
+export function flicker(m){for(const a of Object.values(m.anims)){const len=a.length,N=Math.ceil(len*10-1e-6),times=[...Array(N+1)].map((_,i)=>fix(len*i/N));
+  (m.flames??[]).forEach((b,i)=>{const whole=f=>Math.max(1,Math.round(f*len))/len*2*Math.PI,fast=whole(2.1+(i*.83)%1.9),slow=whole(1.3+(i*.47)%1.1),at=i*2.4;
+   a.keys[b]={s:times.map(t=>[t,fix(1+.16*Math.sin(fast*t+at)+.07*Math.sin(slow*t))]),
+    r:times.map(t=>[t,[fix(5*Math.sin(slow*t+at)),0,fix(7*Math.sin(fast*t*.5+at*2))]])}})}}
 /** What each leg needs to be solved, from the model at rest. A leg is named by its upper bone, with a `_lower` and a
  * `_foot` bone under it. */
 export function rig(m,names){m.pose=null;const Q=m.quads();
