@@ -31,7 +31,9 @@ public record AffixConfig(
         AggroSettings aggro,
         Tiers tiers,
         Map<Tier, List<Reward>> rewards,
-        Map<String, KeywordSettings> keywords) {
+        Map<String, KeywordSettings> keywords,
+        SizeRules sizes,
+        GiantRules giants) {
 
     /** Raise the number when a default in one of these changes, so old files don't keep it. */
     public static final ConfigFile.Upgrade UPGRADE =
@@ -55,7 +57,9 @@ public record AffixConfig(
                     AggroSettings.DEFAULT,
                     Tiers.DEFAULT,
                     Reward.DEFAULT,
-                    KeywordSettings.DEFAULTS);
+                    KeywordSettings.DEFAULTS,
+                    SizeRules.DEFAULT,
+                    GiantRules.DEFAULT);
 
     public static final Codec<AffixConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -106,7 +110,11 @@ public record AffixConfig(
                                                     "keywords",
                                                     KeywordSettings.ALL,
                                                     DEFAULT.keywords)
-                                            .forGetter(AffixConfig::keywords))
+                                            .forGetter(AffixConfig::keywords),
+                                    Settings.setting("sizes", SizeRules.CODEC, DEFAULT.sizes)
+                                            .forGetter(AffixConfig::sizes),
+                                    Settings.setting("giants", GiantRules.CODEC, DEFAULT.giants)
+                                            .forGetter(AffixConfig::giants))
                             .apply(i, AffixConfig::new));
 
     public boolean excludes(ResourceLocation entity) {

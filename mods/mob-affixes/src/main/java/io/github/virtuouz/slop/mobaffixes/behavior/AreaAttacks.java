@@ -75,7 +75,9 @@ final class AreaAttacks {
         if (!target.hurt(mob.damageSources().mobAttack(mob), (float) damage)) {
             return false;
         }
-        target.knockback(0.6, mob.getX() - target.getX(), mob.getZ() - target.getZ());
+        // A larger body has further to push them out of.
+        double strength = 0.6 * Math.max(1, Behaviors.growth(mob));
+        target.knockback(strength, mob.getX() - target.getX(), mob.getZ() - target.getZ());
         mob.setLastHurtMob(target);
         return true;
     }

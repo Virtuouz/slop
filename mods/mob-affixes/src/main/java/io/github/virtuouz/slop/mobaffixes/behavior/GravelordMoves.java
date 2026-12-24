@@ -58,8 +58,8 @@ import org.joml.Vector3f;
 final class GravelordMoves extends MoveSet {
     static final double SIZE = 1.2;
 
-    private static final ParticleOptions IRON = dust(0x6E6A6C, 1);
-    private static final ParticleOptions RUST = dust(0x8A4A28, 1);
+    static final ParticleOptions IRON = dust(0x6E6A6C, 1);
+    static final ParticleOptions RUST = dust(0x8A4A28, 1);
     private static final ParticleOptions ROT = dust(0x56683E, 1.4F);
     private static final ParticleOptions BONE = dust(0xD6CCA6, 0.8F);
     private static final ParticleOptions STONE =
@@ -135,8 +135,26 @@ final class GravelordMoves extends MoveSet {
         return mob.position().add(front.scale(-behind * size)).add(0, up * size, 0);
     }
 
-    /** A melee blow or a shot that comes from the arc behind it. */
-    private static boolean fromBehind(Mob mob, DamageSource source, Values values) {
+    /** The stone on its back takes most of a blow or a shot that comes from behind. */
+    @Override
+    protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
+        if (!isFromBehind(mob, source, values.get("gravestone_arc_degrees"))) {
+            return 1;
+        }
+        // Not while it can't be hurt anyway, or a flurry would ring without end.
+        if (mob.invulnerableTime <= 10) {
+            ServerLevel level = (ServerLevel) mob.level();
+            Vec3 stone = Aim.point(mob, -0.6, 1.6, 0);
+            Fx.burst(level, STONE, stone, 20, 0.3, 0.1);
+            Fx.burst(level, ParticleTypes.CRIT, stone, 6, 0.2, 0.2);
+            Fx.sound(level, stone, SoundEvents.ANVIL_LAND, 0.5, 1.6);
+            Fx.sound(level, stone, SoundEvents.DEEPSLATE_BREAK, 1.5, 0.8);
+        }
+        return values.get("gravestone_damage");
+    }
+
+    /** Whether a blow or a shot comes at the mob's body from behind, within this arc. */
+    static boolean isFromBehind(Mob mob, DamageSource source, double arcDegrees) {
         Entity direct = source.getDirectEntity();
         boolean aimed =
                 direct instanceof Projectile
@@ -150,26 +168,8 @@ final class GravelordMoves extends MoveSet {
                         ? direct.getDeltaMovement().scale(-1)
                         : direct.position().subtract(mob.position());
         Vec3 front = Vec3.directionFromRotation(0, mob.yBodyRot);
-        double half = Math.toRadians(values.get("gravestone_arc_degrees") / 2);
+        double half = Math.toRadians(arcDegrees / 2);
         return from.multiply(1, 0, 1).normalize().dot(front) <= -Math.cos(half);
-    }
-
-    /** The stone on its back takes most of a blow or a shot that comes from behind. */
-    @Override
-    protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
-        if (!fromBehind(mob, source, values)) {
-            return 1;
-        }
-        // Not while it can't be hurt anyway, or a flurry would ring without end.
-        if (mob.invulnerableTime <= 10) {
-            ServerLevel level = (ServerLevel) mob.level();
-            Vec3 stone = Aim.point(mob, -0.6, 1.6, 0);
-            Fx.burst(level, STONE, stone, 20, 0.3, 0.1);
-            Fx.burst(level, ParticleTypes.CRIT, stone, 6, 0.2, 0.2);
-            Fx.sound(level, stone, SoundEvents.ANVIL_LAND, 0.5, 1.6);
-            Fx.sound(level, stone, SoundEvents.DEEPSLATE_BREAK, 1.5, 0.8);
-        }
-        return values.get("gravestone_damage");
     }
 
     private static ParticleOptions dust(int color, float size) {
@@ -239,7 +239,7 @@ final class GravelordMoves extends MoveSet {
         /** Only its back is weak. */
         @Override
         double damageMultiplier(DamageSource source) {
-            return stage != Stage.TEARING && fromBehind(mob, source, values)
+            return stage != Stage.TEARING && isFromBehind(mob, source, values.get("gravestone_arc_degrees"))
                     ? values.get("unburdened_back_multiplier")
                     : super.damageMultiplier(source);
         }
@@ -541,7 +541,7 @@ final class GravelordMoves extends MoveSet {
 
         @Override
         void hurt(DamageSource source, float lost) {
-            if (stage == Stage.TEARING || !fromBehind(mob, source, values)) {
+            if (stage == Stage.TEARING || !isFromBehind(mob, source, values.get("gravestone_arc_degrees"))) {
                 return;
             }
             Vec3 back = back(0.45, 1.45);
@@ -713,7 +713,7 @@ final class GravelordMoves extends MoveSet {
     }
 
     /** Flings its chain along a marked line and hauls in the first one it catches. */
-    private static final class ChainDrag extends Move {
+    static final class ChainDrag extends Move {
         private static final int LOCK_TICKS = 8;
         private static final double STOP_DISTANCE = 2.2;
         private static final double DROP_LIMIT = 4;
@@ -814,15 +814,20 @@ final class GravelordMoves extends MoveSet {
                 return;
             }
             for (var entity : List.copyOf(attack.hurt)) {
-                if (entity instanceof LivingEntity victim && !drag(attack, victim, from)) {
+                if (entity instanceof LivingEntity victim
+                        && !drag(attack, victim, from, STOP_DISTANCE)) {
                     attack.hurt.remove(victim);
                     attack.spot = victim.position();
                 }
             }
         }
 
-        /** Pulls one step closer, unless that would go through a wall or over a drop. */
-        private static boolean drag(Attack attack, LivingEntity victim, Vec3 from) {
+        /**
+         * Pulls one step closer, unless that would go through a wall or over a drop.
+         *
+         * @param stop how close to the mob's middle it pulls
+         */
+        static boolean drag(Attack attack, LivingEntity victim, Vec3 from, double stop) {
             Mob mob = attack.mob;
             if (victim.level() != mob.level()
                     || !Effects.canAffect(victim)
@@ -830,8 +835,7 @@ final class GravelordMoves extends MoveSet {
                 return false;
             }
             Vec3 way = mob.position().subtract(victim.position()).multiply(1, 0, 1);
-            double speed =
-                    Math.min(attack.get("pull_speed"), (way.length() - STOP_DISTANCE) * 0.35);
+            double speed = Math.min(attack.get("pull_speed"), (way.length() - stop) * 0.35);
             chain(attack.level(), from, victim.position().add(0, victim.getBbHeight() * 0.55, 0));
             if (speed <= 0) {
                 return true;
@@ -857,7 +861,7 @@ final class GravelordMoves extends MoveSet {
         }
 
         /** Iron links with patches of rust. */
-        private static void chain(ServerLevel level, Vec3 from, Vec3 to) {
+        static void chain(ServerLevel level, Vec3 from, Vec3 to) {
             int links = Math.max(1, (int) Math.ceil(from.distanceTo(to) / 0.25));
             for (int i = 0; i <= links; i++) {
                 Fx.dot(level, i % 4 == 3 ? RUST : IRON, from.lerp(to, (double) i / links));
@@ -969,22 +973,50 @@ final class GravelordMoves extends MoveSet {
     }
 
     /** Where one of its dead fell. It stays open until somebody stands on it long enough. */
-    private static final class Grave {
+    static final class Grave {
         private final Vec3 at;
+        private final double size;
         private int age;
         private int sealing;
+        @Nullable private ServerPlayer sealer;
 
         private Grave(Vec3 at) {
+            this(at, 0, 1);
+        }
+
+        /**
+         * @param age in ticks, for one that was open before a restart
+         * @param size how tall its cross is and how loud it is, next to the boss's
+         */
+        Grave(Vec3 at, int age, double size) {
             this.at = at;
+            this.age = age;
+            this.size = size;
+        }
+
+        int age() {
+            return age;
+        }
+
+        /** Who sealed it, or null. */
+        @Nullable
+        ServerPlayer sealer() {
+            return sealer;
         }
 
         /** Returns false when it is gone. */
-        private boolean tick(ServerLevel level, Values values) {
+        boolean tick(ServerLevel level, Values values) {
             double radius = values.get("seal_radius");
-            boolean stoodOn = level.players().stream().anyMatch(player -> stands(player, radius));
+            ServerPlayer on =
+                    level.players().stream()
+                            .filter(player -> stands(player, radius))
+                            .findFirst()
+                            .orElse(null);
+            boolean stoodOn = on != null;
             sealing = stoodOn ? sealing + 1 : 0;
             int needed = Math.max(1, values.ticks("seal_seconds"));
             if (sealing >= needed) {
+                sealer = on;
                 seal(level);
                 return false;
             }
@@ -1003,7 +1035,7 @@ final class GravelordMoves extends MoveSet {
                     double angle = Math.PI * 2 * i / 20;
                     Fx.dot(level, ParticleTypes.END_ROD, Fx.around(flat, radius, angle));
                 }
-                Fx.sound(level, at, SoundEvents.SOUL_SAND_PLACE, 1.5, 0.6 + done);
+                Fx.sound(level, at, SoundEvents.SOUL_SAND_PLACE, 1.5 * size, 0.6 + done);
             }
             return true;
         }
@@ -1029,16 +1061,16 @@ final class GravelordMoves extends MoveSet {
                 return;
             }
             ParticleOptions glow = Fx.GRAVE.dust(1.2);
-            Fx.line(level, glow, at.add(0, 0.15, 0), at.add(0, 1.2, 0), 0.15);
+            Fx.line(level, glow, at.add(0, 0.15, 0), at.add(0, 1.2 * size, 0), 0.15);
             for (double side : new double[] {-0.36, -0.18, 0.18, 0.36}) {
-                Fx.dot(level, glow, at.add(side, 0.85, 0));
-                Fx.dot(level, glow, at.add(0, 0.85, side));
+                Fx.dot(level, glow, at.add(side * size, 0.85 * size, 0));
+                Fx.dot(level, glow, at.add(0, 0.85 * size, side * size));
             }
         }
 
         private void seal(ServerLevel level) {
-            Fx.sound(level, at, SoundEvents.BELL_BLOCK, 1.5, 1.4);
-            Fx.sound(level, at, SoundEvents.BEACON_DEACTIVATE, 1.5, 1.6);
+            Fx.sound(level, at, SoundEvents.BELL_BLOCK, 1.5 * size, 1.4);
+            Fx.sound(level, at, SoundEvents.BEACON_DEACTIVATE, 1.5 * size, 1.6);
             Fx.burst(level, ParticleTypes.END_ROD, at.add(0, 0.4, 0), 30, 0.3, 0.08);
             Fx.debris(level, at, 30, 0.4);
         }
