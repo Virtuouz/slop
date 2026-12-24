@@ -13,7 +13,8 @@
   },
   "mixins": [
     "slop_combat.mixins.json",
-    { "config": "slop_combat.client.mixins.json", "environment": "client" }
+    { "config": "slop_combat.client.mixins.json", "environment": "client" },
+    { "config": "slop_combat.poses.mixins.json", "environment": "client" }
   ],
   "depends": {
     "fabricloader": ">=${loader}",

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.RollMessage;
@@ -188,6 +189,7 @@ public final class ClientRolls {
         start = ticks;
         moved = 0;
         moving = true;
+        PlayerPoses.roll(player, direction.x, direction.z, settings.ticks());
         ClientPlayNetworking.send(
                 new RollMessage(++number, (float) direction.x, (float) direction.z));
     }
@@ -235,5 +237,6 @@ public final class ClientRolls {
         }
         moving = false;
         start = -1000;
+        PlayerPoses.stopRoll(player);
     }
 }

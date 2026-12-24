@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.HitShape;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
@@ -197,6 +198,15 @@ public final class Swings {
         state.swing = swing;
         slow(player, swing.moveSpeed);
         reply(player, new SwingReply(number, true, swing.step, (float) swing.length, false));
+        ActionMessage.showOthers(
+                player,
+                new ActionMessage(
+                        player.getId(),
+                        heavy ? ActionMessage.HEAVY : ActionMessage.LIGHT,
+                        swing.step,
+                        (float) swing.length,
+                        0,
+                        0));
         return true;
     }
 

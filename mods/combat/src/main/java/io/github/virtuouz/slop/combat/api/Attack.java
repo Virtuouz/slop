@@ -15,8 +15,15 @@ import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
  * @param duration how long it takes, where 1 is {@code 20 / attack speed} ticks
  * @param damage a factor on the weapon's damage
  * @param stagger points it adds to a stagger bar
+ * @param pose how it looks, where that should differ from what its shape says
  */
-public record Attack(HitShape shape, double hitAt, double duration, double damage, double stagger) {
+public record Attack(
+        HitShape shape,
+        double hitAt,
+        double duration,
+        double damage,
+        double stagger,
+        PoseHint pose) {
     public static final Codec<Attack> CODEC =
             DataCodecs.strict(
                             RecordCodecBuilder.<Attack>mapCodec(i ->
@@ -35,7 +42,14 @@ public record Attack(HitShape shape, double hitAt, double duration, double damag
                                                             .forGetter(Attack::damage),
                                                     number("stagger", 0, 1000)
                                                             .optionalFieldOf("stagger", 0.0)
-                                                            .forGetter(Attack::stagger))
+                                                            .forGetter(Attack::stagger),
+                                                    named("pose", PoseHint.CODEC)
+                                                            .optionalFieldOf("pose", PoseHint.NONE)
+                                                            .forGetter(Attack::pose))
                                             .apply(i, Attack::new)))
                     .codec();
+
+    public Attack(HitShape shape, double hitAt, double duration, double damage, double stagger) {
+        this(shape, hitAt, duration, damage, stagger, PoseHint.NONE);
+    }
 }

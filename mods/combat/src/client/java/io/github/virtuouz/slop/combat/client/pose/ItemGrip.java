@@ -1,0 +1,56 @@
+package io.github.virtuouz.slop.combat.client.pose;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * Where a held item's grip and blade are, read from its model, so that the blade points where the
+ * pose says, whatever the model's own tilt in the hand. A weapon's picture runs from the grip at
+ * the lower left to the tip at the upper right, as vanilla's tools do.
+ */
+record ItemGrip(Vector3f grip, Vector3f blade, Vector3f face) {
+    static ItemGrip of(
+            LivingEntity holder, ItemStack stack, ItemDisplayContext context, boolean left) {
+        PoseStack display = new PoseStack();
+        Minecraft.getInstance()
+                .getItemRenderer()
+                .getModel(stack, holder.level(), holder, holder.getId())
+                .getTransforms()
+                .getTransform(context)
+                .apply(left, display);
+        Matrix4f matrix = display.last().pose();
+        return new ItemGrip(
+                matrix.transformPosition(new Vector3f(-0.28F, -0.28F, 0)),
+                matrix.transformDirection(new Vector3f(1, 1, 0)).normalize(),
+                matrix.transformDirection(new Vector3f(0, 0, 1)).normalize());
+    }
+
+    /** The turn that brings the blade to {@code to} and its flat side as near {@code side}. */
+    Quaternionf turn(Vector3f to, Vector3f side) {
+        Matrix3f from = basis(blade, face);
+        return basis(to, side).mul(from.transpose()).getNormalizedRotation(new Quaternionf());
+    }
+
+    private static Matrix3f basis(Vector3f along, Vector3f side) {
+        Vector3f x = new Vector3f(along).normalize();
+        Vector3f y = new Vector3f(side).sub(new Vector3f(x).mul(x.dot(side)));
+        if (y.lengthSquared() < 1.0E-6F) {
+            // The side lies along the blade: any other does.
+            y.set(x.y, x.z, x.x).sub(new Vector3f(x).mul(x.dot(y)));
+        }
+        y.normalize();
+        return new Matrix3f(x, y, new Vector3f(x).cross(y));
+    }
+
+    static Vector3f vector(Vec3 v, float x, float y, float z) {
+        return new Vector3f((float) v.x * x, (float) v.y * y, (float) v.z * z);
+    }
+}

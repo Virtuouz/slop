@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
@@ -145,6 +146,15 @@ public final class Rolls {
         state.protectedTicks = config.protectedTicks();
         state.restTicks = config.restTicks();
         reply(player, new RollReply(number, true, false));
+        ActionMessage.showOthers(
+                player,
+                new ActionMessage(
+                        player.getId(),
+                        ActionMessage.ROLL,
+                        0,
+                        config.ticks(),
+                        (float) direction.x,
+                        (float) direction.z));
         if (!player.isInvisible()) {
             player.serverLevel()
                     .playSound(
