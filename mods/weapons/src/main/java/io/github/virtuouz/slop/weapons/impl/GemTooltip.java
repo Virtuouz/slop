@@ -58,7 +58,8 @@ public final class GemTooltip {
                             gem.behavior()
                                     .describe()
                                     .forEach(line ->
-                                            lines.add(
+                                            Details.add(
+                                                    lines,
                                                     Component.literal(" ")
                                                             .append(line)
                                                             .withStyle(
