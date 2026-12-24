@@ -22,6 +22,8 @@
     "PersistentEntitySectionManagerMixin",
     "PlayerMixin",
     "ProjectileMixin",
+    "RangedAttackGoalMixin",
+
     "RangedAttackMixin",
     "SlimeMixin",
     "SpellGoalMixin",
