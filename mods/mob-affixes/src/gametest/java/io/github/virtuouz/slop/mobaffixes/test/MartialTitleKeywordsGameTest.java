@@ -7,7 +7,6 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
-import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -24,7 +23,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
@@ -77,88 +75,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         refused(helper, EntityType.ZOMBIE, Keywords.WALKING_CATACLYSM);
         refused(helper, EntityType.CAVE_SPIDER, Keywords.SILK_TYRANT);
         helper.succeed();
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
-    public void gravelordRaisesArmoredZombies(GameTestHelper helper) {
-        List<Item> iron =
-                List.of(
-                        Items.IRON_BOOTS,
-                        Items.IRON_LEGGINGS,
-                        Items.IRON_CHESTPLATE,
-                        Items.IRON_HELMET);
-        court(
-                helper,
-                EntityType.ZOMBIE,
-                Keywords.GRAVELORD,
-                4,
-                8,
-                guard -> {
-                    int slot = 0;
-                    for (ItemStack armor : guard.getArmorSlots()) {
-                        same(helper, iron.get(slot++), armor.getItem(), "armor");
-                    }
-                    noDrops(helper, guard, 4);
-                });
-    }
-
-    private interface GuardCheck {
-        void check(Mob guard);
-    }
-
-    private static void court(
-            GameTestHelper helper,
-            EntityType<? extends Mob> type,
-            Keyword title,
-            int count,
-            int max,
-            GuardCheck check) {
-        floor(helper);
-        Mob boss = spawn(helper, type, Tier.NETHERITE, title, Keywords.VENOMOUS);
-        // It would despawn if another test's player were far away.
-        boss.setPersistenceRequired();
-        helper.onEachTick(() -> Summons.of(boss).forEach(Mob::setPersistenceRequired));
-        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.south(2));
-        // The guards go after it, and it has to stay alive.
-        cow.setInvulnerable(true);
-        helper.runAtTickTime(
-                25,
-                () -> {
-                    same(helper, 0, Summons.of(boss).size(), "without a target");
-                    boss.setTarget(cow);
-                });
-        helper.runAtTickTime(
-                50,
-                () -> {
-                    same(helper, count, Summons.of(boss).size(), "first call");
-                    for (Mob guard : Summons.of(boss)) {
-                        same(helper, type, guard.getType(), "guard");
-                        check.check(guard);
-                        guard.setNoAi(true);
-                    }
-                    Cooldowns.start(boss, title.id(), 0);
-                });
-        helper.runAtTickTime(
-                75,
-                () -> {
-                    same(helper, max, Summons.of(boss).size(), "second call");
-                    Summons.of(boss).forEach(guard -> guard.setNoAi(true));
-                    Cooldowns.start(boss, title.id(), 0);
-                });
-        helper.runAtTickTime(
-                100,
-                () -> {
-                    same(helper, max, Summons.of(boss).size(), "at the limit");
-                    Mob victim = helper.spawnWithNoFreeWill(EntityType.PIG, POS.east(2));
-                    sturdy(victim);
-                    boss.doHurtTarget(victim);
-                    helper.assertTrue(victim.hasEffect(MobEffects.POISON), "Venomous too");
-                    Summons.of(boss).forEach(Mob::discard);
-                    victim.discard();
-                    cow.discard();
-                    boss.discard();
-                    helper.succeed();
-                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260, batch = PLAYERS)
@@ -598,19 +514,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
             return;
         }
         helper.fail(title.id() + " was accepted on " + type.toShortString());
-    }
-
-    private static CompoundTag saved(Mob mob) {
-        CompoundTag tag = new CompoundTag();
-        mob.saveWithoutId(tag);
-        return tag;
-    }
-
-    private static void noDrops(GameTestHelper helper, Mob mob, int slots) {
-        ListTag chances = saved(mob).getList("ArmorDropChances", 5);
-        for (int i = 0; i < slots; i++) {
-            same(helper, 0F, chances.getFloat(i), "drop chance");
-        }
     }
 
     private static Creeper creeper(
