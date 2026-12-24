@@ -10,7 +10,9 @@ the mod see the vanilla mob, at the size the server gives it, with the tier part
 in `config/slop_mob_affixes_client.json` and restart the game. While it is off,
 bosses keep their GeckoLib models and every other mob is vanilla. `glow_distance` in the same file
 is how far a tier look's glow is drawn (default 32 blocks, times the mob's size), and
-`detail_distance` how far its small detail is (default 16 blocks, also times the size).
+`detail_distance` how far its small detail is (default 16 blocks, also times the size). Beyond
+`look_distance` (default 48 blocks, also times the size) mobs from Leather to Diamond are drawn as
+vanilla ones, unless they are in the middle of an ability.
 
 A titled boss keeps its boss model even with the setting on, until a finished look is made for
 exactly its mob and tier. A settings file with `"placeholder": true`, such as those of the creeper
@@ -97,8 +99,9 @@ All in `scripts/kit.mjs`. A material paints one face of a cube.
 
 ## Cost
 
-Leather is common: 16% of all mobs, and GeckoLib draws every box every frame on the processor, and
-a second time for the glow. The accepted looks set the limits:
+Leather is common: 16% of all mobs, and GeckoLib draws every box every frame on the processor.
+Every face with a glowing pixel is drawn a second time, however faint the pixel, so paint the glow
+only where it is meant to be seen. The accepted looks set the limits:
 
 | Looks | Boxes | Of which outside `_fine` bones |
 | --- | --- | --- |
@@ -109,10 +112,9 @@ These are ceilings, not goals. Put everything too small to see from 16 blocks in
 and prefer one larger box with a painted texture over many small ones. Bosses are rare and may have
 more.
 
-Measured with 60 mobs on screen, without a graphics card, so only the shares carry over: Leather
-spiders (173 boxes) took 3.6 times as long to draw a frame as vanilla spiders, and 2.9 times with
-their `_fine` boxes left out. The glow was a third of what was still extra. A natural mix of mobs
-took 1.5 times as long as vanilla.
+Measured with 60 mobs, without a graphics card, so only the shares carry over: Leather spiders
+(173 boxes, all within 32 blocks, their `_fine` boxes left out) took 2.8 times as long to draw a
+frame as vanilla spiders. A natural mix of mobs took 1.4 times as long as vanilla.
 
 ## The step from tier to tier
 
