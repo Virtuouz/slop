@@ -4,6 +4,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractArrowMixin",
+    "ForceFieldChorusMixin",
+    "ForceFieldExplosionMixin",
+    "ForceFieldFlightMixin",
+    "ForceFieldLeaveMixin",
+    "ForceFieldPearlMixin",
+    "EndDragonFightMixin",
     "LevelMixin",
     "ProjectileMixin",
     "ThrownPotionMixin"

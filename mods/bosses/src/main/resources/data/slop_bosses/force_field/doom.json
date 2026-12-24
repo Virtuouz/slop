@@ -1,0 +1,35 @@
+{
+  "duration_ticks": 300,
+  "zones": [
+    {
+      "radius": 3,
+      "shape": "sphere",
+      "strength": [{ "distance": 0, "speed": 0.3 }],
+      "control": 0,
+      "kills": "slop_bosses:force_field"
+    },
+    {
+      "radius": 8,
+      "shape": "column",
+      "strength": [
+        { "distance": 0, "speed": 0.3 },
+        { "distance": 8, "speed": 0.22 }
+      ],
+      "swirl": 0.15,
+      "control": 0
+    },
+    {
+      "radius": 64,
+      "shape": "column",
+      "strength": [
+        { "distance": 8, "speed": 0.15 },
+        { "distance": 16, "speed": 0.12 },
+        { "distance": 32, "speed": 0.08 },
+        { "distance": 64, "speed": 0.03 }
+      ],
+      "flat": true
+    }
+  ],
+  "escapes": [{ "by": "ender_pearl", "free_ticks": 40 }],
+  "cover": { "blocks": "#slop_bosses:force_cover", "strength": 0.4 }
+}

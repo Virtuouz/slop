@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
+import io.github.virtuouz.slop.bosses.entity.Animated;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Look;
 import java.util.Arrays;
@@ -13,6 +14,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.keyframe.BoneAnimation;
@@ -71,8 +73,12 @@ final class BossModel extends GeoModel<BossAnimatable> {
                 return candidate;
             }
         }
-        // The arrival goes by either name.
-        return name.equals("spawn") ? animation(boss, "arrival", stage) : null;
+        // The arrival goes by either name, and one without a way to get up again arrives anew.
+        return switch (name) {
+            case "revive" -> animation(boss, "spawn", stage);
+            case "spawn" -> animation(boss, "arrival", stage);
+            default -> null;
+        };
     }
 
     /** Whether two animations it has move a bone in common. */
@@ -88,7 +94,15 @@ final class BossModel extends GeoModel<BossAnimatable> {
     @Override
     public void setCustomAnimations(
             BossAnimatable animatable, long id, AnimationState<BossAnimatable> state) {
-        if (!(state.getData(DataTickets.ENTITY) instanceof Boss boss) || boss.isDeadOrDying()) {
+        // Bosses and their followers, not the further models in an arena.
+        if (!(state.getData(DataTickets.ENTITY) instanceof LivingEntity living)
+                || living.isDeadOrDying()
+                || living instanceof Animated shown && shown.isDying()) {
+            return;
+        }
+        if (living instanceof Boss boss
+                && boss.kind().weak().headStill()
+                && (boss.isWeak() || boss.animation().equals("weak_end"))) {
             return;
         }
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);

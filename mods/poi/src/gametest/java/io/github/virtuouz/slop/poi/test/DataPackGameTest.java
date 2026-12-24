@@ -43,7 +43,9 @@ public final class DataPackGameTest implements FabricGameTest {
                                 1);
         helper.assertTrue(result.plan().isPresent(), result.reason());
         helper.assertTrue(
-                result.plan().get().map().route().size() >= 2, "The plan has no room map");
+                result.plan().get().map().spots().stream()
+                        .allMatch(spot -> spot.room().isPresent()),
+                "A spot has no room");
         helper.succeed();
     }
 
