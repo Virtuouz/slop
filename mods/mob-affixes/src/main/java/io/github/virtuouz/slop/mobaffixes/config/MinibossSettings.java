@@ -13,6 +13,9 @@ import java.util.List;
  * @param otherDamage multiplies arrows, magic and blasts, which have no fixed value
  * @param staggerBar what fills its stagger bar, for one player: Slop Combat makes it larger for a
  *     group
+ * @param combatHealth percent more that each health point counts for while Slop Combat is
+ *     installed, which makes a player hit harder. It lowers the damage it takes, as health can't
+ *     pass 1024.
  */
 public record MinibossSettings(
         double chance,
@@ -23,7 +26,8 @@ public record MinibossSettings(
         double toughness,
         double otherDamage,
         double bonusXp,
-        double staggerBar) {
+        double staggerBar,
+        double combatHealth) {
 
     private static final Codec<List<Double>> WEIGHTS =
             Numbers.NOT_NEGATIVE
@@ -75,7 +79,12 @@ public record MinibossSettings(
                                                 "stagger_bar",
                                                 Codec.doubleRange(1, 100_000),
                                                 defaults.staggerBar)
-                                        .forGetter(MinibossSettings::staggerBar))
+                                        .forGetter(MinibossSettings::staggerBar),
+                                Settings.setting(
+                                                "combat_health_percent",
+                                                Numbers.NOT_NEGATIVE,
+                                                defaults.combatHealth)
+                                        .forGetter(MinibossSettings::combatHealth))
                         .apply(i, MinibossSettings::new));
     }
 }

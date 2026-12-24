@@ -1,5 +1,8 @@
 # Unreleased
 
+- With Slop Combat installed, Netherite and Nether Star bosses take less damage, so that their
+  fights last about as long as without it (`combat_health_percent` in `tiers`: 55 and 25), and the
+  Charnel Titan's weak state is shorter.
 - Bosses are much tougher: 900 HP in Netherite (was 300) and in Nether Star (was 600), so that a
   lone player in full Netherite gear needs a few minutes. Healing and damage limits that are shares
   of a boss's health were lowered to match, the zombie boss's weak state comes sooner and lasts
