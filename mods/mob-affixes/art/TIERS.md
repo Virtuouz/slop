@@ -111,7 +111,9 @@ on today's bosses. Only our own pixels: never copy a Mojang texture, also not as
 
 ## The seven families
 
-The world is dark fantasy horror, and each family has its own horror. They must stay apart. Each
+The world is dark fantasy horror, and each family has its own horror. What they share is how they
+unsettle: stillness, an outline that reads before any detail, and one bright, wrong thing in a dark
+body, such as eyes that never blink or a mouth wider than it should be. They must stay apart. Each
 one **owns a shape**, and nobody else uses it:
 
 | Family | Owns | Never |
@@ -283,7 +285,17 @@ that look only, since each model has its own bones.
 
 Conditions for `parts`: `charged`, `angry`, `drawing` (a bow), `drinking`, `casting`, `climbing`,
 `carrying` (an enderman's block), `baby`, `burning`, `holding_<item>` (in either hand), and any mark the server sets with
-`MobLooks.mark(mob, "name", true)`, such as a plate that broke off.
+`MobLooks.mark(mob, "name", true)`, such as a plate that broke off. A mark that passes, such as
+`burnt_out` while a spent creeper can't relight, is set to `false` again by the server. A mark can
+show and hide bones and play an animation of its own name:
+
+```java
+MobLooks.mark(creeper, "burnt_out", true); // and false when the burnout ends
+```
+
+```json
+"parts": { "burnt_out": { "show": ["dead_coals"], "hide": ["core"] } }
+```
 
 A model can have its own version of a held item, such as the skeleton's bow of spine:
 
