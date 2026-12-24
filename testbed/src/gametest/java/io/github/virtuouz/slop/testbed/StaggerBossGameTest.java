@@ -123,16 +123,25 @@ public final class StaggerBossGameTest implements FabricGameTest {
     /** The creeper's blast is aimed at whoever it fights, so it gets the player only now. */
     private static void exposes(GameTestHelper helper, ServerPlayer player, Mob boss) {
         boss.setTarget(player);
-        helper.succeedWhen(() -> {
-            helper.assertTrue(WeakStates.isExposed(boss), "No weak state");
-            StaggerMessage view = StaggerBars.view(boss).orElseThrow();
-            helper.assertTrue(
-                    view.state() == StaggerMessage.State.LOCKED && StaggerBars.points(boss) == 0,
-                    "Bar not emptied: " + view);
-            helper.assertTrue(view.bossBar().isPresent(), "Not under the boss bar");
-            boss.discard();
-            helper.getLevel().getServer().getPlayerList().remove(player);
-        });
+        helper.assertFalse(StaggerBars.stunned(boss), "The engine stopped a mod's boss");
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(WeakStates.isExposed(boss), "No weak state");
+                    StaggerMessage view = StaggerBars.view(boss).orElseThrow();
+                    helper.assertTrue(
+                            view.state() == StaggerMessage.State.LOCKED
+                                    && StaggerBars.points(boss) == 0,
+                            "Bar not emptied: " + view);
+                    helper.assertTrue(view.bossBar().isPresent(), "Not under the boss bar");
+                })
+                .thenExecute(boss::discard)
+                .thenExecuteAfter(
+                        2,
+                        () -> {
+                            helper.assertTrue(StaggerBars.view(boss).isEmpty(), "Bar left");
+                            helper.getLevel().getServer().getPlayerList().remove(player);
+                        })
+                .thenSucceed();
     }
 
     private static Mob boss(GameTestHelper helper, EntityType<? extends Mob> type, Keyword title) {
