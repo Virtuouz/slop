@@ -75,7 +75,7 @@ public final class BloodPriceGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(
                             !stage.boss.hasEffect(MobEffects.DAMAGE_RESISTANCE), "no ward");
-                    near(helper, usual * 1.6, stage.hit(10), "x1.6");
+                    near(helper, usual * 1.5, stage.hit(10), "x1.5");
                     stage.end();
                 });
     }
@@ -85,7 +85,7 @@ public final class BloodPriceGameTest implements FabricGameTest {
         Stage stage = new Stage(helper, 196);
         stage.boss.setHealth(stage.boss.getMaxHealth() / 2);
         float health = stage.boss.getHealth();
-        float share = stage.boss.getMaxHealth() * 0.04F;
+        float share = stage.boss.getMaxHealth() * 0.02F;
         Mob vindicator = stage.follower(EntityType.VINDICATOR, 1, 0);
         Mob vex = stage.follower(EntityType.VEX, -1, 0);
         vindicator.setNoAi(true);
@@ -122,13 +122,13 @@ public final class BloodPriceGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 500)
-    public void healingEndsAtAQuarterForAsLongAsHeLives(GameTestHelper helper) {
+    public void healingEndsAtItsCapForAsLongAsHeLives(GameTestHelper helper) {
         Stage stage = new Stage(helper, 204);
         float max = stage.boss.getMaxHealth();
         stage.boss.setHealth(max / 2);
         // One who never arrives, so that he loses no blood of his own.
         stage.follower(EntityType.VINDICATOR, 0, 12).setNoAi(true);
-        // Three states of three sacrifices: nine in all, where seven reach the limit.
+        // Three states of three sacrifices: nine in all, where six reach the limit.
         for (int i = 0; i < 3; i++) {
             int round = i;
             helper.runAtTickTime(
@@ -147,7 +147,7 @@ public final class BloodPriceGameTest implements FabricGameTest {
                 390,
                 () -> {
                     same(helper, 1, stage.followers(), "all taken but the far one");
-                    near(helper, max * 0.75, stage.boss.getHealth(), "a quarter and no more");
+                    near(helper, max * 0.62, stage.boss.getHealth(), "12% and no more");
                     String saved = stage.boss.saveWithoutId(new CompoundTag()).toString();
                     helper.assertTrue(saved.contains("archsummoner_paid"), "kept with him");
                     stage.end();
@@ -159,12 +159,12 @@ public final class BloodPriceGameTest implements FabricGameTest {
         Stage stage = new Stage(helper, 212);
         float max = stage.boss.getMaxHealth();
         stage.begin();
-        helper.runAtTickTime(30, () -> near(helper, max * 0.99, stage.boss.getHealth(), "one"));
+        helper.runAtTickTime(30, () -> near(helper, max * 0.995, stage.boss.getHealth(), "one"));
         helper.runAtTickTime(
                 200,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(stage.boss), "over");
-                    near(helper, max * 0.91, stage.boss.getHealth(), "nine seconds of it");
+                    near(helper, max * 0.955, stage.boss.getHealth(), "nine seconds of it");
                     stage.end();
                 });
     }
@@ -318,7 +318,7 @@ public final class BloodPriceGameTest implements FabricGameTest {
                 FIRST + 15,
                 () -> {
                     // Three drains, and no healing.
-                    near(helper, max * 0.97, stage.boss.getHealth(), "his own blood instead");
+                    near(helper, max * 0.985, stage.boss.getHealth(), "his own blood instead");
                     stage.end();
                 });
     }

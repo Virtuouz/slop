@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.bosses.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AbstractArrowMixin",
+    "LevelMixin",
+    "ProjectileMixin",
+    "ThrownPotionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

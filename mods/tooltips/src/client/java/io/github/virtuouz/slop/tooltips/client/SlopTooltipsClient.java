@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.tooltips.client;
 
+import io.github.virtuouz.slop.tooltips.client.style.Styles;
 import io.github.virtuouz.slop.tooltips.impl.Settings;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -10,6 +11,7 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class SlopTooltipsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        Styles.listen();
         KeyBindingHelper.registerKeyBinding(DetailsKey.INSTANCE);
         Tooltips.use(
                 Settings.load(

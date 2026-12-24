@@ -203,7 +203,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     helper.assertTrue(Behaviors.isExposed(fight.boss), "burnt out");
                     same(helper, "burnout", fight.pose().loop(), "animation");
                     near(helper, 0, fight.pose().glow(), "dark");
-                    near(helper, 17.5, fight.damageFrom(10), "vulnerable");
+                    near(helper, 15, fight.damageFrom(10), "vulnerable");
                 });
         helper.runAtTickTime(
                 cold + ticks - 4,
@@ -503,9 +503,9 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 30,
                 () -> helper.assertTrue(level.isRainingAt(room.boss.blockPosition()), "rained on"));
         helper.runAtTickTime(
-                230, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+                210, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
         helper.runAtTickTime(
-                260,
+                240,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "only twice");
                     room.finish();
@@ -526,11 +526,11 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         for (int at = 20; at <= 60; at += 20) {
             helper.runAtTickTime(at, () -> room.splash());
         }
-        // Eight seconds and four more, from tick 2.
+        // Seven seconds and four more, from tick 2.
         helper.runAtTickTime(
-                235, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+                215, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
         helper.runAtTickTime(
-                250,
+                230,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "no third time");
                     room.finish();
@@ -543,9 +543,9 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         helper.setBlock(ROOM_BOSS, Blocks.WATER);
         helper.setBlock(ROOM_BOSS.offset(1, -1, 0), Blocks.MAGMA_BLOCK);
         helper.runAtTickTime(
-                230, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+                210, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
         helper.runAtTickTime(
-                260,
+                240,
                 () -> {
                     helper.assertTrue(!Behaviors.isExposed(room.boss), "only twice");
                     helper.setBlock(ROOM_BOSS, Blocks.AIR);

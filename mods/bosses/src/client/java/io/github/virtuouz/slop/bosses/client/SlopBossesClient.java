@@ -1,0 +1,44 @@
+package io.github.virtuouz.slop.bosses.client;
+
+import io.github.virtuouz.slop.bosses.LargeEntities;
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.net.JoinCheck;
+import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+
+public final class SlopBossesClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        ClientSettings.load();
+        EntityRendererRegistry.register(Bosses.partType(), NoopRenderer::new);
+        ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LargeEntities.remove(entity));
+        ClientPlayNetworking.registerGlobalReceiver(
+                ShakeMessage.TYPE,
+                (message, context) -> Shake.start(message.strength(), message.ticks()));
+        // The classes that draw need GeckoLib, so they are only touched with it.
+        if (FabricLoader.getInstance().isModLoaded("geckolib")) {
+            BossRenderers.register();
+            // Saying that this game can receive it is all it takes to be let in.
+            ClientConfigurationNetworking.registerGlobalReceiver(
+                    JoinCheck.TYPE, (payload, context) -> {});
+        } else {
+            SlopBosses.LOGGER.warn(
+                    "GeckoLib is missing: bosses can't be drawn, and servers with"
+                            + " them turn this game away");
+            Bosses.kinds()
+                    .forEach(kind ->
+                            EntityRendererRegistry.register(
+                                    Bosses.type(kind.name()), NoopRenderer::new));
+            EntityRendererRegistry.register(Bosses.propType(), NoopRenderer::new);
+        }
+    }
+}
