@@ -134,82 +134,98 @@ public final class VoidHeraldGameTest implements FabricGameTest {
         fight.done(61);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
-    public void voidPullDrawsItsTargetFourBlocks(GameTestHelper helper) {
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 200)
+    public void voidPullDragsItsTargetAsideIntoAHoleThatCollapses(GameTestHelper helper) {
         Fight fight = fight(helper, 130, 6);
-        double[] before = new double[1];
         fight.start(START, "void_pull");
         helper.runAtTickTime(
                 STRIKE - 1,
-                () -> {
-                    before[0] = fight.cow.distanceTo(fight.herald);
-                    near(helper, 6, before[0], "not pulled early");
-                });
+                () -> near(helper, fight.home.x, fight.cow.getX(), "not dragged early"));
+        // It is dragged in long before the hole falls shut.
+        fight.unhurt(STRIKE + 55);
         helper.runAtTickTime(
-                STRIKE + 20,
-                () -> {
-                    double pulled = before[0] - fight.cow.distanceTo(fight.herald);
-                    helper.assertTrue(pulled > 3 && pulled < 5, "pulled " + pulled);
-                });
-        fight.done(STRIKE + 22);
+                STRIKE + 55,
+                () ->
+                        helper.assertTrue(
+                                Math.abs(fight.cow.getX() - fight.home.x) > 3,
+                                "dragged aside " + (fight.cow.getX() - fight.home.x)));
+        helper.runAtTickTime(
+                STRIKE + 65,
+                () -> helper.assertTrue(fight.cow.getHealth() < HEALTH, "collapsed on it"));
+        fight.done(STRIKE + 66);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 200)
-    public void aWallStopsThePullAndTheGaze(GameTestHelper helper) {
+    public void leavingTheMiddleEscapesTheCollapse(GameTestHelper helper) {
         Fight fight = fight(helper, 136, 6);
         fight.start(START, "void_pull");
-        helper.runAtTickTime(STRIKE - 8, () -> fight.wall(Blocks.STONE));
-        helper.runAtTickTime(
-                STRIKE + 20,
-                () -> {
-                    near(helper, 6, fight.cow.distanceTo(fight.herald), "not pulled");
-                    fight.wall(Blocks.AIR);
-                });
-        fight.start(70, "void_gaze");
-        helper.runAtTickTime(92, () -> fight.wall(Blocks.STONE));
-        fight.unhurt(70 + 30 + 45);
-        helper.runAtTickTime(146, () -> fight.wall(Blocks.AIR));
-        fight.done(148);
+        // Back to where it stood, which is outside the middle.
+        helper.runAtTickTime(STRIKE + 57, () -> fight.put(0, 6));
+        fight.unhurt(STRIKE + 70);
+        fight.done(STRIKE + 71);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
-    public void voidGazeBurnsAndDarkens(GameTestHelper helper) {
+    public void voidGazeBurnsOnlyThoseWhoLook(GameTestHelper helper) {
         Fight fight = fight(helper, 142, 6);
         fight.start(START, "void_gaze");
         fight.unhurt(STRIKE - 1);
+        // Looking away from it, as after a reset.
+        fight.unhurt(STRIKE + 20);
+        helper.runAtTickTime(STRIKE + 20, () -> fight.look(180));
+        helper.runAtTickTime(
+                STRIKE + 32,
+                () -> {
+                    helper.assertTrue(fight.cow.getHealth() < HEALTH, "burned for looking");
+                    same(helper, true, fight.cow.hasEffect(MobEffects.DARKNESS), "darkness");
+                });
+        fight.done(STRIKE + 34);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void aWallHidesTheGaze(GameTestHelper helper) {
+        Fight fight = fight(helper, 148, 6);
+        fight.start(START, "void_gaze");
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    fight.wall(Blocks.STONE);
+                    fight.look(180);
+                });
+        fight.unhurt(STRIKE + 42);
+        helper.runAtTickTime(STRIKE + 42, () -> fight.wall(Blocks.AIR));
+        fight.done(STRIKE + 44);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void aShieldDoesNotHelpAgainstTheGaze(GameTestHelper helper) {
+        Fight fight = fight(helper, 178, 6);
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, POS);
+        husk.setPos(fight.home.x, fight.home.y, fight.home.z + 5);
+        husk.setPersistenceRequired();
+        husk.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        husk.startUsingItem(InteractionHand.OFF_HAND);
+        float health = husk.getHealth();
+        fight.cow.discard();
+        helper.onEachTick(() -> {
+            husk.setYRot(180);
+            husk.setYHeadRot(180);
+            husk.setYBodyRot(180);
+            husk.setXRot(-10);
+        });
+        helper.runAtTickTime(1, () -> fight.herald.setTarget(husk));
+        fight.start(START, "void_gaze");
         helper.runAtTickTime(
                 STRIKE + 4,
                 () -> {
-                    helper.assertTrue(fight.cow.getHealth() < HEALTH, "burned");
-                    same(helper, true, fight.cow.hasEffect(MobEffects.DARKNESS), "darkness");
+                    helper.assertTrue(husk.isBlocking(), "holding its shield up");
+                    helper.assertTrue(husk.getHealth() < health, "burned anyway");
+                    husk.discard();
                 });
         fight.done(STRIKE + 6);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
-    public void aShieldBlocksTheGaze(GameTestHelper helper) {
-        Fight fight = fight(helper, 148, 6);
-        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, POS);
-        husk.setPos(fight.home.x, fight.home.y, fight.home.z + 6);
-        husk.setPersistenceRequired();
-        husk.setYRot(180);
-        husk.setYHeadRot(180);
-        husk.setYBodyRot(180);
-        husk.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-        husk.startUsingItem(InteractionHand.OFF_HAND);
-        fight.cow.discard();
-        helper.runAtTickTime(1, () -> fight.herald.setTarget(husk));
-        fight.start(START, "void_gaze");
-        helper.runAtTickTime(
-                STRIKE + 30,
-                () -> {
-                    same(helper, husk.getMaxHealth(), husk.getHealth(), "blocked");
-                    husk.discard();
-                });
-        fight.done(STRIKE + 32);
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 150)
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 220)
     public void riftOrbsDriftOutOneAfterAnother(GameTestHelper helper) {
         Fight fight = fight(helper, 154, 6);
         int[] hits = fight.countHits();
@@ -218,23 +234,22 @@ public final class VoidHeraldGameTest implements FabricGameTest {
         fight.start(START, "rift_orbs");
         fight.unhurt(START + 20);
         helper.runAtTickTime(
-                120,
+                180,
                 () -> {
                     same(helper, 3, hits[0], "orbs that hit");
                     same(helper, true, floated[0], "levitation");
                 });
-        fight.done(121);
+        fight.done(181);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 150)
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 220)
     public void enragedHeraldThrowsMoreOrbs(GameTestHelper helper) {
         Fight fight = fight(helper, 160, 6);
         fight.enrage();
         int[] hits = fight.countHits();
         fight.start(START, "rift_orbs");
-        helper.runAtTickTime(
-                140, () -> helper.assertTrue(hits[0] > 3, "orbs that hit: " + hits[0]));
-        fight.done(141);
+        helper.runAtTickTime(200, () -> same(helper, 5, hits[0], "orbs that hit"));
+        fight.done(201);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 150)
@@ -246,44 +261,6 @@ public final class VoidHeraldGameTest implements FabricGameTest {
         fight.unhurt(120);
         helper.runAtTickTime(120, () -> fight.wall(Blocks.AIR));
         fight.done(121);
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
-    public void umbralRiftsCollapseOneAfterAnother(GameTestHelper helper) {
-        Fight fight = fight(helper, 172, 6);
-        long[] start = new long[1];
-        helper.runAtTickTime(START, () -> start[0] = helper.getLevel().getGameTime());
-        fight.start(START, "umbral_rifts");
-        fight.unhurt(STRIKE - 1);
-        // From the middle mark to the first of those around it, after they stopped moving.
-        helper.runAtTickTime(
-                STRIKE - 5,
-                () -> {
-                    double angle = start[0] * 0.7 + Math.PI * 2 / 3;
-                    fight.put(Math.cos(angle) * 3.4, 6 + Math.sin(angle) * 3.4);
-                });
-        fight.unhurt(STRIKE + 5);
-        helper.runAtTickTime(
-                STRIKE + 9, () -> helper.assertTrue(fight.cow.getHealth() < HEALTH, "second rift"));
-        fight.done(STRIKE + 10);
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 200)
-    public void umbralRiftsHitThoseWhoStayAndSpareThoseWhoLeave(GameTestHelper helper) {
-        Fight fight = fight(helper, 178, 6);
-        int[] hits = fight.countHits();
-        fight.start(START, "umbral_rifts");
-        fight.unhurt(STRIKE - 1);
-        helper.runAtTickTime(
-                STRIKE + 30,
-                () -> {
-                    same(helper, 1, hits[0], "hurt once a cast");
-                    fight.reset(6);
-                });
-        fight.start(100, "umbral_rifts");
-        helper.runAtTickTime(100 + 25, () -> fight.put(7, 6));
-        fight.unhurt(100 + 60);
-        fight.done(161);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
@@ -307,13 +284,13 @@ public final class VoidHeraldGameTest implements FabricGameTest {
         fight.done(START + 46);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
-    public void dyingCancelsTheWarning(GameTestHelper helper) {
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 200)
+    public void dyingClosesItsHole(GameTestHelper helper) {
         Fight fight = fight(helper, 190, 6);
-        fight.start(START, "umbral_rifts");
-        helper.runAtTickTime(STRIKE - 10, () -> fight.herald.kill());
-        fight.unhurt(STRIKE + 30);
-        fight.done(STRIKE + 31);
+        fight.start(START, "void_pull");
+        helper.runAtTickTime(STRIKE + 20, () -> fight.herald.kill());
+        fight.unhurt(STRIKE + 80);
+        fight.done(STRIKE + 81);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 200)
@@ -371,6 +348,13 @@ public final class VoidHeraldGameTest implements FabricGameTest {
             cow.invulnerableTime = 0;
         }
 
+        /** Turns the cow. 180 faces the herald, 0 faces away. */
+        void look(float yaw) {
+            cow.setYRot(yaw);
+            cow.setYHeadRot(yaw);
+            cow.setYBodyRot(yaw);
+        }
+
         void enrage() {
             herald.setHealth(herald.getMaxHealth() * 0.2F);
         }
@@ -397,8 +381,12 @@ public final class VoidHeraldGameTest implements FabricGameTest {
             helper.onEachTick(() -> {
                 if (cow.getHealth() < last[0]) {
                     hits[0]++;
+                    // Each one knocks it further back, and in the end off the floor.
+                    put(0, 6);
                 }
                 last[0] = cow.getHealth();
+                // So two that arrive close together both count.
+                cow.invulnerableTime = 0;
             });
             return hits;
         }

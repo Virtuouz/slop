@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -26,13 +27,7 @@ final class VoidHeraldMoves extends MoveSet {
         super(
                 SIZE,
                 new Scream(),
-                List.of(
-                        new Swipe(),
-                        new Veil(),
-                        new VoidPull(),
-                        new VoidGaze(),
-                        new RiftOrbs(),
-                        new UmbralRifts()));
+                List.of(new Swipe(), new Veil(), new VoidPull(), new VoidGaze(), new RiftOrbs()));
     }
 
     /** The long claws rake everything in front of it. */
@@ -266,13 +261,151 @@ final class VoidHeraldMoves extends MoveSet {
         }
     }
 
-    /** The split head opens and the space around drags inward. */
+    /**
+     * Its head opens like an eye. Whoever looks at it burns, and whoever looks away is safe. A
+     * shield is no help: the harm comes in through the eyes.
+     */
+    private static final class VoidGaze extends Move {
+        private static final int HURT_TICKS = 10;
+        private static final int TAIL = 14;
+
+        private VoidGaze() {
+            super("void_gaze", TAIL);
+        }
+
+        @Override
+        boolean suits(Mob mob, LivingEntity target, Values values) {
+            return mob.distanceTo(target) <= values.get("void_gaze_range");
+        }
+
+        @Override
+        int recovery(Attack attack) {
+            return attack.ticks("seconds") + TAIL;
+        }
+
+        /** The eye keeps turning to them, so that looking away is the only way out. */
+        @Override
+        boolean facesTarget(Attack attack, int tick) {
+            return true;
+        }
+
+        @Override
+        void begin(Attack attack) {
+            Vec3 at = attack.mob.position();
+            Fx.sound(attack.level(), at, SoundEvents.ELDER_GUARDIAN_CURSE, 3, 0.7);
+            Fx.sound(attack.level(), at, SoundEvents.BELL_RESONATE, 3, 0.5);
+        }
+
+        @Override
+        void warn(Attack attack, int tick) {
+            Vec3 head = head(attack.mob);
+            double open = Math.min(1, tick / (attack.windUp * 0.8));
+            if (tick % 4 == 0) {
+                eye(attack, open);
+            }
+            Fx.gather(attack.level(), ParticleTypes.REVERSE_PORTAL, head, 1.8, 2);
+            // A heartbeat that quickens until it looks.
+            if (tick % Math.max(3, (attack.windUp - tick) / 3) == 0) {
+                Fx.sound(attack.level(), head, SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 0.5 + open);
+            }
+        }
+
+        @Override
+        void strike(Attack attack) {
+            Vec3 head = head(attack.mob);
+            Fx.sound(attack.level(), head, SoundEvents.ENDERMAN_STARE, 3, 1.4);
+            Fx.sound(attack.level(), head, SoundEvents.WARDEN_SONIC_BOOM, 1.5, 1.4);
+            Fx.burst(attack.level(), THEME.fading(2), head, 30, 0.5, 0);
+            gaze(attack, 0);
+        }
+
+        @Override
+        void follow(Attack attack, int tick) {
+            if (tick < attack.ticks("seconds")) {
+                gaze(attack, tick);
+            }
+        }
+
+        private static Vec3 head(Mob mob) {
+            return Aim.point(mob, 0.6, 2.75, 0);
+        }
+
+        private static void gaze(Attack attack, int tick) {
+            Mob mob = attack.mob;
+            ServerLevel level = attack.level();
+            Vec3 head = head(mob);
+            if (tick % 4 == 0) {
+                eye(attack, 1);
+            }
+            if (tick % 2 == 0) {
+                Fx.burst(level, ParticleTypes.DRAGON_BREATH, head, 4, 0.15, 0.02);
+            }
+            double range = attack.get("range");
+            double edge = Math.cos(Math.toRadians(attack.get("look_degrees")));
+            for (LivingEntity victim : Foes.in(mob, mob.getBoundingBox().inflate(range))) {
+                Vec3 eyes = victim.getEyePosition();
+                if (mob.distanceTo(victim) > range
+                        || victim.getViewVector(1).dot(head.subtract(eyes).normalize()) < edge
+                        || !mob.hasLineOfSight(victim)) {
+                    continue;
+                }
+                if (tick % 2 == 0) {
+                    // Stops short of their eyes, so it doesn't cover the whole screen.
+                    Vec3 end = eyes.add(head.subtract(eyes).normalize().scale(0.9));
+                    Fx.crackle(level, THEME.dust(1.1), head, end, 0.45, 0.2);
+                }
+                if (attack.mayHurt(victim, HURT_TICKS) && burn(mob, victim, attack.get("damage"))) {
+                    Effects.give(
+                            victim, MobEffects.DARKNESS, attack.ticks("darkness_seconds"), 1, mob);
+                    Fx.sound(level, eyes, SoundEvents.ENDER_EYE_DEATH, 1, 0.5);
+                }
+            }
+        }
+
+        /** Without a place it comes from, a shield can't be held toward it. */
+        private static boolean burn(Mob mob, LivingEntity victim, double damage) {
+            DamageSource source =
+                    new DamageSource(
+                            mob.damageSources().mobProjectile(mob, mob).typeHolder(), null, mob);
+            boolean[] hurt = {false};
+            // Damage from no place shoves in a random direction, so put their speed back.
+            Vec3 speed = victim.getDeltaMovement();
+            Behaviors.withoutHits(() -> hurt[0] = victim.hurt(source, (float) damage));
+            victim.setDeltaMovement(speed);
+            return hurt[0];
+        }
+
+        /** The outline of a great eye around its head, as open as the number says. */
+        private static void eye(Attack attack, double open) {
+            ServerLevel level = attack.level();
+            Vec3 middle = head(attack.mob);
+            Vec3 side = Fx.side(Vec3.directionFromRotation(0, attack.mob.getYRot()));
+            for (int i = -12; i <= 12; i++) {
+                double along = i / 12.0;
+                Vec3 at = middle.add(side.scale(along * 2.2));
+                double lid = 1.15 * open * (1 - along * along);
+                Fx.dot(level, THEME.dust(0.9), at.add(0, lid, 0));
+                Fx.dot(level, THEME.dust(0.9), at.add(0, -lid, 0));
+            }
+            // The iris, wide enough to leave the head itself in view.
+            for (int i = 0; i < 16; i++) {
+                double angle = Math.PI * 2 * i / 16;
+                Fx.dot(
+                        level,
+                        THEME.fading(0.8),
+                        middle.add(side.scale(Math.cos(angle) * 0.75 * open))
+                                .add(0, Math.sin(angle) * 0.75 * open, 0));
+            }
+        }
+    }
+
+    /**
+     * Marks a place near its target and opens a hole there that drags them in and then falls shut.
+     * The tugs come apart, so someone sprinting away wins ground between them.
+     */
     private static final class VoidPull extends Move {
-        // Blocks a player slides for each block a tick of speed, with this lift.
-        private static final double REACH = 4.8;
-        private static final double LIFT = 0.36;
-        // They end up this far from it at the closest.
-        private static final double NEAREST = 1.5;
+        private static final int LOCK_TICKS = 10;
+        private static final float[] TURNS = {0, 180, 90, -90};
         private static final int DEEPEST_DROP = 4;
 
         private VoidPull() {
@@ -281,157 +414,192 @@ final class VoidHeraldMoves extends MoveSet {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = mob.distanceTo(target);
-            return distance >= values.get("void_pull_min_range")
-                    && distance <= values.get("void_pull_range");
+            return mob.distanceTo(target) <= values.get("void_pull_range");
         }
 
         @Override
         void begin(Attack attack) {
-            Fx.sound(
-                    attack.level(), attack.mob.position(), SoundEvents.WARDEN_SONIC_CHARGE, 2, 0.5);
-            Fx.sound(attack.level(), attack.mob.position(), SoundEvents.PORTAL_AMBIENT, 1, 0.5);
+            // To one side of the target, so it drags them neither to nor from the herald.
+            Vec3 way = attack.spot.subtract(attack.mob.position()).multiply(1, 0, 1).normalize();
+            attack.aim = Fx.side(way).scale(attack.mob.getRandom().nextBoolean() ? 1 : -1);
+            attack.spot = place(attack, attack.spot);
+            Fx.sound(attack.level(), attack.spot, SoundEvents.WARDEN_SONIC_CHARGE, 2, 0.5);
+            Fx.sound(attack.level(), attack.spot, SoundEvents.PORTAL_TRIGGER, 0.4, 0.6);
+        }
+
+        /** A spot the set way off from a point, with ground under it and no wall between. */
+        private static Vec3 place(Attack attack, Vec3 from) {
+            for (float turn : TURNS) {
+                Vec3 at = from.add(Aim.fan(attack.aim, turn).scale(attack.get("offset")));
+                if (ground(attack.mob, at) && clear(attack.mob, from, at)) {
+                    return Aim.ground(attack.mob, at);
+                }
+            }
+            return Aim.ground(attack.mob, from);
+        }
+
+        private static boolean ground(Mob mob, Vec3 at) {
+            HitResult hit =
+                    mob.level()
+                            .clip(Aim.clip(at.add(0, 1, 0), at.subtract(0, DEEPEST_DROP, 0), mob));
+            return hit.getType() != HitResult.Type.MISS;
+        }
+
+        private static boolean clear(Mob mob, Vec3 from, Vec3 to) {
+            return mob.level().clip(Aim.clip(from.add(0, 1, 0), to.add(0, 1, 0), mob)).getType()
+                    == HitResult.Type.MISS;
         }
 
         @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            Mob mob = attack.mob;
-            double range = attack.get("range");
-            Vec3 foot = mob.position().add(0, 0.2, 0);
-            Vec3 maw = Aim.point(mob, 0.3, 2.8, 0);
-            Fx.gather(level, ParticleTypes.REVERSE_PORTAL, maw, 1.2, 3);
-            if (tick % 5 == 1) {
-                // The true edge of it, and a ring closing in from there.
-                Fx.ring(level, THEME.dust(1.4), foot, range, 48, 0);
-                double closing = range * (1 - (tick % 15) / 15.0);
-                Fx.ring(level, THEME.shade(1.5), foot, closing, 24, tick * 0.3);
+            if (tick <= attack.windUp - LOCK_TICKS && attack.reachable()) {
+                attack.spot = place(attack, attack.target.position());
             }
+            Vec3 heart = attack.spot.add(0, 1, 0);
+            Fx.gather(level, ParticleTypes.REVERSE_PORTAL, heart, 2, 4);
+            if (tick % 4 == 1) {
+                Vec3 floor = attack.spot.add(0, 0.15, 0);
+                Fx.ring(level, THEME.dust(1.5), floor, attack.get("radius"), 24, tick * 0.1);
+                Fx.ring(level, THEME.shade(1.3), floor, attack.get("reach"), 40, -tick * 0.02);
+                Fx.burst(level, ParticleTypes.SQUID_INK, heart, 3, 0.15, 0.01);
+            }
+            // A thread from its hands to where the hole will be.
             if (tick % 3 == 0) {
-                for (LivingEntity victim : caught(attack)) {
-                    Vec3 chest = victim.getBoundingBox().getCenter();
-                    Vec3 way = maw.subtract(chest);
-                    // Motes that run from them toward the maw.
-                    for (int i = 0; i < 4; i++) {
-                        double along = ((tick % 12) / 12.0 + i) / 4;
-                        Fx.dot(level, THEME.fading(0.9), chest.add(way.scale(along)));
-                    }
-                }
+                Fx.crackle(
+                        level,
+                        THEME.fading(0.8),
+                        Aim.point(attack.mob, 0.8, 2.2, 0),
+                        heart,
+                        0.8,
+                        0.3);
             }
         }
 
         @Override
         void strike(Attack attack) {
-            ServerLevel level = attack.level();
-            Mob mob = attack.mob;
-            for (LivingEntity victim : caught(attack)) {
-                double distance = safeDistance(mob, victim, attack.get("distance"));
-                if (distance > 0) {
-                    Foes.push(victim, mob.position(), -distance / REACH, LIFT);
-                    Fx.crackle(
-                            level,
-                            THEME.dust(1.2),
-                            Aim.point(mob, 0.3, 2.8, 0),
-                            victim.getBoundingBox().getCenter(),
-                            0.5,
-                            0.35);
-                }
-            }
-            Vec3 middle = mob.getBoundingBox().getCenter();
-            Fx.burst(level, ParticleTypes.SQUID_INK, middle, 40, 0.3, 0.25);
-            Fx.burst(level, ParticleTypes.SONIC_BOOM, middle.add(0, 1, 0), 1, 0, 0);
-            Fx.sound(level, middle, SoundEvents.WARDEN_SONIC_BOOM, 1.5, 0.6);
-            Fx.sound(level, middle, SoundEvents.ENDERMAN_SCREAM, 2, 0.5);
-        }
-
-        private static List<LivingEntity> caught(Attack attack) {
-            Mob mob = attack.mob;
-            double range = attack.get("range");
-            return Foes.in(mob, mob.getBoundingBox().inflate(range, 4, range)).stream()
-                    .filter(foe -> mob.distanceTo(foe) <= range && mob.hasLineOfSight(foe))
-                    .toList();
-        }
-
-        /** How far it may be pulled without going over a drop. */
-        private static double safeDistance(Mob mob, LivingEntity victim, double most) {
-            Vec3 way = mob.position().subtract(victim.position()).multiply(1, 0, 1);
-            double wanted = Math.min(most, way.length() - NEAREST);
-            Vec3 step = way.normalize();
-            for (double at = 1; at < wanted + 1; at++) {
-                Vec3 point = victim.position().add(step.scale(Math.min(at, wanted)));
-                HitResult ground =
-                        mob.level()
-                                .clip(
-                                        Aim.clip(
-                                                point.add(0, 1, 0),
-                                                point.subtract(0, DEEPEST_DROP, 0),
-                                                mob));
-                if (ground.getType() == HitResult.Type.MISS) {
-                    return at - 1;
-                }
-            }
-            return wanted;
+            Fx.sound(attack.level(), attack.spot, SoundEvents.WARDEN_SONIC_BOOM, 1.5, 0.5);
+            Fx.sound(attack.level(), attack.spot, SoundEvents.ENDERMAN_SCREAM, 2, 0.5);
+            Spells.cast(
+                    attack.mob,
+                    new Singularity(
+                            attack.mob,
+                            attack.spot,
+                            attack.get("radius"),
+                            attack.get("reach"),
+                            attack.get("strength"),
+                            Math.max(1, attack.ticks("interval_seconds")),
+                            attack.ticks("seconds"),
+                            attack.get("damage")));
         }
     }
 
-    /** A violet ray from the open head that drags across the ground after its target. */
-    private static final class VoidGaze extends BeamMove {
-        private VoidGaze() {
-            super("void_gaze", 14);
+    private static final class Singularity implements Spells.Spell {
+        private static final double HEIGHT = 3;
+
+        private final Mob caster;
+        private final ServerLevel level;
+        private final Vec3 center;
+        private final double radius;
+        private final double reach;
+        private final double strength;
+        private final int interval;
+        private final int life;
+        private final double damage;
+        private int age;
+
+        private Singularity(
+                Mob caster,
+                Vec3 center,
+                double radius,
+                double reach,
+                double strength,
+                int interval,
+                int life,
+                double damage) {
+            this.caster = caster;
+            this.level = (ServerLevel) caster.level();
+            this.center = center;
+            this.radius = radius;
+            this.reach = reach;
+            this.strength = strength;
+            this.interval = interval;
+            this.life = life;
+            this.damage = damage;
         }
 
         @Override
-        Vec3 origin(Mob mob) {
-            return Aim.point(mob, 0.6, 2.75, 0);
-        }
-
-        @Override
-        void begin(Attack attack) {
-            Fx.sound(attack.level(), attack.mob.position(), SoundEvents.ENDERMAN_STARE, 2, 0.5);
-            Fx.sound(
-                    attack.level(), attack.mob.position(), SoundEvents.WARDEN_SONIC_CHARGE, 2, 0.8);
-        }
-
-        @Override
-        void warn(Attack attack, int tick) {
-            super.warn(attack, tick);
-            Vec3 eye = origin(attack.mob);
-            Fx.gather(attack.level(), ParticleTypes.REVERSE_PORTAL, eye, 1.4, 3);
-            // The light in the split grows.
-            Fx.burst(attack.level(), THEME.dust(1 + tick / 20.0), eye, 2, 0.08, 0);
-        }
-
-        @Override
-        void showAim(Attack attack, Vec3 from, Vec3 to, int tick) {
-            Fx.line(attack.level(), THEME.dust(0.6), from, to, 0.6);
-            Fx.dot(attack.level(), ParticleTypes.WITCH, to);
-        }
-
-        @Override
-        void show(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            attack.mob.setXRot((float) -Math.toDegrees(Math.asin(attack.aim.y)));
-            Fx.line(level, THEME.dust(1.8), from, to, 0.6);
-            if (tick % 2 == 0) {
-                Fx.helix(level, THEME.shade(1.4), from, to, 0.45, 1, 2, tick * 0.5);
-                Fx.crackle(level, THEME.fading(0.8), from, to, 0.9, 0.35);
+        public boolean tick() {
+            show();
+            if (age % interval == 0) {
+                Foes.within(caster, center, reach, HEIGHT).forEach(this::drag);
             }
-            Fx.burst(level, ParticleTypes.REVERSE_PORTAL, to, 6, 0.25, 0.08);
-            Fx.burst(level, ParticleTypes.SQUID_INK, to, 2, 0.15, 0.03);
-            Fx.burst(level, ParticleTypes.DRAGON_BREATH, from, 2, 0.1, 0.02);
-            if (tick == 0) {
-                Fx.sound(level, from, SoundEvents.WARDEN_SONIC_BOOM, 1.5, 1.3);
+            if (++age < life) {
+                return true;
             }
-            if (tick % 8 == 0) {
-                Fx.sound(level, from, SoundEvents.PORTAL_AMBIENT, 1.5, 1.8);
-                Fx.sound(level, to, SoundEvents.ENDER_EYE_DEATH, 1, 0.5);
+            collapse();
+            return false;
+        }
+
+        private void show() {
+            Vec3 heart = center.add(0, 1, 0);
+            // Swells as it nears its end.
+            double size = 0.2 + 0.4 * age / life;
+            Fx.burst(level, THEME.shade(4), heart, 6, size * 0.5, 0);
+            Fx.burst(level, ParticleTypes.SQUID_INK, heart, 3, size * 0.3, 0);
+            Fx.gather(level, ParticleTypes.REVERSE_PORTAL, heart, 2.5, 5);
+            Vec3 floor = center.add(0, 0.15, 0);
+            // Arms of a whirlpool, all winding in.
+            for (int arm = 0; arm < 4; arm++) {
+                double along = 1 - (age % 16) / 16.0;
+                Fx.dot(
+                        level,
+                        THEME.fading(1.5),
+                        Fx.around(floor, reach * along, Math.PI / 2 * arm + along * 4));
+            }
+            if (age % 4 == 0) {
+                Fx.ring(level, THEME.dust(1.5), floor, radius, 24, age * 0.15);
+                Fx.ring(level, THEME.shade(1.2), floor, reach, 32, 0);
+            }
+            if (age % 10 == 0) {
+                Fx.sound(level, heart, SoundEvents.PORTAL_AMBIENT, 2, 0.5 + (double) age / life);
+                Fx.sound(level, heart, SoundEvents.WARDEN_HEARTBEAT, 2, 1);
             }
         }
 
-        @Override
-        void burned(Attack attack, LivingEntity victim) {
-            Effects.give(
-                    victim, MobEffects.DARKNESS, attack.ticks("darkness_seconds"), 1, attack.mob);
+        private void drag(LivingEntity victim) {
+            Vec3 way = center.subtract(victim.position()).multiply(1, 0, 1);
+            double distance = way.length();
+            if (distance < 0.3 || !VoidPull.clear(caster, center, victim.position())) {
+                return;
+            }
+            Vec3 step = way.normalize();
+            // Never over a drop.
+            if (!VoidPull.ground(
+                    caster, victim.position().add(step.scale(Math.min(1, distance))))) {
+                return;
+            }
+            // Replaces their speed, not their height, so their own steps count again right after.
+            Vec3 speed = step.scale(Math.min(strength, distance * 0.4));
+            victim.setDeltaMovement(speed.x, victim.getDeltaMovement().y, speed.z);
+            victim.hurtMarked = true;
+        }
+
+        private void collapse() {
+            for (LivingEntity victim : Foes.within(caster, center, radius, HEIGHT)) {
+                if (VoidPull.clear(caster, center, victim.position())) {
+                    Foes.hurt(caster, victim, damage, true);
+                }
+            }
+            Vec3 heart = center.add(0, 1, 0);
+            Fx.burst(level, ParticleTypes.SONIC_BOOM, heart, 1, 0, 0);
+            Fx.burst(level, ParticleTypes.SQUID_INK, heart, 60, 0.2, 0.3);
+            Fx.burst(level, THEME.fading(2.5), heart, 60, radius * 0.5, 0);
+            Fx.column(level, ParticleTypes.REVERSE_PORTAL, center, HEIGHT, radius, 60, 0.3);
+            Fx.ring(level, THEME.dust(2), center.add(0, 0.2, 0), radius, 32, 0);
+            Fx.debris(level, center, 40, radius * 0.5);
+            Fx.sound(level, heart, SoundEvents.GENERIC_EXPLODE.value(), 1.5, 0.5);
+            Fx.sound(level, heart, SoundEvents.ENDERMAN_TELEPORT, 2, 0.5);
         }
     }
 
@@ -493,8 +661,8 @@ final class VoidHeraldMoves extends MoveSet {
             Fx.line(
                     level,
                     THEME.dust(0.9),
-                    at.add(0, -0.45 * open, 0),
-                    at.add(0, 0.45 * open, 0),
+                    at.add(0, -0.7 * open, 0),
+                    at.add(0, 0.7 * open, 0),
                     0.15);
             Fx.burst(level, ParticleTypes.SQUID_INK, at, 1, 0.05, 0);
         }
@@ -580,131 +748,6 @@ final class VoidHeraldMoves extends MoveSet {
             Fx.burst(level, THEME.fading(2), position, 15, 0.3, 0);
             Fx.burst(level, ParticleTypes.SQUID_INK, position, 6, 0.1, 0.08);
             Fx.sound(level, position, SoundEvents.ENDER_EYE_DEATH, 1, 0.6);
-        }
-    }
-
-    /** Tears in the ground under and around the target, that fall in one after another. */
-    private static final class UmbralRifts extends Move {
-        private static final int LOCK_TICKS = 12;
-        private static final int RIFTS = 4;
-        private static final double HEIGHT = 3;
-        private static final int TAIL = 15;
-
-        private UmbralRifts() {
-            super("umbral_rifts", TAIL);
-        }
-
-        @Override
-        boolean suits(Mob mob, LivingEntity target, Values values) {
-            return mob.distanceTo(target) <= values.get("umbral_rifts_range");
-        }
-
-        private static int interval(Attack attack) {
-            return Math.max(1, attack.ticks("interval_seconds"));
-        }
-
-        @Override
-        int recovery(Attack attack) {
-            return (RIFTS - 1) * interval(attack) + TAIL;
-        }
-
-        @Override
-        void begin(Attack attack) {
-            Fx.sound(attack.level(), attack.spot, SoundEvents.WARDEN_HEARTBEAT, 3, 0.6);
-            Fx.sound(attack.level(), attack.spot, SoundEvents.SCULK_SHRIEKER_SHRIEK, 1, 0.5);
-        }
-
-        @Override
-        void warn(Attack attack, int tick) {
-            int lock = Math.max(1, attack.windUp - LOCK_TICKS);
-            if (tick <= lock) {
-                if (attack.reachable()) {
-                    attack.spot = attack.target.position();
-                }
-                mark(attack);
-            }
-            if (tick % 3 == 1) {
-                for (Vec3 rift : attack.spots) {
-                    show(attack, rift, tick, tick > lock);
-                }
-            }
-            if (tick == lock) {
-                Fx.sound(attack.level(), attack.spot, SoundEvents.WARDEN_HEARTBEAT, 3, 0.9);
-            }
-            Vec3 hands = Aim.point(attack.mob, 0.5, 2, 0);
-            Fx.gather(attack.level(), ParticleTypes.REVERSE_PORTAL, hands, 1.3, 2);
-        }
-
-        /** One under the target first, then three around it, with room to stand between. */
-        private static void mark(Attack attack) {
-            attack.spots.clear();
-            attack.spots.add(Aim.ground(attack.mob, attack.spot));
-            double turned = attack.start * 0.7;
-            for (int i = 1; i < RIFTS; i++) {
-                Vec3 at =
-                        Fx.around(
-                                attack.spot,
-                                attack.get("spread"),
-                                turned + Math.PI * 2 * i / (RIFTS - 1));
-                attack.spots.add(Aim.ground(attack.mob, at));
-            }
-        }
-
-        private static void show(Attack attack, Vec3 rift, int tick, boolean locked) {
-            ServerLevel level = attack.level();
-            double radius = attack.get("radius");
-            Vec3 floor = rift.add(0, 0.12, 0);
-            Fx.ring(level, THEME.dust(1.2), floor, radius, 16, tick * 0.05);
-            // A jagged crack across it.
-            Vec3 across = Fx.around(Vec3.ZERO, radius * 0.8, rift.x + rift.z);
-            Fx.crackle(
-                    level, THEME.shade(1.3), floor.subtract(across), floor.add(across), 0.4, 0.25);
-            if (locked) {
-                Fx.burst(level, ParticleTypes.REVERSE_PORTAL, floor, 10, radius * 0.45, 0.02);
-                Fx.burst(level, ParticleTypes.SMOKE, floor, 4, radius * 0.4, 0);
-            }
-        }
-
-        @Override
-        void strike(Attack attack) {
-            collapse(attack, 0);
-        }
-
-        @Override
-        void follow(Attack attack, int tick) {
-            int interval = interval(attack);
-            if (tick % interval == 0 && tick / interval < RIFTS) {
-                collapse(attack, tick / interval);
-            }
-            if (tick % 3 == 0) {
-                for (int i = tick / interval + 1; i < attack.spots.size(); i++) {
-                    show(attack, attack.spots.get(i), tick, true);
-                }
-            }
-        }
-
-        private static void collapse(Attack attack, int index) {
-            if (index >= attack.spots.size()) {
-                return;
-            }
-            ServerLevel level = attack.level();
-            Mob mob = attack.mob;
-            Vec3 rift = attack.spots.get(index);
-            double radius = attack.get("radius");
-            // Each is hurt once a cast, so being caught isn't worse than one bad step.
-            for (LivingEntity victim : Foes.within(mob, rift, radius, HEIGHT)) {
-                if (!attack.hurt.contains(victim)
-                        && Foes.hurt(mob, victim, attack.get("damage"), true)) {
-                    attack.hurt.add(victim);
-                }
-            }
-            Fx.column(level, ParticleTypes.SQUID_INK, rift, HEIGHT, radius, 30, 0.08);
-            Fx.column(level, ParticleTypes.REVERSE_PORTAL, rift, HEIGHT, radius, 40, 0.15);
-            Fx.column(level, THEME.fading(2.2), rift, HEIGHT, radius, 30, 0);
-            Fx.ring(level, THEME.dust(2), rift.add(0, 0.2, 0), radius, 20, 0);
-            Fx.debris(level, rift, 25, radius * 0.5);
-            Fx.sound(level, rift, SoundEvents.ENDERMAN_TELEPORT, 1.5, 0.5);
-            Fx.sound(level, rift, SoundEvents.GENERIC_EXPLODE.value(), 0.8, 0.5);
         }
     }
 
