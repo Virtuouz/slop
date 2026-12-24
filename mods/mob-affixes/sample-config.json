@@ -1636,6 +1636,14 @@
       "melee_damage": 50.0,
       "stagger_bar": 250.0
     },
+    "bone_shard": {
+      "pause_seconds": 2.0,
+      "hard_pause_seconds": 1.0,
+      "range": 15.0,
+      "damage": 2.0,
+      "speed": 1.6,
+      "windup_seconds": 1.0
+    },
     "leather": {
       "health_multiplier": 1.15,
       "damage_multiplier": 1.1,
