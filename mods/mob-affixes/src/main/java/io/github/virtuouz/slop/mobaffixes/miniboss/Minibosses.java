@@ -54,12 +54,8 @@ public final class Minibosses {
         Rewards.register();
         KillLog.register();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof Mob mob && AffixedMobs.get(mob).tier().isMiniboss()) {
-                AffixedMobs.refreshTitle(mob);
-                BARS.put(mob, createBar(mob));
-                if (!mob.hasAttached(ANNOUNCED)) {
-                    appear(level, mob);
-                }
+            if (entity instanceof Mob mob) {
+                load(level, mob);
             }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
@@ -71,6 +67,18 @@ public final class Minibosses {
         ServerTickEvents.END_WORLD_TICK.register(Minibosses::updateBars);
     }
 
+    /** Gives a miniboss in the world its boss bar, and announces a new one. */
+    public static void load(ServerLevel level, Mob mob) {
+        if (!AffixedMobs.get(mob).tier().isMiniboss()) {
+            return;
+        }
+        AffixedMobs.refreshTitle(mob);
+        BARS.put(mob, createBar(mob));
+        if (!mob.hasAttached(ANNOUNCED)) {
+            appear(level, mob);
+        }
+    }
+
     /** Whether the rules let a miniboss spawn here now. */
     public static boolean canSpawn(ServerLevel level, BlockPos pos) {
         MinibossRules rules = SlopMobAffixes.CONFIG.get().minibosses();
@@ -78,6 +86,11 @@ public final class Minibosses {
         if (level == overworld
                 && within(pos, overworld.getSharedSpawnPos(), rules.worldSpawnDistance())) {
             return false;
+        }
+        for (Mob other : AffixedMobs.waiting()) {
+            if (other.level() == level && within(pos, other.blockPosition(), rules.spacing())) {
+                return false;
+            }
         }
         for (Mob other : BARS.keySet()) {
             if (other.level() == level

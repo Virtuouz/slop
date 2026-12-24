@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,6 +29,7 @@ import net.minecraft.world.entity.monster.Creeper;
 public final class Behaviors {
     private static final Map<Keyword, Behavior> ALL = new HashMap<>();
     private static final Set<Mob> LOADED = new LinkedHashSet<>();
+    private static final int SIZE_CHECK_TICKS = 20;
     private static int keywordDamageDepth;
 
     private Behaviors() {}
@@ -56,8 +59,8 @@ public final class Behaviors {
         ZombieAbilities.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof Mob mob && AffixedMobs.get(mob).tier() != Tier.NONE) {
-                LOADED.add(mob);
+            if (entity instanceof Mob mob) {
+                load(mob);
             }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
@@ -83,6 +86,13 @@ public final class Behaviors {
                 forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
             }
         });
+    }
+
+    /** Runs the keywords of a mob that is in the world, if it has a tier. */
+    public static void load(Mob mob) {
+        if (AffixedMobs.get(mob).tier() != Tier.NONE) {
+            LOADED.add(mob);
+        }
     }
 
     static void add(Keyword keyword, Behavior behavior) {
@@ -117,7 +127,7 @@ public final class Behaviors {
     public static boolean startMove(Mob mob, String move) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             if (ALL.get(keyword) instanceof MoveSet set
-                    && set.force(move, mob, new Values(keyword))) {
+                    && set.force(move, mob, new Values(keyword, set.growth(mob)))) {
                 return true;
             }
         }
@@ -143,14 +153,30 @@ public final class Behaviors {
         return ALL.containsKey(keyword) || Abilities.get(keyword) != null;
     }
 
+    /** The scale a title's moves are made for, or 1 if it has none. */
+    public static double designSize(Keyword title) {
+        return ALL.get(title) instanceof MoveSet set ? set.designSize() : 1;
+    }
+
+    /** How much larger it is than the size its title's moves are meant for. 1 without any. */
+    static double growth(Mob mob) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet set) {
+                return set.growth(mob);
+            }
+        }
+        return 1;
+    }
+
     public static void forEach(Mob mob, BiConsumer<Behavior, Values> action) {
+        double growth = growth(mob);
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             Behavior behavior = ALL.get(keyword);
             // In its grave nothing else of it acts: no storms, auras or calls for help.
             if (behavior != null
                     && (behavior instanceof ZombieAbilities.ShallowGrave
                             || !ZombieAbilities.ShallowGrave.isBuried(mob))) {
-                action.accept(behavior, new Values(keyword));
+                action.accept(behavior, new Values(keyword, growth));
             }
         }
     }
@@ -174,8 +200,13 @@ public final class Behaviors {
                     && mob.isAlive()
                     && !mob.isRemoved()
                     && level.isPositionEntityTicking(mob.blockPosition())) {
+                if (mob.tickCount % SIZE_CHECK_TICKS == 1) {
+                    Sizes.grow(mob);
+                }
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
                 AbilityMoves.tick(mob);
+                HitProxy.sync(mob);
+                Giants.trample(level, mob);
                 TierParticles.show(level, mob);
             }
         }
