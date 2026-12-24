@@ -525,6 +525,24 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 });
     }
 
+    /** A burning player at its side from the start still leaves them their opening. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BURNT)
+    public void aBurningPlayerBesideItRelightsItOnlyAfterTheGrace(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        ServerPlayer burning = survivor(helper, ROOM_BOSS.offset(1, 0, 0));
+        burning.igniteForSeconds(30);
+        // Three seconds from tick 2.
+        helper.runAtTickTime(
+                60, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "not in the grace"));
+        helper.runAtTickTime(
+                70,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(room.boss), "relit after it");
+                    remove(helper, burning);
+                    room.finish();
+                });
+    }
+
     /** Its target leaves in the middle: it goes on to whoever is left. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
     public void turnsToAnotherPlayerWhenItsTargetLeaves(GameTestHelper helper) {
@@ -621,18 +639,20 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
 
         /** Checks once on the tick it relights, and again when the flare has struck. */
         void whenRelit(Runnable then, Runnable after) {
-            boolean[] seen = {false};
+            boolean[] seen = {false, false};
             helper.onEachTick(() -> {
-                // It is told to go cold on tick 2, and fire at its side ends that at once.
-                if (helper.getTick() > 3 && !Behaviors.isExposed(boss) && !seen[0]) {
-                    seen[0] = true;
+                boolean cold = Behaviors.isExposed(boss);
+                if (!seen[0]) {
+                    seen[0] = cold;
+                } else if (!cold && !seen[1]) {
+                    seen[1] = true;
                     then.run();
                     helper.runAfterDelay(10, after);
                 }
             });
             // Running out would end it too, so it has to come well before.
             helper.runAtTickTime(
-                    90, () -> helper.assertTrue(seen[0], "never found the fire and relit"));
+                    90, () -> helper.assertTrue(seen[1], "never found the fire and relit"));
         }
 
         void assertNear(double x, double z, String what) {

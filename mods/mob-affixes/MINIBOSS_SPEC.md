@@ -111,9 +111,9 @@ After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that
 
 The creeper doesn't count moves like the others. Each special move spends 1 of its `heat` (5), and its glow dims with it. The Cataclysm spends all of it, so the state follows every blast, after the pulses when enraged. The 25 s gap between states doesn't apply.
 
-- For 8 s its core is dark and it takes x1.75 damage. It crawls, at `burnout_crawl_speed` (0.6), to the nearest fire it can walk to within `burnout_search_range` (16): fire, a lit campfire, lava, magma, its own ember pools, the ground Lunge and Fissure leave burning, or a burning mob or player. That ground shows flames for `smoulder_seconds` (8) and harms nobody.
+- For 8 s its core is dark and it takes x1.75 damage. It crawls, at `burnout_crawl_speed` (0.6), to the nearest fire it can walk to within `burnout_search_range` (16): fire, a lit campfire, lava, magma, its own ember pools, the ground Lunge and Fissure leave burning, or a burning mob or player. That ground shows flames for `smoulder_seconds` (8) and harms nobody. Without one it crawls at its target, or at the nearest player.
 - **Snuffed:** as it goes cold, its own pools and burning ground within `burnt_out_snuff_radius` (5) of it go out in grey smoke. Those farther off stay, and so does any other fire.
-- **Grace:** for the first `burnt_out_grace_seconds` (3) its own pools and ground can't relight it, and any that lands or burns that close to where it went cold goes out too. Other fire counts from the first tick. Without one it crawls at its target, or at the nearest player.
-- **Relit:** touching fire ends it at once. A flare then knocks back everyone within `burnout_relight_radius` (3) for `burnout_relight_damage` (4).
+- **Grace:** for the first `burnt_out_grace_seconds` (3) nothing relights it, whatever the fire, so there is always an opening. It may crawl to fire in that time. After it every fire counts, burning players included. Its own pools and ground that land or burn that close to where it went cold during the grace go out too.
+- **Relit:** after the grace, touching fire ends it at once. A flare then knocks back everyone within `burnout_relight_radius` (3) for `burnout_relight_damage` (4).
 - **Doused:** standing in water or rain, or a splash water bottle, adds `burnout_douse_seconds` (2), at most `burnout_douse_limit` (2) times. While it is wet, fire can't relight it.
 - It can't light its fuse while cold. Fire never harms it, in or out of the state.

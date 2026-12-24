@@ -341,12 +341,12 @@ final class CataclysmMoves extends MoveSet {
             if (wet && age >= dousedUntil) {
                 douse();
             }
-            // For a moment its own fire can't help it: what still lands close by goes out too.
+            // For a moment no fire can help it, and its own that still lands close goes out too.
             boolean grace = age <= values.ticks("burnt_out_grace_seconds");
             if (grace) {
                 snuff();
             }
-            if (!wet && (touchesFire() || !grace && touchesOwnFire())) {
+            if (!grace && !wet && touchesFire()) {
                 breakOpen();
                 return;
             }
@@ -388,11 +388,6 @@ final class CataclysmMoves extends MoveSet {
                     return true;
                 }
             }
-            return !level().getEntitiesOfClass(LivingEntity.class, box, this::isTorch).isEmpty();
-        }
-
-        /** Its ember pools and the ground it left burning. */
-        private boolean touchesOwnFire() {
             for (Embers ground : embers()) {
                 for (Vec3 spot : ground.spots()) {
                     Vec3 away = mob.position().subtract(spot);
@@ -403,7 +398,7 @@ final class CataclysmMoves extends MoveSet {
                     }
                 }
             }
-            return false;
+            return !level().getEntitiesOfClass(LivingEntity.class, box, this::isTorch).isEmpty();
         }
 
         private boolean isTorch(LivingEntity other) {
