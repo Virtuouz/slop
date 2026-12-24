@@ -111,8 +111,9 @@ After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that
 
 The chains of the grimoire pull him to his knees inside a ring of dark red light. It lasts at most 9 s (`vulnerable_seconds`), he is held in place, takes x1.6 damage (`vulnerable_damage_multiplier`) and has no ward, even while followers live.
 
-- The followers he called within 24 blocks (`price_call_range`) stop fighting and walk to him (`price_walk_speed` 0.8), vexes too. Red threads lead from each to him and turn bright close to the ring. They can be hurt, knocked back and killed.
-- From 2.5 s on (`price_first_seconds`) the book takes those inside the ring (`price_ring_radius` 2.5), at most one a second (`price_gap_seconds`), so that a flock that stands around him can't end the state at once. A sacrificed follower drops nothing.
+- When the chains snap, their jerk throws every follower outward to 8 blocks from him (`price_throw_blocks`), so that each has a way to walk back and can be chosen. A wall or a drop deeper than 3 blocks stops the throw short.
+- The followers he called within 24 blocks (`price_call_range`) then stop fighting and walk to him (`price_walk_speed` 0.8), vexes too. Red threads lead from each to him and turn bright close to the ring. They can be hurt, knocked back and killed.
+- From 2.5 s on (`price_first_seconds`) the book takes those inside the ring (`price_ring_radius` 2.5), at most one a second (`price_gap_seconds`), so that a flock can't end the state at once. A sacrificed follower drops nothing.
 - Each one heals him by 4% of his maximum health (`price_heal_percent`) and shortens the state by 1.5 s (`price_shorten_seconds`), though never to under half a second. All sacrifices together heal at most 25% (`price_heal_cap_percent`) for as long as he lives, also after a restart.
 - While no follower is left in range, the book takes 1% of his maximum health a second (`price_own_blood_percent`). This stops at 1 health.
 - When it ends, the followers that are left fight again.

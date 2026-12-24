@@ -571,6 +571,7 @@ public final class Keywords {
                     .value("price_shorten_seconds", 1.5)
                     .value("price_own_blood_percent", 1)
                     .value("price_walk_speed", 0.8)
+                    .value("price_throw_blocks", 8)
                     .value("price_ring_radius", 2.5)
                     .value("price_call_range", 24)
                     .value("price_first_seconds", 2.5)

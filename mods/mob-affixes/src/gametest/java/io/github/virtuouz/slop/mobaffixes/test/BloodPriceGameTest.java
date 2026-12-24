@@ -91,6 +91,7 @@ public final class BloodPriceGameTest implements FabricGameTest {
         vindicator.setNoAi(true);
         vex.setNoAi(true);
         stage.begin();
+        stage.bringBack(20, vindicator, vex);
         helper.runAtTickTime(
                 FIRST - 5,
                 () -> {
@@ -128,14 +129,18 @@ public final class BloodPriceGameTest implements FabricGameTest {
         // One who never arrives, so that he loses no blood of his own.
         stage.follower(EntityType.VINDICATOR, 0, 12).setNoAi(true);
         // Three states of three sacrifices: nine in all, where seven reach the limit.
-        for (int round = 0; round < 3; round++) {
+        for (int i = 0; i < 3; i++) {
+            int round = i;
             helper.runAtTickTime(
                     1 + round * 130,
                     () -> {
-                        for (int i = -1; i <= 1; i++) {
-                            stage.follower(EntityType.VINDICATOR, i, 0).setNoAi(true);
+                        List<Mob> near = new ArrayList<>();
+                        for (int x = -1; x <= 1; x++) {
+                            near.add(stage.follower(EntityType.VINDICATOR, x, 0));
                         }
+                        near.forEach(mob -> mob.setNoAi(true));
                         stage.begin();
+                        stage.bringBack(16 + round * 130, near.toArray(Mob[]::new));
                     });
         }
         helper.runAtTickTime(
@@ -226,6 +231,76 @@ public final class BloodPriceGameTest implements FabricGameTest {
                     helper.assertTrue(vex.isRemoved(), "the vex reached him");
                     helper.assertTrue(!turnedOnSomeone[0], "neither fought");
                     stage.nothingDropped();
+                    stage.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void theChainsThrowThoseNearHimAway(GameTestHelper helper) {
+        Stage stage = new Stage(helper, 268);
+        float max = stage.boss.getMaxHealth();
+        Mob left = stage.follower(EntityType.VINDICATOR, -1, 0);
+        Mob behind = stage.follower(EntityType.VINDICATOR, 0, 1);
+        Mob vex = stage.follower(EntityType.VEX, 1, 0);
+        List<Mob> all = List.of(left, behind, vex);
+        all.forEach(mob -> mob.setNoAi(true));
+        stage.begin();
+        helper.runAtTickTime(
+                22,
+                () ->
+                        all.forEach(mob ->
+                                helper.assertTrue(
+                                        mob.distanceTo(stage.boss) >= 6,
+                                        "thrown far, not " + mob.distanceTo(stage.boss))));
+        helper.runAtTickTime(
+                FIRST - 3,
+                () -> {
+                    same(helper, 3, stage.followers(), "none sacrificed");
+                    near(
+                            helper,
+                            max,
+                            stage.boss.getHealth(),
+                            "no healing, and no blood of his own");
+                    stage.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void wallsAndDeepDropsStopTheThrow(GameTestHelper helper) {
+        Stage stage = new Stage(helper, 276);
+        // A wall three blocks to one side of him, and no floor four blocks to the other.
+        for (int z = 6; z <= 12; z++) {
+            for (int y = 1; y <= 4; y++) {
+                stage.set(1, y, z, Blocks.STONE);
+            }
+        }
+        for (int x = 8; x <= 12; x++) {
+            for (int z = 6; z <= 12; z++) {
+                stage.set(x, 0, z, Blocks.AIR);
+            }
+        }
+        Mob atWall = stage.follower(EntityType.VINDICATOR, -1, 0);
+        Mob atDrop = stage.follower(EntityType.VINDICATOR, 1, 0);
+        Mob vex = stage.follower(EntityType.VEX, -1, 0.5);
+        List.of(atWall, atDrop, vex).forEach(mob -> mob.setNoAi(true));
+        stage.begin();
+        helper.runAtTickTime(
+                22,
+                () -> {
+                    double x = stage.boss.getX();
+                    for (Mob mob : List.of(atWall, vex)) {
+                        // The wall is 2.5 away, less half its own width.
+                        helper.assertTrue(x - mob.getX() > 1.9, "thrown to the wall");
+                        helper.assertTrue(x - mob.getX() < 2.6, "not into it");
+                        helper.assertTrue(helper.getLevel().noCollision(mob), "stuck");
+                    }
+                    helper.assertTrue(atDrop.getX() - x > 3, "thrown to the edge");
+                    near(helper, stage.boss.getY(), atDrop.getY(), "still on the floor");
+                    for (int z = 6; z <= 12; z++) {
+                        for (int y = 1; y <= 4; y++) {
+                            stage.set(1, y, z, Blocks.AIR);
+                        }
+                    }
                     stage.end();
                 });
     }
@@ -332,6 +407,22 @@ public final class BloodPriceGameTest implements FabricGameTest {
             cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
             cow.setHealth(1000);
             boss.setTarget(cow);
+        }
+
+        /** Puts those the chains threw back into the ring, at this tick. */
+        void bringBack(int tick, Mob... mobs) {
+            helper.runAtTickTime(
+                    tick,
+                    () -> {
+                        for (int i = 0; i < mobs.length; i++) {
+                            mobs[i].setPos(boss.getX() + i - 1, boss.getY(), boss.getZ());
+                        }
+                    });
+        }
+
+        /** A block by its place on the floor, one above it being 1. */
+        void set(int x, int y, int z, Block block) {
+            helper.setBlock(new BlockPos(x, height + y, z), block);
         }
 
         void moveCow(double x, double z) {

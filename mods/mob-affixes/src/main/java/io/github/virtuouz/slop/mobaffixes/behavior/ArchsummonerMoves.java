@@ -7,8 +7,10 @@ import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -185,6 +187,12 @@ final class ArchsummonerMoves extends MoveSet {
     private static final class BloodPrice extends Exposure {
         private static final int WALK_TICKS = 10;
         private static final int DRAIN_TICKS = 20;
+        // How long the jerk of the chains carries a follower, and how high.
+        private static final int THROW_TICKS = 10;
+        private static final double THROW_LIFT = 1.2;
+        // Short enough that nothing is thrown past a wall.
+        private static final double THROW_STEP = 0.25;
+        private static final double MAX_DROP = 3;
         // Long enough for the second bell, however many reach him.
         private static final int LAST_TICKS = 10;
         // A vex flies this many blocks a tick at a walking speed of 1.
@@ -194,6 +202,7 @@ final class ArchsummonerMoves extends MoveSet {
         private static final Fx.Theme THREAD = new Fx.Theme(0x9C1218, 0x3A0508);
 
         private final Set<Mob> walkers = new LinkedHashSet<>();
+        private final Map<Mob, List<Vec3>> thrown = new LinkedHashMap<>();
         private int nextAt;
 
         @Override
@@ -212,7 +221,8 @@ final class ArchsummonerMoves extends MoveSet {
             Fx.sound(level(), at, SoundEvents.CHAIN_BREAK, 3, 0.5);
             Fx.sound(level(), at, SoundEvents.ANVIL_LAND, 1, 0.5);
             Fx.sound(level(), at, SoundEvents.EVOKER_PREPARE_SUMMON, 2.5, 0.5);
-            Fx.debris(level(), at, 30, grown(1));
+            Fx.debris(level(), at, 15, grown(1));
+            throwAway();
             walk(0);
             draw(0);
         }
@@ -220,6 +230,9 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void tick(int age) {
             List<Mob> followers = followers();
+            if (age <= THROW_TICKS) {
+                fall(age);
+            }
             walk(age);
             if (age >= nextAt) {
                 sacrifice(age, followers);
@@ -266,6 +279,9 @@ final class ArchsummonerMoves extends MoveSet {
                 Steering.hold(servant);
                 servant.setTarget(null);
                 servant.setAggressive(false);
+                if (age < THROW_TICKS && thrown.containsKey(servant)) {
+                    continue;
+                }
                 boolean there = inRing(servant);
                 if (servant instanceof Vex vex) {
                     fly(vex, there ? 0 : speed * VEX_SPEED);
@@ -275,6 +291,77 @@ final class ArchsummonerMoves extends MoveSet {
                     servant.getNavigation().moveTo(mob.getX(), mob.getY(), mob.getZ(), speed);
                 }
             }
+        }
+
+        /** The jerk of the chains: everyone near him is thrown outward, to walk back. */
+        private void throwAway() {
+            int index = 0;
+            for (Mob servant : followers()) {
+                List<Vec3> path = throwPath(servant, index++);
+                if (path.size() > 1) {
+                    servant.stopRiding();
+                    servant.getNavigation().stop();
+                    thrown.put(servant, path);
+                }
+            }
+        }
+
+        /**
+         * Where it is thrown, step by step: straight away from him until it is far enough, or a
+         * wall or a deep drop is in the way.
+         */
+        private List<Vec3> throwPath(Mob servant, int index) {
+            boolean flies = servant instanceof Vex;
+            Vec3 start = servant.position();
+            Vec3 off = start.subtract(mob.position()).multiply(1, 0, 1);
+            double gap = off.length();
+            // One that stands inside him has no way out of its own.
+            Vec3 way = gap > 0.1 ? off.scale(1 / gap) : Vec3.directionFromRotation(0, index * 90);
+            double far = grown(values.get("price_throw_blocks"));
+            List<Vec3> path = new ArrayList<>(List.of(start));
+            Vec3 at = start;
+            for (double left = far - gap; left > 0; left -= THROW_STEP) {
+                Vec3 next = at.add(way.scale(Math.min(THROW_STEP, left)));
+                if (!flies) {
+                    if (!open(servant, next)) {
+                        next = next.add(0, 1, 0); // a single step up
+                    }
+                    while (start.y - next.y <= MAX_DROP && open(servant, next.add(0, -0.25, 0))) {
+                        next = next.add(0, -0.25, 0);
+                    }
+                }
+                if (start.y - next.y > MAX_DROP
+                        || !open(servant, next)
+                        || level().containsAnyLiquid(boxAt(servant, next))) {
+                    break;
+                }
+                path.add(next);
+                at = next;
+            }
+            return path;
+        }
+
+        private static AABB boxAt(Mob servant, Vec3 at) {
+            return servant.getBoundingBox().move(at.subtract(servant.position()));
+        }
+
+        private boolean open(Mob servant, Vec3 at) {
+            return level().noCollision(servant, boxAt(servant, at));
+        }
+
+        private void fall(int age) {
+            double done = (double) age / THROW_TICKS;
+            thrown.forEach((servant, path) -> {
+                if (!servant.isAlive() || servant.isRemoved()) {
+                    return;
+                }
+                Vec3 at = path.get((int) Math.round(done * (path.size() - 1)));
+                Vec3 high = at.add(0, 4 * done * (1 - done) * THROW_LIFT, 0);
+                Vec3 to = open(servant, high) ? high : at;
+                servant.setPos(to.x, to.y, to.z);
+                servant.setDeltaMovement(Vec3.ZERO);
+                servant.resetFallDistance();
+            });
         }
 
         /** A vex has no path to follow, so its flight is set each tick. */
@@ -381,7 +468,9 @@ final class ArchsummonerMoves extends MoveSet {
             // Its pages burn.
             if (age % 2 == 0) {
                 Fx.burst(level, ParticleTypes.SMALL_FLAME, book(), 3, 0.25, 0.01);
-                Fx.burst(level, PAPER_SCRAP, book(), 1, 0.2, 0.05);
+                if (age >= 2 * THROW_TICKS || age % 4 == 0) {
+                    Fx.burst(level, PAPER_SCRAP, book(), 1, 0.2, 0.05);
+                }
             }
             if (age % 6 == 0) {
                 Fx.burst(level, ParticleTypes.SMOKE, above(book(), 0.3), 4, 0.2, 0.02);
@@ -402,7 +491,7 @@ final class ArchsummonerMoves extends MoveSet {
                 if (distance <= radius + grown(CLOSE)) {
                     Fx.line(level(), BLOOD.dust(1.6), from, heart, 0.35);
                 } else {
-                    Fx.line(level(), THREAD.dust(0.8), from, heart, 0.7);
+                    Fx.line(level(), THREAD.dust(1.1), from, heart, 0.5);
                 }
             }
         }

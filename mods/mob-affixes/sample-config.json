@@ -965,6 +965,7 @@
         "price_shorten_seconds": 1.5,
         "price_own_blood_percent": 1.0,
         "price_walk_speed": 0.8,
+        "price_throw_blocks": 8.0,
         "price_ring_radius": 2.5,
         "price_call_range": 24.0,
         "price_first_seconds": 2.5,
