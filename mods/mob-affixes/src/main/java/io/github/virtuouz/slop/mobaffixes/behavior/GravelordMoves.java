@@ -1,20 +1,37 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import com.mojang.serialization.Codec;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -24,17 +41,29 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-/** The Gravelord: a corpse in rusted plate that carries its own gravestone. */
+/**
+ * The Gravelord: a corpse in rusted plate that carries its own gravestone. The dead it raises leave
+ * graves to rise from again, and the stone on its back shields it from behind.
+ */
 final class GravelordMoves extends MoveSet {
     static final double SIZE = 1.2;
 
     private static final ParticleOptions IRON = dust(0x6E6A6C, 1);
-    private static final ParticleOptions BIG_IRON = dust(0x8C888A, 1.4F);
     private static final ParticleOptions RUST = dust(0x8A4A28, 1);
-    private static final ParticleOptions ROT = dust(0x56683E, 2.2F);
-    private static final ParticleOptions BONE = dust(0xD6CCA6, 1.2F);
+    private static final ParticleOptions ROT = dust(0x56683E, 1.4F);
+    private static final ParticleOptions BONE = dust(0xD6CCA6, 0.8F);
     private static final ParticleOptions STONE =
             new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState());
+
+    // Saved, so that the dead still leave graves after a restart. The graves themselves are not.
+    private static final AttachmentType<Boolean> RAISED =
+            AttachmentRegistry.create(
+                    SlopMobAffixes.id("raised"),
+                    builder -> builder.persistent(Codec.BOOL).copyOnDeath());
+    private static final AttachmentType<Set<Mob>> THRALLS =
+            AttachmentRegistry.create(SlopMobAffixes.id("thralls"));
+    private static final AttachmentType<List<Grave>> GRAVES =
+            AttachmentRegistry.create(SlopMobAffixes.id("graves"));
 
     GravelordMoves() {
         super(
@@ -45,8 +74,6 @@ final class GravelordMoves extends MoveSet {
                         new Cleave("enraged_cleave", true),
                         new RaiseDead(),
                         new ChainDrag(),
-                        new GraveBreath(),
-                        new NailVolley(),
                         new GraspingDead()));
     }
 
@@ -56,7 +83,49 @@ final class GravelordMoves extends MoveSet {
         if (mob instanceof Zombie zombie && zombie.isBaby()) {
             zombie.setBaby(false);
         }
+        AttributeInstance weight = mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        ResourceLocation id = SlopMobAffixes.id("gravestone_weight");
+        if (weight != null && !weight.hasModifier(id)) {
+            weight.addTransientModifier(
+                    new AttributeModifier(
+                            id,
+                            values.get("knockback_resistance"),
+                            AttributeModifier.Operation.ADD_VALUE));
+        }
         super.tick(mob, values);
+        tickGraves(mob, values);
+    }
+
+    /** The stone on its back takes most of a blow or a shot that comes from behind. */
+    @Override
+    public double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+        Entity direct = source.getDirectEntity();
+        boolean aimed =
+                direct instanceof Projectile
+                        || direct instanceof LivingEntity && direct == source.getEntity();
+        if (!aimed || source.is(DamageTypes.THORNS) || source.is(DamageTypes.INDIRECT_MAGIC)) {
+            return 1;
+        }
+        // A projectile comes from where it flies from, not from where it happens to be.
+        Vec3 from =
+                direct instanceof Projectile && direct.getDeltaMovement().lengthSqr() > 1.0E-4
+                        ? direct.getDeltaMovement().scale(-1)
+                        : direct.position().subtract(mob.position());
+        Vec3 front = Vec3.directionFromRotation(0, mob.yBodyRot);
+        double half = Math.toRadians(values.get("gravestone_arc_degrees") / 2);
+        if (from.multiply(1, 0, 1).normalize().dot(front) > -Math.cos(half)) {
+            return 1;
+        }
+        // Not while it can't be hurt anyway, or a flurry would ring without end.
+        if (mob.invulnerableTime <= 10) {
+            ServerLevel level = (ServerLevel) mob.level();
+            Vec3 stone = Aim.point(mob, -0.6, 1.6, 0);
+            Fx.burst(level, STONE, stone, 20, 0.3, 0.1);
+            Fx.burst(level, ParticleTypes.CRIT, stone, 6, 0.2, 0.2);
+            Fx.sound(level, stone, SoundEvents.ANVIL_LAND, 0.5, 1.6);
+            Fx.sound(level, stone, SoundEvents.DEEPSLATE_BREAK, 1.5, 0.8);
+        }
+        return values.get("gravestone_damage");
     }
 
     private static ParticleOptions dust(int color, float size) {
@@ -185,24 +254,13 @@ final class GravelordMoves extends MoveSet {
                             EntityType.ZOMBIE,
                             attack.whole("count"),
                             attack.whole("max"),
-                            zombie -> {
-                                equip(zombie, EquipmentSlot.HEAD, Items.IRON_HELMET);
-                                equip(zombie, EquipmentSlot.CHEST, Items.IRON_CHESTPLATE);
-                                equip(zombie, EquipmentSlot.LEGS, Items.IRON_LEGGINGS);
-                                equip(zombie, EquipmentSlot.FEET, Items.IRON_BOOTS);
-                            });
+                            GravelordMoves::arm);
             for (Zombie zombie : risen) {
                 Vec3 feet = zombie.position();
                 Fx.debris(level, feet, 30, 0.4);
                 Fx.column(level, ParticleTypes.SOUL_FIRE_FLAME, feet, 2.5, 0.6, 20, 0.02);
                 Fx.column(level, ParticleTypes.SOUL, feet, 2, 0.8, 6, 0.04);
             }
-        }
-
-        /** Equipment that never drops, so it can't be farmed. */
-        private static void equip(Mob mob, EquipmentSlot slot, Item item) {
-            mob.setItemSlot(slot, new ItemStack(item));
-            mob.setDropChance(slot, 0);
         }
     }
 
@@ -359,309 +417,227 @@ final class GravelordMoves extends MoveSet {
         }
     }
 
-    /** Vomits corpse-light and rot that slowly follows its target. */
-    private static final class GraveBreath extends BeamMove {
-        private GraveBreath() {
-            super("grave_breath", 14);
-        }
-
-        @Override
-        Vec3 origin(Mob mob) {
-            return Aim.point(mob, 0.85, 1.8, 0);
-        }
-
-        @Override
-        void begin(Attack attack) {
-            attack.mob.playSound(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.5F, 0.6F);
-            attack.mob.playSound(SoundEvents.ZOMBIE_INFECT, 2, 0.5F);
-        }
-
-        @Override
-        void warn(Attack attack, int tick) {
-            super.warn(attack, tick);
-            ServerLevel level = attack.level();
-            Vec3 mouth = origin(attack.mob);
-            Fx.gather(level, ParticleTypes.SOUL_FIRE_FLAME, mouth, 1.6, 3);
-            if (tick % 4 == 1) {
-                Fx.burst(level, Fx.GRAVE.fading(1 + tick * 0.05), mouth, 5, 0.15, 0);
-            }
-            if (tick % 10 == 5) {
-                Fx.sound(level, mouth, SoundEvents.SOUL_ESCAPE.value(), 2.5, 0.5);
-            }
-        }
-
-        @Override
-        void showAim(Attack attack, Vec3 from, Vec3 to, int tick) {
-            Fx.line(attack.level(), Fx.GRAVE.shade(0.8), from, to, 0.6);
-        }
-
-        @Override
-        void strike(Attack attack) {
-            attack.mob.playSound(SoundEvents.ZOGLIN_ANGRY, 2, 0.5F);
-            attack.mob.playSound(SoundEvents.WITHER_SHOOT, 1, 0.5F);
-            super.strike(attack);
-        }
-
-        @Override
-        void show(Attack attack, Vec3 from, Vec3 to, int tick) {
-            ServerLevel level = attack.level();
-            Vec3 way = to.subtract(from);
-            double length = way.length();
-            Vec3 ahead = way.normalize();
-            double width = attack.get("width") / 2;
-            // Corpse-light that pours out of the mouth and spreads.
-            for (int i = 0; i < 10; i++) {
-                Vec3 spray = Vec3.ZERO.offsetRandom(level.getRandom(), 0.16F);
-                if (i < 4) {
-                    Fx.fling(
-                            level,
-                            ParticleTypes.SOUL_FIRE_FLAME,
-                            from,
-                            ahead.add(spray).scale(Math.min(0.9, length * 0.09)));
-                } else {
-                    double along = level.getRandom().nextDouble();
-                    Vec3 at = from.add(ahead.add(spray.scale(0.8)).scale(length * along));
-                    Fx.dot(level, Fx.GRAVE.fading(1 + along * 2), at);
-                }
-            }
-            // Souls and rot along the whole stream, so its reach is plain to see.
-            for (int i = 0; i < 6; i++) {
-                double along = level.getRandom().nextDouble();
-                Vec3 at =
-                        from.lerp(to, along)
-                                .offsetRandom(level.getRandom(), (float) (width * (0.5 + along)));
-                Fx.dot(level, i < 2 ? ParticleTypes.SOUL : i < 3 ? ROT : Fx.GRAVE.fading(2), at);
-            }
-            if (tick % 2 == 0) {
-                Fx.helix(level, Fx.GRAVE.fading(1.3), from, to, width, 0.7, 1, tick * 0.6);
-            }
-            if (tick % 3 == 0) {
-                Fx.burst(level, ParticleTypes.ITEM_SLIME, from, 3, 0.2, 0);
-                Fx.burst(level, ParticleTypes.LARGE_SMOKE, to, 3, 0.3, 0.02);
-            }
-            if (tick % 8 == 0) {
-                Fx.sound(level, from, SoundEvents.SOUL_ESCAPE.value(), 3, 0.5);
-                Fx.sound(level, from, SoundEvents.WITHER_AMBIENT, 0.6, 0.6);
-            }
-        }
-
-        @Override
-        void burned(Attack attack, LivingEntity victim) {
-            victim.addEffect(
-                    new MobEffectInstance(
-                            MobEffects.WITHER,
-                            attack.ticks("wither_seconds"),
-                            attack.whole("wither_level") - 1),
-                    attack.mob);
-        }
-    }
-
-    /** Tears coffin nails from its crown and throws them in a fan. */
-    private static final class NailVolley extends Move {
-        private static final int LOCK_TICKS = 6;
-        private static final int TEAR_TICK = 9;
-
-        private NailVolley() {
-            super("nail_volley", 14);
-        }
-
-        @Override
-        boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = mob.distanceTo(target);
-            return distance >= values.get("nail_volley_min_range")
-                    && distance <= values.get("nail_volley_range");
-        }
-
-        /** Its right hand as it lets go. */
-        private static Vec3 hand(Mob mob) {
-            return Aim.point(mob, 0.9, 1.9, 0.45);
-        }
-
-        @Override
-        void begin(Attack attack) {
-            attack.mob.playSound(SoundEvents.ZOMBIE_AMBIENT, 1.5F, 0.6F);
-        }
-
-        @Override
-        void warn(Attack attack, int tick) {
-            ServerLevel level = attack.level();
-            Mob mob = attack.mob;
-            if (tick <= attack.windUp - LOCK_TICKS && attack.reachable()) {
-                attack.aim = Aim.at(hand(mob), attack.target);
-            }
-            Vec3 crown = Aim.point(mob, 0.4, mob.getBbHeight() + 0.2, 0);
-            if (tick == TEAR_TICK) {
-                Fx.sound(level, crown, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1, 1.4);
-                Fx.sound(level, crown, SoundEvents.CHAIN_BREAK, 1.5, 1.4);
-                Fx.burst(level, ParticleTypes.CRIT, crown, 16, 0.3, 0.3);
-                Fx.burst(level, RUST, crown, 10, 0.25, 0);
-            }
-            if (tick > TEAR_TICK && tick % 3 == 0) {
-                // Short lines show where each nail will go.
-                for (Vec3 way : ways(attack)) {
-                    Vec3 from = hand(mob).add(way);
-                    Vec3 to = Aim.stop(mob, from, from.add(way.scale(4)));
-                    Fx.line(level, Fx.GRAVE.shade(0.7), from, to, 0.7);
-                }
-                Fx.burst(level, Fx.GRAVE.dust(0.9), hand(mob), 4, 0.2, 0);
-            }
-        }
-
-        @Override
-        boolean facesTarget(Attack attack, int tick) {
-            return tick <= attack.windUp - LOCK_TICKS;
-        }
-
-        private static List<Vec3> ways(Attack attack) {
-            int count = attack.whole("count");
-            double spread = attack.get("spread_degrees");
-            return java.util.stream.IntStream.range(0, count)
-                    .mapToObj(i -> Aim.fan(attack.aim, (i - (count - 1) / 2.0) * spread))
-                    .toList();
-        }
-
-        @Override
-        void strike(Attack attack) {
-            Mob mob = attack.mob;
-            mob.playSound(SoundEvents.ARROW_SHOOT, 2, 0.5F);
-            mob.playSound(SoundEvents.TRIDENT_THROW.value(), 1.5F, 1.2F);
-            for (Vec3 way : ways(attack)) {
-                new Nail(attack, hand(mob), way.scale(attack.get("speed"))).launch();
-            }
-        }
-    }
-
-    private static final class Nail extends Bolt {
-        private final double damage;
-        private final int witherTicks;
-        private final int slowTicks;
-
-        private Nail(Attack attack, Vec3 from, Vec3 velocity) {
-            super(attack.mob, from, velocity);
-            this.damage = attack.get("damage");
-            this.witherTicks = attack.ticks("wither_seconds");
-            this.slowTicks = attack.ticks("slow_seconds");
-            this.life = 30;
-        }
-
-        @Override
-        protected void trail(Vec3 from, Vec3 to) {
-            Vec3 point = to.add(velocity.normalize().scale(0.35));
-            Fx.line(level, BIG_IRON, to.subtract(velocity.normalize().scale(0.35)), point, 0.18);
-            Fx.dot(level, Fx.GRAVE.dust(0.8), from.lerp(to, 0.5));
-            Fx.dot(level, RUST, point);
-            Fx.dot(level, ParticleTypes.SOUL_FIRE_FLAME, from);
-        }
-
-        @Override
-        protected void hit(LivingEntity victim) {
-            if (Foes.hurt(caster, victim, damage, true)) {
-                victim.addEffect(new MobEffectInstance(MobEffects.WITHER, witherTicks, 0), caster);
-                victim.addEffect(
-                        new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0), caster);
-            }
-            Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, position, 4, 0.2, 0.1);
-            fade();
-        }
-
-        @Override
-        protected void fade() {
-            Fx.sound(level, position, SoundEvents.CHAIN_HIT, 1, 1.5);
-            Fx.burst(level, IRON, position, 6, 0.15, 0);
-            Fx.burst(level, ParticleTypes.SMOKE, position, 3, 0.1, 0.02);
-        }
-    }
-
-    /** Marks circles from which rotting hands burst and hold on. */
+    /** Makes every open grave burst: hands seize those beside it, and its dead climb out again. */
     private static final class GraspingDead extends Move {
-        private static final int LOCK_TICKS = 12;
-        private static final double SPREAD = 3.5;
-
         private GraspingDead() {
             super("grasping_dead", 16);
         }
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return mob.distanceTo(target) <= values.get("grasping_dead_range");
+            return !graves(mob).isEmpty()
+                    && mob.distanceTo(target) <= values.get("grasping_dead_range");
         }
 
         @Override
         void begin(Attack attack) {
-            // Which way the circles around the first one lie.
-            double angle = attack.mob.getRandom().nextDouble() * Math.PI * 2;
-            attack.aim = new Vec3(Math.cos(angle), 0, Math.sin(angle));
-            mark(attack);
+            // Only these burst: a grave that opens during the warning had none of its own.
+            graves(attack.mob).forEach(grave -> attack.spots.add(grave.at));
             attack.mob.playSound(SoundEvents.ZOMBIE_AMBIENT, 2, 0.4F);
         }
 
-        /** One circle on the target, and the others around it. */
-        private static void mark(Attack attack) {
-            int count = attack.whole(MoveSet.isEnraged(attack.mob) ? "enraged_circles" : "circles");
-            double base = Math.atan2(attack.aim.z, attack.aim.x);
-            attack.spots.clear();
-            for (int i = 0; i < count; i++) {
-                Vec3 at =
-                        i == 0
-                                ? attack.spot
-                                : Fx.around(
-                                        attack.spot,
-                                        SPREAD,
-                                        base + Math.PI * 2 * (i - 1) / (count - 1));
-                attack.spots.add(Aim.ground(attack.mob, at));
-            }
+        private static double radius(Attack attack) {
+            return attack.get(MoveSet.isEnraged(attack.mob) ? "enraged_radius" : "radius");
+        }
+
+        /** Those of the marked graves that nobody has sealed since. */
+        private static List<Grave> marked(Attack attack) {
+            return graves(attack.mob).stream()
+                    .filter(grave -> attack.spots.contains(grave.at))
+                    .toList();
         }
 
         @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            if (tick <= attack.windUp - LOCK_TICKS && attack.reachable()) {
-                attack.spot = attack.target.position();
-                mark(attack);
-            }
-            double radius = attack.get("radius");
-            for (Vec3 spot : attack.spots) {
+            double radius = radius(attack);
+            for (Grave grave : marked(attack)) {
+                Vec3 spot = grave.at;
                 if (tick % 3 == 0) {
-                    Vec3 flat = spot.add(0, 0.12, 0);
-                    Fx.ring(level, Fx.GRAVE.dust(1.1), flat, radius, 18, tick * 0.05);
+                    Vec3 flat = spot.add(0, 0.15, 0);
+                    Fx.ring(level, Fx.GRAVE.dust(1.3), flat, radius, 20, tick * 0.05);
                 }
-                if (tick % 6 == 0) {
-                    Fx.debris(level, spot, 8, radius / 2);
-                    Fx.burst(level, ParticleTypes.SOUL_FIRE_FLAME, spot, 3, radius / 3, 0.01);
+                if (tick % 5 == 0) {
+                    Fx.debris(level, spot, 10, radius / 2);
+                    Fx.burst(level, ParticleTypes.SOUL_FIRE_FLAME, spot, 4, radius / 3, 0.02);
                 }
-            }
-            if (tick % 7 == 1) {
-                Fx.sound(level, attack.spot, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8, 0.5);
-                Fx.sound(level, attack.spot, SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5);
+                if (tick % 7 == 1) {
+                    Fx.sound(level, spot, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8, 0.5);
+                    Fx.sound(level, spot, SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5);
+                }
+                // Somebody is close enough to be seized: make it impossible to miss.
+                if (tick % 4 == 1 && !Foes.within(attack.mob, spot, radius, 2).isEmpty()) {
+                    Fx.column(level, ParticleTypes.SOUL_FIRE_FLAME, spot, 2.5, 0.4, 14, 0.02);
+                    Fx.sound(level, spot, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.5, 1.6);
+                }
             }
         }
 
         @Override
         void strike(Attack attack) {
+            Mob mob = attack.mob;
             ServerLevel level = attack.level();
-            double radius = attack.get("radius");
+            double radius = radius(attack);
             int hold = attack.ticks("hold_seconds");
-            for (Vec3 spot : attack.spots) {
+            List<Grave> bursting = marked(attack);
+            for (Grave grave : bursting) {
+                Vec3 spot = grave.at;
                 Fx.debris(level, spot, 40, radius / 2);
                 Fx.column(level, ParticleTypes.SOUL, spot, 1.5, radius, 8, 0.03);
                 Fx.sound(level, spot, SoundEvents.WARDEN_DIG, 1, 1.5);
                 Fx.sound(level, spot, SoundEvents.ZOMBIE_HURT, 1.5, 0.5);
-                for (LivingEntity victim : Foes.within(attack.mob, spot, radius, 2)) {
+                for (LivingEntity victim : Foes.within(mob, spot, radius, 2)) {
                     if (attack.hurt.add(victim)
-                            && Foes.hurt(attack.mob, victim, attack.get("damage"), true)) {
+                            && Foes.hurt(mob, victim, attack.get("damage"), true)) {
                         victim.addEffect(
                                 new MobEffectInstance(
                                         MobEffects.MOVEMENT_SLOWDOWN,
                                         hold,
                                         attack.whole("slow_level") - 1),
-                                attack.mob);
+                                mob);
                     }
                 }
+                // With no room left in its army, the grave stays open.
+                if (!Summons.call(
+                                mob,
+                                EntityType.ZOMBIE,
+                                1,
+                                attack.values.whole("raise_dead_max"),
+                                zombie -> {
+                                    arm(zombie);
+                                    zombie.moveTo(spot.x, spot.y, spot.z, mob.getYRot(), 0);
+                                })
+                        .isEmpty()) {
+                    graves(mob).remove(grave);
+                }
             }
-            Hands hands = new Hands(level, List.copyOf(attack.spots), radius, hold);
-            hands.draw(1);
-            Spells.cast(attack.mob, hands);
+            if (!bursting.isEmpty()) {
+                List<Vec3> spots = bursting.stream().map(grave -> grave.at).toList();
+                Hands hands = new Hands(level, spots, radius, hold);
+                hands.draw(1);
+                Spells.cast(mob, hands);
+            }
         }
+    }
+
+    /** Where one of its dead fell. It stays open until somebody stands on it long enough. */
+    private static final class Grave {
+        private final Vec3 at;
+        private int age;
+        private int sealing;
+
+        private Grave(Vec3 at) {
+            this.at = at;
+        }
+
+        /** Returns false when it is gone. */
+        private boolean tick(ServerLevel level, Values values) {
+            double radius = values.get("seal_radius");
+            boolean stoodOn = level.players().stream().anyMatch(player -> stands(player, radius));
+            sealing = stoodOn ? sealing + 1 : 0;
+            int needed = Math.max(1, values.ticks("seal_seconds"));
+            if (sealing >= needed) {
+                seal(level);
+                return false;
+            }
+            if (++age >= values.ticks("grave_seconds")) {
+                Fx.burst(level, ParticleTypes.SMOKE, at.add(0, 0.4, 0), 8, 0.3, 0.02);
+                return false;
+            }
+            if (age % 4 == 1) {
+                draw(level, radius, stoodOn);
+            }
+            if (stoodOn && sealing % 3 == 1) {
+                // A white ring closes around it as the seal takes hold.
+                double done = (double) sealing / needed;
+                Vec3 flat = at.add(0, 0.25, 0);
+                for (int i = 0; i < done * 20; i++) {
+                    double angle = Math.PI * 2 * i / 20;
+                    Fx.dot(level, ParticleTypes.END_ROD, Fx.around(flat, radius, angle));
+                }
+                Fx.sound(level, at, SoundEvents.SOUL_SAND_PLACE, 1.5, 0.6 + done);
+            }
+            return true;
+        }
+
+        private boolean stands(ServerPlayer player, double radius) {
+            Vec3 way = player.position().subtract(at);
+            return player.isAlive()
+                    && !player.isSpectator()
+                    && way.horizontalDistance() <= radius
+                    && Math.abs(way.y) < 1.5;
+        }
+
+        /**
+         * A ring on the ground and a glowing cross. The cross stays below eye height, and isn't
+         * drawn while somebody stands there, so that it doesn't block their view.
+         */
+        private void draw(ServerLevel level, double radius, boolean stoodOn) {
+            Fx.ring(level, Fx.GRAVE.dust(1), at.add(0, 0.1, 0), radius, 16, age * 0.02);
+            if (age % 8 == 1) {
+                Fx.dot(level, ParticleTypes.SOUL, at.add(0, 0.2, 0));
+            }
+            if (stoodOn) {
+                return;
+            }
+            ParticleOptions glow = Fx.GRAVE.dust(1.2);
+            Fx.line(level, glow, at.add(0, 0.15, 0), at.add(0, 1.2, 0), 0.15);
+            for (double side : new double[] {-0.36, -0.18, 0.18, 0.36}) {
+                Fx.dot(level, glow, at.add(side, 0.85, 0));
+                Fx.dot(level, glow, at.add(0, 0.85, side));
+            }
+        }
+
+        private void seal(ServerLevel level) {
+            Fx.sound(level, at, SoundEvents.BELL_BLOCK, 1.5, 1.4);
+            Fx.sound(level, at, SoundEvents.BEACON_DEACTIVATE, 1.5, 1.6);
+            Fx.burst(level, ParticleTypes.END_ROD, at.add(0, 0.4, 0), 30, 0.3, 0.08);
+            Fx.debris(level, at, 30, 0.4);
+        }
+    }
+
+    private static List<Grave> graves(Mob mob) {
+        return mob.getAttachedOrCreate(GRAVES, ArrayList::new);
+    }
+
+    /** Opens graves where its raised dead have fallen, and keeps the open ones. */
+    private static void tickGraves(Mob mob, Values values) {
+        Set<Mob> thralls = mob.getAttachedOrCreate(THRALLS, HashSet::new);
+        for (Mob called : Summons.of(mob)) {
+            if (called.hasAttached(RAISED)) {
+                thralls.add(called);
+            }
+        }
+        List<Grave> graves = graves(mob);
+        for (Iterator<Mob> it = thralls.iterator(); it.hasNext(); ) {
+            Mob thrall = it.next();
+            if (thrall.isDeadOrDying() && thrall.level() == mob.level()) {
+                graves.add(new Grave(Aim.ground(thrall, thrall.position())));
+                it.remove();
+            } else if (thrall.isRemoved()) {
+                it.remove(); // unloaded or discarded, not killed
+            }
+        }
+        while (graves.size() > values.whole("grave_max")) {
+            graves.removeFirst();
+        }
+        ServerLevel level = (ServerLevel) mob.level();
+        graves.removeIf(grave -> !grave.tick(level, values));
+    }
+
+    /** Iron that never drops, so it can't be farmed. */
+    private static void arm(Zombie zombie) {
+        Item[] iron = {
+            Items.IRON_BOOTS, Items.IRON_LEGGINGS, Items.IRON_CHESTPLATE, Items.IRON_HELMET
+        };
+        EquipmentSlot[] slots = {
+            EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
+        };
+        for (int i = 0; i < slots.length; i++) {
+            zombie.setItemSlot(slots[i], new ItemStack(iron[i]));
+            zombie.setDropChance(slots[i], 0);
+        }
+        zombie.setAttached(RAISED, true);
     }
 
     /** The hands that stay up while they hold. Only for show. */

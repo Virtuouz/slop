@@ -17,21 +17,22 @@ import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,6 +46,10 @@ public final class GravelordGameTest implements FabricGameTest {
     private static final int START = 2;
     private static final BlockPos CORNER = new BlockPos(1, 2, 1);
     private static final BlockPos FAR = new BlockPos(6, 2, 6);
+    private static final BlockPos GRAVE = new BlockPos(2, 2, 5);
+    private static final BlockPos NEAR_GRAVE = new BlockPos(3, 2, 5);
+    // Further than the calm hands reach, but not the enraged ones.
+    private static final BlockPos BESIDE_GRAVE = new BlockPos(1, 2, 3);
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void raisesArmoredZombiesUpToItsLimit(GameTestHelper helper) {
@@ -207,135 +212,241 @@ public final class GravelordGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
-    public void graveBreathWithersAfterItsWarning(GameTestHelper helper) {
+    public void aWallStopsTheChain(GameTestHelper helper) {
         floor(helper);
-        Mob boss = boss(helper, CORNER, "grave_breath");
-        Mob cow = victim(helper, new BlockPos(5, 2, 5));
-        float full = cow.getHealth();
-        helper.runAtTickTime(START, () -> boss.setTarget(cow));
-        helper.runAtTickTime(28, () -> near(helper, full, cow.getHealth(), "warning first"));
-        helper.runAtTickTime(
-                36,
-                () -> {
-                    helper.assertTrue(cow.getHealth() < full, "burned");
-                    helper.assertTrue(cow.hasEffect(MobEffects.WITHER), "withers");
-                    done(helper, boss, cow);
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
-    public void aWallStopsGraveBreath(GameTestHelper helper) {
-        floor(helper);
-        Mob boss = boss(helper, CORNER, "grave_breath");
+        Mob boss = boss(helper, CORNER, "chain_drag");
         Mob cow = victim(helper, FAR);
         float full = cow.getHealth();
         helper.runAtTickTime(START, () -> boss.setTarget(cow));
-        helper.runAtTickTime(15, () -> wall(helper));
+        // It gets behind cover during the wind-up.
+        helper.runAtTickTime(12, () -> wall(helper));
         helper.runAtTickTime(
-                90,
+                50,
                 () -> {
                     near(helper, full, cow.getHealth(), "behind the wall");
-                    helper.assertTrue(!cow.hasEffect(MobEffects.WITHER), "no wither");
+                    helper.assertTrue(
+                            cow.position().distanceTo(bottom(helper, FAR)) < 1, "not pulled");
                     done(helper, boss, cow);
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
-    public void nailsBleedAndSlow(GameTestHelper helper) {
-        floor(helper);
-        Mob boss = boss(helper, CORNER, "nail_volley");
-        Mob cow = victim(helper, FAR);
-        float full = cow.getHealth();
-        helper.runAtTickTime(START, () -> boss.setTarget(cow));
-        helper.runAtTickTime(20, () -> near(helper, full, cow.getHealth(), "warning first"));
-        helper.runAtTickTime(
-                36,
-                () -> {
-                    helper.assertTrue(cow.getHealth() < full, "nailed");
-                    helper.assertTrue(cow.hasEffect(MobEffects.WITHER), "bleeds");
-                    helper.assertTrue(cow.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "slowed");
-                    done(helper, boss, cow);
-                });
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void theRaisedDeadRiseFromTheirGraves(GameTestHelper helper) {
+        risingAgain(helper, false, NEAR_GRAVE, true);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
-    public void nailsCanBeSidestepped(GameTestHelper helper) {
-        floor(helper);
-        Mob boss = boss(helper, CORNER, "nail_volley");
-        Mob cow = victim(helper, FAR);
-        float full = cow.getHealth();
-        helper.runAtTickTime(START, () -> boss.setTarget(cow));
-        helper.runAtTickTime(20, () -> move(helper, cow, new BlockPos(7, 2, 0)));
-        helper.runAtTickTime(
-                60,
-                () -> {
-                    near(helper, full, cow.getHealth(), "dodged");
-                    done(helper, boss, cow);
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
-    public void graspingDeadHoldTheirMark(GameTestHelper helper) {
-        floor(helper);
-        Mob boss = boss(helper, CORNER, "grasping_dead");
-        Mob cow = victim(helper, FAR);
-        float full = cow.getHealth();
-        helper.runAtTickTime(START, () -> boss.setTarget(cow));
-        helper.runAtTickTime(29, () -> near(helper, full, cow.getHealth(), "warning first"));
-        helper.runAtTickTime(
-                36,
-                () -> {
-                    helper.assertTrue(cow.getHealth() < full, "seized");
-                    same(
-                            helper,
-                            4,
-                            cow.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier(),
-                            "held fast");
-                    done(helper, boss, cow);
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void graspingDeadCanBeEscaped(GameTestHelper helper) {
+        risingAgain(helper, false, new BlockPos(0, 2, 7), false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void graspingDeadSparesThoseJustOutOfReach(GameTestHelper helper) {
+        risingAgain(helper, false, BESIDE_GRAVE, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void enragedGraspingDeadReachesFurther(GameTestHelper helper) {
+        risingAgain(helper, true, BESIDE_GRAVE, true);
+    }
+
+    /** One guard dies, and the cow waits somewhere for the grave to burst. */
+    private static void risingAgain(
+            GameTestHelper helper, boolean enraged, BlockPos waits, boolean caught) {
+        floor(helper);
+        Mob boss = boss(helper, CORNER, "raise_dead", "grasping_dead");
+        Mob cow = victim(helper, FAR);
+        float full = cow.getHealth();
+        if (enraged) {
+            boss.setHealth(boss.getMaxHealth() * 0.3F);
+        }
+        stillGuards(helper, boss);
+        helper.runAtTickTime(START, () -> boss.setTarget(cow));
+        helper.runAtTickTime(60, () -> killGuard(helper, boss));
+        helper.runAtTickTime(
+                95,
+                () -> {
+                    helper.assertTrue(Behaviors.isAttacking(boss), "reaching into the grave");
+                    same(helper, 3, Summons.of(boss).size(), "not risen yet");
+                    near(helper, full, cow.getHealth(), "warning first");
+                    move(helper, cow, waits);
+                });
+        helper.runAtTickTime(
+                115,
+                () -> {
+                    same(helper, 4, Summons.of(boss).size(), "risen again");
+                    helper.assertTrue(
+                            Summons.of(boss).stream()
+                                    .anyMatch(guard ->
+                                            guard.position().distanceTo(bottom(helper, GRAVE)) < 1),
+                            "out of its grave");
+                    if (caught) {
+                        helper.assertTrue(cow.getHealth() < full, "seized");
+                        same(
+                                helper,
+                                4,
+                                cow.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier(),
+                                "held fast");
+                    } else {
+                        near(helper, full, cow.getHealth(), "out of reach");
+                    }
+                    Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void noGraspingWithoutGraves(GameTestHelper helper) {
         floor(helper);
         Mob boss = boss(helper, CORNER, "grasping_dead");
         Mob cow = victim(helper, FAR);
-        float full = cow.getHealth();
         helper.runAtTickTime(START, () -> boss.setTarget(cow));
-        // The marks stay put by now. Far beyond the outer circles.
-        helper.runAtTickTime(24, () -> move(helper, cow, new BlockPos(0, 2, 7)));
         helper.runAtTickTime(
                 40,
                 () -> {
-                    near(helper, full, cow.getHealth(), "escaped");
+                    helper.assertTrue(!Behaviors.isAttacking(boss), "nothing to raise");
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "gravelord_sealing")
+    public void standingOnAGraveSealsIt(GameTestHelper helper) {
+        sealing(helper, 30, 3);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "gravelord_half_sealing")
+    public void steppingOffTooSoonLeavesItOpen(GameTestHelper helper) {
+        sealing(helper, 14, 4);
+    }
+
+    /** A player stands on a fresh grave for a while, before the boss can reach into it. */
+    private static void sealing(GameTestHelper helper, int stands, int guards) {
+        floor(helper);
+        Mob boss = boss(helper, CORNER, "raise_dead", "grasping_dead");
+        Mob cow = victim(helper, FAR);
+        ServerPlayer player = player(helper, new BlockPos(6, 2, 1));
+        stillGuards(helper, boss);
+        helper.runAtTickTime(START, () -> boss.setTarget(cow));
+        helper.runAtTickTime(60, () -> killGuard(helper, boss));
+        helper.runAtTickTime(62, () -> move(helper, player, GRAVE));
+        helper.runAtTickTime(62 + stands, () -> move(helper, player, new BlockPos(6, 2, 1)));
+        helper.runAtTickTime(
+                125,
+                () -> {
+                    same(helper, guards, Summons.of(boss).size(), "guards");
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250)
+    public void gravesKeepToTheArmyLimit(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper, CORNER, "raise_dead", "grasping_dead");
+        Mob cow = victim(helper, FAR);
+        cow.setInvulnerable(true);
+        stillGuards(helper, boss);
+        helper.runAtTickTime(START, () -> boss.setTarget(cow));
+        helper.runAtTickTime(60, () -> Cooldowns.start(boss, "move.raise_dead", 0));
+        // Raised a second time by now, and the grasping dead has no grave to reach into.
+        helper.runAtTickTime(
+                140,
+                () -> {
+                    same(helper, 8, Summons.of(boss).size(), "full army");
+                    killGuard(helper, boss);
+                });
+        helper.runAtTickTime(
+                142,
+                () -> helper.assertTrue(Behaviors.startMove(boss, "raise_dead"), "free to call"));
+        helper.runAtTickTime(
+                230,
+                () -> {
+                    same(helper, 8, Summons.of(boss).size(), "no more than that");
+                    Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void dyingCancelsItsReachIntoTheGraves(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper, CORNER, "raise_dead", "grasping_dead");
+        Mob cow = victim(helper, FAR);
+        float full = cow.getHealth();
+        stillGuards(helper, boss);
+        helper.runAtTickTime(START, () -> boss.setTarget(cow));
+        helper.runAtTickTime(60, () -> killGuard(helper, boss));
+        helper.runAtTickTime(
+                95,
+                () -> {
+                    move(helper, cow, NEAR_GRAVE);
+                    kill(helper, boss);
+                });
+        helper.runAtTickTime(
+                140,
+                () -> {
+                    same(helper, 3, Summons.of(boss).size(), "nothing rose");
+                    near(helper, full, cow.getHealth(), "nothing struck");
+                    helper.assertTrue(!Behaviors.isAttacking(boss), "cancelled");
+                    Summons.of(boss).forEach(Mob::discard);
                     done(helper, boss, cow);
                 });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
-    public void dyingCancelsItsMovesAndSpells(GameTestHelper helper) {
+    public void theGravestoneGuardsItsBack(GameTestHelper helper) {
         floor(helper);
-        Mob grasper = boss(helper, CORNER, "grasping_dead");
-        Mob thrower = boss(helper, new BlockPos(6, 2, 1), "nail_volley");
-        Mob cow = victim(helper, FAR);
-        float full = cow.getHealth();
+        Mob boss = boss(helper, POS);
+        Mob front = victim(helper, POS.south(2));
+        Mob behind = victim(helper, POS.north(2));
+        Mob side = victim(helper, POS.east(2));
         helper.runAtTickTime(
-                START,
+                5,
                 () -> {
-                    grasper.setTarget(cow);
-                    thrower.setTarget(cow);
+                    boss.setYBodyRot(0); // facing south
+                    DamageSources sources = helper.getLevel().damageSources();
+                    float fromFront = lost(boss, sources.mobAttack(front));
+                    near(helper, fromFront, lost(boss, sources.mobAttack(side)), "from the side");
+                    float fromBehind = lost(boss, sources.mobAttack(behind));
+                    helper.assertTrue(
+                            fromBehind > 0 && fromBehind < fromFront * 0.4F,
+                            "melee from behind " + fromBehind + " of " + fromFront);
+                    near(
+                            helper,
+                            fromBehind,
+                            lost(boss, arrow(helper, behind, 1)),
+                            "arrow from behind");
+                    near(
+                            helper,
+                            fromFront,
+                            lost(boss, arrow(helper, front, -1)),
+                            "arrow from the front");
+                    helper.assertTrue(
+                            boss.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8,
+                            "hard to push");
+                    side.discard();
+                    behind.discard();
+                    done(helper, boss, front);
                 });
-        helper.runAtTickTime(20, () -> kill(helper, grasper));
-        // The nails are in the air.
-        helper.runAtTickTime(START + 21, () -> kill(helper, thrower));
-        helper.runAtTickTime(
-                60,
-                () -> {
-                    near(helper, full, cow.getHealth(), "nothing struck");
-                    helper.assertTrue(!Behaviors.isAttacking(grasper), "cancelled");
-                    cow.discard();
-                    helper.succeed();
-                });
+    }
+
+    /** An arrow flying south or north. */
+    private static DamageSource arrow(GameTestHelper helper, Mob shooter, int south) {
+        Arrow arrow = EntityType.ARROW.create(helper.getLevel());
+        arrow.setPos(shooter.position().add(0, 1, 0));
+        arrow.setDeltaMovement(0, 0, 2.0 * south);
+        return helper.getLevel().damageSources().arrow(arrow, shooter);
+    }
+
+    /** How much health 20 points of damage take. */
+    private static float lost(Mob mob, DamageSource source) {
+        mob.setHealth(mob.getMaxHealth());
+        mob.invulnerableTime = 0;
+        mob.hurt(source, 20);
+        float lost = mob.getMaxHealth() - mob.getHealth();
+        mob.setHealth(mob.getMaxHealth());
+        return lost;
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
@@ -360,23 +471,23 @@ public final class GravelordGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = "gravelord_calm_hands")
-    public void threeCirclesOfHands(GameTestHelper helper) {
-        countCircles(helper, false, 3);
+    private static void stillGuards(GameTestHelper helper, Mob boss) {
+        helper.onEachTick(() ->
+                Summons.of(boss)
+                        .forEach(guard -> {
+                            guard.setPersistenceRequired();
+                            guard.setNoAi(true);
+                        }));
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = "gravelord_angry_hands")
-    public void enragedRaisesFiveCirclesOfHands(GameTestHelper helper) {
-        countCircles(helper, true, 5);
+    /** Takes one guard to where the grave is wanted, and kills it there. */
+    private static void killGuard(GameTestHelper helper, Mob boss) {
+        Mob guard = Summons.of(boss).getFirst();
+        move(helper, guard, GRAVE);
+        kill(helper, guard);
     }
 
-    /** Each circle bursts with one column of souls, which a player's game is told about. */
-    private static void countCircles(GameTestHelper helper, boolean enraged, int circles) {
-        floor(helper);
-        Mob boss = boss(helper, CORNER, "grasping_dead");
-        if (enraged) {
-            boss.setHealth(boss.getMaxHealth() * 0.3F);
-        }
+    private static ServerPlayer player(GameTestHelper helper, BlockPos pos) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(
@@ -385,32 +496,16 @@ public final class GravelordGameTest implements FabricGameTest {
                 new ServerPlayer(
                         level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        EmbeddedChannel channel = new EmbeddedChannel(connection);
+        new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.CREATIVE);
-        Vec3 stand = bottom(helper, FAR);
-        player.teleportTo(level, stand.x, stand.y, stand.z, 0, 0);
-        Mob cow = victim(helper, FAR);
-        int[] columns = {0};
-        helper.onEachTick(() -> {
-            Object sent;
-            while ((sent = channel.readOutbound()) != null) {
-                if (sent instanceof ClientboundLevelParticlesPacket packet
-                        && packet.getParticle() == ParticleTypes.SOUL
-                        && packet.getCount() == 8) {
-                    columns[0]++;
-                }
-            }
-        });
-        helper.runAtTickTime(START, () -> boss.setTarget(cow));
-        // Past the roar, when enraged.
-        helper.runAtTickTime(
-                100,
-                () -> {
-                    level.getServer().getPlayerList().remove(player);
-                    same(helper, circles, columns[0], "circles");
-                    done(helper, boss, cow);
-                });
+        move(helper, player, pos);
+        return player;
+    }
+
+    private static void move(GameTestHelper helper, ServerPlayer player, BlockPos to) {
+        Vec3 at = bottom(helper, to);
+        player.teleportTo(helper.getLevel(), at.x, at.y, at.z, 0, 0);
     }
 
     private static Mob boss(GameTestHelper helper, BlockPos pos, String... moves) {

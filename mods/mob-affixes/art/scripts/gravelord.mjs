@@ -67,12 +67,10 @@ for(const s of[-1,1]){const n=s<0?'right':'left',x=s*13.6,c='chain_'+n;
 for(const s of[-1,1]){const n=s<0?'right':'left',x=s*3.5,L='leg_'+n,S='shin_'+n;
  m.bone(L,'root',[x,14,0]).cube(L,[x-2.5,7,-2.5],[5,8,5],s<0?flesh:plate,{name:'thigh'});
  m.bone(S,L,[x,8,0]).cube(S,[x-2,2,-2],[4,6,4],s<0?plate:flesh,{name:'shin'}).cube(S,[x-2.5,0,-4],[5,3,7],plate,{name:'boot'}).cube(S,[x-1.5,6.5,-3.2],[3,3,1],s<0?plate:bone,{name:'knee'});}
-// effect parts for single moves, scaled to nothing in every other animation. They come last so that
-// the other parts keep their textures.
+// an effect part for two moves, scaled to nothing in every other animation. They come last so that the
+// other parts keep their textures.
 const glow=(f,w,h,r)=>(x,y)=>[...(y==0||x==0||x==w-1?GD:[190,255,170]),1];
 m.bone('gullet','head',[0,30,-8]).cube('gullet',[-2.5,29,-8.4],[5,2,1],glow,{name:'gullet'});
-m.bone('hand_nails','forearm_left',[10.5,10,-2.5]);
-for(const[dx,dy,a]of[[-1.6,0,-14],[0,1,0],[1.6,0,14]])m.cube('hand_nails',[10+dx,9.5+dy,-8],[1,1,6],iron,{name:'held_nail',rot:[0,a,0]}).cube('hand_nails',[9.5+dx,9+dy,-2.5],[2,2,1],iron,{name:'held_nail_head'});
 m.pack();
 // ---- animation solver
 const D=Math.PI/180,T=a=>[[a[0],a[4],a[8]],[a[1],a[5],a[9]],[a[2],a[6],a[10]]];
@@ -192,34 +190,10 @@ anims.chain_drag=build('chain_drag',2.4,'once',{
  leg_right:R([[0,0,0,0],[.35,-10,0,-6],[1.3,-10,0,-6],[1.5,-22,0,-6],[1.65,-22,0,-6],[1.85,18,0,-6],[2.4,0,0,0]]),shin_right:R([[0,0,0,0],[1.5,-10,0,0],[1.85,-28,0,0],[2.4,0,0,0]]),
  chain_right:{s:PAY}},
  {step:.025,at:[1.5],chain:{chain_right:whip(0),chain_right_2:whip(.06)},sway:(t,n)=>n.includes('left')?[0,0,Math.sin(t*7)*.15*lerp(W,t)[0]]:[0,0,0]});
-// grave_breath: rear back and fill the lungs, then pour it out from 1.5 to 3.5 s
+// keys that tremble, and the same keys for both arms
 const quake=(from,to,f)=>[...Array(17)].map((_,i)=>{const t=from+(to-from)*i/16;return[+t.toFixed(4),f(i%2?1:-1,i/16)]});
 const both=(ks,z)=>({arm_left:R(ks.map(([t,x,o])=>[t,x,0,o])),arm_right:R(ks.map(([t,x,o])=>[t,x,0,-o]))});
 const elbows=ks=>({forearm_left:R(ks.map(([t,x])=>[t,x,0,0])),forearm_right:R(ks.map(([t,x])=>[t,x,0,0]))});
-anims.grave_breath=build('grave_breath',4.2,'once',{
- body:P([[0,0,0,0],[.5,0,0,1],[1.36,0,.4,2],[1.5,0,-2,-2],[3.5,0,-2,-2],[4.2,0,0,0]]),
- torso:{r:[[0,[0,0,0]],[.5,[14,0,0]],[1.2,[25,0,0]],[1.36,[27,0,0]],[1.5,[-26,0,0]],...quake(1.65,3.5,(k,u)=>[-24+u*4,k*1.8+u*0,k]),[3.75,[-12,0,0]],[4.2,[0,0,0]]]},
- head:{r:[[0,[0,0,0]],[.5,[10,0,0]],[1.2,[24,0,0]],[1.36,[28,0,0]],[1.5,[18,0,0]],...quake(1.65,3.5,(k)=>[17+k*2,k*2,0]),[3.75,[-8,0,0]],[4.2,[0,0,0]]]},
- gullet:{s:[[0,0],[1,0],[1.2,.7],[1.36,.8],[1.5,1.5],[3.5,1.35],[3.75,0],[4.2,0]]},
- ...both([[0,0,0],[.5,-14,24],[1.36,-24,36],[1.5,-34,30],[3.5,-32,30],[4.2,0,0]]),
- ...elbows([[0,0],[.5,30],[1.36,54],[1.5,22],[3.5,24],[4.2,0]]),
- leg_left:R([[0,0,0,0],[1.36,-6,0,5],[1.5,24,0,8],[3.5,24,0,8],[4.2,0,0,0]]),shin_left:R([[0,0,0,0],[1.5,-32,0,0],[3.5,-32,0,0],[4.2,0,0,0]]),
- leg_right:R([[0,0,0,0],[1.36,-6,0,-5],[1.5,-16,0,-8],[3.5,-16,0,-8],[4.2,0,0,0]]),shin_right:R([[0,0,0,0],[1.5,-18,0,0],[3.5,-18,0,0],[4.2,0,0,0]]),
- grave:{p:[[0,[0,0,0]],[1.5,[0,0,0]],...quake(1.65,3.5,(k)=>[k*.3,0,0]),[4.2,[0,0,0]]]}},
- {at:[1.5],sway:(t,n)=>{const w=lerp([[0,0],[1.36,0],[1.5,1],[3.5,1],[4.2,0]],t)[0];return[Math.sin(t*23+(n.includes('left')?2:0))*.12*w,0,.2*w]}});
-// nail_volley: reach up to the crown, rip nails out of it, fling them
-m.pose={};const crown=reach('left',[3.5,40,-6],[150,0,60]);m.pose=null;
-anims.nail_volley=build('nail_volley',1.7,'once',{
- arm_left:R([[0,0,0,0],[.18,80,0,40],[.36,crown[0],0,crown[1]],[.48,crown[0],0,crown[1]],[.58,crown[0]-6,0,crown[1]+22],[.78,188,0,34],[.9,176,0,18],[1,96,0,4],[1.14,52,0,-14],[1.35,44,0,-12],[1.7,0,0,0]]),
- forearm_left:R([[0,0,0,0],[.18,60,0,0],[.36,crown[2],0,0],[.48,crown[2],0,0],[.58,crown[2]-20,0,0],[.78,80,0,0],[.9,60,0,0],[1,2,0,0],[1.14,8,0,0],[1.7,0,0,0]]),
- hand_nails:{s:[[0,0],[.4,0],[.5,1.3],[.96,1.3],[1,0],[1.7,0]]},
- head:R([[0,0,0,0],[.36,-10,0,-6],[.48,-14,0,-8],[.56,16,6,10],[.62,10,4,4],[.9,4,12,0],[1,-8,-6,0],[1.35,-6,-4,0],[1.7,0,0,0]]),
- torso:R([[0,0,0,0],[.36,-4,0,0],[.56,8,8,0],[.85,14,26,0],[1,-20,-22,0],[1.14,-24,-26,0],[1.35,-18,-18,0],[1.7,0,0,0]]),
- body:P([[0,0,0,0],[.85,0,0,1.5],[1,0,-1.5,-2],[1.35,0,-1.5,-2],[1.7,0,0,0]]),
- arm_right:R([[0,0,0,0],[.36,16,0,-14],[.85,64,0,-22],[1,-34,0,-26],[1.35,-28,0,-22],[1.7,0,0,0]]),forearm_right:R([[0,0,0,0],[.85,40,0,0],[1,26,0,0],[1.7,0,0,0]]),
- leg_left:R([[0,0,0,0],[.85,-8,0,4],[1,22,0,4],[1.35,22,0,4],[1.7,0,0,0]]),shin_left:R([[0,0,0,0],[1,-28,0,0],[1.35,-28,0,0],[1.7,0,0,0]]),
- leg_right:R([[0,0,0,0],[.85,10,0,-4],[1,-16,0,-4],[1.35,-16,0,-4],[1.7,0,0,0]]),shin_right:R([[0,0,0,0],[.85,-18,0,0],[1,-8,0,0],[1.7,0,0,0]])},
- {at:[1],sway:(t)=>[0,0,lerp([[0,0],[.56,-.2],[.9,-.35],[1.1,.45],[1.4,-.15],[1.7,0]],t)[0]]});
 // grasping_dead: claw low and strain as if gripping something under the ground, then wrench it up
 anims.grasping_dead=build('grasping_dead',2.3,'once',{
  body:P([[0,0,0,0],[.45,0,-3,0],[1.36,0,-4.5,-1],[1.5,0,.5,1],[1.75,0,0,1],[2.3,0,0,0]]),
@@ -252,7 +226,7 @@ anims.enrage=build('enrage',1.8,'once',{
 // make loops and one-shots end exactly on their first pose (equivalent angles)
 for(const[k,A]of Object.entries(anims)){if(k=='death')continue;for(const ch of Object.values(A.keys))for(const[c,ks]of Object.entries(ch)){if(c=='s')continue;const a=ks[0][1],z=ks.at(-1)[1];
  if(c=='r'&&z.some((v,i)=>Math.abs(v-a[i])>1)){const t=ks.at(-1)[0];ks[ks.length-1]=[+(t-.001).toFixed(4),z];ks.push([t,a])}else ks[ks.length-1]=[ks.at(-1)[0],a]}}
-for(const A of Object.values(anims))for(const b of['gullet','hand_nails'])A.keys[b]||={s:[[0,0],[A.length,0]]};
+for(const A of Object.values(anims))for(const b of['gullet'])A.keys[b]||={s:[[0,0],[A.length,0]]};
 m.anims=anims;
 for(const k of Object.keys(anims)){const A=anims[k];let lo=1e9,at=0,end;for(let i=0;i<=40;i++){const t=A.length*i/40;m.pose=m.sample(k,t);const y=m.bounds()[1][0];if(y<lo){lo=y;at=t}if(i==40)end=m.bounds()}console.log(k,'minY',lo,'at',at.toFixed(2),k=='death'?JSON.stringify(end):'')}m.pose=null;
-finish(m,{box:[11.5,37.4],strikes:{cleave:.6,raise_dead:2,chain_drag:1.5,grave_breath:1.5,nail_volley:1,grasping_dead:1.5,enrage:1},cy:21,scale:7.6,frameScale:3.6});
+finish(m,{box:[11.5,37.4],strikes:{cleave:.6,raise_dead:2,chain_drag:1.5,grasping_dead:1.5,enrage:1},cy:21,scale:7.6,frameScale:3.6});
