@@ -156,8 +156,8 @@ def problems(issues, pulls):
         if issue["status"] == "in-progress" and not (pull and pull["state"] == "OPEN"):
             if issue["work"] is None:
                 found.append((f"lost{n}", f"Issue #{n} is in progress but has no worktree here"))
-            elif "needs:owner-approval" in issue["labels"] and issue["work"]["ahead"] and not issue["work"]["dirty"]:
-                pass  # a finished draft that waits for the owner
+            elif issue["work"]["ahead"] and not issue["work"]["dirty"]:
+                pass  # everything committed: finished, and waiting for the owner or for other work
             elif issue["work"]["idle"] >= STALLED_MINUTES:
                 found.append((f"stalled{n}", f"Issue #{n}: no change for {STALLED_MINUTES} minutes or more"))
     return found
