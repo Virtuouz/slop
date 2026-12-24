@@ -2,7 +2,9 @@
 
 - The Blight Matron and the Mother of Plagues have their own models: a tall stilt-walking matron, and
   a woman rising out of a chimera. Their hitboxes fit them; older configs get the new sizes where the
-  old ones were left as they were.
+  old ones were left as they were. Every move
+  has its own animation and green fire that builds up on her body, and their effects start where her
+  body shows them. The Mother takes 3 s to arrive.
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more

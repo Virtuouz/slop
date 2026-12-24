@@ -2,9 +2,10 @@
   "size": 3.2,
   "shadow": 2.8,
   "speeds": {
-    "walk": 1.5
+    "walk": 2.6
   },
   "strikes": {
+    "spawn": 3,
     "potion_bolt": 1,
     "triple_hex": 2,
     "lantern_ray": 1.5,
@@ -33,27 +34,26 @@
     ],
     "triple_hex": [
       [
-        "warn_lantern_1",
-        "warn_hand_1"
+        "warn_hand_1",
+        "warn_hound"
       ],
       [
-        "warn_lantern_2",
-        "warn_hound",
         "warn_boar",
-        "warn_toad",
         "warn_goat"
       ],
       [
-        "warn_crown",
+        "warn_toad",
         "warn_hand_2"
       ]
     ],
     "potion_bolt": [
       [
-        "warn_hand_1"
+        "warn_hand_1",
+        "warn_hound"
       ],
       [
-        "warn_hand_2"
+        "warn_hand_2",
+        "warn_boar"
       ]
     ],
     "lantern_ray": [
