@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_weapons",
+  "version": "${version}",
+  "name": "Slop Weapons",
+  "description": "Swords, daggers and hammers with a known total power. In development.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.weapons.SlopWeapons"],
+    "client": ["io.github.virtuouz.slop.weapons.client.SlopWeaponsClient"]
+  },
+  "mixins": [
+    "slop_weapons.mixins.json",
+    { "config": "slop_weapons.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.2.0"
+  },
+  "custom": {
+    "slop:side": "both"
+  }
+}

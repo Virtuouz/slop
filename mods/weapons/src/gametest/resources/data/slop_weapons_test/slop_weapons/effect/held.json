@@ -1,0 +1,7 @@
+{
+  "trigger": "slop_weapons:while_held",
+  "actions": [{ "type": "slop_weapons:heal", "amount": 1 }],
+  "price": { "type": "per_unit", "points": 1 },
+  "share": [0.1, 0.1],
+  "weight": 0
+}

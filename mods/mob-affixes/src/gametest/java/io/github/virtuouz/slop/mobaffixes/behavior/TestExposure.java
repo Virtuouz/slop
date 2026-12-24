@@ -45,9 +45,24 @@ public final class TestExposure {
         return test;
     }
 
+    /** Takes this mob's state away, as if its title had none. */
+    public static void none(Mob mob) {
+        mob.setAttached(MoveSet.STAND_IN, () -> null);
+    }
+
     /** As if it had used this many special moves since its last state. */
     public static void movesDone(Mob mob, int count) {
         MoveSet.countMoves(mob, count);
+    }
+
+    /** How many special moves it has counted since its last state. */
+    public static int movesDone(Mob mob) {
+        return MoveSet.movesDone(mob);
+    }
+
+    /** Where the enderman boss thinks the noise it follows is, or null. */
+    public static Vec3 heard(Mob mob) {
+        return MoveSet.exposure(mob, VoidHeraldMoves.Sightless.class).heard();
     }
 
     /** As {@link Attack#expose} does. */

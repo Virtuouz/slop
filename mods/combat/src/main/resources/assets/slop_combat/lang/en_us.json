@@ -1,0 +1,7 @@
+{
+  "key.categories.slop_combat": "Slop Combat",
+  "attribute.name.slop_combat.grip": "Grip",
+  "message.slop_combat.grip": "Your grip is too weak to fight with a two-handed weapon in each hand",
+  "key.slop_combat.roll": "Roll",
+  "disconnect.slop_combat.missing": "This server needs Slop Combat. Install Slop Combat and Fabric API, in the server's version, then join again."
+}

@@ -94,12 +94,23 @@ m.anims.enrage={length:1.8,loop:'once',keys:{
  core:Sc([[0,1],[.4,.8],[.85,.6],[1,2.2],[1.2,1.6],[1.35,2],[1.5,1.7],[1.8,1]]),
  ...stance([[0,0,0],[.4,14,14],[.85,16,18],[1,2,4],[1.5,4,6],[1.8,0,0]]),
  ...jaws([[0,0],[.85,-12],[1,60],[1.15,50],[1.3,62],[1.5,52],[1.8,0]])}};
-// burnt out after the blast: sags, heaves, then the core catches again. Its "strike" is the end.
-m.anims.burnout={length:3,loop:'once',keys:{
- body:P([[0,0,0,0],[.35,0,-4.5,1],[.8,0,-4,1],[1.2,0,-4.8,1],[1.6,0,-4,1],[2,0,-4.8,1],[2.4,0,-4,1],[2.65,0,-4.5,1],[3,0,0,0]]),
- torso:R([[0,0,0,0],[.35,-40,0,7],[.8,-34,0,6],[1.2,-42,0,7],[1.6,-34,0,6],[2,-42,0,7],[2.4,-35,0,6],[2.65,-30,0,4],[3,0,0,0]]),
- head:R([[0,0,0,0],[.35,-28,0,-10],[.8,-20,6,-10],[1.2,-30,3,-10],[1.6,-20,-6,-8],[2,-30,0,-10],[2.4,-22,0,-8],[2.65,-4,0,-3],[3,0,0,0]]),
- core:Sc([[0,1],[.35,.3],[1.2,.25],[1.6,.35],[2,.25],[2.4,.35],[2.65,1.4],[2.8,1.1],[3,1]]),
- ...stance([[0,0,0],[.35,26,26],[2.4,26,26],[2.65,20,18],[3,0,0]]),
- ...jaws([[0,0],[.35,22],[.8,12],[1.2,24],[1.6,12],[2,24],[2.4,14],[2.65,-6],[3,0]])}};
-finish(m,{box:[11,31],strikes:{headbutt:.5,cataclysm:2,pulse:1.5,lunge:1.5,magma_breath:1.5,ember_spit:1,fissure:1.5,enrage:1,burnout:3}});
+// burnt out, over and over: it drags itself low to the ground, its core shrunk and dead, jaws hanging
+const drag=(t,x,z)=>[t,x,0,z];
+const crawlLeg=(side,front,phase)=>{const keys=[0,.6,1.2,1.8,2.4].map((t,i)=>{const lift=(i+phase)%4==0?1:0,swing=[14,5,-5,-14][(i+phase)%4];return drag(t,(front?24:-24)*.55+swing,side*(30-lift*8))});return keys};
+const crawl=(front,left,phase)=>{const n=`leg_${front?'front':'back'}_${left?'left':'right'}`,s=left?-1:1,k=crawlLeg(s,front,phase);return{[n]:R(k),[n+'_lower']:R(k.map(([t,x,,z])=>[t,-x*.9,0,-z*1.1]))}};
+m.anims.burnout={length:2.4,loop:'loop',keys:{
+ body:{...P([[0,0,-6,1],[.6,.8,-6.8,0],[1.2,0,-6,1],[1.8,-.8,-6.8,0],[2.4,0,-6,1]]),...R([[0,0,0,3],[.6,0,4,0],[1.2,0,0,-3],[1.8,0,-4,0],[2.4,0,0,3]])},
+ torso:R([[0,-38,0,6],[.6,-46,5,2],[1.2,-38,0,-6],[1.8,-46,-5,-2],[2.4,-38,0,6]]),
+ head:R([[0,-6,0,-18],[.6,-20,8,-14],[1.2,-8,0,14],[1.8,-20,-8,18],[2.4,-6,0,-18]]),
+ core:Sc([[0,.35],[.6,.28],[1.2,.35],[1.8,.28],[2.4,.35]]),
+ ...crawl(true,true,0),...crawl(true,false,2),...crawl(false,true,3),...crawl(false,false,1),
+ ...jaws([[0,30],[.6,36],[1.2,28],[1.8,36],[2.4,30]])}};
+// the core catches: it snaps upright and throws itself open
+m.anims.relight={length:1,loop:'once',keys:{
+ body:P([[0,0,-6,1],[.25,0,2,-1],[.6,0,1,0],[1,0,0,0]]),
+ torso:R([[0,-38,0,0],[.25,30,0,0],...shake(.35,.7,6,(k,s)=>[24-k*14,0,s*3]),[1,0,0,0]]),
+ head:R([[0,-10,0,-14],[.25,36,0,0],[.6,20,0,0],[1,0,0,0]]),
+ core:Sc([[0,.35],[.25,2.3],[.45,1.6],[.6,1.9],[1,1]]),
+ ...stance([[0,30,30],[.25,0,4],[.6,6,8],[1,0,0]]),
+ ...jaws([[0,30],[.25,60],[.6,44],[1,0]])}};
+finish(m,{box:[11,31],strikes:{headbutt:.5,cataclysm:2,pulse:1.5,lunge:1.5,magma_breath:1.5,ember_spit:1,fissure:1.5,enrage:1,relight:.25}});

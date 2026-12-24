@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -15,27 +17,34 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Makes {@link HitProxy} stand in for the mob it rides. */
+/** Makes {@link HitProxy} and the parts of {@link Bodies} stand in for their mob. */
 @Mixin(Interaction.class)
 abstract class InteractionMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     private void slop_mob_affixes$goWithItsMob(CallbackInfo info) {
         Entity self = (Entity) (Object) this;
-        if (HitProxy.is(self)
-                && !(self.getVehicle() instanceof Mob mob && mob.isAlive())
-                && !self.level().isClientSide) {
+        if (self.level().isClientSide) {
+            return;
+        }
+        if (HitProxy.is(self) && !(self.getVehicle() instanceof Mob mob && mob.isAlive())
+                || Bodies.owner(self) != null && !Bodies.holds(self)) {
             self.discard();
         }
+    }
+
+    /** Arrows fly through other interaction entities. */
+    @ModifyReturnValue(method = "canBeHitByProjectile", at = @At("RETURN"))
+    private boolean slop_mob_affixes$partsStopArrows(boolean can) {
+        return can || Bodies.owner((Entity) (Object) this) != null;
     }
 
     @Inject(method = "skipAttackInteraction", at = @At("HEAD"), cancellable = true)
     private void slop_mob_affixes$passOnHits(
             Entity attacker, CallbackInfoReturnable<Boolean> info) {
         Entity self = (Entity) (Object) this;
-        if (HitProxy.is(self)
-                && attacker instanceof Player player
-                && self.getVehicle() instanceof Mob mob) {
-            player.attack(mob);
+        Mob mob = Bodies.target(self);
+        if (mob != null && attacker instanceof Player player) {
+            Bodies.strike(self, () -> player.attack(mob));
             info.setReturnValue(true);
         }
     }
@@ -48,9 +57,8 @@ abstract class InteractionMixin {
     private void slop_mob_affixes$passOnClicks(
             Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info) {
         Entity self = (Entity) (Object) this;
-        if (!HitProxy.is(self)
-                || !(player instanceof ServerPlayer server)
-                || !(self.getVehicle() instanceof Mob mob)) {
+        Mob mob = Bodies.target(self);
+        if (mob == null || !(player instanceof ServerPlayer server)) {
             return;
         }
         for (InteractionHand used : InteractionHand.values()) {

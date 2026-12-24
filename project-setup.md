@@ -67,6 +67,7 @@ Code moves into the core when a second mod needs it, not before. It starts with:
 - **`api.config`**: one settings file per mod, described by a codec.
 - **`/slop reload`**: rereads every Slop settings file, for operators.
 - **The settings screen pattern**: the core has one real setting, `debug_logging`, which mainly shows how a mod wires up its file and screen.
+- **`api.combat` and `api.loot`**: how Slop Combat, Slop Weapons and Mob Affixes meet without depending on each other. See [the plan](docs/combat-and-weapons.md#3-the-shared-interface-in-the-core). Without anyone registered, every call does nothing.
 
 Packages show what other mods may use: `api` is public and kept stable, and `impl` can change at any time. A breaking change to `api` raises the core's major version, or its minor version while it is still 0.x.
 
@@ -77,7 +78,10 @@ Every mod declares where it has to be installed, in the `custom` block of its `f
 - `"slop:side": "server"` means players don't need it. This is the default choice.
 - `"slop:side": "both"` means players must install it too.
 
-Keep Fabric's own `"environment"` field at `"*"` for both. Setting it to `"server"` would stop the mod loading in single player.
+- `"slop:side": "client"` means only players who want it install it, such as Slop Tooltips. These
+  mods alone set Fabric's `"environment"` to `"client"`.
+
+Keep Fabric's own `"environment"` field at `"*"` for the other two. Setting it to `"server"` would stop the mod loading in single player.
 
 A server-side mod must follow three rules:
 
@@ -862,7 +866,7 @@ public final class SlopCommand {
   "version": "${version}",
   "name": "Slop Core",
   "description": "Shared code for the Slop mods.",
-  "authors": ["Gio"],
+  "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {

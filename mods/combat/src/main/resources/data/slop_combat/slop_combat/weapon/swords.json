@@ -1,0 +1,5 @@
+{
+  "items": "#minecraft:swords",
+  "moveset": "slop_combat:sword",
+  "priority": -10
+}

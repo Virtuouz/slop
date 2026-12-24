@@ -90,7 +90,8 @@ public final class MinibossRulesGameTest implements FabricGameTest {
         helper.assertTrue(dropped(helper, netherite, Items.ENCHANTED_BOOK) == 1, "book");
         clearDrops(helper, netherite);
 
-        Mob iron = spawn(helper, EntityType.HUSK, Tier.IRON);
+        // Not a husk, which now and then drops an ingot of its own.
+        Mob iron = spawn(helper, EntityType.SPIDER, Tier.IRON);
         iron.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
         helper.assertTrue(dropped(helper, iron, Items.IRON_INGOT) == 1, "one iron ingot");
         clearDrops(helper, iron);

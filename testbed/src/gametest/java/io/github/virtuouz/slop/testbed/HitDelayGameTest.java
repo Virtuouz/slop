@@ -1,0 +1,127 @@
+package io.github.virtuouz.slop.testbed;
+
+import io.github.virtuouz.slop.combat.api.Attack;
+import io.github.virtuouz.slop.combat.api.Moveset;
+import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.SwingTimer;
+import io.github.virtuouz.slop.combat.impl.Swings;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * How long a weapon takes from the attack key to the hit, so that it doesn't creep up again. A
+ * light attack starts when the key is let go, a heavy one when it has been held long enough, and
+ * each then hits within these ticks. With a tap of 2 ticks that makes a light sword hit 4 ticks
+ * after the press; a heavy one hits 10 after it, the hold being 6.
+ */
+public final class HitDelayGameTest implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSwordsLightAttackHits(GameTestHelper helper) {
+        swing(helper, "minecraft:diamond_sword", 0, 2);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSwordsHeavyAttackHits(GameTestHelper helper) {
+        swing(helper, "minecraft:diamond_sword", 1, 4);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aDaggersLightAttackHits(GameTestHelper helper) {
+        swing(helper, "slop_weapons:dagger", 0, 2);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aDaggersHeavyAttackHits(GameTestHelper helper) {
+        swing(helper, "slop_weapons:dagger", 1, 3);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anAxesLightAttackHits(GameTestHelper helper) {
+        swing(helper, "minecraft:diamond_axe", 0, 3);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anAxesHeavyAttackHits(GameTestHelper helper) {
+        swing(helper, "minecraft:diamond_axe", 1, 7);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aHammersLightAttackHits(GameTestHelper helper) {
+        swing(helper, "slop_weapons:hammer", 0, 4);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aHammersHeavyAttackHits(GameTestHelper helper) {
+        swing(helper, "slop_weapons:hammer", 1, 9);
+    }
+
+    /** Every attack of every tier, the slow wooden axe among them. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noAttackOfAnyTierIsSlower(GameTestHelper helper) {
+        for (String tier :
+                new String[] {"wooden", "stone", "iron", "golden", "diamond", "netherite"}) {
+            every(helper, "minecraft:" + tier + "_sword", 2, 4);
+            every(helper, "minecraft:" + tier + "_axe", 3, 7);
+        }
+        every(helper, "slop_weapons:dagger", 2, 3);
+        every(helper, "slop_weapons:hammer", 4, 9);
+        helper.succeed();
+    }
+
+    private static ItemStack item(String id) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
+    }
+
+    private static Moveset moveset(GameTestHelper helper, ItemStack stack) {
+        return Movesets.of(helper.getLevel().registryAccess(), stack).orElseThrow().moveset();
+    }
+
+    private static void every(GameTestHelper helper, String id, int light, int heavy) {
+        Moveset moveset = moveset(helper, item(id));
+        for (Attack attack : moveset.light()) {
+            check(helper, id, attack, light);
+        }
+        check(helper, id, moveset.heavy().orElseThrow(), heavy);
+    }
+
+    private static void check(GameTestHelper helper, String id, Attack attack, int within) {
+        // However slow the weapon is.
+        int ticks = attack.hitTick(SwingTimer.length(attack, 0.1));
+        helper.assertTrue(ticks <= within, id + " hits after " + ticks + " ticks");
+    }
+
+    /** A real swing: the damage is there {@code within} ticks after it starts. */
+    private static void swing(GameTestHelper helper, String id, int kind, int within) {
+        ServerPlayer player = SwingEffectGameTest.player(helper, item(id));
+        // A bare item of the weapon mod has no stats yet: give its wielder its type's speed.
+        if (id.startsWith("slop_weapons:")) {
+            double speed = id.endsWith("hammer") ? 0.8 : 2.0;
+            player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(speed);
+        }
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
+        husk.setNoAi(true);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        husk.setHealth(1000);
+        helper.runAfterDelay(
+                1, () -> helper.assertTrue(Swings.attack(player, 1, kind), "Swing refused"));
+        helper.runAfterDelay(
+                1 + within,
+                () -> {
+                    helper.assertTrue(
+                            Swings.hits(player, 1, List.of(husk.getId())), "Hits refused");
+                    helper.assertTrue(husk.getHealth() < 1000, "No damage yet");
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    helper.succeed();
+                });
+    }
+}

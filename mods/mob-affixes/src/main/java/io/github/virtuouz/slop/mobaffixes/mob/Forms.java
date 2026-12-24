@@ -32,10 +32,10 @@ final class Forms {
                                     "Corpse Goliath"),
                     mob("skeleton"),
                             List.of(
-                                    "Antlered Skeleton",
-                                    "Mourning Skeleton",
-                                    "Boneguard",
-                                    "Carrion Stag"),
+                                    "Skeleton Apprentice",
+                                    "Fevered Scholar",
+                                    "Runebound Adept",
+                                    "Fleshless Magus"),
                     mob("spider"),
                             List.of(
                                     "Pallid Spider",

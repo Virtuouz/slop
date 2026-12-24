@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.function.Consumer;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -43,12 +44,21 @@ public final class ConfigFile<T> {
      *
      * @param version the current number
      * @param reset the top level settings that go back to their defaults
+     * @param resetBelow only files older than this version lose them
+     * @param change edits what is left of an older file, for what can be taken over without losing
+     *     the owner's values
      */
-    public record Upgrade(int version, Set<String> reset) {
-        /** Changes an older file's settings. Returns false if the file isn't older. */
-        private boolean apply(JsonElement json) {
+    public record Upgrade(
+            int version, Set<String> reset, int resetBelow, Consumer<JsonObject> change) {
+        /** Resets these settings in every older file. */
+        public Upgrade(int version, Set<String> reset) {
+            this(version, reset, version, file -> {});
+        }
+
+        /** Changes an older file's settings. Returns the reset ones, or empty if it isn't older. */
+        private Optional<Set<String>> apply(JsonElement json) {
             if (!json.isJsonObject()) {
-                return false;
+                return Optional.empty();
             }
             JsonObject file = json.getAsJsonObject();
             JsonElement found = file.get(VERSION);
@@ -57,11 +67,14 @@ public final class ConfigFile<T> {
                     && !(found.isJsonPrimitive()
                             && found.getAsJsonPrimitive().isNumber()
                             && found.getAsInt() < version)) {
-                return false;
+                return Optional.empty();
             }
-            reset.forEach(file::remove);
+            Set<String> gone =
+                    found == null || found.getAsInt() < resetBelow ? reset : Set.<String>of();
+            gone.forEach(file::remove);
+            change.accept(file);
             file.addProperty(VERSION, version);
-            return true;
+            return Optional.of(gone);
         }
     }
 
@@ -137,9 +150,12 @@ public final class ConfigFile<T> {
         JsonElement json;
         boolean changed;
         boolean older;
+        Set<String> gone;
         try {
             json = JsonParser.parseString(Files.readString(path));
-            older = upgrade.isPresent() && upgrade.get().apply(json);
+            Optional<Set<String>> applied = upgrade.flatMap(steps -> steps.apply(json));
+            older = applied.isPresent();
+            gone = applied.orElse(Set.of());
             T read = codec.parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
             changed = addMissing(json, encode(read)) || older;
             value = read;
@@ -156,10 +172,12 @@ public final class ConfigFile<T> {
                     Path kept = keepOld();
                     write(json);
                     SlopCore.LOGGER.warn(
-                            "Upgraded {}. These settings are back to their defaults: {}. The old"
-                                    + " file was kept as {}",
+                            "Upgraded {}. {}. The old file was kept as {}",
                             path,
-                            String.join(", ", upgrade.get().reset()),
+                            gone.isEmpty()
+                                    ? "Your settings are kept, and new entries were added"
+                                    : "These settings are back to their defaults: "
+                                            + String.join(", ", gone),
                             kept.getFileName());
                 } else {
                     write(json);
