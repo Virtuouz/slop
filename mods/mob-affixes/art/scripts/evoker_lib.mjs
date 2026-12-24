@@ -32,6 +32,30 @@ export const wax=rim(calm([184,170,138]),.16,.14);
 export const tooth=calm([186,174,148]);
 export const flesh=rim(calm([128,88,84]),.3,.5);
 export const flame=(f,w,h,r)=>(x,y)=>[...mix(HOTR,RED,h>1?1-y/(h-1):r()*.5),1];
+/** What a warning is made of: blood that burns. */
+export const ember=(f,w,h,r)=>{const tall=h>=w,n=tall?w:h;return(x,y)=>{const a=tall?x:y,edge=n>1&&(a==0||n>2&&a==n-1);
+ return[...(edge?mix([92,6,10],[120,10,14],r()):mix(RED,HOTR,r()*.35)),1]}};
+/** The bright heart of a warning, which travels as the warning builds. */
+export const core=(f,w,h,r)=>(x,y)=>[...mix([255,98,70],[255,160,122],r()),1];
+/** A lit thread: thin as any, two tones along it. */
+export const litThread=(f,w,h,r)=>(x,y)=>[...(y%5<3?[176,18,20]:[122,10,14]),1];
+/** Cuts a ring into n arcs on bones of their own, so that it can burst outward without growing thick. The warning's
+ * cubes go along, on bones `warn_<i>`. Arc 0 starts at the right, in the ring's own plane. */
+export function arcs(m,ring,warn,n,from){const C=find(m,ring).pivot;
+ for(let i=0;i<n;i++){m.bone(ring+'_arc_'+i,ring,C);m.bone(warn+'_'+i,ring+'_arc_'+i,C)}
+ for(const[src,dst]of[[ring,ring+'_arc_'],[warn,warn+'_']]){const b=find(m,src);b.cubes=b.cubes.filter(c=>{const x=c.from[0]+c.size[0]/2-C[0],y=c.from[1]+c.size[1]/2-C[1];
+   if(Math.hypot(x,y)<from)return true;find(m,dst+Math.floor((Math.atan2(y,x)/(2*Math.PI)+1)%1*n)).cubes.push(c);return false})}
+ if(!find(m,warn).cubes.length)m.bones.splice(m.bones.indexOf(find(m,warn)),1)}
+/** The outline at night: a cold light on the upper edge of what stands at the top and the sides of a body, and along
+ * one side of the bars of a ring. A glowing pixel is as bright by day, so the colour is kept close to what is round it:
+ * it all but vanishes in sunlight and still stands off a night sky. Every third cube of what is seen from behind goes
+ * without, or the back is all lines. */
+export function moonlit(m,bones,names,{k=.6,a=.7,tone=[150,164,205],ring=tone,robe=tone}={}){const lit=(mat,bar,low)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);
+   const on=bar?(f=='north'||f=='south'||f=='east'||f=='west')&&x==0:f=='up'?y==0||y==h-1||x==0||x==w-1:f!='down'&&y==0;
+   return on?[...mix(v.slice(0,3),bar?ring:low?robe:tone,k),a]:v}};
+ let behind=0;
+ for(const b of m.bones){const bar=bones.test(b.name);for(const c of b.cubes){if(/^(train|back|back_slab|hump|collar_back|robe)$/.test(c.name)&&behind++%3==2)continue;
+   if(bar||names.test(c.name))c.mat=lit(c.mat,bar,c.name=='robe')}}}
 /** The red thread that holds the family up. */
 export const red=(f,w,h,r)=>(x,y)=>[...[104+r()*16,12,16],.55];
 /** Invented script on a strip: short broken strokes, one of them lit. */
@@ -97,6 +121,9 @@ export function packed(build){for(const[w,h]of[[128,128],[128,256],[256,256],[25
  * it is here, even when it is wholly clear. So each pixel glows fully or, if it was meant to glow only faintly, not
  * at all. */
 export function glowing(m){const g=m.glow;for(let i=0;i<g.length;i+=4)if(g[i+3]<128)g.fill(0,i,i+4);else g[i+3]=255;return m}
+/** Where a raid captain's banner is drawn: the foot of its cloth, behind the back and leaning away. The places were
+ * found so that pole and cloth pass through nothing, whatever the body does. */
+export function banner(m,y,z,lean){const t=m.bones.find(b=>b.name=='torso').pivot;m.bone('banner','torso',[0,t[1]+y,t[2]+z],[lean,0,0])}
 /** Moves everything so that the lowest point stands on the ground. */
 export function ground(m){const dy=-m.bounds()[1][0];for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]+dy,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+dy,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+dy,c.pivot[2]]}}return m}
 /** Writes the .bbmodel to art/looks/evoker/ (see TIERS.md) and the game files to out/. */

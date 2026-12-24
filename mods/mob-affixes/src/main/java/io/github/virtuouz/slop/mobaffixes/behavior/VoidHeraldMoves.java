@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -42,11 +44,54 @@ final class VoidHeraldMoves extends MoveSet {
 
     private static final Fx.Theme THEME = Fx.VOID;
 
+    // Where the drawn bodies of the two big bosses hold what a move comes out of, in blocks at
+    // their
+    // default sizes: ahead, up, and to its own right.
+    private static final Spot CLAW =
+            new Spot(-0.2, 2.3, 1.1, new Vec3(1.3, 4.2, 2.45), new Vec3(-0.1, 6.2, 2.65));
+    private static final Spot FACE =
+            new Spot(0.6, 2.75, 0, new Vec3(1.85, 4.2, 0.75), new Vec3(1.55, 8.7, 0.5));
+    private static final Spot HAND =
+            new Spot(0.8, 2.2, 0, new Vec3(3.5, 3.2, 0.6), new Vec3(3.2, 6.8, 0.75));
+    private static final Spot SCREAM =
+            new Spot(0.3, 2.9, 0, new Vec3(1.55, 4.05, 0), new Vec3(-0.3, 8.2, 0.75));
+    // The face while it hides behind its hands.
+    private static final Spot BOWED =
+            new Spot(0.3, 2.8, 0, new Vec3(1.8, 1.6, 0.25), new Vec3(2.9, 6.6, 0.4));
+
+    /** A point of the body: for the standing size of the old body, and on the two drawn ones. */
+    private record Spot(double ahead, double up, double right, Vec3 netherite, Vec3 netherStar) {
+        Vec3 of(Mob mob) {
+            Tier tier = AffixedMobs.get(mob).tier();
+            if (!tier.isMiniboss()) {
+                return Aim.point(mob, ahead, up, right);
+            }
+            // Aim.point grows by the scale over SIZE, so these are taken back by the default.
+            boolean star = tier == Tier.NETHER_STAR;
+            Vec3 at = (star ? netherStar : netherite).scale(SIZE / (star ? 3.1 : 1.8));
+            return Aim.point(mob, at.x, at.y, at.z);
+        }
+    }
+
+    // Two seconds, as long as the spawn animation.
+    private static final int ARRIVAL_TICKS = 40;
+
     VoidHeraldMoves() {
         super(
                 SIZE,
                 new Scream(),
                 List.of(new Swipe(), new Veil(), new VoidPull(), new VoidGaze(), new RiftOrbs()));
+    }
+
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier().isMiniboss() ? ARRIVAL_TICKS : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        Fx.sound((ServerLevel) mob.level(), mob.position(), SoundEvents.PORTAL_TRIGGER, 1, 0.5);
+        Fx.sound((ServerLevel) mob.level(), mob.position(), SoundEvents.ENDERMAN_STARE, 2, 0.5);
     }
 
     @Override
@@ -121,7 +166,7 @@ final class VoidHeraldMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             // The raised claw smokes.
-            Vec3 claw = Aim.point(attack.mob, -0.2, 2.3, 1.1);
+            Vec3 claw = CLAW.of(attack.mob);
             Fx.burst(attack.level(), ParticleTypes.REVERSE_PORTAL, claw, 3, 0.15, 0.02);
             Fx.burst(attack.level(), THEME.dust(1.1), claw, 2, 0.2, 0);
         }
@@ -151,7 +196,8 @@ final class VoidHeraldMoves extends MoveSet {
             // Three claw marks across the whole arc.
             Vec3 side = Fx.side(front);
             double out = reach + 0.4;
-            for (int i = -10; i <= 10; i++) {
+            // Every other step: any denser and it hides the body that swung.
+            for (int i = -10; i <= 10; i += 2) {
                 double angle = Math.toRadians(i * attack.get("arc_degrees") / 20);
                 Vec3 at =
                         mob.position()
@@ -162,8 +208,8 @@ final class VoidHeraldMoves extends MoveSet {
                 }
             }
             Vec3 middle = mob.position().add(front.scale(1.6)).add(0, 1.3, 0);
-            Fx.burst(level, ParticleTypes.SWEEP_ATTACK, middle, 3, 0.7, 0);
-            Fx.burst(level, ParticleTypes.REVERSE_PORTAL, middle, 25, 0.8, 0.05);
+            Fx.burst(level, ParticleTypes.SWEEP_ATTACK, middle, 2, 0.7, 0);
+            Fx.burst(level, ParticleTypes.REVERSE_PORTAL, middle, 12, 0.8, 0.05);
             Fx.sound(level, middle, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5, 0.5);
             Fx.sound(level, middle, SoundEvents.PHANTOM_BITE, 1.2, 0.6);
         }
@@ -402,7 +448,7 @@ final class VoidHeraldMoves extends MoveSet {
         }
 
         static Vec3 head(Mob mob) {
-            return Aim.point(mob, 0.6, 2.75, 0);
+            return FACE.of(mob);
         }
 
         private static void gaze(Attack attack, int tick) {
@@ -559,13 +605,7 @@ final class VoidHeraldMoves extends MoveSet {
             }
             // A thread from its hands to where the hole will be.
             if (tick % 3 == 0) {
-                Fx.crackle(
-                        level,
-                        THEME.fading(0.8),
-                        Aim.point(attack.mob, 0.8, 2.2, 0),
-                        heart,
-                        0.8,
-                        0.3);
+                Fx.crackle(level, THEME.fading(0.8), HAND.of(attack.mob), heart, 0.8, 0.3);
             }
         }
 
@@ -885,7 +925,7 @@ final class VoidHeraldMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             super.warn(attack, tick);
-            Vec3 head = Aim.point(attack.mob, 0.3, 2.9, 0);
+            Vec3 head = SCREAM.of(attack.mob);
             Fx.gather(attack.level(), ParticleTypes.REVERSE_PORTAL, head, 2, 4);
             if (tick == 1) {
                 Fx.sound(attack.level(), head, SoundEvents.WARDEN_SONIC_CHARGE, 2, 0.7);
@@ -897,7 +937,7 @@ final class VoidHeraldMoves extends MoveSet {
             super.strike(attack);
             ServerLevel level = attack.level();
             Vec3 foot = attack.mob.position();
-            Vec3 head = Aim.point(attack.mob, 0.3, 2.9, 0);
+            Vec3 head = SCREAM.of(attack.mob);
             Fx.burst(level, ParticleTypes.SONIC_BOOM, head, 1, 0, 0);
             Fx.burst(level, ParticleTypes.SQUID_INK, head, 50, 0.2, 0.3);
             Fx.column(level, ParticleTypes.REVERSE_PORTAL, foot, 6, 1.5, 80, 0.2);
@@ -1289,7 +1329,9 @@ final class VoidHeraldMoves extends MoveSet {
         }
 
         private Vec3 eye() {
-            return Aim.point(mob, 0.3, grown(EYE_HEIGHT), 0);
+            return AffixedMobs.get(mob).tier().isMiniboss()
+                    ? BOWED.of(mob)
+                    : Aim.point(mob, 0.3, grown(EYE_HEIGHT), 0);
         }
 
         /**

@@ -1,0 +1,177 @@
+package io.github.virtuouz.slop.weapons.client;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
+import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.api.score.Tiers;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.weapons.impl.WeaponItems;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.look.MaterialColors;
+import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+
+/** The model of each weapon, built the first time it is seen and kept. */
+public final class WeaponModels {
+    // A material a data pack no longer has.
+    private static final int UNKNOWN_COLOR = 0x9A8F9E;
+
+    private static final Map<Key, WeaponModel> MODELS = new HashMap<>();
+
+    private record Key(
+            WeaponLook.Request request, Integer color, Optional<ResourceLocation> material) {}
+
+    private WeaponModels() {}
+
+    static void register() {
+        ColorProviderRegistry.ITEM.register(
+                (stack, color) -> 0xFF000000 | color,
+                WeaponItems.SWORD,
+                WeaponItems.DAGGER,
+                WeaponItems.HAMMER);
+        // Another world may have other materials, other resource packs other pictures.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> MODELS.clear());
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
+                .registerReloadListener(
+                        new SimpleSynchronousResourceReloadListener() {
+                            @Override
+                            public ResourceLocation getFabricId() {
+                                return ResourceLocation.fromNamespaceAndPath(
+                                        SlopWeapons.MOD_ID, "weapon_looks");
+                            }
+
+                            @Override
+                            public void onResourceManagerReload(ResourceManager manager) {
+                                MODELS.clear();
+                            }
+                        });
+    }
+
+    /** {@code base} is the item's model file. */
+    public static BakedModel of(ItemStack stack, BakedModel base) {
+        ClientLevel level = Minecraft.getInstance().level;
+        WeaponData data = Weapons.data(stack);
+        Optional<Material> material =
+                level == null ? Optional.empty() : Weapons.material(level.registryAccess(), stack);
+        WeaponLook.Request request =
+                new WeaponLook.Request(
+                        BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(),
+                        data.blade(),
+                        data.handle(),
+                        data.named(),
+                        Tiers.of(data.score()));
+        Integer color = material.map(found -> found.color().getValue()).orElse(null);
+        return MODELS.computeIfAbsent(
+                new Key(request, color, data.material()), key -> build(key, base));
+    }
+
+    private static WeaponModel build(Key key, BakedModel base) {
+        ResourceManager resources = Minecraft.getInstance().getResourceManager();
+        WeaponLook.Files files = new ResourceFiles(resources);
+        WeaponLook.Result look = WeaponLook.compose(files, key.request(), colors(files, key));
+        return WeaponModel.of(
+                look,
+                key.request().tier(),
+                base,
+                Minecraft.getInstance()
+                        .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                        .apply(
+                                ResourceLocation.fromNamespaceAndPath(
+                                        SlopWeapons.MOD_ID, "item/weapon_pixel")));
+    }
+
+    /** A resource pack's colors for the material, else ones made from the color in its data. */
+    private static MaterialColors colors(WeaponLook.Files files, Key key) {
+        // A weapon without a material looks like iron.
+        ResourceLocation id =
+                key.material()
+                        .orElse(ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "iron"));
+        int color = key.color() == null ? UNKNOWN_COLOR : key.color();
+        ResourceLocation file = id.withPath("weapon_looks/material/" + id.getPath() + ".json");
+        try {
+            Optional<JsonObject> look =
+                    files.text(file).map(text -> JsonParser.parseString(text).getAsJsonObject());
+            if (look.isPresent()) {
+                MaterialColors colors = MaterialColors.of(hex(look.get(), "color", color));
+                return look.get().has("fleck")
+                        ? colors.withFleck(hex(look.get(), "fleck", color))
+                        : colors;
+            }
+        } catch (JsonParseException | IllegalStateException | NumberFormatException e) {
+            SlopWeapons.LOGGER.warn("{} is skipped: {}", file, e.getMessage());
+        }
+        return MaterialColors.of(color);
+    }
+
+    private static int hex(JsonObject json, String name, int otherwise) {
+        return json.has(name)
+                ? Integer.parseInt(json.get(name).getAsString().substring(1), 16)
+                : otherwise;
+    }
+
+    private record ResourceFiles(ResourceManager resources) implements WeaponLook.Files {
+        @Override
+        public Optional<WeaponLook.Image> image(ResourceLocation file) {
+            return resources
+                    .getResource(file)
+                    .flatMap(resource -> {
+                        try (InputStream in = resource.open();
+                                NativeImage image = NativeImage.read(in)) {
+                            int[] pixels = new int[image.getWidth() * image.getHeight()];
+                            for (int i = 0; i < pixels.length; i++) {
+                                // NativeImage keeps blue where ARGB has red.
+                                int abgr =
+                                        image.getPixelRGBA(
+                                                i % image.getWidth(), i / image.getWidth());
+                                pixels[i] =
+                                        abgr & 0xFF00FF00 | (abgr & 255) << 16 | abgr >> 16 & 255;
+                            }
+                            return Optional.of(new WeaponLook.Image(image.getWidth(), pixels));
+                        } catch (IOException e) {
+                            SlopWeapons.LOGGER.warn("Can't read {}: {}", file, e.getMessage());
+                            return Optional.empty();
+                        }
+                    });
+        }
+
+        @Override
+        public Optional<String> text(ResourceLocation file) {
+            return resources
+                    .getResource(file)
+                    .flatMap(resource -> {
+                        try (Reader reader = resource.openAsReader()) {
+                            StringBuilder text = new StringBuilder();
+                            char[] buffer = new char[256];
+                            for (int n = reader.read(buffer); n >= 0; n = reader.read(buffer)) {
+                                text.append(buffer, 0, n);
+                            }
+                            return Optional.of(text.toString());
+                        } catch (IOException e) {
+                            SlopWeapons.LOGGER.warn("Can't read {}: {}", file, e.getMessage());
+                            return Optional.empty();
+                        }
+                    });
+        }
+    }
+}

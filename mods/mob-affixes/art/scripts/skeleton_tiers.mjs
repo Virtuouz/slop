@@ -21,6 +21,9 @@ hooks.build=(m,t)=>{if(t>3)return;const B=n=>m.bones.find(b=>b.name==n),sub=(nam
  if(t==2){mark('warn_hand','forearm_left','hand',1,7);mark('warn_arm','arm_left','upper_arm',2,5);mark('warn_eye','head','skull',1,3.6,1);}
  if(t==3){mark('warn_hands','forearm_left','forearm',2,5.5);mark('warn_hands_other','forearm_right','forearm',2,5.5);mark('warn_brow','head','skull',2,3,1);
   for(const s of['left','right']){const h=B('item_'+s).pivot;sub('hand_'+s,'forearm_'+s,h,c=>['hand','finger','ring'].includes(c.name));}
+  { // the splinter he has broken off, in the throwing hand, sharp end up and forward
+   const h=B('item_left').pivot,bone=()=>()=>[216,206,180,0],tip=()=>()=>[240,235,218,0],cube=(y,z,w,l,mat)=>({name:'shard',from:[h[0]-w/2,h[1]+y,h[2]+z-w/2],size:[w,l,w],mat,pivot:[...h],rotation:[35,0,0],inflate:0,late:true});
+   m.bones.push({name:'shard',parent:'hand_left',pivot:[...h],rotation:[0,0,0],cubes:[cube(-3.5,0,2,4,bone),cube(.5,0,2,4,bone),cube(4.5,0,1,3,tip)]});}
   sub('flesh_1','torso',B('torso').pivot,c=>['coat_front','vest'].includes(c.name));
   for(const s of['left','right'])sub('flesh_2_'+s,'arm_'+s,B('arm_'+s).pivot,c=>c.name=='sleeve');
   sub('flesh_3','tabard',B('tabard').pivot,c=>c.name=='tunic_skirt');sub('flesh_3_side','torso',B('torso').pivot,c=>c.name=='coat_side');sub('flesh_4','torso',B('torso').pivot,c=>c.name=='coat_back');}};
@@ -199,11 +202,13 @@ function animate(m,t){const anim3=(mm,len,fn,o={})=>anim(mm,len,fn,{...o,carry:t
   A.draw_bow=anim3(m,1,(o,u)=>{const raise=ramp(u,0,.35),pull=ramp(u,.22,.95);
    draw(o,d,raise,pull,t==1?shake(u,1,0,1.6)*2.6*pull:t==2?shake(u,1,.3)*.5*pull:0);
    if(t==0)R(o,'head',0,0,pulse(u,.5,.8,2,3)*6);if(t==2){R(o,'head',0,0,-14*raise);R(o,'torso',0,0,-6*pull);}},{loop:'hold_on_last_frame',fps:30,clear:1,carry:u=>1-ramp(u,0,.35)});}
- else{ // Diamond casts without a bow: the hands draw the shot apart between them, and it grows
-  A.draw_bow=anim3(m,1,(o,u)=>{const k=ramp(u,0,.3),p=ramp(u,.2,.95);R(o,'torso',5*p,14*p);R(o,'head',-6*p,-12*p);
-   R(o,'arm_left',20*k,-18*k,8*k);R(o,'forearm_left',10*k,-14*p);R(o,'arm_right',-16*p+14*k,-40*p,-12*p);R(o,'forearm_right',26*p,-20*p);
-   for(const[n,s]of[['left',1],['right',-1]])R(o,'hand_'+n,wav(u,.25,1,s*.2)*14,s*wav(u,.33)*12,s*p*30);
-   S(o,'arrow',1+p*1.4+wav(u,.18)*.12*p);R(o,'arrow',0,0,720*u);cloth(o,u,1,1,-p*8);},{loop:'hold_on_last_frame',fps:30,carry:0});}
+ else // Diamond has no bow (#87): he snaps a splinter off himself, takes it back over his shoulder and throws it.
+  // It leaves his hand at 1.0, when the arm comes through, and the arm follows it down
+  A.bone_throw=anim3(m,1.4,(o,u)=>{const back=ramp(u,0,.6)*(1-ramp(u,.8,.98)),fling=ramp(u,.8,1)*(1-ramp(u,1.12,1.4)),tr=shake(u,1.4,.3)*pulse(u,.3,.5,.75,.85);
+   R(o,'torso',back*8-fling*14,-back*26+fling*24);R(o,'head',-back*6+fling*8,back*22-fling*18);
+   R(o,'arm_left',back*150+fling*62+tr*4,-back*8-fling*14,back*24);R(o,'forearm_left',back*62+fling*8);R(o,'hand_left',-back*30+fling*-35);
+   R(o,'arm_right',back*46+fling*-24,0,-back*18-fling*14);R(o,'forearm_right',back*18);R(o,'drape_right',back*-8+fling*22);R(o,'braid',fling*20);
+   S(o,'shard',u<.98?.4+.6*ramp(u,0,.35):.01);},{loop:'once',fps:30,carry:0});
  // ---- abilities (#16)
  if(t==2){const hi=drawn(m,52);
   // rune_arrow, strikes at 1.6: a quick draw upward, the arrow leaves at 0.5 and hangs; he holds it there with his
@@ -230,9 +235,9 @@ function animate(m,t){const anim3=(mm,len,fn,o={})=>anim(mm,len,fn,{...o,carry:t
 const SIZE=[1,1,1.08,1.18];
 // The walks were made for this many blocks a second.
 const settings=t=>({size:SIZE[t],speeds:{walk:2.5},shadow:+(SIZE[t]*.45).toFixed(2),tracking:{bone:'look',range:16,yaw:70,pitch:40},
- strikes:t==2?{rune_arrow:1.6,unsteady_magic:1.5}:t==3?{rune_circle:1.5}:undefined,
+ strikes:t==2?{rune_arrow:1.6,unsteady_magic:1.5}:t==3?{rune_circle:1.5,bone_throw:1}:undefined,
  warnings:t==2?{rune_arrow:[['warn_hand'],['warn_arm'],['warn_eye']]}:t==3?{rune_circle:[['warn_brow'],['warn_hands','warn_hands_other']]}:undefined,
- parts:{holding_bow:{show:['bow']},...(t==3?{flesh_price_1:{hide:['flesh_1']},flesh_price_2:{hide:['flesh_1','flesh_2_left','flesh_2_right']},flesh_price_3:{hide:['flesh_1','flesh_2_left','flesh_2_right','flesh_3','flesh_3_side']},flesh_price_4:{hide:['flesh_1','flesh_2_left','flesh_2_right','flesh_3','flesh_3_side','flesh_4']}}:{})},
+ parts:{holding_bow:{show:['bow']},...(t==3?{playing_bone_throw:{show:['shard']},flesh_price_1:{hide:['flesh_1']},flesh_price_2:{hide:['flesh_1','flesh_2_left','flesh_2_right']},flesh_price_3:{hide:['flesh_1','flesh_2_left','flesh_2_right','flesh_3','flesh_3_side']},flesh_price_4:{hide:['flesh_1','flesh_2_left','flesh_2_right','flesh_3','flesh_3_side','flesh_4']}}:{})},
 });
 export const look=t=>animate(skeleton(t),t);
 

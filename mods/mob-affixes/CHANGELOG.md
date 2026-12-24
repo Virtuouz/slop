@@ -5,8 +5,19 @@
   old ones were left as they were. Every move
   has its own animation and green fire that builds up on her body, and their effects start where her
   body shows them. The Mother takes 3 s to arrive.
+- The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
+  own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
+  configs that still have the old size get the new one). Both take 2.5 s to arrive, during which they
+  can't be hurt. Blood Sigil throws up less when it strikes, and draws its lines thicker.
+- The enderman's Netherite and Nether Star bosses, the Rift Colossus and the Star-Eater, have their
+  own models. The Star-Eater is taller and thinner, and its hitbox with it (older configs that still
+  have the old size get the new one). Both take 2 s to arrive, during which they can't be hurt.
 - A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
   blocks, shakes the view (`camera_shake` in the client settings turns that off).
+- Fixed wrong-colored and half see-through spots on the Iron and Diamond skeleton looks.
+- With Slop Combat installed, Netherite and Nether Star bosses have a stagger bar. A full one brings
+  their weak state sooner, and makes the creeper boss use its great blast next. Its size is
+  `stagger_bar` in `tiers`.
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
   followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and
@@ -20,21 +31,23 @@
   in the config sets whom each move picks. Iron and Diamond mobs now and then aim a ranged ability
   at another player (`<ability>_other_chance`). Alone, fights are as before.
 - The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
-  witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
-  `config/slop_mob_affixes_client.json` to try the placeholders. Their walks follow the mob's real
+  witches and evokers. With GeckoLib installed they are on from Leather to Diamond, and
+  `tier_looks` in `config/slop_mob_affixes_client.json` turns them off. A file that already says
+  `false` stays that way. Their walks follow the mob's real
   speed, and small details are left out from far away (`detail_distance`). Further away still, mobs
   from Leather to Diamond look like vanilla ones (`look_distance`).
 - Creepers from Leather to Diamond have their own looks, with their own walks, warnings, fuse and
-  death (with `tier_looks` on).
+  death.
 - Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
-  falls off, and one that lies in its grave and gets up again (with `tier_looks` on). It is heard
+  falls off, and one that lies in its grave and gets up again. It is heard
   getting up a little earlier than before.
 - Spiders from Leather to Diamond have their own looks: many-legged things that wear a person's face,
-  with their own walks, climbing, warnings and death (with `tier_looks` on). Cave spiders stay as
+  with their own walks, climbing, warnings and death. Cave spiders stay as
   they are.
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
-  each throw and drinks her potions (with `tier_looks` on).
+  each throw and drinks her potions.
+- A raid captain that is an evoker with its own look carries its banner on its back.
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
@@ -77,6 +90,10 @@
 - Iron and Diamond skeletons have their own magic: a Runebound Adept's enchanted arrow hangs in the air
   before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Fleshless Magus
   closes a ring of bone shards on you and burns away his flesh with each spell.
+- The Diamond skeleton (the Fleshless Magus) has no bow any more: he draws back his arm and throws a
+  shard of bone, as hard and as often as he shot, which you can sidestep, block or hide from. He drops
+  bones where he dropped arrows. Skeletons of this tier in saved worlds lose their bows. The numbers
+  are under `tiers.bone_shard` in the config.
 - Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
   Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look
   at it and drags you aside with a small rift.

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Vanilla's and other mods' melee weapons roll a rarity, effects and gem slots: found, traded,
+  crafted, dropped by mobs, or at the anvil. Nothing else about them changes.
 - The mod exists, with no gameplay yet.
 - The calculation of the power score, from a score to a weapon's stats and back.
 - Sword, dagger and hammer, with their types, parts, materials and rarities as data. Nothing drops them yet.
@@ -26,3 +28,6 @@
 - New for effects: counting hits on the same enemy, shown on the action bar, and the actions
   `extra_hit_damage`, `pin`, `stagger` and `if_boss`.
 - Without Slop Combat, a swing that does no damage no longer counts as a hit.
+- The weapons have their own looks, "Still Alive": every blade and handle has its own shape, the
+  material gives the color, and they grow with the tier. Tiers IV and V are a little larger in the
+  hand. Gravemaker carries a grave light.

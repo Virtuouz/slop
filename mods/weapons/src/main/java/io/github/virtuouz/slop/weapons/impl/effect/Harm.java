@@ -30,7 +30,7 @@ public final class Harm {
     }
 
     /** A vanilla boss, or a mob that a mod gave a stagger bar. */
-    static boolean isBoss(LivingEntity target) {
+    public static boolean isBoss(LivingEntity target) {
         return target.getType().is(BOSSES)
                 || target instanceof Mob mob && Stagger.target(mob).isPresent();
     }

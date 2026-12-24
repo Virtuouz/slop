@@ -26,6 +26,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Mob;
+import org.jetbrains.annotations.Nullable;
 
 /** Where minibosses may appear, the warning when one does, and their boss bars. */
 public final class Minibosses {
@@ -54,6 +55,7 @@ public final class Minibosses {
         Progress.register();
         Rewards.register();
         KillLog.register();
+        BossStagger.register();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
                 load(level, mob);
@@ -78,6 +80,11 @@ public final class Minibosses {
         if (!mob.hasAttached(ANNOUNCED)) {
             appear(level, mob);
         }
+    }
+
+    /** Its boss bar, or null if it has none. */
+    public static @Nullable ServerBossEvent bossBar(Mob mob) {
+        return BARS.get(mob);
     }
 
     /** Whether the rules let a miniboss spawn here now. */

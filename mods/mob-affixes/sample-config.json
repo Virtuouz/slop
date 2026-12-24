@@ -1462,9 +1462,9 @@
           "height": 0.0
         },
         "nether_star": {
-          "scale": 2.6,
-          "width": 2.7,
-          "height": 0.0
+          "scale": 3.1,
+          "width": 1.6,
+          "height": 9.0
         }
       },
       "minecraft:witch": {
@@ -1522,8 +1522,8 @@
         },
         "netherite": {
           "scale": 2.1,
-          "width": 1.9,
-          "height": 0.0
+          "width": 3.0,
+          "height": 4.9
         },
         "nether_star": {
           "scale": 3.2,
@@ -1617,7 +1617,8 @@
         25.0
       ],
       "health": 300.0,
-      "melee_damage": 30.0
+      "melee_damage": 30.0,
+      "stagger_bar": 150.0
     },
     "nether_star": {
       "armor": 24.0,
@@ -1632,7 +1633,16 @@
         1.0
       ],
       "health": 600.0,
-      "melee_damage": 50.0
+      "melee_damage": 50.0,
+      "stagger_bar": 250.0
+    },
+    "bone_shard": {
+      "pause_seconds": 2.0,
+      "hard_pause_seconds": 1.0,
+      "range": 15.0,
+      "damage": 2.0,
+      "speed": 1.6,
+      "windup_seconds": 1.0
     },
     "leather": {
       "health_multiplier": 1.15,
@@ -1789,7 +1799,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 4,
+  "config_version": 5,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

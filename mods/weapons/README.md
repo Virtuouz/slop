@@ -2,7 +2,7 @@
 
 Weapons with random effects whose total power is still known, shown as tier I to V. **It is in
 development: there are three weapons with six effects, two gems and one named weapon. Only bosses of
-Mob Affixes drop weapons yet.**
+Mob Affixes drop these three yet; vanilla's and other mods' weapons roll too.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
@@ -36,7 +36,16 @@ The parts, each rolled as often as the other. The materials are `bone` and `iron
 - No enchantments.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
   material. A weapon without a material can't be repaired that way.
-- The looks are placeholders.
+
+## Looks
+
+The weapons were never made, they grew: a spine, a jaw, a fang, a talon, a ram skull, a rib cage.
+Each blade and handle has its own shape, the material gives the color, and they grow with the tier:
+thorns at II, an eye that opens at III, veins at IV, a second eye and feelers at V. Tiers IV and V
+are held 10% and 15% larger; reach doesn't change.
+
+A data pack's new blade or handle shows as a plain blank until a resource pack draws it, and a new
+material takes the `color` in its data. How to change or add looks is in [art](art/README.md).
 
 ## Rolled weapons
 
@@ -99,6 +108,46 @@ part and press Swap. The old part breaks, and the swap takes 4 of the weapon's m
 rarity, effects and gems stay; damage, speed, reach and the effects' numbers are worked out again.
 The line under the slots says why something can't be done. A weapon without a material, such as one
 from a plain `/give`, can't be reworked.
+
+## Vanilla's and other mods' weapons
+
+Their melee weapons roll a rarity, effects and gem slots too. They keep their look, damage, speed,
+durability, enchantments and abilities; the roll only adds.
+
+**Which:** anything that doesn't stack and hits harder than a bare hand, such as swords, axes and the
+mace. Pickaxes, shovels and hoes don't roll, and bows, crossbows and tridents don't yet.
+
+**When,** once in an item's life:
+
+| It comes from | Chance to roll |
+|---|---|
+| Chests, vaults, archaeology | 25% |
+| Fishing | 25% |
+| A trade, as you take it | 25% |
+| Crafting or a crafter, as it is made or taken; Rare at most | 25% |
+| A mob that came with it | 10% |
+| A boss | 100% |
+
+A weapon that comes up empty stays exactly as vanilla makes it. Weapons you already have, ones from
+`/give` or the creative menu, and ones a mob picked up never draw. The result slot of a crafting
+grid or a trade says that the weapon may roll. The anvil rolls any of them, the first time too, for
+the price of a re-roll and with every rarity.
+
+- **Tier** follows the weapon's damage and speed: about II for diamond and III for netherite. A
+  smithing upgrade keeps the roll and raises the tier.
+- **Effects** work at half the strength of ours, because the damage isn't reduced for them.
+- **Kind,** for which effects fit: the item tag `slop_weapons:kind/sword`, `kind/dagger` or
+  `kind/hammer`, else how Slop Combat swings it, else its tags, damage and speed.
+- Gems are set at the workbench. Parts can't be swapped, and these are never two-handed.
+- Enchanting and repairing work as always. Grid repair and the grindstone refuse combinations that
+  would lose a roll.
+- The roll is kept in the item's vanilla custom data, so without this mod the weapon is still there.
+
+In `config/slop_weapons.json`, under `other_weapons`: `enabled`, `chest_chance`, `fishing_chance`,
+`trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance`, `crafted_max_rarity` (`uncommon` or
+`rare`), `effect_power` (0.5), `excluded` (item IDs or mod IDs) and `kinds` (item or mod ID to weapon
+type). Items in the tag `slop_weapons:no_roll` never roll. Turning it off stops new rolls; rolled
+weapons keep theirs. An effect's own `other_weapons` number scales it further.
 
 ## Effects
 

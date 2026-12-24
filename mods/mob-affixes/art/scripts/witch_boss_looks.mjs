@@ -40,9 +40,14 @@ function solidGlow(m){const g=m.glow;for(let i=0;i<g.length;i+=4)if(g[i+3]<.3*25
 
 export function boss(star){const m=(star?netherStar:netherite)();
  // copies, as the lower looks share today's animations
- m.anims=Object.fromEntries(Object.entries(m.anims).map(([n,A])=>[n,{...A,keys:{...A.keys}}]));const warn=warnings(m,star);m.pack();solidGlow(m);
+ m.anims=Object.fromEntries(Object.entries(m.anims).map(([n,A])=>[n,{...A,keys:{...A.keys}}]));const warn=warnings(m,star);
+ // packed once before: what is left of that layout would stay between the new places
+ m.tex.fill(0);m.glow.fill(0);m.pack();solidGlow(m);
  // the outline at night: fewer and dimmer on the Mother, whose back would else be full of sticks by day
- embers(m,star?[106,130,94]:[158,190,136],star?.45:.75,17,b=>b.startsWith('warn'));animate(m,star);flicker(m);
+ embers(m,star?[106,130,94]:[158,190,136],star?.45:.75,17,b=>b.startsWith('warn'));
+ // the Matron is a thin dark shape: a few more lines along her arms and back
+ if(!star)embers(m,[158,190,136],.55,23,b=>!/^(arm|torso|hood)/.test(b));
+ animate(m,star);flicker(m);
  return{m,settings:{size:star?3.2:2.1,shadow:star?2.8:1.6,speeds:{walk:SPEEDS[+star]},
   strikes:{...star&&{spawn:ARRIVAL},potion_bolt:1,triple_hex:2,lantern_ray:1.5,smoke_step:.5,crow_swarm:1,relight:1.2,enrage:1},warnings:warn,parts:{}}}}
 
