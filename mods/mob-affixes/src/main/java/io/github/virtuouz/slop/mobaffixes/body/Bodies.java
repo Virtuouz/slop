@@ -60,6 +60,7 @@ public final class Bodies {
             Set.of(
                     Keywords.GRAVELORD,
                     Keywords.BONE_SOVEREIGN,
+                    Keywords.SILK_TYRANT,
                     Keywords.VOID_HERALD,
                     Keywords.ARCHSUMMONER);
 

@@ -1426,13 +1426,13 @@
         },
         "netherite": {
           "scale": 2.6,
-          "width": 0.0,
+          "width": 3.5,
           "height": 2.8
         },
         "nether_star": {
           "scale": 4.2,
-          "width": 0.0,
-          "height": 4.5
+          "width": 6.0,
+          "height": 4.2
         }
       },
       "minecraft:enderman": {
@@ -1799,7 +1799,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 8,
+  "config_version": 9,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [
