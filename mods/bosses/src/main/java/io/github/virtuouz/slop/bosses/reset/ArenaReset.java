@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -179,6 +180,14 @@ public final class ArenaReset {
 
     public static void onFinished(BiConsumer<ServerLevel, ResetReport> listener) {
         finished.add(listener);
+    }
+
+    /**
+     * For tests: what resets measure their time by, so that the outcome doesn't depend on the
+     * machine. Null is the real time again.
+     */
+    public static void useClock(LongSupplier nanos) {
+        ResetJob.clock = nanos == null ? System::nanoTime : nanos;
     }
 
     /** For the fluids of an area that is being cleared. */

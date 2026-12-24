@@ -67,7 +67,8 @@ final class Samples {
                                         poi.histories(),
                                         poi.site(),
                                         poi.size(),
-                                        1)));
+                                        1,
+                                        poi.floors())));
         return Catalog.of(
                 new Catalog.Files(
                         pois,
