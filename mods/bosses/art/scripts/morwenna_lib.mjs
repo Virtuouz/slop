@@ -24,7 +24,9 @@ Model.prototype.pack=function(){const cs=this.bones.flatMap(b=>b.cubes);cs.forEa
  let x=0,y=0,row=0;for(const c of[...cs].sort((a,b)=>dim(b)[1]-dim(a)[1])){const[w,h]=dim(c);if(x+w>this.tw){x=0;y+=row;row=0}if(y+h>this.th)throw Error('texture full');c.uv=[x,y];x+=w;row=Math.max(row,h)}
  this.used=y+row;
  for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=F.r(...texSize(c));const p=c.mat(f,w,h,this.r,c.vis);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const[r,g,b,gl,a=1]=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
-  this.tex.set([r,g,b,255*a],k);if(gl&&a)this.glow.set([r,g,b,255*gl],k)}}return this};
+  this.tex.set([r,g,b,255*a],k);
+  // GeckoLib cuts a half-lit pixel out of the texture and draws it see-through: a pixel glows fully or not at all
+  if(gl&&gl!=1)throw Error('glow '+gl+' on '+c.name);if(gl&&a)this.glow.set([r,g,b,255],k)}}return this};
 const fixed=Model.prototype.quads;Model.prototype.quads=function(){const q=fixed.call(this);let i=0;for(const b of this.bones)for(const c of b.cubes)for(const F of Object.values(FACES)){const[u,v,w,h]=F.r(...texSize(c));q[i++].uv=[c.uv[0]+u,c.uv[1]+v,w,h]}return q};
 const faces=(c,fn)=>Object.fromEntries(Object.entries(FACES).map(([f,F])=>{const[x,y,w,h]=F.r(...texSize(c));return[f,fn(f,c.uv[0]+x,c.uv[1]+y,w,h)]}));
 const bb=Model.prototype.bbmodel;Model.prototype.bbmodel=function(){const o=bb.call(this),by=new Map(this.bones.flatMap(b=>b.cubes).map(c=>[String(c.uv),c]));

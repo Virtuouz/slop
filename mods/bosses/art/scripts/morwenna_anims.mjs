@@ -1,3 +1,4 @@
+import{HANDS}from'./morwenna.mjs';
 // Morwenna's animations. Angles in degrees in Blockbench's own axes: she faces -z, so a negative turn about x leans what
 // stands above a pivot forward and lets what hangs below it trail behind her.
 const N=(len,n,f)=>[...Array(n+1)].map((_,i)=>{const t=+(len*i/n).toFixed(4);return[t,f(i==n?0:t)]});
@@ -22,31 +23,115 @@ function idle(){const L=8,b={},v=(x,y,z,ph=0,f=1)=>t=>{const k=W(t,L,ph,f);retur
  b.hair_back_2={r:v(2,0,1.5,-.8)};b.skirt_mid={r:v(.4,0,.5,-.5)};b.skirt_low={r:v(.3,1,0,-1.2)};
  for(let i=0;i<6;i++){b['lantern_'+i]={r:v(4,0,6,i*1.3)};b['flame_'+i]={s:t=>1+.07*W(t,L,i*2.1,7)+.04*W(t,L,i,13)}}
  for(let i=0;i<7;i++){const f=1+(i%3==0);b['drowned_'+i]={p:t=>[0,3.2*W(t,L,i*1.9),0],r:v(9,0,7,i*2.3,f)}}
- for(let i=0;i<3;i++){b['faithful_'+i]={r:v(7,0,0,-i*.5)};b['ripple_'+i]=spread(L,i/3)}
+ for(let i=0;i<3;i++){b['faithful_'+i+'_top']={r:v(5,0,0,-i*.5)};b['faithful_'+i+'_head']={r:v(4,0,0,-i*.5-1)};b['ripple_'+i]=spread(L,i/3)}
  return loop(L,b,32)}
 
 /** She glides, and her pool with her: no step, no bob. She leans a little into the way; everything soft hangs back and
  * follows late. The drowned are dragged, go under and come up again ahead. */
 function glide(){const L=6,b={},w=(ph=0,f=1)=>t=>W(t,L,ph,f),r=(x,y,z,ax=0,ay=0,az=0,ph=0,f=1)=>({r:t=>{const k=W(t,L,ph,f);return[x+ax*k,y+ay*k,z+az*k]}});
- b.body=r(-4,0,0,.5,0,.8);b.chest={...r(-1,0,0,.4,1,0,-.8),p:t=>[0,.25*W(t,L,0,2),0]};b.neck=r(1.5,0,0);b.head=r(3,0,0,0,1.5,.8,-1.4);
- b.skirt_top=r(-.8,0,0,.3,0,0,-.5,2);b.skirt_mid=r(-1.8,0,0,.6,0,.6,-1,2);b.skirt_low=r(-3,0,0,.7,1.2,0,-1.8,2);b.rose=r(-1.2,0,0,.8,0,0,-1.2,2);
- b.train=r(1,0,0,.6,2.5,0,0);b.train_2=r(0,0,0,.8,5,0,-1.1);b.train_3=r(0,0,0,.8,9,0,-2.2);
- b.eclipse={p:t=>[1.2*W(t,L,-1.6),.6*W(t,L,-.6,2),2.5],s:t=>1+.015*W(t,L)};b.sun_corona={s:t=>1+.025*W(t,L,.4,3)};
- for(const[n,s]of sides){b['arm_'+n]=r(-7,0,-s*5,1.2,0,s*1.2,-.6);b['forearm_'+n]=r(-4,0,-s*2,1.5,0,s*1.5,-1.4);b['hand_'+n]=r(-5,0,0,3,0,s*3,-2.2);
-  b['sleeve_'+n]=r(-19,0,-s*2,4,0,s*2,-2,2);b['hair_'+n]=r(-2.5,0,s,1,0,s*.8,-1,2);b['hair_'+n+'_2']=r(-9,0,s,3,0,s*1.5,-2,2)}
- b.hair_back=r(-5,0,0,1.2,0,1,-.8,2);b.hair_back_2=r(-12,0,0,3.5,0,1.8,-2,2);b.veil=r(-4,0,0,1.5,0,0,-1.6,2);
- for(let i=0;i<6;i++){b['lantern_'+i]=r(-19,0,0,5,0,3,i*1.1,2);b['flame_'+i]={s:t=>1+.07*W(t,L,i*2.1,5)+.04*W(t,L,i,9)}}
+ b.body=r(-4,0,0,.5,0,1.4);b.chest={...r(-1,0,0,.4,1,-.7,-.8),p:t=>[0,.25*W(t,L,0,2),0]};b.neck=r(1.5,0,0);b.head=r(3,0,0,0,1.5,.8,-1.4);
+ b.skirt_top=r(-1,0,0,.4,0,1,-.5);b.skirt_mid=r(-2.4,0,0,.7,0,2.2,-1.1);b.skirt_low=r(-3.4,0,0,.8,2.4,2.4,-1.8);b.rose=r(-1.6,0,0,.8,0,2,-1.4);
+ b.train=r(1,0,0,.6,3.5,0,0);b.train_2=r(0,0,0,.8,7,0,-1.1);b.train_3=r(0,0,0,.8,12,0,-2.2);
+ b.eclipse={p:t=>[1.6*W(t,L,-1.6),.6*W(t,L,-.6,2),2.5],s:t=>1+.015*W(t,L)};b.sun_corona={s:t=>1+.025*W(t,L,.4,3)};
+ // outward from her is a turn of s about z for whatever hangs below its pivot
+ for(const[n,s]of sides){b['arm_'+n]=r(-8,0,-s*3,1.2,0,s*1.5,-.6);b['forearm_'+n]=r(-4,0,-s*1,1.5,0,s*2,-1.4);b['hand_'+n]=r(-6,0,0,3,0,s*4,-2.2);
+  b['sleeve_'+n]=r(-24,0,s*11,4,0,6,-1.8);b['hair_'+n]=r(-3,0,s*6,1,0,4,-1.2);b['hair_'+n+'_2']=r(-11,0,s*5,3,0,4,-2.3)}
+ b.hair_back=r(-8,0,0,1.5,0,5,-1.2);b.hair_back_2=r(-16,0,0,4,0,9,-2.4);b.veil=r(-6,0,0,2,0,4,-1.8);
+ for(let i=0;i<6;i++){b['lantern_'+i]=r(-24,0,0,5,0,11,-1.4-i*.35);b['flame_'+i]={s:t=>1+.07*W(t,L,i*2.1,5)+.04*W(t,L,i,9)}}
  // each hand: most of the time it is pulled along, then it goes under and rises again where it was
  const sm=u=>u*u*(3-2*u),ramp=(x,a,c)=>sm(Math.max(0,Math.min(1,(x-a)/(c-a))));
  [13,8,15,11,10,7,10].forEach((h,i)=>{const u=t=>(t/L+i*3/7)%1,down=t=>ramp(u(t),.62,.76)-ramp(u(t),.84,1),back=t=>ramp(u(t),0,.62)*(1-ramp(u(t),.74,.82));
   b['drowned_'+i]={p:t=>[0,-(h+10)*down(t),5*back(t)],r:t=>[16*back(t)-8*down(t),0,4*W(t,L,i*2.3,2)]}});
- for(let i=0;i<3;i++){b['faithful_'+i]=r(6,0,0,3,0,0,-i*2.1);b['ripple_'+i]=spread(L,i/3,2)}
+ for(let i=0;i<3;i++){b['faithful_'+i+'_top']=r(3,0,0,3,0,1.5,-i*2.1);b['faithful_'+i+'_head']=r(2,0,0,3,0,0,-i*2.1-1);b['ripple_'+i]=spread(L,i/3,2)}
  return loop(L,b,48)}
+
+// ---- what happens once, and her weak state. Each channel is a few poses, [time, value], eased from one to the next.
+const ease=u=>u*u*(3-2*u);
+const at=(ks,t)=>{const i=ks.findIndex(k=>k[0]>t);if(i<0)return ks.at(-1)[1];if(!i)return ks[0][1];const[a,x]=ks[i-1],[b,y]=ks[i],u=ease((t-a)/(b-a));
+ return Array.isArray(x)?x.map((v,j)=>v+(y[j]-v)*u):x+(y-x)*u};
+/** An animation from {bone: {r|p|s: poses}}, sampled twenty times a second. Samples that don't move are left out. */
+function moves(L,how,bones){const n=Math.round(L*20),keys={};
+ for(const[b,ch]of Object.entries(bones)){keys[b]={};for(const[c,ks]of Object.entries(ch)){const all=N(L,n,()=>0).map(([t],i)=>[t,fix(at(ks,i==n?L:t))]),same=(a,z)=>String(a[1])==String(z[1]);
+   keys[b][c]=all.filter((k,i)=>!i||i==n||!same(k,all[i-1])||!same(k,all[i+1]))}}
+ return{length:L,loop:how,keys}}
+const O=[0,0,0],each=(n,f)=>Object.fromEntries([...Array(n)].flatMap((_,i)=>f(i)));
+/** A ring that bursts out once, between a and b. */
+const burst=(a,b,L)=>({s:[[0,0],[a,.25],[b,1.15],[Math.min(L,b+.05),0],[L,0]]});
+
+/** She arrives, 2.5 s: the pool spreads, the drowned reach up, she rises out of the water with her head bowed, the sun
+ * kindles above her, the lanterns light one by one and she opens her arms. */
+function spawn(){const L=2.5,deep=-132;
+ return moves(L,'once',{
+  pool:{s:[[0,.12],[.8,1],[L,1]]},ripple_0:burst(.1,.9,L),ripple_1:burst(.7,1.6,L),ripple_2:burst(1.3,2.3,L),
+  hands:{p:[[0,[0,-40,0]],[.35,[0,-40,0]],[1,[0,4,0]],[1.4,O]]},
+  ...each(3,i=>[['faithful_'+i,{p:[[0,[0,-32,0]],[.5+i*.15,[0,-32,0]],[1.4+i*.15,O]]}],['faithful_'+i+'_top',{r:[[0,[-20,0,0]],[1.7,[-20,0,0]],[2.3,O]]}]]),
+  body:{p:[[0,[0,deep,0]],[.55,[0,deep,0]],[1.85,[0,1.5,0]],[2.2,O]]},
+  train:{p:[[0,[0,-30,0]],[1.2,[0,-30,0]],[2,O]]},roots:{s:[[0,0],[1,0],[1.8,1]]},
+  neck:{r:[[0,[-14,0,0]],[1.7,[-14,0,0]],[2.3,O]]},head:{r:[[0,[-20,0,0]],[1.8,[-20,0,0]],[2.4,[2,0,0]],[L,O]]},
+  ...each(2,i=>{const[n,s]=sides[i];return[['arm_'+n,{r:[[0,[0,0,-s*46]],[1.6,[0,0,-s*46]],[2.3,[0,0,s*8]],[L,O]]}],
+   ['forearm_'+n,{r:[[0,[20,0,-s*20]],[1.6,[20,0,-s*20]],[2.3,[0,0,s*3]],[L,O]]}],['sleeve_'+n,{r:[[0,[0,0,s*55]],[1.6,[0,0,s*55]],[2.35,O]]}]]}),
+  eclipse:{s:[[0,0],[1,0],[1.7,.55],[2.05,1.14],[L,1]],p:[[0,[0,-34,6]],[1,[0,-34,6]],[1.9,O]]},
+  sun_corona:{s:[[0,0],[1.85,0],[2.05,1.25],[2.35,1]]},
+  ...each(6,i=>[['flame_'+i,{s:[[0,0],[1.7+i*.11,0],[1.8+i*.11,1.5],[Math.min(L,1.95+i*.11),1]]}],['lantern_'+i,{r:[[0,O],[1.8,[0,0,(i%2?1:-1)*14]],[2.15,[0,0,(i%2?-1:1)*7]],[L,O]]}]])})}
+
+/** Struck, 0.5 s: she is pushed back and turns her face away, the lanterns jolt and the sun shudders. */
+function hurt(){const L=.5,k=v=>({r:[[0,O],[.1,v],[.22,v.map(x=>-x*.2)],[L,O]]});
+ return moves(L,'once',{body:k([4,0,1.5]),chest:k([5,-5,0]),neck:k([4,6,0]),head:k([-9,14,7]),
+  ...each(2,i=>{const[n,s]=sides[i];return[['arm_'+n,k([-6,0,-s*9])],['forearm_'+n,k([-10,0,-s*7])],['hand_'+n,k([-14,0,-s*10])],['hair_'+n,k([6,0,s*6])]]}),
+  hair_back_2:k([9,0,0]),skirt_low:k([2,0,-2]),
+  eclipse:{s:[[0,1],[.08,.9],[.18,1.04],[L,1]]},sun_corona:{s:[[0,1],[.08,.82],[.14,1.08],[.22,.9],[.34,1],[L,1]]},
+  ...each(6,i=>[['lantern_'+i,k([(i%3-1)*16,0,(i%2?1:-1)*22])],['flame_'+i,{s:[[0,1],[.1,.45],[.25,1.15],[L,1]]}]]),
+  hands:{p:[[0,O],[.12,[0,-3,0]],[L,O]]},ripple_0:burst(.02,.45,L)})}
+
+/** The weak state: her sun is out and hangs low, she is bowed over with her arms hanging, and only the lanterns still
+ * burn. They swell and sink one after the other, round the branches: what the fight is about. */
+function weak(){const L=4,w=(t,ph=0,f=1)=>W(t,L,ph,f),r=(x,y,z,ax=0,ay=0,az=0,ph=0)=>({r:t=>[x+ax*w(t,ph),y+ay*w(t,ph),z+az*w(t,ph)]});
+ const b={sun_corona:{s:t=>0},eclipse:{p:t=>[0,-20+1.5*w(t),3],s:t=>.82},
+  body:r(-7,0,3,1,0,1),chest:r(-7,0,1,1.2,0,0,-.6),neck:r(-8,0,0),head:r(-8,7,6,2,3,0,-1.2),
+  skirt_mid:r(.5,0,-1,0,0,.6),skirt_low:r(1,0,-1.5,0,0,.8,-.5),hair_back:r(5,0,0,1,0,1),hair_back_2:r(7,0,0,1.5,0,2,-1),veil:r(0,0,0,1,0,0),
+  hands:{p:t=>[0,-5+1.5*w(t,1),0]},train_2:r(0,0,0,0,2,0),train_3:r(0,0,0,0,4,0,-1)};
+ for(const[n,s]of sides){b['arm_'+n]=r(-10,0,-s*24,1.5,0,s*1,-.8);b['forearm_'+n]=r(-6,0,-s*20,2,0,s*1.5,-1.4);b['hand_'+n]=r(18,0,-s*14,3,0,s*2,-2);
+  b['sleeve_'+n]=r(6,0,s*42,1.5,0,1.5,-1.6);b['hair_'+n]=r(9,0,-s*2,1,0,1.5);b['hair_'+n+'_2']=r(6,0,-s*1,2,0,2,-1)}
+ for(let i=0;i<6;i++){b['lantern_'+i]=r(14,0,0,3,0,5,i);b['flame_'+i]={s:t=>1.15+.4*Math.max(0,w(t,-i*Math.PI/3))**3}}
+ for(let i=0;i<3;i++){b['faithful_'+i+'_head']=r(20,0,0,3,0,0,i);b['faithful_'+i+'_top']=r(9,0,0,1.5,0,0,i);b['ripple_'+i]=spread(L,i/3)}
+ for(let i=0;i<7;i++)b['drowned_'+i]={r:t=>[14+4*w(t,i),0,6*w(t,i*2)]};
+ return loop(L,b,40)}
+
+/** The change of phase, 2.4 s: she folds in on herself and the sun goes dark, the drowned go under; then the sun swells
+ * and burns, she rises with her arms wide and everything about her flies outward. */
+function phase(){const L=2.4,k=(a,b)=>({r:[[0,O],[.6,a],[.95,a],[1.3,b],[1.8,b],[L,O]]});
+ return moves(L,'once',{body:{r:[[0,O],[.6,[-9,0,0]],[.95,[-10,0,0]],[1.3,[4,0,0]],[1.8,[3,0,0]],[L,O]],p:[[0,O],[.9,[0,-4,0]],[1.35,[0,9,0]],[1.8,[0,8,0]],[L,O]]},
+  chest:k([-9,0,0],[7,0,0]),neck:k([-9,0,0],[5,0,0]),head:k([-18,0,0],[11,0,0]),
+  ...each(2,i=>{const[n,s]=sides[i];return[['arm_'+n,k([-30,0,-s*22],[0,0,s*48])],['forearm_'+n,k([-45,0,-s*55],[0,0,s*30])],['hand_'+n,k([0,0,-s*20],[-20,0,s*16])],
+   ['sleeve_'+n,k([30,0,s*30],[0,0,-s*66])],['hair_'+n,k([4,0,-s*3],[-6,0,s*16])],['hair_'+n+'_2',k([4,0,0],[-12,0,s*14])]]}),
+  hair_back:k([4,0,0],[-14,0,0]),hair_back_2:k([6,0,0],[-22,0,0]),skirt_top:k([0,0,0],[-2,0,0]),skirt_mid:k([2,0,0],[-4,0,0]),skirt_low:{s:[[0,1],[.9,.95],[1.35,1.08],[1.9,1.06],[L,1]]},
+  eclipse:{s:[[0,1],[.8,.7],[1,.68],[1.35,1.55],[1.8,1.45],[L,1]],p:[[0,O],[.8,[0,-12,0]],[1.35,[0,6,3]],[1.8,[0,5,3]],[L,O]]},
+  sun_corona:{s:[[0,1],[.45,0],[1.05,0],[1.25,1.3],[1.5,1.05],[1.7,1.18],[L,1]]},
+  crown:{s:[[0,1],[.7,.94],[1.35,1.12],[1.85,1.08],[L,1]]},
+  ...each(6,i=>[['lantern_'+i,{r:[[0,O],[.7,[10,0,0]],[1.35,[0,0,(i<3?-1:1)*55]],[1.8,[0,0,(i<3?-1:1)*38]],[L,O]]}],['flame_'+i,{s:[[0,1],[.6,.35],[1.05,.35],[1.3,1.4],[1.9,1.2],[L,1]]}]]),
+  hands:{p:[[0,O],[.8,[0,-30,0]],[1.15,[0,-30,0]],[1.45,[0,7,0]],[2,[0,2,0]],[L,O]]},
+  ...each(3,i=>[['faithful_'+i+'_top',{r:[[0,O],[.6,[-28,0,0]],[1.2,[-28,0,0]],[1.55,[16,0,0]],[L,O]]}],['faithful_'+i+'_head',{r:[[0,O],[1.2,[-10,0,0]],[1.55,[24,0,0]],[L,O]]}]]),
+  ripple_0:burst(1.05,1.6,L),ripple_1:burst(1.2,1.9,L),ripple_2:burst(1.35,2.2,L)})}
+
+/** She dies, 0.9 s, and stays so: the corona goes out, the lanterns one after another, the sun falls, and she sinks into
+ * her pool while the drowned reach up to take her. */
+function death(){const L=.9,down=(t0,depth)=>({p:[[0,O],[t0,O],[L,[0,depth,0]]]});
+ return moves(L,'hold',{sun_corona:{s:[[0,1],[.06,1.3],[.2,0],[L,0]]},eclipse:{p:[[0,O],[.2,[0,3,0]],[.5,[0,-30,0]],[.85,[0,-132,0]]],s:[[0,1],[.85,.6]]},
+  body:{p:[[0,O],[.12,[0,2,0]],[.4,[0,-22,0]],[.65,[0,-64,0]],[L,[0,-132,0]]],r:[[0,O],[.12,[7,0,0]],[.6,[-6,0,4]]]},
+  neck:{r:[[0,O],[.14,[8,0,0]],[.5,[-10,0,0]]]},head:{r:[[0,O],[.14,[16,0,0]],[.55,[-12,8,8]]]},
+  ...each(2,i=>{const[n,s]=sides[i];return[['arm_'+n,{r:[[0,O],[.18,[0,0,s*22]],[.7,[0,0,s*70]]]}],['forearm_'+n,{r:[[0,O],[.2,[0,0,s*12]],[.75,[0,0,s*30]]]}],
+   ['hair_'+n,{r:[[0,O],[.6,[0,0,s*24]]]}],['sleeve_'+n,{r:[[0,O],[.7,[0,0,-s*88]]]}]]}),
+  hair_back_2:{r:[[0,O],[.7,[-30,0,0]]]},
+  ...each(6,i=>[['flame_'+i,{s:[[0,1],[.08+i*.08,1.3],[.16+i*.08,0]]}]]),
+  hands:{p:[[0,O],[.35,[0,9,0]],[.6,[0,6,0]],[L,[0,-40,0]]]},
+  ...each(7,i=>{const[x,z]=HANDS[i];return[['drowned_'+i,{p:[[0,O],[.35,[-x*.25,0,(2-z)*.25]],[.9,[-x*.45,0,(2-z)*.45]]],r:[[0,O],[.35,[(z<0?1:-1)*16,0,(x<0?-1:1)*18]]]}]]}),
+  ...each(3,i=>[['faithful_'+i+'_top',{r:[[0,O],[.5,[-34,0,0]]]}],['faithful_'+i,down(.45,-34)]]),
+  train:down(.3,-34),roots:{s:[[0,1],[.35,1],[.8,0]]},pool:{s:[[0,1],[.5,1.06],[L,.45]]},ripple_0:burst(.2,.7,L),ripple_1:burst(.4,.88,L)})}
 
 export function animate(m){
  // shut: the protected state of the concept. The veil comes forward before her face and she bows.
  const shut={length:1,loop:'loop',keys:{neck:{r:[[0,[-6,0,0]]]},veil:{p:[[0,[0,0,-11.8]]]}}};
- m.anims={idle:idle(),walk:glide(),shut};
+ m.anims={idle:idle(),walk:glide(),spawn:spawn(),hurt:hurt(),weak:weak(),phase:phase(),death:death(),shut};
  // the hand and the pool on their own
  const ring=(L,n)=>Object.fromEntries([...Array(n)].map((_,i)=>[n>1?'ripple_'+i:'ripple',spread(L,i/n)]));
  const grasp=t=>[9*Math.sin(t/4*2*Math.PI),0,7*Math.sin(t/4*4*Math.PI)];

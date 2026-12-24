@@ -54,7 +54,7 @@ const pair=(W,H,label,o,extra={},px=62)=>{const yaw=o.yaw??180,c=across(yaw,[0,0
 /** A close view of one place, given in model units. */
 const view=(W,H,label,target,o,extra={},m=M)=>{const{yaw=180,scale=12}=o;return panel(W,H,label,[{m,x:-across(yaw,target),...extra}],{pitch:0,...o,yaw,scale,base:H/2+target[1]*scale})};
 
-const dir=process.argv[2]+'/morwenna_',only=process.argv.slice(3),want=n=>!only.length||only.includes(n);
+const dir=process.argv[2]+'/morwenna_',old=process.env.BEFORE,only=process.argv.slice(3),want=n=>!only.length||only.includes(n);
 const full={scale:5,base:700};
 if(want('sides'))grid(dir+'sides.png',2,[[180,'FRONT',0],[215,'THREE QUARTER',0],[270,'LEFT SIDE',17],[90,'RIGHT SIDE',17],[0,'BACK',0],[145,'THREE QUARTER, OTHER SIDE',0]].map(([yaw,label,cz])=>pair(940,750,label+' - BY DAY',{...full,yaw,pitch:8,cz},{anim:'idle',t:0},78)));
 if(want('night'))grid(dir+'night.png',3,[[180,'FRONT'],[215,'THREE QUARTER'],[0,'BACK']].map(([yaw,label])=>pair(760,750,label+' - AT NIGHT',{...full,yaw,pitch:8,env:'night'},{anim:'idle',t:0},60)));
@@ -74,7 +74,26 @@ if(want('loose')){const{hand,pool}=parts(M);
  grid(dir+'loose.png',4,[cell('HAND RISES 1',hand,'rise',.15),cell('HAND RISES 2',hand,'rise',.7),cell('HAND GRASPS',hand,'idle',1.3),cell('HAND SINKS',hand,'sink',.55),
   view(500,500,'POOL ALONE',[0,0,17],{yaw:180,pitch:89,scale:3.6,env:'stone'},{anim:'idle',t:1},pool),view(500,500,'POOL, GAME CAMERA',[0,6,17],{yaw:200,pitch:30,scale:3.6,env:'stone'},{anim:'idle',t:3},pool),
   view(500,500,'SUN ALONE',[1,108,24],{scale:9,env:'stone'},{},onlyBones(['eclipse','sun_corona'])),view(500,500,'SUN OUT',[1,108,24],{scale:9,env:'stone'},{pose:{sun_corona:{s:0}}},onlyBones(['eclipse','sun_corona']))]);}
-function onlyBones(names){return Object.assign(Object.create(Model.prototype),M,{bones:M.bones.map(b=>names.includes(b.name)?b:{...b,cubes:[]})})}
+function onlyBones(names,m=M){return Object.assign(Object.create(Object.getPrototypeOf(m)),m,{bones:m.bones.map(b=>names.includes(b.name)?b:{...b,cubes:[]})})}
 const strip=(name,label,n,yaw,env='day')=>{const L=M.anims[name].length;return[...Array(n)].map((_,i)=>{const t=i*L/n;return pair(560,590,`${label} ${t.toFixed(1)} S`,{scale:3.9,base:550,yaw,pitch:9,env,cz:yaw==270?17:0},{anim:name,t},70)})};
+// before and after: BEFORE=<the scripts folder of the earlier state>
+if(want('fixes')&&old){const B=(await import(old+'/morwenna.mjs')).build();
+ const two=(label,W,H,fn)=>[fn(B,label+' - BEFORE'),fn(M,label+' - AFTER')];
+ const kneel=(yaw)=>(m,label)=>view(700,640,label,[-42,11,-13],{yaw,pitch:10,scale:26},{},onlyBones(m===M?['faithful_0','faithful_0_top','faithful_0_head']:['faithful_0'],m));
+ grid(dir+'fixes_kneeling.png',2,[...two('FROM THE FRONT',0,0,kneel(287)),...two('THREE QUARTER',0,0,kneel(245)),...two('SIDE',0,0,kneel(197))]);
+ const whole=(env,yaw)=>(m,label)=>panel(700,720,label,[{m,x:8,anim:'idle',t:0},{m:P,x:-58}],{scale:4.8,base:680,yaw,pitch:7,env});
+ grid(dir+'fixes_dark.png',2,[...two('DARK STONE',0,0,whole('stone',195)),...two('AT NIGHT',0,0,whole('night',195)),...two('BY DAY',0,0,whole('day',195))]);
+ const glide=(t,yaw)=>(m,label)=>panel(640,680,label,[{m,x:0,anim:'walk',t}],{scale:4.4,base:640,yaw,pitch:6});
+ grid(dir+'fixes_glide.png',4,[...two('1.5 S',0,0,glide(1.5,180)),...two('4.5 S',0,0,glide(4.5,180))]);}
 if(want('idle'))grid(dir+'idle.png',4,strip('idle','IDLE',8,200));
-if(want('walk'))grid(dir+'walk.png',4,[...strip('walk','GLIDING',8,215),...strip('walk','FROM THE SIDE',8,270)]);
+if(want('walk'))grid(dir+'walk.png',4,[...strip('walk','GLIDING',8,215),...strip('walk','FROM THE SIDE',8,270),...strip('walk','FROM THE FRONT',8,180)]);
+// what happens once, and the weak state: eight moments of each
+const moments=(name,label,times,env='day',yaw=205,extra={})=>times.map(t=>pair(620,640,`${label} ${t.toFixed(2)} S`,{scale:4,base:600,yaw,pitch:9,env},{anim:name,t},72));
+if(want('spawn'))grid(dir+'spawn.png',4,moments('spawn','ARRIVAL',[0,.45,.95,1.3,1.6,1.9,2.15,2.5]));
+if(want('hurt'))grid(dir+'hurt.png',4,moments('hurt','HURT',[0,.1,.22,.5]));
+if(want('weak'))grid(dir+'weak.png',4,[...moments('weak','WEAK',[0,1,2,3],'day'),...moments('weak','WEAK ON STONE',[0,1,2,3],'stone',180)]);
+if(want('phase'))grid(dir+'phase.png',4,moments('phase','CHANGE OF PHASE',[0,.5,.9,1.15,1.35,1.6,1.9,2.4],'fog'));
+if(want('death'))grid(dir+'death.png',4,moments('death','DEATH',[0,.1,.22,.35,.5,.65,.78,.9]));
+// for a decision: her face as it is, and lit. LIT=<a scripts folder whose skin glows>
+if(want('facelit')&&process.env.LIT){const A=(await import(process.env.LIT+'/morwenna.mjs')).build();
+ grid(dir+'face_dark.png',2,['night','stone'].flatMap(env=>[[M,'AS IT IS'],[A,'SKIN LIT']].map(([m,label])=>view(600,640,`${label} - ${env}`,[1,86,0],{scale:13,env},{anim:'idle',t:0},m))));}
