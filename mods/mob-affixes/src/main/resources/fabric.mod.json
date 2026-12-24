@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Slop Mob Affixes",
   "description": "Hostile mobs can spawn with layered prefixes and suffixes, up to miniboss tiers.",
-  "authors": ["Gio"],
+  "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
