@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.RollMessage;
@@ -57,11 +58,13 @@ public final class ClientRolls {
     private long start = -1000;
     private int moved;
     private boolean moving;
+    private boolean sprinted;
+    private boolean halting;
     private Vec3 direction = Vec3.ZERO;
     private double factor;
 
     private static RollSettingsMessage defaults() {
-        return new RollSettingsMessage(25, 12, 4, 3.5F);
+        return new RollSettingsMessage(25, 8, 8, 3.5F);
     }
 
     private ClientRolls(StaminaBar stamina, ClientSwings swings) {
@@ -129,6 +132,11 @@ public final class ClientRolls {
             return;
         }
         ticks++;
+        if (halting) {
+            // Nobody is steering: the last step doesn't slide on past the roll's distance.
+            halting = false;
+            player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
+        }
         if (player.onGround() || player.isInWater() || player.isInLava()) {
             groundedAt = ticks;
         }
@@ -185,10 +193,12 @@ public final class ClientRolls {
         if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);
         }
+        sprinted = player.isSprinting();
         player.setSprinting(false);
         start = ticks;
         moved = 0;
         moving = true;
+        PlayerPoses.roll(player, direction.x, direction.z, settings.ticks());
         ClientPlayNetworking.send(
                 new RollMessage(++number, (float) direction.x, (float) direction.z));
     }
@@ -202,6 +212,11 @@ public final class ClientRolls {
                 direction.x * speed, player.getDeltaMovement().y, direction.z * speed);
         if (moved >= settings.ticks()) {
             moving = false;
+            halting = player.input.forwardImpulse == 0 && player.input.leftImpulse == 0;
+            // Who ran into the roll runs out of it, if they still press forward.
+            if (sprinted && player.input.hasForwardImpulse()) {
+                player.setSprinting(true);
+            }
         }
     }
 
@@ -236,5 +251,6 @@ public final class ClientRolls {
         }
         moving = false;
         start = -1000;
+        PlayerPoses.stopRoll(player);
     }
 }

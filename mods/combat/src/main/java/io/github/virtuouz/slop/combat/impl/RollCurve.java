@@ -3,7 +3,7 @@ package io.github.virtuouz.slop.combat.impl;
 /** The roll's numbers that need no world: how fast it goes and how long it protects. */
 public final class RollCurve {
     /** How much slower the last tick is than the first, as a part of it. */
-    private static final double EASE = 0.75;
+    private static final double EASE = 0.4;
 
     private RollCurve() {}
 
@@ -20,6 +20,12 @@ public final class RollCurve {
             all += speed(i, ticks);
         }
         return distance * speed(tick, ticks) / all;
+    }
+
+    /** How much of the distance is behind after {@code part} of the time, 0 to 1. */
+    public static double covered(double part) {
+        double p = Math.clamp(part, 0, 1);
+        return (p - EASE * p * p * p / 3) / (1 - EASE / 3);
     }
 
     /**

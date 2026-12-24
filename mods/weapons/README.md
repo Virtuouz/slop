@@ -36,7 +36,16 @@ The parts, each rolled as often as the other. The materials are `bone` and `iron
 - No enchantments.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
   material. A weapon without a material can't be repaired that way.
-- The looks are placeholders.
+
+## Looks
+
+The weapons were never made, they grew: a spine, a jaw, a fang, a talon, a ram skull, a rib cage.
+Each blade and handle has its own shape, the material gives the color, and they grow with the tier:
+thorns at II, an eye that opens at III, veins at IV, a second eye and feelers at V. Tiers IV and V
+are held 10% and 15% larger; reach doesn't change.
+
+A data pack's new blade or handle shows as a plain blank until a resource pack draws it, and a new
+material takes the `color` in its data. How to change or add looks is in [art](art/README.md).
 
 ## Rolled weapons
 

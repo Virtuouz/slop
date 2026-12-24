@@ -141,7 +141,7 @@ public final class StaggerGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(
                             Swings.attack(player, 1, AttackMessage.LIGHT), "Light refused");
-                    helper.runAfterDelay(7, () -> Swings.hits(player, 1, List.of(warden.getId())));
+                    helper.runAfterDelay(2, () -> Swings.hits(player, 1, List.of(warden.getId())));
                 });
         helper.runAfterDelay(
                 20,
@@ -152,7 +152,7 @@ public final class StaggerGameTest implements FabricGameTest {
                     helper.assertTrue(view(warden).filled() == 0, "Shown " + view(warden));
                     helper.assertTrue(
                             Swings.attack(player, 2, AttackMessage.HEAVY), "Heavy refused");
-                    helper.runAfterDelay(9, () -> Swings.hits(player, 2, List.of(warden.getId())));
+                    helper.runAfterDelay(4, () -> Swings.hits(player, 2, List.of(warden.getId())));
                 });
         helper.runAfterDelay(
                 40,

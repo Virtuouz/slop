@@ -23,6 +23,15 @@ class RollCurveTest {
     }
 
     @Test
+    void theDefaultRollIsNeverSlowerThanASprint() {
+        // A sprinting player covers 5.6 blocks a second.
+        for (int tick = 0; tick < 8; tick++) {
+            assertTrue(RollCurve.step(tick, 8, 3.5) > 5.6 / 20, "tick " + tick);
+        }
+        assertEquals(1, RollCurve.covered(1), 1.0E-9);
+    }
+
+    @Test
     void sixTicksAreProtectedAndTheSeventhIsNot() {
         for (int elapsed = 0; elapsed <= 6; elapsed++) {
             assertTrue(RollCurve.protects(elapsed, 6), "tick " + elapsed);
