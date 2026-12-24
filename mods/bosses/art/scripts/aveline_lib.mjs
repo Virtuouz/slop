@@ -50,8 +50,6 @@ const tr=p=>[1,0,0,p[0],0,1,0,p[1],0,0,1,p[2]],app3=(m,v)=>[0,1,2].map(i=>m[i*4]
 /** Which bones a stage shows. While she changes from one stage to the next, `from` is the old one, and what belongs to
  * either is there. */
 export const shown=(name,stage,from=stage)=>{const g=/^growth_(\d)/.exec(name),a=/^armor_(\d)/.exec(name);
- const k=/^cheek_(\d)/.exec(name);
- if(k)return +k[1]<=Math.max(stage,from)&&Math.min(stage,from)<=2;
  return g?+g[1]<=Math.max(stage,from):a?+a[1]==stage||+a[1]==from:!/^clean_/.test(name)||Math.min(stage,from)<=1};
 export class Fine extends Model{
  cube(bone,from,size,mat,o={}){const px=o.px||2,snap=size.map(v=>v&&Math.max(1,Math.round(v*px+1e-6))/px);   // whole texels, about the same centre
