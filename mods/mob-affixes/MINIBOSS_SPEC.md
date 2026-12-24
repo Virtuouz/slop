@@ -78,7 +78,25 @@ Made on 2026-12-23. These win over anything above.
 
 - The mod stays optional for players. The server never needs GeckoLib. Players with this mod and GeckoLib 4.9.6 see the custom models; everyone else can still join and sees the vanilla mob, with the same particles and sounds as warnings.
 - Blockbench files in `art/` are the editable originals.
-- The six other models were made in parallel instead of one at a time. Each still needs the owner's approval before its moves are built.
+- The six other models were made in parallel instead of one at a time. The owner approved all seven models and their animations.
+- The owner asked for more abilities, beams and projectiles, and for fights that each need a different answer. The moves below replace the table under "Move sets".
 - Moves are named in the config by `<move>_windup_seconds`, `<move>_cooldown_seconds` and so on.
 - The pulses of an enraged Cataclysm each get the full 1.5 s warning.
 - The Walking Cataclysm is 1.15 times creeper size, so its hitbox matches the model.
+
+### Final fights
+
+| Miniboss | Its own rule | Moves |
+| --- | --- | --- |
+| Walking Cataclysm | Burnt out for 3 s after its blast, taking x1.75 damage | Headbutt, Cataclysm with pulses, Cinder Lunge, Ember Spit (burning pools), Fissure, Magma Breath |
+| Gravelord | Fallen zombies leave graves that players can seal; hits from behind do x0.3 | Cleave, Raise Dead, Chain Drag, Grasping Dead (raises the zombies of open graves again) |
+| Bone Sovereign | Projectiles do nothing while its guards live | Aimed Arrow, Arrow Rain, Royal Guard, Soul Lance, Bone Prison |
+| Silk Tyrant | Does x1.6 damage to those in webs or slowed by silk, and prefers them | Slash, Web and Pounce, Silk Spit, Silk Lash, Ambush |
+| Void Herald | Punishes facing the wrong way | Swipe, Behind the Veil, Void Pull into a collapsing rift, Void Gaze, Rift Orbs (the only homing projectiles) |
+| Hexmother | Up to 5 curses per player raise her damage and heal her; milk clears them | Potion Bolt, Triple Hex, Smoke Step, Lantern Ray, Crow Swarm |
+| Archsummoner | A ward while its followers live | Fang Line, Dark Congregation, Iron Halo, Crimson Verdict (two turning beams), Grimoire Pages, Blood Sigil |
+
+Every one also has an enrage roar.
+
+- The Archsummoner's ward is Resistance II, not I. At 20% there was little reason to go for the followers.
+- A test uses every damaging move of a Nether Star miniboss, calm and enraged, on a player in full Protection IV netherite. No single use may take all 20 health. Moves that only call others, and Grasping Dead, are left out of it.

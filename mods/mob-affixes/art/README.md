@@ -10,6 +10,7 @@ The first versions were made by the scripts in `scripts/`. Running one, such as
 The game reads its own files, in `src/main/resources/assets/slop_mob_affixes`:
 `geo/entity/<title>.geo.json`, `animations/entity/<title>.animation.json`, and
 `textures/entity/<title>.png` with `<title>_glowmask.png`. After an edit, export those four again
-(the GeckoLib plugin for Blockbench exports the first two).
+(the GeckoLib plugin for Blockbench exports the first two). `scripts/install.sh <script> <title>`
+runs a script and copies its results there.
 
 `./gradlew :testbed:runBossShots` takes pictures of a boss in the real game.
