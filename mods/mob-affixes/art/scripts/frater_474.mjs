@@ -1,21 +1,23 @@
 // Frater 474, miniboss of Da'at, concept model. A silent ritual brother in a heavy dark robe; close up something in
 // there is running. Under the hood a ring of light, over it a long wax-pale cloth whose eye holes are not where the
 // light is; the robe is open and shows a corridor, not a body; one sleeve holds a hand too many; two shadow brothers
-// repeat him late, and one of them is you. 16 units = 1 block, about 3.5 blocks to the hood tip. Facing -Z, +X is
+// repeat him late, and one of them is you (models of their
+// own: frater_474_brother.mjs and frater_474_mirror.mjs). The brothers are models of their own
+// (frater_474_brother.mjs, frater_474_mirror.mjs). 16 units = 1 block, about 3.5 blocks to the hood tip. Facing -Z, +X is
 // his right.
 import fs from'node:fs';
 import{Model,FACES,png,sh,mix,h2,strut,at}from'./frater_474_lib.mjs';
 
 // ---- painters
-const out=(c,f,g=0)=>[...sh(c,f=='down'?.6:f=='up'?1.12:1),g];
-const seedOf=c=>Math.floor(Math.abs(c.from[0]*13.7+c.from[1]*3.1+c.from[2]*7.9+c.size[1]))%97;
-const CLOTH=[35,30,42],WAX=[210,196,168],LIGHT=[150,238,255],DIM=[52,128,148],SICK=[128,120,46],GLASS=[60,82,84],VOID=[5,5,9];
+export const out=(c,f,g=0)=>[...sh(c,f=='down'?.6:f=='up'?1.12:1),g];
+export const seedOf=c=>Math.floor(Math.abs(c.from[0]*13.7+c.from[1]*3.1+c.from[2]*7.9+c.size[1]))%97;
+export const CLOTH=[35,30,42],WAX=[210,196,168],LIGHT=[150,238,255],DIM=[52,128,148],SICK=[128,120,46],GLASS=[60,82,84],VOID=[5,5,9];
 /** Invented signs, 3 wide and 5 high: traces that end in points. */
 const SIGNS=['101010111010010','010111010101101','110010011010110','101111000111101','010010111101010'];
 /** His own numerals, 5 wide and 7 high, drawn as traces with a point at each loose end. */
 const NUM={4:['...X.','..XX.','.X.X.','X..X.','XXXXX','...X.','...XX'],7:['XXXXX','....X','...X.','..X..','..X..','.X...','XX...']};
 /** Heavy wool in deep folds, with thin lines of light run through it like embroidery or veins. */
-const robe=({traces=1,hem=0,count=0,inner,k=1}={})=>(f,w,h,r,c)=>{const s=seedOf(c)+f.length,lane=Math.max(1,Math.floor(w*(.2+h2(s,4)*.6)));return(x,y)=>{
+export const robe=({traces=1,hem=0,count=0,inner,k=1}={})=>(f,w,h,r,c)=>{const s=seedOf(c)+f.length,lane=Math.max(1,Math.floor(w*(.2+h2(s,4)*.6)));return(x,y)=>{
  if(f==inner)return[...(h2(x+s,y)<.012?DIM:VOID),h2(x+s,y)<.012?1:0];
  const wob=Math.floor(Math.sin(y*.21+s)*1.2+.5),p=((x+wob+s)%4+4)%4;let col=sh(CLOTH,[1.48,1.08,.66,.94][p]*k);
  if(h2(x*3+s,y>>1)<.14)col=sh(col,.78);if(y==0)col=sh(col,1.3);
@@ -28,7 +30,7 @@ const robe=({traces=1,hem=0,count=0,inner,k=1}={})=>(f,w,h,r,c)=>{const s=seedOf
   if(seg==8&&t>0&&t<3)return t==2?[...mix(DIM,LIGHT,.7),.8]:[...sh(DIM,.72),.4]}
  return out(col,f)}};
 /** Wax-pale linen: creases, a stitched edge, a torn lower rim. */
-const linen=({holes,ring,torn,k=1}={})=>(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>{
+export const linen=({holes,ring,torn,k=1}={})=>(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>{
  if(torn&&y>h-1-Math.floor(h2(x+s,3)*4))return[0,0,0,-1];
  let v=k*[1.04,1,.93,.98,1.01,.89][(x+Math.floor(Math.sin(y*.17+x)*.8)+6)%6];if(h2(x+s,y*3)<.13)v*=.86;if(y>h*.75)v*=1-.3*h2(x,y>>1);
  if(x==0||x==w-1)return out(sh(y%3?SICK:WAX,.75*k),f);if((x==2||x==w-3)&&y%4<2)return out(sh(WAX,.55*k),f);
@@ -41,17 +43,17 @@ const linen=({holes,ring,torn,k=1}={})=>(f,w,h,r,c)=>{const s=seedOf(c);return(x
 /** The light that shows through the weave, below and beside the eye holes. */
 const shine=(f,w,h)=>(x,y)=>{if(f!='north')return[0,0,0,-1];const dx=x-(w-1)/2,dy=y-(h-1)/2,d=Math.hypot(dx,dy)/(w/2),a=(Math.atan2(dx,-dy)/(2*Math.PI)+1)%1,n=h2(x*3,y*7);
  if(d>.3&&a>.86&&a<.97)return[0,0,0,-1];if(d>.66&&d<.9)return[...LIGHT,1];if(d>.5&&d<1.08&&n<.4)return[...mix(LIGHT,WAX,.45),.7];if(d<.17)return[...LIGHT,1];return[0,0,0,-1]};
-const light=(col=LIGHT,g=1)=>(f,w,h)=>(x,y)=>[...sh(col,(x+y)%3?1:.82),g];
+export const light=(col=LIGHT,g=1)=>(f,w,h)=>(x,y)=>[...sh(col,(x+y)%3?1:.82),g];
 /** Old glass with a thread of light in it. */
 const glass=(fade=0)=>(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>{if(fade&&h2(x+s,y+f.length)<fade*(1-y/h))return[0,0,0,-1];
  const mid=Math.floor(w/2);if(x==mid&&(y+s)%11<3)return[...((y+s)%11==0?LIGHT:DIM),(y+s)%11==0?1:.6];const ringy=(y+s)%7==0;return out(sh(GLASS,ringy?.55:x==0?1.45:x==w-1?.65:.95),f,.04)}};
-const silk=(k=1)=>(f,w,h,r,c)=>(x,y)=>{const v=[1.2,1,.76,.94,1.06][(x+Math.floor(y*.2))%5]*(1-.4*y/Math.max(1,h))*k;return out(sh(SICK,v),f,.08)};
+export const silk=(k=1)=>(f,w,h,r,c)=>(x,y)=>{const v=[1.2,1,.76,.94,1.06][(x+Math.floor(y*.2))%5]*(1-.4*y/Math.max(1,h))*k;return out(sh(SICK,v),f,.08)};
 const flat=(col,g=0)=>(f,w,h,r)=>(x,y)=>out(sh(col,.9+r()*.2),f,g);
-const wax=(k=1)=>(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>{let v=k*[1.08,.96,.84][(x+s)%3];if(y%4==3)v*=.78;if(h2(x+s,y)<.1)v*=.8;return out(sh(WAX,v),f,.06)}};
-const black=(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>h2(x+s,y*5)<.015?[...LIGHT,1]:[...VOID,0]};
+export const wax=(k=1)=>(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>{let v=k*[1.08,.96,.84][(x+s)%3];if(y%4==3)v*=.78;if(h2(x+s,y)<.1)v*=.8;return out(sh(WAX,v),f,.06)}};
+export const black=(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>h2(x+s,y*5)<.015?[...LIGHT,1]:[...VOID,0]};
 /** One lining for one face, the robe for the rest. */
-const lined=(face,k)=>{const a=robe(),b=silk(k);return(f,w,h,r,c)=>f==face?b(f,w,h,r,c):a(f,w,h,r,c)};
-const by=(face,A,B)=>(f,w,h,r,c)=>(f==face?A:B)(f,w,h,r,c);
+export const lined=(face,k)=>{const a=robe(),b=silk(k);return(f,w,h,r,c)=>f==face?b(f,w,h,r,c):a(f,w,h,r,c)};
+export const by=(face,A,B)=>(f,w,h,r,c)=>(f==face?A:B)(f,w,h,r,c);
 
 const m=new Model('frater_474',512,512,474);
 const B=(n,p,v,r)=>m.bone(n,p,v,r),C=(b,p,s,mat,o)=>at(m,b,p,s,mat,o),S=(b,a,z,th,mat,name,dz)=>strut(m,b,a,z,th,mat,name,dz);
@@ -131,20 +133,29 @@ for(const[n,A]of Object.entries(ARM)){const s=n=='r'?1:-1,{Sh,E,W}=A,d=W.map((v,
   for(const q of[-1,1]){const x=p.map((v,k)=>v+side[k]*off*q);x[1]=p[1]+2-D/2;C('sleeve_'+n,x,[1,D,4],lined(q>0?'west':'east',1),{rot:[0,yaw,0],name:'sleeve'});
    C('sleeve_'+n,[x[0],p[1]+2-D,x[2]],[1,1,4],silk(1.15),{rot:[0,yaw,0],name:'sleeve_edge'})}
   C('sleeve_'+n,[p[0],p[1]+2.4,p[2]],[Math.round(off*2),1,4],robe(),{rot:[0,yaw,0],name:'sleeve_top'})});
+ // the dark of the sleeve, so that the mouth has a depth to hide things in
+ {const p=lerp(E,W,.55);C('sleeve_'+n,[p[0],p[1]-5.5,p[2]],[7,15,1],silk(.3),{rot:[0,yaw,0],name:'sleeve_dark'})}
  {const p=lerp(E,W,.14);C('sleeve_'+n,[p[0],p[1]-1.5,p[2]],[4,7,1],silk(.6),{rot:[0,yaw,0],name:'sleeve_back'})}
  // hands: the raised one points two fingers up, the lower one lies open
  if(n=='r')hand('hand_r','fingers_r_fine',W,nz([0,1,-.25]),[-1,0,0],[0,-.25,-1],1,[7,7.5,3,2.5],[0,0,3,3]);
  else hand('hand_l','fingers_l_fine',W,nz([.3,0,-1]),nz([1,0,.3]),[0,1,0],1,[6,7,6.5,5],[1,1.4,2,2.6]);
  A.d=d;A.side=side}
 // one hand too many: it comes out of the right sleeve and holds the lining open from inside
-{const{E,W}=ARM.r,wr=[W[0]+.8,22.5,-8.8];B('third','forearm_r',[wr[0]-3,wr[1],-4]);B('third_fingers_fine','third',wr);
- S('third',[wr[0]-3.6,wr[1]+3,-3],wr,2,wax(.6),'third_arm',2);
- hand('third','third_fingers_fine',wr,nz([1,-.05,-.55]),[0,1,0],nz([.45,0,.9]),.92,[3.6,4.6,4.4,3.4],[2,2.6,2.6,2.2])}
+// (the hem of each bell, so that there is something to hold)
+for(const[n,A]of Object.entries(ARM)){const p=lerp(A.E,A.W,.9),dd=nz([A.d[0],0,A.d[2]]);for(const q of[-1,1]){const x=[p[0]+A.side[0]*4.9*q+dd[0]*2.1,p[1]-8.5,p[2]+A.side[2]*4.9*q+dd[2]*2.1];
+ C('sleeve_'+n,x,[1,21,1],silk(.8),{rot:[0,Math.atan2(A.d[0],A.d[2])*180/Math.PI,0],name:'hem'})}}
+{const{E,W}=ARM.r,p=lerp(E,W,.9),dd=nz([ARM.r.d[0],0,ARM.r.d[2]]),sd=ARM.r.side,
+  /** A point by the inner hem: q in from the wall toward the middle of the sleeve, f out of the mouth. */
+  H=(q,y,f)=>[p[0]+sd[0]*(4.9-q)+dd[0]*(2.1+f),y,p[2]+sd[2]*(4.9-q)+dd[2]*(2.1+f)];
+ B('third','forearm_r',H(2,23,-3));B('third_fingers_fine','third',H(1.2,23,0));
+ S('third',H(2.8,23,-1.6),H(1.5,23,0),1,wax(.34),'palm',5);
+ [25.2,23.6,22,20.4].forEach((y,i)=>{S('third_fingers_fine',H(1.7,y,0),H(.7,y,.9),1,wax(.74),'finger');S('third_fingers_fine',H(.7,y,.9),H(-.1-(i==1||i==2?.3:0),y-.5,.7),1,wax(.66),'finger')})}
+
 // ---- glass cords: they leave the robe like umbilicals and end in nothing
-const CORDS=[[[8,28,5],[15,38,9],[20,35,8],[23,25,4],[20,16,0],[23,8,-4],[27,8,-6]],
- [[-8,28,5],[-14,40,8],[-18,48,5],[-23,47,1],[-26,40,-1],[-25,34,-3]],
- [[-6,22,6],[-14,16,9],[-19,7,7],[-18,2,1],[-23,1.5,-4],[-28,3,-6]],
- [[3,29,5],[9,31,14],[7,43,18],[2,52,16],[-3,55,10],[-3,54,4]]];
+const CORDS=[[[8,28,5],[14,38,7],[20,36,7],[23,26,6],[21,17,5],[24,9,4],[28,9,3]],
+ [[-8,28,5],[-13,40,7],[-18,48,6],[-23,47,5],[-26,40,4],[-25,34,3]],
+ [[-6,23,6],[-7,17,8],[-9,11,10],[-10,5,11],[-12,1,12],[-16,1,11],[-18,3,9]],
+ [[3,29,6],[5,35,7],[5,41,7],[3,46,7],[1,50,8],[-1,52,9]]];
 CORDS.forEach((p,k)=>{const n=p.length-1,half=Math.floor(n/2),a='cord'+k,b='cord'+k+'_tip';B(a,'torso',p[0]);B(b,a,p[half]);
  for(let i=0;i<n;i++)S(i<half?a:b,p[i],p[i+1],i<2?2:1,glass(i>=n-2?.55*(i-n+3)/1.5:0),'cord');
  C(a,p[0],[3,3,3],robe({traces:0,k:.7}),{rot:[45,45,0],name:'root_knot'});C(b,p[n],[1,1,1],light(),{rot:[45,45,0],name:'cord_end'})});
@@ -152,50 +163,35 @@ CORDS.forEach((p,k)=>{const n=p.length-1,half=Math.floor(n/2),a='cord'+k,b='cord
 for(let i=0;i<10;i++){const a=62+i*26.2,[dx,dz]=dirOf(a),p=[dx*7.6,27,dz*7.6*(dz>0?.95:.72)];B('drop'+i+'_fine','hips',p);const L=3+(i*7)%5;
  S('drop'+i+'_fine',p,[p[0]+dx*1.6,p[1]-L,p[2]+dz*1.6],1,glass(),'thread');C('drop'+i+'_fine',[p[0]+dx*1.6,p[1]-L-1,p[2]+dz*1.6],[1,2,1],light(LIGHT,.9),{name:'drop'})}
 
-// ---- the brothers: shadows that stand behind him
-const shade=(dissolve=0,col=[17,19,30])=>(f,w,h,r,c)=>{const s=seedOf(c);return(x,y)=>{const low=Math.max(0,1-(c.from[1]+c.size[1]*(1-y/h))/26);if(h2(x+s,y+f.length*7)<low*.9+.06)return[0,0,0,-1];
- const v=[1.3,1,.75][(x+s+(y>>3))%3];if(x==0&&y%2==0)return[...sh(DIM,.4),.4];return out(sh(col,v),f,.12)}};
-const pale=(f,w,h)=>(x,y)=>{if(f=='north'&&(y==Math.floor(h*.3))&&(x==1||x==w-2))return[...VOID,0];return[...sh([60,66,82],x%3?1:.82),.2]};
-// a copy of him
-{const o=[21,0,26],P=(x,y,z)=>[o[0]+x,y,o[2]+z],b='brother';B(b,'root',P(0,0,0));
- for(const[y,w,h,d]of[[5,13,10,9],[15,11,10,8],[24,9,8,6]])C(b,P(0,y,0),[w,h,d],shade(1));C(b,P(0,34,0),[12,13,7],shade());C(b,P(0,45,0),[11,11,10],shade());S(b,P(0,50,0),P(0,54,5),4,shade(),'peak',4);
- C(b,P(0,40,-5.5),[7,17,1],pale,{name:'cloth'});
- for(const[n,A]of Object.entries(ARM)){const rel=v=>P(v[0]*.95,v[1]-1,v[2]*.9);B('brother_arm_'+n,b,rel(A.Sh));B('brother_fore_'+n,'brother_arm_'+n,rel(A.E));
-  S('brother_arm_'+n,rel(A.Sh),rel(A.E),4,shade(),'b_upper',3);S('brother_fore_'+n,rel(A.E),rel(A.W),3,shade(),'b_fore',4);S('brother_fore_'+n,rel(A.W),rel(lerp(A.E,A.W,1.4)),2,pale,'b_hand',2)}}
-// and one that is you: a player's build and face, hooded, holding his gesture
-{const o=[-22,0,17],P=(x,y,z)=>[o[0]+x,y,o[2]+z],b='you';B(b,'root',P(0,0,0));
- for(const s of[-1,1])C(b,P(s*2,5.5,0),[4,11,4],shade(1,[24,30,58]));C(b,P(0,16.5,0),[8,11,4],shade(0,[30,56,66]));
- const face=(f,w,h)=>(x,y)=>{const u=x*8/w,v=y*8/h;if(f!='north')return[...sh([34,28,32],(x+y)%3?1:.7),.1];
-  if(v>=4&&v<5&&((u>=1&&u<2)||(u>=6&&u<7)))return[...LIGHT,1];if(v>=4&&v<5&&((u>=2&&u<3)||(u>=5&&u<6)))return[...VOID,0];
-  if(v<2||(v<3&&(u<1||u>=7)))return[...sh([52,36,28],x%2?1:.75),.2];if(v>=6&&v<7&&u>=2&&u<6)return[...[52,32,34],.2];return[...sh([132,110,100],(x*3+y)%4?1:.8),.25]};
- B('you_head',b,P(0,22,0));fine('you_head',P(0,26,0),[8,8,8],face,{name:'you_face'});
- C('you_head',P(0,30.6,.6),[10,2,10],shade());C('you_head',P(0,26,4.6),[10,10,1],shade());for(const s of[-1,1])C('you_head',P(s*4.6,26,.6),[1,9,9],shade());
- B('you_arm_r',b,P(5,21,0));B('you_fore_r','you_arm_r',P(7,16,0));S('you_arm_r',P(5,21,0),P(7.5,16,-.5),4,shade(0,[30,56,66]),'y_upper',4);S('you_fore_r',P(7.5,16,-.5),P(6.5,20,-5.5),3,wax(.45),'y_fore',3);
- B('you_arm_l',b,P(-5,21,0));B('you_fore_l','you_arm_l',P(-7,16,0));S('you_arm_l',P(-5,21,0),P(-7,15.5,-1),4,shade(0,[30,56,66]),'y_upper',4);S('you_fore_l',P(-7,15.5,-1),P(-5,15,-7),3,wax(.45),'y_fore',3)}
-
-// ---- idle: he does not move, and everything about him does. Lights only swell slowly, nothing flashes.
-const L=16,TAU=2*Math.PI,wave=(a,cycles=1,ph=0,n=12)=>[...Array(n*cycles+1)].map((_,i)=>[+(L*i/(n*cycles)).toFixed(4),a.map(v=>v*Math.sin((i/n+ph)*TAU))]);
-/** A slow gesture at time t0, that others may copy d seconds late. */
-const gest=(v,d=0)=>[[0,[0,0,0]],[3+d,[0,0,0]],[5+d,v],[8+d,v],[10.5+d,[0,0,0]],[L,[0,0,0]]];
+// ---- animations. He stands; the head carries no keys in idle, so that the game keeps it on the viewer.
+// Lights only swell slowly, nothing flashes.
+export const L=8,TAU=2*Math.PI,wave=(a,cycles=1,ph=0,n=12)=>[...Array(n*cycles+1)].map((_,i)=>[+(L*i/(n*cycles)).toFixed(4),a.map(v=>v*Math.sin((i/n+ph)*TAU))]);
+/** A pose that is wound up to, struck, held from 1.4 s to 2.9 s and let go. */
+export const strike=(wind,held)=>[[0,[0,0,0]],[.8,wind],[1.1,wind],[1.4,held],[2.9,held],[4,[0,0,0]]];
+/** His attack, also used by the brother in the robe. */
+export const GESTURE={arm_r:{r:strike([-18,0,-8],[34,0,34])},forearm_r:{r:strike([12,0,0],[30,0,6])},hand_r:{r:strike([20,0,0],[-25,0,0])},
+ arm_l:{r:strike([-18,0,8],[46,0,-16])},forearm_l:{r:strike([20,0,0],[6,0,0])},hand_l:{r:strike([0,0,0],[68,0,0])},
+ torso:{r:strike([7,0,0],[-6,0,0])},fingers_l_fine:{r:strike([-30,0,0],[10,0,0])}};
 const keys={};
-ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);keys['skirt'+i]={r:wave([-dz*2.2,0,dx*2.2],3,i%2*.04)};keys['hem'+i]={r:wave([-dz*1.6,0,dx*1.6],3,-.12)}});
-for(const[s,n]of[[-1,'l'],[1,'r']])keys['chest_'+n]={r:wave([0,s*-3.5,s*1.2],3)};
+ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);keys['skirt'+i]={r:wave([-dz*2.6,0,dx*2.6],2,i%2*.04)};keys['hem'+i]={r:wave([-dz*1.8,0,dx*1.8],2,-.12)}});
+for(const[s,n]of[[-1,'l'],[1,'r']])keys['chest_'+n]={r:wave([0,s*-3.5,s*1.2],2)};
 for(let k=0;k<4;k++)keys['frame'+k]={p:wave([0,.5*k,0],1,k*.2)};
-keys.head={r:[[0,[0,0,0]],[6,[0,0,0]],[9,[2,0,9]],[13,[2,0,9]],[L,[0,0,0]]]};
-keys.halo={r:[[0,[0,0,0]],[L,[0,0,360/12*4]]],s:[...Array(17)].map((_,i)=>[i,1+.05*Math.sin(i/8*TAU)])};
-keys.gaze={p:[[0,[0,0,0]],[4,[-2,1,0]],[7,[-2,1,0]],[10,[.3,-3,0]],[13,[.3,-3,0]],[L,[0,0,0]]]};
-keys.cloth={r:wave([1.2,0,0],3,.1)};keys.cloth_mid={r:wave([1.4,0,0],3,-.05)};keys.cloth_tip={r:wave([2,0,0],3,-.2)};
-keys.arm_r={r:gest([-14,0,8])};keys.forearm_r={r:gest([-18,0,0])};keys.hand_r={r:gest([0,35,0])};keys.fingers_l_fine={r:wave([5,0,0],2)};
-keys.brother_arm_r={r:gest([-14,0,8],1.6)};keys.brother_fore_r={r:gest([-18,0,0],1.6)};keys.you_arm_r={r:gest([-30,0,12],2.6)};keys.you_fore_r={r:gest([-30,0,0],2.6)};
-keys.you_head={r:[[0,[0,0,0]],[11,[0,0,0]],[13,[2,0,9]],[15,[2,0,9]],[L,[0,0,0]]]};
-keys.third={p:[[0,[0,0,0]],[7,[0,0,0]],[9,[.8,0,-.6]],[12,[.8,0,-.6]],[14,[0,0,0]],[L,[0,0,0]]]};keys.third_fingers_fine={r:wave([9,0,0],2,.3)};
-CORDS.forEach((_,k)=>{keys['cord'+k]={r:wave([2,0,2.5],1,k*.23)};keys['cord'+k+'_tip']={r:wave([3,0,4],1,k*.23-.2)}});
-for(let i=0;i<10;i++)keys['drop'+i+'_fine']={s:[[0,1],...[...Array(16)].map((_,j)=>[j+1,(j+1+10-i)%11<2?1.12:1])],r:wave([4,0,4],2,i*.1)};
-// late phase: the cloth lifts and there is only the ring. 'behind': his head finds you while his back is turned
-const hold=v=>[[0,[0,0,0]],[2,v],[3,v]];
-m.anims={idle:{length:L,loop:'loop',keys},
- unveil:{length:3,loop:'hold',keys:{cloth:{r:hold([112,0,0])},cloth_mid:{r:hold([30,0,0])},cloth_tip:{r:hold([20,0,0])},halo:{p:hold([-1.4,0,-3]),s:[[0,1],[2,1.45],[3,1.45]]}}},
- behind:{length:3,loop:'hold',keys:{head:{r:hold([0,180,0])},gaze:{p:hold([-1,1,0])}}}};
+keys.halo={r:[[0,[0,0,0]],[L,[0,0,60]]],s:wave([1,0,0],1,0,8).map(([t,v])=>[t,1+v[0]*.05])};
+keys.gaze={p:[[0,[0,0,0]],[2,[-2,1,0]],[3.5,[-2,1,0]],[5,[.3,-3,0]],[6.5,[.3,-3,0]],[L,[0,0,0]]]};
+keys.cloth={r:wave([-1.6,0,0],2)};keys.cloth_mid={r:wave([-2,0,0],2,-.08)};keys.cloth_tip={r:wave([-2.6,0,0],2,-.2)};
+keys.fingers_l_fine={r:wave([5,0,0],2)};keys.third_fingers_fine={s:wave([1,0,0],1,.3).map(([t,v])=>[t,1+v[0]*.04])};
+CORDS.forEach((_,k)=>{keys['cord'+k]={r:wave([1.4,0,1.6],1,k*.23)};keys['cord'+k+'_tip']={r:wave([2,0,2.6],1,k*.23-.2)}});
+for(let i=0;i<10;i++)keys['drop'+i+'_fine']={r:wave([4,0,4],1,i*.1)};
+const gesture={...GESTURE,halo:{s:[[0,1],[1.1,.85],[2,1.3],[2.9,1.3],[4,1]]},cloth:{r:strike([-3,0,0],[14,0,0])},cloth_mid:{r:strike([-3,0,0],[10,0,0])},cloth_tip:{r:strike([-3,0,0],[14,0,0])}};
+CORDS.forEach((p,k)=>{const q=Math.sign(p.at(-1)[0]||1);gesture['cord'+k]={r:strike([0,0,q*6],[0,0,q*(k<2?-9:-3)])}});
+ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);gesture['skirt'+i]={r:strike([dz*3,0,-dx*3],[-dz*6,0,dx*6])}});
+// late phase: the cloth is drawn in once, then lifts, and there is only the ring
+const lift=(a,b)=>[[0,[0,0,0]],[.7,a],[1,a],[2.2,b],[4,b]];
+m.anims={idle:{length:L,loop:'loop',keys},gesture:{length:4,loop:'once',keys:gesture},
+ cloth_lift:{length:4,loop:'hold',keys:{cloth:{r:lift([-4,0,0],[112,0,0])},cloth_mid:{r:lift([-5,0,0],[30,0,0])},cloth_tip:{r:lift([-6,0,0],[20,0,0])},
+  halo:{p:[[0,[0,0,0]],[1,[0,0,0]],[2.6,[-1.4,0,-3]],[4,[-1.4,0,-3]]],s:[[0,1],[1,.9],[2.6,1.45],[4,1.45]]},
+  arm_r:{r:lift([0,0,0],[-8,0,14])},arm_l:{r:lift([0,0,0],[-4,0,-14])}}},
+ behind:{length:3,loop:'hold',keys:{head:{r:[[0,[0,0,0]],[2,[0,180,0]],[3,[0,180,0]]]},gaze:{p:[[0,[0,0,0]],[2,[-1,1,0]]]}}}};
 
 for(const b of m.bones)for(const c of b.cubes)if(c.size.some(v=>Math.abs(v*(c.px||1)-Math.round(v*(c.px||1)))>1e-6))throw Error('broken size '+b.name+' '+c.size);
 m.pack();
