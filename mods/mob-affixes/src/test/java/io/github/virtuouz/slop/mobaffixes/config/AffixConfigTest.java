@@ -192,22 +192,43 @@ class AffixConfigTest {
     }
 
     @Test
-    void onlyHitboxesTheOwnerNeverChangedGetTheNewSize() throws IOException {
+    void onlySizesLeftAtTheirOldDefaultAreChanged() {
+        var file =
+                JsonParser.parseString(
+                                """
+                                {"sizes": {"mobs": {"a:mob": {
+                                  "netherite": {"scale": 2, "width": 2.0},
+                                  "nether_star": {"scale": 3, "width": 2, "height": 5}}}}}\
+                                """)
+                        .getAsJsonObject();
+        var old = new SizeSettings(2, 2, 0);
+        var now = new SizeSettings(2.5, 3, 4);
+        SizeSettings.resize(
+                file,
+                List.of(
+                        new SizeSettings.Resize("a:mob", Tier.NETHERITE, old, now),
+                        new SizeSettings.Resize("a:mob", Tier.NETHER_STAR, old, now),
+                        new SizeSettings.Resize("a:other", Tier.NETHERITE, old, now)));
+        assertEquals(
+                JsonParser.parseString(
+                        """
+                        {"sizes": {"mobs": {"a:mob": {
+                          "netherite": {"scale": 2.5, "width": 3.0, "height": 4.0},
+                          "nether_star": {"scale": 3, "width": 2, "height": 5}}}}}\
+                        """),
+                file);
+    }
+
+    @Test
+    void aFileThatHasTheWeaponsIsNotGivenThemAgain() throws IOException {
         var file =
                 file(
                         """
-                        {"config_version": 3, "rewards": {"gold": []},
-                         "sizes": {"mobs": {"minecraft:witch": {
-                           "netherite": {"scale": 2.1, "width": 2.2, "height": 0},
-                           "nether_star": {"scale": 3.2, "width": 4.0, "height": 0}}}}}\
+                        {"config_version": 3, "rewards": {"gold": \
+                        [{"item": "minecraft:stick", "min": 1, "max": 1, "chance": 1.0}]}}\
                         """);
         assertTrue(file.load());
-        var sizes = file.get().sizes().mobs().get("minecraft:witch");
-        assertEquals(3, sizes.get(Tier.NETHERITE).width());
-        assertEquals(5.2, sizes.get(Tier.NETHERITE).height());
-        assertEquals(4.0, sizes.get(Tier.NETHER_STAR).width());
-        assertEquals(0, sizes.get(Tier.NETHER_STAR).height());
-        assertEquals(List.of(), file.get().rewards().get(Tier.GOLD));
+        assertEquals(1, file.get().rewards().get(Tier.GOLD).size());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
@@ -78,43 +79,55 @@ public record SizeSettings(double scale, double width, double height) {
         boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.2, 5.5), of(3.4, 8.4));
         boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(0, 2.8), of(0, 4.5));
         boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.8, 0), of(2.7, 0));
-        boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(3, 5.2), of(5.1, 5.5));
+        boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.2, 0), of(3.4, 0));
         boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(1.9, 0), of(2.9, 0));
         all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));
         return all;
     }
 
     /**
-     * The hitbox widths a boss had before its finished model, then the width and height that fit
-     * that model. The old heights were 0.
+     * A boss's size that a newer version changed: the default an older file has, then the new one.
      */
-    private static final Map<String, Map<Tier, double[]>> WIDENED =
-            Map.of(
-                    "minecraft:witch",
-                    Map.of(
-                            Tier.NETHERITE, new double[] {2.2, 3, 5.2},
-                            Tier.NETHER_STAR, new double[] {3.4, 5.1, 5.5}));
+    record Resize(String mob, Tier tier, SizeSettings old, SizeSettings now) {}
 
-    /** Gives an older file the new hitboxes, where it still has the old ones. */
-    static void widen(JsonObject file) {
+    /**
+     * Every change to the default sizes since files are upgraded, oldest first. A new line goes
+     * with a new version in {@link AffixConfig#UPGRADE}.
+     */
+    private static final List<Resize> RESIZED = List.of();
+
+    /** Gives an older file the new sizes, where it still has the old ones. */
+    static void resize(JsonObject file) {
+        resize(file, RESIZED);
+    }
+
+    static void resize(JsonObject file, List<Resize> resized) {
         if (!(file.get("sizes") instanceof JsonObject sizes
                 && sizes.get("mobs") instanceof JsonObject mobs)) {
             return;
         }
-        WIDENED.forEach((mob, tiers) ->
-                tiers.forEach((tier, box) -> {
-                    if (mobs.get(mob) instanceof JsonObject all
-                            && all.get(tier.getSerializedName()) instanceof JsonObject size
-                            && is(size, "width", box[0])
-                            && is(size, "height", 0)) {
-                        size.addProperty("width", box[1]);
-                        size.addProperty("height", box[2]);
-                    }
-                }));
+        for (Resize change : resized) {
+            if (mobs.get(change.mob()) instanceof JsonObject tiers
+                    && tiers.get(change.tier().getSerializedName()) instanceof JsonObject size
+                    && has(size, "scale", change.old().scale(), 1)
+                    && has(size, "width", change.old().width(), 0)
+                    && has(size, "height", change.old().height(), 0)) {
+                size.addProperty("scale", change.now().scale());
+                size.addProperty("width", change.now().width());
+                size.addProperty("height", change.now().height());
+            }
+        }
     }
 
-    private static boolean is(JsonObject size, String key, double value) {
-        return size.get(key) instanceof JsonPrimitive number
+    /**
+     * @param missing what a file that leaves it out means
+     */
+    private static boolean has(JsonObject size, String name, double value, double missing) {
+        JsonElement found = size.get(name);
+        if (found == null) {
+            return value == missing;
+        }
+        return found instanceof JsonPrimitive number
                 && number.isNumber()
                 && number.getAsDouble() == value;
     }

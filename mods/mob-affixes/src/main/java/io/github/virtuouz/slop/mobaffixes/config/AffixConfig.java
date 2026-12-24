@@ -41,7 +41,8 @@ public record AffixConfig(
     /**
      * Raise the number when an older file has something to take over. Files from before version 2
      * get new {@code tiers} and {@code rewards}. Later ones keep theirs, and only get the weapons
-     * that version 3 added and the hitboxes that version 4 made fit the new models.
+     * that version 3 added. Every older file gets the new sizes of bosses, where it still has the
+     * old ones.
      */
     public static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, AffixConfig::change);
@@ -51,7 +52,7 @@ public record AffixConfig(
                 && version.getAsInt() >= 3)) {
             Reward.addWeapons(file);
         }
-        SizeSettings.widen(file);
+        SizeSettings.resize(file);
     }
 
     public static final AffixConfig DEFAULT =
