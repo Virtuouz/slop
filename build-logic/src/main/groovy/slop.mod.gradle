@@ -13,7 +13,9 @@ def ver = { String name -> libs.findVersion(name).get().requiredVersion }
 def modId = project.property('mod_id') as String
 def isCore = project.path == ':core'
 def core = rootProject.project(':core')
-if (!isCore) {
+// A standalone mod sets this in its gradle.properties and gets nothing from the core.
+def usesCore = !isCore && !project.hasProperty('standalone')
+if (usesCore) {
     evaluationDependsOn(':core')
 }
 
@@ -72,7 +74,7 @@ dependencies {
 
     testImplementation lib('fabric-loader-junit')
 
-    if (!isCore) {
+    if (usesCore) {
         implementation project(path: ':core', configuration: 'namedElements')
         clientImplementation core.sourceSets.client.output
     }
