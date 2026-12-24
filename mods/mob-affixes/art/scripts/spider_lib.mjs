@@ -21,6 +21,9 @@ export const flesh=rim(stone([44,38,44],[68,58,64]),.2,.1);
 export const wet=(f,w,h,r)=>{const g=grain(w,h,r);return(x,y)=>{const v=g[y*w+x];return[...(v>.93?[150,150,166]:mix([34,14,22],[12,8,14],v)),0]}};
 export const void_=(f,w,h,r)=>(x,y)=>[9,6,10,0];
 export const silk=(tone=[170,170,166])=>(f,w,h,r)=>{const g=grain(w,h,r),o=r()*7|0;return(x,y)=>{let k=.86+g[y*w+x]*.2;if((x+(y>>1)+o)%4==0)k*=1.14;if(g[y*w+x]<.12)k*=.66;if(f=='down')k*=.66;return[...sh(tone,k),y==0&&f!='down'?.14:0]}};
+/** Silk wound round and round: slanting threads, with a gap here and there that shows what is inside. */
+export const wrap=(tone=[214,214,206])=>(f,w,h,r)=>{const o=r()*9|0;return(x,y)=>{const band=(y*3+x+o)%9,k=[1.12,1.04,.98,1,.9,.74,1.08,.96,.84][band]*(f=='down'?.7:1);
+ return band==5&&(x+o)%5<2?HOLE:[...sh(tone,k*(.97+r()*.06)),y==0&&f!='down'?.14:0]}};
 export const strand=silk([188,190,184]),shroud=silk([150,148,146]),oldSilk=silk([120,116,114]);
 export const bone=stone([120,108,88],[170,158,132]);
 export const skull=(f,w,h,r)=>{const b=bone(f,w,h,r);return f!='north'?b:(x,y)=>(y==1&&(x==0||x==w-1))?[20,16,16,0]:b(x,y)};

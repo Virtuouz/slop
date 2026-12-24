@@ -27,6 +27,9 @@
 - Spiders from Leather to Diamond have their own looks: many-legged things that wear a person's face,
   with their own walks, climbing, warnings and death (with `tier_looks` on). Cave spiders stay as
   they are.
+- The titled spiders have new models: the Crimson Matriarch, whose face splits open before she
+  strikes, and the Thousandfold Maw, whose body hangs on a thread between eight stilts and drops
+  to attack. The Maw takes 2.5 s to arrive and can't be hurt meanwhile.
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
   each throw and drinks her potions (with `tier_looks` on).

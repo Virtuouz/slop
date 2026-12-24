@@ -145,7 +145,7 @@ export function matriarch(extra){
  m.bone('shell',null,[0,0,2]);
  for(const[s,n]of sides){const b='shell_'+n;m.bone(b,'shell',[s*36,0,2]);const X=(a,w)=>s>0?a:-a-w;
   for(const[x,y,z_,w,h,d,roll,yaw,k]of[[20,0,-26,18,24,26,6,-14,1],[24,0,-4,16,30,30,0,0,0],[18,0,22,18,24,24,6,16,1],[0,28,-22,24,10,26,10,0,0],[0,30,0,26,11,28,8,0,1],[0,25,24,23,10,22,12,0,0],[0,0,-46,22,30,10,0,-8,0],[0,0,42,21,22,9,0,8,1]])
-   B(b,[X(x,w),y,z_],[w,h,d],silk(k?[150,146,140]:[174,172,162]),'shell_wrap',{rot:[0,s*yaw,s*roll]});}
+   B(b,[X(x,w),y,z_],[w,h,d],L.wrap(k?[196,194,186]:[222,222,212]),'shell_wrap',{rot:[0,s*yaw,s*roll]});}
  extra?.(m,{y0,z,turn,rest});
  L.fit(m);
  const dy=-Math.min(...m.quads().filter(q=>/_foot$/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));

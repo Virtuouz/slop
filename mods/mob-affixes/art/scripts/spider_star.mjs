@@ -47,25 +47,26 @@ export function maw(extra){
   {const mid=joint.map((v,i)=>v+(foot[i]-v)*R(.4,.6));mid[0]+=R(-1.5,1.5);mid[2]+=R(-1.5,1.5);const c=seg(m,name+'_foot',joint,mid,2,2,limbMat,{name:'limb'});seg(m,name+'_foot',c,foot,1,1,limbMat,{name:'claw'});}
   rest[name]={hip,knee,joint,foot,dir};}
  // ---- a twisted rope of silk down to the knot, five lengths over each other so that they draw apart and stay joined
- // eight short lengths over each other: they draw apart as she lowers herself and stay joined
- for(let k=0;k<8;k++){m.bone('rope_'+k,'body',[0,hub,0]);const d=[[0,0],[1,.6],[-1,.4],[.5,-.9],[-.6,-.6],[.9,.2],[-.3,.9],[0,0]][k],y=C+15;
-  seg(m,'rope_'+k,[d[0]*.6,hub,d[1]*.6],[d[0],y,d[1]],2,2,k%2?oldSilk:shroud,{name:'rope'});}
+ // one twisted strand from the hub into the knot. It is stretched as she lowers herself (spider_boss_anims)
+ m.bone('strand','body',[0,hub,0]);
+ for(let k=0;k<4;k++)m.cube('strand',[(k%2?.5:-.5)-1,hub-4-k*2,-1],[2,4,2],k%2?oldSilk:shroud,{name:'strand',rot:[0,k*28,0]});
  m.cube('body',[-4,hub-3,-4],[8,6,8],oldSilk,{name:'hub',rot:[30,45,20]});
  // ---- the clot the faces grow from: dark, so that each face stands out against it
  for(let i=0;i<13;i++){const u=i/12*1.55-.6,a=i*2.4,q=Math.sqrt(1-u*u),p=[Math.cos(a)*q*5,C+u*11+2,Math.sin(a)*q*5],w=R(11,15)|0;
   m.cube('abdomen',p.map(v=>v-w/2),[w,w-3,w],[silk([64,58,62]),silk([48,42,48]),silk([78,68,72])][i%3],{name:'clot',rot:[R(-35,35),R(0,90),R(-35,35)]});}
  const head=[0,C,0];m.bone('look','lift',head).bone('head','look',head);
  // ---- eight faces, every one tipped down toward whoever stands below
- for(const[az,dy,rad,down,roll,W,H,o]of FACES){const a=az/D,p=[Math.sin(a)*rad,C+dy,-Math.cos(a)*rad],yaw=-az,rot=[-down,yaw,roll];
+ for(const F of FACES){const[az,dy,rad,down,roll,W,H,o]=F;const a=az/D,p=[Math.sin(a)*rad,C+dy,-Math.cos(a)*rad],yaw=-az,rot=[-down,yaw,roll];
   const top=Math.round(H*.24),low=Math.round(H*.24),mid=H-top-low,x0=p[0]-W/2,y0=p[1]-H/2,z=p[2];
-  const P=(name,x,y,dz,w,h,d,mat)=>m.cube('abdomen',[x0+x,y0+y,z+dz],[w,h,d],mat,{name,rot,pivot:p});
+  const n_='face_'+(FACES.indexOf(F)+1);m.bone(n_,'abdomen',p);
+  const P=(name,x,y,dz,w,h,d,mat)=>m.cube(n_,[x0+x,y0+y,z+dz],[w,h,d],mat,{name,rot,pivot:p});
   const worn=(ox,oy)=>L.stitched(W,H,ox,oy,visage(W,H,ox,oy,o),Math.abs(az)%3);
   P('face_brow',1,low+mid,-.6,W-2,top,3,worn(1,0));
   P('face',0,low,-1.5,W,mid,3,worn(0,top));
   P('face_chin',2,0,-.7,W-4,low,3,worn(2,top+mid));
   const nh=Math.round(H*.22);P('nose',W/2-1,H-Math.round(H*.77)+2,-2.5,2,nh,1,(f,w,h,rn,c)=>{const b=porcelain(f,w,h,rn,c),t=o.tone||[194,186,170];return(x,y)=>[...sh(t,f=='down'?.55:f=='north'?(x?.92:1.08):.7),y==h-1?0:.16]});
   P('face_hood',-2,-2,1.2,W+4,H+4,1,hood);
-  L.curl(m,'abdomen',[x0,y0,z-1.5],W,H,L.skinfold((o.tone||[194,186,170]).map(v=>v-8),{folds:1.5,veins:0}),r,{rot,pivot:p});}
+  L.curl(m,n_,[x0,y0,z-1.5],W,H,L.skinfold((o.tone||[194,186,170]).map(v=>v-8),{folds:1.5,veins:0}),r,{rot,pivot:p});}
  // ---- the maw: underneath. A ragged ring of skin lobes, raw inside, then rings going up into the dark
  const low=C-20,ring=(rad,y,n,h,d,mat,name,{off=0,tilt=0,jy=0,w=2}={})=>{for(let i=0;i<n;i++){const len=Math.round(2*Math.PI*rad/n)+w,dy=jy?R(-jy,jy):0,p=[0,y+dy,rad];
    m.cube('head',[-len/2,y+dy,rad-d/2],[len,h+(jy?(R(0,3)|0):0),d],mat,{name,rot:[tilt?-tilt+R(-9,9):0,(i/n+off)*360+(jy?R(-8,8):0),0],pivot:[0,y+dy,0]});}};
@@ -91,11 +92,13 @@ export function maw(extra){
  cocoon('cocoon_a',-21,C-16,8,1.2,7);cocoon('cocoon_b',18,C-24,14,.9,-8);cocoon('cocoon_torn',22,C-12,-4,.9,-13);
  m.bone('hand','cocoon_torn',[24,C-14,-5]).cube('hand',[24,C-22,-6],[1,8,1],bone,{name:'arm',rot:[0,0,28],pivot:[24,C-14,-5]});
  // ---- the weak state's cocoon: two halves round the knot, only shown while it wraps itself
- m.bone('shell',null,[0,C,0]);
+ m.bone('shell','lift',[0,C,0]);
  for(const[s,n]of sides){const b='shell_'+n,X=(a,w)=>s>0?a:-a-w;m.bone(b,'shell',[s*22,C,0]);
   for(const[x,y,z,w,h,d,roll,yaw,k]of[[10,-14,-18,11,28,12,3,-24,1],[14,-18,-7,11,36,15,-2,0,0],[9,-14,7,11,29,12,4,23,1],[0,16,-12,15,9,24,15,0,0],[0,-27,-9,12,10,18,-18,0,1]])
-   m.cube(b,[X(x,w),C+y,z],[w,h,d],silk(k?[150,146,140]:[174,172,162]),{name:'shell_wrap',rot:[0,s*yaw,s*roll]});}
+   m.cube(b,[X(x,w),C+y,z],[w,h,d],L.wrap(k?[196,194,186]:[222,222,212]),{name:'shell_wrap',rot:[0,s*yaw,s*roll]});}
  // ---- stand it on the ground
+ // claws that go on down into the ground: hidden on the flat, they still touch where it drops away
+ for(const[name,l]of Object.entries(rest)){m.bone(name+'_tip',name+'_foot',l.foot);L.seg(m,name+'_tip',l.foot,[l.foot[0]+l.dir[0]*2,l.foot[1]-12,l.foot[2]+l.dir[2]*2],1,1,L.limb([104,90,90],{glow:.55}),{name:'stake'});}
  extra?.(m,{C,hub,low,rest,FACES});
  L.fit(m);const dy=-Math.min(...m.quads().filter(q=>/_foot$/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
  for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]+dy,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]+dy,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]+dy,c.pivot[2]]}}

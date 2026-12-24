@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -41,6 +43,16 @@ final class SilkTyrantMoves extends MoveSet {
     private static final String SNARED = "silk_tyrant.snared";
     private static final String CAUGHT_CUE = "silk_tyrant.caught";
     private static final int PREY_TICKS = 4;
+    // The Maw's arrival, as long as its animation.
+    private static final int ARRIVAL_TICKS = 50;
+    // As long as her body takes to rise again, which her strand has to follow.
+    private static final int REEL_TICKS = 10;
+    private static final String REEL_CUE = "silk_tyrant.reel";
+    private static final int TAP_TICKS = 6;
+    private static final AttachmentType<Boolean> LOWERED =
+            AttachmentRegistry.create(SlopMobAffixes.id("silk_tyrant_lowered"));
+    private static final AttachmentType<Boolean> REELING =
+            AttachmentRegistry.create(SlopMobAffixes.id("silk_tyrant_reeling"));
     // The health her cocoons have given back, which is capped for the whole of her life.
     private static final AttachmentType<Float> COCOON_HEALED =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("cocoon_healed"), Codec.FLOAT);
@@ -72,6 +84,51 @@ final class SilkTyrantMoves extends MoveSet {
             hunt(mob, values);
         }
         super.tick(mob, values);
+        if (isMaw(mob)) {
+            reel(mob);
+            tap(mob);
+        }
+    }
+
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return isMaw(mob) ? ARRIVAL_TICKS : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        Fx.sound((ServerLevel) mob.level(), mob.position(), SoundEvents.SPIDER_AMBIENT, 3, 0.4);
+    }
+
+    /** The one that stands on stilts, whose body and model differ from the Matriarch's. */
+    private static boolean isMaw(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR;
+    }
+
+    /** Her body rises as soon as a move ends, and her strand is drawn in with it. */
+    private static void reel(Mob mob) {
+        if (Behaviors.isAttacking(mob) || Behaviors.isExposed(mob)) {
+            mob.setAttached(LOWERED, true);
+            if (mob.removeAttached(REELING) != null) {
+                BossPoses.loop(mob, "");
+            }
+        } else if (mob.removeAttached(LOWERED) != null) {
+            mob.setAttached(REELING, true);
+            Cooldowns.start(mob, REEL_CUE, REEL_TICKS);
+            BossPoses.loop(mob, "reel");
+        } else if (mob.hasAttached(REELING) && Cooldowns.ready(mob, REEL_CUE)) {
+            mob.removeAttached(REELING);
+            BossPoses.loop(mob, "");
+        }
+    }
+
+    /** Eight thin feet: many light taps, where the other bosses have one heavy step. */
+    private static void tap(Mob mob) {
+        if (mob.onGround() && mob.walkAnimation.speed() > 0.1F && mob.tickCount % TAP_TICKS < 3) {
+            double pitch = 1.3 + mob.getRandom().nextDouble() * 0.5;
+            Fx.sound(
+                    (ServerLevel) mob.level(), mob.position(), SoundEvents.SPIDER_STEP, 0.6, pitch);
+        }
     }
 
     @Override
@@ -138,12 +195,14 @@ final class SilkTyrantMoves extends MoveSet {
 
     /** Where its fangs are. */
     private static Vec3 mouth(Mob mob) {
-        return Aim.point(mob, 1.0, 0.65, 0);
+        // The Maw's faces, with her body lowered as it is when she spits.
+        return isMaw(mob) ? Aim.point(mob, 0.4, 0.4, 0) : Aim.point(mob, 1.0, 0.55, 0);
     }
 
     /** Where the cocoons sit, and where its threads come from. */
     private static Vec3 back(Mob mob) {
-        return Aim.point(mob, -0.8, 1.35, 0);
+        // For the Maw, the top of the knot.
+        return isMaw(mob) ? Aim.point(mob, 0, 0.9, 0) : Aim.point(mob, -0.8, 1.2, 0);
     }
 
     private static void sound(Attack attack, SoundEvent sound, double volume, double pitch) {

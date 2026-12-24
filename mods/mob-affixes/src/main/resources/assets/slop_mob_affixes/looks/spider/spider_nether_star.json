@@ -7,7 +7,17 @@
   "strikes": {
     "slash": 0.5,
     "web_pounce": 1.5,
-    "silk_spit": 1
+    "silk_spit": 1,
+    "silk_lash": 1.5,
+    "ambush": 1,
+    "ambush_drop": 1.5,
+    "enrage": 1,
+    "cocoon_spin": 1.5,
+    "cocoon_heal": 0.2,
+    "cocoon_torn": 0.4,
+    "cocoon_rise": 0.4,
+    "cocoon_burst": 0.1,
+    "spawn": 2.5
   },
   "warnings": {
     "default": [
@@ -30,7 +40,35 @@
       [
         "warn_maw"
       ]
-    ]
+    ],
+    "slash": [
+      [
+        "warn_blade_right",
+        "warn_blade_right_tip",
+        "warn_blade_left",
+        "warn_blade_left_tip"
+      ],
+      [
+        "warn_maw"
+      ]
+    ],
+    "silk_spit": [
+      [
+        "warn_glow_1"
+      ],
+      [
+        "warn_glow_2"
+      ],
+      [
+        "warn_glow_3",
+        "warn_maw"
+      ]
+    ],
+    "cocoon_spin": [],
+    "cocoon_heal": [],
+    "cocoon_torn": [],
+    "cocoon_rise": [],
+    "cocoon_burst": []
   },
   "parts": {
     "playing_cocoon": {
