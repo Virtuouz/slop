@@ -74,6 +74,13 @@ public class BossProp extends Entity implements Animated {
         return entityData.get(SIZE);
     }
 
+    /** Draws it at this share of its boss's size. */
+    public void shrink(float share) {
+        if (owner != null) {
+            entityData.set(SIZE, owner.getScale() * share);
+        }
+    }
+
     /** Plays an animation of its model once, which lasts this long. */
     public void play(String animation, int ticks) {
         delay = 0;

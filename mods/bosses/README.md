@@ -23,7 +23,7 @@ For operators.
 | `/slop_bosses hide <bone>`, `show <bone>` | Stops or starts drawing a bone |
 | `/slop_bosses prop <look>` | Puts a further model in its arena for half a minute |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
-| `/slop_bosses move <name>` | Starts one of its moves: `dance` for Morwenna |
+| `/slop_bosses move <name>` | Starts one of its moves: `dance` or `teleport` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
 
@@ -67,6 +67,17 @@ Its numbers are in the config under `morwenna.dance`: `beat_seconds`, `fast_beat
 `ring_radius`, `ring_pillars` and `pillar` with its `width`, `height`, `rise_seconds`,
 `burn_seconds`, `fade_seconds`, `damage`, `hit_seconds`, `fire_seconds` and
 `fire_resistant_share`.
+
+**Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
+health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
+nearest player, in sight and in her arena. She can be hit while she sinks and while she rises, not in
+between. The pool she left holds and drowns whoever stands in it for 4 seconds, and shrinks. Below a
+third of her health, further pools open with the true one: she is the one that comes up with her sun.
+Without a level, solid and dry place wide enough for her pool she stays.
+
+Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_seconds`,
+`pause_seconds`, `close_range`, `close_seconds`, `close_damage_share`, `min_distance`,
+`max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage` and `decoys`.
 
 ## Configuration
 

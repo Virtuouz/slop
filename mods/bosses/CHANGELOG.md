@@ -15,3 +15,5 @@ The base for five bosses of their own. Their fights are still to come. Ondine ha
   boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
 - Morwenna dances: waves of her hands call pillars of black flame, each warned of by a circle.
+- Morwenna leaves those who crowd her: she sinks into her pool and rises from another, and the pool
+  she left stays dangerous for a while.

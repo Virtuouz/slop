@@ -7,6 +7,8 @@
   "entity.slop_bosses.placeholder": "Placeholder Boss",
   "entity.slop_bosses.part": "Boss",
   "entity.slop_bosses.pillar": "Pillar",
+  "death.attack.slop_bosses.drowned_hands": "%1$s was drowned in %2$s's pool",
+  "death.attack.slop_bosses.drowned_hands.player": "%1$s was drowned in %2$s's pool",
   "death.attack.slop_bosses.black_flame": "%1$s stood in %2$s's black flame",
   "death.attack.slop_bosses.black_flame.player": "%1$s stood in %2$s's black flame",
   "entity.slop_bosses.placeholder_guard": "Placeholder Guard",
