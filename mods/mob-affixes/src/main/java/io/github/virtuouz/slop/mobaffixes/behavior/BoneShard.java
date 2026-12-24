@@ -26,6 +26,7 @@ public final class BoneShard extends Snowball {
     // What an arrow's damage varies by.
     private static final double DIFFICULTY_DAMAGE = 0.11;
     private static final double DAMAGE_SPREAD = 0.57425;
+    private static final double ARROW_GRAVITY = 0.05;
 
     private double damage;
 
@@ -49,19 +50,24 @@ public final class BoneShard extends Snowball {
      *
      * @param base the damage before the speed, as an arrow's base damage
      */
-    static BoneShard fling(Mob thrower, LivingEntity target, double base, double speed) {
+    public static BoneShard fling(Mob thrower, LivingEntity target, double base, double speed) {
         BoneShard shard = new BoneShard(thrower);
         int difficulty = thrower.level().getDifficulty().getId();
         shard.damage =
                 base + thrower.getRandom().triangle(difficulty * DIFFICULTY_DAMAGE, DAMAGE_SPREAD);
         double x = target.getX() - shard.getX();
-        double y = target.getY(0.5) - shard.getY();
         double z = target.getZ() - shard.getZ();
         double flat = Math.sqrt(x * x + z * z);
-        // It slows by 1% and falls faster every tick: aim that much high.
+        // It goes where a skeleton's arrow would, which aims this high and falls faster. The ticks
+        // of the flight, over which both slow by 1%, give how much farther the arrow would fall.
         double ticks = Math.log(1 - Math.min(0.9, flat * 0.01 / speed)) / Math.log(0.99);
-        double drop = shard.getDefaultGravity() * ticks * Math.max(0, ticks - 1) / 2;
-        shard.shoot(x, y + drop, z, (float) speed, 14 - difficulty * 4);
+        double farther = ARROW_GRAVITY - shard.getDefaultGravity();
+        double y =
+                target.getY(1.0 / 3)
+                        - shard.getY()
+                        + flat * 0.2
+                        - farther * ticks * Math.max(0, ticks - 1) / 2;
+        shard.shoot(x, y, z, (float) speed, 14 - difficulty * 4);
         thrower.level().addFreshEntity(shard);
         return shard;
     }
