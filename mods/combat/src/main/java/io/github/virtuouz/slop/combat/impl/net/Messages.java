@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.net;
 
+import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -13,7 +14,14 @@ public final class Messages {
         PayloadTypeRegistry.playC2S().register(HitsMessage.TYPE, HitsMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
         PayloadTypeRegistry.playS2C().register(StaminaMessage.TYPE, StaminaMessage.CODEC);
-        // Both arrive on the server's thread.
+        PayloadTypeRegistry.playC2S().register(RollMessage.TYPE, RollMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(RollReply.TYPE, RollReply.CODEC);
+        PayloadTypeRegistry.playS2C().register(RollSettingsMessage.TYPE, RollSettingsMessage.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(
+                RollMessage.TYPE,
+                (message, context) ->
+                        Rolls.roll(context.player(), message.number(), message.x(), message.z()));
+        // All arrive on the server's thread.
         ServerPlayNetworking.registerGlobalReceiver(
                 AttackMessage.TYPE,
                 (message, context) ->
