@@ -25,6 +25,8 @@ Sword, dagger and hammer are in the Combat tab. A weapon given without anything 
 are `bone` and `iron`.
 
 - The hammer is two-handed: while it is in the main hand, the off hand does nothing.
+- With Slop Combat each has its own moveset, attached by data files in
+  `data/slop_weapons/slop_combat/weapon/`.
 - No enchantments.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
   material. A weapon without a material can't be repaired that way.

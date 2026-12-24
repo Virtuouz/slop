@@ -13,7 +13,7 @@ public record Rarity(int effects, int gems, int weight, TextColor color) {
                                             Codec.intRange(0, 16)
                                                     .fieldOf("effects")
                                                     .forGetter(Rarity::effects),
-                                            Codec.intRange(0, 2)
+                                            Codec.intRange(0, 16)
                                                     .fieldOf("gems")
                                                     .forGetter(Rarity::gems),
                                             Codec.intRange(0, 1_000_000)
