@@ -409,6 +409,30 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+    public void enragedPrisonHasANarrowerGap(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        boss.setHealth(boss.getMaxHealth() * 0.3F);
+        Mob cow = cow(helper, AHEAD);
+        // The roar comes first.
+        helper.runAtTickTime(
+                70,
+                () -> {
+                    boss.getRandom().setSeed(SEED);
+                    start(helper, boss, "bone_prison", cow);
+                });
+        double gap = RandomSource.create(SEED).nextDouble() * Math.PI * 2;
+        // 35 degrees off the middle of the gap is inside the calm one, outside this one.
+        helper.runAtTickTime(97, () -> onRing(helper, cow, gap + Math.toRadians(35), 3));
+        helper.runAtTickTime(
+                102,
+                () -> {
+                    helper.assertTrue(cow.getHealth() < cow.getMaxHealth(), "speared");
+                    done(helper, boss, cow);
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 140)
     public void bonePrisonCanBeLeftByItsGap(GameTestHelper helper) {
         floor(helper);

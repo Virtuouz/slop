@@ -653,6 +653,9 @@ final class BoneSovereignMoves extends MoveSet {
             // Where the gap will be. Any side, so it has to be looked for.
             double angle = attack.mob.getRandom().nextDouble() * Math.PI * 2;
             attack.aim = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+            if (MoveSet.isEnraged(attack.mob)) {
+                attack.hurt.add(attack.mob); // so the gap stays as marked, even if it heals
+            }
             attack.mob.playSound(SoundEvents.SKELETON_AMBIENT, 2, 0.5F);
         }
 
@@ -669,7 +672,7 @@ final class BoneSovereignMoves extends MoveSet {
                 int points = (int) (radius * 12);
                 for (int i = 0; i < points; i++) {
                     double angle = Math.PI * 2 * i / points;
-                    if (!inGap(angle, attack.aim, attack.get("gap_degrees"))) {
+                    if (!inGap(angle, attack.aim, gapDegrees(attack))) {
                         Fx.dot(level, BONE, Fx.around(mark, radius, angle));
                         if (i % 2 == 0) {
                             Fx.dot(level, Fx.COLD.dust(1), Fx.around(mark, radius - BAND, angle));
@@ -678,12 +681,18 @@ final class BoneSovereignMoves extends MoveSet {
                 }
             }
             double angle = level.getRandom().nextDouble() * Math.PI * 2;
-            if (!inGap(angle, attack.aim, attack.get("gap_degrees"))) {
+            if (!inGap(angle, attack.aim, gapDegrees(attack))) {
                 Fx.debris(level, Fx.around(attack.spot, radius, angle), 6, 0.2);
             }
             if (tick % 7 == 1) {
                 Fx.sound(level, mark, SoundEvents.BONE_BLOCK_BREAK, 2, 0.5);
             }
+        }
+
+        /** Enraged, the way out is narrower. */
+        private static double gapDegrees(Attack attack) {
+            return attack.get(
+                    attack.hurt.contains(attack.mob) ? "enraged_gap_degrees" : "gap_degrees");
         }
 
         private static boolean inGap(double angle, Vec3 gap, double degrees) {
@@ -701,7 +710,7 @@ final class BoneSovereignMoves extends MoveSet {
                 Vec3 off = victim.position().subtract(attack.spot);
                 double distance = off.horizontalDistance();
                 if (distance >= radius - BAND) {
-                    if (inGap(Math.atan2(off.z, off.x), attack.aim, attack.get("gap_degrees"))) {
+                    if (inGap(Math.atan2(off.z, off.x), attack.aim, gapDegrees(attack))) {
                         continue;
                     }
                     Foes.hurt(mob, victim, attack.get("damage"), true);
@@ -711,7 +720,7 @@ final class BoneSovereignMoves extends MoveSet {
             cage.draw(radius, 1);
             for (int i = 0; i < 12; i++) {
                 double angle = Math.PI * 2 * i / 12;
-                if (!inGap(angle, attack.aim, attack.get("gap_degrees"))) {
+                if (!inGap(angle, attack.aim, gapDegrees(attack))) {
                     Fx.column(
                             level,
                             BONE_CHIPS,
@@ -802,7 +811,7 @@ final class BoneSovereignMoves extends MoveSet {
                 level = attack.level();
                 center = attack.spot;
                 gap = attack.aim;
-                gapDegrees = attack.get("gap_degrees");
+                gapDegrees = gapDegrees(attack);
                 radius = attack.get("radius");
                 damage = attack.get("collapse_damage");
                 life = Math.max(SNAP_TICKS + 1, attack.ticks("seconds"));

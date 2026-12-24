@@ -283,6 +283,7 @@ public final class Keywords {
                     .value("bone_prison_trigger_range", 5)
                     .value("bone_prison_radius", 3)
                     .value("bone_prison_gap_degrees", 80)
+                    .value("bone_prison_enraged_gap_degrees", 55)
                     .value("bone_prison_damage", 8)
                     .value("bone_prison_collapse_damage", 10)
                     .value("bone_prison_seconds", 2.5)
