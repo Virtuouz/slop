@@ -30,11 +30,13 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -73,6 +75,9 @@ public class Boss extends Monster implements Animated {
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> WEAK =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
+    // Of its own box at scale 1, or 0 for as high as its kind.
+    private static final EntityDataAccessor<Float> HEIGHT =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> JUMPS =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FAREWELL =
@@ -205,6 +210,7 @@ public class Boss extends Monster implements Animated {
         builder.define(WALK, "walk");
         builder.define(HIDDEN, "");
         builder.define(WEAK, false);
+        builder.define(HEIGHT, 0F);
         builder.define(ARRIVING, false);
         builder.define(GONE, false);
         builder.define(FAREWELL, false);
@@ -426,6 +432,12 @@ public class Boss extends Monster implements Animated {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (HEIGHT.equals(key)) {
+            // A box that changes size may be moved by the game to make room. It stays put.
+            Vec3 at = position();
+            refreshDimensions();
+            setPos(at);
+        }
         // The place arrives just before this, and the game has started to glide there.
         if (JUMPS.equals(key) && level().isClientSide && tickCount > 0) {
             setPos(lerpTargetX(), lerpTargetY(), lerpTargetZ());
@@ -519,6 +531,48 @@ public class Boss extends Monster implements Animated {
         bent = Math.clamp(bent + (isWeak() ? 1.0 : -1.0) / ticks, 0, 1);
     }
 
+    /**
+     * The height of its own box follows the bend, as the parts do. It only grows into room that is
+     * free, so that it doesn't get up into a ceiling.
+     */
+    private void crouch() {
+        float low = kind.weak().height();
+        if (low <= 0) {
+            return;
+        }
+        float now = entityData.get(HEIGHT) > 0 ? entityData.get(HEIGHT) : kind.height();
+        float wanted = Mth.lerp((float) bent, kind.height(), low);
+        if (wanted > now) {
+            AABB box = getBoundingBox();
+            AABB above =
+                    new AABB(
+                            box.minX,
+                            box.maxY,
+                            box.minZ,
+                            box.maxX,
+                            box.minY + wanted * getScale(),
+                            box.maxZ);
+            if (!level().noBlockCollision(this, above.deflate(1.0E-6))) {
+                return;
+            }
+        }
+        if (wanted != now) {
+            entityData.set(HEIGHT, wanted);
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        EntityDimensions usual = super.getDefaultDimensions(pose);
+        // Also asked before the kind is set.
+        float height = kind == null ? 0 : entityData.get(HEIGHT);
+        if (height <= 0) {
+            return usual;
+        }
+        return EntityDimensions.scalable(usual.width(), height)
+                .withEyeHeight(usual.eyeHeight() * height / usual.height());
+    }
+
     private double distance(String name, PartSpec to) {
         return kind.parts().stream()
                 .filter(spec -> spec.name().equals(name))
@@ -579,6 +633,7 @@ public class Boss extends Monster implements Animated {
         }
         behavior.tick(this);
         bend();
+        crouch();
         placeParts();
         if (tickCount % BAR_TICKS == 0 || bar == null) {
             updateBar();

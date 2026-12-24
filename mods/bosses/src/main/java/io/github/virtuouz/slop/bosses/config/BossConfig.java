@@ -27,9 +27,9 @@ public record BossConfig(
         static final Numbers DEFAULT =
                 new Numbers(
                         big(600, 8, TWO_PHASES, 48, 32, 64, 3),
-                        big(800, 8, TWO_PHASES, 48, 32, 64, 1),
+                        big(800, 8, TWO_PHASES, 48, 32, 64, 3.4),
                         big(1500, 10, TWO_PHASES, 128, 64, 128, 1),
-                        big(700, 6, TWO_PHASES, 64, 32, 64, 1),
+                        big(700, 6, TWO_PHASES, 64, 32, 64, 3),
                         new BossSettings(
                                 300,
                                 4,
