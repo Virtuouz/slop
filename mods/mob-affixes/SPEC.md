@@ -157,7 +157,16 @@ A student of magic who is losing his flesh to it. At Iron he enchants his arrows
 
 #### Spider
 
-None yet.
+Smaller and quieter forms of the Crimson Matriarch’s moves, answered the same way. Cave spiders don’t have them. Reach is measured across the ground from the edge of the spider’s body to the edge of the target’s.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `silk_strand` | Iron | 1 s, 10 s | One thin strand at a target 3 to 12 blocks away: 2 damage and Slowness II for 3 s. It stops turning just before it lets go. A step aside, a shield or cover stops it. Its bites do x1.25 to anyone still slowed by it or standing in a cobweb, and pale threads cling to them |
+| `snare_leap` | Iron | 1.5 s, 12 s | A marked spot 2 to 8 blocks away, which follows the target and holds still 0.5 s before the leap. One web lands there for 3 s and it leaps onto it: x1 its melee damage within 1.5. Off the mark is safe, and a shield blocks it |
+| `ceiling_drop` | Diamond | 1.5 s, 16 s | It runs up a thread, up to 6 blocks as far as there is room, is gone for 1 s, then a mark follows its target for 0.8 s and holds still for 0.7 s before it drops on it: x1.5 its melee damage within 1.5. Off the mark is safe, and a shield blocks it. If its target dies or leaves first, it comes down where it went up |
+| `brood_wrap` | Diamond | passive, once | Below 40% health it wraps itself for 3 s and heals 5% a second. A single hit of 4 or more damage, before armor, tears it open. Never with Blinking |
+
+A lower ceiling leaves less to run up, but it still vanishes and drops. The eyes of an unseen spider still show, as with vanilla invisibility.
 
 #### Enderman
 

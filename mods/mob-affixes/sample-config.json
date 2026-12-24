@@ -1188,6 +1188,61 @@
         "single_verdict_start_degrees": 30.0,
         "single_verdict_width": 0.6
       }
+    },
+    "silk_strand": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "silk_strand_windup_seconds": 1.0,
+        "silk_strand_cooldown_seconds": 10.0,
+        "silk_strand_pause_seconds": 3.0,
+        "silk_strand_damage": 2.0,
+        "silk_strand_min_range": 3.0,
+        "silk_strand_range": 12.0,
+        "silk_strand_speed": 1.1,
+        "silk_strand_slow_seconds": 3.0,
+        "silk_strand_slow_level": 2.0,
+        "silk_strand_bite_multiplier": 1.25
+      }
+    },
+    "snare_leap": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "snare_leap_windup_seconds": 1.5,
+        "snare_leap_cooldown_seconds": 12.0,
+        "snare_leap_pause_seconds": 3.0,
+        "snare_leap_damage": 1.0,
+        "snare_leap_min_range": 2.0,
+        "snare_leap_range": 8.0,
+        "snare_leap_radius": 1.5,
+        "snare_leap_web_seconds": 3.0
+      }
+    },
+    "ceiling_drop": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "ceiling_drop_windup_seconds": 1.5,
+        "ceiling_drop_cooldown_seconds": 16.0,
+        "ceiling_drop_pause_seconds": 3.0,
+        "ceiling_drop_damage": 1.5,
+        "ceiling_drop_range": 12.0,
+        "ceiling_drop_radius": 1.5,
+        "ceiling_drop_hidden_seconds": 1.0,
+        "ceiling_drop_drop_seconds": 1.5,
+        "ceiling_drop_lock_seconds": 0.7
+      }
+    },
+    "brood_wrap": {
+      "enabled": true,
+      "weight": 1.0,
+      "values": {
+        "health": 0.4,
+        "wrap_seconds": 3.0,
+        "heal": 0.05,
+        "break_damage": 4.0
+      }
     }
   },
   "sizes": {

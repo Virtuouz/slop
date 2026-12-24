@@ -704,7 +704,7 @@ final class SilkTyrantMoves extends MoveSet {
     }
 
     /** Whether there is a floor under a spot, so that she never goes over a drop. */
-    private static boolean overGround(Mob mob, Vec3 spot) {
+    static boolean overGround(Mob mob, Vec3 spot) {
         return mob.level()
                         .clip(Aim.clip(spot.add(0, 0.5, 0), spot.subtract(0, 3, 0), mob))
                         .getType()
