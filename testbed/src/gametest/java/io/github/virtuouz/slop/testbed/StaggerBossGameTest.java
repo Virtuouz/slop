@@ -90,7 +90,7 @@ public final class StaggerBossGameTest implements FabricGameTest {
                     helper.assertTrue(
                             Swings.attack(player, 1, AttackMessage.HEAVY), "Heavy refused");
                     helper.runAfterDelay(
-                            9,
+                            4,
                             () ->
                                     helper.assertTrue(
                                             Swings.hits(player, 1, List.of(boss.getId())),

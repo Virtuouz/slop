@@ -5,12 +5,16 @@
   what the weapon shows. Enchantments, armor, critical hits and sprint knockback work as before,
   and vanilla's sweep is replaced by the shape.
 - Each player's hits count on their own, so two players on one boss both do full damage.
+- A light attack hits within 0.1 to 0.2 seconds of letting go of the key, a heavy one 0.15 to 0.45
+  seconds after the hold: the weight is in the wind-up and the follow-through.
 - You walk slower while swinging.
 - Heavy attacks: hold the attack key for 0.3 seconds. They cost 20 stamina, and are refused without
   it. Light attacks cost nothing, and with these weapons now swing when you let go of the key.
 - Stamina, shown as a small bar below the crosshair while it isn't full. It is kept by the server.
   Its values and the heavy attack's cost are in `config/slop_combat.json`.
 - Heavy attacks count towards stagger, and effects that wait for a heavy hit work.
+- Poses for swings, the heavy attack's wind-up, rolls and blocks, in first and third person, also
+  for other players. They are made from each attack's numbers, and an attack's `pose` can tune them.
 - Blocking: hold the use key with a weapon. It prevents 60% from the front, and a block raised just
   before the hit takes no damage and staggers the attacker. It costs stamina, and with too little
   the guard breaks. Whatever else a right click does, and what the off hand holds, comes first.
@@ -24,9 +28,10 @@
 - A player without the mod gets a message about what to install when joining a server that has it.
 - Movesets for swords, axes, daggers and hammers, and which items use them, are data pack files.
   Vanilla and other mods' weapons get one by their tags or their attack attributes.
-- Rolling, on the R key: 25 stamina, 3.5 blocks in the direction you move, backward when standing
-  still. No damage, knockback or effects in the first 0.3 seconds, whatever the attack; only the
-  void and `/kill` get through. A roll calls off a swing until just before its hit.
+- Rolling, on the R key: 25 stamina, 3.5 blocks in 0.4 seconds, faster than a sprint, in the
+  direction you move, backward when standing still. No damage, knockback or effects in the first 0.3
+  seconds, whatever the attack; only the void and `/kill` get through. A roll calls off a swing
+  until just before its hit.
 - A roll ends a block, and holding the button through it gives no perfect block.
 - Stagger bars: heavy attacks and perfect blocks fill them, and they grow with the group. The Wither,
   the Warden and the Elder Guardian stop for 3 seconds with a full one and take more damage. Other

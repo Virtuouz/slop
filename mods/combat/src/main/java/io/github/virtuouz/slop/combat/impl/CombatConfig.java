@@ -1,14 +1,22 @@
 package io.github.virtuouz.slop.combat.impl;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.Set;
 
-/** {@code config/slop_combat.json}. */
+/**
+ * {@code config/slop_combat.json}.
+ *
+ * @param version of the file, which {@link #UPGRADE} goes by
+ */
 public record CombatConfig(
+        int version,
         double staminaMax,
         double staminaPerSecond,
         double staminaDelaySeconds,
@@ -17,8 +25,20 @@ public record CombatConfig(
         RollConfig roll,
         BlockSettings block,
         StaggerSettings stagger) {
+    /** Version 2 made the roll faster. A roll the owner set up otherwise stays as it is. */
+    static final ConfigFile.Upgrade UPGRADE =
+            new ConfigFile.Upgrade(
+                    2,
+                    Set.of(),
+                    0,
+                    file -> {
+                        forget(file, "roll_seconds", 0.6);
+                        forget(file, "roll_rest_seconds", 0.2);
+                    });
+
     public static final CombatConfig DEFAULT =
             new CombatConfig(
+                    UPGRADE.version(),
                     100,
                     20,
                     1,
@@ -31,6 +51,8 @@ public record CombatConfig(
     public static final Codec<CombatConfig> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
+                                    Settings.setting("config_version", Codec.INT, DEFAULT.version)
+                                            .forGetter(CombatConfig::version),
                                     Settings.setting(
                                                     "stamina_max",
                                                     number("stamina_max", 1, 10_000),
@@ -69,7 +91,7 @@ public record CombatConfig(
     private static ConfigFile<CombatConfig> file;
 
     public static void register() {
-        file = ConfigFile.register(SlopCombat.MOD_ID, CODEC, DEFAULT);
+        file = ConfigFile.register(SlopCombat.MOD_ID, CODEC, DEFAULT, UPGRADE);
     }
 
     public static CombatConfig get() {
@@ -86,6 +108,15 @@ public record CombatConfig(
 
     int holdTicks() {
         return (int) Math.round(heavyHoldSeconds * 20);
+    }
+
+    /** Drops a setting that still has its old default, so that it takes the new one. */
+    private static void forget(JsonObject file, String name, double old) {
+        if (file.get(name) instanceof JsonPrimitive value
+                && value.isNumber()
+                && value.getAsDouble() == old) {
+            file.remove(name);
+        }
     }
 
     private static Codec<Double> number(String name, double min, double max) {
