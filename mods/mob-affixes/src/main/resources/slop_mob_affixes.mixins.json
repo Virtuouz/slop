@@ -4,6 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractArrowMixin",
+    "AggroDamageMixin",
+    "AggroIgniteMixin",
+    "AggroTargetMixin",
     "CreeperAccessor",
     "CreeperMixin",
     "EnderManMixin",
@@ -15,7 +18,9 @@
     "RangedAttackMixin",
     "SlimeMixin",
     "SpellGoalMixin",
-    "SwellGoalMixin"
+    "SwellGoalMixin",
+    "ThrownPotionMixin",
+    "ThrownTridentMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -36,6 +36,8 @@ public final class Behaviors {
         Cooldowns.register();
         Delayed.register();
         MoveSet.register();
+        AbilityMoves.register();
+        Tally.register();
         Steering.register();
         Temporary.register();
         Spells.register();
@@ -51,6 +53,7 @@ public final class Behaviors {
         RaiderKeywords.register();
         WildKeywords.register();
         UndeadKeywords.register();
+        Abilities.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob && AffixedMobs.get(mob).tier() != Tier.NONE) {
@@ -60,6 +63,7 @@ public final class Behaviors {
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
                 MoveSet.release(mob);
+                AbilityMoves.end(mob);
                 LOADED.remove(mob);
             }
         });
@@ -67,7 +71,7 @@ public final class Behaviors {
         ServerTickEvents.END_WORLD_TICK.register(Behaviors::tick);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(
                 (target, source, baseDamage, damage, blocked) ->
-                        afterDamage(target, source, blocked));
+                        afterDamage(target, source, damage, blocked));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
                 !(entity instanceof Mob mob)
                         || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
@@ -75,6 +79,7 @@ public final class Behaviors {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof Mob mob) {
                 MoveSet.release(mob);
+                AbilityMoves.end(mob);
                 forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
             }
         });
@@ -108,7 +113,7 @@ public final class Behaviors {
         return ALL.get(title) instanceof MoveSet set ? set.moveNames() : List.of();
     }
 
-    /** Makes a titled miniboss use a move now, at its target if it has one. False if it can't. */
+    /** Makes a mob use a move or ability now, at its target if it has one. False if it can't. */
     public static boolean startMove(Mob mob, String move) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             if (ALL.get(keyword) instanceof MoveSet set
@@ -116,12 +121,12 @@ public final class Behaviors {
                 return true;
             }
         }
-        return false;
+        return AbilityMoves.force(mob, move);
     }
 
-    /** It is in the middle of one of its own moves, and must stand still. */
+    /** It is in the middle of one of its own moves or abilities, and must stand still. */
     public static boolean isAttacking(Mob mob) {
-        return MoveSet.isAttacking(mob);
+        return MoveSet.isAttacking(mob) || AbilityMoves.isAttacking(mob);
     }
 
     /** It is in the weak state of its title. */
@@ -134,13 +139,13 @@ public final class Behaviors {
         return entity instanceof Mob mob && VoidHeraldMoves.isSightless(mob);
     }
 
-    /** It must stand still, for a move or a weak state. */
+    /** It must stand still, for a move, an ability or a weak state. */
     public static boolean isImmobile(Mob mob) {
-        return MoveSet.isAttacking(mob) || MoveSet.isHeld(mob);
+        return MoveSet.isAttacking(mob) || MoveSet.isHeld(mob) || AbilityMoves.isBusy(mob);
     }
 
     public static boolean isImplemented(Keyword keyword) {
-        return ALL.containsKey(keyword);
+        return ALL.containsKey(keyword) || Abilities.get(keyword) != null;
     }
 
     public static void forEach(Mob mob, BiConsumer<Behavior, Values> action) {
@@ -172,15 +177,39 @@ public final class Behaviors {
                     && !mob.isRemoved()
                     && level.isPositionEntityTicking(mob.blockPosition())) {
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
+                AbilityMoves.tick(mob);
                 TierParticles.show(level, mob);
             }
         }
     }
 
-    private static void afterDamage(LivingEntity target, DamageSource source, boolean blocked) {
+    /** A splash potion that a mob threw reached someone. */
+    public static void splashed(Mob thrower, LivingEntity victim) {
+        if (Effects.canAffect(victim)) {
+            forEach(thrower, (behavior, values) -> behavior.onSplash(thrower, victim, values));
+        }
+    }
+
+    public static double outgoingDamageMultiplier(
+            Mob mob, LivingEntity victim, DamageSource source) {
+        if (mob == victim
+                || mob.level().isClientSide
+                || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return 1;
+        }
+        double[] result = {1};
+        forEach(
+                mob,
+                (b, values) ->
+                        result[0] *= b.outgoingDamageMultiplier(mob, victim, source, values));
+        return result[0];
+    }
+
+    private static void afterDamage(
+            LivingEntity target, DamageSource source, float damage, boolean blocked) {
         if (!blocked && target instanceof Mob mob) {
             MoveSet.hurtWhileExposed(mob, source);
-            forEach(mob, (behavior, values) -> behavior.onHurt(mob, source, values));
+            forEach(mob, (behavior, values) -> behavior.onHurt(mob, source, damage, values));
         }
         if (source.getEntity() instanceof Mob mob && mob != target && isHit(mob, source)) {
             Hit hit = new Hit(mob, target, source, blocked);

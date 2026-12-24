@@ -21,6 +21,7 @@ public final class TestExposure {
     public double basicSpeed = 1;
     public double multiplier = 1.75;
     public boolean protection;
+    public boolean aggro = true;
 
     /** It breaks once it has taken this much. */
     public float breaksAfter = Float.MAX_VALUE;
@@ -60,6 +61,11 @@ public final class TestExposure {
     }
 
     private final class State extends Exposure {
+        @Override
+        boolean followsAggro() {
+            return aggro;
+        }
+
         @Override
         Control control() {
             return Control.valueOf(control);

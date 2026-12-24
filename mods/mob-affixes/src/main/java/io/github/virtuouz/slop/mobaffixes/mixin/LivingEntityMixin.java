@@ -27,6 +27,12 @@ abstract class LivingEntityMixin {
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
     private float slop_mob_affixes$scaleDamage(float amount, DamageSource source) {
         float scaled = TierStats.scaleDamage(source, amount);
+        if (source.getEntity() instanceof Mob attacker) {
+            scaled *=
+                    (float)
+                            Behaviors.outgoingDamageMultiplier(
+                                    attacker, (LivingEntity) (Object) this, source);
+        }
         return (Object) this instanceof Mob mob
                 ? (float) (scaled * Behaviors.incomingDamageMultiplier(mob, source))
                 : scaled;

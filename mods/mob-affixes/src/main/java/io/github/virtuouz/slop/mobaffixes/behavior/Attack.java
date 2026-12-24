@@ -15,6 +15,8 @@ import org.jetbrains.annotations.Nullable;
 
 /** A {@link Move} in progress. */
 final class Attack {
+    private static final float TURN_DEGREES = 12;
+
     final Move move;
     final Mob mob;
     final Values values;
@@ -50,7 +52,7 @@ final class Attack {
         this.values = values;
         this.target = target;
         this.speed = speed;
-        this.windUp = Math.max(1, (int) Math.round(move.windUp(values) / speed));
+        this.windUp = Math.max(1, (int) Math.round(move.windUp(mob, values) / speed));
         this.start = mob.level().getGameTime();
         this.lastTick = start;
         this.spot = target == null ? mob.position() : target.position();
@@ -66,6 +68,27 @@ final class Attack {
      */
     void expose() {
         MoveSet.askForExposure(mob);
+    }
+
+    /**
+     * One tick of it: turns the mob and calls the move's hook. True once the recovery is over.
+     *
+     * @param tick since it started
+     */
+    boolean step(int tick) {
+        if (reachable() && move.facesTarget(this, tick)) {
+            mob.lookAt(target, TURN_DEGREES, 30);
+            mob.setYHeadRot(mob.getYRot());
+            mob.setYBodyRot(mob.getYRot());
+        }
+        if (tick < windUp) {
+            move.warn(this, tick);
+        } else if (tick == windUp) {
+            move.strike(this);
+        } else {
+            move.follow(this, tick - windUp);
+        }
+        return tick >= windUp + move.recovery(this);
     }
 
     ServerLevel level() {

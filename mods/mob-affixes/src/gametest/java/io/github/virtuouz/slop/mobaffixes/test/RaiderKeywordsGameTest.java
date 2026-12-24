@@ -6,6 +6,7 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
+import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest;
@@ -221,39 +222,41 @@ public final class RaiderKeywordsGameTest implements FabricGameTest {
         Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.south(2));
         // The vindicators go after it, and it has to stay alive.
         cow.setInvulnerable(true);
+        // Other tests' mock players may be far off, so called mobs would despawn.
+        helper.onEachTick(() -> Summons.of(evoker).forEach(Mob::setPersistenceRequired));
         helper.runAtTickTime(
                 25,
                 () -> {
-                    same(helper, 0, vindicators(helper, evoker).size(), "without a target");
+                    same(helper, 0, vindicators(evoker).size(), "without a target");
                     evoker.setTarget(cow);
                 });
         helper.runAtTickTime(
                 50,
                 () -> {
-                    same(helper, 2, vindicators(helper, evoker).size(), "first call");
-                    calm(helper, evoker);
+                    same(helper, 2, vindicators(evoker).size(), "first call");
+                    calm(evoker);
                 });
         helper.runAtTickTime(
                 80,
                 () -> {
-                    same(helper, 2, vindicators(helper, evoker).size(), "cooling down");
+                    same(helper, 2, vindicators(evoker).size(), "cooling down");
                     Cooldowns.start(evoker, Keywords.LEGION.id(), 0);
                 });
         helper.runAtTickTime(
                 105,
                 () -> {
-                    same(helper, 4, vindicators(helper, evoker).size(), "second call");
-                    calm(helper, evoker);
+                    same(helper, 4, vindicators(evoker).size(), "second call");
+                    calm(evoker);
                     Cooldowns.start(evoker, Keywords.LEGION.id(), 0);
                 });
         helper.runAtTickTime(
                 135,
                 () -> {
-                    same(helper, 4, vindicators(helper, evoker).size(), "at the limit");
+                    same(helper, 4, vindicators(evoker).size(), "at the limit");
                     helper.assertTrue(
                             Cooldowns.ready(evoker, Keywords.LEGION.id()),
                             "no cooldown when nothing was called");
-                    vindicators(helper, evoker).forEach(Mob::discard);
+                    vindicators(evoker).forEach(Mob::discard);
                     cow.discard();
                     evoker.discard();
                     helper.succeed();
@@ -308,14 +311,14 @@ public final class RaiderKeywordsGameTest implements FabricGameTest {
         return count;
     }
 
-    private static List<Vindicator> vindicators(GameTestHelper helper, Mob evoker) {
-        return helper.getLevel()
-                .getEntitiesOfClass(Vindicator.class, evoker.getBoundingBox().inflate(6));
+    /** Wherever they have walked to. */
+    private static List<Mob> vindicators(Mob evoker) {
+        return Summons.of(evoker).stream().filter(mob -> mob instanceof Vindicator).toList();
     }
 
     /** Keeps called mobs where they are. */
-    private static void calm(GameTestHelper helper, Mob evoker) {
-        vindicators(helper, evoker).forEach(v -> v.setNoAi(true));
+    private static void calm(Mob evoker) {
+        vindicators(evoker).forEach(v -> v.setNoAi(true));
     }
 
     /** A player that auras can find. The helper's own is always in creative mode. */

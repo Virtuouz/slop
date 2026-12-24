@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -59,8 +60,32 @@ final class VoidHeraldMoves extends MoveSet {
 
     /** The long claws rake everything in front of it. */
     private static final class Swipe extends Move {
+        private static final int RECOVERY = 13;
+
         private Swipe() {
-            super("swipe", 13);
+            super("swipe", RECOVERY);
+        }
+
+        /** Without its eye it swings slower, so that whoever hit it can get away. */
+        @Override
+        int windUp(Mob mob, Values values) {
+            return isSightless(mob)
+                    ? values.ticks("sightless_swipe_windup")
+                    : super.windUp(mob, values);
+        }
+
+        /** A slower swing also follows through slower, as the animation does. */
+        @Override
+        int recovery(Attack attack) {
+            double stretch = attack.windUp * attack.speed / Math.max(1, windUp(attack.values));
+            return (int) Math.round(super.recovery(attack) * Math.max(1, stretch));
+        }
+
+        /** How long a sweep takes while it is sightless, from start to end. */
+        private static int sightlessTicks(Values values) {
+            int windUp = values.ticks("sightless_swipe_windup");
+            double stretch = (double) windUp / Math.max(1, values.ticks("swipe_windup_seconds"));
+            return windUp + (int) Math.round(RECOVERY * Math.max(1, stretch));
         }
 
         @Override
@@ -829,8 +854,6 @@ final class VoidHeraldMoves extends MoveSet {
         // How long a noise keeps its claim against another maker's that is no louder.
         private static final int HOLD_TICKS = 20;
         private static final int OPENING_TICKS = 20;
-        // No sweep is started that would still run when the eye begins to open.
-        private static final int SWEEP_TICKS = 24;
         private static final int SEAL_TICKS = 16;
         private static final int STUCK_TICKS = 30;
         private static final double EYE_HEIGHT = 2.8;
@@ -838,13 +861,30 @@ final class VoidHeraldMoves extends MoveSet {
         // Less than this in a tick is not a step.
         private static final double STEP = 0.03;
 
+        // How long a player it has struck may be in the air, and how long if they never leave the
+        // ground.
+        private static final int FLIGHT_TICKS = 40;
+        private static final int SLIDE_TICKS = 10;
+
         /** What a player was doing a tick ago, to hear what changed. */
-        private record Seen(Vec3 at, boolean grounded, float health) {}
+        private record Seen(
+                Vec3 at, boolean grounded, float health, @Nullable DamageSource hurtBy) {}
+
+        /** A player thrown by its claws, whose flight and landing are its own doing. */
+        private static final class Flight {
+            private final int since;
+            private boolean airborne;
+
+            private Flight(int since) {
+                this.since = since;
+            }
+        }
 
         private final DynamicGameEventListener<Ears> ears =
                 new DynamicGameEventListener<>(new Ears());
         private final List<Noise> fresh = new ArrayList<>();
         private Map<UUID, Seen> seen = new HashMap<>();
+        private final Map<UUID, Flight> thrown = new HashMap<>();
         @Nullable private Noise following;
         private int followedAt;
         private boolean swept;
@@ -870,6 +910,12 @@ final class VoidHeraldMoves extends MoveSet {
         @Override
         boolean mayUseBasics() {
             return true;
+        }
+
+        /** It goes by sound, not by who did it the most damage. */
+        @Override
+        boolean followsAggro() {
+            return false;
         }
 
         @Override
@@ -924,7 +970,7 @@ final class VoidHeraldMoves extends MoveSet {
                 return;
             }
             mob.getNavigation().stop();
-            LivingEntity next = nearestPlayer();
+            LivingEntity next = firstSeen();
             if (next == null && before != null && before.isAlive() && before.level() == level()) {
                 next = before;
             }
@@ -973,7 +1019,7 @@ final class VoidHeraldMoves extends MoveSet {
             following = noise;
             followedAt = age();
             // More noise from the same place is worth another sweep, once the last is over.
-            if (elsewhere || age() - sweptAt > SWEEP_TICKS) {
+            if (elsewhere || age() - sweptAt > Swipe.sightlessTicks(values)) {
                 swept = false;
             }
             if (!elsewhere) {
@@ -1007,16 +1053,24 @@ final class VoidHeraldMoves extends MoveSet {
                 }
                 Vec3 at = player.position();
                 float health = player.getHealth() + player.getAbsorptionAmount();
+                DamageSource hurtBy = player.getLastDamageSource();
                 Seen last = seen.get(player.getUUID());
-                now.put(player.getUUID(), new Seen(at, player.onGround(), health));
+                now.put(player.getUUID(), new Seen(at, player.onGround(), health, hurtBy));
+                if (last != null
+                        && hurtBy != null
+                        && hurtBy != last.hurtBy
+                        && hurtBy.getEntity() == mob) {
+                    thrown.put(player.getUUID(), new Flight(age()));
+                }
                 // A swing that began since its last tick.
                 boolean attacks = player.swinging && player.swingTime < 0;
                 UseAnim use = player.getUseItem().getUseAnimation();
                 boolean eats = player.isUsingItem() && (use == UseAnim.EAT || use == UseAnim.DRINK);
-                if (attacks || eats || last != null && health < last.health) {
+                boolean pain = last != null && health < last.health && !isItsDoing(hurtBy, player);
+                if (attacks || eats || pain) {
                     notice(at, Loudness.LOUD, player.getUUID());
                 }
-                if (last == null) {
+                if (last == null || isThrown(player)) {
                     continue;
                 }
                 Vec3 step = at.subtract(last.at);
@@ -1036,6 +1090,35 @@ final class VoidHeraldMoves extends MoveSet {
                 }
             }
             seen = now;
+        }
+
+        /** Damage it did itself, or that lingers from its hit, which would give its victim away. */
+        private boolean isItsDoing(@Nullable DamageSource source, ServerPlayer player) {
+            if (source == null) {
+                return false;
+            }
+            boolean lingers =
+                    source.is(DamageTypes.MAGIC)
+                            || source.is(DamageTypes.WITHER)
+                            || source.is(DamageTypes.ON_FIRE);
+            return source.getEntity() == mob
+                    || source.getEntity() == null && lingers && player.getLastHurtByMob() == mob;
+        }
+
+        /** Still on the way from its claws, up to and with the tick they come down. */
+        private boolean isThrown(ServerPlayer player) {
+            Flight flight = thrown.get(player.getUUID());
+            if (flight == null) {
+                return false;
+            }
+            int ticks = age() - flight.since;
+            flight.airborne |= !player.onGround();
+            if (flight.airborne && player.onGround()
+                    || !flight.airborne && ticks >= SLIDE_TICKS
+                    || ticks >= FLIGHT_TICKS) {
+                thrown.remove(player.getUUID());
+            }
+            return true;
         }
 
         /** Walks to the noise and sweeps there, then stands and listens. */
@@ -1067,7 +1150,9 @@ final class VoidHeraldMoves extends MoveSet {
             }
             stand("sightless");
             face(spot);
-            if (remaining() > OPENING_TICKS + SWEEP_TICKS && useBasic("swipe", null)) {
+            // None is started that would still run when the eye begins to open.
+            if (remaining() > OPENING_TICKS + Swipe.sightlessTicks(values)
+                    && useBasic("swipe", null)) {
                 swept = true;
                 sweptAt = age;
             }
@@ -1090,9 +1175,9 @@ final class VoidHeraldMoves extends MoveSet {
                 return;
             }
             stand("sightless");
-            LivingEntity nearest = nearestPlayer();
-            if (nearest != null) {
-                face(nearest.position());
+            LivingEntity first = firstSeen();
+            if (first != null) {
+                face(first.position());
             }
             // A slit that widens.
             Vec3 eye = eye();
@@ -1136,9 +1221,19 @@ final class VoidHeraldMoves extends MoveSet {
             return Aim.point(mob, 0.3, grown(EYE_HEIGHT), 0);
         }
 
+        /**
+         * Whom it goes for once it sees again: whoever did it the most damage lately, or else the
+         * nearest player.
+         */
         @Nullable
-        private LivingEntity nearestPlayer() {
-            return Effects.playersNear(mob, mob.getAttributeValue(Attributes.FOLLOW_RANGE)).stream()
+        private LivingEntity firstSeen() {
+            double range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+            for (Aggro.Fighter fighter : Aggro.fight(mob)) {
+                if (fighter.distance() <= range && !fighter.player().isInvisible()) {
+                    return fighter.player();
+                }
+            }
+            return Effects.playersNear(mob, range).stream()
                     .min(Comparator.comparingDouble(mob::distanceToSqr))
                     .orElse(null);
         }

@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-gametest": [
       "io.github.virtuouz.slop.mobaffixes.test.MobAffixesGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.AggroGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossRulesGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossPrefixKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MinibossEndingKeywordsGameTest",
@@ -28,6 +29,14 @@
       "io.github.virtuouz.slop.mobaffixes.test.RaiderKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.WildKeywordsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.UndeadKeywordsGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.AbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.CreeperAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.ZombieAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SkeletonAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SpiderAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.EndermanAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.WitchAbilityGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.EvokerAbilityGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.LoadGameTest"
     ]
   }

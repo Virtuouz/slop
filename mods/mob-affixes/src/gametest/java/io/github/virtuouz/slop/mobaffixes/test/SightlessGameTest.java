@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -31,8 +32,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -341,6 +344,161 @@ public final class SightlessGameTest implements FabricGameTest {
         room.done(30);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_aggro", timeoutTicks = 300)
+    public void goesToTheNoiseAndThenToWhoeverHurtItMost(GameTestHelper helper) {
+        Room room = new Room(helper, 210);
+        Actor striker = room.player(12, 0);
+        Actor walker = room.player(0, 8);
+        helper.runAtTickTime(
+                2,
+                () -> {
+                    room.hurtBy(striker, 30);
+                    room.hurtBy(walker, 2);
+                });
+        room.expose();
+        helper.runAtTickTime(10, () -> walker.go(Gait.SPRINT, 0, 8));
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    room.hears(0, 8, "the loud one");
+                    helper.assertTrue(room.herald.getTarget() == null, "has a target");
+                });
+        helper.runAtTickTime(
+                START + LENGTH - 15,
+                () -> {
+                    same(helper, true, Behaviors.isSightless(room.herald), "still shut");
+                    // East, where the one who hurt it most stands, though the other is nearer.
+                    near(helper, -90, room.herald.getYRot(), "the warning faces them");
+                });
+        helper.runAtTickTime(
+                START + LENGTH + 5,
+                () -> same(helper, striker.body, room.herald.getTarget(), "target"));
+        room.done(START + LENGTH + 6);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_away", timeoutTicks = 300)
+    public void whoeverHitsItCanSneakBackOutOfTheSweep(GameTestHelper helper) {
+        Room room = new Room(helper, 230);
+        // As far as it walks up to a noise before it sweeps.
+        Actor player = room.player(0, 1.8);
+        boolean[] leaves = {true};
+        int[] sweeps = new int[1];
+        int[] began = new int[1];
+        String[] last = {""};
+        helper.onEachTick(() -> {
+            String move = BossPoses.pose(room.herald, Keywords.VOID_HERALD).move();
+            if (move.equals("swipe") && !last[0].equals("swipe")) {
+                sweeps[0]++;
+                began[0] = 0;
+            }
+            last[0] = move;
+            if (leaves[0] && move.equals("swipe") && began[0]++ < 30) {
+                // A sneaking player covers 1.3 blocks in a second.
+                player.body.setShiftKeyDown(true);
+                player.body.setPos(player.body.position().add(0, 0, 0.065));
+            }
+        });
+        helper.runAtTickTime(
+                61,
+                () ->
+                        same(
+                                helper,
+                                true,
+                                Behaviors.startMove(room.herald, "vulnerable"),
+                                "exposed"));
+        helper.runAtTickTime(65, () -> room.hurtBy(player, 4));
+        helper.runAtTickTime(
+                110,
+                () -> {
+                    same(helper, 1, sweeps[0], "sweeps");
+                    same(helper, player.body.getMaxHealth(), player.body.getHealth(), "got away");
+                    // The same again without moving, to see that the claws do reach there.
+                    leaves[0] = false;
+                    player.go(Gait.STILL, 0, 1.8);
+                    room.hurtBy(player, 4);
+                });
+        helper.runAtTickTime(
+                150,
+                () ->
+                        helper.assertTrue(
+                                player.body.getHealth() < player.body.getMaxHealth(),
+                                "stayed and wasn't swept"));
+        room.done(151);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_own", timeoutTicks = 300)
+    public void itsOwnClawsGiveNobodyAway(GameTestHelper helper) {
+        Room room = new Room(helper, 250);
+        Actor player = room.player(0, 4);
+        helper.runAtTickTime(
+                61,
+                () ->
+                        same(
+                                helper,
+                                true,
+                                Behaviors.startMove(room.herald, "vulnerable"),
+                                "exposed"));
+        // Hurt, thrown up and set down again by it.
+        helper.runAtTickTime(
+                65, () -> player.body.hurt(room.herald.damageSources().mobAttack(room.herald), 4));
+        helper.runAtTickTime(67, () -> player.lift(0.5, false));
+        helper.runAtTickTime(72, () -> player.lift(0, true));
+        helper.runAtTickTime(76, () -> room.deaf("its own doing"));
+        // Their own jump is heard again, and so is pain from elsewhere.
+        helper.runAtTickTime(80, () -> player.lift(0.5, false));
+        helper.runAtTickTime(83, () -> room.hears(0, 4, "a jump afterwards"));
+        helper.runAtTickTime(84, () -> player.go(Gait.SNEAK, 4, 4));
+        helper.runAtTickTime(
+                110,
+                () -> {
+                    player.body.invulnerableTime = 0;
+                    player.body.hurt(room.herald.damageSources().cactus(), 2);
+                });
+        helper.runAtTickTime(113, () -> room.hears(4, 4, "pain from a cactus"));
+        room.done(115);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sightless_trident", timeoutTicks = 200)
+    public void aTridentHurtsItAndFallsOrReturns(GameTestHelper helper) {
+        Room room = new Room(helper, 270);
+        Actor thrower = room.player(0, 6);
+        room.expose();
+        ThrownTrident[] tridents = new ThrownTrident[2];
+        float[] health = new float[1];
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    health[0] = room.herald.getHealth();
+                    tridents[0] = room.hurl(thrower, new ItemStack(Items.TRIDENT));
+                });
+        helper.runAtTickTime(
+                30,
+                () -> {
+                    helper.assertTrue(room.herald.getHealth() < health[0], "it hurt");
+                    helper.assertTrue(
+                            tridents[0].getZ() > room.herald.getZ(), "it flew on through");
+                    health[0] = room.herald.getHealth();
+                    room.herald.invulnerableTime = 0;
+                    ItemStack loyal = new ItemStack(Items.TRIDENT);
+                    loyal.enchant(
+                            helper.getLevel()
+                                    .registryAccess()
+                                    .lookupOrThrow(Registries.ENCHANTMENT)
+                                    .getOrThrow(Enchantments.LOYALTY),
+                            3);
+                    tridents[1] = room.hurl(thrower, loyal);
+                });
+        helper.runAtTickTime(
+                45,
+                () -> {
+                    helper.assertTrue(room.herald.getHealth() < health[0], "the loyal one hurt");
+                    helper.assertTrue(tridents[1].isNoPhysics(), "on its way back");
+                    tridents[0].discard();
+                    tridents[1].discard();
+                });
+        room.done(46);
+    }
+
     /** What a player does each tick. */
     private enum Gait {
         STILL,
@@ -462,6 +620,22 @@ public final class SightlessGameTest implements FabricGameTest {
             helper.runAtTickTime(
                     START,
                     () -> same(helper, true, Behaviors.startMove(herald, "vulnerable"), "exposed"));
+        }
+
+        void hurtBy(Actor attacker, float damage) {
+            herald.invulnerableTime = 0;
+            float before = herald.getHealth();
+            herald.hurt(herald.damageSources().playerAttack(attacker.body), damage);
+            helper.assertTrue(herald.getHealth() < before, "hurt");
+        }
+
+        /** A trident of this player's, thrown at it from the south. */
+        ThrownTrident hurl(Actor thrower, ItemStack stack) {
+            ThrownTrident trident = new ThrownTrident(helper.getLevel(), thrower.body, stack);
+            trident.setPos(at(0, 3).add(0, 1.5, 0));
+            trident.setDeltaMovement(0, 0, -1.5);
+            helper.getLevel().addFreshEntity(trident);
+            return trident;
         }
 
         /** An arrow of this player's, from a place of the test's choice. */
