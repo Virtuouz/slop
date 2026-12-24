@@ -13,7 +13,7 @@ public record RollConfig(
         double seconds,
         double distance,
         double restSeconds) {
-    public static final RollConfig DEFAULT = new RollConfig(25, 0.3, 0.6, 3.5, 0.2);
+    public static final RollConfig DEFAULT = new RollConfig(25, 0.3, 0.4, 3.5, 0.4);
 
     static final MapCodec<RollConfig> CODEC =
             RecordCodecBuilder.mapCodec(i ->

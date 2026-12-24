@@ -11,10 +11,12 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -177,14 +179,23 @@ public final class BlockMovesGameTest implements FabricGameTest {
                 .performPrefixedCommand(
                         server.createCommandSourceStack().withPosition(at).withSuppressedOutput(),
                         "affix spawn " + mob);
+        EntityType<?> type = EntityType.byString(mob.split(" ")[0]).orElseThrow();
         Mob spawned =
                 helper
                         .getLevel()
                         .getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(1.5))
                         .stream()
-                        .filter(found -> !found.isRemoved())
+                        .filter(found -> !found.isRemoved() && found.getType() == type)
                         .findFirst()
                         .orElseThrow();
+        // Now and then a zombie comes as a child on a chicken, which is not the mob that moves.
+        if (spawned.getVehicle() instanceof Entity mount) {
+            spawned.stopRiding();
+            mount.discard();
+        }
+        if (spawned instanceof Zombie zombie) {
+            zombie.setBaby(false);
+        }
         spawned.setNoAi(true);
         // A random sword in its hand would change how hard one round hits.
         for (EquipmentSlot slot : EquipmentSlot.values()) {
