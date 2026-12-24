@@ -17,6 +17,9 @@
 - Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
   falls off, and one that lies in its grave and gets up again (with `tier_looks` on). It is heard
   getting up a little earlier than before.
+- Spiders from Leather to Diamond have their own looks: many-legged things that wear a person's face,
+  with their own walks, climbing, warnings and death (with `tier_looks` on). Cave spiders stay as
+  they are.
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
   each throw and drinks her potions (with `tier_looks` on).

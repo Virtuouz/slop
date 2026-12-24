@@ -1,0 +1,35 @@
+{
+  "size": 1.3,
+  "strikes": {
+    "silk_strand": 1,
+    "snare_leap": 1.5
+  },
+  "warnings": {
+    "silk_strand": [
+      [
+        "silk_a"
+      ],
+      [
+        "silk_b"
+      ]
+    ],
+    "snare_leap": [
+      [
+        "silk_a"
+      ],
+      [
+        "silk_b"
+      ]
+    ]
+  },
+  "speeds": {
+    "walk": 4,
+    "climb": 4
+  },
+  "tracking": {
+    "bone": "mask",
+    "range": 8,
+    "yaw": 30,
+    "pitch": 15
+  }
+}
