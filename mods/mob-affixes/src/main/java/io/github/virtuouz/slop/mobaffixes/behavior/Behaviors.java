@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
@@ -116,6 +117,17 @@ public final class Behaviors {
             }
         }
         return false;
+    }
+
+    /** A water bottle broke here, within the reach the game gives it. */
+    public static void waterSplash(Entity bottle) {
+        for (Mob mob :
+                bottle.level()
+                        .getEntitiesOfClass(Mob.class, bottle.getBoundingBox().inflate(4, 2, 4))) {
+            if (mob.distanceToSqr(bottle) < 16) {
+                CataclysmMoves.splashed(mob);
+            }
+        }
     }
 
     /** It is in the middle of one of its own moves, and must stand still. */

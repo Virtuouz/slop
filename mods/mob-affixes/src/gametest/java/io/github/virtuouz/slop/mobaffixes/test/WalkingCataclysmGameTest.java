@@ -4,19 +4,35 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 
 /** The Walking Cataclysm's ranged and area moves. */
@@ -28,6 +44,8 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
     private static final int BREATH = START + 30;
     private static final int SPIT = START + 20;
     private static final int STAMP = START + 30;
+    private static final String BURNT = "burnt_out";
+    private static final BlockPos ROOM_BOSS = new BlockPos(4, 2, 4);
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
     public void magmaBreathBurnsAfterItsWarning(GameTestHelper helper) {
@@ -93,14 +111,14 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 });
     }
 
-    /** Spent after the big blast: slumped for three seconds, and it takes far more damage. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    /** The blast spends all its heat: it burns out for eight seconds and takes far more damage. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BURNT)
     public void cataclysmLeavesItBurntOut(GameTestHelper helper) {
         burnout(helper, false);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250)
-    public void enragedBurnoutComesLaterAndIsShorter(GameTestHelper helper) {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = BURNT)
+    public void enragedBurnoutComesAfterThePulses(GameTestHelper helper) {
         burnout(helper, true);
     }
 
@@ -114,26 +132,345 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         int lit = enraged ? START + 58 : START;
         int blast = lit + 40;
         helper.runAtTickTime(lit, ((Creeper) fight.boss)::ignite);
-        int slump = blast + (enraged ? 66 : 6);
-        int ticks = enraged ? 40 : 60;
+        int cold = blast + (enraged ? 66 : 6);
+        int ticks = 160;
         helper.runAtTickTime(
                 blast - 3, () -> near(helper, 10, fight.damageFrom(10), "not burnt out yet"));
         helper.runAtTickTime(
-                slump + 5,
+                cold - 3,
+                () -> helper.assertTrue(!Behaviors.isExposed(fight.boss), "after the last blast"));
+        helper.runAtTickTime(
+                cold + 5,
                 () -> {
-                    same(helper, "burnout", fight.animation(), "animation");
+                    helper.assertTrue(Behaviors.isExposed(fight.boss), "burnt out");
+                    same(helper, "burnout", fight.pose().loop(), "animation");
+                    near(helper, 0, fight.pose().glow(), "dark");
                     near(helper, 17.5, fight.damageFrom(10), "vulnerable");
                 });
         helper.runAtTickTime(
-                slump + ticks - 4,
-                () -> helper.assertTrue(Behaviors.isAttacking(fight.boss), "still slumped"));
+                cold + ticks - 4,
+                () -> helper.assertTrue(Behaviors.isExposed(fight.boss), "still cold"));
         helper.runAtTickTime(
-                slump + ticks + 4,
+                cold + ticks + 4,
                 () -> {
-                    helper.assertTrue(!Behaviors.isAttacking(fight.boss), "up again");
+                    helper.assertTrue(!Behaviors.isExposed(fight.boss), "lit again");
+                    near(helper, 1, fight.pose().glow(), "glowing");
                     near(helper, 10, fight.damageFrom(10), "no longer vulnerable");
                     fight.finish();
                 });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BURNT)
+    public void specialMovesSpendItsHeat(GameTestHelper helper) {
+        Fight fight = Fight.of(helper, "ember_spit", false);
+        // Three spent: this spit is the fourth.
+        TestExposure.movesDone(fight.boss, 3);
+        helper.runAtTickTime(
+                SPIT + 25,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(fight.boss), "one heat left");
+                    near(helper, 0.2, fight.pose().glow(), "dim");
+                    helper.assertTrue(
+                            Behaviors.startMove(fight.boss, "ember_spit"), "the fifth move");
+                });
+        helper.runAtTickTime(
+                SPIT + 100,
+                () -> {
+                    helper.assertTrue(Behaviors.isExposed(fight.boss), "out of heat");
+                    fight.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void crawlsToTheNearestFireAndFlares(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        // Magma in the floor: one two and a half blocks away, one five.
+        helper.setBlock(3, 1, 4, Blocks.MAGMA_BLOCK);
+        helper.setBlock(6, 1, 1, Blocks.MAGMA_BLOCK);
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(2, 2, 4));
+        cow.setNoAi(true);
+        float health = cow.getHealth();
+        float full = room.boss.getHealth();
+        room.whenRelit(
+                () -> {
+                    room.assertNear(3.5, 4.5, "the nearer fire");
+                    near(helper, health, cow.getHealth(), "not before the flare strikes");
+                    same(helper, "relight", room.pose().move(), "animation");
+                },
+                () -> {
+                    helper.assertTrue(cow.getHealth() < health, "the flare burns those close");
+                    helper.assertTrue(
+                            cow.getDeltaMovement().y > 0 || cow.getY() > room.floor(),
+                            "and throws them back");
+                    helper.assertTrue(room.boss.getHealth() >= full, "but never itself");
+                    room.finish(cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250, batch = BURNT)
+    public void doesNotWantFireBehindAWall(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        for (int x = 0; x < 8; x++) {
+            for (int y = 2; y < 6; y++) {
+                helper.setBlock(x, y, 3, Blocks.STONE);
+            }
+        }
+        // Nearer, but walled off, against farther but open.
+        helper.setBlock(1, 1, 2, Blocks.MAGMA_BLOCK);
+        helper.setBlock(6, 1, 6, Blocks.MAGMA_BLOCK);
+        room.whenRelit(() -> room.assertNear(6.5, 6.5, "the open one"), () -> room.finish());
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BURNT)
+    public void lavaRelightsIt(GameTestHelper helper) {
+        touching(helper, Blocks.LAVA);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BURNT)
+    public void aLitCampfireRelightsIt(GameTestHelper helper) {
+        touching(helper, Blocks.CAMPFIRE);
+    }
+
+    private static void touching(GameTestHelper helper, Block fire) {
+        Room room = Room.of(helper);
+        BlockPos beside = ROOM_BOSS.offset(1, 0, 0);
+        helper.setBlock(beside, fire);
+        float full = room.boss.getHealth();
+        room.whenRelit(
+                () -> {},
+                () -> {
+                    helper.assertTrue(room.boss.getHealth() >= full, "fire doesn't harm it");
+                    helper.setBlock(beside, Blocks.AIR);
+                    room.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = BURNT)
+    public void itsOwnEmberPoolRelightsIt(GameTestHelper helper) {
+        Fight fight = Fight.of(helper, "ember_spit", false);
+        helper.runAtTickTime(
+                SPIT + 60,
+                () -> {
+                    fight.cow.clearFire();
+                    Vec3 pool = Vec3.atBottomCenterOf(helper.absolutePos(VICTIM));
+                    fight.boss.setPos(pool);
+                    fight.cow.setPos(pool.add(0, 0, -5));
+                    helper.assertTrue(Behaviors.startMove(fight.boss, "vulnerable"), "the command");
+                });
+        helper.runAtTickTime(
+                SPIT + 70,
+                () -> helper.assertTrue(Behaviors.isExposed(fight.boss), "a moment to see it"));
+        helper.runAtTickTime(
+                SPIT + 90,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(fight.boss), "relit by the pool");
+                    fight.finish();
+                });
+    }
+
+    /** Two splash bottles and no more, at two seconds each. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 350, batch = BURNT)
+    public void waterBottlesKeepItColdTwice(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        for (int at = 20; at <= 60; at += 20) {
+            helper.runAtTickTime(at, () -> room.splash());
+        }
+        // Eight seconds and four more, from tick 2.
+        helper.runAtTickTime(
+                235, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+        helper.runAtTickTime(
+                250,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(room.boss), "no third time");
+                    room.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 350, batch = BURNT)
+    public void standingInWaterKeepsItColdEvenByFire(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        helper.setBlock(ROOM_BOSS, Blocks.WATER);
+        helper.setBlock(ROOM_BOSS.offset(1, -1, 0), Blocks.MAGMA_BLOCK);
+        helper.runAtTickTime(
+                230, () -> helper.assertTrue(Behaviors.isExposed(room.boss), "kept out"));
+        helper.runAtTickTime(
+                260,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(room.boss), "only twice");
+                    helper.setBlock(ROOM_BOSS, Blocks.AIR);
+                    room.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150, batch = BURNT)
+    public void cannotLightItsFuseWhileCold(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    helper.assertTrue(
+                            !Behaviors.startMove(room.boss, "cataclysm"), "not by command");
+                    ((Creeper) room.boss).ignite();
+                });
+        helper.runAtTickTime(
+                60,
+                () -> {
+                    helper.assertTrue(!Behaviors.isAttacking(room.boss), "no fuse");
+                    helper.assertTrue(Behaviors.isExposed(room.boss), "still cold");
+                    room.finish();
+                });
+    }
+
+    /** Whoever burns is fuel, whether it was after them or not. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void crawlsToTheBurningPlayerNotItsTarget(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        ServerPlayer hunted = survivor(helper, new BlockPos(6, 2, 4));
+        ServerPlayer burning = survivor(helper, new BlockPos(1, 2, 1));
+        room.boss.setTarget(hunted);
+        burning.igniteForSeconds(30);
+        room.whenRelit(
+                () -> room.assertNear(1.5, 1.5, "the burning one"),
+                () -> {
+                    remove(helper, hunted);
+                    remove(helper, burning);
+                    room.finish();
+                });
+    }
+
+    /** Its target leaves in the middle: it goes on to whoever is left. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = BURNT)
+    public void turnsToAnotherPlayerWhenItsTargetLeaves(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        ServerPlayer first = survivor(helper, new BlockPos(6, 2, 4));
+        ServerPlayer second = survivor(helper, new BlockPos(1, 2, 4));
+        room.boss.setTarget(first);
+        helper.runAtTickTime(20, () -> remove(helper, first));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(room.boss.distanceTo(second) < 1.8, "crawled to the one left");
+            helper.assertTrue(Behaviors.isExposed(room.boss), "still cold");
+            remove(helper, second);
+            room.finish();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BURNT)
+    public void dyingColdLeavesNothingBehind(GameTestHelper helper) {
+        Room room = Room.of(helper);
+        float fear = room.boss.getPathfindingMalus(PathType.DAMAGE_FIRE);
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    near(helper, 0, room.boss.getPathfindingMalus(PathType.DAMAGE_FIRE), "bold");
+                    room.boss.hurt(helper.getLevel().damageSources().generic(), 10000);
+                    helper.assertTrue(!Behaviors.isExposed(room.boss), "over");
+                    near(
+                            helper,
+                            fear,
+                            room.boss.getPathfindingMalus(PathType.DAMAGE_FIRE),
+                            "undone");
+                    room.finish();
+                });
+    }
+
+    /** A real server player in survival. The helper's own mock is always in creative. */
+    private static ServerPlayer survivor(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
+        CommonListenerCookie cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(UUID.randomUUID(), "burnt-test"), false);
+        ServerPlayer player =
+                new ServerPlayer(
+                        level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 spot = Vec3.atBottomCenterOf(helper.absolutePos(pos));
+        player.teleportTo(spot.x, spot.y, spot.z);
+        return player;
+    }
+
+    private static void remove(GameTestHelper helper, ServerPlayer player) {
+        helper.getLevel().getServer().getPlayerList().remove(player);
+    }
+
+    /**
+     * A walled room of its own, with the boss awake and burnt out in it. The walls keep it from
+     * wanting the fires of other tests.
+     */
+    private record Room(GameTestHelper helper, Mob boss) {
+        static Room of(GameTestHelper helper) {
+            for (int x = 0; x < 8; x++) {
+                for (int z = 0; z < 8; z++) {
+                    helper.setBlock(x, 1, z, Blocks.STONE);
+                    boolean wall = x == 0 || x == 7 || z == 0 || z == 7;
+                    for (int y = 2; y < 6; y++) {
+                        helper.setBlock(x, y, z, wall ? Blocks.GLASS : Blocks.AIR);
+                    }
+                }
+            }
+            Mob boss =
+                    spawn(helper, EntityType.CREEPER, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
+            boss.setPos(Vec3.atBottomCenterOf(helper.absolutePos(ROOM_BOSS)));
+            boss.setOnGround(true);
+            boss.setNoAi(false);
+            TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM);
+            helper.runAtTickTime(
+                    2,
+                    () ->
+                            helper.assertTrue(
+                                    Behaviors.startMove(boss, "vulnerable"), "the command"));
+            return new Room(helper, boss);
+        }
+
+        BossPoses.Pose pose() {
+            return BossPoses.pose(boss, Keywords.WALKING_CATACLYSM);
+        }
+
+        double floor() {
+            return helper.absolutePos(ROOM_BOSS).getY();
+        }
+
+        /** Checks once on the tick it relights, and again when the flare has struck. */
+        void whenRelit(Runnable then, Runnable after) {
+            boolean[] seen = {false, false};
+            helper.onEachTick(() -> {
+                boolean cold = Behaviors.isExposed(boss);
+                if (!seen[0]) {
+                    seen[0] = cold;
+                } else if (!cold && !seen[1]) {
+                    seen[1] = true;
+                    then.run();
+                    helper.runAfterDelay(10, after);
+                }
+            });
+            // Running out would end it too, so it has to come well before.
+            helper.runAtTickTime(
+                    90, () -> helper.assertTrue(seen[1], "never found the fire and relit"));
+        }
+
+        void assertNear(double x, double z, String what) {
+            Vec3 at = boss.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(ROOM_BOSS)));
+            double off = Math.hypot(at.x + ROOM_BOSS.getX() - x, at.z + ROOM_BOSS.getZ() - z);
+            helper.assertTrue(off < 1.8, what + ": " + off + " away");
+        }
+
+        void splash() {
+            ThrownPotion bottle = EntityType.POTION.create(helper.getLevel());
+            bottle.setItem(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.WATER));
+            bottle.setPos(boss.getX(), boss.getY() + 2.5, boss.getZ());
+            bottle.setDeltaMovement(0, -0.8, 0);
+            helper.getLevel().addFreshEntity(bottle);
+        }
+
+        void finish(Mob... others) {
+            for (Mob other : others) {
+                other.discard();
+            }
+            boss.discard();
+            helper.succeed();
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
@@ -287,6 +624,10 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
 
         void kill() {
             boss.hurt(helper.getLevel().damageSources().generic(), 10000);
+        }
+
+        BossPoses.Pose pose() {
+            return BossPoses.pose(boss, Keywords.WALKING_CATACLYSM);
         }
 
         String animation() {

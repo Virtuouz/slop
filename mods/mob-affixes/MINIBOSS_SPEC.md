@@ -88,7 +88,7 @@ Made on 2026-12-23. These win over anything above.
 
 | Miniboss | Its own rule | Moves |
 | --- | --- | --- |
-| Walking Cataclysm | Burnt out for 3 s after its blast, taking x1.75 damage | Headbutt, Cataclysm with pulses, Cinder Lunge, Ember Spit (burning pools), Fissure, Magma Breath |
+| Walking Cataclysm | Runs on its own fire, and is Burnt Out when it is spent (see below) | Headbutt, Cataclysm with pulses, Cinder Lunge, Ember Spit (burning pools), Fissure, Magma Breath |
 | Gravelord | Fallen zombies leave graves that players can seal; hits from behind do x0.3 | Cleave, Raise Dead, Chain Drag, Grasping Dead (raises the zombies of open graves again) |
 | Bone Sovereign | Projectiles do nothing while its guards live | Aimed Arrow, Arrow Rain, Royal Guard, Soul Lance, Bone Prison |
 | Silk Tyrant | Does x1.6 damage to those in webs or slowed by silk, and prefers them | Slash, Web and Pounce, Silk Spit, Silk Lash, Ambush |
@@ -105,4 +105,13 @@ Every one also has an enrage roar.
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold burst and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
-`behavior/Exposure` is the engine. No miniboss has a state yet: each gets its own, which may change any of the numbers above.
+`behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
+
+#### Burnt Out (creeper)
+
+The creeper doesn't count moves like the others. Each special move spends 1 of its `heat` (5), and its glow dims with it. The Cataclysm spends all of it, so the state follows every blast, after the pulses when enraged. The 25 s gap between states doesn't apply.
+
+- For 8 s its core is dark and it takes x1.75 damage. It crawls, at `burnout_crawl_speed` (0.6), to the nearest fire it can walk to within `burnout_search_range` (16): fire, a lit campfire, lava, magma, its own ember pools, or a burning mob or player. Without one it crawls at its target, or at the nearest player.
+- **Relit:** touching fire ends it at once, though not in its first second. A flare then knocks back everyone within `burnout_relight_radius` (3) for `burnout_relight_damage` (4).
+- **Doused:** standing in water or rain, or a splash water bottle, adds `burnout_douse_seconds` (2), at most `burnout_douse_limit` (2) times. While it is wet, fire can't relight it.
+- It can't light its fuse while cold. Fire never harms it, in or out of the state.

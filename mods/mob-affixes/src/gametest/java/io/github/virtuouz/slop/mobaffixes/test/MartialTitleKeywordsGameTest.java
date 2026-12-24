@@ -77,7 +77,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260, batch = PLAYERS)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 420, batch = PLAYERS)
     public void cataclysmSurvivesItsBlastAndRests(GameTestHelper helper) {
         Creeper boss =
                 creeper(
@@ -119,11 +119,16 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(!Behaviors.isAttacking(boss), "resting");
                     same(helper, 0, clouds(helper, boss).size(), "no blast while resting");
+                });
+        // Burnt out for eight seconds after the blast, it has no fire to blow up with until then.
+        helper.runAtTickTime(
+                PLAYER_READY + 230,
+                () -> {
                     Cooldowns.start(boss, CATACLYSM, 0);
                     boss.ignite();
                 });
         helper.runAtTickTime(
-                PLAYER_READY + 190,
+                PLAYER_READY + 280,
                 () -> {
                     same(helper, 1, clouds(helper, boss).size(), "it blows up again");
                     clouds(helper, boss).forEach(AreaEffectCloud::discard);
@@ -385,7 +390,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
     }
 
     /** Alone in its batch, because the rule counts for the whole world. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "martial_griefing")
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 340, batch = "martial_griefing")
     public void cataclysmBlastFollowsMobGriefing(GameTestHelper helper) {
         Creeper boss = creeper(helper, GRIEF_HEIGHT, Tier.NETHERITE, Keywords.WALKING_CATACLYSM);
         BlockPos block = POS.above(GRIEF_HEIGHT).east();
@@ -396,7 +401,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
         rule.set(false, level.getServer());
         helper.runAtTickTime(2, boss::ignite);
         helper.runAtTickTime(
-                130,
+                230, // after it has burnt out and lit again
                 () -> {
                     boolean kept = !level.getBlockState(helper.absolutePos(block)).isAir();
                     rule.set(true, level.getServer());
@@ -405,7 +410,7 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                     boss.ignite();
                 });
         helper.runAtTickTime(
-                180,
+                280,
                 () -> {
                     rule.set(before, level.getServer());
                     helper.assertTrue(
