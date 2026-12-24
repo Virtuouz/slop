@@ -7,12 +7,14 @@ For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join wi
 anything. It also works in single player. Fabric API is required, and the Slop core is included.
 
 Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.6 or newer (4.x)
-see custom models and animations for the seven titled minibosses. Everyone else sees the normal mob,
-with the same attacks, particles and sounds.
+see custom models and animations for the seven titled minibosses, and for creepers, zombies,
+skeletons, spiders, endermen, witches and evokers from Leather to Diamond. Everyone else sees the
+normal mob, with the same attacks, particles and sounds.
 
-Models for every tier of those seven mobs are on the way and **off for now**, as their art isn't
-finished. To try what there is, set `tier_looks` to `true` in `config/slop_mob_affixes_client.json`
-and restart the game. How they are made is in [art/TIERS.md](art/TIERS.md). In the same file,
+If you want the vanilla models from Leather to Diamond, set `tier_looks` to `false` in
+`config/slop_mob_affixes_client.json` and restart the game. A file from an older version still says
+`false`: set it to `true` to see them. How they are made is in [art/TIERS.md](art/TIERS.md). In the
+same file,
 `glow_distance` (default 32) and `detail_distance` (default 16) set how many blocks away their glow
 and small details are still drawn. Beyond `look_distance` (default 48) mobs from Leather to Diamond
 look like vanilla ones, except during an ability. Bigger mobs keep all three up to further away.
