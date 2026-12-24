@@ -3,7 +3,7 @@
   "id": "slop_combat",
   "version": "${version}",
   "name": "Slop Combat",
-  "description": "Weapons swing in movesets, with light and heavy attacks and stamina. Rolls and blocks are in preparation.",
+  "description": "Weapons swing in movesets, with light and heavy attacks, rolls and stamina. Blocks are in preparation.",
   "authors": ["Gio"],
   "license": "All-Rights-Reserved",
   "environment": "*",

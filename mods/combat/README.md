@@ -1,7 +1,7 @@
 # Slop Combat
 
 A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. **So
-far it has light and heavy attacks and stamina.** Rolls, blocks and the bosses' stagger bars aren't
+far it has light and heavy attacks, rolls and stamina.** Blocks and the bosses' stagger bars aren't
 built yet.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
@@ -43,6 +43,29 @@ set it, and the use button is left alone.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
 
+## Rolling
+
+Press **R** (changeable under Controls, "Slop Combat") to roll the way you are moving, or backward if
+you stand still. It costs 25 stamina.
+
+- **No damage for the first 0.3 seconds**, 6 server ticks from when the server accepts the roll.
+  After that hitboxes count as normal. No attack is excepted: only the void and `/kill` get through.
+- A hit kept off this way does nothing at all: no knockback, pull, fire, frost, harmful effect,
+  armor wear or hurt sound. Projectiles fly past, and a poison cloud or burning ground you are still
+  in affects you as soon as the protection ends. What already burns or poisons you goes on, without
+  damage for those ticks.
+- The roll takes 0.6 seconds and goes 3.5 blocks, fast at first. Another can start 0.2 seconds
+  after it. You can't attack or steer until it ends.
+- **A swing** is called off by a roll up to 2 ticks before its hit. Pressed later, the roll waits for
+  the hit and then starts.
+- **Where:** from the ground, water or lava, also just after stepping off. Not while a screen is
+  open, riding, sleeping, gliding, flying or using an item. It lowers a raised shield.
+- **Terrain:** walls and steps count as when walking. Over an edge you fall, with normal fall damage.
+  On ice you slide on a little at the end. In water and lava you get 60% as far.
+- **Armor** changes nothing. Whatever slows you shortens the roll as much. Speed doesn't lengthen it.
+- The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
+  and hear a rustle.
+
 ## Stamina
 
 You have 100. It comes back at 20 a second, starting a second after you last used some. Only that
@@ -66,6 +89,11 @@ Heavy attacks report the moveset's `stagger` for each mob they hurt (sword 15, h
 | `stamina_delay_seconds` | How long after a use nothing comes back (0 to 60) | `1` |
 | `heavy_cost` | What a heavy attack costs (0 to 10000) | `20` |
 | `heavy_hold_seconds` | How long the attack key is held for a heavy attack (0.1 to 2) | `0.3` |
+| `roll_cost` | What a roll costs (0 to 10000) | `25` |
+| `roll_protection_seconds` | How long no damage gets through (0 to 2) | `0.3` |
+| `roll_seconds` | How long a roll takes (0.1 to 2) | `0.6` |
+| `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
+| `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.2` |
 
 Bare hands, items without a moveset (tools, bows, the trident) and servers without the mod behave
 exactly as in vanilla.
@@ -177,4 +205,5 @@ vanilla:
 
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
 item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape, and
-`Stamina.get` and `Stamina.spend` read and use a player's stamina on the server.
+`Stamina.get` and `Stamina.spend` read and use a player's stamina on the server. A roll fires the
+core's `CombatSignals.ROLL` once, on the server.

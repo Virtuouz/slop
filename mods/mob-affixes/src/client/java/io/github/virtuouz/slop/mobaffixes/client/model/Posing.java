@@ -12,6 +12,7 @@ import java.util.function.Function;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -151,6 +152,11 @@ final class Posing {
     /** Turns the head to where the mob looks, or to whoever is near while it has nothing to do. */
     private void head(
             Function<String, GeoBone> bones, Entity entity, AnimationState<BossAnimations> state) {
+        // A body that lies, such as in its grave, watches nobody.
+        if (entity.hasPose(Pose.SLEEPING)) {
+            turn(bones.apply("look"), 0, 0);
+            return;
+        }
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
         if (data == null) {
             return;
