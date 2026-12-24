@@ -502,7 +502,7 @@ final class EvokerAbilities {
             Vec3 from = from(attack);
             Vec3 to = beamEnd(attack);
             double width = attack.get("width") / 2;
-            ParticleOptions beam = BLOOD.dust(0.9);
+            ParticleOptions beam = BLOOD.dust(1.4);
             if (tick % 2 == 0) {
                 Fx.line(level, beam, from, to, 0.5);
             }
