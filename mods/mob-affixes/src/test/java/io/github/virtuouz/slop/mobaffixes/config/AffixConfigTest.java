@@ -135,6 +135,25 @@ class AffixConfigTest {
         }
     }
 
+    @Test
+    void theLeviathansOldBoxFollowsItsModelButAChosenOneStays() throws IOException {
+        String box =
+                """
+                {"config_version": 3, "sizes": {"mobs": {"minecraft:skeleton": {"nether_star": \
+                {"scale": 3.4, "width": %s, "height": 8.4}}}}}\
+                """;
+        var old = file(box.formatted("3.4"));
+        assertTrue(old.load());
+        var size = old.get().sizes().mobs().get("minecraft:skeleton").get(Tier.NETHER_STAR);
+        assertEquals(3, size.width());
+        assertEquals(4, size.height());
+        var chosen = file(box.formatted("3.6"));
+        assertTrue(chosen.load());
+        size = chosen.get().sizes().mobs().get("minecraft:skeleton").get(Tier.NETHER_STAR);
+        assertEquals(3.6, size.width());
+        assertEquals(8.4, size.height());
+    }
+
     /** Loads an older file twice, and checks that it was upgraded and kept once. */
     private AffixConfig upgrade(String old) throws IOException {
         var file = file(old);
@@ -142,12 +161,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(3, config.version());
+        assertEquals(4, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -283,7 +302,7 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         String upgraded = Files.readString(dir.resolve("test.json"));
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         AffixConfig config = file.get();
         // Weapons are added once.
         assertTrue(file.load());

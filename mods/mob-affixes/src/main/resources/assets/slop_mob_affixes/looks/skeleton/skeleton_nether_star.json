@@ -1,0 +1,34 @@
+{
+  "size": 3.4,
+  "shadow": 2.6,
+  "speeds": {
+    "walk": 1.8
+  },
+  "strikes": {
+    "aimed_arrow": 1,
+    "arrow_rain": 1.5,
+    "soul_lance": 1.5
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_antler_left"
+      ],
+      [
+        "warn_antler_right"
+      ],
+      [
+        "warn_skull",
+        "warn_string_top",
+        "warn_string_bottom"
+      ]
+    ]
+  },
+  "parts": {
+    "holding_bow": {
+      "show": [
+        "bow"
+      ]
+    }
+  }
+}

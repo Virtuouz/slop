@@ -31,7 +31,7 @@ public final class SkullGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "skull_star")
     public void aNetherStarSkullIsHitWhereItIsSeen(GameTestHelper helper) {
-        hitWhereSeen(helper, Tier.NETHER_STAR, ARENAS + 1, 3.4, 8.4, 1.6, 2);
+        hitWhereSeen(helper, Tier.NETHER_STAR, ARENAS + 1, 3, 4, 1.6, 2);
     }
 
     private static void hitWhereSeen(

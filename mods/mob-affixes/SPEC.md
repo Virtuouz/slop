@@ -311,5 +311,5 @@ Made for the tier ladder. These win over the numbers and names elsewhere in this
 
 - Higher tiers are more common than in 0.1.0, so that players meet them, and each kill gives less. 10,000 mobs give at most twice the iron, diamonds and scrap that they did.
 - A reward has a `chance` from 0 to 1, 1 if left out.
-- The config has a `config_version`. An older file is copied to `slop_mob_affixes.json.old`, its `tiers` and `rewards` are reset to the new defaults, everything else is kept, and the log says so.
+- The config has a `config_version`. An older file is copied to `slop_mob_affixes.json.old`, its `tiers` and `rewards` are reset to the new defaults, everything else is kept, and the log says so. A file from before version 4 that still has the Ossuary Leviathan's old hitbox gets the one of its model.
 - Mobs saved by an older version keep their tier, keywords, stats and name. Only titled minibosses are renamed, to their new title. Old kill log entries keep their text.

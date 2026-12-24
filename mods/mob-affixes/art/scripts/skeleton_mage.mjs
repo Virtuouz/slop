@@ -257,8 +257,10 @@ export function master(){const m=make('skeleton_netherite',512,65),t=4,sk=OLD;
  for(let i=0;i<3;i++)bar(m,'jaw',[x-2+i*2,y-1,z-4],[x-3+i*3,y-10,z-6],.8,ribbon,'breath');
  // ---- his legs are the lower tip: broken, crossed out, standing on the points of the bones
  const feet={left:[[-7,21],[-2,13,9],[-13,6,7],[-8,.8,10]],right:[[-7,21],[-15,17,-7],[-10,8,-8],[-17,.8,-7]]};
- for(const[s,n]of S){const p=feet[n].map(a=>P(...a));m.bone('leg_'+n,'root',p[0]);path(m,'leg_'+n,[p[0],p[1]],4,bone_,'thigh');m.bone('shin_'+n,'leg_'+n,p[1]);path(m,'shin_'+n,[p[1],p[2],p[3]],[3,2.2],boneM(sk,{seep:1}),'shin');
-  C('shin_'+n,p[1],[5,5,5],boneM(BONE),'knee',{rot:[20,yaw,20]});for(const[du,dv]of[[5,-2],[3,4],[-4,1]])bar(m,'shin_'+n,[p[3][0],p[3][1]+1.4,p[3][2]],P(feet[n][3][0]+du,.6,feet[n][3][2]+dv),1.4,boneM(BONE),'toe');}
+ for(const[s,n]of S){const p=feet[n].map(a=>P(...a));const lower='leg_'+n+'_lower',foot='leg_'+n+'_foot';
+  m.bone('leg_'+n,'root',p[0]);path(m,'leg_'+n,[p[0],p[1]],4,bone_,'thigh');m.bone(lower,'leg_'+n,p[1]);path(m,lower,[p[1],p[2]],3,boneM(sk,{seep:1}),'shin');
+  m.bone(foot,lower,p[2]);path(m,foot,[p[2],p[3]],2.2,boneM(sk,{seep:1}),'shin');
+  C(lower,p[1],[5,5,5],boneM(BONE),'knee',{rot:[20,yaw,20]});for(const[du,dv]of[[5,-2],[3,4],[-4,1]])bar(m,foot,[p[3][0],p[3][1]+1.4,p[3][2]],P(feet[n][3][0]+du,.6,feet[n][3][2]+dv),1.4,boneM(BONE),'toe');}
  C('body',P(-7,21),[10,7,9],boneM(BONE),'pelvis',{rot:[0,yaw,24]});C('body',P(-6,24),[11,3,10],leather(COL.boots),'belt',{rot:[0,yaw,24]});
  // the satchel, grown fat with pages, spilling down to the ground
  const sa=P(-3,14,-7);C('body',sa,[11,12,9],leather(COL.satchel),'satchel',{rot:[0,yaw,8]});C('body',[sa[0],sa[1]+4.6,sa[2]],[12,5,10],leather(sh(COL.satchel,.72)),'satchel_flap',{rot:[0,yaw,8]});C('body',P(2,17,-11),[3,3,1],metal,'buckle',{rot:[0,yaw,0]});
@@ -294,7 +296,7 @@ function finishOne(m,t){
  // those who walk stand on their feet: the bow in the hand doesn't count
  if(t<3){const low=Math.min(...m.quads().filter(q=>/^shin_/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])));
   for(const b of m.bones){b.pivot=[b.pivot[0],b.pivot[1]-low,b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0],c.from[1]-low,c.from[2]];c.pivot=[c.pivot[0],c.pivot[1]-low,c.pivot[2]]}}}
- else ground(m);animate(m,t);return m}
+ else ground(m);if(t<4)animate(m,t);return m}
 /** The animation script adds its hidden bones here, before the texture is packed. */
 export const hooks={};
 /** Idle and walk. Small on purpose: the draw and the casts belong to the game. */
@@ -315,5 +317,4 @@ function animate(m,t){const has=b=>m.bones.some(x=>x.name==b),only=k=>Object.fro
  if(t<3||t==4){const feet=new Set(m.bones.filter(b=>/^shin_/.test(b.name)).map(b=>b.name)),N=24,low=()=>Math.min(...m.quads().filter(q=>feet.has(q.b)).flatMap(q=>q.p.map(p=>p[1])));
   const lift=[...Array(N+1)].map((_,i)=>{const s=+(wl*i/N).toFixed(4);m.pose=m.sample('walk',s);return[s,[0,-low(),0]]});m.pose=null;m.anims.walk.keys.root={p:lift};}}
 export const skeleton=t=>t<3?walker(t):t==3?caster():master();
-// Leather to Diamond are written by skeleton_tiers.mjs, with their animations.
-if(process.argv[1].endsWith('skeleton_mage.mjs'))L.write(skeleton(4));
+// Leather to Diamond are written by skeleton_tiers.mjs, the Netherite master by skeleton_bosses.mjs.
