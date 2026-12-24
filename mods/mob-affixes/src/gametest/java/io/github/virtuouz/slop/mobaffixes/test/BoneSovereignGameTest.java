@@ -283,6 +283,9 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                         Summons.of(boss)
                                 .forEach(guard -> {
                                     guard.setPersistenceRequired();
+                                    // Their keywords are random, and a blinking one that is hit
+                                    // by a stray arrow can end up where no thread gets it back.
+                                    guard.setInvulnerable(true);
                                     guard.setPos(far);
                                 }));
         helper.runAtTickTime(
