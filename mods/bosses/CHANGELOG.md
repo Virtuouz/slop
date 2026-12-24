@@ -19,3 +19,4 @@ models.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
