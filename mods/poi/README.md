@@ -301,7 +301,8 @@ by its records. A plan is kept only if
 - every room and the goal are reached from the way in without a fall that hurts, locked parts only
   after their key and shortcuts from their own side; a hidden way is never the only one to a room
   that the map reaches otherwise,
-- no spot a player can get or fall into is one that can't be left,
+- no spot a player can get or fall into is one that can't be left, with or without finding the
+  hidden ways,
 - every chest can be reached and nothing stands on it or before it, mobs have room,
 - no furniture is in or before a doorway or an end of stairs.
 

@@ -436,11 +436,23 @@ public final class Walkthrough {
         return floor;
     }
 
-    /** No spot a player can get to, by whatever fall, is one that can't be left. */
+    /**
+     * No spot a player can get to, by whatever fall, is one that can't be left: neither by the one
+     * who finds the hidden ways nor by the one who doesn't.
+     */
     private void traps() {
+        BitSet told = new BitSet(grid.size());
+        traps(true, told);
+        traps(false, told);
+    }
+
+    /**
+     * @param told the spots that were reported already
+     */
+    private void traps(boolean curious, BitSet told) {
         BitSet keys = new BitSet();
         while (true) {
-            shut(keys, true);
+            shut(keys, curious);
             Ways back = new Ways(grid.size());
             BitSet reached = flood(true, back);
             BitSet found = keys(reached);
@@ -453,7 +465,10 @@ public final class Walkthrough {
             BitSet stuck = (BitSet) reached.clone();
             stuck.andNot(fine);
             if (!stuck.isEmpty()) {
-                add("a player can get in and not out again", grid.pos(stuck.nextSetBit(0)));
+                if (!stuck.intersects(told)) {
+                    add("a player can get in and not out again", grid.pos(stuck.nextSetBit(0)));
+                }
+                told.or(stuck);
                 return;
             }
             if (found.isEmpty()) {
