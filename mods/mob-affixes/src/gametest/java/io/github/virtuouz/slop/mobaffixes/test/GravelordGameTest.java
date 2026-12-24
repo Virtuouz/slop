@@ -251,6 +251,28 @@ public final class GravelordGameTest implements FabricGameTest {
         risingAgain(helper, true, BESIDE_GRAVE, true);
     }
 
+    // On its own, as so many mobs could disturb other tests.
+    @GameTest(template = EMPTY_STRUCTURE, batch = "calledZombies")
+    public void calledZombiesNeverComeRiding(GameTestHelper helper) {
+        floor(helper);
+        Mob caller = spawn(helper, EntityType.ZOMBIE, Tier.NONE);
+        caller.setNoAi(true);
+        // About one zombie in 400 would be a chicken jockey, which stays where its chicken is.
+        int riding = 0;
+        for (int i = 0; i < 3000; i++) {
+            for (Mob called : Summons.call(caller, EntityType.ZOMBIE, 1, 1, zombie -> {})) {
+                if (called.getVehicle() != null) {
+                    riding++;
+                    called.getVehicle().discard();
+                }
+                called.discard();
+            }
+        }
+        same(helper, 0, riding, "riding");
+        caller.discard();
+        helper.succeed();
+    }
+
     /** One guard dies, and the cow waits somewhere for the grave to burst. */
     private static void risingAgain(
             GameTestHelper helper, boolean enraged, BlockPos waits, boolean caught) {
