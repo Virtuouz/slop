@@ -1,0 +1,152 @@
+package io.github.virtuouz.slop.combat.impl.data;
+
+import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.api.Moveset;
+import io.github.virtuouz.slop.combat.api.Movesets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The engine's two data pack registries. They are synced, so players get the server's values, and
+ * like all such registries they are read when the world starts.
+ */
+public final class CombatData {
+    public static final ResourceKey<Registry<Loaded<Moveset>>> MOVESETS = key("moveset");
+    public static final ResourceKey<Registry<Loaded<WeaponEntry>>> WEAPONS = key("weapon");
+
+    private CombatData() {}
+
+    public static void register() {
+        DynamicRegistries.registerSynced(MOVESETS, Loaded.codec(Moveset.CODEC));
+        DynamicRegistries.registerSynced(WEAPONS, Loaded.codec(WeaponEntry.CODEC));
+        ServerLifecycleEvents.SERVER_STARTING.register(
+                server -> problems(server.registryAccess()).forEach(SlopCombat.LOGGER::warn));
+    }
+
+    private static <T> ResourceKey<Registry<T>> key(String name) {
+        return ResourceKey.createRegistryKey(
+                ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, name));
+    }
+
+    /** What a pack's author should hear about: each line names the file. */
+    public static List<String> problems(RegistryAccess registries) {
+        List<String> problems = new ArrayList<>();
+        Map<ResourceLocation, Loaded<Moveset>> movesets = all(registries, MOVESETS);
+        movesets.forEach((id, loaded) -> {
+            if (loaded.value().isEmpty()) {
+                problems.add(file(MOVESETS, id) + " is skipped: " + loaded.error());
+            } else if (!loaded.value().get().balanced()) {
+                problems.add(
+                        file(MOVESETS, id)
+                                + ": the light combo isn't balanced. Its damage divided by"
+                                + " its duration is "
+                                + loaded.value().get().comboDamagePerTime()
+                                + ", not 0.98 to 1.02");
+            }
+        });
+        all(registries, WEAPONS)
+                .forEach((id, loaded) -> {
+                    if (loaded.value().isEmpty()) {
+                        problems.add(file(WEAPONS, id) + " is skipped: " + loaded.error());
+                        return;
+                    }
+                    ResourceLocation moveset = loaded.value().get().moveset();
+                    if (!moveset.equals(Movesets.NONE) && moveset(registries, moveset).isEmpty()) {
+                        problems.add(
+                                file(WEAPONS, id) + " is skipped: moveset: there is no " + moveset);
+                    }
+                });
+        return problems;
+    }
+
+    private static String file(ResourceKey<?> registry, ResourceLocation id) {
+        return "data/"
+                + id.getNamespace()
+                + "/"
+                + SlopCombat.MOD_ID
+                + "/"
+                + registry.location().getPath()
+                + "/"
+                + id.getPath()
+                + ".json";
+    }
+
+    private static <T> Map<ResourceLocation, T> all(
+            RegistryAccess registries, ResourceKey<Registry<T>> key) {
+        Map<ResourceLocation, T> all = new LinkedHashMap<>();
+        // A player's game on a server without the engine has no such registry.
+        registries
+                .registry(key)
+                .ifPresent(registry ->
+                        registry.holders()
+                                .forEach(holder ->
+                                        all.put(holder.key().location(), holder.value())));
+        return all;
+    }
+
+    public static Optional<Moveset> moveset(RegistryAccess registries, ResourceLocation id) {
+        return registries
+                .registry(MOVESETS)
+                .flatMap(registry -> registry.getOptional(id))
+                .flatMap(Loaded::value);
+    }
+
+    public static Optional<ResourceLocation> choose(RegistryAccess registries, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<ResourceLocation, WeaponEntry> entries = new LinkedHashMap<>();
+        all(registries, WEAPONS)
+                .forEach((id, loaded) -> loaded.value().ifPresent(e -> entries.put(id, e)));
+        return Assignments.choose(
+                entries,
+                BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                tag -> stack.is(TagKey.create(Registries.ITEM, tag)),
+                attackStats(stack),
+                id -> moveset(registries, id).isPresent());
+    }
+
+    /** Empty unless holding the item raises the player's attack damage. */
+    private static Optional<WeaponEntry.AttackStats> attackStats(ItemStack stack) {
+        // Value added, factor on the base, factor on the total: how vanilla combines modifiers.
+        double[] speed = {0, 1, 1};
+        double[] damage = {0, 1, 1};
+        stack.forEachModifier(
+                EquipmentSlot.MAINHAND,
+                (attribute, modifier) -> {
+                    double[] sum =
+                            attribute.equals(Attributes.ATTACK_SPEED)
+                                    ? speed
+                                    : attribute.equals(Attributes.ATTACK_DAMAGE) ? damage : null;
+                    if (sum == null) {
+                        return;
+                    }
+                    switch (modifier.operation()) {
+                        case ADD_VALUE -> sum[0] += modifier.amount();
+                        case ADD_MULTIPLIED_BASE -> sum[1] += modifier.amount();
+                        case ADD_MULTIPLIED_TOTAL -> sum[2] *= 1 + modifier.amount();
+                    }
+                });
+        // A player's own attack speed is 4 and damage 1.
+        double hit = (1 + damage[0]) * damage[1] * damage[2];
+        return hit > 1
+                ? Optional.of(
+                        new WeaponEntry.AttackStats((4 + speed[0]) * speed[1] * speed[2], hit))
+                : Optional.empty();
+    }
+}

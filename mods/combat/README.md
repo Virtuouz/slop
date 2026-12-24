@@ -7,3 +7,108 @@ For Fabric on Minecraft 1.21.1. The server and every player need it. A player wi
 what to install when joining. Fabric API is required, and the Slop core is included.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).
+
+## Movesets and weapons in data packs
+
+The server and every player get the server's values. Changes need a restart of the world:
+`/reload` doesn't read these files again.
+
+A file with a wrong or unknown field is skipped, and the log names the file and the field. A file
+that isn't valid JSON at all stops the world from loading, as with other data pack files of this
+kind.
+
+### Movesets
+
+`data/<pack>/slop_combat/moveset/<name>.json` says how a kind of weapon fights. It has the ID
+`<pack>:<name>`. The engine's own are `slop_combat:sword`, `axe`, `dagger` and `hammer`. To change
+one, put a file at the same path into your data pack.
+
+```json
+{
+  "two_handed": true,
+  "move_speed": 0.6,
+  "light": [
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "duration": 1.0, "damage": 0.95 },
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "duration": 1.0, "damage": 1.05 }
+  ],
+  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "duration": 1.6, "damage": 1.8, "stagger": 22.5 },
+  "block": { "angle": 120, "reduction": 0.6 }
+}
+```
+
+| Field | Meaning | If left out |
+|---|---|---|
+| `light` | The light attacks of the combo, in order, 1 to 16 | required |
+| `heavy` | The heavy attack | none |
+| `block` | `angle` in front in degrees, and `reduction`, the part of the damage prevented (0 to 1) | can't block |
+| `two_handed` | Takes both hands | `false` |
+| `move_speed` | Speed while swinging, as a part of the normal one (0 to 1) | `0.6` |
+
+An attack:
+
+| Field | Meaning |
+|---|---|
+| `shape` | Where it hits, see below |
+| `hit_at` | When it hits, as a part of the duration (0 to 1) |
+| `duration` | 0.1 to 10. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
+| `damage` | Factor on the weapon's damage (0 to 10) |
+| `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
+
+The light combo must do as much damage over time as single swings, so that a moveset never changes
+how strong a weapon is: the sum of `damage` divided by the sum of `duration` is 0.98 to 1.02.
+Otherwise the log warns.
+
+Shapes are measured from the attacker's eyes, in blocks and degrees:
+
+| `type` | Fields | What it covers |
+|---|---|---|
+| `arc` | `reach`, `angle`, `height` (3) | A slice in front. `angle` is the whole opening. Its height is a band that tilts up and down with the look, at most 60 degrees |
+| `circle` | `radius`, `offset` (0), `height` (3) | A flat circle around the attacker, or `offset` blocks in front. It ignores looking up and down |
+| `line` | `length`, `width` | A thrust straight along the look |
+
+Another mod can add shapes. Their type is written with its namespace.
+
+### Which item uses which
+
+`data/<pack>/slop_combat/weapon/<name>.json` names either items or what their attributes must be:
+
+```json
+{ "items": "#slop_weapons:hammers", "moveset": "slop_combat:hammer", "priority": 10 }
+```
+
+```json
+{ "attributes": { "min_attack_speed": 1.8 }, "moveset": "slop_combat:dagger" }
+```
+
+- `items`: an item ID, a tag with `#`, or a list of both. Items of mods that aren't installed are
+  ignored.
+- `attributes`: any of `min_attack_speed`, `max_attack_speed`, `min_attack_damage` and
+  `max_attack_damage`, as the item's tooltip shows them. `{}` matches every item with attack damage.
+- `moveset`: a moveset's ID, or `slop_combat:none` to keep vanilla behavior.
+- `priority`: a whole number, 0 if left out.
+
+The engine looks first at the entries that name the item. The highest `priority` wins, then an item
+ID over a tag, then the file's ID in alphabetical order. Only if none matches, the entries with
+`attributes` guess, again by priority. An item with no match, or without attack damage for a guess,
+behaves as in vanilla. An entry for a moveset that doesn't exist is passed over.
+
+| Own entry | Items | Moveset | Priority |
+|---|---|---|---|
+| `swords` | `#minecraft:swords` | sword | -10 |
+| `axes` | `#minecraft:axes` | axe | -10 |
+| `tools` | pickaxes, shovels, hoes | none | -10 |
+| `guess_axe` | speed at most 1.2, damage at least 6 | axe | 0 |
+| `guess_dagger` | speed at least 1.8 | dagger | 0 |
+| `guess_sword` | every other item with attack damage | sword | -10 |
+
+So an entry of your own without a `priority` already beats these. To switch a weapon back to
+vanilla:
+
+```json
+{ "items": "minecraft:trident", "moveset": "slop_combat:none" }
+```
+
+## For other mods
+
+`io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
+item's moveset, on the server and in the player's game, and `HitShapes.register` adds a shape.
