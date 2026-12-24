@@ -83,6 +83,8 @@ final class Writer {
         context.put(Key.DOORS, doors());
         context.put(Key.STAIRS, stairs());
         context.put(Key.OPENINGS, List.of(entrance()));
+        // Nothing is put into the rooms yet; steps that do come after the layout.
+        context.put(Key.MARKERS, List.of());
         return true;
     }
 

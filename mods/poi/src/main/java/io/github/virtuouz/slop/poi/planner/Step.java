@@ -19,4 +19,12 @@ public interface Step {
 
     /** Empty if it worked, else why no plan can be made this way. */
     Optional<String> run(StepContext context);
+
+    /**
+     * The step to go back to when this one fails, keeping what the steps before it made. That is
+     * done once; if this one fails again, all is drawn anew. Empty to draw all anew right away.
+     */
+    default Optional<String> redoFrom() {
+        return Optional.empty();
+    }
 }
