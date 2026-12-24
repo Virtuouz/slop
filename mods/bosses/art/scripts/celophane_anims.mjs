@@ -20,7 +20,7 @@ export function clip(m,len,loop,pose,rate=20){const N=Math.ceil(len*rate-1e-6),k
  for(const[b,cs]of Object.entries(all))for(const c of cs){let last=[0,0,0];(keys[b]??={})[c]=poses.map((now,i)=>{let x=now[b]?.[c]??(c=='s'?1:[0,0,0]);
    if(c=='r')x=last=x.map((a,k)=>a+360*Math.round((last[k]-a)/360));return[times[i],Array.isArray(x)?x.map(q=>+q.toFixed(2)):+x.toFixed(3)]})}
  m.pose=null;
- for(const[b,ch]of Object.entries(keys))for(const c of Object.keys(ch)){ch[c]=thin(ch[c],c=='s'?.005:c=='p'?.1:.25);
+ for(const[b,ch]of Object.entries(keys))for(const c of Object.keys(ch)){const loose=/^spark_/.test(b);ch[c]=thin(ch[c],c=='s'?loose?.08:.005:c=='p'?loose?.25:.1:.25);
   // a channel that never leaves rest is left out
   if(ch[c].every(([,v])=>c=='s'?v==1:v.every(x=>Math.abs(x)<.02)))delete ch[c]}
  for(const b of Object.keys(keys))if(!Object.keys(keys[b]).length)delete keys[b];
@@ -206,7 +206,7 @@ export function animate(m,{ARM,CHAINS}){
 
  // ---- death: in under a second the whole of her comes apart into stars, from the outside in; the light in her opened
  // face is the last to be seen, and goes out. Nothing shrinks as a whole.
- const death=(()=>{const end=()=>still(5),HEADPARTS=/^(head_skin|face_left|face_right|nose|lids|eye_left|eye_right)$/,LIGHT=/^(heart|spark|mote\d+)$|^(extra_|light_)/,GOES=.64;
+ const death=(()=>{const end=()=>still(5),HEADPARTS=/^(head_skin|face_left|face_right|nose|lids|eye_left|eye_right)$/,LIGHT=/^(heart|spark|mote\d+)$|^(extra_|light_|spark_)/,GOES=.64;
   const world=(b,p)=>{const M_=m.matrix(b);return[0,1,2].map(i=>M_[i*4]*p[0]+M_[i*4+1]*p[1]+M_[i*4+2]*p[2]+M_[i*4+3])};
   const parts=m.bones.filter(b=>b.cubes.length&&!LIGHT.test(b.name)&&b.name!='pool'&&b.name!='crack_line');
   m.pose=end();const face=world(P('heart'),P('heart').pivot);
@@ -222,7 +222,7 @@ export function animate(m,{ARM,CHAINS}){
   m.pose=null;
   return clip(m,.9,'hold',t=>{const now=end();
    for(const q of info)sc(now,q.b.name,t<T_[q.b.name]?1:0);
-   for(const b of m.bones)if(/^(extra_|light_)/.test(b.name))sc(now,b.name,0);
+   for(const b of m.bones)if(/^(extra_|light_|spark_)/.test(b.name))sc(now,b.name,0);
    for(const s of stars){const a=(t-s.t)/s.life,on=a>=0&&a<1;sc(now,s.b.name,on?(a<.6?1.6-a:Math.max(0,(1-a)*2.5)):0);
     mv_(now,s.b.name,sub(add(s.pt,mul(s.v,Math.max(0,Math.min(1,a))*s.life*1.6)),s.b.pivot))}
    open(now,.2+.8*ease(t/.45));
