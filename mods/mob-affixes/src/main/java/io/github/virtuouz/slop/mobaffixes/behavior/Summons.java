@@ -17,10 +17,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** Mobs that a keyword calls. They remember their caller, so limits hold after a reload. */
 public final class Summons {
@@ -46,6 +48,12 @@ public final class Summons {
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOADED.clear());
+    }
+
+    /** Who called it, or null. */
+    @Nullable
+    static UUID callerOf(Entity entity) {
+        return entity.getAttached(CALLER);
     }
 
     /** The living mobs this one has called. */

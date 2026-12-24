@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,8 @@ public final class BoneSovereignGameTest implements FabricGameTest {
     // Out of the way of everything the boss does.
     private static final BlockPos AWAY = new BlockPos(0, 2, 0);
     private static final int SEED = 7;
+    // For the wide floors: not so close under another test's floor that it would shelter it.
+    private static final int HIGH = 22;
     // A skeleton of 1.99 blocks, at his size.
     private static final double FULL = 1.99 * 1.2;
 
@@ -309,6 +312,85 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                                 "stayed " + guard.distanceTo(boss) + " away");
                     }
                     Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void guardsNeverTurnOnTheKingOrEachOther(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, AHEAD);
+        cow.setInvulnerable(true);
+        start(helper, boss, cow, "royal_guard");
+        boolean[] struck = {false};
+        helper.runAtTickTime(
+                50,
+                () -> {
+                    List<Mob> guards = Summons.of(boss);
+                    Mob guard = guards.get(0);
+                    guard.setTarget(guards.get(1));
+                    same(helper, cow, guard.getTarget(), "instead of a guard");
+                    guard.setTarget(boss);
+                    same(helper, cow, guard.getTarget(), "instead of the king");
+                    // A stray arrow, which its own AI would avenge.
+                    guard.hurt(helper.getLevel().damageSources().mobAttack(guards.get(1)), 1);
+                    struck[0] = true;
+                });
+        helper.onEachTick(() -> {
+            if (struck[0]) {
+                for (Mob guard : Summons.of(boss)) {
+                    var target = guard.getTarget();
+                    helper.assertTrue(
+                            target != boss && !Summons.of(boss).contains(target),
+                            "turned on its own");
+                }
+            }
+        });
+        helper.runAtTickTime(
+                70,
+                () -> {
+                    boss.setTarget(null);
+                    Mob guard = Summons.of(boss).get(0);
+                    guard.setTarget(Summons.of(boss).get(1));
+                    helper.assertTrue(guard.getTarget() == null, "nobody, without a king's target");
+                    Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+    public void aGuardStuckBelowALedgeIsBroughtBack(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, AHEAD);
+        cow.setInvulnerable(true);
+        start(helper, boss, cow, "royal_guard");
+        Mob[] lost = {null};
+        helper.runAtTickTime(
+                50,
+                () -> {
+                    List<Mob> guards = Summons.of(boss);
+                    lost[0] = guards.get(0);
+                    guards.stream().skip(1).forEach(Mob::discard);
+                    // The king on a high ledge, his guard at the foot of it.
+                    for (int x = 0; x < 5; x++) {
+                        for (int z = 0; z < 5; z++) {
+                            helper.setBlock(new BlockPos(x, 8, z), Blocks.STONE);
+                        }
+                    }
+                    move(helper, boss, new BlockPos(2, 9, 2));
+                    move(helper, lost[0], new BlockPos(6, 2, 6));
+                    lost[0].setNoAi(true);
+                });
+        helper.runAtTickTime(
+                90, () -> helper.assertTrue(lost[0].getY() < boss.getY() - 5, "not at once"));
+        helper.runAtTickTime(
+                130,
+                () -> {
+                    helper.assertTrue(lost[0].distanceTo(boss) < 3.5, "back at the king");
+                    helper.assertTrue(helper.getLevel().noCollision(lost[0]), "not in a block");
+                    lost[0].discard();
                     done(helper, boss, cow);
                 });
     }
@@ -695,8 +777,8 @@ public final class BoneSovereignGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungLeash", timeoutTicks = 600)
     public void theSkullStaysOnItsLeashAndOutOfLava(GameTestHelper helper) {
-        platform(helper, 40);
-        Mob boss = high(helper, boss(helper), POS, 40);
+        platform(helper, HIGH);
+        Mob boss = high(helper, boss(helper), POS, HIGH);
         boss.setNoAi(false);
         Vec3 heap = boss.position();
         boolean[] free = {false};
@@ -705,30 +787,7 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                 40,
                 () -> {
                     Behaviors.startMove(boss, "vulnerable");
-                    helper.runAfterDelay(38, () -> boss.teleportTo(heap.x + 20, heap.y, heap.z));
-                    helper.runAfterDelay(
-                            41,
-                            () -> {
-                                helper.assertTrue(
-                                        boss.position().distanceTo(heap) < 14.5, "pulled back");
-                                helper.setBlock(POS.west(6).above(40 - 1), Blocks.LAVA);
-                                Vec3 lava =
-                                        Vec3.atBottomCenterOf(
-                                                helper.absolutePos(POS.west(6).above(39)));
-                                boss.teleportTo(lava.x, lava.y, lava.z);
-                            });
-                    helper.runAfterDelay(
-                            46,
-                            () -> {
-                                helper.assertTrue(!boss.isInLava(), "out of the lava");
-                                free[0] = true;
-                            });
-                    helper.runAfterDelay(
-                            170,
-                            () -> {
-                                helper.setBlock(POS.west(6).above(40 - 1), Blocks.STONE);
-                                done(helper, boss);
-                            });
+                    helper.runAfterDelay(38, () -> strayTooFar(helper, boss, heap, free));
                 });
         // Running by itself it never goes further than that either.
         helper.onEachTick(() -> {
@@ -740,10 +799,10 @@ public final class BoneSovereignGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungChase", timeoutTicks = 600)
     public void aLoneSprinterCanCatchTheSkull(GameTestHelper helper) {
-        platform(helper, 40);
-        Mob boss = high(helper, boss(helper), POS, 40);
+        platform(helper, HIGH);
+        Mob boss = high(helper, boss(helper), POS, HIGH);
         boss.setNoAi(false);
-        ServerPlayer player = survivor(helper, POS.west(4).above(40));
+        ServerPlayer player = survivor(helper, POS.west(4).above(HIGH));
         // Ticks since it started.
         int[] age = {-1};
         int[] inReach = {0};
@@ -764,6 +823,7 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                     helper.assertTrue(inReach[0] > 30, "in reach for " + inReach[0] + " ticks");
                     helper.assertTrue(highest[0] < 1.5, "one player never makes it leap");
                     remove(helper, player);
+                    clear(helper, HIGH);
                     done(helper, boss);
                 }
                 return;
@@ -786,11 +846,11 @@ public final class BoneSovereignGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungNearest", timeoutTicks = 600)
     public void theSkullFleesTheNearestPlayerNotItsTarget(GameTestHelper helper) {
-        platform(helper, 40);
-        Mob boss = high(helper, boss(helper), POS, 40);
+        platform(helper, HIGH);
+        Mob boss = high(helper, boss(helper), POS, HIGH);
         boss.setNoAi(false);
-        ServerPlayer target = survivor(helper, POS.east(12).above(40));
-        ServerPlayer near = survivor(helper, POS.west(3).above(40));
+        ServerPlayer target = survivor(helper, POS.east(12).above(HIGH));
+        ServerPlayer near = survivor(helper, POS.west(3).above(HIGH));
         whenTicking(
                 helper,
                 40,
@@ -805,6 +865,7 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                                         "away from " + boss.distanceTo(near));
                                 remove(helper, near);
                                 remove(helper, target);
+                                clear(helper, HIGH);
                                 done(helper, boss);
                             });
                 });
@@ -812,11 +873,11 @@ public final class BoneSovereignGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungSurrounded", timeoutTicks = 600)
     public void theSkullLeapsOutWhenPlayersSurroundIt(GameTestHelper helper) {
-        platform(helper, 40);
-        Mob boss = high(helper, boss(helper), POS, 40);
+        platform(helper, HIGH);
+        Mob boss = high(helper, boss(helper), POS, HIGH);
         boss.setNoAi(false);
-        ServerPlayer west = survivor(helper, POS.west(2).above(40));
-        ServerPlayer east = survivor(helper, POS.east(2).above(40));
+        ServerPlayer west = survivor(helper, POS.west(2).above(HIGH));
+        ServerPlayer east = survivor(helper, POS.east(2).above(HIGH));
         double floor = boss.getY();
         boolean[] leapt = {false};
         helper.onEachTick(() -> leapt[0] |= boss.getY() > floor + 1.5);
@@ -837,6 +898,45 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                             () -> {
                                 helper.assertTrue(Behaviors.isExposed(boss), "goes on");
                                 remove(helper, east);
+                                clear(helper, HIGH);
+                                done(helper, boss);
+                            });
+                });
+    }
+
+    /**
+     * Puts the skull far off its leash and waits for it to be back. On a loaded computer a distant
+     * chunk can stop ticking for a while, which ends the state, so this tries again then.
+     */
+    private static void strayTooFar(GameTestHelper helper, Mob boss, Vec3 heap, boolean[] free) {
+        if (!Behaviors.isExposed(boss)) {
+            boss.teleportTo(heap.x, heap.y, heap.z);
+            Behaviors.startMove(boss, "vulnerable");
+            helper.runAfterDelay(38, () -> strayTooFar(helper, boss, heap, free));
+            return;
+        }
+        boss.teleportTo(heap.x + 20, heap.y, heap.z);
+        helper.runAfterDelay(
+                3,
+                () -> {
+                    if (boss.position().distanceTo(heap) > 14.5) {
+                        helper.runAfterDelay(30, () -> strayTooFar(helper, boss, heap, free));
+                        return;
+                    }
+                    BlockPos pool = POS.west(6).above(HIGH - 1);
+                    helper.setBlock(pool, Blocks.LAVA);
+                    Vec3 lava = Vec3.atBottomCenterOf(helper.absolutePos(pool));
+                    boss.teleportTo(lava.x, lava.y, lava.z);
+                    helper.runAfterDelay(
+                            5,
+                            () -> {
+                                helper.assertTrue(!boss.isInLava(), "out of the lava");
+                                free[0] = true;
+                            });
+                    helper.runAfterDelay(
+                            60,
+                            () -> {
+                                clear(helper, HIGH);
                                 done(helper, boss);
                             });
                 });
@@ -930,11 +1030,27 @@ public final class BoneSovereignGameTest implements FabricGameTest {
     /** A wide open floor high above the tests, with room to run. */
     private static void platform(GameTestHelper helper, int height) {
         force(helper);
+        // Now and not in the background: the server runs its test ticks without waiting.
+        for (int x = -48; x <= 56; x += 8) {
+            for (int z = -48; z <= 56; z += 8) {
+                BlockPos at = helper.absolutePos(new BlockPos(x, 0, z));
+                helper.getLevel().getChunk(at.getX() >> 4, at.getZ() >> 4);
+            }
+        }
         // Cleaning up after another test may let go of a chunk that this one still needs.
         helper.onEachTick(() -> force(helper));
         for (int x = -16; x <= 24; x++) {
             for (int z = -16; z <= 24; z++) {
                 helper.setBlock(new BlockPos(x, height + 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    /** Takes the floor away again, or it would roof over the tests of a later batch. */
+    private static void clear(GameTestHelper helper, int height) {
+        for (int x = -16; x <= 24; x++) {
+            for (int z = -16; z <= 24; z++) {
+                helper.setBlock(new BlockPos(x, height + 1, z), Blocks.AIR);
             }
         }
     }

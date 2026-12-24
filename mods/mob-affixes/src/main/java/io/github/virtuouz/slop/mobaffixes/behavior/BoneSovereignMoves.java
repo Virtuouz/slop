@@ -2,11 +2,14 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.math.Transformation;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.BlockPos;
@@ -72,6 +75,9 @@ final class BoneSovereignMoves extends MoveSet {
     private static final ResourceLocation WARD = SlopMobAffixes.id("bone_ward");
     private static final ResourceLocation SIGHT = SlopMobAffixes.id("bone_sight");
     private static final double GUARD_PULL = 0.07; // blocks a tick, added each tick
+    private static final int STRAY_TICKS = 60;
+    private static final AttachmentType<Integer> STRAYED =
+            AttachmentRegistry.create(SlopMobAffixes.id("guard_strayed"));
 
     BoneSovereignMoves() {
         super(
@@ -173,6 +179,7 @@ final class BoneSovereignMoves extends MoveSet {
             if (guard.getTarget() == mob || guard.getTarget() == null) {
                 guard.setTarget(mob.getTarget());
             }
+            recall(mob, guard, leash);
             Vec3 back = mob.position().subtract(guard.position()).multiply(1, 0, 1);
             if (back.length() > leash) {
                 // Their own AI would walk them off, so the thread drags them back.
@@ -607,20 +614,7 @@ final class BoneSovereignMoves extends MoveSet {
         }
 
         private boolean fits(Vec3 at) {
-            return fits(mob, whole, at);
-        }
-
-        /** Room for him at full size, with footing and nothing that burns. */
-        private static boolean fits(Mob mob, EntityDimensions whole, Vec3 at) {
-            Level level = mob.level();
-            AABB body = whole.makeBoundingBox(at).deflate(1.0E-4);
-            AABB under = new AABB(body.minX, at.y - 0.2, body.minZ, body.maxX, at.y, body.maxZ);
-            return level.noCollision(mob, body)
-                    && !level.noCollision(mob, under)
-                    && !level.containsAnyLiquid(body)
-                    && level.getBlockStates(under.minmax(body))
-                            .noneMatch(state ->
-                                    state.is(BlockTags.FIRE) || state.is(Blocks.MAGMA_BLOCK));
+            return BoneSovereignMoves.fits(mob, whole, at);
         }
 
         /** Where he can stand up, as close to the skull as there is room. */
@@ -796,10 +790,82 @@ final class BoneSovereignMoves extends MoveSet {
                 return;
             }
             mob.removeAttached(SAFE);
-            if (!fits(mob, mob.getDimensions(mob.getPose()), mob.position())) {
+            if (!BoneSovereignMoves.fits(mob, mob.getDimensions(mob.getPose()), mob.position())) {
                 mob.teleportTo(safe.x, safe.y, safe.z);
             }
         }
+    }
+
+    /**
+     * Whom a guard may fight when something tells it to fight this one. Never the king or another
+     * guard, whose stray arrows would otherwise turn them on each other: the king's target instead.
+     */
+    @Nullable
+    static LivingEntity guardTarget(Mob guard, @Nullable LivingEntity wanted) {
+        UUID caller = Summons.callerOf(guard);
+        if (caller == null
+                || wanted == null
+                || !ofTheCourt(caller, wanted)
+                || !(guard.level() instanceof ServerLevel level)
+                || !(level.getEntity(caller) instanceof Mob king)
+                || !AffixedMobs.get(king).keywords().contains(Keywords.BONE_SOVEREIGN)) {
+            return wanted;
+        }
+        LivingEntity target = king.getTarget();
+        return target == null || ofTheCourt(caller, target) ? null : target;
+    }
+
+    private static boolean ofTheCourt(UUID king, Entity entity) {
+        return king.equals(entity.getUUID()) || king.equals(Summons.callerOf(entity));
+    }
+
+    /**
+     * Brings a guard that has been out of reach for a while back to the king: the leash only pulls
+     * sideways, so it can't get one up a ledge it blinked below.
+     */
+    private static void recall(Mob king, Mob guard, double leash) {
+        if (guard.distanceTo(king) <= leash + 1) {
+            guard.removeAttached(STRAYED);
+            return;
+        }
+        int ticks = guard.getAttachedOrElse(STRAYED, 0) + 1;
+        guard.setAttached(STRAYED, ticks);
+        if (ticks < STRAY_TICKS) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) king.level();
+        double turn = king.getRandom().nextDouble() * Math.PI * 2;
+        for (double out : new double[] {1.5, 2.5, 0}) {
+            for (int i = 0; i < 8; i++) {
+                Vec3 spot = Fx.around(king.position(), out, turn + Math.PI * i / 4);
+                Vec3 ground = Aim.ground(guard, spot);
+                if (Math.abs(ground.y - king.getY()) <= 1.5
+                        && fits(guard, guard.getDimensions(guard.getPose()), ground)) {
+                    Fx.burst(level, ParticleTypes.SOUL, guard.position(), 10, 0.3, 0.02);
+                    guard.teleportTo(ground.x, ground.y, ground.z);
+                    guard.setDeltaMovement(Vec3.ZERO);
+                    guard.resetFallDistance();
+                    guard.getNavigation().stop();
+                    Fx.burst(level, ParticleTypes.SOUL, ground.add(0, 1, 0), 14, 0.3, 0.02);
+                    Fx.sound(level, ground, SoundEvents.SOUL_ESCAPE.value(), 2, 1.2);
+                    guard.removeAttached(STRAYED);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Room for a mob of this size, with footing and nothing that burns. */
+    private static boolean fits(Mob mob, EntityDimensions whole, Vec3 at) {
+        Level level = mob.level();
+        AABB body = whole.makeBoundingBox(at).deflate(1.0E-4);
+        AABB under = new AABB(body.minX, at.y - 0.2, body.minZ, body.maxX, at.y, body.maxZ);
+        return level.noCollision(mob, body)
+                && !level.noCollision(mob, under)
+                && !level.containsAnyLiquid(body)
+                && level.getBlockStates(under.minmax(body))
+                        .noneMatch(
+                                state -> state.is(BlockTags.FIRE) || state.is(Blocks.MAGMA_BLOCK));
     }
 
     /** Where the nocked arrow is in the drawing pose, kept out of walls. */

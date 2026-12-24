@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
+import org.jetbrains.annotations.Nullable;
 
 /** Connects keywords to what they do, and passes game events on to them. */
 public final class Behaviors {
@@ -219,6 +220,11 @@ public final class Behaviors {
         // A blast is only an attack when it is how the mob fights.
         return !source.is(DamageTypeTags.IS_EXPLOSION)
                 || mob instanceof Creeper && source.getDirectEntity() == mob;
+    }
+
+    /** Whom a mob fights when something tells it to fight this one. */
+    public static @Nullable LivingEntity allowedTarget(Mob mob, @Nullable LivingEntity wanted) {
+        return BoneSovereignMoves.guardTarget(mob, wanted);
     }
 
     public static double otherDamageMultiplier(Mob mob) {
