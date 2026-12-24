@@ -38,7 +38,10 @@
       [
         "warn_hump_1",
         "warn_hump_0",
-        "warn_maw"
+        "warn_maw",
+        "warn_nock",
+        "warn_string_top",
+        "warn_string_bottom"
       ],
       [
         "warn_antler_left",

@@ -52,7 +52,9 @@ deepHooks.build=m=>{const B=n=>m.bones.find(b=>b.name==n),mid=c=>c.from.map((v,i
  // three: the sockets fill, and the sinew between the antlers turns to light
  const skull=B('head').cubes.find(c=>c.name=='cranium'),[x,y,z]=mid(skull);
  m.bone('warn_skull','head',[x,y,z]);for(const s of[-1,1]){star(m,'warn_skull',[x+s*6.5,y+1,z-3],7,cold);tongue(m,'warn_skull',[x+s*5,y+6,z],6,16,cold,-s*18)}
- for(const n of['top','bottom']){const b='string_'+n,w='warn_'+b;m.bone(w,b,[...B(b).pivot]);const c=B(b).cubes[0];m.cube(w,c.from,c.size,cold,{name:w,pivot:c.pivot,rot:c.rotation,inflate:c.inflate+1})}
+ for(const n of['top','bottom']){const b='string_'+n,w='warn_'+b;m.bone(w,b,[...B(b).pivot]);const c=B(b).cubes[0];m.cube(w,c.from,c.size,cold,{name:w,pivot:c.pivot,rot:c.rotation,inflate:c.inflate+1.5})}
+ // a glow where the arrow sits on the sinew, for the lance: it comes early and is as big as the skull
+ {const at=B('arrow').pivot;m.bone('warn_nock','arrow',[...at]);star(m,'warn_nock',at,17,cold);star(m,'warn_nock',at,9,()=>()=>[232,250,255,1])}
  // the soul lance is another thing: the jaws open and light climbs the spine, hump by hump, into the antlers
  for(let g=0;g<4;g++){const n='spine_'+g,w='warn_hump_'+g;m.bone(w,n,[...B(n).pivot]);
   for(const[i,c]of B(n).cubes.filter(c=>c.name=='vertebra').entries())if(i%2==0){const p=mid(c);star(m,w,[p[0],p[1]+c.size[1]/2+2,p[2]],9-g,cold);tongue(m,w,[p[0],p[1]+c.size[1]/2,p[2]],7-g,15-g*2,cold)}}
@@ -66,10 +68,16 @@ export const SINK=24;
 function solidGlow(m,dim){const g=m.glow;for(let k=0;k<g.length;k+=4){const a=g[k+3];
  if(a>190)g[k+3]=255;else if(a>=128){for(let i=0;i<3;i++)g[k+i]=Math.round(g[k+i]*dim);g[k+3]=255}else g.fill(0,k,k+4)}}
 
+/** The long upper edges of the snout would glow as one white ruled line: dimmer there, and in pieces. */
+function breakEdge(m,names){const boxes=m.bones.flatMap(b=>b.cubes).filter(c=>names.includes(c.name)).map(c=>[c.uv[0],c.uv[1],2*(c.size[0]+c.size[2]),c.size[1]+c.size[2]]);
+ const done=new Set();for(const[x,y,w,h]of boxes)for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++){const at=(v*m.tw+u)*4;if(done.has(at)||!m.glow[at+3])continue;done.add(at);
+  // gaps of uneven length along either way the face may run
+  if((u*5+v*3+(u>>2)*7)%11<6)m.glow.fill(0,at,at+4);else for(let i=0;i<3;i++)m.glow[at+i]=Math.round(m.glow[at+i]*.4)}}
+
 const skulls=['warn_skull_0','warn_skull_1','warn_eyes'];
 const warnings=spines=>({netherite:{default:[spines,skulls,['warn_heart','warn_arrow']],soul_lance:[['warn_lance'],['warn_lance_fire',...spines],['warn_lance_star',...skulls]]},
  nether_star:{default:[['warn_antler_left'],['warn_antler_right'],['warn_skull','warn_string_top','warn_string_bottom']],
-  soul_lance:[['warn_hump_3','warn_hump_2'],['warn_hump_1','warn_hump_0','warn_maw'],['warn_antler_left','warn_antler_right','warn_skull']]}});
+  soul_lance:[['warn_hump_3','warn_hump_2'],['warn_hump_1','warn_hump_0','warn_maw','warn_nock','warn_string_top','warn_string_bottom'],['warn_antler_left','warn_antler_right','warn_skull']]}});
 export function settings(star){return{size:star?3.4:2.2,shadow:star?2.6:1.5,speeds:{walk:SPEEDS[+star]},
  strikes:{aimed_arrow:1,royal_guard:2,arrow_rain:1.5,soul_lance:1.5,bone_prison:1.5,enrage:1,collapse:1,rebuild:1.5,rebuild_cracked:4,...(star&&{spawn:2.5})},warnings:warnings(FLAMES.filter(n=>n.startsWith('warn_spine')))[star?'nether_star':'netherite'],
  parts:{holding_bow:{show:['bow']}}}}
@@ -80,7 +88,7 @@ function leaves(m){for(const n of['body','dive','torso','neck','look']){const b=
 export function boss(star){const m=star?leviathan():master();
  // the outline at night: a dim edge on what faces the sky
  L.rime(m,star?['antler','tine','vertebra','cranium','brow','snout','muzzle','cheek']:['spine','spur','brow','vertebra','shoulder','skull','page']);
- solidGlow(m,star?.8:.55);leaves(m);animate(m,star,{FLAMES,LANCE});check(m);return m}
+ solidGlow(m,star?.8:.55);if(star)breakEdge(m,['snout','muzzle']);leaves(m);animate(m,star,{FLAMES,LANCE});check(m);return m}
 
 /** Whatever shoots has its face, and the arrow on its string, turned to what it shoots at: straight ahead, which in
  * a model is toward -z. Read from the posed model just before the shot leaves. */

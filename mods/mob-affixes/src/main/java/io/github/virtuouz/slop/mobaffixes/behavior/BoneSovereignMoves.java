@@ -1570,9 +1570,12 @@ final class BoneSovereignMoves extends MoveSet {
             Vec3 from = attack.spot;
             Vec3 to = end(attack, from);
             gather(attack, from, 1.5);
+            // The Leviathan's is far off and pale against the sky: thicker from the second stage.
+            boolean star = AffixedMobs.get(attack.mob).tier() == Tier.NETHER_STAR;
             if (tick < lock) {
                 if (tick % 2 == 0) {
-                    Fx.line(level, tint(attack.mob, Fx.COLD.dust(0.5)), from, to, 0.6);
+                    float size = star && tick >= attack.windUp / 3 ? 1.6F : 0.5F;
+                    Fx.line(level, tint(attack.mob, Fx.COLD.dust(size)), from, to, 0.6);
                 }
                 return;
             }
@@ -1585,7 +1588,7 @@ final class BoneSovereignMoves extends MoveSet {
             }
             if (tick % 2 == 0) {
                 Fx.line(level, tint(attack.mob, ParticleTypes.ELECTRIC_SPARK), from, to, 0.5);
-                Fx.line(level, tint(attack.mob, Fx.COLD.dust(1)), from, to, 0.5);
+                Fx.line(level, tint(attack.mob, Fx.COLD.dust(star ? 2.4F : 1)), from, to, 0.5);
             }
         }
 
