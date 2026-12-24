@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.mobaffixes.client.ClientSettings;
 import io.github.virtuouz.slop.mobaffixes.mob.DetailDistance;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
@@ -39,6 +41,8 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
     // The mobs that were last drawn without their small detail, and whether the one now drawn is.
     private final Set<Mob> farAway = Collections.newSetFromMap(new WeakHashMap<>());
     private boolean withoutDetail;
+    // While the glow is drawn, the faces that have any of it. Null to draw every face.
+    @Nullable private Map<GeoCube, GeoQuad[]> glowing;
 
     BossRenderer(EntityRendererProvider.Context context, LookSpec look) {
         this(context, look, new BossGeoModel(look));
@@ -58,6 +62,11 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
         }
         withScale(1 / look.size());
         shadowRadius = look.shadow();
+    }
+
+    /** Sets which faces the next drawing is limited to, or null for all of them. */
+    void onlyFaces(@Nullable Map<GeoCube, GeoQuad[]> faces) {
+        glowing = faces;
     }
 
     private boolean isFar(Mob mob) {
@@ -105,6 +114,10 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
             int light,
             int overlay,
             int color) {
+        GeoQuad[] faces = glowing == null ? cube.quads() : glowing.get(cube);
+        if (faces == null) {
+            return;
+        }
         Vec3 size = cube.size();
         if (size.x() == 0 || size.y() == 0 || size.z() == 0) {
             super.renderCube(pose, cube, buffer, light, overlay, color);
@@ -117,7 +130,7 @@ final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> 
             RenderUtil.translateAwayFromPivotPoint(pose, cube);
         }
         PoseStack.Pose last = pose.last();
-        for (GeoQuad quad : cube.quads()) {
+        for (GeoQuad quad : faces) {
             if (quad != null) {
                 last.normal().transform(quad.normal(), normal);
                 createVerticesOfQuad(quad, last.pose(), normal, buffer, light, overlay, color);

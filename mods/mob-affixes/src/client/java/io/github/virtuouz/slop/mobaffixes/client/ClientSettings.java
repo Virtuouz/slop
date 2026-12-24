@@ -13,9 +13,11 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
  *     keep theirs either way, until a finished look replaces it
  * @param glowDistance glowing parts aren't drawn further away than this, in blocks
  * @param detailDistance small detail of the tier looks isn't drawn further away than this
+ * @param lookDistance further away than this, mobs from Leather to Diamond look as vanilla ones
  */
-public record ClientSettings(boolean tierLooks, int glowDistance, int detailDistance) {
-    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16);
+public record ClientSettings(
+        boolean tierLooks, int glowDistance, int detailDistance, int lookDistance) {
+    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16, 32);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -31,7 +33,12 @@ public record ClientSettings(boolean tierLooks, int glowDistance, int detailDist
                                                     "detail_distance",
                                                     Codec.intRange(0, 512),
                                                     DEFAULT.detailDistance)
-                                            .forGetter(ClientSettings::detailDistance))
+                                            .forGetter(ClientSettings::detailDistance),
+                                    Settings.setting(
+                                                    "look_distance",
+                                                    Codec.intRange(0, 512),
+                                                    DEFAULT.lookDistance)
+                                            .forGetter(ClientSettings::lookDistance))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

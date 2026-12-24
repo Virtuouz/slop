@@ -3,7 +3,8 @@
 - The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
   witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
   `config/slop_mob_affixes_client.json` to try the placeholders. Their walks follow the mob's real
-  speed, and small details are left out from far away (`detail_distance`).
+  speed, and small details are left out from far away (`detail_distance`). Further away still, mobs
+  from Leather to Diamond look like vanilla ones (`look_distance`).
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
