@@ -9,7 +9,8 @@ the mod see the vanilla mob, at the size the server gives it, with the tier part
 **Tier looks are off until the art for them has arrived.** To see them, set `tier_looks` to `true`
 in `config/slop_mob_affixes_client.json` and restart the game. While it is off,
 bosses keep their GeckoLib models and every other mob is vanilla. `glow_distance` in the same file
-is how far a tier look's glow is drawn (default 32 blocks, times the mob's size).
+is how far a tier look's glow is drawn (default 32 blocks, times the mob's size), and
+`detail_distance` how far its small detail is (default 16 blocks, also times the size).
 
 A titled boss keeps its boss model even with the setting on, until a finished look is made for
 exactly its mob and tier. A settings file with `"placeholder": true`, such as those of the creeper
@@ -96,10 +97,22 @@ All in `scripts/kit.mjs`. A material paints one face of a cube.
 
 ## Cost
 
-Leather is common: 16% of all mobs, and GeckoLib draws every cube every frame on the processor.
-Keep Leather to Gold under 60 cubes, Iron and Diamond under 100, and prefer one larger cube with a
-painted texture over many small ones. Bosses are rare and may have more. Away from the mob the glow
-layer is left out.
+Leather is common: 16% of all mobs, and GeckoLib draws every box every frame on the processor, and
+a second time for the glow. The accepted looks set the limits:
+
+| Looks | Boxes | Of which outside `_fine` bones |
+| --- | --- | --- |
+| Leather and Gold | 200 | 150 |
+| Iron and Diamond | 300 | 200 |
+
+These are ceilings, not goals. Put everything too small to see from 16 blocks into `_fine` bones,
+and prefer one larger box with a painted texture over many small ones. Bosses are rare and may have
+more.
+
+Measured with 60 mobs on screen, without a graphics card, so only the shares carry over: Leather
+spiders (173 boxes) took 3.6 times as long to draw a frame as vanilla spiders, and 2.9 times with
+their `_fine` boxes left out. The glow was a third of what was still extra. A natural mix of mobs
+took 1.5 times as long as vanilla.
 
 ## The step from tier to tier
 
@@ -158,7 +171,8 @@ way only.
   burnt-out mountain with a jaw as wide as a gate.
 - **Movement:** limps; stops as if it had gone out; the crust side drags; a heavy, uneven crawl;
   stillness, then the head swings.
-- **Warnings:** the mouth, then the ribs, then the chimneys one by one. The same on a lit `fuse`.
+- **Warnings:** the mouth, then the ribs, then the chimneys one by one.
+- **Fuse:** fire climbs from the core to the jaw.
 - **Tracking:** none. The head stays where the body put it.
 
 ### Zombie: a buried warrior who is still being punished, and carries his own grave
@@ -278,13 +292,14 @@ Every field is optional, but the file must be there.
 }
 ```
 
-Animations and `strikes` carry over to higher looks. Everything else in a settings file counts for
+Animations, `speeds` and `strikes` carry over to higher looks. Everything else in a settings file counts for
 that look only, since each model has its own bones.
 
 | Field | Meaning |
 | --- | --- |
 | `size` | The size the model is drawn at, compared to the vanilla mob: the number in the table of #33. The game scales the model by the mob's real size divided by this, so the body always fits the hitbox. 16 pixels are one block on every tier |
 | `shadow` | Shadow radius in blocks at this size. Default 0.5 times `size` |
+| `speeds` | The blocks per second that `walk`, `run` and `climb` were made for, at this look's size, such as `{ "walk": 1.9, "run": 8.75 }`. The animation then plays at the mob's real speed divided by this, from half to twice as fast. Without it, it plays as made. Carries over to higher looks |
 | `strikes` | The second at which each move strikes in the animation. Needed for every ability animation. The boss moves are known already, so only list one if a look times it differently |
 | `warnings` | For each move, groups of bones that come on one after another over its wind-up. The key `default` is for moves not listed, and `fuse` for a swelling creeper. Bones listed here are hidden at all other times |
 | `parts` | Bones to `show` or `hide` while something is true, see below. A bone that is shown by a condition is hidden without it |
@@ -330,6 +345,8 @@ itself. With a sword or nothing they are gone, and the sword is drawn at `item_r
   that hangs down. Every family that can hold something needs `item_right` (and `item_left` for the
   off hand).
 - `carried_block`: empty bone at the middle of the enderman's carried block.
+- A bone whose name ends in `_fine` holds small boxes that aren't drawn beyond `detail_distance`.
+  Don't animate it, and don't put anything into it that the outline needs.
 - A bone that `warnings` or `parts` hides takes its children with it. Glowing warning parts are
   their own thin cubes over the surface, painted in the glowmask.
 
@@ -347,6 +364,7 @@ Looped unless said otherwise. A missing one is simply not played.
 | Name | When |
 | --- | --- |
 | `idle`, `walk` | Standing and moving |
+| `run` | Instead of `walk` while the mob is angry (see `angry`) |
 | `attack` | Once, with every vanilla arm swing or bite |
 | `hurt` | Once, when damaged |
 | `death` | Once, holding the last frame |
@@ -354,10 +372,10 @@ Looped unless said otherwise. A missing one is simply not played.
 | `draw_bow` | Held on the last frame while the bow is drawn. About 1 s |
 | `drink` | A witch drinking |
 | `cast` | An evoker casting |
-| `climb` | A spider on a wall |
+| `climb` | A spider on a wall. Follows the speed if `speeds` names it |
 | `angry` | An enderman that was provoked, or a mob that is after someone. Plays on top |
-| `carry` | An enderman holding a block. Plays on top |
-| `swell` | A creeper's fuse, stretched to last exactly the real fuse. Plays on top |
+| `carry` | An enderman holding a block. Plays on top, but not during an ability |
+| `swell` | A creeper's fuse: its start is at rest and its end the blast. It shows how far the creeper has swelled, so it runs back when the fuse is called off. Plays on top |
 | a mark's name | While the server's mark is set. Plays on top |
 
 The server can play any animation listed in `strikes` with `BossPoses.play(mob, name, ticks)`,

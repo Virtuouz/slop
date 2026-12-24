@@ -77,12 +77,6 @@ final class ZombieAbilities {
         ShallowGrave.State.register();
     }
 
-    /** Across the ground, from the edge of its body to the edge of the target's. */
-    private static double gap(Mob mob, LivingEntity target) {
-        return target.position().subtract(mob.position()).horizontalDistance()
-                - (mob.getBbWidth() + target.getBbWidth()) / 2;
-    }
-
     /** A two-handed blow at what is in front of it. */
     private static final class GraveSlam extends Move {
         private static final int LOCK_TICKS = 4;
@@ -93,7 +87,7 @@ final class ZombieAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            return gap(mob, target) <= values.get("grave_slam_reach")
+            return AreaAttacks.gap(mob, target) <= values.get("grave_slam_reach")
                     && Math.abs(target.getY() - mob.getY()) < mob.getBbHeight();
         }
 
@@ -137,7 +131,7 @@ final class ZombieAbilities {
             AABB area = mob.getBoundingBox().inflate(reach + 1, 1, reach + 1);
             for (LivingEntity victim : Foes.in(mob, area)) {
                 Vec3 way = victim.position().subtract(mob.position()).multiply(1, 0, 1);
-                if (gap(mob, victim) <= reach
+                if (AreaAttacks.gap(mob, victim) <= reach
                         && way.normalize().dot(front) >= least
                         && mob.hasLineOfSight(victim)) {
                     AreaAttacks.melee(mob, victim, attack.get("damage"));
@@ -234,7 +228,7 @@ final class ZombieAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.gap(mob, target);
             return distance >= values.get("short_chain_min_range")
                     && distance <= values.get("short_chain_range");
         }

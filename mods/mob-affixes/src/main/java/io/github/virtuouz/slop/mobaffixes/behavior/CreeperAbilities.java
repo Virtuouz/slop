@@ -65,11 +65,6 @@ final class CreeperAbilities {
                         .build());
     }
 
-    /** From the edge of its body, which is wider on the higher tiers, to the target. */
-    private static double gap(Mob mob, LivingEntity target) {
-        return mob.distanceTo(target) - mob.getBbWidth() / 2;
-    }
-
     /** The fire behind its ribs. */
     private static Vec3 core(Mob mob) {
         double scale = mob.getScale();
@@ -92,7 +87,7 @@ final class CreeperAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.fromBody(mob, target);
             return distance >= values.get("cinder_spit_min_range")
                     && distance <= values.get("cinder_spit_range");
         }
@@ -145,7 +140,7 @@ final class CreeperAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.fromBody(mob, target);
             return mob.onGround()
                     && distance >= values.get("cinder_dash_min_range")
                     && distance <= values.get("cinder_dash_max_range");
@@ -219,7 +214,7 @@ final class CreeperAbilities {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
-            double distance = gap(mob, target);
+            double distance = AreaAttacks.fromBody(mob, target);
             return mob.onGround()
                     && distance >= values.get("lesser_fissure_min_range")
                     && distance <= values.get("lesser_fissure_range");
