@@ -75,10 +75,13 @@ public final class MapFacts {
         List<SpotFacts> facts = new ArrayList<>();
         for (int spot = 0; spot < spots; spot++) {
             double depth = Math.min(1, distance[spot] / (double) Math.max(1, distance[map.goal()]));
+            // Deep alone isn't enough for the heart of a place: the end of a side branch is far
+            // from the entrance too.
+            boolean nearGoal = map.route().contains(spot) || nextTo(map, spot, map.goal());
             Zone zone =
                     spot == map.entrance()
                             ? Zone.ENTRANCE
-                            : depth >= CORE_DEPTH
+                            : depth >= CORE_DEPTH && nearGoal
                                     ? Zone.CORE
                                     : depth >= PRIVATE_DEPTH ? Zone.PRIVATE : Zone.PUBLIC;
             Collections.sort(neighbors.get(spot));
@@ -97,6 +100,15 @@ public final class MapFacts {
                             List.copyOf(neighbors.get(spot))));
         }
         return List.copyOf(facts);
+    }
+
+    /** Connected by anything but a shortcut. */
+    private static boolean nextTo(RoomMap map, int a, int b) {
+        return map.connections().stream()
+                .anyMatch(way ->
+                        way.mark() != RoomMap.Mark.SHORTCUT
+                                && (way.from() == a && way.to() == b
+                                        || way.from() == b && way.to() == a));
     }
 
     /** Steps from a spot to every other, both ways along each connection; -1 if there is no way. */

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class MapTest {
@@ -141,6 +142,12 @@ class MapTest {
             doors[way.to()]++;
             assertEquals(way.mark() == RoomMap.Mark.LOCKED, way.key().isPresent(), text);
         }
+        List<Integer> shortcutEnds =
+                map.connections().stream()
+                        .filter(way -> way.mark() == RoomMap.Mark.SHORTCUT)
+                        .flatMap(way -> Stream.of(way.from(), way.to()))
+                        .toList();
+        assertEquals(Set.copyOf(shortcutEnds).size(), shortcutEnds.size(), text);
         int hubs = 0;
         for (int count : doors) {
             assertTrue(count <= Math.max(shape.doors(), shape.hubDoors()), text);
@@ -171,6 +178,15 @@ class MapTest {
             assertTrue(fact.roomsFromEntrance() >= 0, text);
             assertTrue(fact.roomsFromEntrance() <= shape.maxDepth(), text);
             assertEquals(!found.contains(fact.spot()), fact.hidden(), text);
+            if (fact.zone() == Zone.CORE && !fact.mainRoute()) {
+                assertTrue(
+                        map.connections().stream()
+                                .anyMatch(way ->
+                                        way.mark() != RoomMap.Mark.SHORTCUT
+                                                && Set.of(way.from(), way.to())
+                                                        .equals(Set.of(fact.spot(), map.goal()))),
+                        text);
+            }
         }
         assertEquals(route - 1, facts.get(map.goal()).roomsFromEntrance(), text);
         assertTrue(facts.stream().filter(fact -> !fact.hidden()).count() >= 2, text);
@@ -269,7 +285,7 @@ class MapTest {
                         fact(2, Zone.PRIVATE, 2 / 3.0, 2, Set.of(0, 1), "route loop", 1, 3, 5),
                         fact(3, Zone.CORE, 1, 3, Set.of(0, 1, 2), "route loop locked", 0, 2),
                         fact(4, Zone.PRIVATE, 2 / 3.0, 2, Set.of(0, 1), "end", 1),
-                        fact(5, Zone.CORE, 1, 3, Set.of(0, 1, 2), "end hidden", 2)),
+                        fact(5, Zone.PRIVATE, 1, 3, Set.of(0, 1, 2), "end hidden", 2)),
                 MapFacts.of(BY_HAND));
     }
 
@@ -296,7 +312,7 @@ class MapTest {
                 `- 1* public 0.33
                    |- 2* private 0.67
                    |  |- [locked, key in 4] 3* core 1.00
-                   |  `- [hidden] 5 core 1.00
+                   |  `- [hidden] 5 private 1.00
                    `- 4 private 0.67
                 + 3 - 0 [shortcut from 3]
                 """,

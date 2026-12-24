@@ -236,9 +236,11 @@ public final class MapStep implements Step {
                                 loops.add(new Loop(a, b));
                             }
                         }
-                        // Worth opening only if it leads well back.
+                        // Worth opening only if it leads well back, and one at a spot is enough.
                         case SHORTCUT -> {
-                            if (Math.abs(fromEntrance[a] - fromEntrance[b]) >= 2) {
+                            if (Math.abs(fromEntrance[a] - fromEntrance[b]) >= 2
+                                    && !hasShortcut(a)
+                                    && !hasShortcut(b)) {
                                 boolean deeper = fromEntrance[a] > fromEntrance[b];
                                 loops.add(deeper ? new Loop(a, b) : new Loop(b, a));
                             }
@@ -248,6 +250,13 @@ public final class MapStep implements Step {
                 }
             }
             return loops;
+        }
+
+        private boolean hasShortcut(int spot) {
+            return ways.stream()
+                    .anyMatch(way ->
+                            way.mark() == RoomMap.Mark.SHORTCUT
+                                    && (way.from() == spot || way.to() == spot));
         }
 
         private boolean connected(int a, int b) {
