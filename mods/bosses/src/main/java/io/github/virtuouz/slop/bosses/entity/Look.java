@@ -48,6 +48,9 @@ public record Look(
         List<Integer> deathStages,
         List<Double> walkSpeeds,
         List<Double> runSpeeds) {
+    /** Bones whose names start so are left out until {@code hideBone(name, false)} shows them. */
+    public static final String EXTRA_BONES = "extra_";
+
     /** The prefix of the bones that only the overlay draws. */
     public static final String OVERLAY_BONES = "over_";
 

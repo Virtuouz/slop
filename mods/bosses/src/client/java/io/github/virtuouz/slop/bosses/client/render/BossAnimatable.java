@@ -233,6 +233,10 @@ final class BossAnimatable implements GeoReplacedEntity {
     @Nullable
     private String flinch(Animated shown) {
         int stage = shown.stage();
+        // A cast holds the arms, which a usual flinch would let drop: only one made for it.
+        if (shown.loop().startsWith("doom")) {
+            return model.animation(this, "doom_hurt", stage);
+        }
         if (!shown.isWeak()) {
             return model.animation(this, "hurt", stage);
         }

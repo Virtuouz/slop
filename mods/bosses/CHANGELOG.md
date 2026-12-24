@@ -1,6 +1,7 @@
 # Unreleased
 
-The base for five bosses of their own. None has its fight yet. Ondine has her model.
+The base for five bosses of their own. None has its fight yet. Celophane and Ondine have their
+models.
 
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
@@ -11,10 +12,11 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
 - `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main
   island, after a preview and a confirmation. Nothing does it by itself.
 - From now on the mod remembers which blocks players placed.
-- Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
-  in reach, and takes her farewell before she dies.
+- Celophane has her model: she bows in her weak state until her face is in reach, takes her
+  farewell before she dies, and has the animations for her Doom, which the fight will use.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
 - Force fields, places that pull, push or lift, for the fights to come. `/slop_bosses field place slop_bosses:doom` tries one.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
