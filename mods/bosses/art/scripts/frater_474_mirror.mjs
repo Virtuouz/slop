@@ -25,7 +25,7 @@
 // node frater_474_mirror.mjs writes the game files.
 import{realpathSync}from'node:fs';
 import{fileURLToPath}from'node:url';
-import{Model,FACES,png,sh,h2,strut,at,rng,ship,put}from'./frater_474_lib.mjs';
+import{Model,FACES,png,sh,h2,strut,at,rng,ship,put,slit}from'./frater_474_lib.mjs';
 import{seedOf,out,LIGHT,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,strike,SPAWN,HURT,WEAK,PHASE,FALL,DEATH,slow}from'./frater_474.mjs';
 
 // ---- the vanilla layout: bone, box origin in model units, size, uv, outer bone, its uv, its inflate, pivot, parent
@@ -58,8 +58,6 @@ const night=(f,w,h,r,c)=>{const s=seedOf(c)+f.length;return(x,y)=>{if(f!='up'&&y
 const gap=()=>()=>[...VOID,0];
 /** A hole that goes in: a lid of shadow round it, black, and one thin glint far back. */
 const hole=(f,w,h)=>(x,y)=>x==Math.floor(w*.6)&&y==Math.floor(h*.5)?[...LIGHT,1]:y==0||x==0||x==w-1?[34,22,24,0]:[...VOID,0];
-/** The light in a torn place, its corners off. */
-const sore=(f,w,h)=>(x,y)=>(x==0||x==w-1)&&(y==0||y==h-1)?[0,0,0,-1]:[...LIGHT,1];
 /** A rent: black with a dim frayed edge. */
 const rent=seed=>(f,w,h)=>(x,y)=>{const d=Math.abs(x-(w-1)/2-Math.sin(y*.9+seed)*w*.18)/(w/2)+Math.abs(y-(h-1)/2)/(h/2)+(h2(x+seed,y)-.5)*.35;
  if(d>1.05)return[0,0,0,-1];return d>.72?[...sh([60,66,96],.9),0]:[...VOID,0]};
@@ -97,10 +95,13 @@ function build(slim){const m=new Model('frater_mirror'+(slim?'_slim':''),64,64,4
  patch('over_torn_2_arm','arm_left',[ax(-1),15,0],[5,7,5],eaten(4));patch('over_torn_2_chest','body',[-2,15.5,-2.45],[4,7,0],rent(5));
  patch('over_torn_3_arm','arm_right',[ax(1),16,0],[5,9,5],eaten(6));patch('over_torn_3_face','head',[-2.5,28.5,-4.8],[4,8,0],rent(7));
  patch('over_torn_3_chest','body',[.5,17,-2.55],[6,9,0],rent(8));
- // one light for each blow, to be counted from far off and in the dark: chest, then the left arm, then the head. Each
- // goes right through, to show in front and behind.
- patch('over_torn_1_light','body',[1,20,0],[2,4,6],sore);patch('over_torn_2_light','arm_left',[ax(-1),14,0],[2,4,6],sore);
- patch('over_torn_3_light','head',[2,29,0],[2,4,10],sore);
+ // one torn slit of light for each blow, to be counted from far off and in the dark: chest, then the left arm, then the
+ // head. In front and behind.
+ for(const[n,on,x,y,front,back,size,line]of[
+  [1,'body',1,20,-3,2.4,[6,6],[[5.1,.9],[3.3,2.5],[2.8,3.9],[.9,5.1]]],
+  [2,'arm_left',ax(-1),14,-3,3,[4,7],[[2.4,.7],[1.5,3],[2.5,4.1],[1.7,6.3]]],
+  [3,'head',2,29,-5,4.7,[6,4],[[.7,.8],[2.6,1.7],[2.9,2.3],[5.3,3.2]]]]){const b='over_torn_'+n+'_light';B(b,on,[x,y,0]);
+  for(const z of[front,back])C(b,[n==3&&z==back?0:n==3?1:x,n==3&&z==back?y-2:y,z],[...size,0],slit(LIGHT,line,.72))}
  // pack them into a layout of their own
  m.tex=new Uint8ClampedArray(128*128*4);m.glow=new Uint8ClampedArray(128*128*4);let x=0,y=0,row=0;
  for(const b of m.bones.filter(b=>b.name.startsWith('over_')))for(const c of b.cubes){const k=c.px||1,faces={};

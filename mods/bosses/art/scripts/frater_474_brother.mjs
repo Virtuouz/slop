@@ -4,7 +4,7 @@
 // stage (entity/Frater.java). node frater_474_brother.mjs writes the game files (name: frater_brother).
 import{realpathSync}from'node:fs';
 import{fileURLToPath}from'node:url';
-import{Model,sh,h2,strut,at,ship}from'./frater_474_lib.mjs';
+import{Model,sh,h2,strut,at,ship,slit}from'./frater_474_lib.mjs';
 import{out,seedOf,wax,LIGHT,DIM,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,GESTURE,SPAWN,HURT,WEAK,PHASE,FALL,DEATH,slow}from'./frater_474.mjs';
 const NIGHT=[31,34,52],INK=[9,10,18];
 /** Folded shadow cloth; `tear` eats it from below in upright strips of unequal length, down to single threads. */
@@ -63,10 +63,14 @@ for(const[n,A]of Object.entries(ARM)){const{Sh,E,W}=A,d=W.map((v,i)=>v-E[i]),yaw
 // a rent in the chest, frayed at its edge
 const rent=(f,w,h)=>(x,y)=>{const d=Math.abs(x-(w-1)/2-Math.sin(y*.9)*.6)/(w/2)+Math.abs(y-(h-1)/2)/(h/2);return d>1.2?[0,0,0,-1]:d>.75?[...sh(NIGHT,2.1),0]:[...VOID,0]};
 B('torn_1_chest','torso',[0,33,0]);C('torn_1_chest',[-2,34,-3.6],[6,9,0],rent,{name:'rent'});
-// One light for each blow, to be counted from far off and in the dark: chest, then low in the robe on the other side,
-// then the hood. Front and back.
-const sore=(f,w,h)=>(x,y)=>(x==0||x==w-1)&&(y==0||y==h-1)?[0,0,0,-1]:[...LIGHT,1];
-for(const[n,on,x,y,front,back]of[[1,'torso',-2,34,-4.7,5.7],[2,'hips',5,14,-6.5,8],[3,'head',4,49,-6.8,6.2]]){const b='torn_'+n+'_light';B(b,on,[x,y,0]);for(const z of[front,back])C(b,[x,y,z],[3,4,1],sore,{name:'sore'})}
+// One torn slit of light for each blow, to be counted from far off and in the dark: a long one across the chest, a steep
+// one low in the robe on the other side, a short jagged one in the hood. Front and back; arms and sleeves cover the sides.
+for(const[n,on,x,y,front,back,size,line]of[
+ [1,'torso',-2,34,-4.7,5.7,[8,8],[[1,1.2],[3.4,2.7],[4.3,4.8],[7,6.9]]],
+ [2,'hips',5,14,-6.5,8,[5,10],[[3.1,.9],[2.2,3.6],[2.9,5.6],[1.9,9.1]]],
+ [3,'head',2.5,49,-6.8,6.2,[6,5],[[.8,3.9],[2.5,2.4],[3,2.8],[5.3,1]]]]){const b='torn_'+n+'_light';B(b,on,[x,y,0]);
+ // the one behind the hood sits lower, or the bowed head would show it over its own top
+ for(const z of[front,back]){C(b,[n==3&&z==back?0:x,n==3&&z==back?y-4:y,z],[...size,0],slit(LIGHT,line,.72),{name:'tear'});m.bones.find(q=>q.name==b).cubes.at(-1).px=3}}
 B('torn_2_chest','torso',[0,33,0]);C('torn_2_chest',[1.5,33,-3.6],[5,8,0],rent,{name:'rent'});B('torn_3_chest','torso',[0,33,0]);C('torn_3_chest',[-2.5,31,-3.7],[4,9,0],rent,{name:'rent'});
 // loose threads that hang from him
 [[-6,28,2],[6,28,2],[-6,28,-2],[6,28,-2],[-3,28,4],[3,28,4]].forEach(([x,y,z],i)=>{B('thread'+i,'hips',[x,y,z]);S('thread'+i,[x,y,z],[x*1.5,y-13-(i*5)%8,z*1.8],1,shade({tear:.3,k:1.3}),'thread')});

@@ -93,3 +93,11 @@ export const blit=(o,W,part,pw,x,y)=>{const ph=part.length/4/pw;for(let j=0;j<ph
 /** A plain player-sized figure, 28.8 units (1.8 blocks). */
 export function player(){const m=new Model('player',128,128,1),flat=c=>(f,w,h,r)=>(x,y)=>[...sh(c,.9+r()*.2),0];m.bone('root',null,[0,0,0]);const c=(f,s,mat)=>m.cube('root',f,s,mat);
  c([-4,0,-2],[4,11,4],flat([64,70,120]));c([0,0,-2],[4,11,4],flat([64,70,120]));c([-4,11,-2],[8,11,4],flat([74,128,140]));c([-7,11,-2],[3,11,4],flat([74,128,140]));c([4,11,-2],[3,11,4],flat([74,128,140]));c([-4,22,-4],[8,7,8],flat([186,148,120]));return m.pack()}
+
+/** A torn slit with light in it, on a flat patch: along the points (in units of the patch), thinning to its ends,
+ *  ragged, brightest in the middle, with a dark torn edge round it and nothing beyond. */
+export const slit=(light,pts,half)=>(f,w,h,r,c)=>{const k=w/c.size[0],seg=pts.slice(1).map((b,i)=>[pts[i],b,Math.hypot(b[0]-pts[i][0],b[1]-pts[i][1])]),all=seg.reduce((n,s)=>n+s[2],0);
+ return(x,y)=>{const u=(x+.5)/k,v=(y+.5)/k;let d=1e9,t=0,done=0;for(const[a,b,l]of seg){const q=Math.max(0,Math.min(1,((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/(l*l))),e=Math.hypot(u-a[0]-(b[0]-a[0])*q,v-a[1]-(b[1]-a[1])*q);if(e<d){d=e;t=(done+l*q)/all}done+=l}
+  const mid=Math.abs(2*t-1),wide=half*(1-.65*mid**1.5)+(h2(x*3+pts[0][0],y)-.5)*(all<5.5?.3:.6);
+  if(d<=wide)return[...(mid<.55&&d<wide*.55?mix(light,[255,255,255],.65):mid>.7?sh(light,.72):light),1];
+  return d<=wide+.35+h2(x,y*5)*.8?[7,8,15,0]:[0,0,0,-1]}};
