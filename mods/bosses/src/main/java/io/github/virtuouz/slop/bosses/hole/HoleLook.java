@@ -64,10 +64,8 @@ public record HoleLook(
                                         color("mid", DOOM.mid).forGetter(Colors::mid),
                                         color("cool", DOOM.cool).forGetter(Colors::cool),
                                         number("lift", 0, 1, DOOM.lift).forGetter(Colors::lift),
-                                        color("dust_far", DOOM.dustFar)
-                                                .forGetter(Colors::dustFar),
-                                        color("dust_mid", DOOM.dustMid)
-                                                .forGetter(Colors::dustMid),
+                                        color("dust_far", DOOM.dustFar).forGetter(Colors::dustFar),
+                                        color("dust_mid", DOOM.dustMid).forGetter(Colors::dustMid),
                                         color("accent", DOOM.accent).forGetter(Colors::accent),
                                         number("accent_amount", 0, 1, DOOM.accentAmount)
                                                 .forGetter(Colors::accentAmount))
