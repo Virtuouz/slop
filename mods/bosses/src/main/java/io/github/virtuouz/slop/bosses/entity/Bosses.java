@@ -1,0 +1,267 @@
+package io.github.virtuouz.slop.bosses.entity;
+
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.config.BossConfig;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.BossEvent.BossBarColor;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The bosses. To add one: a {@link BossKind} here, a field in the config's numbers, its name in the
+ * language file and in the tag {@code c:bosses}, a loot table, and its files. Its fight is a {@link
+ * BossBehavior} named in the kind.
+ */
+public final class Bosses {
+    // Made at four times her size. Her growth comes out in three stages, which also take her hair.
+    private static final Look AVELINE =
+            Look.of("aveline")
+                    .drawn(0.25F)
+                    .stages(
+                            Look.StageBones.from("growth_1_", 1),
+                            Look.StageBones.from("growth_2_", 2),
+                            Look.StageBones.from("growth_3_", 3),
+                            Look.StageBones.until("clean_hair_", 1),
+                            // Her armor is a set for each stage.
+                            new Look.StageBones("armor_0_", 0, 0),
+                            new Look.StageBones("armor_1_", 1, 1),
+                            new Look.StageBones("armor_2_", 2, 2),
+                            new Look.StageBones("armor_3_", 3, 3))
+                    .dying(3, 0)
+                    .gaits(List.of(1.94, 2.43, 1.5, 2.46), List.of(3.71, 4.46, 3.63, 4.5));
+
+    // The placeholder has a little of everything a model can ask for, to try it out.
+    private static final Look PLACEHOLDER =
+            Look.of("placeholder")
+                    .stages(
+                            Look.StageBones.from("growth_1_", 1),
+                            Look.StageBones.from("growth_2_", 2),
+                            Look.StageBones.until("clean_hair_", 1));
+
+    /**
+     * The sizes are those of the concepts. A model that turns out otherwise changes its line here.
+     */
+    private static final List<BossKind> KINDS =
+            List.of(
+                    new BossKind(
+                            "aveline",
+                            0.8F,
+                            2.9F,
+                            2.6F,
+                            false,
+                            0,
+                            false,
+                            BossBarColor.RED,
+                            7,
+                            5,
+                            List.of(),
+                            Map.of("", AVELINE),
+                            1.5F,
+                            Map.of(),
+                            BossConfig.Numbers::aveline,
+                            BossBehavior::new),
+                    new BossKind(
+                            "morwenna",
+                            2,
+                            6,
+                            5,
+                            false,
+                            0,
+                            true,
+                            BossBarColor.RED,
+                            10,
+                            9,
+                            List.of(new PartSpec("face", 0, 4.8, 0.4, 1.5F, 1.5F)),
+                            Map.of(
+                                    "",
+                                    Look.of("morwenna"),
+                                    "hand",
+                                    Look.of("morwenna_hand").textured("morwenna"),
+                                    "pool",
+                                    Look.of("morwenna_pool").textured("morwenna")),
+                            4,
+                            // On her knees her face comes down and forward.
+                            Map.of("face", new Vec3(0, 2.2, 1.8)),
+                            BossConfig.Numbers::morwenna,
+                            BossBehavior::new),
+                    new BossKind(
+                            "celophane",
+                            6,
+                            18,
+                            26,
+                            true,
+                            1.5F,
+                            true,
+                            BossBarColor.PURPLE,
+                            40,
+                            36,
+                            List.of(
+                                    new PartSpec("torso", 0, 18, 0, 5, 7),
+                                    new PartSpec("head", 0, 25, 0, 4, 5),
+                                    new PartSpec("hand_right", 8, 12, 3, 3, 3),
+                                    new PartSpec("hand_left", -8, 12, 3, 3, 3)),
+                            Map.of("", Look.of("celophane")),
+                            5,
+                            // She bows to the ground.
+                            Map.of(
+                                    "torso", new Vec3(0, 8, 4),
+                                    "head", new Vec3(0, 1, 8),
+                                    "hand_right", new Vec3(8, 0, 6),
+                                    "hand_left", new Vec3(-8, 0, 6)),
+                            BossConfig.Numbers::celophane,
+                            BossBehavior::new),
+                    new BossKind(
+                            "ondine",
+                            1.2F,
+                            5.5F,
+                            5,
+                            false,
+                            0,
+                            false,
+                            BossBarColor.GREEN,
+                            10,
+                            9,
+                            List.of(new PartSpec("tail", 0, 0.3, -2.5, 1.5F, 1.5F)),
+                            Map.of(
+                                    "",
+                                    Look.of("ondine"),
+                                    "pale",
+                                    Look.of("ondine").textured("ondine_pale")),
+                            3,
+                            Map.of(),
+                            BossConfig.Numbers::ondine,
+                            BossBehavior::new),
+                    new BossKind(
+                            "frater",
+                            0.9F,
+                            3.5F,
+                            3,
+                            false,
+                            0,
+                            false,
+                            BossBarColor.BLUE,
+                            6,
+                            5,
+                            List.of(),
+                            Map.of(
+                                    "",
+                                    Look.of("frater"),
+                                    "brother",
+                                    Look.of("frater_brother"),
+                                    "mirror",
+                                    Look.viewerSkin("frater_mirror")),
+                            2,
+                            Map.of(),
+                            BossConfig.Numbers::frater,
+                            BossBehavior::new),
+                    // For tests, and for trying out what the bosses share.
+                    new BossKind(
+                            "placeholder",
+                            0.9F,
+                            2,
+                            1.7F,
+                            false,
+                            0,
+                            false,
+                            BossBarColor.YELLOW,
+                            3,
+                            3,
+                            List.of(),
+                            Map.of(
+                                    "",
+                                    PLACEHOLDER,
+                                    "mirror",
+                                    Look.viewerSkin("placeholder_mirror"),
+                                    "prop",
+                                    Look.of("placeholder")),
+                            1,
+                            Map.of(),
+                            BossConfig.Numbers::placeholder,
+                            BossBehavior::new));
+
+    private static final Map<String, EntityType<Boss>> TYPES = new LinkedHashMap<>();
+    private static final Map<EntityType<?>, BossKind> BY_TYPE = new LinkedHashMap<>();
+    private static EntityType<BossPart> part;
+    private static EntityType<BossProp> prop;
+
+    private Bosses() {}
+
+    public static void register() {
+        for (BossKind kind : KINDS) {
+            EntityType.Builder<Boss> builder =
+                    EntityType.Builder.<Boss>of(Boss::new, MobCategory.MONSTER)
+                            .sized(kind.width(), kind.height())
+                            .eyeHeight(kind.eyeHeight())
+                            // In chunks. The server's view distance still limits it.
+                            .clientTrackingRange(16)
+                            .updateInterval(2);
+            if (kind.fireImmune()) {
+                builder.fireImmune();
+            }
+            EntityType<Boss> type =
+                    Registry.register(
+                            BuiltInRegistries.ENTITY_TYPE,
+                            SlopBosses.id(kind.name()),
+                            builder.build(kind.name()));
+            TYPES.put(kind.name(), type);
+            BY_TYPE.put(type, kind);
+            FabricDefaultAttributeRegistry.register(type, Boss.attributes());
+        }
+        part =
+                Registry.register(
+                        BuiltInRegistries.ENTITY_TYPE,
+                        SlopBosses.id("part"),
+                        EntityType.Builder.<BossPart>of(BossPart::new, MobCategory.MISC)
+                                .sized(1, 1)
+                                .noSave()
+                                .noSummon()
+                                .fireImmune()
+                                .clientTrackingRange(16)
+                                .updateInterval(1)
+                                .build("part"));
+        prop =
+                Registry.register(
+                        BuiltInRegistries.ENTITY_TYPE,
+                        SlopBosses.id("prop"),
+                        EntityType.Builder.<BossProp>of(BossProp::new, MobCategory.MISC)
+                                .sized(0.5F, 0.5F)
+                                .noSave()
+                                .noSummon()
+                                .fireImmune()
+                                .clientTrackingRange(16)
+                                .updateInterval(1)
+                                .build("prop"));
+    }
+
+    public static List<BossKind> kinds() {
+        return KINDS;
+    }
+
+    /** The type of the boss with this name, or null. */
+    public static EntityType<Boss> type(String name) {
+        return TYPES.get(name);
+    }
+
+    public static BossKind kind(EntityType<?> type) {
+        return BY_TYPE.get(type);
+    }
+
+    /** The kind with this name, or null. */
+    public static BossKind kind(String name) {
+        return kind(TYPES.get(name));
+    }
+
+    public static EntityType<BossProp> propType() {
+        return prop;
+    }
+
+    public static EntityType<BossPart> partType() {
+        return part;
+    }
+}

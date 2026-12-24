@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Fight;
+import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -30,14 +31,14 @@ abstract class AggroDamageMixin {
     }
 
     /**
-     * A boss whose health counts for more for a group loses less of it. After armor, so that armor
-     * doesn't count for more too.
+     * A boss whose health counts for more, for a group or because of Slop Combat, loses less of it.
+     * After armor, so that armor doesn't count for more too.
      */
     @ModifyReturnValue(method = "getDamageAfterMagicAbsorb", at = @At("RETURN"))
-    private float slop_mob_affixes$groupHealth(float amount, DamageSource source) {
+    private float slop_mob_affixes$toughness(float amount, DamageSource source) {
         return (Object) this instanceof Mob mob
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                ? (float) (amount / Fight.healthFactor(mob))
+                ? (float) (amount / Fight.healthFactor(mob) / TierStats.combatToughness(mob))
                 : amount;
     }
 

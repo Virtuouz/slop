@@ -12,6 +12,11 @@ public final class Placement {
      * starts at the top or left, where its name is.
      */
     public static int clamp(int position, int size, int window) {
-        return Math.max(FRAME, Math.min(position, window - FRAME - size));
+        return clamp(position, size, window, FRAME, FRAME);
+    }
+
+    /** Like the one above, for a frame that reaches further before or after the content. */
+    public static int clamp(int position, int size, int window, int before, int after) {
+        return Math.max(before, Math.min(position, window - after - size));
     }
 }

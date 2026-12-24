@@ -20,6 +20,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
@@ -194,6 +195,28 @@ public final class HexmotherGameTest implements FabricGameTest {
                 });
     }
 
+    /** Her curses give back a tenth of her health in all, which is saved with her. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void whatHerCursesGiveBackIsCapped(GameTestHelper helper) {
+        Duel duel = duel(helper, 256, 8);
+        duel.witch.setHealth(duel.witch.getMaxHealth() * 0.5F);
+        float start = duel.witch.getHealth();
+        // All but 0.6 of the cap is used up.
+        float used = duel.witch.getMaxHealth() * 0.1F - 0.6F;
+        CompoundTag saved = duel.witch.saveWithoutId(new CompoundTag());
+        CompoundTag attached = saved.getCompound("fabric:attachments");
+        attached.putFloat("slop_mob_affixes:hexmother_healed", used);
+        saved.put("fabric:attachments", attached);
+        duel.witch.load(saved);
+        mark(duel.cow, 5);
+        helper.runAtTickTime(
+                70,
+                () -> {
+                    near(helper, start + 0.6, duel.witch.getHealth(), "no more than is left");
+                    duel.end(helper, 256);
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void sheHealsWhileTheCursedAreNear(GameTestHelper helper) {
         Duel duel = duel(helper, 240, 8);
@@ -209,8 +232,8 @@ public final class HexmotherGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 70,
                 () -> {
-                    // Two seconds, five marks, 0.4 each a second.
-                    near(helper, start + 4, duel.witch.getHealth(), "fed by the curse");
+                    // Two seconds, five marks, 0.1 each a second.
+                    near(helper, start + 1, duel.witch.getHealth(), "fed by the curse");
                     after[0] = duel.witch.getHealth();
                     duel.cow.setNoGravity(true);
                     move(duel.cow, 0, 25);
@@ -665,12 +688,12 @@ public final class HexmotherGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "reckoning_cloud")
-    public void reckoningLosesACurseAndSpillsAPotionForEachTenth(GameTestHelper helper) {
+    public void reckoningLosesACurseAndSpillsAPotionForEachStep(GameTestHelper helper) {
         Duel duel = duel(helper, 40, 8);
         mark(duel.cow, 4);
         Behaviors.startMove(duel.witch, "vulnerable");
         near(helper, 1.85, opening(helper, duel.witch), "four curses");
-        float tenth = duel.witch.getMaxHealth() * 0.1F;
+        float step = duel.witch.getMaxHealth() * 0.05F;
         // All four are back and circle her.
         helper.runAtTickTime(
                 4, () -> same(helper, 0, orbs(helper, duel.witch), "still on their way"));
@@ -679,11 +702,11 @@ public final class HexmotherGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 5,
                 () -> {
-                    wound(helper, duel.witch, tenth * 0.5F);
-                    near(helper, 1.85, opening(helper, duel.witch), "not yet a tenth");
+                    wound(helper, duel.witch, step * 0.5F);
+                    near(helper, 1.85, opening(helper, duel.witch), "not yet a step");
                     // She drops it where she stands, so stand there.
                     duel.cow.setPos(duel.witch.position());
-                    wound(helper, duel.witch, tenth * 0.6F);
+                    wound(helper, duel.witch, step * 0.6F);
                     near(helper, 1.7, opening(helper, duel.witch), "one knocked off");
                 });
         helper.runAtTickTime(22, () -> near(helper, 0, duel.taken(), "a second to get out"));
@@ -693,8 +716,8 @@ public final class HexmotherGameTest implements FabricGameTest {
                     helper.assertTrue(duel.taken() > 0, "the potion bites");
                     helper.assertFalse(duel.cow.hasEffect(MobEffects.UNLUCK), "without a curse");
                     duel.cow.setPos(duel.cow.position().add(0, 0, 8));
-                    // Two tenths at once.
-                    wound(helper, duel.witch, tenth * 2);
+                    // Two steps at once.
+                    wound(helper, duel.witch, step * 2);
                     near(helper, 1.4, opening(helper, duel.witch), "two more");
                 });
         helper.runAtTickTime(

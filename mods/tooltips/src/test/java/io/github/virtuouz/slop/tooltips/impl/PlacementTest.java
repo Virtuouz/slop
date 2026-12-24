@@ -17,6 +17,12 @@ class PlacementTest {
     }
 
     @Test
+    void ornamentsNeedRoomToo() {
+        assertEquals(12, Placement.clamp(0, 100, 320, 12, 20));
+        assertEquals(200, Placement.clamp(300, 100, 320, 12, 20));
+    }
+
+    @Test
     void whatIsTooLargeStartsAtTheTop() {
         assertEquals(4, Placement.clamp(-200, 500, 240));
     }

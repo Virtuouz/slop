@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,6 +37,9 @@ public final class SlopWeaponsClient implements ClientModInitializer {
         OtherTooltips.register();
         WeaponModels.register();
         Network.viewer(() -> Minecraft.getInstance().player);
+        if (FabricLoader.getInstance().isModLoaded("slop_tooltips")) {
+            SlopTooltipsSupport.register();
+        }
         KeyMapping skill =
                 KeyBindingHelper.registerKeyBinding(
                         new KeyMapping(

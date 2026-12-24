@@ -79,7 +79,8 @@ public final class WeaponItem extends Item {
         Weapons.named(registries, stack)
                 .flatMap(Named::lore)
                 .ifPresent(lore ->
-                        lines.add(
+                        Details.add(
+                                lines,
                                 lore.copy()
                                         .withStyle(
                                                 ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
@@ -106,7 +107,8 @@ public final class WeaponItem extends Item {
         }
         for (Optional<ResourceLocation> part : List.of(data.blade(), data.handle())) {
             part.ifPresent(id ->
-                    lines.add(
+                    Details.add(
+                            lines,
                             name(
                                             "part",
                                             id,
@@ -119,7 +121,8 @@ public final class WeaponItem extends Item {
                 .ifPresent(id -> {
                     Optional<Material> material = Weapons.material(registries, stack);
                     MutableComponent name = name("material", id, material.isPresent());
-                    lines.add(
+                    Details.add(
+                            lines,
                             material.map(found ->
                                             name.withStyle(style -> style.withColor(found.color())))
                                     .orElseGet(() -> name.withStyle(ChatFormatting.GRAY)));
