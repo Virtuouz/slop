@@ -1,12 +1,12 @@
 import{HANDS}from'./morwenna.mjs';
 // Morwenna's animations. Angles in degrees in Blockbench's own axes: she faces -z, so a negative turn about x leans what
 // stands above a pivot forward and lets what hangs below it trail behind her.
-const N=(len,n,f)=>[...Array(n+1)].map((_,i)=>{const t=+(len*i/n).toFixed(4);return[t,f(i==n?0:t)]});
+export const N=(len,n,f)=>[...Array(n+1)].map((_,i)=>{const t=+(len*i/n).toFixed(4);return[t,f(i==n?0:t)]});
 /** A wave that runs f times in the loop, starting at phase ph. */
-const W=(t,L,ph=0,f=1)=>Math.sin(t/L*2*Math.PI*f+ph);
+export const W=(t,L,ph=0,f=1)=>Math.sin(t/L*2*Math.PI*f+ph);
 const fix=v=>Array.isArray(v)?v.map(x=>+x.toFixed(3)):+v.toFixed(3);
 /** keys from {bone: {r|p|s: t=>value}} */
-function loop(L,bones,n=24){return{length:L,loop:'loop',keys:Object.fromEntries(Object.entries(bones).map(([b,ch])=>[b,Object.fromEntries(Object.entries(ch).map(([c,f])=>[c,Array.isArray(f)?f:N(L,n,t=>fix(f(t)))]))]))}}
+export function loop(L,bones,n=24){return{length:L,loop:'loop',keys:Object.fromEntries(Object.entries(bones).map(([b,ch])=>[b,Object.fromEntries(Object.entries(ch).map(([c,f])=>[c,Array.isArray(f)?f:N(L,n,t=>fix(f(t)))]))]))}}
 /** A ring that spreads from under her and is gone at the edge: its size runs from a to 1, and the step back is instant. */
 function spread(L,offset,times=1,a=.3){const P=L/times,ks=[],start=offset*P,size=t=>a+(1-a)*((((t-start)%P)+P)%P)/P;
  ks.push([0,+size(0).toFixed(3)]);for(let k=0;k<=times;k++){const t=+(start+k*P).toFixed(3);if(t>.002&&t<L-.002)ks.push([+(t-.001).toFixed(3),1],[t,a])}
@@ -50,11 +50,12 @@ const ease=u=>u*u*(3-2*u);
 const at=(ks,t)=>{const i=ks.findIndex(k=>k[0]>t);if(i<0)return ks.at(-1)[1];if(!i)return ks[0][1];const[a,x]=ks[i-1],[b,y]=ks[i],u=ease((t-a)/(b-a));
  return Array.isArray(x)?x.map((v,j)=>v+(y[j]-v)*u):x+(y-x)*u};
 /** An animation from {bone: {r|p|s: poses}}, sampled twenty times a second. Samples that don't move are left out. */
-function moves(L,how,bones){const n=Math.round(L*20),keys={};
+export function moves(L,how,bones){const n=Math.round(L*20),keys={};
  for(const[b,ch]of Object.entries(bones)){keys[b]={};for(const[c,ks]of Object.entries(ch)){const all=N(L,n,()=>0).map(([t],i)=>[t,fix(at(ks,i==n?L:t))]),same=(a,z)=>String(a[1])==String(z[1]);
    keys[b][c]=all.filter((k,i)=>!i||i==n||!same(k,all[i-1])||!same(k,all[i+1]))}}
  return{length:L,loop:how,keys}}
-const O=[0,0,0],each=(n,f)=>Object.fromEntries([...Array(n)].flatMap((_,i)=>f(i)));
+export const O=[0,0,0];
+const each=(n,f)=>Object.fromEntries([...Array(n)].flatMap((_,i)=>f(i)));
 /** A ring that bursts out once, between a and b. */
 const burst=(a,b,L)=>({s:[[0,0],[a,.25],[b,1.15],[Math.min(L,b+.05),0],[L,0]]});
 
@@ -257,11 +258,44 @@ function danceEnd(){const down={body:{p:[0,-7,0],r:[-4,0,0]},chest:{r:[-9,0,0]},
  return joined(1.2,'once',(b,c,t,P)=>{if(/^(flame_|sun_|ripple_)/.test(b))return mix(P.dance(t),P.idle,sm(t,.3,1.1));
   const d=P.dance(t),up=mix(d,lifted(b,c,P.idle),sm(t,0,.42)),low=mix(up,down[b]?.[c]??P.idle,sm(t,.42,.78));return mix(low,P.idle,sm(t,.92,1.2))})}
 
+// ---- raising a fallen nun. Still, bowed and facing her, both hands together: nothing of the dance's sway.
+const AT={ // bone: [r, p] of the three poses she passes through: stooped to the ground, drawing, raised
+ body:[[-15,0,0],[0,-30,0],[-9,0,0],[0,-15,0],[2,0,0],[0,2,0]],chest:[[-14,0,0],O,[-9,0,0],O,[4,0,0],O],
+ neck:[[-6,0,0],O,[-4,0,0],O,[3,0,0],O],head:[[-10,0,0],O,[-7,0,0],O,[6,0,0],O],crown:[[3,0,0],O,[2,0,0],O,[-2,0,0],O],
+ hair_back:[[12,0,0],O,[8,0,0],O,[-3,0,0],O],hair_back_2:[[16,0,0],O,[10,0,0],O,[-6,0,0],O],
+ eclipse:[O,[0,-16,0],O,[0,-9,0],O,[0,4,0]]};
+const ARM={arm:[[44,0,-14],[62,0,-12],[92,0,-6]],forearm:[[18,0,-20],[42,0,-22],[56,0,-14]],hand:[[10,0,-6],[50,0,-12],[66,0,-10]],sleeve:[[-40,0,14],[-74,0,18],[-112,0,10]]};
+/** The pose k (0 stooped, 1 drawing, 2 raised) as {bone: {r, p}}. */
+function raising(k){const p={};for(const[b,v]of Object.entries(AT))p[b]={r:v[k*2],p:v[k*2+1]};
+ for(const[n,s]of sides){for(const[a,v]of Object.entries(ARM))p[a+'_'+n]={r:[v[k][0],0,s*v[k][2]]};p['hair_'+n]={r:[[9,6,-2][k],0,0]};p['hair_'+n+'_2']={r:[[14,9,-4][k],0,0]}}
+ for(let i=0;i<6;i++)p['lantern_'+i]={r:[[14,10,-4][k],0,0]};return p}
+const mixPose=(a,b,u)=>{const o={};for(const n of new Set([...Object.keys(a),...Object.keys(b)])){o[n]={};for(const c of new Set([...Object.keys(a[n]??{}),...Object.keys(b[n]??{})])){const z=c=='s'?1:O;o[n][c]=mix(a[n]?.[c]??z,b[n]?.[c]??z,u)}}return o};
+/** Keys sampled from pose(t), over idle's first pose for all that pose leaves alone. */
+function posed(L,how,pose){const I=idle().keys,n=Math.round(L*20),all=[...Array(n+1)].map((_,i)=>pose(i==n?L:L*i/n)),keys={};
+ for(const b of new Set([...Object.keys(I),...all.flatMap(Object.keys)]))for(const c of new Set([...Object.keys(I[b]??{}),...all.flatMap(p=>Object.keys(p[b]??{}))])){
+  const still=I[b]?.[c]?.[0][1]??(c=='s'?1:O);(keys[b]??={})[c]=all.map((p,i)=>[+(L*i/n).toFixed(4),fix(p[b]?.[c]??still)])}
+ return{length:L,loop:how,keys}}
+/** The loop, 1.6 s: she draws the cloak up, slowly and against its weight, and takes a new hold. It begins and ends a
+ * third of the way up from the ground. The light does not change. */
+function drawing(t){const L=1.6,u=(t%L)/L,up=u<.75?ease(u/.75):1-ease((u-.75)/.25),p=mixPose(raising(0),raising(1),.35+.65*up);
+ for(const[n,s]of sides)p['hand_'+n+'_fine']={r:[-24*up,0,0]};
+ for(let i=0;i<7;i++)p['drowned_'+i]={p:[0,6*up,0],r:[8*up,0,0]};
+ for(let i=0;i<6;i++)p['flame_'+i]={s:1.2};p.sun_corona={s:1.05};
+ for(let i=0;i<3;i++)p['ripple_'+i]={s:.45+.25*i+.06*Math.sin(u*2*Math.PI+i)};
+ return p}
+const idlePose=()=>Object.fromEntries(Object.entries(idle().keys).map(([b,ch])=>[b,Object.fromEntries(Object.entries(ch).map(([c,ks])=>[c,ks[0][1]]))]));
+const reviveStart=()=>{const a=idlePose(),b=drawing(0);return posed(.6,'once',t=>mixPose(a,b,ease(t/.6)))};
+const reviveLoop=()=>({...posed(1.6,'loop',drawing)});
+/** 0.6 s: a last heave, the hands up before her face at 0.3 s, where the nun stands again, and back to idle. */
+const reviveEnd=()=>{const a=drawing(0),b={...drawing(0),...raising(2)},z=idlePose();return posed(.6,'once',t=>t<.3?mixPose(a,b,ease(t/.3)):mixPose(b,z,ease((t-.3)/.3)))};
+
 export function animate(m){
  has=n=>m.bones.some(b=>b.name==n);
  // shut: the protected state of the concept. The veil comes forward before her face and she bows.
  const shut={length:1,loop:'loop',keys:{neck:{r:[[0,[-6,0,0]]]},veil:{p:[[0,[0,0,-11.8]]]}}};
- m.anims={idle:idle(),walk:glide(),spawn:spawn(),sink:sink(),rise:rise(),hurt:hurt(),weak_start:kneel(true),weak:weak(),weak_hurt:weakHurt(),weak_end:kneel(false),dance_start:danceStart(),dance:dance(),dance_end:danceEnd(),phase:phase(),death:death(),shut};
+ m.anims={idle:idle(),walk:glide(),spawn:spawn(),sink:sink(),rise:rise(),hurt:hurt(),weak_start:kneel(true),weak:weak(),weak_hurt:weakHurt(),weak_end:kneel(false),dance_start:danceStart(),dance:dance(),dance_end:danceEnd(),revive_start:reviveStart(),revive:reviveLoop(),revive_end:reviveEnd(),phase:phase(),death:death(),shut};
+ // nothing moves what the model does not have
+ for(const A of Object.values(m.anims))for(const b of Object.keys(A.keys))if(!has(b))delete A.keys[b];
  // the hand and the pool on their own
  const ring=(L,n)=>Object.fromEntries([...Array(n)].map((_,i)=>[n>1?'ripple_'+i:'ripple',spread(L,i/n)]));
  const grasp=t=>[9*Math.sin(t/4*2*Math.PI),0,7*Math.sin(t/4*4*Math.PI)];

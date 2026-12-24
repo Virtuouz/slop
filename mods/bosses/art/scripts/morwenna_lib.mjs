@@ -38,3 +38,22 @@ export function hb(m,bone,c,s,mat,{hd,rot,name}={}){m.cube(bone,c.map((v,i)=>v-s
 /** strut() with its own density: thickness may be a fraction, and depth may differ from width. */
 export function bar(m,bone,a,b,w,mat,{hd=2,d=w}={}){const v=b.map((t,i)=>t-a[i]),l=Math.hypot(...v),mid=a.map((t,i)=>(t+b[i])/2);
  hb(m,bone,mid,[w,l+.6,d],mat,{hd,rot:[Math.asin(v[2]/l)*180/Math.PI,0,Math.atan2(-v[0],v[1])*180/Math.PI]})}
+// ---- scale by axis. The shared kit knows one number; GeckoLib takes three, and a cloak has to fall flat. A scale may be
+// [x, y, z] here: in the pictures, in samples and in the animation file.
+const then=(a,b)=>[0,1,2].flatMap(i=>[0,1,2,3].map(j=>a[i*4]*b[j]+a[i*4+1]*b[4+j]+a[i*4+2]*b[8+j]+(j==3?a[i*4+3]:0)));
+const own=Model.prototype.matrix;Model.prototype.matrix=function(b){const pose=this.pose,P=pose?.[b.name]||{},s=Array.isArray(P.s)?P.s:[P.s??1,P.s??1,P.s??1];
+ this.pose={[b.name]:{r:P.r,p:P.p}};const L=own.call(this,{...b,parent:null});this.pose=pose;
+ const p=b.pivot,m=[0,1,2].flatMap(i=>[L[i*4]*s[0],L[i*4+1]*s[1],L[i*4+2]*s[2],L[i*4+3]+L[i*4]*p[0]*(1-s[0])+L[i*4+1]*p[1]*(1-s[1])+L[i*4+2]*p[2]*(1-s[2])]);
+ return b.parent?then(this.matrix(this.bones.find(q=>q.name==b.parent)),m):m};
+const flat=Model.prototype.sample;Model.prototype.sample=function(name,t){const keys=this.anims[name].keys,split={};
+ for(const[b,ch]of Object.entries(keys))for(const[c,ks]of Object.entries(ch))(split[b]??={})[c]=c=='s'&&Array.isArray(ks[0][1])?null:ks;
+ const A={...this.anims[name],keys:Object.fromEntries(Object.entries(split).map(([b,ch])=>[b,Object.fromEntries(Object.entries(ch).filter(([,k])=>k))]))};
+ const o=flat.call({anims:{[name]:A}},name,t);
+ for(const[b,ch]of Object.entries(split))if(ch.s===null){const ks=keys[b].s,i=ks.findIndex(k=>k[0]>t),[a,z]=i<0?[ks.at(-1),ks.at(-1)]:[ks[Math.max(0,i-1)],ks[i]],f=a===z?0:Math.max(0,(t-a[0])/(z[0]-a[0]));o[b].s=a[1].map((v,k)=>v+(z[1][k]-v)*f)}
+ return o};
+const gecko=Model.prototype.gecko;Model.prototype.gecko=function(){const wide=[];
+ const anims=Object.fromEntries(Object.entries(this.anims).map(([n,A])=>[n,{...A,keys:Object.fromEntries(Object.entries(A.keys).map(([b,ch])=>[b,Object.fromEntries(Object.entries(ch).map(([c,ks])=>{
+  if(c!='s'||!Array.isArray(ks[0][1]))return[c,ks];wide.push([n,b,ks]);return[c,ks.map(([t,v])=>[t,v[0]])]}))]))}]));
+ const o=gecko.call(Object.assign(Object.create(Model.prototype),this,{anims}));
+ for(const[n,b,ks]of wide)Object.values(o.animations[n].bones[b].scale).forEach((k,i)=>k.vector=ks[i][1].map(v=>+v.toFixed(3)));
+ return o};

@@ -3,7 +3,7 @@
 // full light, and whatever goes under the ground is hidden.
 import fs from'node:fs';
 import{png,rng}from'../../../mob-affixes/art/scripts/lib.mjs';import{Model,stone}from'../../../mob-affixes/art/scripts/kit.mjs';
-import'./morwenna_lib.mjs';import{build,parts}from'./morwenna.mjs';
+import'./morwenna_lib.mjs';import{build,parts}from'./morwenna.mjs';import{build as buildNun,VARIANTS}from'./morwenna_nun.mjs';
 
 const app=(a,p)=>{const[x,y,z]=p,R=Math.PI/180,c=Math.cos(a[1]*R),s=Math.sin(a[1]*R),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*R),S=Math.sin(a[0]*R);return[X,C*y-S*Z,S*y+C*Z]};
 const hash=(x,y,s=0)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+s;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
@@ -16,6 +16,7 @@ const BG={
    const k=(edge?.6:.85+hash(bx,by)*.3)*(.88+n*.24)*(v<0?.75:1);return[44*k,43*k,50*k]},lit:.42},
  fog:{at:(u,v)=>{const n=hash(Math.floor(u/6),Math.floor(v/6),9)*.5+hash(Math.floor(u/14),Math.floor(v/14),5)*.5,t=Math.max(0,Math.min(1,v/130));
    const c=v<0?[58,20,20]:lerp([150,44,34],[70,16,18],t);return c.map(x=>x*(.9+n*.2))},lit:.7,tint:[[120,34,30],.2]},
+ nether:{at:(u,v)=>{const n=hash(Math.floor(u/3),Math.floor(v/3),7)*.6+hash(Math.floor(u/9),Math.floor(v/9),8)*.4;if(v<0){const k=.7+n*.6;return[48*k,20*k,22*k]}return[34+n*8,10+n*3,14+n*3]},lit:.45},
  lava:{at:(u,v)=>{if(v<0){const k=.8+hash(Math.floor(u/4),Math.floor(v/4),4)*.4;return[62*k,26*k,24*k]}
    const n=(hash(Math.floor(u/9),Math.floor(v/4),1)+hash(Math.floor(u/4),Math.floor(v/3),2))/2;return n>.68?[255,206,74]:n>.44?[240,128,24]:n>.26?[206,82,14]:[150,44,10]},lit:.55},
 };
@@ -121,3 +122,22 @@ if(want('dance')){const eight=[0,.2,.4,.6,.8,1,1.2,1.4],at=(t,label,yaw,extra=[]
   const f=Object.assign(Object.create(Object.getPrototypeOf(flame)),flame,{anims:{up:{length:2,loop:'loop',keys:{root:{s:[[0,h]]}}}}});return[{m:f,x,anim:'up',t:0}]};
  grid(dir+'dance_pillars.png',4,[.4,.5,.7,1,1.2,1.3,1.5,.2].map(t=>at(t,`PILLARS ${t.toFixed(1)} S`,180,[...pillar(t,.4,62),...pillar(t,1.2,-46)],'stone')));
  grid(dir+'dance_joins.png',4,[...moments('dance_start','INTO THE DANCE',[0,.35,.6,1],'day',190),...moments('dance_end','OUT OF IT',[0,.42,.8,1.2],'day',190)]);}
+// the three nuns, and Morwenna raising one
+if(want('nuns')||want('revive')){const N=buildNun(),of=v=>onlyBones(N.bones.map(b=>b.name).filter(n=>!VARIANTS.some(o=>o!=v&&n.startsWith(o+'_'))),N),nun=Object.fromEntries(VARIANTS.map(v=>[v,of(v)]));
+ const NAMES={ember:'EMBER',chain:'CHAIN',veil:'VEIL'};
+ if(want('nuns')){const row=(W,H,label,o,anim='idle',t=0)=>panel(W,H,label,[{m:P,x:-38},...VARIANTS.map((v,i)=>({m:nun[v],x:-14+i*24,anim,t}))],o);
+  grid(dir+'nuns.png',2,[row(960,520,'EMBER, CHAIN, VEIL',{scale:10,base:470,yaw:180,pitch:6,env:'nether'}),row(960,520,'THREE QUARTER',{scale:10,base:470,yaw:215,pitch:8,env:'nether'}),
+   row(960,520,'BY DAY',{scale:10,base:470,yaw:180,pitch:6,env:'day'}),row(960,520,'FROM THE SIDE',{scale:10,base:470,yaw:270,pitch:6,env:'day'})]);
+  grid(dir+'nuns_far.png',3,[['nether','15 BLOCKS'],['night','15 BLOCKS, NIGHT'],['stone','15 BLOCKS, STONE']].map(([env,l])=>row(360,200,l,{scale:2.2,base:170,yaw:190,pitch:6,env})));
+  const each=(anim,label,times,env='nether')=>VARIANTS.flatMap(v=>times.map(t=>panel(420,380,`${NAMES[v]} ${label} ${t.toFixed(2)}`,[{m:nun[v],x:0,anim,t}],{scale:9,base:340,yaw:215,pitch:10,env})));
+  grid(dir+'nuns_cast.png',5,each('cast','CAST',[0,.25,.45,.6,1]));
+  grid(dir+'nuns_death.png',5,each('death','DEATH',[0,.25,.45,.65,.9]));
+  grid(dir+'nuns_revive.png',5,each('revive','REVIVE',[0,.45,.8,1.1,1.5]));
+  grid(dir+'nuns_moves.png',4,[...each('walk','WALK',[0,.5]),...each('cast_hold','HOLD',[0]),...each('hurt','HURT',[.08])]);}
+ if(want('revive')){
+  // model space: she faces -z. The fallen cloak lies before her, the other two beside it.
+  const put=(m,anim,t,x,z,turn=0)=>({m,x:0,pose:{...m.sample(anim,t),root:{...m.sample(anim,t).root,p:[x,0,z],r:[0,turn,0]}}});
+  const scene=(label,a,t,na,nt,o={})=>panel(760,660,label,[{m:M,x:0,anim:a,t},put(nun.chain,na,nt,2,-70),put(nun.ember,'idle',0,-50,-44,-30),put(nun.veil,'cast_hold',0,50,-42,34),{m:P,x:-74}],{scale:4.3,base:500,yaw:207,pitch:17,env:'nether',...o});
+  grid(dir+'revive.png',4,[scene('CLOAK AT HER FEET','idle',0,'death',.9),scene('STOOPS 0.30','revive_start',.3,'death',.9),scene('STOOPED 0.60','revive_start',.6,'death',.9),scene('DRAWS 0.60','revive',.6,'death',.9),
+   scene('DRAWS 1.20','revive',1.2,'death',.9),scene('HEAVE 0.30','revive_end',.3,'revive',.45),scene('HEAVE 0.45','revive_end',.45,'revive',1.1),scene('RISEN','idle',0,'idle',0)]);
+  grid(dir+'revive_side.png',4,[['idle',0],['revive_start',.6],['revive',1.2],['revive_end',.3]].map(([a,t])=>panel(620,640,`${a.toUpperCase()} ${t.toFixed(2)}`,[{m:M,x:0,anim:a,t}],{scale:4,base:600,yaw:270,pitch:6,env:'day'})));}}

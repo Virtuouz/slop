@@ -56,7 +56,7 @@ const corona=(f,w,h,r)=>{const g=noise(w,h,r);return(i,j)=>{if(f!='north'&&f!='s
  if(d<.805||d>.9+tongue)return[0,0,0,0,0];return[...sh(d<.845?[255,150,126]:PANES[d>.9||n<.35?0:2],.85+n*.3),1]}};
 const pale=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=mix([150,146,148],[108,104,112],g[y*w+x]);if(y==0)c=sh(c,1.2);if(y==h-1&&h>1)c=sh(c,.6);if((x+y*3)%11==0)c=sh(c,.7);if(f=='down')c=sh(c,.55);return[...c,0]}};
 /** A head of the congregation: smooth, without a face. */
-const smooth=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=1.18-.5*y/h;if(x==0)k*=1.12;if(x==w-1)k*=.68;if(f=='up')k=1.25;if(f=='down')k=.5;return[...sh([136,130,134],k*(.95+g[y*w+x]*.1)),0]}};
+export const smooth=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=1.18-.5*y/h;if(x==0)k*=1.12;if(x==w-1)k*=.68;if(f=='up')k=1.25;if(f=='down')k=.5;return[...sh([136,130,134],k*(.95+g[y*w+x]*.1)),0]}};
 /** The only light on her gown and her branches: a faint dark red along one edge of each fold, so that her outline can
  * be sensed against dark stone. A glowing pixel shows its own colour in any light, so the colour itself is the dimness. */
 const EDGE=[52,10,20];
@@ -71,13 +71,13 @@ const ash=(f,w,h,r)=>(x,y)=>[...(y<h/2?[58,30,38]:[34,14,22]),0];
 /** A chain seen from a little way off: links with gaps in their shading. */
 const links=(f,w,h,r)=>(x,y)=>[...(y%3==2?[70,66,74]:[142,138,146]),0,f!='up'&&f!='down'&&y%4==3?0:1];
 /** The skin of the drowned: waterlogged, blue grey, darker toward the water. wet 0..1. */
-const corpse=(wet=0)=>(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=h>6?y/h:0;let c=mix([154,156,160],[104,112,124],g[y*w+x]);c=mix(c,[34,32,46],Math.min(.85,wet*(.3+t*.7)));if(x==0&&w>1)c=sh(c,1.12);if(w>2&&x==w-1)c=sh(c,.74);
+export const corpse=(wet=0)=>(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=h>6?y/h:0;let c=mix([154,156,160],[104,112,124],g[y*w+x]);c=mix(c,[34,32,46],Math.min(.85,wet*(.3+t*.7)));if(x==0&&w>1)c=sh(c,1.12);if(w>2&&x==w-1)c=sh(c,.74);
  if((x*3+y)%13==0)c=sh(c,.7);if(f=='down')c=sh(c,.55);return[...c,0]}};
 
 // ---- helpers
 /** The wool of the faithful: worn black, a little greyer than her gown, so that each fold can be seen. */
-const wool=(f,w,h,r)=>{const b=robe()(f,w,h,r);return(x,y)=>{const v=b(x,y);return[...sh(v.slice(0,3),1.3),0]}};
-const hem=(f,w,h,r)=>{const b=wool(f,w,h,r);return(x,y)=>{const v=b(x,y);return f!='up'&&f!='down'&&h>3&&y==h-2?[68,60,68,0]:v}};
+export const wool=(f,w,h,r)=>{const b=robe()(f,w,h,r);return(x,y)=>{const v=b(x,y);return[...sh(v.slice(0,3),1.3),0]}};
+export const hem=(f,w,h,r)=>{const b=wool(f,w,h,r);return(x,y)=>{const v=b(x,y);return f!='up'&&f!='down'&&h>3&&y==h-2?[68,60,68,0]:v}};
 /** One kneeling figure. It faces the lady: the base bone is turned, and everything else is built facing -z. */
 function faithful(m,n,[x,z],k,yaw){m.bone(n,'root',[x,0,z],[0,yaw,0]);
  const at=(dx,dy,dz)=>[x+dx*k,dy*k,z+dz*k],top=n+'_top',head=n+'_head';
@@ -105,6 +105,9 @@ function faithful(m,n,[x,z],k,yaw){m.bone(n,'root',[x,0,z],[0,yaw,0]);
  c(head,[0,19.8,0],[5.2,1.2,4.2],wool);c(head,[0,20.2,.3],[3.6,.8,3.4],wool);c(head,[0,19.6,-2.4],[4.8,.9,1],hem,[14,0,0]);
  for(const s of[-1,1]){c(head,[s*2.6,16.8,.1],[.9,5.2,3.8],wool,[0,0,s*4]);c(head,[s*2.35,18.4,-2],[1,2.4,1.2],hem,[0,0,s*24]);c(head,[s*2.7,13.9,0],[1.4,2.6,3.4],wool,[0,0,s*22])}
  c(head,[0,16.4,1.7],[5,6,1.4],wool);c(head,[0,15.2,2.6],[3.4,4,1],wool,[-12,0,0]);}
+/** The faithful are creatures of their own now (#190, morwenna_nun.mjs). Should that be dropped, true puts them back
+ * into her model, with all they did in her animations. */
+export const FAITHFUL=false;
 /** Where the drowned hands are: x, z, height of the wrist, lean. */
 export const HANDS=[[-18,-33,13,8],[2,-38,8,-6],[20,-31,15,-14],[-35,-20,11,20],[36,-17,10,-24],[-9,-28,7,-10],[30,44,10,-22]];
 /** One drowned hand: a thin arm out of the water, a flat palm, four bent fingers and a thumb. */
@@ -298,7 +301,7 @@ m.bone('hands','root',[0,0,0]);
 HANDS.forEach((p,i)=>drowned(m,'drowned_'+i,'hands',p,i));
 // ---- the faithful: people on their knees in the water, cloaked and hooded, bowed to her. Each bends at the waist
 // (faithful_<n>_top) and again at the neck (faithful_<n>_head), so they can bow deeper or look up.
-[[-42,-13,1],[-32,-31,.85],[40,-19,1.1]].forEach(([x,z,k],i)=>faithful(m,'faithful_'+i,[x,z],k,Math.atan2(x,z)/R));
+if(FAITHFUL)[[-42,-13,1],[-32,-31,.85],[40,-19,1.1]].forEach(([x,z,k],i)=>faithful(m,'faithful_'+i,[x,z],k,Math.atan2(x,z)/R));
 for(const b of m.bones)for(const c of b.cubes)c.name=b.name;
 animate(m);
 m.pack();
