@@ -107,7 +107,7 @@ public final class Gems {
             if (all.size() == 1) {
                 bothHands = type.map(WeaponType::twoHanded).orElse(false);
             }
-            if (type.isEmpty() || data.gems().isEmpty()) {
+            if (type.isEmpty() && !Weapons.isRolled(stack) || data.gems().isEmpty()) {
                 continue;
             }
             int slots = slots(registries, stack, perWeapon);
