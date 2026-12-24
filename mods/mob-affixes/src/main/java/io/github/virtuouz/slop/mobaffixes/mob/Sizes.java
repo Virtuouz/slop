@@ -96,6 +96,11 @@ public final class Sizes {
         set(mob, size);
     }
 
+    /** Whether a test gave it its size. */
+    public static boolean isPinned(Mob mob) {
+        return mob.hasAttached(PINNED);
+    }
+
     /** Takes its own hitbox away, to make it like a mob of an older version in tests. */
     public static void forget(Mob mob) {
         mob.removeAttached(WIDTH);
