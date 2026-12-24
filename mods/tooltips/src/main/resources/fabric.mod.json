@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Slop Tooltips",
   "description": "Long tooltips wrap, stay on the screen, scroll when too tall and show their details on Shift.",
-  "authors": ["Gio"],
+  "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "client",
   "entrypoints": {
