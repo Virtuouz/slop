@@ -47,11 +47,15 @@ export function arcs(m,ring,warn,n,from){const C=find(m,ring).pivot;
    if(Math.hypot(x,y)<from)return true;find(m,dst+Math.floor((Math.atan2(y,x)/(2*Math.PI)+1)%1*n)).cubes.push(c);return false})}
  if(!find(m,warn).cubes.length)m.bones.splice(m.bones.indexOf(find(m,warn)),1)}
 /** The outline at night: a cold light on the upper edge of what stands at the top and the sides of a body, and along
- * one side of the bars of a ring. */
-export function moonlit(m,bones,names,[k,a]=[.6,.7]){const lit=(mat,bar)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);
+ * one side of the bars of a ring. A glowing pixel is as bright by day, so the colour is kept close to what is round it:
+ * it all but vanishes in sunlight and still stands off a night sky. Every third cube of what is seen from behind goes
+ * without, or the back is all lines. */
+export function moonlit(m,bones,names,{k=.6,a=.7,tone=[150,164,205],ring=tone}={}){const lit=(mat,bar)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);
    const on=bar?(f=='north'||f=='south'||f=='east'||f=='west')&&x==0:f=='up'?y==0||y==h-1||x==0||x==w-1:f!='down'&&y==0;
-   return on?[...mix(v.slice(0,3),[150,164,205],k),a]:v}};
- for(const b of m.bones){const bar=bones.test(b.name);for(const c of b.cubes)if(bar||names.test(c.name))c.mat=lit(c.mat,bar)}}
+   return on?[...mix(v.slice(0,3),bar?ring:tone,k),a]:v}};
+ let behind=0;
+ for(const b of m.bones){const bar=bones.test(b.name);for(const c of b.cubes){if(/^(train|back|back_slab|hump|collar_back|robe)$/.test(c.name)&&behind++%3==2)continue;
+   if(bar||names.test(c.name))c.mat=lit(c.mat,bar)}}}
 /** The red thread that holds the family up. */
 export const red=(f,w,h,r)=>(x,y)=>[...[104+r()*16,12,16],.55];
 /** Invented script on a strip: short broken strokes, one of them lit. */

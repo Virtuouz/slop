@@ -115,7 +115,7 @@ function build(tw,th){const m=new Model('evoker_nether_star',tw,th,411);
    m.bone('warn_bead_'+i,'warn_'+n,m.bones.at(-1).pivot).cube('warn_bead_'+i,[c.from[0],c.from[1],c.from[2]],[1,5,1],core,{name:'warn',inflate:.02})});
  m.bone('stole_left','torso',[-5,79,0]).bone('stole_right','torso',[5,79,0]).bone('book','body',[0,56,-6]).bone('cover_left','book',[0,56,-6]).bone('cover_right','book',[0,56,-6]);
  for(let i=0;i<9;i++)m.bone('chain_'+i,'body',[0,50,-4]);
- moonlit(m,/^halo/,/^(shoulder|crown|skull|upper|robe)$/);
+ moonlit(m,/^halo/,/^(shoulder|crown|skull|upper|robe)$/,{tone:[118,130,170],ring:[150,164,205]});
  return grow(m,1.1)}
 
 // ---- animation. Rough: idle, walk (gliding) and the weak state of #10.
