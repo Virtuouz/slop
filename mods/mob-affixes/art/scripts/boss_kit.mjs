@@ -54,7 +54,8 @@ export function bake(m,legs,len,loop,pose){
   if(P.core!==undefined)push('core','s',t,fix(P.core));
   for(const l of Object.keys(legs)){const g=legs[l],at=[0,1,2].map(i=>torso[i*4]*g.H[0]+torso[i*4+1]*g.H[1]+torso[i*4+2]*g.H[2]+torso[i*4+3]),off=at.map((v,i)=>v-g.H[i]);
    const[th,kn,ft]=solve(g,off,P.feet?.[l]??[0,0]);
-   push(l,'p',t,off.map(fix));push(l,'r',t,[fix(th),0,0]);push(l+'_lower','r',t,[fix(kn),0,0]);push(l+'_foot','r',t,[fix(ft),0,0]);}}
+   // a sway of the body shifts the weight over planted feet, which stay where they are
+   push(l,'p',t,[off[0]-(P.body?.p?.[0]??0),off[1],off[2]].map(fix));push(l,'r',t,[fix(th),0,0]);push(l+'_lower','r',t,[fix(kn),0,0]);push(l+'_foot','r',t,[fix(ft),0,0]);}}
  m.pose=null;
  // a channel that never leaves rest is left out, so that it doesn't fight what plays on top
  for(const[b,ch]of Object.entries(keys))for(const[c,ks]of Object.entries(ch))
@@ -72,3 +73,20 @@ function thin(ks,tol){
  out.push(ks.at(-1));return out;
 }
 
+
+/** Dim embers along the upper edges of whatever nothing else lies over, so that the back and shoulders can be told
+ * from a night sky by their outline. Run on the packed model, at rest. color: what glows. cover: share of the edge
+ * pixels that do. skip(bone) leaves bones out. */
+export function embers(m,color,cover,seed,skip=()=>false){m.pose=null;const r=rng(seed),Q=m.quads().filter(q=>!skip(q.b)),top=new Map();
+ const lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),on=(q,u,v)=>lerp(lerp(q.p[0],q.p[1],u),lerp(q.p[3],q.p[2],u),v),cell=p=>Math.floor(p[0]/2)+','+Math.floor(p[2]/2);
+ for(const q of Q){if(q.n[1]<.3)continue;const[, ,w,h]=q.uv;for(let i=0;i<=w;i++)for(let j=0;j<=h;j++){const p=on(q,i/w,j/h),k=cell(p);if(!(top.get(k)>=p[1]))top.set(k,p[1])}}
+ for(const q of Q){const[tx,ty,w,h]=q.uv;if(w<3||h<3||q.n[1]<-.3||q.n[1]>.75)continue;
+  // the edge of this face that is highest in the world
+  const edges=[[w,i=>[i,0],i=>[(i+.5)/w,0]],[h,i=>[w-1,i],i=>[1,(i+.5)/h]],[w,i=>[i,h-1],i=>[(i+.5)/w,1]],[h,i=>[0,i],i=>[0,(i+.5)/h]]];
+  const height=([n,,at])=>on(q,...at(0))[1]+on(q,...at(n-1))[1],best=edges.reduce((a,b)=>height(b)>height(a)+.01?b:a);
+  const[n,px,at]=best;let lit=r()<cover;
+  for(let i=0;i<n;i++){if(r()<.35)lit=r()<cover;const p=on(q,...at(i));if(!lit||p[1]<(top.get(cell(p))??-1e9)-2.5)continue;
+   // two pixels deep on faces large enough, so that the line still shows from far away
+   const[x,y]=px(i),c=r()<.2?color.map(v=>Math.min(255,v*1.35)):color,inward=[w>5?x?x==w-1?-1:0:1:0,h>5?y?y==h-1?-1:0:1:0];
+   for(const d of[0,1]){const k=((ty+y+d*inward[1])*m.tw+tx+x+d*inward[0])*4;if(m.tex[k+3]){const v=d?c.map(v=>v*.72):c;m.tex.set([...v,255],k);m.glow.set([...v,255],k)}}}}
+ return m}
