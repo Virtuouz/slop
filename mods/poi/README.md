@@ -212,7 +212,8 @@ steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a 
 - A step names what it reads and writes (`Key`), and can touch nothing else.
 - Each step gets its own random numbers from the seed, so changing one doesn't reshuffle the others.
 - `replace` and `after` make a planner with another or an additional step.
-- A step that fails makes the planner try again with new numbers, 8 times in all.
+- A step that fails makes the planner try again with new numbers, 8 times in all. A step can name
+  an earlier step to go back to first (`redoFrom`).
 - `Plan.CODEC` saves and loads a plan, with a version number.
 
 The steps so far:
@@ -221,6 +222,7 @@ The steps so far:
 - `map` draws the room map and works out the facts about each of its spots.
 - `rooms` gives every spot a room.
 - `layout` makes floors, stairs, rooms and doors of them.
+- `walk` checks that a player gets through, see [The walk](#the-walk).
 
 ### Layout
 
@@ -240,6 +242,29 @@ are boxes of air; walls, floors and ceilings are what is left between them.
 
 `LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
 pictures of a few sample places.
+
+### The walk
+
+The last step lets a player walk the finished plan block by block (`Walkthrough`), knowing it only
+by its records. A plan is kept only if
+
+- every room and the goal are reached from the way in without a fall that hurts, locked parts only
+  after their key and shortcuts from their own side; a hidden way is never the only one to a room
+  that the map reaches otherwise,
+- no spot a player can get or fall into is one that can't be left,
+- every chest can be reached and nothing stands on it or before it, mobs have room,
+- no furniture is in or before a doorway or an end of stairs.
+
+A player jumps one block up and falls up to 3 without harm. A chest and a piece of furniture are one
+solid block each, but `slop_poi:fence` can't be jumped, and `slop_poi:water` and `slop_poi:lava` are
+what they say. An `Opening` of kind `window` is shut, every other kind open. Damage that is not
+written as an opening is not seen. A spiral stair counts as climbable all round its post, since the
+plan doesn't say how it winds.
+
+If the walk fails, up to 3 pieces of furniture are taken out. If that doesn't help, the layout is
+drawn again on the same map, then a new map. Chests, mobs and bosses are never taken out.
+`-PwalkPlans=10000` walks that many plans of each sample recipe in the unit tests and prints how
+many attempts they took and how long.
 
 ### Facts about each spot
 
