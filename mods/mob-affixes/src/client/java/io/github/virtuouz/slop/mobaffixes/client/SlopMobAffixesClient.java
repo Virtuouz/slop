@@ -9,13 +9,17 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.entity.EntityType;
 
 /** Shows tiered mobs and titled minibosses with their own models, if the player has GeckoLib. */
 public final class SlopMobAffixesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
+        // The Diamond skeleton's bone shard is a snowball to the game.
+        EntityRendererRegistry.register(EntityType.SNOWBALL, BoneShardRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(
                 BossPoses.Pose.TYPE,
                 (pose, context) -> VisibleBosses.put(pose, context.player().level().getGameTime()));
