@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.AggroSettings;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayDeque;
@@ -512,6 +513,7 @@ public final class Aggro {
         return mob.getMainHandItem().getItem() instanceof ProjectileWeaponItem
                 || mob.getMainHandItem().getItem() instanceof TridentItem
                 || mob instanceof Witch
+                || BoneShards.throwsShards(mob)
                 || mob instanceof Evoker
                 || mob instanceof Blaze
                 || mob instanceof Ghast
@@ -644,6 +646,7 @@ public final class Aggro {
     private static boolean busy(Mob mob) {
         return Behaviors.isAttacking(mob)
                 || mob.isUsingItem()
+                || BoneShards.THROW.equals(BossPoses.windingUp(mob))
                 || mob instanceof Creeper creeper
                         && (creeper.getSwellDir() > 0 || creeper.isIgnited())
                 || mob instanceof SpellcasterIllager caster && caster.isCastingSpell();

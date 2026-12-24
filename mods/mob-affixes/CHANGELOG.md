@@ -56,6 +56,10 @@
 - Iron and Diamond skeletons have their own magic: a Runebound Adept's enchanted arrow hangs in the air
   before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Fleshless Magus
   closes a ring of bone shards on you and burns away his flesh with each spell.
+- The Diamond skeleton (the Fleshless Magus) has no bow any more: he draws back his arm and throws a
+  shard of bone, as hard and as often as he shot, which you can sidestep, block or hide from. He drops
+  bones where he dropped arrows. Skeletons of this tier in saved worlds lose their bows. The numbers
+  are under `tiers.bone_shard` in the config.
 - Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
   Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look
   at it and drags you aside with a small rift.

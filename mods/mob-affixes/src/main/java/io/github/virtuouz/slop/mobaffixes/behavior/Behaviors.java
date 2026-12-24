@@ -91,6 +91,7 @@ public final class Behaviors {
         Abilities.register();
         ZombieAbilities.register();
         Bodies.register();
+        BoneShards.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
@@ -128,6 +129,7 @@ public final class Behaviors {
     public static void load(Mob mob) {
         if (AffixedMobs.get(mob).tier() != Tier.NONE) {
             LOADED.add(mob);
+            BoneShards.disarm(mob);
         }
     }
 
@@ -257,6 +259,8 @@ public final class Behaviors {
                     Sizes.grow(mob);
                 }
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
+                // Given one anyway, such as by a command.
+                BoneShards.takeBows(mob);
                 AbilityMoves.tick(mob);
                 Bodies.tick(mob);
                 HitProxy.sync(mob);

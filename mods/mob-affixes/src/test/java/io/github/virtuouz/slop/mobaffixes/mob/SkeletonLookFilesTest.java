@@ -61,6 +61,19 @@ class SkeletonLookFilesTest {
         }
     }
 
+    // The throw takes the bow's place (#87), and the server says when the shard leaves.
+    @Test
+    void diamondThrowsInsteadOfDrawing() throws IOException {
+        JsonObject animations =
+                json("animations/look/skeleton/skeleton_diamond.animation.json")
+                        .getAsJsonObject("animations");
+        assertTrue(animations.has("bone_throw"));
+        assertTrue(!animations.has("draw_bow"));
+        JsonObject look = json("looks/skeleton/skeleton_diamond.json");
+        assertTrue(look.getAsJsonObject("strikes").has("bone_throw"));
+        assertTrue(look.getAsJsonObject("parts").has("playing_bone_throw"));
+    }
+
     private JsonObject json(String file) throws IOException {
         try (Reader reader =
                 new InputStreamReader(

@@ -14,7 +14,8 @@ public record Tiers(
         TierSettings iron,
         TierSettings diamond,
         MinibossSettings netherite,
-        MinibossSettings netherStar) {
+        MinibossSettings netherStar,
+        BoneShardSettings boneShard) {
 
     public static final Tiers DEFAULT =
             new Tiers(
@@ -23,8 +24,8 @@ public record Tiers(
                     new TierSettings(3, 2, 1, 1.75, 1.35, 1.15, 4),
                     new TierSettings(0.9, 2, 2, 3, 1.6, 1.4, 8),
                     new MinibossSettings(0.09, List.of(25.0, 50.0, 25.0), 300, 30, 16, 8, 2, 30),
-                    new MinibossSettings(
-                            0.01, List.of(0.0, 0.0, 0.0, 1.0), 600, 50, 24, 14, 3, 60));
+                    new MinibossSettings(0.01, List.of(0.0, 0.0, 0.0, 1.0), 600, 50, 24, 14, 3, 60),
+                    BoneShardSettings.DEFAULT);
 
     static final Codec<Tiers> CODEC =
             RecordCodecBuilder.<Tiers>create(i ->
@@ -38,7 +39,12 @@ public record Tiers(
                                             miniboss("netherite", DEFAULT.netherite)
                                                     .forGetter(Tiers::netherite),
                                             miniboss("nether_star", DEFAULT.netherStar)
-                                                    .forGetter(Tiers::netherStar))
+                                                    .forGetter(Tiers::netherStar),
+                                            Settings.setting(
+                                                            "bone_shard",
+                                                            BoneShardSettings.CODEC,
+                                                            DEFAULT.boneShard)
+                                                    .forGetter(Tiers::boneShard))
                                     .apply(i, Tiers::new))
                     .validate(tiers ->
                             tiers.totalChance() <= 100.000001
