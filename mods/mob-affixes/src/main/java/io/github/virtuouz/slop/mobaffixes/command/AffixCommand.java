@@ -229,6 +229,7 @@ public final class AffixCommand {
                 null);
         AffixedMobs.assign(mob, request.tier(), keywords, false);
         level.addFreshEntityWithPassengers(mob);
+        AffixedMobs.breakOut(level, mob);
         source.sendSuccess(() -> text("spawn.success", "Spawned %s", mob.getDisplayName()), true);
         return 1;
     }
