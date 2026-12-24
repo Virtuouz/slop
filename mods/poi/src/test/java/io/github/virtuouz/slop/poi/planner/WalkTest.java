@@ -301,6 +301,22 @@ class WalkTest {
     }
 
     @Test
+    void aPitThatOnlyAHiddenWayLeadsOutOfIsFound() {
+        // A hidden cellar under the first room, with a hidden ladder.
+        Hand cellar = Hand.house();
+        cellar.rooms.add(new Room(2, box(1, -4, 1, 5, 3, 5), -1, List.of()));
+        cellar.stairs.add(
+                new Stairs(0, 2, Mark.SECRET, Stairs.LADDER, box(4, -4, 3, 1, 7, 1), Facing.WEST));
+        cellar.connect(0, 2, Mark.SECRET, Optional.empty());
+        cellar.sound();
+
+        // A hole that drops whoever didn't find the ladder into it.
+        cellar.openings.add(new Opening("breach", box(2, -1, 2, 1, 2, 1), Facing.NORTH));
+        cellar.found("can get in and not out");
+        assertEquals(1, Walkthrough.walk(cellar.plan()).problems().size());
+    }
+
+    @Test
     void aFallThatHurtsIsNoWay() {
         Hand drop = new Hand();
         drop.rooms.add(new Room(0, box(1, 6, 1, 5, 3, 5), 0, List.of()));
