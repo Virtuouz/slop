@@ -1,8 +1,59 @@
 # Unreleased
 
+- The evoker's Netherite and Nether Star bosses, the Crimson Pontiff and the Sleeping God, have their
+  own models. The Sleeping God now floats, and the Pontiff's hitbox is larger to match him (older
+  configs that still have the old size get the new one). Both take 2.5 s to arrive, during which they
+  can't be hurt. Blood Sigil throws up less when it strikes, and draws its lines thicker.
+- The enderman's Netherite and Nether Star bosses, the Rift Colossus and the Star-Eater, have their
+  own models. The Star-Eater is taller and thinner, and its hitbox with it (older configs that still
+  have the old size get the new one). Both take 2 s to arrive, during which they can't be hurt.
+- The Charnel Titan and the Grave of Nations have their own models and animations: a mound of dead
+  flesh, and a long corpse centipede that draws itself together when it appears. Their hitboxes
+  follow the new shapes, also in older config files that kept the old default sizes.
+- A boss with a finished model is heard and felt walking: each footfall raises dust and, within 12
+  blocks, shakes the view (`camera_shake` in the client settings turns that off).
+- Netherite and Nether Star creepers are 3.5 and 5.8 blocks wide, as wide as their new bodies.
+  Older configs that still have the old widths get these.
+- The World-Ender takes 2.5 s to haul itself up when it appears, and can't be hurt meanwhile.
+- Fixed wrong-colored and half see-through spots on the Iron and Diamond skeleton looks.
+- With Slop Combat installed, Netherite and Nether Star bosses have a stagger bar. A full one brings
+  their weak state sooner, and makes the creeper boss use its great blast next. Its size is
+  `stagger_bar` in `tiers`.
+- Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
+  followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
+  players guard least. A boss that everyone has left calms down after 30 s, and its curses and
+  darkness don't follow a player who leaves. Extra health and rewards for everyone are settings in
+  `minibosses.group`, off by default.
+- With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
+  Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
+  keep their own rewards.
+- In a group, bosses aim some of their moves at other players than the one they are fighting, and
+  split others between several. They turn to them first, and they hear a short chime. `<move>_picks`
+  in the config sets whom each move picks. Iron and Diamond mobs now and then aim a ranged ability
+  at another player (`<ability>_other_chance`). Alone, fights are as before.
 - The groundwork for a model for every tier of creepers, zombies, skeletons, spiders, endermen,
-  witches and evokers. It is off until the art arrives: set `tier_looks` to `true` in
-  `config/slop_mob_affixes_client.json` to try the placeholders.
+  witches and evokers. With GeckoLib installed they are on from Leather to Diamond, and
+  `tier_looks` in `config/slop_mob_affixes_client.json` turns them off. A file that already says
+  `false` stays that way. Their walks follow the mob's real
+  speed, and small details are left out from far away (`detail_distance`). Further away still, mobs
+  from Leather to Diamond look like vanilla ones (`look_distance`).
+- Creepers from Leather to Diamond have their own looks, with their own walks, warnings, fuse and
+  death.
+- Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
+  falls off, and one that lies in its grave and gets up again. It is heard
+  getting up a little earlier than before.
+- Spiders from Leather to Diamond have their own looks: many-legged things that wear a person's face,
+  with their own walks, climbing, warnings and death. Cave spiders stay as
+  they are.
+- Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
+- Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
+  each throw and drinks her potions.
+- The Bloodfire Behemoth and the World-Ender have their own giant bodies, for everyone with
+  GeckoLib, with `tier_looks` on or off. Their flashing lasts as long as the great blast takes to
+  come.
+- A raid captain that is an evoker with its own look carries its banner on its back.
+- A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
+  is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
   fight. The models need GeckoLib and are optional for players.
 - Iron and Diamond mobs are much more common, and Leather a little less. A kill gives less iron and
@@ -40,6 +91,25 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
+- Iron and Diamond skeletons have their own magic: a Runebound Adept's enchanted arrow hangs in the air
+  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Fleshless Magus
+  closes a ring of bone shards on you and burns away his flesh with each spell.
+- The Diamond skeleton (the Fleshless Magus) has no bow any more: he draws back his arm and throws a
+  shard of bone, as hard and as often as he shot, which you can sidestep, block or hide from. He drops
+  bones where he dropped arrows. Skeletons of this tier in saved worlds lose their bows. The numbers
+  are under `tiers.bone_shard` in the config.
+- Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
+  Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look
+  at it and drags you aside with a small rift.
+- Iron and Diamond evokers have their own abilities, weaker forms of the Crimson Pontiff's: a
+  Silent Zealot opens fangs in a cross or throws you back with a rusted halo, and a Flesh
+  Hierophant is warded by its vexes and sweeps a beam of blood.
+- Iron and Diamond spiders have their own abilities, weaker forms of the Crimson Matriarch's: a
+  Silk Stalker spits a slowing strand or leaps onto a web, and a Brood Horror drops from a thread
+  and wraps itself to heal unless you hit it hard.
+- Iron and Diamond witches have their own abilities, weaker forms of the Blight Matron's: a Charm
+  Hag curses with her potions or marks a circle that weakens, and a Rotwood Horror tethers you to
+  drain you and vanishes in smoke when you get close.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

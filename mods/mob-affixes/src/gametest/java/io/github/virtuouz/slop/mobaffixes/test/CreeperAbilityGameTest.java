@@ -320,6 +320,8 @@ public final class CreeperAbilityGameTest implements FabricGameTest {
                     near(helper, creeper.getMaxHealth() * 0.3, creeper.getHealth(), "health left");
                     near(helper, 15, damageFrom(helper, creeper, 10), "burnt out");
                     helper.assertTrue(MobLooks.isMarked(creeper, "burnt_out"), "not shown");
+                    helper.assertTrue(
+                            MobLooks.isMarked(creeper, "second_fuse_used"), "core still whole");
                     helper.assertTrue(Behaviors.isImmobile(creeper), "not standing still");
                     helper.assertFalse(creeper.isIgnited(), "still lit");
                     light.run();
@@ -339,8 +341,16 @@ public final class CreeperAbilityGameTest implements FabricGameTest {
                     // The mark is saved, so a reload doesn't give it another.
                     CompoundTag saved = creeper.saveWithoutId(new CompoundTag());
                     creeper.load(saved);
+                    // Marks aren't saved: forget it as a reload would.
+                    MobLooks.mark(creeper, "second_fuse_used", false);
                     light.run();
                 });
+        helper.runAtTickTime(
+                blast + BURNT_OUT + 7,
+                () ->
+                        helper.assertTrue(
+                                MobLooks.isMarked(creeper, "second_fuse_used"),
+                                "the spent core is not shown"));
         helper.runAtTickTime(
                 blast + BURNT_OUT + FUSE + 12,
                 () -> {

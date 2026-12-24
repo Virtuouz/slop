@@ -1,0 +1,9 @@
+{
+  "trigger": "slop_weapons:kill",
+  "actions": [{ "type": "slop_weapons:heal", "amount": "$strength" }],
+  "price": { "type": "per_unit", "points": 0.4 },
+  "maximum": 6,
+  "share": [0.05, 0.08],
+  "types": "#slop_weapons:any",
+  "weight": 10
+}

@@ -2,12 +2,17 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -37,6 +42,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -57,6 +63,8 @@ import org.joml.Vector3f;
  */
 final class GravelordMoves extends MoveSet {
     static final double SIZE = 1.2;
+    // The length of the spawn animation.
+    private static final int ARRIVAL_TICKS = 50;
 
     static final ParticleOptions IRON = dust(0x6E6A6C, 1);
     static final ParticleOptions RUST = dust(0x8A4A28, 1);
@@ -109,6 +117,23 @@ final class GravelordMoves extends MoveSet {
     @Override
     protected Exposure newExposure() {
         return new Unburdened();
+    }
+
+    /** Only the Grave of Nations has a body that draws itself together. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return AffixedMobs.get(mob).tier() == Tier.NETHER_STAR ? ARRIVAL_TICKS : 0;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 feet = mob.position().add(0, 0.2, 0);
+        Fx.sound(level, feet, SoundEvents.WARDEN_EMERGE, 2, 0.6);
+        Fx.sound(level, feet, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 2, 0.4);
+        Fx.sound(level, feet, SoundEvents.CHAIN_PLACE, 2, 0.5);
+        Fx.debris(level, feet, 60, 2.5);
+        Fx.burst(level, ParticleTypes.SOUL, feet.add(0, 0.5, 0), 20, 2, 0.02);
     }
 
     /** The chains that hold the stone complain more with each move, until they give. */
@@ -202,6 +227,8 @@ final class GravelordMoves extends MoveSet {
                         ParticleTypes.FALLING_DUST, Blocks.REDSTONE_BLOCK.defaultBlockState());
 
         private final List<Display.BlockDisplay> stone = new ArrayList<>();
+        // Blows to its back since it last turned, by who struck them.
+        private final Map<LivingEntity, Integer> backHits = new LinkedHashMap<>();
         private Stage stage = Stage.TEARING;
         private Vec3 stoneAt = Vec3.ZERO;
         private Vec3 last = Vec3.ZERO;
@@ -309,7 +336,7 @@ final class GravelordMoves extends MoveSet {
                 return;
             }
             stage = Stage.FIGHTING;
-            stoneAt = behind(floor);
+            stoneAt = restingPlace(floor);
             raise();
             double radius = grown(values.get("unburdened_fall_radius"));
             for (LivingEntity victim : Foes.within(mob, floor, radius, grown(2))) {
@@ -336,15 +363,54 @@ final class GravelordMoves extends MoveSet {
         }
 
         /**
-         * Behind it, where the stone topples to, if it can lie there: on the same ground, in the
-         * open and with nothing in between. Otherwise where it stands, so it can always get back.
+         * Where the stone topples to: clear of the body, which is longer than its box, so behind it
+         * or beside it. Where there is no room for that, close behind it or where it stands, so it
+         * can always get back.
          */
-        private Vec3 behind(Vec3 floor) {
+        private Vec3 restingPlace(Vec3 floor) {
+            // Across and back, as it faces. The first places are within reach for lifting it again.
+            double side;
+            double[][] places;
+            if (AffixedMobs.get(mob).tier() == Tier.NETHER_STAR) {
+                // Too long to throw it behind the tail at once: beside the body, or else past it.
+                double tail = SlopMobAffixes.CONFIG.get().bodies().centipedeLength() + grown(0.6);
+                side = mob.getBbWidth() / 2 + grown(0.75);
+                places =
+                        new double[][] {
+                            {side, grown(0.5)},
+                            {-side, grown(0.5)},
+                            {side, grown(1.6)},
+                            {-side, grown(1.6)},
+                            {0, tail}
+                        };
+            } else {
+                side = mob.getBbWidth() / 2 + grown(0.75);
+                places =
+                        new double[][] {
+                            {side, grown(0.35)},
+                            {-side, grown(0.35)},
+                            {0, mob.getBbWidth() / 2 + grown(1.25)},
+                            {side, grown(1.4)},
+                            {-side, grown(1.4)}
+                        };
+            }
             Vec3 front = Vec3.directionFromRotation(0, mob.yBodyRot);
-            Vec3 spot = floor.subtract(front.scale(grown(1)));
+            Vec3 right = new Vec3(-front.z, 0, front.x);
+            for (double[] place : places) {
+                Vec3 spot = floor.add(right.scale(place[0])).subtract(front.scale(place[1]));
+                if (canLie(floor, spot) && clearOfBody(spot)) {
+                    return spot;
+                }
+            }
+            Vec3 near = floor.subtract(front.scale(grown(1)));
+            return canLie(floor, near) ? near : floor;
+        }
+
+        /** On the same ground, in the open and with nothing in between. */
+        private boolean canLie(Vec3 floor, Vec3 spot) {
             HitResult under =
                     level().clip(Aim.clip(spot.add(0, 0.5, 0), spot.subtract(0, 0.1, 0), mob));
-            double half = grown(0.5);
+            double half = grown(0.55);
             AABB room =
                     new AABB(
                             spot.x - half,
@@ -353,11 +419,17 @@ final class GravelordMoves extends MoveSet {
                             spot.x + half,
                             spot.y + grown(1.4),
                             spot.z + half);
-            boolean open =
-                    under.getType() != HitResult.Type.MISS
-                            && level().noCollision(mob, room)
-                            && clear(floor.add(0, 0.5, 0), spot.add(0, 0.5, 0));
-            return open ? spot : floor;
+            return under.getType() != HitResult.Type.MISS
+                    && level().noCollision(mob, room)
+                    && clear(floor.add(0, 0.5, 0), spot.add(0, 0.5, 0));
+        }
+
+        /** Whether the stone would stand in none of the parts that trail behind it. */
+        private boolean clearOfBody(Vec3 spot) {
+            return Bodies.parts(mob).stream()
+                    .allMatch(part ->
+                            part.position().subtract(spot).horizontalDistance()
+                                    >= part.getBbWidth() / 2 + grown(0.55));
         }
 
         private boolean clear(Vec3 from, Vec3 to) {
@@ -411,7 +483,36 @@ final class GravelordMoves extends MoveSet {
             return list;
         }
 
+        /**
+         * With several players, it whirls now and then on whoever has been at its back the most, so
+         * that one player can't keep it turned away for the others.
+         */
+        private void turnOnBack(int age) {
+            int every = Math.max(1, values.ticks("unburdened_turn_seconds"));
+            if (age % every != 0 || MoveSet.isAttacking(mob)) {
+                return;
+            }
+            backHits.keySet().removeIf(foe -> !Effects.canAffect(foe) || foe.level() != level());
+            backHits.remove(mob.getTarget());
+            Map.Entry<LivingEntity, Integer> most =
+                    backHits.entrySet().stream().max(Map.Entry.comparingByValue()).orElse(null);
+            if (most != null && Picks.fighters(mob).size() > 1) {
+                LivingEntity striker = most.getKey();
+                Aggro.claim(
+                        mob,
+                        striker,
+                        every,
+                        () ->
+                                stage == Stage.FIGHTING
+                                        && MoveSet.exposure(mob, Unburdened.class) == this);
+                Picks.call(striker);
+                Fx.sound(level(), mob.position(), SoundEvents.ZOMBIE_AMBIENT, 2, 0.4);
+            }
+            backHits.clear();
+        }
+
         private void fighting(int age) {
+            turnOnBack(age);
             if (age >= values.ticks("vulnerable_seconds") && !MoveSet.isAttacking(mob)) {
                 stage = Stage.RETURNING;
                 mob.getNavigation().stop();
@@ -545,6 +646,9 @@ final class GravelordMoves extends MoveSet {
             if (stage == Stage.TEARING
                     || !isFromBehind(mob, source, values.get("gravestone_arc_degrees"))) {
                 return;
+            }
+            if (source.getEntity() instanceof Player player) {
+                backHits.merge(player, 1, Integer::sum);
             }
             Vec3 back = back(0.45, 1.45);
             Fx.burst(level(), RAW, back, 24, grown(0.3), 0);
@@ -705,6 +809,7 @@ final class GravelordMoves extends MoveSet {
                             attack.whole("count"),
                             attack.whole("max"),
                             GravelordMoves::arm);
+            Picks.share(attack, risen);
             for (Zombie zombie : risen) {
                 Vec3 feet = zombie.position();
                 Fx.debris(level, feet, 30, 0.4);

@@ -37,7 +37,7 @@ public final class BossModels {
                                     "magma_breath", 1.5F,
                                     "ember_spit", 1F,
                                     "fissure", 1.5F,
-                                    "burnout", 3F,
+                                    "relight", 0.25F,
                                     "enrage", 1F)),
                     new Look(
                             "gravelord",
@@ -145,6 +145,7 @@ public final class BossModels {
                     0.6F,
                     !toned,
                     look.strikes(),
+                    Map.of(),
                     Map.of(),
                     parts(name, toned),
                     null,

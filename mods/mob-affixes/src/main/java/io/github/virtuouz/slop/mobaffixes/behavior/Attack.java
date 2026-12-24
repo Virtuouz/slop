@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -29,8 +31,15 @@ final class Attack {
     /** Above 1 it runs faster than usual. */
     final double speed;
 
-    final long start;
+    /** When the warning starts. Later than the move where the mob turns to someone first. */
+    long start;
+
     long lastTick;
+
+    private boolean begun;
+
+    /** It is aimed at someone who isn't the mob's own target. */
+    private boolean aside;
 
     /** How long before the strike it stops following, so that a walking player can get away. */
     private final int commits;
@@ -46,6 +55,9 @@ final class Attack {
 
     /** Whom it already hurt, so that a longer strike hits each once. */
     final Set<Entity> hurt = new HashSet<>();
+
+    /** For a move that splits what it has: those it is shared between, the main one first. */
+    List<LivingEntity> spread = List.of();
 
     private final Map<Entity, Long> hurtAgainAt = new HashMap<>();
 
@@ -70,6 +82,53 @@ final class Attack {
     }
 
     /**
+     * Starts it. Where it is aimed at someone else than the mob's own target, the mob first turns
+     * to them, no faster than it turns in a warning, and they hear that they are meant.
+     *
+     * @param main the mob's own target
+     */
+    void start(@Nullable LivingEntity main) {
+        aside = target != null && target != main;
+        if (aside) {
+            Picks.call(target);
+            double yaw =
+                    Math.toDegrees(
+                            Math.atan2(mob.getX() - target.getX(), target.getZ() - mob.getZ()));
+            int turning =
+                    (int) Math.ceil(Math.abs(Mth.wrapDegrees(yaw - mob.getYRot())) / TURN_DEGREES);
+            if (turning > 0) {
+                start += turning;
+                return;
+            }
+        }
+        begin();
+    }
+
+    private void begin() {
+        begun = true;
+        BossPoses.play(mob, move.name(), windUp);
+        move.begin(this);
+    }
+
+    /** It is over. A move that never got to its warning has nothing to undo. */
+    void end() {
+        if (begun) {
+            move.end(this);
+        }
+    }
+
+    /** It is aimed at someone who isn't the mob's own target. */
+    boolean aside() {
+        return aside;
+    }
+
+    /** Those of {@link #spread} or else the target, who are still there. */
+    List<LivingEntity> shared() {
+        List<LivingEntity> all = spread.isEmpty() && target != null ? List.of(target) : spread;
+        return all.stream().filter(this::present).toList();
+    }
+
+    /**
      * Has the boss enter its weak state once this move is over, however many moves it has used and
      * however recently it was in one.
      */
@@ -83,10 +142,22 @@ final class Attack {
      * @param tick since it started
      */
     boolean step(int tick) {
+        if (!begun) {
+            if (present()) {
+                face();
+            }
+            if (tick >= 0) {
+                // They may have walked on while it turned.
+                if (present()) {
+                    spot = target.position();
+                    aim = Aim.at(mob.getEyePosition(), target);
+                }
+                begin();
+            }
+            return false;
+        }
         if (reachable() && move.facesTarget(this, tick)) {
-            mob.lookAt(target, TURN_DEGREES, 30);
-            mob.setYHeadRot(mob.getYRot());
-            mob.setYBodyRot(mob.getYRot());
+            face();
         }
         if (tick < windUp) {
             move.warn(this, tick);
@@ -96,6 +167,12 @@ final class Attack {
             move.follow(this, tick - windUp);
         }
         return tick >= windUp + move.recovery(this);
+    }
+
+    private void face() {
+        mob.lookAt(target, TURN_DEGREES, 30);
+        mob.setYHeadRot(mob.getYRot());
+        mob.setYBodyRot(mob.getYRot());
     }
 
     ServerLevel level() {
@@ -113,7 +190,11 @@ final class Attack {
 
     /** Whether the target is still there, whatever it may aim at. */
     boolean present() {
-        return target != null && target.level() == mob.level() && Effects.canAffect(target);
+        return target != null && present(target);
+    }
+
+    boolean present(LivingEntity foe) {
+        return foe.level() == mob.level() && Effects.canAffect(foe);
     }
 
     /** One of this move's values, such as "range" for "lunge_range". */

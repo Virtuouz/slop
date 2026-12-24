@@ -1,0 +1,6 @@
+{
+  "key.categories.slop_tooltips": "Slop Tooltips",
+  "key.slop_tooltips.details": "Show tooltip details",
+  "tooltip.slop_tooltips.hint": "Hold %s for details",
+  "tooltip.slop_tooltips.scroll": "Scroll: %s-%s of %s"
+}

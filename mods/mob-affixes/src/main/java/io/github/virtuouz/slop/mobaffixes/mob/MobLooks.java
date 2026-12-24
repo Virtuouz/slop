@@ -78,6 +78,11 @@ public final class MobLooks {
         return mob.getAttachedOrElse(MARKS, List.of()).contains(name);
     }
 
+    /** Sends its look again, such as after a creeper's fuse changed. */
+    public static void update(Mob mob) {
+        send(mob, PlayerLookup.tracking(mob));
+    }
+
     private static void send(Mob mob, Iterable<ServerPlayer> players) {
         String type = AffixedMobs.typeOf(mob).toString();
         LookNames.of(type, AffixedMobs.get(mob).tier())

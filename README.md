@@ -4,8 +4,9 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 (`slop_core`) and, under `mods/`, one folder per feature mod.
 
 - [Mob Affixes](mods/mob-affixes/README.md): hostile mobs with prefixes, suffixes and miniboss tiers
-- [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger (in preparation)
+- [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger
 - [Slop Weapons](mods/weapons/README.md): weapons with random effects and tiers (in preparation)
+- [Slop Tooltips](mods/tooltips/README.md): tooltips that wrap, scroll and show details on Shift
 
 Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md). The
 agreed design of the last two mods is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
@@ -54,7 +55,8 @@ See [What was tested](project-setup.md#what-was-tested).
    Its presence turns them on.
 
 The folder joins the build automatically. A feature mod may depend on the core, but never
-directly on another feature mod. Read
+directly on another feature mod. One that stands alone, without the core, sets `standalone=true`
+in its `gradle.properties`. Read
 [Server side first](project-setup.md#server-side-first) before choosing `slop:side`.
 
 ## License

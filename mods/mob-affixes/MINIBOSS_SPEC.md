@@ -109,7 +109,7 @@ a boss's new model sets its line in the defaults. The Nether Star numbers may st
 
 | Miniboss | Its own rule | Moves |
 | --- | --- | --- |
-| Walking Cataclysm | Burnt out for 3 s after its blast, taking x1.75 damage | Headbutt, Cataclysm with pulses, Cinder Lunge, Ember Spit (burning pools), Fissure, Magma Breath |
+| Walking Cataclysm | Runs on its own fire, and is Burnt Out when it is spent (see below) | Headbutt, Cataclysm with pulses, Cinder Lunge, Ember Spit (burning pools), Fissure, Magma Breath |
 | Gravelord | Fallen zombies leave graves that players can seal; hits from behind do x0.3 | Cleave, Raise Dead, Chain Drag, Grasping Dead (raises the zombies of open graves again) |
 | Bone Sovereign | Projectiles do nothing while its guards live | Aimed Arrow, Arrow Rain, Royal Guard, Soul Lance, Bone Prison |
 | Silk Tyrant | Does x1.6 damage to those in webs or slowed by silk, and prefers them. Heals in a cocoon that can be torn open | Slash, Web and Pounce, Silk Spit, Silk Lash, Ambush |
@@ -122,11 +122,91 @@ Every one also has an enrage roar.
 - The Archsummoner's ward is Resistance II, not I. At 20% there was little reason to go for the followers.
 - A test uses every damaging move of a Nether Star miniboss, calm and enraged, on a player in full Protection IV netherite. No single use may take all 20 health. Moves that only call others, and Grasping Dead, are left out of it.
 
+### Whom each move picks
+
+The main target is the one `Aggro` chooses. Each move's `<move>_picks` says whom it goes to:
+
+| Choice | Meaning |
+| --- | --- |
+| `main` | The main target |
+| `farthest` | The player farthest away that the move reaches |
+| `other` | A random player in the fight who isn't the main target |
+| `cluster` | Where the most players are caught |
+| `marked` | Someone the boss has marked: cursed, in silk, looking at it |
+| `all` | Every player the move reaches. A move that splits shares itself between them; another takes the main one |
+
+Only players in the fight that the boss sees and the move reaches are picked. If none fits, it is the
+main target. The one picked as `farthest` or `other` isn't the next one so picked while another
+could be. The choice stays until the move is over. When it isn't the main target, the boss turns to
+them first, at the same speed as during a warning, the warning starts only then, and they hear a
+short chime. A weak state picks for itself.
+
+| Miniboss | `main` | Others |
+| --- | --- | --- |
+| Creeper | Headbutt, Magma Breath | Cinder Lunge `farthest`. Ember Spit `all`: a gob at each of up to 3. Fissure `cluster`, and its forks go toward others |
+| Zombie | Cleave | Chain Drag `farthest`. Raise Dead `all`: the raised ones are spread. Grasping Dead takes every open grave, as ever |
+| Skeleton | Bone Prison | Aimed Arrow `other`. Soul Lance `farthest`. Arrow Rain `cluster`. Royal Guard `all`: each guard takes another |
+| Spider | Slash | Everything but Silk Spit takes someone in silk first. Silk Spit `other`. Web and Pounce, Ambush `farthest`. Silk Lash `marked` |
+| Enderman | Swipe | Behind the Veil `other`. Void Gaze, Void Pull `all` (they already catch everyone). Rift Orbs `all`: in turn, up to 3 |
+| Witch | Potion Bolt | Triple Hex `all`: a circle each, up to 3. Lantern Ray `marked`, the most curses. Crow Swarm `other`. Smoke Step goes away from the nearest |
+| Evoker | Fang Line | Grimoire Pages `all`: the fan is split. Blood Sigil `other`: drawn around them. Crimson Verdict `cluster`. Dark Congregation `all`: the followers are spread |
+
+An Iron or Diamond ability with a range is aimed at another player one time in four
+(`<ability>_other_chance`). Ash Step is a step away, so it stays with the mob's target.
+
+### Group fights
+
+Every mechanic works with one player and with five, and none needs a second. A player is in a boss's
+fight once they have hurt it or it has hurt them, until it calms. They are *there* while alive, in
+survival, in its dimension and within `calm_range` (64). The *extra players* are those there who have
+hurt it, beyond the first, at most `max_extra_players` (4). Alone everything is as before, except
+that a boss now calms down. The settings are in `minibosses.group`; `behavior/Fight` keeps the
+record, saved with the boss.
+
+- **Damage thresholds** grow by `threshold_percent_per_extra_player` (60) for each extra player:
+  tearing the cocoon, cracking the crown and the health that knocks a curse off the reckoning witch.
+  Counted as the state starts.
+- **Burnt Out:** of the fires it can reach it takes the one with the fewest players within
+  `burnout_guard_radius` (4), then the nearest.
+- **Unburdened:** every `unburdened_turn_seconds` (4) he turns to whoever, other than his target,
+  struck his back most since the last turn, until the next one. Anyone seals graves.
+- **Unstrung:** a surrounded skull that finds nowhere to leap slips back to the heap, unless players
+  wait there too. With several players within 12 blocks his guards split up between them.
+- **Blood Price:** Dark Congregation calls `dark_congregation_per_extra_player` (1) more follower
+  for each extra player, vindicators and vexes in turn, and its limit grows as much.
+- **The Reckoning** counts everyone's curses together, up to `reckoning_max_multiplier`.
+- **Sightless** already goes to the loudest.
+- A boss's harmful effects end when their player dies, leaves or changes dimension.
+- The boss bar is shown to everyone in the fight who is there, and to anyone within its range.
+- **Calm:** `calm_seconds` (30) after the last one in the fight is gone, and with no target near, the
+  boss ends its move and weak state, what it called vanishes, it heals
+  `calm_heal_percent_per_second` (5) and its moves (or heat) are counted from the start. Time spent
+  unloaded counts. The limits on cocoon and sacrifice healing for its whole life stay.
+- **Off until the owner agrees:** `health_percent_per_extra_player` (0, suggested 0), or with Slop
+  Combat installed `combat_health_percent_per_extra_player` (0, suggested 175) instead, divides the
+  damage it takes, after armor, by 1 + that share for each extra player. It only grows during a
+  fight and keeps the share of health. Heals of a fixed number of health are divided the same. `reward_min_damage_percent` (0, suggested 10) gives each
+  player who did that share of the damage a set of rewards of their own.
+
 ### Vulnerability states
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
+With Slop Combat, a full stagger bar (`stagger_bar` of the tier, 150 and 250) makes the state due as well. The running move finishes, the 25 s still count, the move count goes on, and whichever comes first starts the state, after which both start over. For the creeper the Cataclysm is its next move, though it is still resting. Nothing fills the bar during a weak state or while the boss can't be hurt. Every state fires the core's `WeakStates.STARTED` and `ENDED` once.
+
 `behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
+
+#### Burnt Out (creeper)
+
+The creeper doesn't count moves like the others. Each special move spends 1 of its `heat` (5), and its glow dims with it. The Cataclysm spends all of it, so the state follows every blast, after the pulses when enraged. The 25 s gap between states doesn't apply.
+
+- For 8 s its core is dark and it takes x1.75 damage. It crawls, at `burnout_crawl_speed` (0.6), to the nearest fire it can walk to within `burnout_search_range` (16, and never past `burnout_search_max_range`, 24), looking every `burnout_search_seconds` (0.5; at Nether Star every `burnout_nether_star_search_seconds`, 1): fire, a lit campfire, lava, magma, its own ember pools, the ground Lunge and Fissure leave burning, or a burning mob or player. That ground shows flames for `smoulder_seconds` (8) and harms nobody. Without one it crawls at its target, or at the nearest player.
+- **Snuffed:** as it goes cold, its own pools and burning ground within `burnt_out_snuff_radius` (5) of it, at most `burnt_out_snuff_max_radius` (8) however large it is, go out in grey smoke. Those farther off stay, and so does any other fire.
+- **Grace:** for the first `burnt_out_grace_seconds` (3) nothing relights it, whatever the fire, so there is always an opening. It may crawl to fire in that time. After it every fire counts, burning players included. Its own pools and ground that land or burn that close to where it went cold during the grace go out too.
+- **Size:** the snuff radius, search range and touching reach grow with the boss: the numbers here are for a creeper 1.15 times its normal size, so they are about 1.9 times as far at Netherite and 3 times at Nether Star, up to the limits above.
+- **Relit:** after the grace, touching fire ends it at once. It then stands still for `burnout_relight_warning_seconds` (1.25), its core glowing up and a ring on the ground showing how far the flare will reach: `burnout_relight_radius` (3) beyond the edge of its body, at every size. The flare knocks back everyone inside for `burnout_relight_damage` (4).
+- **Doused:** standing in water or rain, or a splash water bottle, adds `burnout_douse_seconds` (2), at most `burnout_douse_limit` (2) times. While it is wet, fire can't relight it.
+- It can't light its fuse while cold. Fire never harms it, in or out of the state.
 
 #### Blood Price (the Crimson Pontiff and the Sleeping God)
 
@@ -158,7 +238,7 @@ The chains of the gravestone creak more with each special move, then snap. After
 - After 6 s he walks back to the stone and heaves it up for 1.5 s, his back to whoever he fights. Every blow to his back adds 0.5 s. That ends the state.
 - If he gets no nearer for 3 s, the chains drag the stone back and the state ends.
 
-The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none yet grows with the number of players.
+The stone is made of block displays, so players without the mod see it too. They are removed when the state ends, when he dies or unloads, and when found again after a crash. With several players, the one he faces can't reach his back but the others can; alone, you get behind him while he cleaves, walks or lifts. All numbers are `unburdened_*`, `vulnerable_seconds` and `vulnerable_damage_multiplier`, and none grows with the number of players (see Group fights for the turn).
 
 **Void Herald: Sightless** (9 s). Its eye tears and seals shut with a scream. It can't teleport in any way, projectiles hit it, and its normal AI chooses nothing. It walks (`sightless_speed` 1.2) to the last noise it heard and sweeps there with Swipe, which winds up for 1.1 s instead of 0.5 (`sightless_swipe_windup`) and follows through as much slower. In this state its reach is a circle, 2.63 blocks from its middle to the victim's at today's size, so a sneaking player gets straight away from 1.2 blocks or more:
 

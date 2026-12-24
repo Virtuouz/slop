@@ -1,9 +1,419 @@
 # Slop Combat
 
-A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. **It is
-in preparation and changes nothing in the game yet.**
+A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. It has
+light and heavy attacks, rolls, stamina, blocks, a weapon in each hand and the bosses' stagger bars.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
 what to install when joining. Fabric API is required, and the Slop core is included.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).
+
+## Attacking
+
+Holding a weapon is enough, there is no combat mode. Each tap of the attack key plays the next
+attack of the weapon's combo and, at its hit moment, hits up to 16 enemies in its shape that you can
+see (see below). Holding the key for 0.3 seconds does the heavy attack instead. One click made
+during a swing follows it. Holding the key longer doesn't repeat. It is the attack key as you have
+set it, and the use button is left alone.
+
+- **Light attacks** cost nothing. A weapon with a heavy attack swings them when you let go of the
+  key, one without swings at once.
+- **Heavy attacks** cost 20 stamina, take longer and hit harder. The weapon goes back while you
+  hold, heaves once more and strikes. A heavy attack ends the combo. Without enough stamina there is none: the bar
+  shakes red with a low note.
+
+- **The hit** comes early in the swing and the rest is follow-through. With a sword or a dagger a
+  light attack hits within 0.1 seconds of letting go of the key, an axe 0.15 and a hammer 0.2. A
+  heavy one hits after the hold: a dagger 0.15 seconds later, a sword 0.2, an axe 0.35, a hammer
+  0.45.
+- **Damage** is vanilla's own attack, so enchantments, armor, critical hits, sprint knockback,
+  statistics and other mods' checks work as before. A swing costs durability once, however many it
+  hits. Vanilla's sweep is off. Each light attack of a combo scales the damage a little, and the combo as a
+  whole does what single swings would.
+- **Speed** follows the weapon's attack speed, including haste and mining fatigue. There is no
+  weak early hit: a new swing starts when the last one ends.
+- **While swinging** you walk at 60% speed (the moveset's `move_speed`). Switching items, dying or
+  changing dimension ends the swing and its slowing, and its hit is lost.
+- **Enemies:** a swing takes along monsters, mobs that are attacking, and other players you can
+  hurt. Neutral monsters, such as endermen, zombified piglins and piglins, count only while they
+  attack.
+- **Spared:** villagers, traders, animals and neutral mobs that aren't attacking, golems, your own
+  pets, allies of your team, armor stands, boats and other things that aren't alive are only hit
+  when you aim at them.
+- **Mining:** a click at a block in reach mines it, unless an enemy is where the swing would go.
+  Holding on to mine never turns into a heavy attack, also when you move onto the block within the
+  0.3 seconds.
+- **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
+- Batting back a ghast's fireball happens at once, as in vanilla.
+
+## A weapon in each hand
+
+Put a weapon with a moveset into the off hand and both fight. Nothing to switch on.
+
+- **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
+  hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
+  to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
+  stack. Until then the off hand does nothing and a line above the hotbar says why.
+- **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
+  block) works as ever and is never a pair.
+- **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
+  its own damage, reach, enchantments, effects, gems and stagger, and wear its own durability. With
+  both at once each does its share, not the whole.
+- **Damage:** 15% more over time than one weapon (`dual.damage_bonus`). Each hand's hits count by
+  that weapon's own numbers, so a weak weapon in the other hand lowers the pair's damage, and no
+  pair does more than 15% above its stronger weapon.
+- **Speed** is the average of both attack speeds.
+- **Blocking** prevents 40% instead of 60% (`dual.block_reduction`).
+- **Gems:** a hit sets off only the gems in the weapon that lands it. What gems and effects do on
+  other occasions (a block, a roll, being hurt, the skill key, Blood Debt holding damage back) stays
+  as with one weapon: effects act from the main hand, gems from both.
+
+Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
+main hand's third attack with both. The heavy attack is the main hand's.
+
+### Pairs in data packs
+
+`data/<pack>/slop_combat/dual/<name>.json` gives some pairs their own combo. For example,
+`data/mypack/slop_combat/dual/sword_and_dagger.json`:
+
+```json
+{
+  "main": { "items": "#minecraft:swords" },
+  "off": { "moveset": "slop_combat:dagger" },
+  "priority": 0,
+  "speed": 1.0,
+  "move_speed": 0.6,
+  "combo_reset": 1.0,
+  "light": [
+    { "hand": "main", "attack": { "shape": { "type": "arc", "reach": 3.0, "angle": 100 }, "hit_at": 0.45, "hit_ticks": 2, "duration": 1.0, "damage": 1.0 } },
+    { "hand": "off", "attack": { "shape": { "type": "line", "length": 2.8, "width": 1.0 }, "hit_at": 0.4, "hit_ticks": 2, "duration": 0.8, "damage": 0.8 } },
+    { "hand": "both", "attack": { "shape": { "type": "arc", "reach": 3.2, "angle": 120 }, "hit_at": 0.5, "hit_ticks": 3, "duration": 1.3, "damage": 1.3, "stagger": 8 } }
+  ],
+  "heavy": { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 4, "duration": 1.5, "damage": 1.7, "stagger": 15 },
+  "block": { "angle": 120, "reduction": 0.4 }
+}
+```
+
+- `main` and `off`: each either `items` (an ID, a `#tag` or a list) or `moveset`.
+- `light`: 1 to 16 attacks, as in a moveset, each with the `hand` that strikes: `main`, `off` or
+  `both`. An attack's `damage` only shares the pair's damage out between the hits: the engine scales
+  them to the 15%.
+- `heavy` (none), `block` (the main hand's angle with `dual.block_reduction`), `speed` (a factor on
+  the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1).
+
+The file that names both hands most exactly wins (an item over a tag over a moveset), then the
+higher `priority`, then the ID in alphabetical order.
+
+## Rolling
+
+Press **R** (changeable under Controls, "Slop Combat") to roll the way you are moving, or backward if
+you stand still. It costs 25 stamina.
+
+- **No damage for the first 0.3 seconds**, 6 server ticks from when the server accepts the roll.
+  After that hitboxes count as normal. No attack is excepted: only the void and `/kill` get through.
+- A hit kept off this way does nothing at all: no knockback, pull, fire, frost, harmful effect,
+  armor wear or hurt sound. Projectiles fly past, and a poison cloud or burning ground you are still
+  in affects you as soon as the protection ends. What already burns or poisons you goes on, without
+  damage for those ticks.
+- The roll takes 0.4 seconds and goes 3.5 blocks, faster than a sprint. Another can start 0.4 seconds
+  after it. You can't attack or steer until it ends.
+- **A swing** is called off by a roll up to 2 ticks before its hit. Pressed later, the roll waits for
+  the hit and then starts. Light hits come so early that this means a roll pressed in the same
+  tick; a heavy swing has longer.
+- **Where:** from the ground, water or lava, also just after stepping off. Not while a screen is
+  open, riding, sleeping, gliding, flying or using an item. It lowers a raised shield.
+- **Terrain:** walls and steps count as when walking. Over an edge you fall, with normal fall damage.
+  On ice you slide on a little at the end. In water and lava you get 60% as far.
+- **Armor** changes nothing. Whatever slows you shortens the roll as much. Speed doesn't lengthen it.
+- The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
+  and hear a rustle.
+
+## Stamina
+
+You have 100. It comes back at 20 a second, starting a second after you last used some. Only that
+refills it: leaving the game, dying, changing dimension and switching weapons don't. Creative mode
+uses none. A small bar below the crosshair shows it while it isn't full, with a mark at the cost of
+a heavy attack. Below the mark the bar turns dull.
+
+## How it looks
+
+Swings, rolls and blocks have poses in first and third person, also for the other players you see.
+A swing's pose is made from the attack's own numbers, so a moveset from a data pack looks right
+without any art:
+
+- **Which movement:** a `line` thrusts, a `circle` around you spins and one in front of you slams,
+  and an `arc` sweeps from one side to the other. A narrow arc (up to 60 degrees, or 100 for a heavy
+  attack) chops down from over the head.
+- **Which way:** the light combo goes there and back. A backhand rises, a narrow arc falls on the
+  slant, and a heavy attack comes down from high with the body behind it. Standing still, you step
+  into a hard hit.
+- **When:** the blade passes the enemy at the hit moment, and stays there for a moment. That moment
+  changes nothing about the timing.
+- **How heavy:** slow weapons and two-handed ones wind back further, strike later and bounce where
+  they stop. A dagger is quick and close.
+- **Holding** the attack key draws the weapon back for the heavy attack.
+
+A `pose` in an attack changes this, see [Movesets](#movesets). In your own view only the hands and
+the weapon move: the view is never turned or tilted, and the field of view changes nothing. A roll
+takes your hands down, and others see you tumble. Hitboxes never change with a pose. A shape that
+another mod adds, a weapon being eaten or drawn like a bow, and a player in a state without a pose
+all move as in vanilla.
+
+## Blocking
+
+Hold the use key with a weapon to block. A click that would do something else does that instead:
+doors, chests, villagers and everything else you can use work as before, as do stripping logs with
+an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
+
+| | Weapon | Shield |
+|---|---|---|
+| Damage prevented | 60% | 100%, as in vanilla |
+| Angle in front | 120° | 180° |
+| Perfect if raised at most | 0.25 s before the hit | 0.35 s before the hit |
+| Stamina cost | 5 + 1 per point of damage prevented, at most 40 | half of that |
+
+- A **perfect block** takes no damage and costs no stamina, and counts 15 towards the attacker's
+  stagger.
+- After lowering, a raise within 0.5 s blocks but can't be perfect, so clicking fast doesn't help.
+- With too little stamina your weapon's **guard breaks**: the hit does full damage and you can't
+  block with a weapon for a second. A shield never breaks this way.
+- What goes through vanilla's shields goes through every block, and weapons don't stop explosions
+  either.
+- A weapon's part is taken off **before armor**, where vanilla's shield acts: armor then works on
+  the smaller hit and wears less.
+- While blocking you walk at half speed and can't swing, and you can't block during a swing.
+- Shields are vanilla's own, so axes disable them and attackers are pushed back as ever. They block
+  from the moment they are raised, not a quarter of a second later.
+- **Rolling** ends your block, also a shield's, and you can't block during a roll. Keep the use key
+  held and the block goes up again when the roll is over, but not as a perfect one: after a roll that
+  ended a block, the 0.5 s count from the roll's end. A hit the roll keeps off is no block and costs
+  nothing.
+- Each block has its sound and sparks, a perfect one and a broken guard their own. A weapon that
+  blocks is held across in front, and glints on a perfect block.
+- The server decides all of it, timed by when it heard of the raise.
+
+## Stagger
+
+Heavy attacks and perfect blocks fill a boss's stagger bar, light attacks don't. A heavy attack adds
+its moveset's `stagger` (sword 15, hammer 22.5, axe 18, dagger 9), a perfect block 15. Some weapon
+effects add points too.
+
+- **Who has one:** the Wither, the Warden and the Elder Guardian (the entity tag
+  `slop_combat:staggerable`), and the mobs another mod registers. Ordinary mobs and players have
+  none. The Ender Dragon has none either, even in the tag: it flies by its fight's own phases.
+- **Size:** 100 for a vanilla boss. Each further player who has hurt it in the last minute adds half
+  of that, up to four of them (300).
+- **Falling:** after 8 seconds without a gain it loses 3 points a second.
+- **Full:** a vanilla boss can't act for 3 seconds and takes 1.25 times the damage. It counts as a
+  weak state, so effects that wait for one work, and nothing goes into the bar meanwhile. The Wither
+  takes nothing while it appears, nor the Warden while it digs itself in or out.
+- **Where you see it:** a thin bar right under the boss's own bar. A mob without a boss bar, such as
+  the Warden, gets its name and the bar below the last boss bar, for the players who fought it in the
+  last minute and are within 48 blocks, once something is in it. Full, it lights up and pulses, and
+  runs out while the boss is stopped.
+
+Nothing is saved: a bar is gone when its mob dies or unloads and when the server stops.
+
+## Settings
+
+`config/slop_combat.json` on the server. `/slop reload` reads it again.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `config_version` | Leave it as it is: an older file is moved to new defaults by it | `2` |
+| `stamina_max` | The most stamina a player has (1 to 10000) | `100` |
+| `stamina_per_second` | What comes back each second (0 to 10000) | `20` |
+| `stamina_delay_seconds` | How long after a use nothing comes back (0 to 60) | `1` |
+| `heavy_cost` | What a heavy attack costs (0 to 10000) | `20` |
+| `heavy_hold_seconds` | How long the attack key is held for a heavy attack (0.1 to 2) | `0.3` |
+| `roll_cost` | What a roll costs (0 to 10000) | `25` |
+| `roll_protection_seconds` | How long no damage gets through (0 to 2) | `0.3` |
+| `roll_seconds` | How long a roll takes (0.1 to 2) | `0.4` |
+| `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
+| `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.4` |
+
+The `stagger` setting holds the values of the stagger bars:
+
+| In `stagger` | Meaning | Default |
+|---|---|---|
+| `vanilla_bar` | A vanilla boss's bar, for one player | `100` |
+| `per_extra_player`, `max_extra_players` | How much of it each further player adds, and for how many | `0.5`, `4` |
+| `player_memory_seconds` | How long after their last hit a player still counts | `60` |
+| `fall_per_second`, `fall_delay_seconds` | How fast a bar falls, and how long after the last gain | `3`, `8` |
+| `stun_seconds`, `stun_damage` | How long a vanilla boss is stopped, and the factor on damage meanwhile | `3`, `1.25` |
+| `full_hold_seconds` | How long another mod's full bar waits for its weak state | `60` |
+
+The `block` setting holds the values of blocking:
+
+| In `block` | Meaning | Default |
+|---|---|---|
+| `cost_base`, `cost_per_damage`, `cost_max` | What a block costs | `5`, `1`, `40` |
+| `shield_cost_factor` | The part of it a shield pays (0 to 1) | `0.5` |
+| `shield_angle` | A shield's angle in front (180 to 360) | `180` |
+| `perfect_seconds`, `shield_perfect_seconds` | How long before a hit a perfect block is raised | `0.25`, `0.35` |
+| `rearm_seconds` | How soon after lowering a raise can't be perfect | `0.5` |
+| `guard_break_seconds` | How long a broken guard stays down | `1` |
+| `move_speed` | Speed while blocking with a weapon (0 to 1) | `0.5` |
+| `perfect_stagger` | Stagger a perfect block counts | `15` |
+
+A weapon's angle and the part it prevents are its moveset's `block`.
+
+The `dual` setting is for a weapon in each hand:
+
+| In `dual` | Meaning | Default |
+|---|---|---|
+| `damage_bonus` | A pair's damage over time, where one weapon's is 1 (0.1 to 4) | `1.15` |
+| `block_reduction` | The part of the damage a pair's block prevents (0 to 1) | `0.4` |
+| `items` | By item ID or `#tag`: `moveset`, `two_handed`, `dual_wield` | none |
+| `pairs` | `main`, `off` (ID or `#tag`) and `style`: a pair file's ID, or `light` and the rest as in one | none |
+
+What is set here wins over data packs, which win over the guess. An entry with a mistake is named in
+the log and skipped. Players get the server's values when they join. For example:
+
+```json
+"dual": {
+  "damage_bonus": 1.15,
+  "block_reduction": 0.4,
+  "items": {
+    "#minecraft:axes": { "dual_wield": false },
+    "somemod:big_blade": { "moveset": "slop_combat:hammer", "two_handed": true }
+  },
+  "pairs": [
+    { "main": "minecraft:iron_sword", "off": "#minecraft:swords", "style": "mypack:sword_and_dagger" }
+  ]
+}
+```
+
+Bare hands, items without a moveset (tools, bows, the trident) and servers without the mod behave
+exactly as in vanilla.
+
+## Movesets and weapons in data packs
+
+The server and every player get the server's values. Changes need a restart of the world:
+`/reload` doesn't read these files again.
+
+A file with a wrong or unknown field is skipped, and the log names the file and the field. A file
+that isn't valid JSON at all stops the world from loading, as with other data pack files of this
+kind.
+
+### Movesets
+
+`data/<pack>/slop_combat/moveset/<name>.json` says how a kind of weapon fights. It has the ID
+`<pack>:<name>`. The engine's own are `slop_combat:sword`, `axe`, `dagger` and `hammer`. To change
+one, put a file at the same path into your data pack.
+
+```json
+{
+  "two_handed": true,
+  "move_speed": 0.6,
+  "combo_reset": 1.0,
+  "light": [
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 4, "duration": 1.0, "damage": 0.95 },
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 4, "duration": 1.0, "damage": 1.05 }
+  ],
+  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "hit_ticks": 4, "duration": 1.6, "damage": 1.8, "stagger": 22.5 },
+  "block": { "angle": 120, "reduction": 0.6 }
+}
+```
+
+| Field | Meaning | If left out |
+|---|---|---|
+| `light` | The light attacks of the combo, in order, 1 to 16 | required |
+| `heavy` | The heavy attack | none |
+| `block` | `angle` in front in degrees, and `reduction`, the part of the damage prevented (0 to 1) | can't block |
+| `two_handed` | Takes both hands | `false` |
+| `grip` | How much grip holding it in one hand of a pair takes, if two-handed (0 to 1024) | `1` |
+| `move_speed` | Speed while swinging, as a part of the normal one (0 to 1) | `0.6` |
+| `combo_reset` | How long after a swing the next click still continues the combo, where 1 is one swing (0 to 10). Later it starts over, as it does after switching items | `1.0` |
+
+An attack:
+
+| Field | Meaning |
+|---|---|
+| `shape` | Where it hits, see below |
+| `hit_at` | When it hits, as a part of the duration (0 to 1) |
+| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon (0 to 200). Optional, without a limit if left out |
+| `duration` | 0.1 to 10. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
+| `damage` | Factor on the weapon's damage (0 to 10) |
+| `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
+| `pose` | How it looks, where the shape shouldn't decide. Every field may be left out, see below |
+
+| In `pose` | Meaning |
+|---|---|
+| `style` | `sweep`, `overhead`, `thrust`, `slam`, `spin`, or `vanilla` for the game's own arm swing |
+| `from` | The side a swing starts on: `main` hand's or `off` |
+| `tilt` | How far a sweep falls from its start to its end, in degrees (-90 to 90). Below 0 it rises |
+| `weight` | From 0, quick and light, to 1, slow to start and hard to stop |
+
+The light combo must do as much damage over time as single swings, so that a moveset never changes
+how strong a weapon is: the sum of `damage` divided by the sum of `duration` is 0.98 to 1.02.
+Otherwise the log warns.
+
+Shapes are measured from the attacker's eyes, in blocks and degrees:
+
+| `type` | Fields | What it covers |
+|---|---|---|
+| `arc` | `reach`, `angle`, `height` (3) | A slice in front. `angle` is the whole opening. Its height is a band that tilts up and down with the look, at most 60 degrees |
+| `circle` | `radius`, `offset` (0), `height` (3) | A flat circle around the attacker, or `offset` blocks in front. It ignores looking up and down |
+| `line` | `length`, `width` | A thrust straight along the look |
+
+Another mod can add shapes. Their type is written with its namespace.
+
+### Which item uses which
+
+`data/<pack>/slop_combat/weapon/<name>.json` names either items or what their attributes must be:
+
+```json
+{ "items": "#slop_weapons:hammers", "moveset": "slop_combat:hammer", "priority": 10 }
+```
+
+```json
+{ "attributes": { "min_attack_speed": 1.8 }, "moveset": "slop_combat:dagger" }
+```
+
+- `items`: an item ID, a tag with `#`, or a list of both. Items of mods that aren't installed are
+  ignored.
+- `attributes`: any of `min_attack_speed`, `max_attack_speed`, `min_attack_damage` and
+  `max_attack_damage`, as the item's tooltip shows them. `{}` matches every item with attack damage.
+- `moveset`: a moveset's ID, or `slop_combat:none` to keep vanilla behavior.
+- `priority`: a whole number, 0 if left out.
+
+The engine looks first at the entries that name the item. The highest `priority` wins, then an item
+ID over a tag, then the file's ID in alphabetical order. Only if none matches, the entries with
+`attributes` guess, again by priority. An item with no match, or without attack damage for a guess,
+behaves as in vanilla. An entry for a moveset that doesn't exist is passed over.
+
+| Own entry | Items | Moveset | Priority |
+|---|---|---|---|
+| `swords` | `#minecraft:swords` | sword | -10 |
+| `axes` | `#minecraft:axes` | axe | -10 |
+| `tools` | pickaxes, shovels, hoes | none | -10 |
+| `trident` | the trident, whose throw would clash with blocking | none | -10 |
+| `guess_axe` | speed at most 1.2, damage at least 6 | axe | 0 |
+| `guess_dagger` | speed at least 1.8 | dagger | 0 |
+| `guess_sword` | every other item with attack damage | sword | -10 |
+
+So an entry of your own without a `priority` already beats these. To switch a weapon back to
+vanilla:
+
+```json
+{ "items": "minecraft:mace", "moveset": "slop_combat:none" }
+```
+
+## For other mods
+
+`io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
+item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape,
+`Stamina.get` and `Stamina.spend` read and use a player's stamina on the server. A roll fires the
+core's `CombatSignals.ROLL` once, on the server.
+
+`DualWielding.of(player)` tells the pair a player fights with. `DualWielding.ALLOW` adds a rule for
+who may (register it on both sides), `DualWielding.grip()` is the grip attribute and
+`DualWielding.oneHanded()` the component. A mod without this one adds a rule for one-handed stacks
+with the core's `DualWield.oneHandedWhen`, as Slop Weapons does for its effect and gem. The core's `DualWield.paired` and `DualWield.striking`
+tell other mods the same without this mod: during a hit of a pair, the striking weapon reads as the
+main hand's item and the other as the off hand's.
+
+A mob gets a stagger bar with the core's `Stagger.register`. Its `StaggerTarget` gives the size for
+one player (0 while it can't be filled), is told once when the bar is full, and may give the mob's
+boss bar to draw under. A full bar is emptied when `WeakStates.STARTED` fires for the mob.

@@ -1,0 +1,17 @@
+{
+  "trigger": "slop_weapons:hit",
+  "conditions": [
+    {
+      "type": "slop_weapons:any_of",
+      "conditions": [
+        { "type": "slop_weapons:target_exposed" },
+        { "type": "slop_weapons:target_health_below", "fraction": 0.3 }
+      ]
+    }
+  ],
+  "actions": [{ "type": "slop_weapons:bonus_damage", "amount": "$strength" }],
+  "price": { "type": "damage_per_second", "uptime": 0.35 },
+  "share": [0.08, 0.14],
+  "types": "#slop_weapons:any",
+  "weight": 10
+}

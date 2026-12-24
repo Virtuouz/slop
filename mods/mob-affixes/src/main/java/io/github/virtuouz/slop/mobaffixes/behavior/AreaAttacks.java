@@ -60,6 +60,17 @@ final class AreaAttacks {
         }
     }
 
+    /** Across the ground, from the edge of the mob's body to the edge of the target's. */
+    static double gap(Mob mob, LivingEntity target) {
+        return target.position().subtract(mob.position()).horizontalDistance()
+                - (mob.getBbWidth() + target.getBbWidth()) / 2;
+    }
+
+    /** From the edge of the mob's body, which is wider on the higher tiers, to the target. */
+    static double fromBody(Mob mob, LivingEntity target) {
+        return mob.distanceTo(target) - mob.getBbWidth() / 2;
+    }
+
     static boolean inReach(Mob mob, LivingEntity target, double reach) {
         return mob.getBoundingBox().inflate(reach, 1, reach).intersects(target.getBoundingBox());
     }

@@ -3,14 +3,19 @@
   "id": "slop_combat",
   "version": "${version}",
   "name": "Slop Combat",
-  "description": "Movesets, rolls, blocks, stamina and stagger. In preparation.",
-  "authors": ["Gio"],
+  "description": "Weapons swing in movesets, with light and heavy attacks, rolls, stamina, blocks and perfect blocks.",
+  "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.combat.SlopCombat"],
     "client": ["io.github.virtuouz.slop.combat.client.SlopCombatClient"]
   },
+  "mixins": [
+    "slop_combat.mixins.json",
+    { "config": "slop_combat.client.mixins.json", "environment": "client" },
+    { "config": "slop_combat.poses.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",

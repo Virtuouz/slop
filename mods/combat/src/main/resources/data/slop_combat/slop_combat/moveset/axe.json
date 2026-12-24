@@ -1,0 +1,44 @@
+{
+  "two_handed": false,
+  "move_speed": 0.6,
+  "light": [
+    {
+      "shape": {
+        "type": "arc",
+        "reach": 3.0,
+        "angle": 90
+      },
+      "hit_at": 0.55,
+      "hit_ticks": 3,
+      "duration": 1.0,
+      "damage": 0.95
+    },
+    {
+      "shape": {
+        "type": "arc",
+        "reach": 3.0,
+        "angle": 70
+      },
+      "hit_at": 0.6,
+      "hit_ticks": 3,
+      "duration": 1.0,
+      "damage": 1.05
+    }
+  ],
+  "heavy": {
+    "shape": {
+      "type": "arc",
+      "reach": 3.2,
+      "angle": 60
+    },
+    "hit_at": 0.65,
+    "hit_ticks": 7,
+    "duration": 1.6,
+    "damage": 1.85,
+    "stagger": 18
+  },
+  "block": {
+    "angle": 120,
+    "reduction": 0.6
+  }
+}

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Archsummoner: a blood priest with a chained grimoire. His congregation wards him, and his
@@ -51,6 +53,8 @@ final class ArchsummonerMoves extends MoveSet {
             new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.PAPER));
 
     // The evoker's own AI only flees or strolls, so it has to be told to come closer.
+    // As long as the models' spawn animation.
+    private static final int ARRIVAL_TICKS = 50;
     private static final int WALK_TICKS = 10;
     private static final double WALK_SPEED = 0.6;
     // The resistance lasts four times this, so it ends soon after the last mob dies.
@@ -77,6 +81,21 @@ final class ArchsummonerMoves extends MoveSet {
     @Override
     protected Exposure newExposure() {
         return new BloodPrice();
+    }
+
+    /** The Pontiff rises from his knees and the Sleeping God is let down on its threads. */
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        return ARRIVAL_TICKS;
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 at = mob.position();
+        Fx.sound(level, at, SoundEvents.BELL_BLOCK, 3, 0.5);
+        Fx.sound(level, at, SoundEvents.BELL_RESONATE, 2, 0.6);
+        Fx.sound(level, at, SoundEvents.CHAIN_PLACE, 3, 0.5);
     }
 
     @Override
@@ -120,13 +139,41 @@ final class ArchsummonerMoves extends MoveSet {
         ServerLevel level = (ServerLevel) mob.level();
         Vec3 heart = mob.getBoundingBox().getCenter();
         for (Mob servant : servants) {
-            Vec3 other = servant.getBoundingBox().getCenter();
-            Fx.line(level, BLOOD.dust(1), heart, other, 0.4);
-            // A bright bead runs along the thread toward him.
-            double along = level.getGameTime() % 20 / 20.0;
-            Fx.dot(level, BLOOD.dust(1.6), other.lerp(heart, along));
+            thread(level, heart, servant.getBoundingBox().getCenter(), 1);
         }
         Fx.ring(level, BLOOD.dust(0.8), heart, 0.9, 10, level.getGameTime() * 0.1);
+    }
+
+    /** A red thread of a ward, from the one it keeps safe to one who keeps it so. */
+    static void thread(ServerLevel level, Vec3 heart, Vec3 other, double size) {
+        Fx.line(level, BLOOD.dust(size), heart, other, 0.4);
+        // A bright bead runs along the thread toward him.
+        double along = level.getGameTime() % 20 / 20.0;
+        Fx.dot(level, BLOOD.dust(1.6 * size), other.lerp(heart, along));
+    }
+
+    /**
+     * Real fangs on this spot. They bite anything that isn't a raider, so none open under a
+     * bystander.
+     */
+    @Nullable
+    static EvokerFangs fangs(Mob mob, ServerLevel level, Vec3 at) {
+        AABB jaws = new AABB(at, at).inflate(0.5, 0, 0.5).expandTowards(0, 1, 0);
+        if (!level.getEntitiesOfClass(
+                        LivingEntity.class,
+                        jaws,
+                        other ->
+                                !(other instanceof Player)
+                                        && !Foes.isFoe(mob, other)
+                                        && !mob.isAlliedTo(other))
+                .isEmpty()) {
+            return null;
+        }
+        Vec3 way = at.subtract(mob.position());
+        float yaw = (float) Mth.atan2(way.z, way.x);
+        EvokerFangs fangs = new EvokerFangs(level, at.x, at.y, at.z, yaw, 0, mob);
+        level.addFreshEntity(fangs);
+        return fangs;
     }
 
     @Override
@@ -154,7 +201,17 @@ final class ArchsummonerMoves extends MoveSet {
 
     /** Where the open grimoire floats while he reads from it. */
     private static Vec3 book(Mob mob) {
-        return Aim.point(mob, 1, 1.9, 0);
+        return body(mob, new Vec3(1, 1.9, 0), new Vec3(0.57, 1.11, 0), new Vec3(0.16, 1.53, 0));
+    }
+
+    /**
+     * A place on the body, ahead, up and to its right. The two boss tiers have models of their own,
+     * where the same thing is elsewhere. The Sleeping God has no book: it casts from its breast.
+     */
+    private static Vec3 body(Mob mob, Vec3 old, Vec3 pontiff, Vec3 god) {
+        Tier tier = AffixedMobs.get(mob).tier();
+        Vec3 at = tier == Tier.NETHERITE ? pontiff : tier == Tier.NETHER_STAR ? god : old;
+        return Aim.point(mob, at.x, at.y, at.z);
     }
 
     private static Vec3 above(Vec3 spot, double height) {
@@ -441,12 +498,16 @@ final class ArchsummonerMoves extends MoveSet {
 
         /** Where the grimoire hangs in the animation, above and before him. */
         private Vec3 book() {
-            return Aim.point(mob, grown(0.7), grown(3.4), 0);
+            return body(
+                    mob,
+                    new Vec3(grown(0.7), grown(3.4), 0),
+                    new Vec3(0.95, 2.23, 0),
+                    new Vec3(0.4, 1.75, 0));
         }
 
         private void draw(int age) {
             ServerLevel level = level();
-            Vec3 foot = mob.position();
+            Vec3 foot = Bodies.foot(mob);
             double radius = grown(values.get("price_ring_radius"));
             if (age % 4 == 0) {
                 int points = (int) (radius * 14);
@@ -461,7 +522,12 @@ final class ArchsummonerMoves extends MoveSet {
                 Fx.burst(level, ParticleTypes.CRIMSON_SPORE, above(foot, 0.5), 8, radius / 2, 0);
                 // The chains, from the book to his wrists.
                 for (int side = -1; side <= 1; side += 2) {
-                    Vec3 wrist = Aim.point(mob, 0, grown(2), side * grown(1.1));
+                    Vec3 wrist =
+                            body(
+                                    mob,
+                                    new Vec3(0, grown(2), side * grown(1.1)),
+                                    new Vec3(0.86, 0.6, side * 1.2),
+                                    new Vec3(0.8, 1.45, side * 0.78));
                     Fx.line(level, IRON.dust(1), book(), wrist, 0.18);
                 }
             }
@@ -645,21 +711,9 @@ final class ArchsummonerMoves extends MoveSet {
         }
 
         private static void bite(Mob mob, ServerLevel level, Vec3 at) {
-            // Real fangs bite anything that isn't a raider, so none open under a bystander.
-            AABB jaws = new AABB(at, at).inflate(0.5, 0, 0.5).expandTowards(0, 1, 0);
-            if (!level.getEntitiesOfClass(
-                            LivingEntity.class,
-                            jaws,
-                            other ->
-                                    !(other instanceof Player)
-                                            && !Foes.isFoe(mob, other)
-                                            && !mob.isAlliedTo(other))
-                    .isEmpty()) {
+            if (ArchsummonerMoves.fangs(mob, level, at) == null) {
                 return;
             }
-            Vec3 way = at.subtract(mob.position());
-            float yaw = (float) Mth.atan2(way.z, way.x);
-            level.addFreshEntity(new EvokerFangs(level, at.x, at.y, at.z, yaw, 0, mob));
             Fx.burst(level, BLOOD.fading(1.2), above(at, 0.3), 4, 0.2, 0);
             Fx.debris(level, at, 3, 0.2);
         }
@@ -679,7 +733,13 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
             return mob.distanceTo(target) <= values.get("dark_congregation_range")
-                    && Summons.of(mob).size() < values.whole("dark_congregation_max");
+                    && Summons.of(mob).size()
+                            < values.whole("dark_congregation_max") + more(mob, values);
+        }
+
+        /** Followers on top for a group, so that one player can't stop them all. */
+        private static int more(Mob mob, Values values) {
+            return Fight.extra(mob) * values.whole("dark_congregation_per_extra_player");
         }
 
         @Override
@@ -692,7 +752,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             if (tick % 6 == 1) {
                 sigil(level, BLOOD.dust(0.9), foot, CIRCLE, tick * 0.008);
             }
@@ -708,22 +768,24 @@ final class ArchsummonerMoves extends MoveSet {
         void strike(Attack attack) {
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
-            int max = attack.whole("max");
+            int more = more(mob, attack.values);
+            int max = attack.whole("max") + more;
             List<Mob> called = new ArrayList<>();
             called.addAll(
                     Summons.call(
                             mob,
                             EntityType.VINDICATOR,
-                            attack.whole("vindicators"),
+                            attack.whole("vindicators") + (more + 1) / 2,
                             max,
                             DarkCongregation::giveKeyword));
             called.addAll(
                     Summons.call(
                             mob,
                             EntityType.VEX,
-                            attack.whole("vexes"),
+                            attack.whole("vexes") + more / 2,
                             max,
                             vex -> serve(vex, mob)));
+            Picks.share(attack, called);
             for (Mob servant : called) {
                 Vec3 foot = servant.position();
                 Fx.column(level, BLOOD.fading(2), foot, 2.5, 0.6, 30, 0);
@@ -781,7 +843,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             ServerLevel level = attack.level();
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             double radius = attack.get("radius");
             if (tick % 4 == 1) {
                 Fx.ring(level, BLOOD.dust(1), above(foot, 0.15), radius, (int) (radius * 9), 0);
@@ -810,7 +872,7 @@ final class ArchsummonerMoves extends MoveSet {
         void strike(Attack attack) {
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
-            Vec3 foot = mob.position();
+            Vec3 foot = Bodies.foot(mob);
             double radius = attack.get("radius");
             Fx.sound(level, foot, SoundEvents.ANVIL_LAND, 1.5, 0.6);
             Fx.sound(level, foot, SoundEvents.TRIDENT_THUNDER.value(), 0.7, 0.7);
@@ -827,7 +889,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void follow(Attack attack, int tick) {
             if (tick <= BURST_TICKS) {
-                Vec3 foot = attack.mob.position();
+                Vec3 foot = Bodies.foot(attack.mob);
                 double reach = attack.get("radius") * tick / BURST_TICKS;
                 Fx.ring(attack.level(), IRON.dust(1.3), above(foot, 1.2), reach, 28, tick);
                 Fx.ring(attack.level(), BLOOD.fading(1.4), above(foot, 0.9), reach, 20, -tick);
@@ -919,7 +981,13 @@ final class ArchsummonerMoves extends MoveSet {
         void strike(Attack attack) {
             Fx.sound(
                     attack.level(), attack.mob.position(), SoundEvents.WARDEN_SONIC_BOOM, 1.2, 0.6);
-            Fx.burst(attack.level(), BLOOD.fading(2.5), book(attack.mob), 20, 0.4, 0);
+            Vec3 raised =
+                    body(
+                            attack.mob,
+                            new Vec3(1, 1.9, 0),
+                            new Vec3(0.81, 1.89, 0),
+                            new Vec3(0.16, 1.53, 0));
+            Fx.burst(attack.level(), BLOOD.fading(2.5), raised, 20, 0.4, 0);
             burn(attack, 0);
         }
 
@@ -1042,12 +1110,27 @@ final class ArchsummonerMoves extends MoveSet {
 
         /** Toward the target, rising or falling only as far as the ground between them does. */
         private static void middle(Attack attack) {
-            Vec3 way =
-                    attack.reachable()
-                            ? attack.target.position().subtract(attack.mob.position())
-                            : Vec3.directionFromRotation(0, attack.mob.getYRot());
+            attack.aim =
+                    toward(
+                            attack,
+                            attack.reachable()
+                                    ? attack.target.position().subtract(attack.mob.position())
+                                    : Vec3.directionFromRotation(0, attack.mob.getYRot()));
+            // Shared, the pages of a fan are split between the players.
+            attack.spots.clear();
+            List<LivingEntity> players = attack.shared();
+            if (players.size() > 1) {
+                int meant = Math.max(0, Math.min(players.size(), attack.whole("pages") - 1));
+                for (LivingEntity player : players.subList(0, meant)) {
+                    Vec3 way = player.position().subtract(attack.mob.position());
+                    attack.spots.add(toward(attack, way));
+                }
+            }
+        }
+
+        private static Vec3 toward(Attack attack, Vec3 way) {
             double flat = Math.max(1, way.horizontalDistance());
-            attack.aim = new Vec3(way.x / flat, way.y / flat, way.z / flat);
+            return new Vec3(way.x / flat, way.y / flat, way.z / flat);
         }
 
         /** Every other fan is turned by half a step, into the gaps of the one before. */
@@ -1055,8 +1138,14 @@ final class ArchsummonerMoves extends MoveSet {
             int pages = attack.whole("pages") - wave % 2;
             double spread = attack.get("spread_degrees");
             List<Vec3> lanes = new ArrayList<>();
-            for (int i = 0; i < pages; i++) {
-                lanes.add(Aim.fan(attack.aim, (i - (pages - 1) / 2.0) * spread));
+            List<Vec3> middles = attack.spots.isEmpty() ? List.of(attack.aim) : attack.spots;
+            for (int j = 0; j < middles.size(); j++) {
+                int share = pages / middles.size() + (j < pages % middles.size() ? 1 : 0);
+                // Split fans have the same pages each time, so the next is turned half a step.
+                double shift = middles.size() > 1 ? (wave % 2) * 0.5 : 0;
+                for (int i = 0; i < share; i++) {
+                    lanes.add(Aim.fan(middles.get(j), (i - (share - 1) / 2.0 + shift) * spread));
+                }
             }
             return lanes;
         }
@@ -1142,7 +1231,11 @@ final class ArchsummonerMoves extends MoveSet {
 
         @Override
         void begin(Attack attack) {
-            attack.spot = Aim.ground(attack.mob, attack.mob.position());
+            // Around himself, or around another player that he means.
+            attack.spot =
+                    Aim.ground(
+                            attack.mob,
+                            attack.aside() ? attack.target.position() : attack.mob.position());
             // Turned differently each time. It follows the clock, so it can be worked out.
             double turn = Math.toRadians(attack.start * 37 % 72);
             attack.aim = new Vec3(Math.cos(turn), 0, Math.sin(turn));
@@ -1215,7 +1308,8 @@ final class ArchsummonerMoves extends MoveSet {
             Vec3 spot = attack.spot;
             double radius = attack.get("radius");
             double width = attack.get("width");
-            along(attack, 1.2, at -> Fx.column(level, BLOOD.fading(2), at, 3, width * 0.6, 6, 0));
+            draw(attack, BLOOD.dust(1.8), 0.4);
+            along(attack, 1.2, at -> Fx.column(level, BLOOD.fading(2), at, 2, width * 0.6, 3, 0));
             Fx.debris(level, spot, 40, radius / 2);
             Fx.sound(level, spot, SoundEvents.GENERIC_EXPLODE.value(), 1.5, 0.5);
             Fx.sound(level, spot, SoundEvents.WITHER_SHOOT, 1.5, 0.5);
@@ -1241,10 +1335,10 @@ final class ArchsummonerMoves extends MoveSet {
 
         @Override
         void follow(Attack attack, int tick) {
-            if (tick <= LINGER_TICKS && tick % 3 == 0) {
+            if (tick <= LINGER_TICKS && tick % 5 == 0) {
                 along(
                         attack,
-                        4,
+                        5,
                         at ->
                                 Fx.burst(
                                         attack.level(),
@@ -1266,7 +1360,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void warn(Attack attack, int tick) {
             super.warn(attack, tick);
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             if (tick % 6 == 1) {
                 sigil(attack.level(), BLOOD.dust(1), foot, 2.5, -tick * 0.01);
             }
@@ -1278,7 +1372,7 @@ final class ArchsummonerMoves extends MoveSet {
         @Override
         void strike(Attack attack) {
             super.strike(attack);
-            Vec3 foot = attack.mob.position();
+            Vec3 foot = Bodies.foot(attack.mob);
             Fx.column(attack.level(), ParticleTypes.SOUL, foot, 4, 2, 40, 0.08);
             Fx.column(attack.level(), ParticleTypes.DAMAGE_INDICATOR, foot, 3, 2, 20, 0.2);
             Fx.sound(attack.level(), foot, SoundEvents.BELL_BLOCK, 3, 0.5);

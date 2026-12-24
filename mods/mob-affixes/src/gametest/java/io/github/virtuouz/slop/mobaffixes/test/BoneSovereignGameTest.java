@@ -8,11 +8,13 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
+import io.github.virtuouz.slop.mobaffixes.behavior.BoneShards;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
 import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -37,6 +39,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -132,7 +135,12 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                     same(helper, 3, Summons.of(boss).size(), "first call");
                     for (Mob guard : Summons.of(boss)) {
                         same(helper, EntityType.SKELETON, guard.getType(), "guard");
-                        same(helper, Items.BOW, guard.getMainHandItem().getItem(), "weapon");
+                        // One in a hundred rolls Diamond, and throws bone shards instead.
+                        same(
+                                helper,
+                                BoneShards.throwsShards(guard) ? Items.AIR : Items.BOW,
+                                guard.getMainHandItem().getItem(),
+                                "weapon");
                         same(
                                 helper,
                                 Items.IRON_HELMET,
@@ -789,6 +797,17 @@ public final class BoneSovereignGameTest implements FabricGameTest {
         Mob cow = cow(helper, AHEAD);
         cow.setInvulnerable(true);
         start(helper, boss, cow, "royal_guard");
+        // Called guards roll keywords and shoot past each other. A stray arrow can float one or
+        // blink it off the floor, so make them plain and unarmed before they draw.
+        helper.runAtTickTime(
+                45,
+                () -> {
+                    helper.assertTrue(!Summons.of(boss).isEmpty(), "guards called");
+                    for (Mob guard : Summons.of(boss)) {
+                        AffixedMobs.assign(guard, Tier.NONE, List.of(), true);
+                        guard.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                    }
+                });
         helper.runAtTickTime(
                 70,
                 () -> {

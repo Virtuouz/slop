@@ -9,12 +9,21 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 /**
  * Each player's own choices, in {@code config/slop_mob_affixes_client.json}.
  *
- * @param tierLooks draw mobs of a tier with their own models, which are not finished yet. Bosses
- *     keep theirs either way, until a finished look replaces it
+ * @param tierLooks draw mobs of a tier with their own models. Off, they look vanilla. Bosses keep
+ *     theirs either way. A finished Netherite or Nether Star look replaces a boss's model with the
+ *     setting on or off
  * @param glowDistance glowing parts aren't drawn further away than this, in blocks
+ * @param detailDistance small detail of the tier looks isn't drawn further away than this
+ * @param lookDistance further away than this, mobs from Leather to Diamond look as vanilla ones
+ * @param cameraShake the view shakes with the steps of a large boss close by
  */
-public record ClientSettings(boolean tierLooks, int glowDistance) {
-    private static final ClientSettings DEFAULT = new ClientSettings(false, 32);
+public record ClientSettings(
+        boolean tierLooks,
+        int glowDistance,
+        int detailDistance,
+        int lookDistance,
+        boolean cameraShake) {
+    private static final ClientSettings DEFAULT = new ClientSettings(true, 32, 16, 48, true);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -25,7 +34,20 @@ public record ClientSettings(boolean tierLooks, int glowDistance) {
                                                     "glow_distance",
                                                     Codec.intRange(0, 512),
                                                     DEFAULT.glowDistance)
-                                            .forGetter(ClientSettings::glowDistance))
+                                            .forGetter(ClientSettings::glowDistance),
+                                    Settings.setting(
+                                                    "detail_distance",
+                                                    Codec.intRange(0, 512),
+                                                    DEFAULT.detailDistance)
+                                            .forGetter(ClientSettings::detailDistance),
+                                    Settings.setting(
+                                                    "look_distance",
+                                                    Codec.intRange(0, 512),
+                                                    DEFAULT.lookDistance)
+                                            .forGetter(ClientSettings::lookDistance),
+                                    Settings.setting(
+                                                    "camera_shake", Codec.BOOL, DEFAULT.cameraShake)
+                                            .forGetter(ClientSettings::cameraShake))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

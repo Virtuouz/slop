@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.HitProxy;
@@ -69,6 +71,9 @@ public final class Behaviors {
         Cooldowns.register();
         Delayed.register();
         MoveSet.register();
+        WeakStates.register(
+                SlopMobAffixes.id("weak_state"),
+                entity -> entity instanceof Mob mob && MoveSet.isExposed(mob));
         BoneSovereignMoves.register();
         AbilityMoves.register();
         Tally.register();
@@ -89,6 +94,9 @@ public final class Behaviors {
         UndeadKeywords.register();
         Abilities.register();
         ZombieAbilities.register();
+        Bodies.register();
+        BoneShards.register();
+        Fight.register();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
@@ -99,6 +107,7 @@ public final class Behaviors {
             if (entity instanceof Mob mob) {
                 MoveSet.release(mob);
                 AbilityMoves.end(mob);
+                Bodies.unload(mob);
                 LOADED.remove(mob);
             }
         });
@@ -115,6 +124,7 @@ public final class Behaviors {
             if (entity instanceof Mob mob) {
                 MoveSet.release(mob);
                 AbilityMoves.end(mob);
+                Bodies.remove(mob);
                 forEach(mob, (behavior, values) -> behavior.onDeath(mob, source, values));
             }
         });
@@ -124,6 +134,7 @@ public final class Behaviors {
     public static void load(Mob mob) {
         if (AffixedMobs.get(mob).tier() != Tier.NONE) {
             LOADED.add(mob);
+            BoneShards.disarm(mob);
         }
     }
 
@@ -166,6 +177,17 @@ public final class Behaviors {
         return AbilityMoves.force(mob, move);
     }
 
+    /** A water bottle broke here, within the reach the game gives it. */
+    public static void waterSplash(Entity bottle) {
+        for (Mob mob :
+                bottle.level()
+                        .getEntitiesOfClass(Mob.class, bottle.getBoundingBox().inflate(4, 2, 4))) {
+            if (mob.distanceToSqr(bottle) < 16) {
+                CataclysmMoves.splashed(mob);
+            }
+        }
+    }
+
     /** It is in the middle of one of its own moves or abilities, and must stand still. */
     public static boolean isAttacking(Mob mob) {
         return MoveSet.isAttacking(mob) || AbilityMoves.isAttacking(mob);
@@ -174,6 +196,24 @@ public final class Behaviors {
     /** It is in the weak state of its title. */
     public static boolean isExposed(Mob mob) {
         return MoveSet.isExposed(mob);
+    }
+
+    /** Whether it is a boss with a weak state, which a stagger bar can bring on. */
+    public static boolean hasWeakState(Mob mob) {
+        if (!AffixedMobs.get(mob).tier().isMiniboss()) {
+            return false;
+        }
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet set && set.hasState(mob)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Its stagger bar is full: see {@link MoveSet#staggered}. */
+    public static void staggered(Mob mob) {
+        MoveSet.staggered(mob);
     }
 
     /** The enderman boss in its weak state, which can't teleport and can be shot. */
@@ -188,6 +228,15 @@ public final class Behaviors {
 
     public static boolean isImplemented(Keyword keyword) {
         return ALL.containsKey(keyword) || Abilities.get(keyword) != null;
+    }
+
+    /** For one that has just appeared: a boss that takes its time arriving starts to. */
+    public static void arrive(Mob mob) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet set) {
+                set.arrive(mob);
+            }
+        }
     }
 
     /** The scale a title's moves are made for, or 1 if it has none. */
@@ -241,8 +290,14 @@ public final class Behaviors {
                 if (mob.tickCount % SIZE_CHECK_TICKS == 1 && !isSkull(mob)) {
                     Sizes.grow(mob);
                 }
+                if (AffixedMobs.get(mob).tier().isMiniboss()) {
+                    Fight.tick(mob);
+                }
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));
+                // Given one anyway, such as by a command.
+                BoneShards.takeBows(mob);
                 AbilityMoves.tick(mob);
+                Bodies.tick(mob);
                 HitProxy.sync(mob);
                 Giants.trample(level, mob);
                 TierParticles.show(level, mob);

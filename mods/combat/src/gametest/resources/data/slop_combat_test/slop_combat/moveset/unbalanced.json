@@ -1,0 +1,5 @@
+{
+  "light": [
+    { "shape": { "type": "arc", "reach": 3, "angle": 90 }, "hit_at": 0.5, "duration": 1, "damage": 2 }
+  ]
+}

@@ -328,7 +328,7 @@ Too little stamina means no roll or heavy attack. Creative mode uses none.
 **Roll**
 - 🟦 **No damage for the first 0.3 seconds. After that hitboxes count as normal.**
 - No boss attack ignores a roll by a special rule. The only damage that passes is what passes everything: the void and `/kill`.
-- [own] The roll takes 0.6 s and covers 3.5 blocks in the direction you move, or backward when standing still. 0.2 s rest after it.
+- [own] The roll takes 0.4 s and covers 3.5 blocks in the direction you move, or backward when standing still. 0.4 s rest after it.
 - [own] An attack that did no damage because of the roll also doesn't push, pull or apply its effect. A burning area hurts again as soon as the 0.3 s are over, if you are still in it.
 - The 0.3 s are 6 server ticks from when the server accepts the roll.
 
@@ -362,6 +362,8 @@ Too little stamina means no roll or heavy attack. Creative mode uses none.
 | Falls | 3 per second, after 8 s without a gain |
 
 Vanilla bosses with a full bar can't act for 3 s and take 1.25x damage.
+
+A weapon in each hand (decided later, issue #131): any two weapons with a moveset, two-handed ones only with grip, or made one-handed by the featherweight effect or a gem (issue #132). The hands alternate, the heavy attack uses both, a pair does about 15% more damage over time and blocks about 40%. Details in the combat mod's README.
 
 ## 9. Link to the boss weak states
 
@@ -449,7 +451,7 @@ Our own types use the same API, so it is always tested.
 
 ## 14. Later
 
-Staffs, wand and spell book with traced sigils, trinkets/rings/gloves, more weapon types (axe, battle axe, spear, katana, chakram, scythe, crossbows), more gems and named items, third person and lock-on, dual wielding, final models, textures, sounds and animations. The first version uses simple poses made from the hit shape. [own]
+Staffs, wand and spell book with traced sigils, trinkets/rings/gloves, more weapon types (axe, battle axe, spear, katana, chakram, scythe, crossbows), more gems and named items, third person and lock-on, final models, textures, sounds and animations. The first version uses simple poses made from the hit shape. [own]
 
 Leave room now: `slop_weapons:weapon` works on any item (staffs, rings), gem counting takes a list of places (trinkets later), and shapes don't assume a melee swing.
 

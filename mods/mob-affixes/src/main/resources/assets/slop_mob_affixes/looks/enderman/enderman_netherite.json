@@ -1,0 +1,65 @@
+{
+  "size": 1.8,
+  "shadow": 1.7,
+  "strikes": {
+    "swipe": 0.5,
+    "veil": 1.5,
+    "void_pull": 1.5,
+    "void_gaze": 1.5,
+    "rift_orbs": 1,
+    "enrage": 1,
+    "eye_seals": 0.4,
+    "eye_opens": 0.8,
+    "spawn": 2
+  },
+  "speeds": {
+    "walk": 4.5,
+    "run": 8.75
+  },
+  "tracking": {
+    "bone": "look",
+    "range": 32,
+    "yaw": 70,
+    "pitch": 35
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_1"
+      ],
+      [
+        "warn_2"
+      ],
+      [
+        "warn_3"
+      ]
+    ],
+    "swipe": [
+      [
+        "warn_claws_right",
+        "warn_claws_left"
+      ],
+      [
+        "warn_1"
+      ]
+    ],
+    "veil": [
+      [
+        "warn_claws_right",
+        "warn_claws_left"
+      ],
+      [],
+      []
+    ],
+    "void_pull": [
+      [
+        "warn_claws_right"
+      ],
+      [],
+      []
+    ],
+    "eye_seals": [],
+    "eye_opens": [],
+    "spawn": []
+  }
+}
