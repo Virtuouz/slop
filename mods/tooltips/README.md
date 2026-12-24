@@ -8,6 +8,9 @@ server, and it needs Fabric API and nothing else: no Slop core and none of the o
 - **On the screen.** The tooltip and its frame stay inside the window.
 - **Scrolling.** A tooltip taller than the window keeps its name at the top, and the mouse wheel
   moves through the rest. The wheel does this only while such a tooltip shows.
+- **Styles.** Item tooltips get their own colors, frames and ornaments: a quiet box for ordinary
+  items, and more with a large picture of the item for uncommon, rare and epic items and for
+  netherite gear. Other tooltips, such as buttons', stay vanilla's.
 - **Details.** Lines that a mod marks as details show while **Shift** is held, or the key you set
   under Controls. A hint appears only when something is left out. An unbound key shows everything.
 
@@ -28,6 +31,43 @@ Pictures in tooltips, such as a bundle's, and other mods' own parts are never cu
 | `keep_on_screen` | `true` | Keep the tooltip inside the window |
 | `scroll` | `true` | Scroll tooltips that are too tall |
 | `details` | `true` | Hide details until the key is held |
+| `styles` | `true` | Style item tooltips |
+| `animate` | `true` | Let animated frames move |
+
+## Styles
+
+A resource pack, or a mod, puts styles in `assets/<namespace>/tooltip_styles/<name>.json`. F3+T
+reloads them. A file with the id of another replaces it; `slop_tooltips:minimal` is the one for
+everything that nothing else matches. A broken file is skipped with one line in the log, and its
+items look minimal.
+
+```json
+{
+  "background": ["#fc0b0a0e", "#fc121015"],
+  "border": ["#ff6a666e", "#ff38353c"],
+  "accent": "#4fc4d8",
+  "divider": "#ff6a666e",
+  "item_picture": true,
+  "frame": { "art": { "texture": "mypack:textures/tooltip/frame.png" } },
+  "crest": { "art": { "texture": "mypack:textures/tooltip/crest.png" },
+             "width": 40, "height": 13, "rise": 9 },
+  "match": { "rarities": ["rare"] }
+}
+```
+
+Only `background` and `border` are required. Colors are `#rrggbb` or `#aarrggbb`, top then bottom.
+
+| Field | Meaning |
+|---|---|
+| `frame` | A sheet of 3 by 3 square cells: corners, edges that repeat, an unused middle. `cell` (16) is their size and `overhang` (8) how far they start outside the box. |
+| `crest`, `foot` | A picture in the middle of the top or bottom edge. `rise` is how far it reaches past the box. |
+| `art` | `texture`, and optionally `accent_texture`, gray and tinted with `accent`. For animation, `frames` pictures under each other, each shown `frame_ticks` (4) ticks. |
+| `match` | `items`, `tags`, `rarities` (vanilla's), `mods` (namespaces) and `priority`. |
+
+An item's style is the one a mod chose for the stack; else one naming the item, then one of its
+tags, its rarity, its mod, and last `minimal`. Between equals the higher `priority` wins.
+
+Keep ornaments out of the text: a corner cell may use its first 11 pixels from the outer edges.
 
 ## For other mods
 
@@ -43,3 +83,6 @@ TooltipDetails.markFrom(lines, details);
 The mark is only style data, so item search and other mods still see every line. To keep Slop
 Tooltips optional, put the calls in a class of their own and use it only if
 `FabricLoader.getInstance().isModLoaded("slop_tooltips")`.
+
+`client.api.TooltipStyles` is for client code: `register` adds a style from JSON, `choose` picks the
+style of single stacks, `exists` tells it whether a style was loaded, and `addParts` adds drawn parts below an item's text.

@@ -79,6 +79,19 @@ public final class StaggerBossGameTest implements FabricGameTest {
         block(helper, EntityType.CREEPER, Keywords.WALKING_CATACLYSM);
     }
 
+    /** Netherite health counts for 55 percent more while the combat engine is installed. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void aBossIsTougherWithSlopCombat(GameTestHelper helper) {
+        Mob boss = boss(helper, EntityType.ZOMBIE, Keywords.GRAVELORD);
+        float before = boss.getHealth();
+        boss.hurt(helper.getLevel().damageSources().magic(), 31);
+        float lost = before - boss.getHealth();
+        // Magic ignores armor, so only the combat setting is left.
+        helper.assertTrue(Math.abs(lost - 31 / 1.55) < 0.01, "Lost " + lost);
+        boss.discard();
+        helper.succeed();
+    }
+
     private static void heavy(
             GameTestHelper helper, EntityType<? extends Mob> type, Keyword title) {
         ServerPlayer player = player(helper);

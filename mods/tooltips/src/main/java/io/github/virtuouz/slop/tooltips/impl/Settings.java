@@ -21,6 +21,8 @@ import org.slf4j.LoggerFactory;
  * @param wrapShare the widest a line gets, as a part of the window's width
  * @param wrapMinWidth lines may always be this wide, so that small windows don't make them tiny
  * @param details whether marked lines wait for the details key
+ * @param styles whether item tooltips get frames and colors
+ * @param animate whether animated frames move
  */
 public record Settings(
         boolean wrap,
@@ -28,8 +30,11 @@ public record Settings(
         int wrapMinWidth,
         boolean keepOnScreen,
         boolean scroll,
-        boolean details) {
-    public static final Settings DEFAULTS = new Settings(true, 0.45, 170, true, true, true);
+        boolean details,
+        boolean styles,
+        boolean animate) {
+    public static final Settings DEFAULTS =
+            new Settings(true, 0.45, 170, true, true, true, true, true);
 
     private static final Logger LOGGER = LoggerFactory.getLogger("slop_tooltips");
 
@@ -55,7 +60,13 @@ public record Settings(
                                             .forGetter(Settings::scroll),
                                     Codec.BOOL
                                             .optionalFieldOf("details", DEFAULTS.details)
-                                            .forGetter(Settings::details))
+                                            .forGetter(Settings::details),
+                                    Codec.BOOL
+                                            .optionalFieldOf("styles", DEFAULTS.styles)
+                                            .forGetter(Settings::styles),
+                                    Codec.BOOL
+                                            .optionalFieldOf("animate", DEFAULTS.animate)
+                                            .forGetter(Settings::animate))
                             .apply(instance, Settings::new));
 
     /** The widest a line of text may be in a window of this width. */
@@ -85,6 +96,8 @@ public record Settings(
             all.addProperty("keep_on_screen", settings.keepOnScreen);
             all.addProperty("scroll", settings.scroll);
             all.addProperty("details", settings.details);
+            all.addProperty("styles", settings.styles);
+            all.addProperty("animate", settings.animate);
             if (found == null || !found.getAsJsonObject().keySet().containsAll(all.keySet())) {
                 Files.createDirectories(path.getParent());
                 Files.writeString(

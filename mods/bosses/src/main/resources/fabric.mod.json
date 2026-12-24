@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_bosses",
+  "version": "${version}",
+  "name": "Slop Bosses",
+  "description": "Standalone bosses with their own models.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.bosses.SlopBosses"],
+    "client": ["io.github.virtuouz.slop.bosses.client.SlopBossesClient"]
+  },
+  "mixins": [
+    "slop_bosses.mixins.json",
+    { "config": "slop_bosses.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.2.0"
+  },
+  "suggests": {
+    "geckolib": ">=4.9.6 <5"
+  },
+  "custom": {
+    "slop:side": "both"
+  }
+}
