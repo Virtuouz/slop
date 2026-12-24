@@ -1,0 +1,115 @@
+package io.github.virtuouz.slop.combat.client;
+
+import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.net.BlockMessage;
+import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The use key with a weapon. The block goes up only where the click would do nothing else: vanilla
+ * first gets to open the door, trade, strip the log, or use what the off hand holds.
+ */
+public final class ClientBlocks {
+    @Nullable private static StaminaBar bar;
+    @Nullable private static ClientSwings swings;
+    private static boolean up;
+    private static int number;
+    private static int slot;
+    private static ItemStack weapon = ItemStack.EMPTY;
+    // How long the guard stays broken.
+    private static int broken;
+
+    private ClientBlocks() {}
+
+    static void register(StaminaBar stamina) {
+        bar = stamina;
+        // No swinging and no mining from behind a raised weapon.
+        ClientPreAttackCallback.EVENT.register((client, player, clicks) -> up);
+        ClientTickEvents.END_CLIENT_TICK.register(ClientBlocks::tick);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            up = false;
+            broken = 0;
+        });
+        ClientPlayNetworking.registerGlobalReceiver(
+                GuardMessage.TYPE, (message, context) -> down(message));
+    }
+
+    static void follow(ClientSwings following) {
+        swings = following;
+    }
+
+    public static boolean isUp() {
+        return up;
+    }
+
+    /** A click of the use key that nothing else took. */
+    public static void raise(Minecraft client) {
+        LocalPlayer player = client.player;
+        if (up
+                || broken > 0
+                || player == null
+                || swings.swinging()
+                || !client.options.keyUse.isDown()
+                || client.gameMode.isDestroying()
+                || !ClientPlayNetworking.canSend(BlockMessage.TYPE)
+                || player.isSpectator()
+                || player.isHandsBusy()
+                || player.isUsingItem()) {
+            return;
+        }
+        ItemStack stack = player.getMainHandItem();
+        if (Movesets.of(player.level().registryAccess(), stack)
+                .flatMap(found -> found.moveset().block())
+                .isEmpty()) {
+            return;
+        }
+        up = true;
+        bar.blocking = true;
+        slot = player.getInventory().selected;
+        weapon = stack;
+        ClientPlayNetworking.send(new BlockMessage(++number, true));
+    }
+
+    private static void tick(Minecraft client) {
+        LocalPlayer player = client.player;
+        if (player == null || client.isPaused()) {
+            return;
+        }
+        if (broken > 0) {
+            broken--;
+        }
+        if (!up) {
+            return;
+        }
+        if (!client.options.keyUse.isDown()
+                || client.screen != null
+                || !player.isAlive()
+                || player.isUsingItem()
+                || player.getInventory().selected != slot
+                || player.getMainHandItem().getItem() != weapon.getItem()) {
+            up = false;
+            bar.blocking = false;
+            ClientPlayNetworking.send(new BlockMessage(number, false));
+            return;
+        }
+        player.setSprinting(false);
+    }
+
+    private static void down(GuardMessage message) {
+        if (message.brokenTicks() > 0) {
+            broken = message.brokenTicks();
+            bar.refused(Minecraft.getInstance());
+        }
+        if (message.number() == number) {
+            up = false;
+            bar.blocking = false;
+        }
+    }
+}

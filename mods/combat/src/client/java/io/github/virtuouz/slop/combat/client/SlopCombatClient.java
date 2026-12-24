@@ -11,6 +11,8 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientConfigurationNetworking.registerGlobalReceiver(
                 JoinCheck.TYPE, (payload, context) -> {});
         StaminaBar bar = StaminaBar.register();
-        ClientSwings.register(bar);
+        // First, so that its hold on the attack key comes before the swings'.
+        ClientBlocks.register(bar);
+        ClientBlocks.follow(ClientSwings.register(bar));
     }
 }

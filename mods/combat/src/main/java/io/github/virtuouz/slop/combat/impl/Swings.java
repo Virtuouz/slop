@@ -140,6 +140,7 @@ public final class Swings {
         Optional<Movesets.Found> weapon = Movesets.of(player.registryAccess(), stack);
         if (!canFight(player)
                 || player.isUsingItem()
+                || Blocks.isUp(player)
                 || (kind != AttackMessage.LIGHT && !heavy)
                 || number <= state.lastNumber
                 || weapon.isEmpty()
@@ -231,6 +232,15 @@ public final class Swings {
             land(state, swing);
         }
         return true;
+    }
+
+    /** Whether the player is in the middle of a swing, and so can't block. */
+    static boolean swinging(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null
+                && state.swing != null
+                && !state.swing.over
+                && !state.timer.free(now(player), EARLY);
     }
 
     private static void tick(ServerPlayer player) {

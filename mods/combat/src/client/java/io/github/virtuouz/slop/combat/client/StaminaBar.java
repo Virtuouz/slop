@@ -29,12 +29,15 @@ final class StaminaBar {
     private static final int EMPTY = 0xC0352C2A;
     private static final int FILL = 0xFFD8B25C;
     private static final int FILL_EDGE = 0xFFF3DC9A;
+    private static final int BLOCKING_FRAME = 0xFFA9C4D8;
     // Too little left for a heavy attack.
     private static final int LOW = 0xFF8C6238;
     private static final int LOW_EDGE = 0xFFAD8050;
 
     private StaminaMessage latest = full();
     private int refused;
+    // A weapon's block is up: the pose comes later, so the bar says it.
+    boolean blocking;
 
     /** Until the server says otherwise. */
     private static StaminaMessage full() {
@@ -48,6 +51,7 @@ final class StaminaBar {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             bar.latest = full();
             bar.refused = 0;
+            bar.blocking = false;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (bar.refused > 0 && !client.isPaused()) {
@@ -79,7 +83,7 @@ final class StaminaBar {
         if (client.options.hideGui
                 || client.player == null
                 || client.player.isSpectator()
-                || latest.stamina() >= latest.max() && refused == 0) {
+                || latest.stamina() >= latest.max() && refused == 0 && !blocking) {
             return;
         }
         int shake = refused == 0 ? 0 : (refused / 2 % 2 == 0 ? 2 : -2);
@@ -87,7 +91,12 @@ final class StaminaBar {
         int y = graphics.guiHeight() / 2 + BELOW_CENTER;
         int filled = Math.round(WIDTH * Math.clamp(latest.stamina() / latest.max(), 0, 1));
         boolean low = latest.stamina() < latest.heavyCost();
-        graphics.fill(x - 1, y - 1, x + WIDTH + 1, y + 4, refused > 0 ? REFUSED_FRAME : FRAME);
+        graphics.fill(
+                x - 1,
+                y - 1,
+                x + WIDTH + 1,
+                y + 4,
+                refused > 0 ? REFUSED_FRAME : blocking ? BLOCKING_FRAME : FRAME);
         graphics.fill(x, y, x + WIDTH, y + 3, EMPTY);
         graphics.fill(x, y, x + filled, y + 1, low ? LOW_EDGE : FILL_EDGE);
         graphics.fill(x, y + 1, x + filled, y + 3, low ? LOW : FILL);

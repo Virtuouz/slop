@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat;
 
+import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.Staminas;
@@ -22,5 +23,6 @@ public final class SlopCombat implements ModInitializer {
         Messages.register();
         Swings.register();
         Staminas.register();
+        Blocks.register();
     }
 }

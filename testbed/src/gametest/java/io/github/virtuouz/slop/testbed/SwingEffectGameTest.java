@@ -34,7 +34,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
     // Close enough to a sword's hit moment for the server's window.
     private static final int HIT = 7;
 
-    private static final Map<UUID, List<String>> ACTED = new ConcurrentHashMap<>();
+    static final Map<UUID, List<String>> ACTED = new ConcurrentHashMap<>();
 
     static {
         Effects.BEFORE.register(context -> {
@@ -105,7 +105,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
                 });
     }
 
-    private static ItemStack weapon(GameTestHelper helper, List<String> effects) {
+    static ItemStack weapon(GameTestHelper helper, List<String> effects) {
         List<WeaponData.Effect> rolled =
                 effects.stream()
                         .map(name ->
@@ -131,7 +131,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
         return stack;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, ItemStack weapon) {
+    static ServerPlayer player(GameTestHelper helper, ItemStack weapon) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(
