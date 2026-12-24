@@ -1,5 +1,5 @@
 // Sheet helpers for the scythe woman, copied from the witch drafts (witch_lib.mjs): true-size views without perspective.
-import fs from'node:fs';import{png,Model}from'./lib.mjs';import{stone}from'./kit.mjs';
+import fs from'node:fs';import{png,Model,FACES}from'./lib.mjs';import{stone}from'./kit.mjs';
 // lib.mjs lists the corners of down faces the wrong way round, which would hide them
 const quads=Model.prototype.quads;Model.prototype.quads=function(){return quads.call(this).map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
  return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})};
@@ -17,7 +17,7 @@ export function scene(o,W,H,items,{yaw=180,pitch=6,scale=4,base=H-20,dark=0,bg=[
     for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));y<=Math.min(h-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));x<=Math.min(w-1,Math.max(a[0],b[0],c[0]));x++){
      const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;
      const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k])continue;const g=i=>e0*ua[i]+e1*ub[i]+e2*uc[i];
-     const tx=uv[0]+Math.min(uv[2]-1,Math.floor(g(0)*uv[2])),ty=uv[1]+Math.min(uv[3]-1,Math.floor(g(1)*uv[3])),u=(ty*m.tw+tx)*4;z[k]=d;const G=m.glow[u+3]/255;
+     const tx=uv[0]+Math.min(uv[2]-1,Math.floor(g(0)*uv[2])),ty=uv[1]+Math.min(uv[3]-1,Math.floor(g(1)*uv[3])),u=(ty*m.tw+tx)*4;if(!m.tex[u+3])continue;z[k]=d;const G=m.glow[u+3]/255;
      for(let i=0;i<3;i++)im[k*3+i]=m.tex[u+i]*(li*(1-G)+G*1.05)}}}m.pose=null}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;for(let i=0;i<3;i++){let s=0;for(let a=0;a<q;a++)for(let b=0;b<q;b++)s+=im[((y*q+a)*w+x*q+b)*3+i];o[k+i]=s/(q*q)}o[k+3]=255}return o}
 const FONT=Object.fromEntries('A:2,5,7,5,5 Q:2,5,5,6,3 B:6,5,6,5,6 C:3,4,4,4,3 D:6,5,5,5,6 E:7,4,6,4,7 F:7,4,6,4,4 G:3,4,5,5,3 H:5,5,7,5,5 I:7,2,2,2,7 K:5,5,6,5,5 L:4,4,4,4,7 M:5,7,7,5,5 N:6,5,5,5,5 O:2,5,5,5,2 P:6,5,6,4,4 R:6,5,6,5,5 S:3,4,2,1,6 T:7,2,2,2,2 U:5,5,5,5,7 V:5,5,5,5,2 W:5,5,7,7,5 Y:5,5,2,2,2 x:0,5,2,5,0 0:7,5,5,5,7 1:2,6,2,2,7 2:6,1,2,4,7 3:6,1,2,1,6 4:5,5,7,1,1 5:7,4,6,1,6 6:3,4,7,5,7 7:7,1,2,2,2 8:7,5,7,5,7 9:7,5,7,1,6 .:0,0,0,0,2 -:0,0,7,0,0'.split(' ').map(s=>[s[0],s.slice(2).split(',').map(Number)]));
@@ -41,3 +41,25 @@ export function line(items,{yaw=215,pitch=7,scale=7,H=460,W=1600,gap=5,label,foo
 export function beside(W,parts){const H=parts[0].length/4/W,o=new Uint8ClampedArray(W*parts.length*H*4);parts.forEach((p,i)=>{for(let y=0;y<H;y++)o.set(p.subarray(y*W*4,(y+1)*W*4),(y*W*parts.length+i*W)*4)});return o}
 /** A player at 1.8 blocks. */
 export function steve(){const p=player(),k=28.8/p.bounds()[1][1];for(const b of p.bones)for(const c of b.cubes){c.from=c.from.map(v=>v*k);c.size=c.size.map(v=>Math.max(1,Math.round(v*k)));c.pivot=c.pivot.map(v=>v*k)}return p.pack()}
+
+// ---- finer texels. Every cube has px texels to the unit (body 2, face 4), so sizes may be halves or quarters, and a
+// painter may return null for a see-through texel. Box UV cannot say that, so faces are exported one by one.
+const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++)r.push(a[i*4]*b[j]+a[i*4+1]*b[4+j]+a[i*4+2]*b[8+j]+(j==3?a[i*4+3]:0));return r};
+const turn=([x,y,z])=>{const R=Math.PI/180,a=Math.cos(x*R),b=Math.sin(x*R),c=Math.cos(y*R),d=Math.sin(y*R),e=Math.cos(z*R),f=Math.sin(z*R);return mul(mul([e,-f,0,0,f,e,0,0,0,0,1,0],[c,0,d,0,0,1,0,0,-d,0,c,0]),[1,0,0,0,0,a,-b,0,0,b,a,0])};
+const tr=p=>[1,0,0,p[0],0,1,0,p[1],0,0,1,p[2]],app3=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]+m[i*4+3]);
+export class Fine extends Model{
+ cube(bone,from,size,mat,o={}){super.cube(bone,from,size,mat,o);this.bones.find(b=>b.name==bone).cubes.at(-1).px=o.px||2;return this}
+ rect(c,F){return F.r(...c.size.map(v=>{const n=v*c.px;if(Math.abs(n-Math.round(n))>1e-6)throw Error('size '+c.name+' '+c.size);return Math.round(n)}))}
+ pack(){const cs=this.bones.flatMap(b=>b.cubes),dim=c=>[2*(c.size[0]+c.size[2])*c.px,(c.size[1]+c.size[2])*c.px];
+  let x=0,y=0,row=0;for(const c of[...cs].sort((a,b)=>dim(b)[1]-dim(a)[1])){const[w,h]=dim(c);if(x+w>this.tw){x=0;y+=row;row=0}if(y+h>this.th)throw Error('texture full');c.uv=[x,y];x+=w;row=Math.max(row,h)}
+  this.used=y+row;
+  for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
+   if(!t)continue;const[r,g,b,gl]=t;this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this}
+ quads(){const out=[];for(const b of this.bones){const M=this.matrix(b);for(const c of b.cubes){const m=mul(M,mul(mul(tr(c.pivot),turn(c.rotation)),tr(c.pivot.map(v=>-v))));
+  for(const F of Object.values(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=F.c.map(q=>app3(m,q.map((t,i)=>c.from[i]+t*c.size[i]+(t*2-1)*c.inflate))),o=app3(m,[0,0,0]),n=app3(m,F.n).map((t,i)=>t-o[i]);
+   out.push({p,n,uv:[c.uv[0]+u,c.uv[1]+v,w,h],b:b.name})}}}
+  return out.map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}
+ faceUv(c){return Object.fromEntries(Object.entries(FACES).map(([f,F])=>{const[x,y,w,h]=this.rect(c,F),X=c.uv[0]+x,Y=c.uv[1]+y;return[f,f=='up'?[X+w,Y+h,X,Y]:f=='down'?[X+w,Y,X,Y+h]:[X,Y,X+w,Y+h]]}))}
+ geo(){const g=super.geo(),F=new Map(this.bones.flatMap(b=>b.cubes).map(c=>[c.uv,c]));for(const b of g['minecraft:geometry'][0].bones)for(const q of b.cubes){const c=F.get(q.uv);
+  q.uv=Object.fromEntries(Object.entries(this.faceUv(c)).map(([f,[a,b,x,y]])=>[f,{uv:[a,b],uv_size:[x-a,y-b]}]))}return g}
+ bbmodel(){const m=super.bbmodel(),F=new Map(this.bones.flatMap(b=>b.cubes).map(c=>[c.uv,c]));m.meta.box_uv=false;for(const e of m.elements){const c=F.get(e.uv_offset);e.box_uv=false;const u=this.faceUv(c);for(const[k,f]of Object.entries(e.faces))f.uv=u[k]}return m}}
