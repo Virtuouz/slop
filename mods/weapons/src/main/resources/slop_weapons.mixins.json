@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.weapons.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnvilMenuMixin",
+    "ItemStackMixin",
+    "LivingEntityMixin",
+    "RepairItemRecipeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

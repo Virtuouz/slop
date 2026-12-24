@@ -3,13 +3,14 @@
   "id": "slop_weapons",
   "version": "${version}",
   "name": "Slop Weapons",
-  "description": "Weapons with random effects and a known total power. In preparation.",
+  "description": "Swords, daggers and hammers with a known total power. In development.",
   "authors": ["Gio"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.weapons.SlopWeapons"]
   },
+  "mixins": ["slop_weapons.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",
