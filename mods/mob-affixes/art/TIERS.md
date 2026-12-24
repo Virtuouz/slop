@@ -345,6 +345,8 @@ itself. With a sword or nothing they are gone, and the sword is drawn at `item_r
 - `item_right`, `item_left`: empty bones at the grip. The held item is drawn there, as in a hand
   that hangs down. Every family that can hold something needs `item_right` (and `item_left` for the
   off hand).
+- `banner`: empty bone on the back, where a raid captain's banner is drawn. It is at the lower part of
+  the cloth, the pole standing up from it. Without the bone the banner isn't drawn.
 - `carried_block`: empty bone at the middle of the enderman's carried block.
 - A bone whose name ends in `_fine` holds small boxes that aren't drawn beyond `detail_distance`.
   Don't animate it, and don't put anything into it that the outline needs.
