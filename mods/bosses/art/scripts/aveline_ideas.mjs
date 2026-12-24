@@ -1,5 +1,5 @@
 // Three rough body plans for the scythe woman, few boxes and flat colours, next to a player.
-import{Model,stone}from'./kit.mjs';import{line,stack,beside,steve,DAY}from'./scythe_woman_lib.mjs';
+import{Model,stone}from'../../../mob-affixes/art/scripts/kit.mjs';import{line,stack,beside,steve,DAY}from'./aveline_lib.mjs';
 const OUT=process.env.OUT||'/tmp/claude-1000/s/583644040673/scratchpad/newbosses/out/';
 const flat=c=>stone(c,c,{edge:.85});
 const DARK=flat([58,46,46]),CLOTH=flat([120,112,112]),HAIR=flat([196,218,226]),WOOD=flat([120,94,72]),IRON=flat([52,52,60]),PALE=flat([214,212,206]),

@@ -94,7 +94,7 @@ export function bake(m,legs,len,loop,pose){
 }
 
 /** Leaves out the samples that playing straight from the one before to a later one gives anyway. */
-function thin(ks,tol){
+export function thin(ks,tol){
  const near=(a,b)=>ks.slice(a+1,b).every(([t,v])=>{const k=(t-ks[a][0])/(ks[b][0]-ks[a][0]),from=[ks[a][1]].flat(),to=[ks[b][1]].flat();
   return[v].flat().every((x,j)=>Math.abs(from[j]+(to[j]-from[j])*k-x)<=tol)});
  const out=[ks[0]];let a=0;

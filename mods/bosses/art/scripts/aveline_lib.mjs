@@ -1,5 +1,5 @@
 // Sheet helpers for the scythe woman, copied from the witch drafts (witch_lib.mjs): true-size views without perspective.
-import fs from'node:fs';import{png,Model,FACES}from'./lib.mjs';import{stone}from'./kit.mjs';
+import fs from'node:fs';import{png,Model,FACES}from'../../../mob-affixes/art/scripts/lib.mjs';import{stone}from'../../../mob-affixes/art/scripts/kit.mjs';
 // lib.mjs lists the corners of down faces the wrong way round, which would hide them
 const quads=Model.prototype.quads;Model.prototype.quads=function(){return quads.call(this).map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
  return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})};
