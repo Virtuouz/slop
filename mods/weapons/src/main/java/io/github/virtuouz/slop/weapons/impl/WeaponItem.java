@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.weapons.api.score.Tiers;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
@@ -75,6 +76,13 @@ public final class WeaponItem extends Item {
             return;
         }
         WeaponData data = Weapons.data(stack);
+        Weapons.named(registries, stack)
+                .flatMap(Named::lore)
+                .ifPresent(lore ->
+                        lines.add(
+                                lore.copy()
+                                        .withStyle(
+                                                ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
         Optional<Rarity> rarity =
                 data.rarity()
                         .flatMap(id ->

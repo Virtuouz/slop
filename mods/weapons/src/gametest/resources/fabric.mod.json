@@ -11,6 +11,7 @@
       "io.github.virtuouz.slop.weapons.test.EffectGameTest",
       "io.github.virtuouz.slop.weapons.test.AnvilRerollGameTest",
       "io.github.virtuouz.slop.weapons.test.WorkbenchGameTest",
-      "io.github.virtuouz.slop.weapons.test.GemGameTest"]
+      "io.github.virtuouz.slop.weapons.test.GemGameTest",
+      "io.github.virtuouz.slop.weapons.test.NamedWeaponGameTest"]
   }
 }

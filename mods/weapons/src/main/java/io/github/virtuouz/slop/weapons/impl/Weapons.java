@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
 import io.github.virtuouz.slop.weapons.impl.data.EffectData;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
@@ -62,6 +63,12 @@ public final class Weapons {
                 .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, id));
     }
 
+    static Optional<Named> named(HolderLookup.Provider registries, ItemStack stack) {
+        return data(stack)
+                .named()
+                .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.NAMED, id));
+    }
+
     /**
      * Brings a weapon's vanilla components up to date. Nothing is written that is already right,
      * and a weapon whose type has no data keeps what it has.
@@ -75,6 +82,10 @@ public final class Weapons {
         if (component != null && component.data().isEmpty()) {
             warn("A broken weapon became tier I: " + component.error());
         }
+        // Its name follows the data. A rename at the anvil still covers it.
+        named(registries, stack)
+                .filter(named -> !named.name().equals(stack.get(DataComponents.ITEM_NAME)))
+                .ifPresent(named -> stack.set(DataComponents.ITEM_NAME, named.name()));
         Optional<WeaponType> type = WeaponRegistries.typeOf(registries, stack.getItem());
         if (type.isEmpty()) {
             return;

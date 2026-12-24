@@ -19,3 +19,10 @@
 - Gems: Blood Debt and Left-Behind Shade, set and replaced on the weapon workbench's new Gems tab,
   at most two per weapon and two at work per player. Some end game chests hold one. Gems are data
   with behaviors other mods can add.
+- Named weapons: fixed recipes as data, asked for by ID through loot requests, the loot function or
+  `/slopweapons named <id>`. They are never re-rolled and keep their blade and handle.
+- Gravemaker, the first: a hammer whose every fifth hit on the same enemy pins it, or hits a boss
+  harder and staggers it. Gravelord bosses of Mob Affixes drop it.
+- New for effects: counting hits on the same enemy, shown on the action bar, and the actions
+  `extra_hit_damage`, `pin`, `stagger` and `if_boss`.
+- Without Slop Combat, a swing that does no damage no longer counts as a hit.

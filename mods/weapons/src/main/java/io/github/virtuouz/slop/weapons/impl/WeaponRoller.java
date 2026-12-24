@@ -83,9 +83,21 @@ public final class WeaponRoller {
      */
     public static Optional<ItemStack> roll(
             LootRequest request, HolderLookup.Provider registries, RandomSource random) {
-        // No loot pool or named item exists.
-        if (request.pool().isPresent() || request.named().isPresent()) {
+        // No loot pool exists.
+        if (request.pool().isPresent()) {
             return Optional.empty();
+        }
+        // A named weapon has its own score, so the asked tiers don't count.
+        if (request.named().isPresent()) {
+            ResourceLocation id = request.named().get();
+            boolean ofType =
+                    request.type()
+                            .map(type ->
+                                    WeaponRegistries.get(registries, WeaponRegistries.NAMED, id)
+                                            .map(named -> named.type().equals(type))
+                                            .orElse(false))
+                            .orElse(true);
+            return ofType ? NamedWeapons.create(id, registries, random) : Optional.empty();
         }
         return roll(request, registries, random, type -> effectsFor(registries, type));
     }
