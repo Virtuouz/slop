@@ -375,7 +375,7 @@ public final class Keywords {
                     .value("burnout_search_seconds", 0.5)
                     .value("burnout_nether_star_search_seconds", 1)
                     .value("burnout_relight_radius", 3)
-                    .value("burnout_relight_warning_seconds", 0.75)
+                    .value("burnout_relight_warning_seconds", 1.25)
                     .value("burnout_relight_damage", 4)
                     .value("burnout_douse_seconds", 2)
                     .value("burnout_douse_limit", 2)

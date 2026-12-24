@@ -48,7 +48,6 @@ import org.jetbrains.annotations.Nullable;
  */
 final class CataclysmMoves extends MoveSet {
     static final double SIZE = 1.15;
-    // Ticks from catching again to the flare, as in the animation.
 
     private static final Cataclysm CATACLYSM = new Cataclysm();
     private static final AttachmentType<List<Embers>> EMBERS =

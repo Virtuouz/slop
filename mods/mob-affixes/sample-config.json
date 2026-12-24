@@ -649,7 +649,7 @@
         "burnout_search_seconds": 0.5,
         "burnout_nether_star_search_seconds": 1.0,
         "burnout_relight_radius": 3.0,
-        "burnout_relight_warning_seconds": 0.75,
+        "burnout_relight_warning_seconds": 1.25,
         "burnout_relight_damage": 4.0,
         "burnout_douse_seconds": 2.0,
         "burnout_douse_limit": 2.0,

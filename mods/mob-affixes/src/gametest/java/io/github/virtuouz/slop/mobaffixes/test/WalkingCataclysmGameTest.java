@@ -596,14 +596,14 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 return;
             }
             since[0]++;
-            if (since[0] >= 2 && since[0] < 15) {
-                // Walking pace, after a tenth of a second to notice.
+            if (since[0] >= 10 && since[0] < 25) {
+                // Walking pace, after half a second to notice.
                 walks.teleportTo(walks.getX() + 0.2158, walks.getY(), walks.getZ());
             }
-            if (since[0] == 12) {
+            if (since[0] == 22) {
                 near(helper, health, stays.getHealth(), "not before the warning ends");
             }
-            if (since[0] == 20) {
+            if (since[0] == 30) {
                 helper.assertTrue(stays.getHealth() < health, "the flare reaches the edge");
                 near(helper, health, walks.getHealth(), "walked out");
                 remove(helper, stays);
@@ -805,7 +805,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                 } else if (!cold && !seen[1]) {
                     seen[1] = true;
                     then.run();
-                    helper.runAfterDelay(20, after);
+                    helper.runAfterDelay(30, after);
                 }
             });
             // Running out would end it too, so it has to come well before.
