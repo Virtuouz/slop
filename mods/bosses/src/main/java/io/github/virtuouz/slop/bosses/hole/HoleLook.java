@@ -55,7 +55,7 @@ public record HoleLook(
             float accentAmount) {
         // Celophane's violet robe, lavender hair and gold jewelry.
         static final Colors VIOLET =
-                new Colors(0xF1E6FF, 0xA566FF, 0x5E22B4, 0.75F, 0xB59CF2, 0xEADDFF, 0xEBB54C, 0);
+                new Colors(0xF6EEFF, 0xC98FFF, 0x5518AC, 0.6F, 0xB59CF2, 0xEADDFF, 0xE0A540, 0);
 
         static final MapCodec<Colors> CODEC =
                 RecordCodecBuilder.mapCodec(i ->
@@ -84,13 +84,13 @@ public record HoleLook(
     public static final HoleLook DOOM_GOLD =
             DOOM.withColors(
                     new Colors(
-                            0xF1E6FF, 0xA566FF, 0x5E22B4, 0.75F, 0xB59CF2, 0xEADDFF, 0xEBB54C, 1));
+                            0xF6EEFF, 0xC98FFF, 0x5518AC, 0.6F, 0xB59CF2, 0xEADDFF, 0xE0A540, 1));
 
     /** As the pictures of black holes usually show one. */
     public static final HoleLook ORANGE =
             DOOM.withColors(
                     new Colors(
-                            0xFFF0D0, 0xF08A24, 0x6E1008, 0.35F, 0xA8988F, 0xF08A24, 0xEBB54C, 0));
+                            0xFFF0D0, 0xF08A24, 0x6E1008, 0.35F, 0xA8988F, 0xF08A24, 0xE0A540, 0));
 
     public static final Codec<HoleLook> CODEC =
             RecordCodecBuilder.create(i ->

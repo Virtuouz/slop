@@ -53,7 +53,7 @@ final class HoleDust {
             double angle = random(seed, 3) * Math.PI * 2;
             double lift = random(seed, 4) * 2 - 1;
             double far = reach * (0.45 + 0.55 * random(seed, 5));
-            boolean spark = random(seed, 6) < 0.16 * look.colors().accentAmount();
+            boolean spark = random(seed, 6) < 0.22 * look.colors().accentAmount();
             float show = (float) (Math.min(1, p * 4) * Math.min(1, (1 - p) * 12)) * phase.dust();
             if (show <= 0.02F) {
                 continue;

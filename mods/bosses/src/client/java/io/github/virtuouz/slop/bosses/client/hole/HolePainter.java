@@ -361,7 +361,8 @@ final class HolePainter {
         }
         float[] c = shade(value);
         // A thin lip of the second color along the inner edge.
-        float lip = (float) Math.clamp((0.075 - x) / 0.03, 0, 1) * look.colors().accentAmount();
+        float lip =
+                (float) Math.clamp((0.055 - x) / 0.025, 0, 1) * 0.8F * look.colors().accentAmount();
         if (lip > 0) {
             float lit = (float) Math.min(value, 1.1);
             for (int i = 0; i < 3; i++) {
