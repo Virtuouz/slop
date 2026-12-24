@@ -2,12 +2,14 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.MoveClock;
 import io.github.virtuouz.slop.mobaffixes.mob.Pace;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import software.bernie.geckolib.animatable.GeoReplacedEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -42,6 +44,8 @@ final class BossAnimations implements GeoReplacedEntity {
         look.strikes()
                 .keySet()
                 .forEach(move -> moves.put(move, RawAnimation.begin().thenPlay(move)));
+        // Its last frame is drawn until the game has stood the body up.
+        moves.computeIfPresent("rise", (move, once) -> RawAnimation.begin().thenPlayAndHold(move));
     }
 
     @Override
@@ -71,6 +75,13 @@ final class BossAnimations implements GeoReplacedEntity {
         private double speedSoFar = 1;
         // Whether it was lying in a grave or getting up out of it.
         private boolean down;
+        // Whether it plays a move, whose time comes from the server's and not from GeckoLib.
+        private boolean moving;
+        private boolean blended;
+        private final MoveClock clock = new MoveClock();
+        private double moveSpeed;
+        // What turns GeckoLib's time into ticks since the move began.
+        private double moveOffset;
 
         Body(BossAnimations boss) {
             super(
@@ -92,7 +103,26 @@ final class BossAnimations implements GeoReplacedEntity {
                 tickOffset = tick - Math.max(tick - tickOffset, 0) * speedSoFar / speed;
             }
             speedSoFar = speed;
-            return super.adjustTick(tick);
+            // GeckoLib counts the blend itself, and starts again at 0 after it.
+            boolean own = shouldResetTick || getAnimationState() == State.TRANSITIONING;
+            double time = super.adjustTick(tick);
+            return moving && !own ? clock.at((tick + moveOffset) * moveSpeed) : time;
+        }
+
+        /** Keeps the move's strike on the server's tick. */
+        private void time(AnimationState<BossAnimations> state, Entity entity, float strikeAt) {
+            double strike = strikeAt * 20;
+            float passed = VisibleBosses.passed(entity, state.getPartialTick());
+            // Changed wind-up times stretch the animation, so the strike still fits the damage.
+            moveSpeed = strike / VisibleBosses.windUpTicks(entity);
+            moveOffset = passed - state.getAnimationTick();
+            if (!moving) {
+                blended = !down && MoveClock.blends(passed, moveSpeed, strike, BLEND_TICKS);
+                clock.start(strike, blended);
+                moving = true;
+            }
+            transitionLength(blended ? BLEND_TICKS : 0);
+            state.setControllerSpeed((float) moveSpeed);
         }
 
         /** Sets the speed by how fast the mob really goes, if the look says what the speed is. */
@@ -120,6 +150,15 @@ final class BossAnimations implements GeoReplacedEntity {
     private PlayState body(AnimationState<BossAnimations> state, Body body) {
         Entity entity = state.getData(DataTickets.ENTITY);
         BossPoses.Pose pose = entity == null ? null : VisibleBosses.pose(entity);
+        // What the server says arrives a tick before the game lays the body down or stands it up,
+        // and these animations only look right on a body as the game has it.
+        boolean lying = entity != null && entity.hasPose(Pose.SLEEPING);
+        if (pose != null
+                && (pose.loop().equals("buried")
+                        ? !lying
+                        : body.down && lying && pose.move().isEmpty())) {
+            return PlayState.CONTINUE;
+        }
         state.setControllerSpeed(1);
         body.paced = false;
         // The game lays a body down and stands it up at once, so no blend into or out of that.
@@ -127,19 +166,20 @@ final class BossAnimations implements GeoReplacedEntity {
         state.getController().transitionLength(down || body.down ? 0 : BLEND_TICKS);
         body.down = down;
         if (entity instanceof LivingEntity living && living.isDeadOrDying()) {
+            body.moving = false;
             return state.setAndContinue(DEATH);
         }
         RawAnimation move = pose == null ? null : moves.get(pose.move());
         if (move != null && model.has(this, pose.move())) {
             if (pose.serial() != body.lastSerial) {
                 body.lastSerial = pose.serial();
+                body.moving = false;
                 state.getController().forceAnimationReset();
             }
-            // Changed wind-up times stretch the animation, so the strike still fits the damage.
-            state.setControllerSpeed(
-                    look.strikes().get(pose.move()) * 20 / Math.max(1, pose.strikeIn()));
+            body.time(state, entity, look.strikes().get(pose.move()));
             return state.setAndContinue(move);
         }
+        body.moving = false;
         String loop = pose == null ? "" : pose.loop();
         if (!loop.isEmpty() && model.has(this, loop)) {
             return state.setAndContinue(
