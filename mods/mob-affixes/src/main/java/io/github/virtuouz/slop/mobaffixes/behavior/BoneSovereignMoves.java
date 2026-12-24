@@ -1,22 +1,34 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import com.mojang.math.Transformation;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,16 +37,25 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
-/** The Bone Sovereign: a dead king who shoots, commands a guard and raises bone from the ground. */
+/**
+ * The Bone Sovereign: a dead king who shoots, commands a guard and raises bone from the ground.
+ * When what holds him together gives out, only his frightened skull is left: see {@link Unstrung}.
+ */
 final class BoneSovereignMoves extends MoveSet {
     static final double SIZE = 1.2;
 
@@ -43,6 +64,10 @@ final class BoneSovereignMoves extends MoveSet {
             new DustParticleOptions(Vec3.fromRGB24(0xD8D0B8).toVector3f(), 1.6F);
     private static final ParticleOptions BONE_CHIPS =
             new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
+
+    // The crown that the fleeing skull still wears.
+    private static final ParticleOptions GILT =
+            new DustParticleOptions(Vec3.fromRGB24(0xD9B450).toVector3f(), 0.9F);
 
     private static final ResourceLocation WARD = SlopMobAffixes.id("bone_ward");
     private static final ResourceLocation SIGHT = SlopMobAffixes.id("bone_sight");
@@ -73,6 +98,13 @@ final class BoneSovereignMoves extends MoveSet {
         }
         guard(mob, values);
         super.tick(mob, values);
+        // After a restart or an unload that caught him as a skull.
+        Unstrung.recover(mob);
+    }
+
+    @Override
+    protected Exposure newExposure() {
+        return new Unstrung();
     }
 
     /** While a guard of his lives, nothing shot or thrown can harm him. */
@@ -112,16 +144,18 @@ final class BoneSovereignMoves extends MoveSet {
         }
         ServerLevel level = (ServerLevel) mob.level();
         Vec3 middle = mob.getBoundingBox().getCenter();
+        // A weak state breaks the ward even while guards live.
+        boolean warded = !guards.isEmpty() && !MoveSet.isUnprotected(mob);
+        if (!warded && steady.removeModifier(WARD)) {
+            Fx.burst(level, Fx.COLD.fading(2), middle, 50, 0.8, 0);
+            Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, middle, 40, 0.6, 0.4);
+            Fx.sound(level, middle, SoundEvents.GLASS_BREAK, 3, 0.5);
+            Fx.sound(level, middle, SoundEvents.SKELETON_HURT, 3, 0.5);
+        }
         if (guards.isEmpty()) {
-            if (steady.removeModifier(WARD)) {
-                Fx.burst(level, Fx.COLD.fading(2), middle, 50, 0.8, 0);
-                Fx.burst(level, ParticleTypes.ELECTRIC_SPARK, middle, 40, 0.6, 0.4);
-                Fx.sound(level, middle, SoundEvents.GLASS_BREAK, 3, 0.5);
-                Fx.sound(level, middle, SoundEvents.SKELETON_HURT, 3, 0.5);
-            }
             return;
         }
-        if (!steady.hasModifier(WARD)) {
+        if (warded && !steady.hasModifier(WARD)) {
             steady.addTransientModifier(
                     new AttributeModifier(WARD, 1, AttributeModifier.Operation.ADD_VALUE));
             Fx.sound(level, middle, SoundEvents.BEACON_ACTIVATE, 2, 0.6);
@@ -148,19 +182,623 @@ final class BoneSovereignMoves extends MoveSet {
                     guard.getJumpControl().jump();
                 }
             }
-            if (time % 4 == 0) {
+            if (warded && time % 4 == 0) {
                 Vec3 to = guard.getBoundingBox().getCenter();
                 Fx.line(level, Fx.COLD.dust(1), middle, to, 0.5);
                 Fx.dot(level, ParticleTypes.SOUL_FIRE_FLAME, middle.lerp(to, (time % 20) / 20.0));
             }
         }
-        if (time % 4 == 0) {
+        if (warded && time % 4 == 0) {
             double turn = time * 0.06;
             double wide = mob.getBbWidth() / 2 + 0.7;
             Fx.ring(level, Fx.COLD.dust(1.2), middle.add(0, -1, 0), wide * 0.75, 10, turn);
             Fx.ring(level, Fx.COLD.dust(1.2), middle, wide, 14, -turn);
             Fx.ring(level, Fx.COLD.dust(1.2), middle.add(0, 1, 0), wide * 0.75, 10, turn);
             Fx.ring(level, ParticleTypes.ELECTRIC_SPARK, middle.add(0, 0.5, 0), wide, 4, turn * 3);
+        }
+    }
+
+    /**
+     * He falls into a heap, and his crowned skull flees while the bones are too weak to follow. The
+     * boss himself is the skull: the same mob, shrunk. Then the bones fly to wherever it got to and
+     * he stands up there. Enough damage cracks the crown, which makes that take much longer.
+     */
+    private static final class Unstrung extends Exposure {
+        /** Where he last fit at full size, kept in case the world is saved while he is a skull. */
+        private static final AttachmentType<Vec3> SAFE =
+                AttachmentRegistry.createPersistent(SlopMobAffixes.id("unstrung_safe"), Vec3.CODEC);
+
+        private static final ResourceLocation NO_SHOVE = SlopMobAffixes.id("unstrung_no_shove");
+        // Where players are noticed, further than the skull can get from them.
+        private static final double NOTICE = 32;
+        // Two or more this close on different sides have it surrounded.
+        private static final double SURROUND = 4;
+        private static final int LEAP_TICKS = 12;
+        private static final int LEAP_REST_TICKS = 60;
+        private static final int BONES_FLY_TICKS = 12;
+
+        private final List<Display.BlockDisplay> bones = new ArrayList<>();
+        private Vec3 heap;
+        private Vec3 safe;
+        private Vec3 last;
+        private EntityDimensions whole;
+        private int rebuildAt;
+        private boolean shrunk;
+        private boolean rebuilding;
+        private boolean cracked;
+        private boolean running;
+        private int beat;
+        private int stalls;
+        private int leaping;
+        private int leapReady;
+
+        @Override
+        Control control() {
+            return rebuilding || age() < values.ticks("unstrung_collapse_seconds")
+                    ? Control.HELD
+                    : Control.STEERED;
+        }
+
+        @Override
+        int length() {
+            return values.ticks("unstrung_collapse_seconds")
+                    + values.ticks("vulnerable_seconds")
+                    + values.ticks("unstrung_rebuild_seconds");
+        }
+
+        /** Once the bones are on their way back, he is only as open as ever unless cracked. */
+        @Override
+        double damageMultiplier(DamageSource source) {
+            return rebuilding && !cracked ? 1 : values.get("vulnerable_damage_multiplier");
+        }
+
+        @Override
+        void begin() {
+            rebuildAt =
+                    values.ticks("unstrung_collapse_seconds") + values.ticks("vulnerable_seconds");
+            heap = Aim.ground(mob, mob.position());
+            safe = heap;
+            whole = mob.getDimensions(mob.getPose());
+            mob.setDeltaMovement(Vec3.ZERO);
+            int ticks = values.ticks("unstrung_collapse_seconds");
+            play("collapse", ticks, ticks);
+            Vec3 middle = mob.getBoundingBox().getCenter();
+            Fx.sound(level(), middle, SoundEvents.SKELETON_DEATH, 3, 0.5);
+            Fx.sound(level(), middle, SoundEvents.SKELETON_HORSE_DEATH, 2, 0.7);
+        }
+
+        @Override
+        void tick(int age) {
+            int collapse = values.ticks("unstrung_collapse_seconds");
+            protect();
+            if (age < collapse) {
+                // Bones rain off him.
+                if (age % 3 == 0) {
+                    Vec3 middle = mob.getBoundingBox().getCenter();
+                    Fx.burst(level(), BONE_CHIPS, middle, 16, 0.4, 0.1);
+                    Fx.sound(level(), middle, SoundEvents.BONE_BLOCK_BREAK, 2, 0.6 + age * 0.03);
+                }
+                return;
+            }
+            if (!shrunk && !rebuilding) {
+                unstring();
+            }
+            mark();
+            if (age >= rebuildAt) {
+                if (!rebuilding) {
+                    rebuild();
+                }
+                knit(age - rebuildAt);
+            } else {
+                flee();
+            }
+        }
+
+        /** The body drops as a heap, and what is left of him is the skull. */
+        private void unstring() {
+            shrunk = true;
+            buildHeap();
+            mob.getAttribute(Attributes.SCALE)
+                    .addTransientModifier(
+                            new AttributeModifier(
+                                    Behaviors.UNSTRUNG_SIZE,
+                                    values.get("unstrung_height") - 1,
+                                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            mob.refreshDimensions();
+            // A blow would send so small a thing flying, out of reach or into danger.
+            mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE)
+                    .addTransientModifier(
+                            new AttributeModifier(
+                                    NO_SHOVE, 1, AttributeModifier.Operation.ADD_VALUE));
+            mob.setAttached(SAFE, safe);
+            Vec3 at = mob.position();
+            Fx.burst(level(), BONE_CHIPS, at.add(0, 0.5, 0), 60, 0.6, 0.15);
+            Fx.burst(level(), ParticleTypes.SOUL, at.add(0, 0.4, 0), 20, 0.4, 0.05);
+            Fx.sound(level(), at, SoundEvents.BONE_BLOCK_BREAK, 3, 0.4);
+            cackle();
+            running = true;
+            last = at;
+            run();
+        }
+
+        private void buildHeap() {
+            // Long bones lying about, a few knuckles of bone and the torn mantle under them.
+            BlockState rod = Blocks.END_ROD.defaultBlockState();
+            BlockState lump = Blocks.BONE_BLOCK.defaultBlockState();
+            BlockState cloth = Blocks.RED_NETHER_BRICKS.defaultBlockState();
+            piece(cloth, 0, 0.03, 0, 1.2, 0.06, 1, 20, 0);
+            piece(cloth, 0.4, 0.04, -0.4, 0.5, 0.06, 0.6, -35, 0);
+            piece(lump, -0.1, 0.18, 0.05, 0.45, 0.3, 0.35, 30, 0);
+            piece(lump, 0.3, 0.14, 0.25, 0.3, 0.22, 0.25, -50, 0);
+            piece(lump, -0.35, 0.12, -0.25, 0.25, 0.2, 0.3, 65, 0);
+            piece(rod, 0.05, 0.36, 0, 1.3, 1.1, 1.3, 75, 90);
+            piece(rod, -0.3, 0.16, 0.2, 1.3, 1.0, 1.3, -20, 90);
+            piece(rod, 0.45, 0.12, -0.1, 1.3, 0.9, 1.3, 10, 90);
+            piece(rod, -0.45, 0.1, -0.05, 1.2, 0.8, 1.2, 40, 90);
+            piece(rod, 0.1, 0.12, -0.45, 1.2, 0.85, 1.2, -75, 90);
+            piece(rod, 0.15, 0.12, 0.5, 1.2, 0.75, 1.2, 85, 90);
+            piece(rod, -0.15, 0.42, -0.1, 1.1, 0.7, 1.1, -45, 60);
+        }
+
+        /** A block display of this size, its middle at this place over the heap. */
+        private void piece(
+                BlockState state,
+                double x,
+                double y,
+                double z,
+                double sizeX,
+                double sizeY,
+                double sizeZ,
+                float yaw,
+                float tilt) {
+            // Large enough to be seen past a crowd of guards.
+            float grow = (float) grown(1.3);
+            Quaternionf turn =
+                    new Quaternionf().rotateY(yaw * Mth.DEG_TO_RAD).rotateX(tilt * Mth.DEG_TO_RAD);
+            Vector3f size = new Vector3f((float) sizeX, (float) sizeY, (float) sizeZ).mul(grow);
+            Vector3f corner = turn.transform(new Vector3f(size).mul(-0.5F));
+            corner.y += (float) y * grow;
+            CompoundTag tag = new CompoundTag();
+            tag.put("block_state", NbtUtils.writeBlockState(state));
+            tag.put(
+                    "transformation",
+                    Transformation.EXTENDED_CODEC
+                            .encodeStart(
+                                    NbtOps.INSTANCE,
+                                    new Transformation(corner, turn, size, new Quaternionf()))
+                            .getOrThrow());
+            tag.putInt("teleport_duration", BONES_FLY_TICKS);
+            Display.BlockDisplay display = EntityType.BLOCK_DISPLAY.create(level());
+            display.load(tag);
+            display.setPos(heap.add(x * grow, 0, z * grow));
+            bones.add(place(display));
+        }
+
+        /** Makes the skull and the heap easy to find, with or without the model. */
+        private void mark() {
+            Vec3 head = mob.position().add(0, mob.getBbHeight() * 0.5, 0);
+            if (!rebuilding) {
+                Fx.dot(level(), Fx.COLD.fading(1.2), head);
+                if (age() % 3 == 0) {
+                    // A ghost of the crown over it.
+                    Vec3 over = mob.position().add(0, mob.getBbHeight() + 0.35, 0);
+                    Fx.ring(level(), GILT, over, 0.3, 8, age() * 0.2);
+                    // Rising high enough to be followed from across the fight.
+                    Fx.fling(level(), ParticleTypes.SOUL_FIRE_FLAME, over, new Vec3(0, 0.12, 0));
+                }
+                if (age() % 10 == 0) {
+                    Fx.column(level(), ParticleTypes.SOUL, heap, 1.6, 0.6, 3, 0.02);
+                    Fx.ring(level(), Fx.COLD.dust(1), heap.add(0, 0.1, 0), grown(0.9), 14, 0);
+                }
+            }
+        }
+
+        /** Whomever it runs from: any player in the fight, and whatever he was fighting. */
+        private List<LivingEntity> threats() {
+            List<LivingEntity> threats = new ArrayList<>();
+            for (Player player : level().players()) {
+                if (Effects.canAffect(player) && player.distanceTo(mob) <= grown(NOTICE)) {
+                    threats.add(player);
+                }
+            }
+            LivingEntity target = mob.getTarget();
+            if (target != null
+                    && target.level() == mob.level()
+                    && Effects.canAffect(target)
+                    && !threats.contains(target)) {
+                threats.add(target);
+            }
+            return threats;
+        }
+
+        @Nullable
+        private LivingEntity nearest(List<LivingEntity> threats) {
+            return threats.stream()
+                    .min(Comparator.comparingDouble(mob::distanceToSqr))
+                    .orElse(null);
+        }
+
+        /** Runs in bursts and rests in between, when it can be caught. */
+        private void flee() {
+            beat++;
+            double off = mob.position().subtract(heap).horizontalDistance();
+            double leash = grown(values.get("unstrung_leash"));
+            if (off > leash + 2 || mob.isInLava() || mob.isInWall() || mob.getY() < heap.y - 6) {
+                vanish();
+                return;
+            }
+            if (mob.onGround() && fits(mob.position())) {
+                safe = mob.position();
+                mob.setAttached(SAFE, safe);
+            }
+            if (leaping > 0) {
+                if (--leaping == 0) {
+                    beat = 0;
+                    running = true;
+                    run();
+                }
+                return;
+            }
+            if (age() >= leapReady && mob.onGround() && leap()) {
+                return;
+            }
+            if (running) {
+                if (beat >= values.ticks("unstrung_run_seconds")) {
+                    rest();
+                    return;
+                }
+                if (mob.getNavigation().isDone() || off > leash + 0.25) {
+                    run(); // a new direction
+                }
+                if (beat % 3 == 0) {
+                    Fx.sound(level(), mob.position(), SoundEvents.BONE_BLOCK_HIT, 1.5, 1.8);
+                }
+                if (beat % 20 == 0) {
+                    // Something is in the way that no path showed.
+                    stalls = mob.position().distanceTo(last) < 0.75 ? stalls + 1 : 0;
+                    last = mob.position();
+                    if (stalls >= 2) {
+                        vanish();
+                    }
+                }
+            } else if (beat >= values.ticks("unstrung_rest_seconds")) {
+                beat = 0;
+                running = true;
+                last = mob.position();
+                run();
+            } else {
+                LivingEntity threat = nearest(threats());
+                if (threat != null) {
+                    mob.getLookControl().setLookAt(threat, 30, 30);
+                }
+                if (beat % 2 == 0) {
+                    // Its teeth chatter, so that it can be found by ear.
+                    Fx.sound(level(), mob.position(), SoundEvents.BONE_BLOCK_HIT, 2, 2);
+                }
+            }
+        }
+
+        private void rest() {
+            beat = 0;
+            running = false;
+            mob.getNavigation().stop();
+            loop("unstrung_rest");
+            cackle();
+        }
+
+        private void cackle() {
+            Fx.sound(level(), mob.position(), SoundEvents.WITCH_CELEBRATE, 2.5, 1.7);
+            Fx.sound(level(), mob.position(), SoundEvents.SKELETON_AMBIENT, 2, 1.8);
+        }
+
+        /** Picks where to run next and sets off. It stays put if there is nowhere to go. */
+        private void run() {
+            loop("unstrung");
+            List<LivingEntity> threats = threats();
+            Vec3 from = mob.position();
+            record Way(Vec3 to, double score) {}
+            List<Way> ways = new ArrayList<>();
+            double offset = mob.getRandom().nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 16; i++) {
+                for (double far : new double[] {8, 4}) {
+                    double angle = offset + Math.PI * 2 * i / 16;
+                    Vec3 to = standing(leashed(Fx.around(from, grown(far), angle)));
+                    if (to == null || to.distanceTo(from) < 1.5) {
+                        continue;
+                    }
+                    // Far from everyone at the end, and past nobody on the way there.
+                    double end = 12;
+                    double clear = 4;
+                    for (LivingEntity threat : threats) {
+                        Vec3 at = threat.position();
+                        end = Math.min(end, flat(at, to));
+                        clear = Math.min(clear, passing(at, from, to));
+                    }
+                    double score = end + clear * 3 + mob.getRandom().nextDouble() * 3;
+                    ways.add(new Way(to, score));
+                }
+            }
+            ways.sort(Comparator.comparingDouble(Way::score).reversed());
+            double speed =
+                    values.get("unstrung_speed") / mob.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            for (int i = 0; i < Math.min(6, ways.size()); i++) {
+                Path path =
+                        mob.getNavigation().createPath(BlockPos.containing(ways.get(i).to()), 0);
+                if (path != null && path.canReach()) {
+                    mob.getNavigation().moveTo(path, speed);
+                    return;
+                }
+            }
+        }
+
+        /** Over their heads, out through the widest gap, when they close in from all sides. */
+        private boolean leap() {
+            Vec3 from = mob.position();
+            double[] angles =
+                    threats().stream()
+                            .filter(threat -> flat(threat.position(), from) <= SURROUND)
+                            .mapToDouble(threat ->
+                                    Math.atan2(threat.getZ() - from.z, threat.getX() - from.x))
+                            .sorted()
+                            .toArray();
+            if (angles.length < 2) {
+                return false; // one alone can never set this off
+            }
+            double gap = 0;
+            double middle = 0;
+            for (int i = 0; i < angles.length; i++) {
+                double next = i + 1 < angles.length ? angles[i + 1] : angles[0] + Math.PI * 2;
+                if (next - angles[i] > gap) {
+                    gap = next - angles[i];
+                    middle = angles[i] + gap / 2;
+                }
+            }
+            if (gap > Math.PI * 1.4) {
+                return false; // they are all on one side, so it can just run
+            }
+            for (int turn : new int[] {0, 30, -30, 60, -60}) {
+                double angle = middle + Math.toRadians(turn);
+                Vec3 to = standing(leashed(Fx.around(from, grown(4.5), angle)));
+                if (to == null) {
+                    continue;
+                }
+                Vec3 way = to.subtract(from).multiply(1, 0, 1);
+                mob.getNavigation().stop();
+                // Air slows it, so this carries it about the length of the way.
+                mob.setDeltaMovement(way.scale(0.13).add(0, 0.6, 0));
+                loop("unstrung");
+                cackle();
+                Fx.sound(level(), from, SoundEvents.PHANTOM_FLAP, 2, 1.6);
+                Fx.burst(level(), Fx.COLD.fading(1.5), from.add(0, 0.4, 0), 20, 0.3, 0);
+                leaping = LEAP_TICKS;
+                leapReady = age() + LEAP_REST_TICKS;
+                return true;
+            }
+            return false;
+        }
+
+        /** The nearest place within the leash. */
+        private Vec3 leashed(Vec3 to) {
+            Vec3 off = to.subtract(heap).multiply(1, 0, 1);
+            double leash = grown(values.get("unstrung_leash"));
+            if (off.length() <= leash) {
+                return to;
+            }
+            Vec3 kept = off.normalize().scale(leash - 0.25);
+            return new Vec3(heap.x + kept.x, to.y, heap.z + kept.z);
+        }
+
+        private static double flat(Vec3 a, Vec3 b) {
+            return a.subtract(b).horizontalDistance();
+        }
+
+        /** How close the straight way from one place to another passes this point. */
+        private static double passing(Vec3 point, Vec3 from, Vec3 to) {
+            Vec3 way = to.subtract(from).multiply(1, 0, 1);
+            double along = point.subtract(from).multiply(1, 0, 1).dot(way) / way.lengthSqr();
+            return flat(point, from.add(way.scale(Mth.clamp(along, 0, 1))));
+        }
+
+        /** The ground here if the whole king could stand on it, or null. */
+        @Nullable
+        private Vec3 standing(Vec3 at) {
+            Vec3 ground = Aim.ground(mob, at);
+            return Math.abs(ground.y - mob.getY()) <= 3 && fits(ground) ? ground : null;
+        }
+
+        private boolean fits(Vec3 at) {
+            return fits(mob, whole, at);
+        }
+
+        /** Room for him at full size, with footing and nothing that burns. */
+        private static boolean fits(Mob mob, EntityDimensions whole, Vec3 at) {
+            Level level = mob.level();
+            AABB body = whole.makeBoundingBox(at).deflate(1.0E-4);
+            AABB under = new AABB(body.minX, at.y - 0.2, body.minZ, body.maxX, at.y, body.maxZ);
+            return level.noCollision(mob, body)
+                    && !level.noCollision(mob, under)
+                    && !level.containsAnyLiquid(body)
+                    && level.getBlockStates(under.minmax(body))
+                            .noneMatch(state ->
+                                    state.is(BlockTags.FIRE) || state.is(Blocks.MAGMA_BLOCK));
+        }
+
+        /** Where he can stand up, as close to the skull as there is room. */
+        private Vec3 roomNear(Vec3 at) {
+            for (double out : new double[] {0, 0.5, 1, 1.5, 2, 3, 4}) {
+                for (int up : new int[] {0, 1, -1, 2, -2}) {
+                    for (int i = 0; i < (out == 0 ? 1 : 8); i++) {
+                        Vec3 spot = Fx.around(at, out, Math.PI * i / 4).add(0, up, 0);
+                        Vec3 ground = Aim.ground(mob, spot);
+                        if (Math.abs(ground.y - spot.y) <= 1.5 && fits(ground)) {
+                            return ground;
+                        }
+                    }
+                }
+            }
+            return fits(safe) ? safe : heap;
+        }
+
+        /** Lost or stuck, so it turns up at its bones again. */
+        private void vanish() {
+            Fx.burst(level(), ParticleTypes.SOUL, mob.position().add(0, 0.3, 0), 12, 0.2, 0.05);
+            mob.teleportTo(heap.x, heap.y, heap.z);
+            mob.setDeltaMovement(Vec3.ZERO);
+            mob.clearFire();
+            mob.resetFallDistance();
+            mob.getNavigation().stop();
+            Fx.burst(level(), ParticleTypes.SOUL, heap.add(0, 0.3, 0), 12, 0.2, 0.05);
+            Fx.sound(level(), heap, SoundEvents.SOUL_ESCAPE.value(), 3, 1.4);
+            stalls = 0;
+            last = heap;
+            leaping = 0;
+        }
+
+        /** His guards put themselves between the skull and whoever is closest to it. */
+        private void protect() {
+            List<Mob> guards = Summons.of(mob);
+            if (guards.isEmpty()) {
+                return;
+            }
+            LivingEntity threat = nearest(threats());
+            Vec3 toward =
+                    threat == null
+                            ? Vec3.ZERO
+                            : threat.position().subtract(mob.position()).multiply(1, 0, 1);
+            Vec3 front = toward.normalize();
+            for (int i = 0; i < guards.size(); i++) {
+                Mob guard = guards.get(i);
+                if (guard.level() != mob.level()) {
+                    continue;
+                }
+                Steering.hold(guard);
+                if (age() % 5 == 1) {
+                    // Side by side, a little way out from the skull.
+                    double side = (i - (guards.size() - 1) / 2.0) * 0.9;
+                    Vec3 spot =
+                            mob.position()
+                                    .add(front.scale(Math.min(1.8, toward.length() / 2)))
+                                    .add(Fx.side(front).scale(side));
+                    guard.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.4);
+                }
+            }
+        }
+
+        /** The bones leave the heap for the skull, and he puts himself together there. */
+        private void rebuild() {
+            rebuilding = true;
+            mob.getNavigation().stop();
+            mob.setDeltaMovement(Vec3.ZERO);
+            Vec3 spot = roomNear(mob.position());
+            mob.teleportTo(spot.x, spot.y, spot.z);
+            grow();
+            loop("");
+            play(cracked ? "rebuild_cracked" : "rebuild", remaining(), remaining());
+            for (Display.BlockDisplay bone : bones) {
+                Vec3 to = spot.add(bone.position().subtract(heap).scale(0.3)).add(0, 0.3, 0);
+                bone.teleportTo(to.x, to.y, to.z);
+            }
+            Fx.line(level(), ParticleTypes.SOUL_FIRE_FLAME, heap.add(0, 0.3, 0), spot, 0.4);
+            Fx.sound(level(), spot, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6);
+            Fx.sound(level(), heap, SoundEvents.BONE_BLOCK_BREAK, 3, 0.8);
+        }
+
+        private void knit(int since) {
+            if (since < BONES_FLY_TICKS) {
+                for (Display.BlockDisplay bone : bones) {
+                    Vec3 to = bone.position().add(0, 0.3, 0);
+                    Fx.dot(
+                            level(),
+                            Fx.COLD.dust(1),
+                            heap.lerp(to, (since + 1.0) / BONES_FLY_TICKS));
+                }
+            } else if (since == BONES_FLY_TICKS) {
+                bones.forEach(Entity::discard);
+                Fx.burst(level(), BONE_CHIPS, mob.position().add(0, 0.6, 0), 40, 0.5, 0.1);
+            }
+            Vec3 middle = mob.getBoundingBox().getCenter();
+            if (since % 4 == 0) {
+                Fx.gather(level(), ParticleTypes.SOUL_FIRE_FLAME, middle, 2, 6);
+                Fx.sound(level(), middle, SoundEvents.BONE_BLOCK_PLACE, 2, 0.5 + since * 0.015);
+            }
+            if (cracked && since % 8 == 0) {
+                Fx.burst(level(), ParticleTypes.CRIT, mob.getEyePosition(), 14, 0.3, 0.2);
+                Fx.sound(level(), middle, SoundEvents.SKELETON_HURT, 2, 0.6);
+                Fx.sound(level(), middle, SoundEvents.AMETHYST_BLOCK_BREAK, 2, 0.5);
+            }
+        }
+
+        /** How much damage during the state cracks the crown. */
+        private float crackAt() {
+            return (float) (mob.getMaxHealth() * values.get("unstrung_crack_percent") / 100);
+        }
+
+        @Override
+        void hurt(DamageSource source, float lost) {
+            if (lost > 0 && shrunk && !rebuilding) {
+                Fx.burst(level(), BONE_CHIPS, mob.position().add(0, 0.4, 0), 10, 0.1, 0.1);
+            }
+            if (cracked || taken() < crackAt()) {
+                return;
+            }
+            cracked = true;
+            extend(
+                    values.ticks("unstrung_cracked_rebuild_seconds")
+                            - values.ticks("unstrung_rebuild_seconds"));
+            if (rebuilding) {
+                // It falls apart again and starts over.
+                play("rebuild_cracked", remaining(), remaining());
+            }
+            Vec3 head = mob.getEyePosition();
+            Fx.burst(level(), GILT, head, 30, 0.35, 0);
+            Fx.burst(level(), ParticleTypes.CRIT, head, 40, 0.2, 0.5);
+            Fx.burst(level(), ParticleTypes.END_ROD, head, 16, 0.1, 0.15);
+            Fx.sound(level(), head, SoundEvents.ANVIL_LAND, 1.5, 1.8);
+            Fx.sound(level(), head, SoundEvents.GLASS_BREAK, 3, 0.7);
+            Fx.sound(level(), head, SoundEvents.ITEM_BREAK, 3, 0.6);
+        }
+
+        /** Full size again. */
+        private void grow() {
+            shrunk = false;
+            mob.getAttribute(Attributes.SCALE).removeModifier(Behaviors.UNSTRUNG_SIZE);
+            mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).removeModifier(NO_SHOVE);
+            mob.refreshDimensions();
+        }
+
+        @Override
+        void end(Ending ending) {
+            if (shrunk) {
+                grow();
+            }
+            // One who is being unloaded is put right when he is back: see recover.
+            if (mob.isRemoved()) {
+                return;
+            }
+            // He dies where the skull was, and drops his loot there.
+            if (mob.isAlive() && mob.hasAttached(SAFE) && !fits(mob.position())) {
+                Vec3 spot = roomNear(mob.position());
+                mob.teleportTo(spot.x, spot.y, spot.z);
+            }
+            mob.removeAttached(SAFE);
+            if (ending == Ending.RAN_OUT) {
+                Vec3 middle = mob.getBoundingBox().getCenter();
+                Fx.burst(level(), Fx.COLD.fading(2), middle, 40, 0.6, 0);
+                Fx.sound(level(), middle, SoundEvents.SKELETON_AMBIENT, 3, 0.4);
+                Fx.sound(level(), middle, SoundEvents.WITHER_AMBIENT, 1.5, 0.7);
+            }
+        }
+
+        /** Moves him out of anything he was saved inside of as a skull. */
+        static void recover(Mob mob) {
+            Vec3 safe = mob.getAttached(SAFE);
+            if (safe == null || MoveSet.isExposed(mob)) {
+                return;
+            }
+            mob.removeAttached(SAFE);
+            if (!fits(mob, mob.getDimensions(mob.getPose()), mob.position())) {
+                mob.teleportTo(safe.x, safe.y, safe.z);
+            }
         }
     }
 

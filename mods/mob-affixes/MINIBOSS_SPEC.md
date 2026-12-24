@@ -105,4 +105,10 @@ Every one also has an enrage roar.
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold burst and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
-`behavior/Exposure` is the engine. No miniboss has a state yet: each gets its own, which may change any of the numbers above.
+`behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
+
+#### Unstrung (skeleton)
+
+His bones clatter into a heap in 1 s, and the boss itself becomes his crowned skull: 0.3 of his height (`unstrung_height`) and as wide as it looks. For 8 s it has no attacks and flees from the nearest player (or whatever he was fighting) in runs of 1.6 s at 0.42 speed with rests of 0.8 s, chattering and laughing, and never more than 14 blocks from the heap. It takes x2 damage, arrows work even while guards live, and the guards put themselves between it and its pursuer. It can't be knocked back. If two or more players have it surrounded it leaps out through the widest gap, at most every 3 s; one player alone never causes that.
+
+The bones then fly to the skull and he stands up there in 1.5 s, taking normal damage. If the state has cost him 12% of his maximum health (`unstrung_crack_percent`), the crown cracks: standing up takes 4 s and he keeps taking x2. He never stands up inside a block. A skull that is stuck, in lava or far off its leash turns up at the heap again.

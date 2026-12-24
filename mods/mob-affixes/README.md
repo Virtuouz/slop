@@ -44,7 +44,7 @@ Commands and the config call them `walking_cataclysm`, `gravelord`, `bone_sovere
 | --- | --- | --- |
 | Bloodfire Behemoth, World-Ender (creeper) | A huge blast it survives, and burning ground that takes away your room | Get clear, then strike while it is burnt out: it takes 75% more damage for 3 seconds |
 | Charnel Titan, Grave of Nations (zombie) | Raises zombies that leave open graves, and raises them again from there. The gravestone blocks most damage from behind | Stand on a grave for a second to seal it, and fight from the front |
-| Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close |
+| Marrow King, Ossuary Leviathan (skeleton) | A sniper. Projectiles can't harm it while its guards live. After a few attacks he falls apart and only his skull is left, which flees | Use walls against the Soul Lance, a roof against the arrow rain, and kill the guards or get close. Chase the skull down: hurt it enough and he is slow to get up |
 | Crimson Matriarch, Thousandfold Maw (spider) | Hunts whoever is caught in silk, for 60% more damage | Stay out of webs, drink milk against the slowness, and jump over the lash |
 | Rift Colossus, Star-Eater (enderman) | Attacks from behind, punishes looking at it, and pulls you into a collapsing rift | Turn around when it vanishes, look away from the gaze, and lead its slow orbs into a wall or block them with a shield |
 | Blight Matron, Mother of Plagues (witch) | Her curses pile up. Each makes her hits stronger and heals her | Drink milk, and break her line of sight to end the lantern's tether |

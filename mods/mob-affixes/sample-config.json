@@ -67,28 +67,6 @@
     }
   },
   "rewards": {
-    "iron": [
-      {
-        "max": 1,
-        "item": "minecraft:iron_ingot",
-        "min": 1
-      }
-    ],
-    "diamond": [
-      {
-        "max": 1,
-        "chance": 0.25,
-        "item": "minecraft:diamond",
-        "min": 1
-      },
-      {
-        "max": 1,
-        "enchant_level": 15,
-        "chance": 0.25,
-        "item": "minecraft:book",
-        "min": 1
-      }
-    ],
     "netherite": [
       {
         "max": 2,
@@ -116,6 +94,28 @@
       {
         "max": 1,
         "item": "minecraft:enchanted_golden_apple",
+        "min": 1
+      }
+    ],
+    "diamond": [
+      {
+        "max": 1,
+        "chance": 0.25,
+        "item": "minecraft:diamond",
+        "min": 1
+      },
+      {
+        "max": 1,
+        "enchant_level": 15,
+        "chance": 0.25,
+        "item": "minecraft:book",
+        "min": 1
+      }
+    ],
+    "iron": [
+      {
+        "max": 1,
+        "item": "minecraft:iron_ingot",
         "min": 1
       }
     ]
@@ -617,11 +617,20 @@
         "vulnerable_after_moves": 5.0,
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
-        "vulnerable_seconds": 7.0,
-        "vulnerable_damage_multiplier": 1.75,
+        "vulnerable_seconds": 8.0,
+        "vulnerable_damage_multiplier": 2.0,
         "sight_range": 32.0,
         "ward_projectile_multiplier": 0.0,
         "guard_leash": 6.0,
+        "unstrung_collapse_seconds": 1.0,
+        "unstrung_height": 0.3,
+        "unstrung_speed": 0.42,
+        "unstrung_leash": 14.0,
+        "unstrung_run_seconds": 1.6,
+        "unstrung_rest_seconds": 0.8,
+        "unstrung_crack_percent": 12.0,
+        "unstrung_rebuild_seconds": 1.5,
+        "unstrung_cracked_rebuild_seconds": 4.0,
         "aimed_arrow_windup_seconds": 1.0,
         "aimed_arrow_cooldown_seconds": 2.0,
         "aimed_arrow_range": 32.0,

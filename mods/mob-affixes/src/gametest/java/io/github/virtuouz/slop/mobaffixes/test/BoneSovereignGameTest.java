@@ -5,25 +5,38 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
+import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
+import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +47,8 @@ public final class BoneSovereignGameTest implements FabricGameTest {
     // Out of the way of everything the boss does.
     private static final BlockPos AWAY = new BlockPos(0, 2, 0);
     private static final int SEED = 7;
+    // A skeleton of 1.99 blocks, at his size.
+    private static final double FULL = 1.99 * 1.2;
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void sovereignHasItsFiveMoves(GameTestHelper helper) {
@@ -480,6 +495,353 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    public void unstrungAfterFiveMovesOrTheCommand(GameTestHelper helper) {
+        floor(helper);
+        Mob counted = boss(helper);
+        TestExposure.movesDone(counted, 5);
+        helper.runAtTickTime(
+                3,
+                () -> {
+                    helper.assertTrue(Behaviors.isExposed(counted), "by itself");
+                    counted.discard();
+                    Mob boss = boss(helper);
+                    helper.runAfterDelay(
+                            3,
+                            () -> {
+                                helper.assertTrue(
+                                        Behaviors.startMove(boss, "vulnerable"), "the command");
+                                near(helper, FULL, boss.getBbHeight(), "whole as he collapses");
+                            });
+                    helper.runAfterDelay(
+                            33,
+                            () -> {
+                                near(helper, FULL * 0.3, boss.getBbHeight(), "only the skull");
+                                near(helper, FULL * 0.24, boss.getBbWidth(), "as wide as it looks");
+                                helper.assertTrue(heap(helper) > 8, "a heap stays behind");
+                                boss.discard();
+                                helper.succeed();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void unstrungBreaksTheWardAndTakesDouble(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, AHEAD);
+        cow.setInvulnerable(true);
+        start(helper, boss, cow, "royal_guard");
+        helper.runAtTickTime(
+                70,
+                () -> {
+                    Arrow arrow = EntityType.ARROW.create(helper.getLevel());
+                    arrow.setPos(boss.position().add(0, 1, 1));
+                    var shot = helper.getLevel().damageSources().arrow(arrow, cow);
+                    near(helper, 0, Behaviors.incomingDamageMultiplier(boss, shot), "warded");
+                    Summons.of(boss).forEach(Mob::setPersistenceRequired);
+                    helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "starts");
+                    near(helper, 2, Behaviors.incomingDamageMultiplier(boss, shot), "arrows work");
+                });
+        helper.runAtTickTime(
+                105,
+                () -> {
+                    helper.assertTrue(!Summons.of(boss).isEmpty(), "guards live");
+                    helper.assertTrue(!warded(boss), "no ward shown");
+                    for (Mob guard : Summons.of(boss)) {
+                        helper.assertTrue(Steering.isHeld(guard), "under orders");
+                        helper.assertTrue(guard.distanceTo(boss) < 4, "at the skull");
+                    }
+                    Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    public void heRebuildsInTime(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        var magic = helper.getLevel().damageSources().magic();
+        helper.runAtTickTime(2, () -> Behaviors.startMove(boss, "vulnerable"));
+        // A second of collapse, eight as a skull, and a second and a half to stand up.
+        helper.runAtTickTime(
+                170, () -> near(helper, FULL * 0.3, boss.getBbHeight(), "still a skull"));
+        helper.runAtTickTime(
+                195,
+                () -> {
+                    near(helper, FULL, boss.getBbHeight(), "standing up");
+                    near(helper, 1, Behaviors.incomingDamageMultiplier(boss, magic), "closed");
+                });
+        helper.runAtTickTime(
+                216,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(boss), "over");
+                    helper.assertTrue(heap(helper) == 0, "bones used up");
+                    done(helper, boss);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
+    public void aCrackedCrownSlowsTheRebuild(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        var magic = helper.getLevel().damageSources().magic();
+        helper.runAtTickTime(2, () -> Behaviors.startMove(boss, "vulnerable"));
+        // 12% of 300 is 36. Twice 17 is just short of it.
+        helper.runAtTickTime(40, () -> boss.hurt(magic, 17));
+        helper.runAtTickTime(
+                195,
+                () -> near(helper, 1, Behaviors.incomingDamageMultiplier(boss, magic), "whole"));
+        helper.runAtTickTime(
+                197,
+                () -> {
+                    // Too late for the short rebuild: he falls apart again and takes twice as much.
+                    boss.invulnerableTime = 0;
+                    boss.hurt(magic, 20);
+                    near(helper, 2, Behaviors.incomingDamageMultiplier(boss, magic), "cracked");
+                });
+        helper.runAtTickTime(255, () -> helper.assertTrue(Behaviors.isExposed(boss), "slowly"));
+        helper.runAtTickTime(
+                268,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(boss), "over");
+                    done(helper, boss);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void deathAndUnloadingGiveTheSkullItsSizeBack(GameTestHelper helper) {
+        floor(helper);
+        Mob dying = boss(helper);
+        Mob leaving = boss(helper);
+        move(helper, leaving, new BlockPos(1, 2, 1));
+        Behaviors.startMove(dying, "vulnerable");
+        Behaviors.startMove(leaving, "vulnerable");
+        helper.runAtTickTime(
+                30,
+                () -> {
+                    move(helper, dying, POS.east(2));
+                    Vec3 where = dying.position();
+                    dying.hurt(helper.getLevel().damageSources().magic(), 10_000);
+                    near(helper, FULL, dying.getBbHeight(), "size after death");
+                    near(helper, 0, dying.position().distanceTo(where), "drops where it was");
+                    leaving.discard();
+                    near(helper, FULL, leaving.getBbHeight(), "size after unloading");
+                });
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    same(helper, 0, heap(helper), "no heap left");
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void aSkullSavedInATightPlaceComesBackInTheOpen(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Behaviors.startMove(boss, "vulnerable");
+        helper.runAtTickTime(
+                30,
+                () -> {
+                    BlockPos tight = new BlockPos(1, 2, 1);
+                    helper.setBlock(tight.above(), Blocks.STONE);
+                    move(helper, boss, tight);
+                    CompoundTag saved = new CompoundTag();
+                    boss.saveWithoutId(saved);
+                    boss.discard();
+                    Mob loaded = EntityType.SKELETON.create(helper.getLevel());
+                    loaded.load(saved);
+                    loaded.setUUID(UUID.randomUUID());
+                    helper.getLevel().addFreshEntity(loaded);
+                    helper.runAfterDelay(
+                            5,
+                            () -> {
+                                helper.assertTrue(!Behaviors.isExposed(loaded), "back to normal");
+                                near(helper, FULL, loaded.getBbHeight(), "whole");
+                                helper.assertTrue(
+                                        helper.getLevel().noCollision(loaded), "not in a block");
+                                loaded.discard();
+                                helper.succeed();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    public void heNeverStandsUpInsideABlock(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        helper.runAtTickTime(2, () -> Behaviors.startMove(boss, "vulnerable"));
+        // The skull is under a low roof when the bones come for it.
+        helper.runAtTickTime(
+                175,
+                () -> {
+                    for (int x = 0; x < 3; x++) {
+                        for (int z = 0; z < 3; z++) {
+                            helper.setBlock(new BlockPos(x, 3, z), Blocks.STONE);
+                        }
+                    }
+                    move(helper, boss, new BlockPos(1, 2, 1));
+                });
+        helper.runAtTickTime(
+                216,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(boss), "over");
+                    near(helper, FULL, boss.getBbHeight(), "whole");
+                    helper.assertTrue(helper.getLevel().noCollision(boss), "not in the roof");
+                    done(helper, boss);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungLeash", timeoutTicks = 600)
+    public void theSkullStaysOnItsLeashAndOutOfLava(GameTestHelper helper) {
+        platform(helper, 40);
+        Mob boss = high(helper, boss(helper), POS, 40);
+        boss.setNoAi(false);
+        Vec3 heap = boss.position();
+        boolean[] free = {false};
+        whenTicking(
+                helper,
+                40,
+                () -> {
+                    Behaviors.startMove(boss, "vulnerable");
+                    helper.runAfterDelay(38, () -> boss.teleportTo(heap.x + 20, heap.y, heap.z));
+                    helper.runAfterDelay(
+                            41,
+                            () -> {
+                                helper.assertTrue(
+                                        boss.position().distanceTo(heap) < 14.5, "pulled back");
+                                helper.setBlock(POS.west(6).above(40 - 1), Blocks.LAVA);
+                                Vec3 lava =
+                                        Vec3.atBottomCenterOf(
+                                                helper.absolutePos(POS.west(6).above(39)));
+                                boss.teleportTo(lava.x, lava.y, lava.z);
+                            });
+                    helper.runAfterDelay(
+                            46,
+                            () -> {
+                                helper.assertTrue(!boss.isInLava(), "out of the lava");
+                                free[0] = true;
+                            });
+                    helper.runAfterDelay(
+                            170,
+                            () -> {
+                                helper.setBlock(POS.west(6).above(40 - 1), Blocks.STONE);
+                                done(helper, boss);
+                            });
+                });
+        // Running by itself it never goes further than that either.
+        helper.onEachTick(() -> {
+            if (free[0] && Behaviors.isExposed(boss)) {
+                helper.assertTrue(boss.position().distanceTo(heap) < 16, "within the leash");
+            }
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungChase", timeoutTicks = 600)
+    public void aLoneSprinterCanCatchTheSkull(GameTestHelper helper) {
+        platform(helper, 40);
+        Mob boss = high(helper, boss(helper), POS, 40);
+        boss.setNoAi(false);
+        ServerPlayer player = survivor(helper, POS.west(4).above(40));
+        // Ticks since it started.
+        int[] age = {-1};
+        int[] inReach = {0};
+        double[] ran = {0};
+        double[] highest = {0};
+        Vec3[] last = {null};
+        whenTicking(
+                helper,
+                40,
+                () -> {
+                    Behaviors.startMove(boss, "vulnerable");
+                    age[0] = 0;
+                });
+        helper.onEachTick(() -> {
+            if (age[0] < 0 || ++age[0] < 22 || age[0] > 178) {
+                if (age[0] == 180) {
+                    helper.assertTrue(ran[0] > 10, "it fled: " + ran[0]);
+                    helper.assertTrue(inReach[0] > 30, "in reach for " + inReach[0] + " ticks");
+                    helper.assertTrue(highest[0] < 1.5, "one player never makes it leap");
+                    remove(helper, player);
+                    done(helper, boss);
+                }
+                return;
+            }
+            Vec3 way = boss.position().subtract(player.position()).multiply(1, 0, 1);
+            // Sprinting is 0.28 blocks a tick.
+            Vec3 step = way.length() > 1 ? way.normalize().scale(0.28) : Vec3.ZERO;
+            Vec3 next = player.position().add(step);
+            player.teleportTo(next.x, next.y, next.z);
+            if (way.length() < 3) {
+                inReach[0]++;
+            }
+            if (last[0] != null) {
+                ran[0] += boss.position().distanceTo(last[0]);
+            }
+            last[0] = boss.position();
+            highest[0] = Math.max(highest[0], boss.getY() - player.getY());
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungNearest", timeoutTicks = 600)
+    public void theSkullFleesTheNearestPlayerNotItsTarget(GameTestHelper helper) {
+        platform(helper, 40);
+        Mob boss = high(helper, boss(helper), POS, 40);
+        boss.setNoAi(false);
+        ServerPlayer target = survivor(helper, POS.east(12).above(40));
+        ServerPlayer near = survivor(helper, POS.west(3).above(40));
+        whenTicking(
+                helper,
+                40,
+                () -> {
+                    boss.setTarget(target);
+                    Behaviors.startMove(boss, "vulnerable");
+                    helper.runAfterDelay(
+                            48,
+                            () -> {
+                                helper.assertTrue(
+                                        boss.distanceTo(near) > 5,
+                                        "away from " + boss.distanceTo(near));
+                                remove(helper, near);
+                                remove(helper, target);
+                                done(helper, boss);
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungSurrounded", timeoutTicks = 600)
+    public void theSkullLeapsOutWhenPlayersSurroundIt(GameTestHelper helper) {
+        platform(helper, 40);
+        Mob boss = high(helper, boss(helper), POS, 40);
+        boss.setNoAi(false);
+        ServerPlayer west = survivor(helper, POS.west(2).above(40));
+        ServerPlayer east = survivor(helper, POS.east(2).above(40));
+        double floor = boss.getY();
+        boolean[] leapt = {false};
+        helper.onEachTick(() -> leapt[0] |= boss.getY() > floor + 1.5);
+        whenTicking(
+                helper,
+                40,
+                () -> {
+                    Behaviors.startMove(boss, "vulnerable");
+                    helper.runAfterDelay(
+                            38,
+                            () -> {
+                                helper.assertTrue(leapt[0], "leapt");
+                                // Losing one in the middle of it breaks nothing.
+                                remove(helper, west);
+                            });
+                    helper.runAfterDelay(
+                            58,
+                            () -> {
+                                helper.assertTrue(Behaviors.isExposed(boss), "goes on");
+                                remove(helper, east);
+                                done(helper, boss);
+                            });
+                });
+    }
+
     /** A boss that only does what the test tells it to. */
     private static Mob boss(GameTestHelper helper) {
         Mob boss = spawn(helper, EntityType.SKELETON, Tier.NETHERITE, Keywords.BONE_SOVEREIGN);
@@ -536,11 +898,7 @@ public final class BoneSovereignGameTest implements FabricGameTest {
 
     /** Those inside this test's own space. */
     private static int arrows(GameTestHelper helper) {
-        AABB inside =
-                new AABB(
-                        Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)),
-                        Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(8, 8, 8))));
-        return helper.getLevel().getEntitiesOfClass(Arrow.class, inside).size();
+        return helper.getLevel().getEntitiesOfClass(Arrow.class, inside(helper)).size();
     }
 
     private static void floor(GameTestHelper helper) {
@@ -549,6 +907,93 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                 helper.setBlock(x, 1, z, Blocks.STONE);
             }
         }
+    }
+
+    private static boolean warded(Mob boss) {
+        return boss.getAttribute(Attributes.KNOCKBACK_RESISTANCE)
+                .hasModifier(SlopMobAffixes.id("bone_ward"));
+    }
+
+    /** The bones lying about inside this test's own space. */
+    private static int heap(GameTestHelper helper) {
+        return helper.getLevel()
+                .getEntitiesOfClass(Display.BlockDisplay.class, inside(helper))
+                .size();
+    }
+
+    private static AABB inside(GameTestHelper helper) {
+        return new AABB(
+                Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)),
+                Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(8, 8, 8))));
+    }
+
+    /** A wide open floor high above the tests, with room to run. */
+    private static void platform(GameTestHelper helper, int height) {
+        force(helper);
+        // Cleaning up after another test may let go of a chunk that this one still needs.
+        helper.onEachTick(() -> force(helper));
+        for (int x = -16; x <= 24; x++) {
+            for (int z = -16; z <= 24; z++) {
+                helper.setBlock(new BlockPos(x, height + 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    private static void force(GameTestHelper helper) {
+        for (int x = -16; x <= 24; x += 8) {
+            for (int z = -16; z <= 24; z += 8) {
+                BlockPos at = helper.absolutePos(new BlockPos(x, 0, z));
+                helper.getLevel().setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+            }
+        }
+    }
+
+    /** The server doesn't wait between test ticks, so a forced chunk may take many to load. */
+    private static void whenTicking(GameTestHelper helper, int height, Runnable then) {
+        boolean ready = true;
+        for (int x = -16; x <= 24; x += 8) {
+            for (int z = -16; z <= 24; z += 8) {
+                BlockPos at = helper.absolutePos(new BlockPos(x, height, z));
+                ready &= helper.getLevel().isPositionEntityTicking(at);
+            }
+        }
+        if (ready && helper.getTick() > 2) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> whenTicking(helper, height, then));
+        }
+    }
+
+    private static Mob high(GameTestHelper helper, Mob mob, BlockPos at, int height) {
+        move(helper, mob, at.above(height));
+        return mob;
+    }
+
+    /** A real server player in survival, as the helper's own are always in creative. */
+    private static ServerPlayer survivor(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
+        CommonListenerCookie cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(UUID.randomUUID(), "bone-test"), false);
+        ServerPlayer player =
+                new ServerPlayer(
+                        level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 spot = Vec3.atBottomCenterOf(helper.absolutePos(pos));
+        player.teleportTo(spot.x, spot.y, spot.z);
+        return player;
+    }
+
+    private static void remove(GameTestHelper helper, ServerPlayer player) {
+        helper.getLevel().getServer().getPlayerList().remove(player);
+    }
+
+    private static void done(GameTestHelper helper, Mob boss) {
+        boss.discard();
+        helper.succeed();
     }
 
     private static void done(GameTestHelper helper, Mob boss, Mob cow) {

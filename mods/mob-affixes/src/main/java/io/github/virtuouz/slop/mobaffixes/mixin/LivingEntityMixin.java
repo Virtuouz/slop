@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
 import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -34,6 +35,11 @@ abstract class LivingEntityMixin {
     @ModifyReturnValue(method = "isImmobile", at = @At("RETURN"))
     private boolean slop_mob_affixes$standStillToAttack(boolean immobile) {
         return immobile || (Object) this instanceof Mob mob && Behaviors.isImmobile(mob);
+    }
+
+    @ModifyReturnValue(method = "getDimensions", at = @At("RETURN"))
+    private EntityDimensions slop_mob_affixes$wideSkull(EntityDimensions dimensions) {
+        return Behaviors.dimensions((LivingEntity) (Object) this, dimensions);
     }
 
     @ModifyReturnValue(method = "getExperienceReward", at = @At("RETURN"))

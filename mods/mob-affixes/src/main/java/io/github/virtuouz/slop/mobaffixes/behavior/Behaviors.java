@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -15,12 +16,17 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 
 /** Connects keywords to what they do, and passes game events on to them. */
@@ -28,6 +34,24 @@ public final class Behaviors {
     private static final Map<Keyword, Behavior> ALL = new HashMap<>();
     private static final Set<Mob> LOADED = new LinkedHashSet<>();
     private static int keywordDamageDepth;
+
+    /** The scale modifier of a skeleton boss that is down to its skull. */
+    static final ResourceLocation UNSTRUNG_SIZE = SlopMobAffixes.id("unstrung_size");
+
+    /**
+     * A mob shrunk to a skull is as wide as the skull it shows, not as narrow as a tiny skeleton,
+     * so it can be hit. The modifier reaches players with the mod, so their game agrees.
+     */
+    public static EntityDimensions dimensions(LivingEntity entity, EntityDimensions dimensions) {
+        AttributeMap attributes = entity.getAttributes();
+        AttributeInstance scale =
+                attributes == null ? null : attributes.getInstance(Attributes.SCALE);
+        if (scale == null || !scale.hasModifier(UNSTRUNG_SIZE)) {
+            return dimensions;
+        }
+        return EntityDimensions.scalable(dimensions.height() * 0.8F, dimensions.height())
+                .withEyeHeight(dimensions.eyeHeight());
+    }
 
     private Behaviors() {}
 
