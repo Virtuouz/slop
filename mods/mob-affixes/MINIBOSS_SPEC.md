@@ -182,7 +182,8 @@ record, saved with the boss.
   boss ends its move and weak state, what it called vanishes, it heals
   `calm_heal_percent_per_second` (5) and its moves (or heat) are counted from the start. Time spent
   unloaded counts. The limits on cocoon and sacrifice healing for its whole life stay.
-- **Off until the owner agrees:** `health_percent_per_extra_player` (0, suggested 50) divides the
+- **Off until the owner agrees:** `health_percent_per_extra_player` (0, suggested 0), or with Slop
+  Combat installed `combat_health_percent_per_extra_player` (0, suggested 175) instead, divides the
   damage it takes, after armor, by 1 + that share for each extra player. It only grows during a
   fight and keeps the share of health. Heals of a fixed number of health are divided the same. `reward_min_damage_percent` (0, suggested 10) gives each
   player who did that share of the damage a set of rewards of their own.

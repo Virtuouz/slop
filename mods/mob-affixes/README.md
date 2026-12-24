@@ -77,9 +77,12 @@ Every fight can be won alone, and none needs a second player. In a group:
 - When everyone in the fight has died or left for 30 s, the boss calms down: what it called goes,
   it heals 5% of its health a second and counts its moves from the start.
 
-Extra health and rewards for everyone are **off** by default. Set
-`health_percent_per_extra_player` to make a boss's health count for more for
-each further player, up to four of them. It never shrinks during a fight. Set
+Extra health and rewards for everyone are **off** by default. Two
+settings make a boss's health count for more for each further player, up to four of them. It never
+shrinks during a fight. Without Slop Combat it is `health_percent_per_extra_player`; a group hardly
+kills faster there, so it is best left at 0. With Slop Combat installed only
+`combat_health_percent_per_extra_player` counts: each player's hits land, and 175 makes five
+players take about half as long again as one. Set
 `reward_min_damage_percent` (10 is the suggestion) to give everyone who did that share of the damage
 their own set of rewards, weapon included. The trophy stays single.
 
@@ -123,7 +126,7 @@ afterwards.
 - `excluded_entities`, `excluded_mods`: mobs that never get any.
 - `unlocks`, `minibosses`: when and where the high tiers may appear. `minibosses.group` sets
   [group fights](#fighting-a-boss-together): `health_percent_per_extra_player`,
-  `max_extra_players`, `threshold_percent_per_extra_player`, `reward_min_damage_percent`,
+  `combat_health_percent_per_extra_player`, `max_extra_players`, `threshold_percent_per_extra_player`, `reward_min_damage_percent`,
   `calm_seconds` (0 never calms), `calm_range` and `calm_heal_percent_per_second`.
 - `tiers`, `rewards`, `keywords`: all balance numbers. A reward's `chance` from 0 to 1 says how often
   it drops. Each keyword can be turned off or made rarer

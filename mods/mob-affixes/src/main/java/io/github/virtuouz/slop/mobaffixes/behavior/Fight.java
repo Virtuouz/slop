@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.GroupRules;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -130,7 +131,7 @@ public final class Fight {
     /** More players have joined: its health counts for more. */
     private static void grow(Mob mob) {
         Record record = mob.getAttached(RECORD);
-        double wanted = 1 + rules().healthPerExtraPlayer() / 100 * extra(mob);
+        double wanted = 1 + rules().health(CombatSignals.isActive()) / 100 * extra(mob);
         if (record != null && wanted > record.health) {
             mob.setAttached(RECORD, new Record(record.dealt, record.seen, wanted, record.healed));
         }

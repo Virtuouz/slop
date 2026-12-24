@@ -9,6 +9,8 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * hurt it and are still there.
  *
  * @param healthPerExtraPlayer percent more health for each, or 0 for none
+ * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above:
+ *     there players don't lose hits to each other, so a group kills far faster
  * @param maxExtraPlayers no more than these count, for health, thresholds and followers
  * @param thresholdPerExtraPlayer percent that damage needed for something grows by for each
  * @param rewardDamagePercent everyone who did this share of the damage gets their own drops, or 0
@@ -19,6 +21,7 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  */
 public record GroupRules(
         double healthPerExtraPlayer,
+        double combatHealthPerExtraPlayer,
         int maxExtraPlayers,
         double thresholdPerExtraPlayer,
         double rewardDamagePercent,
@@ -26,7 +29,7 @@ public record GroupRules(
         double calmRange,
         double calmHealPercent) {
 
-    static final GroupRules DEFAULT = new GroupRules(0, 4, 60, 0, 30, 64, 5);
+    static final GroupRules DEFAULT = new GroupRules(0, 0, 4, 60, 0, 30, 64, 5);
 
     static final Codec<GroupRules> CODEC =
             RecordCodecBuilder.create(i ->
@@ -36,6 +39,11 @@ public record GroupRules(
                                                     Numbers.NOT_NEGATIVE,
                                                     DEFAULT.healthPerExtraPlayer)
                                             .forGetter(GroupRules::healthPerExtraPlayer),
+                                    Settings.setting(
+                                                    "combat_health_percent_per_extra_player",
+                                                    Numbers.NOT_NEGATIVE,
+                                                    DEFAULT.combatHealthPerExtraPlayer)
+                                            .forGetter(GroupRules::combatHealthPerExtraPlayer),
                                     Settings.setting(
                                                     "max_extra_players",
                                                     Codec.intRange(0, 100),
@@ -67,4 +75,9 @@ public record GroupRules(
                                                     DEFAULT.calmHealPercent)
                                             .forGetter(GroupRules::calmHealPercent))
                             .apply(i, GroupRules::new));
+
+    /** Percent more health for each extra player, with or without the combat engine. */
+    public double health(boolean combat) {
+        return combat ? combatHealthPerExtraPlayer : healthPerExtraPlayer;
+    }
 }

@@ -1781,6 +1781,7 @@
       "calm_range": 64.0,
       "calm_heal_percent_per_second": 5.0,
       "health_percent_per_extra_player": 0.0,
+      "combat_health_percent_per_extra_player": 0.0,
       "max_extra_players": 4,
       "threshold_percent_per_extra_player": 60.0
     },
