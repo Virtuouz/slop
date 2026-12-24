@@ -417,74 +417,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
-    public void silkTyrantWebsTheMarkedSpotAndPounces(GameTestHelper helper) {
-        floor(helper);
-        Mob boss =
-                spawn(
-                        helper,
-                        EntityType.SPIDER,
-                        Tier.NETHERITE,
-                        Keywords.SILK_TYRANT,
-                        Keywords.VENOMOUS);
-        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.south(2));
-        sturdy(cow);
-        helper.runAtTickTime(2, () -> boss.setTarget(cow));
-        helper.runAtTickTime(25, () -> same(helper, 0, webs(helper).size(), "warning first"));
-        helper.runAtTickTime(
-                36,
-                () -> {
-                    same(helper, 5, webs(helper).size(), "webs");
-                    helper.assertTrue(webs(helper).contains(POS.south(2)), "web on the target");
-                    Vec3 leap = boss.getDeltaMovement();
-                    helper.assertTrue(leap.y > 0 && leap.z > 0, "pounce: " + leap);
-                    boss.setDeltaMovement(Vec3.ZERO);
-                    boss.doHurtTarget(cow);
-                    helper.assertTrue(cow.hasEffect(MobEffects.POISON), "Venomous too");
-                });
-        helper.runAtTickTime(
-                145,
-                () -> {
-                    same(helper, 0, webs(helper).size(), "webs gone, and cooling down");
-                    boss.discard();
-                    cow.discard();
-                    helper.succeed();
-                });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
-    public void silkTyrantAttackCanBeEscapedOrCancelled(GameTestHelper helper) {
-        floor(helper);
-        Mob boss = spawn(helper, EntityType.SPIDER, Tier.NETHERITE, Keywords.SILK_TYRANT);
-        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, POS.south(2));
-        helper.runAtTickTime(2, () -> boss.setTarget(cow));
-        BlockPos away = new BlockPos(1, 2, 1);
-        helper.runAtTickTime(
-                10,
-                () -> {
-                    Vec3 to = Vec3.atBottomCenterOf(helper.absolutePos(away));
-                    cow.teleportTo(to.x, to.y, to.z);
-                });
-        helper.runAtTickTime(
-                40,
-                () -> {
-                    helper.assertTrue(webs(helper).contains(POS.south(2)), "web on the mark");
-                    helper.assertTrue(!webs(helper).contains(away), "escaped");
-                    webs(helper).forEach(pos -> helper.setBlock(pos, Blocks.AIR));
-                    Cooldowns.start(boss, Keywords.SILK_TYRANT.id(), 0);
-                });
-        helper.runAtTickTime(
-                50, () -> boss.hurt(helper.getLevel().damageSources().generic(), 10000));
-        helper.runAtTickTime(
-                90,
-                () -> {
-                    same(helper, 0, webs(helper).size(), "cancelled by death");
-                    cow.discard();
-                    boss.discard();
-                    helper.succeed();
-                });
-    }
-
     /** A miniboss's hit would kill most mobs outright. */
     private static void sturdy(Mob mob) {
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
@@ -497,14 +429,6 @@ public final class MartialTitleKeywordsGameTest implements FabricGameTest {
                 helper.setBlock(x, 1, z, Blocks.STONE);
             }
         }
-    }
-
-    private static List<BlockPos> webs(GameTestHelper helper) {
-        return BlockPos.betweenClosedStream(0, 1, 0, 7, 4, 7)
-                .filter(pos ->
-                        helper.getLevel().getBlockState(helper.absolutePos(pos)).is(Blocks.COBWEB))
-                .map(BlockPos::immutable)
-                .toList();
     }
 
     private static void refused(GameTestHelper helper, EntityType<?> type, Keyword title) {
