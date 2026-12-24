@@ -10,7 +10,7 @@ import{clip}from'./celophane_anims.mjs';
 export const arm=new Cel('celophane_arm',M.tw,M.th,1);arm.tex=M.tex;arm.glow=M.glow;
 export const CRACK=[0,64,54];
 const P=b=>M.bones.find(q=>q.name==b),bone=(name,parent,pivot,rotation=[0,0,0])=>(arm.bone(name,parent,pivot,rotation),arm.bones.at(-1));
-bone('root',null,[0,0,0]);bone('crack','root',CRACK);
+bone('root',null,[0,0,0]);bone('even_glow','root',[0,0,0]);bone('crack','root',CRACK);
 const SKINS={};
 for(const n of['left','right']){const elbow=P('forearm_'+n).pivot,off=sub(CRACK,elbow),wrist=P('hand_'+n).pivot,Lf=elbow[1]-wrist[1];
  const moved=c=>({...c,from:add(c.from,off),pivot:add(c.pivot,off)});

@@ -148,7 +148,8 @@ const C=(b,[x,y,z],[w,h,d],mat,o)=>m.box(b,[x-w/2,y-h/2,z-d/2],[w,h,d],mat,o);
 /** A bar from one point to another. */
 function S(b,a,z,th,mat,name=b,dz,d){const v=sub(z,a),l=Math.hypot(...v),mid=lerp(a,z,.5),t=th,h=l+.7,tz=dz??t;
  C(b,mid,[t,h,tz],mat,{name,rot:[Math.asin(v[2]/l)*180/Math.PI,0,Math.atan2(-v[0],v[1])*180/Math.PI],d})}
-B('root',null,[0,0,0]);B('spire','root',[0,0,0]);B('spire_fine','spire',[0,0,0]);B('shard1','spire',[0,58,0]);B('shard2','spire',[0,70,0]);B('float','root',[0,112,0]);
+B('root',null,[0,0,0]);B('even_glow','root',[0,0,0]); // tells the renderer to draw her light as painted, on every side
+B('spire','root',[0,0,0]);B('spire_fine','spire',[0,0,0]);B('shard1','spire',[0,58,0]);B('shard2','spire',[0,70,0]);B('float','root',[0,112,0]);
 B('hips','float',[0,112,0],[0,0,3]);B('torso','hips',[0,114,0],[2,7,-6]);B('filigree_fine','torso',[0,114,0]);B('neck','torso',[0,151,0],[-4,0,2]);
 // look: what the renderer turns toward the target she watches
 B('look','neck',[0,161,0]);B('head','look',[0,161,0],[-9,-5,7]);
