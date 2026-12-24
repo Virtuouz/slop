@@ -19,8 +19,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * {@code /slop_bosses reset}, for admins (level 3). A reset only starts after a preview that counts what
- * would go, and a confirmation by whoever asked for it, within a minute.
+ * {@code /slop_bosses reset}, for admins (level 3). A reset only starts after a preview that counts
+ * what would go, and a confirmation by whoever asked for it, within a minute.
  */
 final class ResetCommand {
     private static final int CONFIRM_TICKS = 20 * 60;
