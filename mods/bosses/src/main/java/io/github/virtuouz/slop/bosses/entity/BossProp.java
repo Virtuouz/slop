@@ -99,7 +99,10 @@ public class BossProp extends Entity implements Animated {
     }
 
     public void hideBone(String bone, boolean hidden) {
-        entityData.set(HIDDEN, Bones.with(entityData.get(HIDDEN), bone, hidden));
+        entityData.set(
+                HIDDEN,
+                Bones.with(
+                        entityData.get(HIDDEN), bone, hidden != bone.startsWith(Look.EXTRA_BONES)));
     }
 
     public void setStage(int stage) {
