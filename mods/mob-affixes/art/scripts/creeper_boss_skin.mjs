@@ -36,10 +36,3 @@ export const banded=(base,{every=8}={})=>(f,w,h,r)=>{const g=grid(w,h,r),col=[..
 export const furnace=(heat=1)=>(f,w,h,r)=>{const g=grid(w,h,r),big=grid(Math.ceil(w/3)+1,Math.ceil(h/3)+1,r),bw=Math.ceil(w/3)+1;
  return(x,y)=>{const k=y/Math.max(1,h-1),n=g[y*w+x],m=big[Math.floor((y+n*1.6)/3)*bw+Math.floor((x+n*1.6)/3)]??n;
   let c=mix(DEEP,EMB,Math.min(1,k*m*1.9*heat));if(k>1.25-heat*.6&&m>.6&&n>.35)c=HOT;if(m<.3*(1.5-k))c=sh(DEEP,.4+n*.2);return[...c,1]}};
-/** Flame: white at the foot, gone to red and torn into tongues with deep gaps between them. The torn part is empty. */
-export const tongue=(f,w,h,r)=>{const g=grid(w,h,r),n=Math.max(1,Math.round(w/8)),
- peaks=[...Array(n)].map((_,i)=>[(i+.3+r()*.4)*w/n,n==1?0:(i%2?.18:0)+r()*.22]),
- top=[...Array(w)].map((_,x)=>Math.floor(h*Math.min(.88,Math.min(...peaks.map(([p,low])=>low+(w>2?Math.abs(x+.5-p)/(w/n)*.6:0)))+(x%2?.02:.14)*r())));
-  return(x,y)=>{if(f=='down'||f=='up'||h>2&&y<top[x])return[0,0,0,0,0];
-  const k=1-(y-top[x])/Math.max(1,h-1-top[x]),n=g[y*w+x];
-  return[...k<.75?mix(HOT,EMB,Math.min(1,k/.75*(.35+n*.75))):mix(EMB,DEEP,(k-.75)/.25*.4+n*.15),1]}};

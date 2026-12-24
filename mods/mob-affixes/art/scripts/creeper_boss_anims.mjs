@@ -3,7 +3,7 @@
 // the torso, and the soles go exactly where the frame puts them, so no foot slides or leaves its shoulder.
 const LEGS=['leg_front_right','leg_back_left','leg_front_left','leg_back_right'];
 const FRONT=l=>l.includes('front');
-import{ease,track,tremble,rig,bake}from'./boss_kit.mjs';
+import{ease,track,tremble,rig,bake,flicker}from'./boss_kit.mjs';
 /** Blocks per second the walks were made for, Netherite and Nether Star. */
 export const SPEEDS=[1.8,1.8];
 /** A heavy stalk: one leg at a time, three always down, and the left fore leg dragged. */
@@ -89,9 +89,9 @@ export function animate(m,star){
  {const x=track([0,0],[.3,6],[.9,14],[1,-7*dip],[1.1,7],[1.2,-7*dip],[1.3,7],[1.4,-7*dip],[1.8,0]),n=track([0,0],[.3,8],[.9,20],[1,-6],[1.1,10],[1.2,-6],[1.3,10],[1.4,-6],[1.8,0]),
    z=track([0,0],[.9,4],[1,-3],[1.1,1],[1.2,-3],[1.3,1],[1.4,-3],[1.8,0]),side=track([1,0],[1.2,1],[1.4,-1],[1.6,0]),c=track([0,1],[.9,1.18],[1,1.05],[1.1,1.15],[1.2,1.02],[1.3,1.12],[1.4,.95],[1.8,1]);
   A.ember_spit=bake(m,legs,1.8,'once',t=>({body:{p:[0,-2*far,z(t)*far]},torso:{r:[x(t)*.6,0,0]},neck:{r:[n(t),side(t)*[14,10][s],0]},head:{r:[n(t)*.3,0,0]},core:c(t)}))}
- // a short drawing back, and the whole front comes forward and down
- {const z=track([0,0],[.35,11],[.5,-17],[.6,-16],[.95,0]),x=track([0,0],[.35,15],[.5,-13*dip],[.6,-12*dip],[.95,0]),n=track([0,0],[.35,26],[.5,-10],[.6,-9],[.95,0]),y=track([0,0],[.35,1],[.5,-9],[.6,-8],[.95,0]);
-  A.headbutt=bake(m,legs,.95,'once',t=>({body:{p:[0,y(t)*far,z(t)*far]},torso:{r:[x(t),0,0]},neck:{r:[n(t),0,0],p:[0,0,z(t)*.5*far]},head:{r:[n(t)*.3,0,0]}}))}
+ // the head is drawn well back and up, the front of the body rearing under it, and then comes down and forward
+ {const z=track([0,0],[.35,13],[.5,-17],[.6,-16],[.95,0]),x=track([0,0],[.35,22],[.42,20],[.5,-13*dip],[.6,-12*dip],[.95,0]),n=track([0,0],[.35,30],[.42,28],[.5,-10],[.6,-9],[.95,0]),y=track([0,0],[.35,4],[.5,-9],[.6,-8],[.95,0]),u=track([0,0],[.35,9],[.42,8],[.5,0]),f=track([0,0],[.35,-30],[.42,-28],[.5,-3],[.6,-2],[.95,0]);
+  A.headbutt=bake(m,legs,.95,'once',t=>({body:{p:[0,y(t)*far,z(t)*far]},torso:{r:[x(t),0,0]},neck:{r:[n(t),0,0],p:[0,u(t)*far,Math.min(0,z(t))*.5*far]},head:{r:[f(t),0,0]}}))}
  // the fire takes it: it curls down over it, shaking, then rears with its head up and everything flaring
  {const y=track([0,0],[.85,-9],[1,2],[1.5,1],[1.8,0]),x=track([0,0],[.85,-9*dip],[1,18],[1.5,16],[1.8,0]),n=track([0,0],[.85,0],[1,24],[1.5,22],[1.8,0]),
    up=track([.85,0],[1,1],[1.45,.9],[1.65,0]),c=track([0,1],[.85,.9],[1,1.28],[1.5,1.2],[1.8,1]);
@@ -108,6 +108,7 @@ export function animate(m,star){
    roll=track([0,7],[.9,-8],[1.4,6],[1.9,0],[2.5,0]),c=track([0,.2],[.5,.4],[1.2,.9],[2,1.3],[2.5,1]);
   A.spawn=bake(m,legs,2.5,'once',t=>{const q=tremble(t,.4,1.6),roar=tremble(t,1.9,2.3,9);return{body:{p:[q*.6*far,y(t)*far,0],r:[0,0,roll(t)*.5]},torso:{r:[x(t)+q,0,roll(t)+(q+roar)*2]},
    neck:{r:[n(t),roar*8,0]},head:{r:[0,0,-roll(t)]},core:c(t)}})}
+ flicker(m);
  // plays on top, stretched to the real fuse. Only sizes, so that the move under it keeps its own shape
  A.swell={length:1.5,loop:'hold',keys:{torso:{s:[[0,1],[.5,1.015],[.65,1.005],[1,1.035],[1.15,1.025],[1.5,[1.07,1.05][s]]]}}};
 }

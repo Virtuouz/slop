@@ -25,14 +25,9 @@
       ],
       [
         "warn_ribs",
-        "warn_fire_2",
-        "warn_chimney_1",
-        "warn_chimney_2"
+        "warn_fire_2"
       ],
-      [
-        "warn_fire_3",
-        "warn_chimney_3"
-      ]
+      []
     ],
     "fuse": [
       [
@@ -41,13 +36,10 @@
       ],
       [
         "warn_ribs",
-        "warn_fire_2",
-        "warn_chimney_1",
-        "warn_chimney_2"
+        "warn_fire_2"
       ],
       [
         "warn_fire_3",
-        "warn_chimney_3",
         "warn_mouth",
         "warn_jaw"
       ]
@@ -59,13 +51,10 @@
       ],
       [
         "warn_ribs",
-        "warn_fire_2",
-        "warn_chimney_1",
-        "warn_chimney_2"
+        "warn_fire_2"
       ],
       [
         "warn_fire_3",
-        "warn_chimney_3",
         "warn_mouth",
         "warn_jaw"
       ]
@@ -77,13 +66,25 @@
       ],
       [
         "warn_ribs",
-        "warn_fire_2",
-        "warn_chimney_1",
-        "warn_chimney_2"
+        "warn_fire_2"
       ],
       [
         "warn_fire_3",
-        "warn_chimney_3",
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "enrage": [
+      [
+        "warn_core",
+        "warn_fire_1"
+      ],
+      [
+        "warn_ribs",
+        "warn_fire_2"
+      ],
+      [
+        "warn_fire_3",
         "warn_mouth",
         "warn_jaw"
       ]
@@ -101,13 +102,9 @@
       ],
       [
         "warn_ribs",
-        "warn_fire_2",
-        "warn_chimney_1",
-        "warn_chimney_2"
+        "warn_fire_2"
       ],
       [
-        "warn_fire_3",
-        "warn_chimney_3",
         "warn_mouth",
         "warn_jaw"
       ]
@@ -120,10 +117,17 @@
       ],
       [
         "warn_fire_1",
-        "warn_fire_2",
-        "warn_fire_3"
+        "warn_fire_2"
       ]
     ]
   },
-  "parts": {}
+  "parts": {
+    "playing_burnout": {
+      "hide": [
+        "fire_rest_1",
+        "fire_rest_2",
+        "fire_rest_3"
+      ]
+    }
+  }
 }
