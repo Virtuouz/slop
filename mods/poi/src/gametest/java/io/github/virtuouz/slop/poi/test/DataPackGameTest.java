@@ -42,6 +42,8 @@ public final class DataPackGameTest implements FabricGameTest {
                                 new Site("slop_poi:surface", 20, 20, 40, Facing.SOUTH, List.of()),
                                 1);
         helper.assertTrue(result.plan().isPresent(), result.reason());
+        helper.assertTrue(
+                result.plan().get().map().route().size() >= 2, "The plan has no room map");
         helper.succeed();
     }
 

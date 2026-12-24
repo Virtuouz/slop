@@ -5,7 +5,7 @@ Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs
 nothing else, no Slop core and none of the other Slop mods.
 
 **Nothing is generated in the world yet.** So far there are the data pack files, the settings and
-the base of the planner.
+the first steps of the planner.
 
 ## Settings
 
@@ -45,11 +45,34 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 
 | Field | |
 |---|---|
+| `shape` | A shape |
 | `rooms.required` | `[{ "id": ..., "count": 1 }]` |
 | `rooms.optional`, `rooms.rare` | Choices |
-| `room_count` | Range of rooms |
-| `route_length` | Range for the length of the main route |
-| `branches`, `loops` | Ranges, none by default |
+| `room_count` | Range of rooms, 2 to 128 |
+| `route_length` | Range of rooms on the main route, entrance and goal included |
+| `branches`, `loops` | Ranges of side branches and of extra connections, none by default |
+
+A purpose whose counts no map of its shape can have is left out.
+
+### `shape/<name>.json`: how the rooms hang together
+
+The mod has `slop_poi:line` (a tower), `slop_poi:hub` (an outpost with wings) and `slop_poi:net` (a
+crypt). A data pack can add more or replace them.
+
+| Field | Default | |
+|---|---|---|
+| `branch_length` | required | Range of rooms in one side branch |
+| `branch_from` | `route` | `route`: any room of the main route but the goal. `hubs`: only hubs. `anywhere`: also other branches, though never their end |
+| `doors` | 3 | Most connections of a room that isn't a hub |
+| `hubs`, `hub_doors` | none, 5 | Range of rooms on the main route that may have more, and how many. `hubs` branches get as many hubs as they need |
+| `max_depth` | 16 | Most steps from the entrance to any room |
+| `loop_kinds` | all 1 | Weights of `open` (a second way), `shortcut` (opens from the inside) and `secret` (a hidden way) |
+| `locks`, `secrets` | none | Ranges of locked doors and of side branches behind a hidden door. Fewer if no more fit |
+
+No room has more than one shortcut.
+
+An open second way never makes the main route a detour. A locked door can't be walked around,
+except by a hidden way, and its key is always to be had before it.
 
 ### `room/<name>.json`: one type of room
 
@@ -96,4 +119,32 @@ steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a 
 - A step that fails makes the planner try again with new numbers, 8 times in all.
 - `Plan.CODEC` saves and loads a plan, with a version number.
 
-The only step so far chooses the style and history.
+The steps so far:
+
+- `theme` chooses the style and history.
+- `map` draws the room map and works out the facts about each of its spots.
+
+### Facts about each spot
+
+`SpotFacts`, measured from the entrance and never by floor: the zone, the depth from 0 at the
+entrance to 1 at the goal, the fewest rooms from the entrance, the spots every way there passes
+through, the neighbors, and whether it is on the main route, a dead end, part of a loop, behind a
+lock or hidden. Shortcuts and hidden ways don't count as a way there, except the hidden way into a
+spot that has no other.
+
+The zones are `entrance`, `public` below a depth of 0.4, `core` and `private`. `core` is a depth of
+0.7 or more on the main route, or one connection from the goal (shortcuts don't count). Every other
+spot is `private`, also a deep one at the end of a side branch.
+
+`MapText.draw` shows a map as text. `:mods:poi:test -Pmaps` prints one of each shape:
+
+```
+0* entrance 0.00
+`- 1* public 0.25
+   |- [locked, key in 1] 2* private 0.50
+   |  `- 3* core 0.75
+   |     |- 4* core 1.00
+   |     `- 5 private 1.00
+   `- [hidden] 6 private 0.50
++ 5 - 0 [shortcut from 5]
+```

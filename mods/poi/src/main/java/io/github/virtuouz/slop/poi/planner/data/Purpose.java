@@ -4,9 +4,20 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 
-/** A {@code purpose} file: which rooms a place needs and how its room map is shaped. */
+/**
+ * A {@code purpose} file: which rooms a place needs and how its room map is shaped.
+ *
+ * @param shape a {@code shape} file
+ * @param roomCount spots on the room map
+ * @param routeLength spots on the main route, the entrance and the goal included
+ */
 public record Purpose(
-        Rooms rooms, IntRange roomCount, IntRange routeLength, IntRange branches, IntRange loops) {
+        Rooms rooms,
+        String shape,
+        IntRange roomCount,
+        IntRange routeLength,
+        IntRange branches,
+        IntRange loops) {
     private static final IntRange NONE = new IntRange(0, 0);
 
     /** A room that every place of this purpose has, this many times. */
@@ -51,13 +62,20 @@ public record Purpose(
                             instance.group(
                                             Fields.required(Rooms.CODEC, "rooms")
                                                     .forGetter(Purpose::rooms),
-                                            Fields.required(IntRange.between(1), "room_count")
+                                            Fields.required(Fields.ID, "shape")
+                                                    .forGetter(Purpose::shape),
+                                            Fields.required(IntRange.between(2, 128), "room_count")
                                                     .forGetter(Purpose::roomCount),
-                                            Fields.required(IntRange.between(1), "route_length")
+                                            Fields.required(
+                                                            IntRange.between(2, 128),
+                                                            "route_length")
                                                     .forGetter(Purpose::routeLength),
-                                            Fields.optional(IntRange.between(0), "branches", NONE)
+                                            Fields.optional(
+                                                            IntRange.between(0, 127),
+                                                            "branches",
+                                                            NONE)
                                                     .forGetter(Purpose::branches),
-                                            Fields.optional(IntRange.between(0), "loops", NONE)
+                                            Fields.optional(IntRange.between(0, 32), "loops", NONE)
                                                     .forGetter(Purpose::loops))
                                     .apply(instance, Purpose::new)));
 }

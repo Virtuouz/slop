@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
+import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ public final class Catalog {
     public static final String ROOM = "room";
     public static final String STYLE = "style";
     public static final String HISTORY = "history";
+    public static final String SHAPE = "shape";
 
     /** Everything that could be read, by id. */
     public record Files(
@@ -41,6 +43,7 @@ public final class Catalog {
             Map<String, RoomType> rooms,
             Map<String, Style> styles,
             Map<String, History> histories,
+            Map<String, Shape> shapes,
             Map<String, Set<String>> roomTags) {}
 
     /** What the game has. */
@@ -138,6 +141,7 @@ public final class Catalog {
                                     purpose,
                                     rooms,
                                     files.roomTags(),
+                                    files.shapes().get(purpose.shape()),
                                     styles,
                                     histories));
                 });
@@ -247,17 +251,37 @@ public final class Catalog {
                                             "rooms.rare",
                                             problems));
                     join(id, rooms, required, optional, rare);
-                    purposes.put(
-                            id,
+                    Purpose joined =
                             new Purpose(
                                     new Purpose.Rooms(
                                             List.copyOf(required),
                                             List.copyOf(optional),
                                             List.copyOf(rare)),
+                                    purpose.shape(),
                                     purpose.roomCount(),
                                     purpose.routeLength(),
                                     purpose.branches(),
-                                    purpose.loops()));
+                                    purpose.loops());
+                    Shape shape = files.shapes().get(purpose.shape());
+                    if (shape == null) {
+                        problems.add(
+                                new Problem(
+                                        PURPOSE,
+                                        id,
+                                        "shape: there is no " + purpose.shape(),
+                                        true));
+                    } else if (MapSize.options(joined, shape).isEmpty()) {
+                        problems.add(
+                                new Problem(
+                                        PURPOSE,
+                                        id,
+                                        "room_count, route_length, branches and the required rooms"
+                                                + " don't fit together in the shape "
+                                                + purpose.shape(),
+                                        true));
+                    } else {
+                        purposes.put(id, joined);
+                    }
                 });
         return purposes;
     }
@@ -311,6 +335,7 @@ public final class Catalog {
             Purpose purpose,
             SortedMap<String, RoomType> rooms,
             Map<String, Set<String>> roomTags,
+            Shape shape,
             SortedMap<String, Style> styles,
             SortedMap<String, History> histories) {
         Set<String> used = new TreeSet<>();
@@ -336,6 +361,7 @@ public final class Catalog {
                 id,
                 poi,
                 purpose,
+                shape,
                 Collections.unmodifiableMap(ofPlace),
                 Collections.unmodifiableMap(tags),
                 Collections.unmodifiableMap(ofStyle),
