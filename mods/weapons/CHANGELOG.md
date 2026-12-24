@@ -4,4 +4,6 @@
 - The calculation of the power score, from a score to a weapon's stats and back.
 - Sword, dagger and hammer, with their types, parts, materials and rarities as data. Nothing drops them yet.
 - With Slop Combat, the three weapons use its sword, dagger and hammer movesets.
+- Rolled weapons: tiers, type, rarity, parts and material from data, through loot requests, the loot
+  function `slop_weapons:weapon` and `/slopweapons give <tiers> [type]`.
 - `config/slop_weapons.json` with `power_scale` and `max_share`.

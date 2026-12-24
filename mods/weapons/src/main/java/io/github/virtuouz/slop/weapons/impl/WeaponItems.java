@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -26,6 +27,13 @@ public final class WeaponItems {
         item("dagger", DAGGER);
         item("hammer", HAMMER);
         TwoHanded.register();
+        WeaponLootFunction.register();
+        WeaponCommand.register();
+        LootRequests.register(
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),
+                (request, level, player, random) ->
+                        WeaponRoller.roll(request, level.registryAccess(), random).stream()
+                                .toList());
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {
                     entries.accept(SWORD);

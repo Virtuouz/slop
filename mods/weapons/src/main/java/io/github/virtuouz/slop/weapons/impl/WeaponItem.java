@@ -81,8 +81,7 @@ public final class WeaponItem extends Item {
                                 WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id));
 
         MutableComponent tier =
-                Component.translatable(
-                        "tooltip.slop_weapons.tier", TIERS[Tiers.of(data.score()) - 1]);
+                Component.translatable("tooltip.slop_weapons.tier", roman(Tiers.of(data.score())));
         data.rarity()
                 .ifPresent(id -> tier.append(" - ").append(name("rarity", id, rarity.isPresent())));
         lines.add(
@@ -125,11 +124,15 @@ public final class WeaponItem extends Item {
         }
     }
 
+    static String roman(int tier) {
+        return TIERS[tier - 1];
+    }
+
     private static MutableComponent line(String key) {
         return Component.translatable(key).withStyle(ChatFormatting.GRAY);
     }
 
-    private static MutableComponent name(String kind, ResourceLocation id, boolean known) {
+    static MutableComponent name(String kind, ResourceLocation id, boolean known) {
         return known
                 ? Component.translatable(Util.makeDescriptionId(kind, id))
                 : Component.translatable("tooltip.slop_weapons.unknown." + kind, id.toString());
