@@ -28,6 +28,11 @@ abstract class Move {
         return values.ticks(name + "_windup_seconds");
     }
 
+    /** For a move that winds up differently for some mobs, or at some times. */
+    int windUp(Mob mob, Values values) {
+        return windUp(values);
+    }
+
     /** Ticks after the strike before the mob can act again. */
     int recovery(Attack attack) {
         return (int) Math.round(recovery / attack.speed);

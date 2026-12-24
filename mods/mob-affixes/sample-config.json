@@ -1,5 +1,12 @@
 {
   "rewards": {
+    "iron": [
+      {
+        "max": 1,
+        "item": "minecraft:iron_ingot",
+        "min": 1
+      }
+    ],
     "netherite": [
       {
         "max": 2,
@@ -9,28 +16,6 @@
       {
         "max": 1,
         "enchant_level": 30,
-        "item": "minecraft:book",
-        "min": 1
-      }
-    ],
-    "iron": [
-      {
-        "max": 1,
-        "item": "minecraft:iron_ingot",
-        "min": 1
-      }
-    ],
-    "diamond": [
-      {
-        "max": 1,
-        "chance": 0.25,
-        "item": "minecraft:diamond",
-        "min": 1
-      },
-      {
-        "max": 1,
-        "enchant_level": 15,
-        "chance": 0.25,
         "item": "minecraft:book",
         "min": 1
       }
@@ -49,6 +34,21 @@
       {
         "max": 1,
         "item": "minecraft:enchanted_golden_apple",
+        "min": 1
+      }
+    ],
+    "diamond": [
+      {
+        "max": 1,
+        "chance": 0.25,
+        "item": "minecraft:diamond",
+        "min": 1
+      },
+      {
+        "max": 1,
+        "enchant_level": 15,
+        "chance": 0.25,
+        "item": "minecraft:book",
         "min": 1
       }
     ]
@@ -501,8 +501,8 @@
         "vulnerable_after_moves": 5.0,
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
-        "vulnerable_seconds": 7.0,
-        "vulnerable_damage_multiplier": 1.75,
+        "vulnerable_seconds": 6.0,
+        "vulnerable_damage_multiplier": 1.0,
         "cleave_windup_seconds": 0.6,
         "cleave_cooldown_seconds": 1.5,
         "cleave_reach": 1.5,
@@ -536,7 +536,17 @@
         "chain_drag_pull_seconds": 0.8,
         "gravestone_damage": 0.3,
         "gravestone_arc_degrees": 140.0,
-        "knockback_resistance": 0.8
+        "knockback_resistance": 0.8,
+        "unburdened_max_seconds": 12.0,
+        "unburdened_back_multiplier": 2.0,
+        "unburdened_cleave_speed": 1.25,
+        "unburdened_fall_windup_seconds": 1.0,
+        "unburdened_fall_damage": 4.0,
+        "unburdened_fall_radius": 2.0,
+        "unburdened_return_speed": 1.2,
+        "unburdened_give_up_seconds": 3.0,
+        "unburdened_lift_seconds": 1.5,
+        "unburdened_lift_delay_seconds": 0.5
       }
     },
     "bone_sovereign": {
@@ -550,11 +560,20 @@
         "vulnerable_after_moves": 5.0,
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
-        "vulnerable_seconds": 7.0,
-        "vulnerable_damage_multiplier": 1.75,
+        "vulnerable_seconds": 8.0,
+        "vulnerable_damage_multiplier": 2.0,
         "sight_range": 32.0,
         "ward_projectile_multiplier": 0.0,
         "guard_leash": 6.0,
+        "unstrung_collapse_seconds": 1.0,
+        "unstrung_height": 0.29,
+        "unstrung_speed": 0.42,
+        "unstrung_leash": 14.0,
+        "unstrung_run_seconds": 1.6,
+        "unstrung_rest_seconds": 0.8,
+        "unstrung_crack_percent": 12.0,
+        "unstrung_rebuild_seconds": 1.5,
+        "unstrung_cracked_rebuild_seconds": 4.0,
         "aimed_arrow_windup_seconds": 1.0,
         "aimed_arrow_cooldown_seconds": 2.0,
         "aimed_arrow_range": 32.0,
@@ -736,8 +755,12 @@
         "vulnerable_after_moves": 5.0,
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
-        "vulnerable_seconds": 7.0,
+        "vulnerable_seconds": 9.0,
         "vulnerable_damage_multiplier": 1.75,
+        "sightless_loud_range": 16.0,
+        "sightless_quiet_range": 5.0,
+        "sightless_speed": 1.2,
+        "sightless_swipe_windup": 1.1,
         "swipe_windup_seconds": 0.5,
         "swipe_cooldown_seconds": 1.5,
         "swipe_reach": 2.0,
@@ -793,7 +816,7 @@
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
         "vulnerable_seconds": 7.0,
-        "vulnerable_damage_multiplier": 1.75,
+        "vulnerable_damage_multiplier": 1.25,
         "curse_max": 5.0,
         "curse_mark_seconds": 8.0,
         "curse_damage_per_mark": 0.15,
@@ -834,7 +857,18 @@
         "crow_swarm_circle_seconds": 0.6,
         "crow_swarm_interval_seconds": 0.9,
         "crow_swarm_speed": 0.6,
-        "crow_swarm_damage": 4.0
+        "crow_swarm_damage": 4.0,
+        "reckoning_range": 24.0,
+        "reckoning_per_curse": 0.15,
+        "reckoning_max_multiplier": 2.5,
+        "reckoning_step_seconds": 2.0,
+        "reckoning_step_range": 6.0,
+        "reckoning_breath_seconds": 0.8,
+        "reckoning_relight_seconds": 1.5,
+        "reckoning_health_step": 0.1,
+        "reckoning_cloud_radius": 2.5,
+        "reckoning_cloud_seconds": 3.0,
+        "reckoning_cloud_damage": 2.0
       }
     },
     "archsummoner": {
@@ -848,8 +882,8 @@
         "vulnerable_after_moves": 5.0,
         "vulnerable_enraged_after_moves": 4.0,
         "vulnerable_min_gap_seconds": 25.0,
-        "vulnerable_seconds": 7.0,
-        "vulnerable_damage_multiplier": 1.75,
+        "vulnerable_seconds": 9.0,
+        "vulnerable_damage_multiplier": 1.6,
         "approach_range": 10.0,
         "fang_line_windup_seconds": 1.0,
         "fang_line_cooldown_seconds": 3.0,
@@ -893,7 +927,17 @@
         "blood_sigil_cooldown_seconds": 18.0,
         "blood_sigil_radius": 7.0,
         "blood_sigil_width": 1.2,
-        "blood_sigil_damage": 12.0
+        "blood_sigil_damage": 12.0,
+        "price_heal_percent": 4.0,
+        "price_heal_cap_percent": 25.0,
+        "price_shorten_seconds": 1.5,
+        "price_own_blood_percent": 1.0,
+        "price_walk_speed": 0.8,
+        "price_throw_blocks": 8.0,
+        "price_ring_radius": 2.5,
+        "price_call_range": 24.0,
+        "price_first_seconds": 2.5,
+        "price_gap_seconds": 1.0
       }
     },
     "cinder_spit": {

@@ -11,6 +11,10 @@
   players read are new, one for Netherite and one for Nether Star. IDs and commands stay the same.
 - An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
   the new defaults.
+- The enderman boss has a weak state, Sightless: its eye seals shut and it hunts by sound, so
+  sneaking and standing still hide you.
+- The Marrow King and Ossuary Leviathan have a weak state: he falls apart and his skull flees while
+  the bones gather.
 - Mobs grow with their tier, and the Netherite and Nether Star bosses are giants. Their areas and
   warnings grow with them. The sizes and hitboxes are in the config under `sizes`.
 - A giant boss without room to spawn breaks open the space it needs, without drops and without
@@ -23,7 +27,13 @@
   a turn, a sound and a line of particles to its new target. `aggro` in the config tunes this or
   turns it off, and `/affix inspect` shows the list.
 - Zombies that a mob calls no longer come as chicken jockeys, which stayed behind on their chicken.
+- The Blight Matron and the Mother of Plagues have a weak state, the Reckoning: her lantern dims
+  with each move, then every curse she laid flies back to her and she flees, the easier to hurt the
+  more curses she got back. A green flame by her shoulder shows how many moves are left, and she
+  stops for breath after each step of her flight.
 - `/affix move` makes a titled miniboss use one of its moves.
+- The Crimson Pontiff and the Sleeping God can be caught paying their Blood Price: chained to
+  their knees without their ward, while those they called walk to them to be sacrificed.
 - Iron and Diamond creepers have their own abilities, weaker forms of the Bloodfire Behemoth's: a
   Cinder Husk spits embers or leaps at you, and a Furnace Abomination cracks the ground and survives
   its first blast.

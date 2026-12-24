@@ -19,13 +19,18 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
     /**
      * A hitbox of its own, set for the mob's tier. See {@code Sizes}. What rides it keeps its seat,
      * which is where players' games put it too.
+     *
+     * <p>A boss that is down to its skull is as large as the skull instead. Both are decided here,
+     * so that the order is fixed.
      */
     @ModifyReturnValue(
             method =
@@ -34,6 +39,9 @@ abstract class LivingEntityMixin {
     private EntityDimensions slop_mob_affixes$ownBox(EntityDimensions size) {
         if (!((Object) this instanceof Mob mob)) {
             return size;
+        }
+        if (Behaviors.isSkull(mob)) {
+            return Behaviors.skullBox(size);
         }
         double width = Sizes.width(mob) * mob.getAgeScale();
         double height = Sizes.height(mob) * mob.getAgeScale();
@@ -62,6 +70,19 @@ abstract class LivingEntityMixin {
         return (Object) this instanceof Mob mob
                 ? (float) (scaled * Behaviors.incomingDamageMultiplier(mob, source))
                 : scaled;
+    }
+
+    /** Every way an enderman teleports ends here, and so does the Blinking keyword. */
+    @Inject(method = "randomTeleport", at = @At("HEAD"), cancellable = true)
+    private void slop_mob_affixes$sightlessStays(
+            double x,
+            double y,
+            double z,
+            boolean particles,
+            CallbackInfoReturnable<Boolean> result) {
+        if (Behaviors.isSightless((LivingEntity) (Object) this)) {
+            result.setReturnValue(false);
+        }
     }
 
     /** Its normal AI would walk or turn it away in the middle of a move. */

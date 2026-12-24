@@ -47,6 +47,9 @@ public final class BossModels {
                                     "raise_dead", 2F,
                                     "chain_drag", 1.5F,
                                     "grasping_dead", 1.5F,
+                                    "stone_falls", 1F,
+                                    "stone_lift", 1.5F,
+                                    "unburdened_cleave", 0.6F,
                                     "enrage", 1F)),
                     new Look(
                             "bone_sovereign",
@@ -57,6 +60,9 @@ public final class BossModels {
                                     "arrow_rain", 1.5F,
                                     "soul_lance", 1.5F,
                                     "bone_prison", 1.5F,
+                                    "collapse", 1F,
+                                    "rebuild", 1.5F,
+                                    "rebuild_cracked", 4F,
                                     "enrage", 1F)),
                     new Look(
                             "silk_tyrant",
@@ -83,6 +89,8 @@ public final class BossModels {
                                     "void_pull", 1.5F,
                                     "void_gaze", 1.5F,
                                     "rift_orbs", 1F,
+                                    "eye_seals", 0.4F,
+                                    "eye_opens", 0.8F,
                                     "enrage", 1F)),
                     new Look(
                             "hexmother",
@@ -93,6 +101,7 @@ public final class BossModels {
                                     "smoke_step", 0.5F,
                                     "lantern_ray", 1.5F,
                                     "crow_swarm", 1F,
+                                    "relight", 1.2F,
                                     "enrage", 1F)),
                     new Look(
                             "archsummoner",
@@ -104,6 +113,7 @@ public final class BossModels {
                                     "crimson_verdict", 1.5F,
                                     "grimoire_pages", 1F,
                                     "blood_sigil", 2F,
+                                    "price_paid", 0.3F,
                                     "enrage", 1F)));
 
     /**
