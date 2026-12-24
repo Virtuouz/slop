@@ -393,8 +393,7 @@ final class HexmotherMoves extends MoveSet {
             Vec3 middle = mob.getBoundingBox().getCenter();
             Fx.sound(level, middle, SoundEvents.WITCH_CELEBRATE, 3, 0.5);
             Fx.sound(level, middle, SoundEvents.ELDER_GUARDIAN_CURSE, 1.5, 0.7);
-            Fx.shockwave(
-                    level, ParticleTypes.LARGE_SMOKE, mob.position().add(0, 0.2, 0), 32, 0.45);
+            Fx.shockwave(level, ParticleTypes.LARGE_SMOKE, mob.position().add(0, 0.2, 0), 32, 0.45);
             Fx.burst(level, theme.fading(1.2), middle, 8, 1.2, 0);
             Fx.burst(level, ParticleTypes.SQUID_INK, mob.position().add(0, 0.3, 0), 6, 1.5, 0.1);
         }
