@@ -99,7 +99,8 @@ class MapTest {
 
     private static void check(Recipe recipe) {
         Counting counting = new Counting();
-        Planner planner = Planner.standard().replace(MapStep.NAME, counting);
+        // Only the map: most of these places are too large for the example site.
+        Planner planner = new Planner(List.of(new ThemeStep(), counting));
         TreeMap<RoomMap.Mark, Integer> marks = new TreeMap<>();
         Set<Integer> sizes = new HashSet<>();
         long start = System.nanoTime();
@@ -327,8 +328,8 @@ class MapTest {
                         recipe("line", range(6, 8), range(5, 6), range(1, 2), range(1, 1)),
                         recipe("hub", range(10, 12), range(4, 5), range(3, 5), range(1, 1)),
                         recipe("net", range(14, 16), range(6, 7), range(3, 5), range(2, 2)))) {
-            RoomMap map =
-                    Planner.standard().plan(recipe, Examples.SITE, 5).plan().orElseThrow().map();
+            Planner planner = new Planner(List.of(new ThemeStep(), new MapStep()));
+            RoomMap map = planner.plan(recipe, Examples.SITE, 5).plan().orElseThrow().map();
             System.out.println(recipe.purpose().shape() + ", seed 5\n" + MapText.draw(map));
         }
     }

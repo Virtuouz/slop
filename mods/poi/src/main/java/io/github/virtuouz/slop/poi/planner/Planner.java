@@ -44,7 +44,7 @@ public final class Planner {
     }
 
     public static Planner standard() {
-        return new Planner(List.of(new ThemeStep(), new MapStep()));
+        return new Planner(List.of(new ThemeStep(), new MapStep(), new LayoutStep()));
     }
 
     public List<Step> steps() {
