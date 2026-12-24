@@ -1,9 +1,16 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import com.mojang.serialization.Codec;
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -11,17 +18,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Silk Tyrant: a hunter of whoever is caught. A foe standing in a cobweb or slowed by her silk
  * is prey: pale threads cling to it, she goes for it first, and her slash and pounce hurt it more.
+ * Her weak state is a {@link Cocoon} she spins to heal.
  */
 final class SilkTyrantMoves extends MoveSet {
     static final double SIZE = 1.2;
@@ -30,6 +41,9 @@ final class SilkTyrantMoves extends MoveSet {
     private static final String SNARED = "silk_tyrant.snared";
     private static final String CAUGHT_CUE = "silk_tyrant.caught";
     private static final int PREY_TICKS = 4;
+    // The health her cocoons have given back, which is capped for the whole of her life.
+    private static final AttachmentType<Float> COCOON_HEALED =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("cocoon_healed"), Codec.FLOAT);
 
     private static final Fx.Theme SILK = Fx.SILK;
     private static final ParticleOptions COBWEB =
@@ -45,6 +59,11 @@ final class SilkTyrantMoves extends MoveSet {
                         new SilkSpit(),
                         new SilkLash(),
                         new Ambush()));
+    }
+
+    @Override
+    protected Exposure newExposure() {
+        return new Cocoon();
     }
 
     @Override
@@ -117,6 +136,342 @@ final class SilkTyrantMoves extends MoveSet {
 
     private static void sound(Attack attack, SoundEvent sound, double volume, double pitch) {
         Fx.sound(attack.level(), attack.mob.position(), sound, volume, pitch);
+    }
+
+    /**
+     * The player in the fight she minds most: for now the nearest, or else her target. In a method
+     * of its own, so that it can ask for more than distance later.
+     */
+    private static @Nullable LivingEntity threat(Mob mob, Values values) {
+        return Foes.in(mob, mob.getBoundingBox().inflate(values.get("prey_range"))).stream()
+                .min(Comparator.comparingDouble(mob::distanceToSqr))
+                .orElse(mob.getTarget());
+    }
+
+    /**
+     * She wraps herself up to heal. Damage from anyone, added up, tears her out onto her back. Left
+     * alone the cocoon bursts, throws webs and she attacks at once.
+     */
+    private static final class Cocoon extends Exposure {
+        private enum Stage {
+            SPINNING,
+            WOUND,
+            TORN
+        }
+
+        private static final int BACK_TICKS = 20;
+        private static final int HEAL_TICKS = 20;
+        // How bright her cocoon's veins are between heals, and while they can't happen.
+        private static final float RESTING = 0.15F;
+        private static final float STALLED = 0;
+
+        private Stage stage = Stage.SPINNING;
+        private Vec3 back = Vec3.ZERO;
+        private float torn;
+        private float flare;
+        private int healIn = HEAL_TICKS;
+        private int paused;
+
+        @Override
+        Control control() {
+            return Control.HELD;
+        }
+
+        @Override
+        int length() {
+            return values.ticks("cocoon_spin_seconds") + values.ticks("vulnerable_seconds");
+        }
+
+        @Override
+        double damageMultiplier(DamageSource source) {
+            return switch (stage) {
+                case SPINNING -> 1;
+                case WOUND -> values.get("vulnerable_damage_multiplier");
+                case TORN -> values.get("cocoon_stun_damage_multiplier");
+            };
+        }
+
+        /** How much damage tears it open. The only place, so that it can grow with a group. */
+        private float breakDamage() {
+            return (float) (mob.getMaxHealth() * values.get("cocoon_break_percent") / 100);
+        }
+
+        @Override
+        void begin() {
+            LivingEntity threat = threat(mob, values);
+            Vec3 away = Vec3.directionFromRotation(0, mob.getYRot()).scale(-1);
+            if (threat != null) {
+                face(threat.position());
+                away = mob.position().subtract(threat.position()).multiply(1, 0, 1).normalize();
+            }
+            back = away.scale(grown(values.get("cocoon_back_blocks")) / BACK_TICKS);
+            int spin = values.ticks("cocoon_spin_seconds");
+            play("cocoon_spin", spin, spin);
+            loop("cocoon");
+            glow(RESTING);
+            sound(SoundEvents.SPIDER_AMBIENT, 2, 0.5);
+        }
+
+        @Override
+        void tick(int age) {
+            int spin = values.ticks("cocoon_spin_seconds");
+            if (stage == Stage.SPINNING) {
+                spin(age, spin);
+            } else if (stage == Stage.WOUND) {
+                stay();
+            } else if (age % 5 == 0) {
+                dazed();
+            }
+        }
+
+        private void spin(int age, int spin) {
+            if (age <= BACK_TICKS) {
+                backAway();
+            }
+            // The thread winds up around her.
+            double up = Math.min(1, (double) age / spin);
+            for (int i = 0; i < 3; i++) {
+                double angle = age * 0.6 + Math.PI * 2 * i / 3;
+                Fx.dot(level(), SILK.dust(1.6), shell(angle, up * 2 - 1));
+            }
+            if (age % 4 == 0) {
+                sound(SoundEvents.WOOL_PLACE, 2, 0.6 + up * 0.6);
+                sound(SoundEvents.TRIPWIRE_CLICK_ON, 1.5, 0.5 + up);
+            }
+            if (age >= spin) {
+                stage = Stage.WOUND;
+                sound(SoundEvents.WOOL_BREAK, 2, 0.5);
+                Fx.burst(level(), COBWEB, middle(), 30, mob.getBbWidth() * 0.4, 0.05);
+                drawShell();
+            }
+        }
+
+        /** Backwards along the ground, and never over a drop. */
+        private void backAway() {
+            Vec3 ahead = mob.position().add(back).add(back.normalize().scale(mob.getBbWidth() / 2));
+            if (overGround(mob, ahead)) {
+                mob.move(MoverType.SELF, back);
+            }
+        }
+
+        private void stay() {
+            boolean burning = mob.isOnFire();
+            if (age() % 10 == 0) {
+                drawShell();
+                // The heartbeat of the thing inside.
+                sound(SoundEvents.WARDEN_HEARTBEAT, 1.5, 1.2);
+            }
+            if (burning && age() % 4 == 0) {
+                Fx.burst(level(), ParticleTypes.FLAME, middle(), 6, mob.getBbWidth() * 0.4, 0.02);
+                Fx.burst(
+                        level(),
+                        ParticleTypes.LARGE_SMOKE,
+                        middle().add(0, mob.getBbHeight() / 2, 0),
+                        4,
+                        0.4,
+                        0.02);
+            }
+            boolean healing = false;
+            if (paused > 0) {
+                paused--;
+            } else if (!burning) {
+                healing = true;
+                if (--healIn <= 0) {
+                    healIn = HEAL_TICKS;
+                    heal();
+                }
+            }
+            if (age() % 3 == 0) {
+                flare = Math.max(0, flare - 0.25F);
+                float base = healing && mayHeal() > 0 ? RESTING : STALLED;
+                glow(base + (1 - base) * flare);
+            }
+        }
+
+        /** The health her cocoons may still give back. */
+        private float mayHeal() {
+            double cap = mob.getMaxHealth() * values.get("cocoon_heal_cap_percent") / 100;
+            return (float) Math.max(0, cap - mob.getAttachedOrElse(COCOON_HEALED, 0F));
+        }
+
+        private void heal() {
+            float amount = (float) (mob.getMaxHealth() * values.get("cocoon_heal_percent") / 100);
+            amount = Math.min(Math.min(amount, mayHeal()), mob.getMaxHealth() - mob.getHealth());
+            if (amount <= 0) {
+                return;
+            }
+            mob.heal(amount);
+            mob.setAttached(COCOON_HEALED, mob.getAttachedOrElse(COCOON_HEALED, 0F) + amount);
+            flare = 1;
+            glow(1);
+            play("cocoon_heal", 4, 14);
+            sound(SoundEvents.AMETHYST_BLOCK_CHIME, 3, 0.5);
+            sound(SoundEvents.BEACON_AMBIENT, 2, 1.8);
+            for (int i = 0; i < 16; i++) {
+                double angle = Math.PI * i / 8;
+                Fx.dot(level(), SILK.dust(2), shell(angle, -0.6));
+            }
+            Fx.burst(
+                    level(),
+                    ParticleTypes.END_ROD,
+                    middle().add(0, mob.getBbHeight() * 0.4, 0),
+                    8,
+                    mob.getBbWidth() * 0.35,
+                    0.04);
+        }
+
+        @Override
+        void hurt(DamageSource source, float lost) {
+            if (stage != Stage.WOUND) {
+                return;
+            }
+            paused = values.ticks("cocoon_hit_pause_seconds");
+            double weight = mob.isOnFire() ? values.get("cocoon_fire_hit_factor") : 1;
+            torn += (float) (lost * weight);
+            double part = Math.min(1, torn / breakDamage());
+            // Scraps fly and the sound climbs the closer it is to giving way.
+            Fx.burst(level(), COBWEB, middle(), 8 + (int) (20 * part), 0.6, 0.1);
+            sound(SoundEvents.WOOL_BREAK, 2, 0.6 + part);
+            sound(SoundEvents.TRIPWIRE_CLICK_OFF, 2, 0.5 + part);
+            if (part >= 1) {
+                tear();
+            } else if (part >= 0.5) {
+                loop("cocoon_frayed");
+            }
+        }
+
+        private void tear() {
+            stage = Stage.TORN;
+            setRemaining(values.ticks("cocoon_stun_seconds"));
+            play("cocoon_torn", 8, 20);
+            loop("cocoon_back");
+            glow(1);
+            sound(SoundEvents.SPIDER_DEATH, 2, 0.6);
+            sound(SoundEvents.WOOL_BREAK, 3, 0.5);
+            sound(SoundEvents.TURTLE_EGG_CRACK, 3, 0.5);
+            Fx.burst(level(), COBWEB, middle(), 120, mob.getBbWidth() * 0.5, 0.3);
+            Fx.burst(level(), ParticleTypes.POOF, middle(), 25, mob.getBbWidth() * 0.4, 0.1);
+        }
+
+        /** Stars over her while she can't get up. */
+        private void dazed() {
+            Vec3 above = mob.position().add(0, mob.getBbHeight() + 0.5, 0);
+            for (int i = 0; i < 3; i++) {
+                double angle = age() * 0.2 + Math.PI * 2 * i / 3;
+                Fx.dot(
+                        level(),
+                        ParticleTypes.CRIT,
+                        Fx.around(above, mob.getBbWidth() * 0.4, angle));
+            }
+            if (age() % 20 == 0) {
+                sound(SoundEvents.SPIDER_HURT, 1.5, 1.5);
+            }
+        }
+
+        private Vec3 middle() {
+            return mob.position().add(0, mob.getBbHeight() * 0.55, 0);
+        }
+
+        /** A point on the egg of silk around her. Height runs from -1 at the foot to 1. */
+        private Vec3 shell(double angle, double height) {
+            double wide = mob.getBbWidth() * 0.9 * Math.sqrt(1 - height * height * 0.7);
+            return Fx.around(middle(), wide, angle).add(0, height * mob.getBbHeight() * 0.9, 0);
+        }
+
+        /** The cocoon as players without the mod see it. */
+        private void drawShell() {
+            for (int ring = -1; ring <= 1; ring++) {
+                for (int i = 0; i < 8; i++) {
+                    double angle = Math.PI * i / 4 + ring * 0.4 + age() * 0.03;
+                    Fx.dot(level(), SILK.dust(0.9), shell(angle, ring * 0.7));
+                }
+            }
+            Fx.dot(level(), SILK.dust(1.2), shell(0, 1));
+            Fx.burst(level(), ParticleTypes.ITEM_COBWEB, middle(), 4, 0.5, 0);
+        }
+
+        private void sound(SoundEvent sound, double volume, double pitch) {
+            Fx.sound(level(), mob.position(), sound, volume, pitch);
+        }
+
+        private void face(Vec3 at) {
+            Vec3 way = at.subtract(mob.position());
+            float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+            mob.setYRot(yaw);
+            mob.setYHeadRot(yaw);
+            mob.setYBodyRot(yaw);
+        }
+
+        @Override
+        void end(Ending ending) {
+            if (ending == Ending.CUT_SHORT) {
+                return;
+            }
+            if (stage == Stage.TORN) {
+                playAfter("cocoon_rise", 8, 14);
+                sound(SoundEvents.SPIDER_AMBIENT, 2, 0.6);
+                return;
+            }
+            burst();
+            playAfter("cocoon_burst", 2, 8);
+            LivingEntity threat = threat(mob, values);
+            if (threat != null) {
+                mob.setTarget(threat);
+                face(threat.position());
+            }
+        }
+
+        private void burst() {
+            sound(SoundEvents.GENERIC_EXPLODE.value(), 1, 1.8);
+            sound(SoundEvents.WOOL_BREAK, 3, 0.5);
+            sound(SoundEvents.RAVAGER_ROAR, 1.5, 1.7);
+            Fx.burst(level(), COBWEB, middle(), 100, mob.getBbWidth() * 0.5, 0.4);
+            Fx.shockwave(level(), ParticleTypes.POOF, mob.position().add(0, 0.3, 0), 30, 0.4);
+            List<BlockPos> spots = webSpots();
+            Util.shuffle(spots, mob.getRandom());
+            int left = values.whole("cocoon_burst_webs");
+            for (BlockPos pos : spots) {
+                if (left > 0
+                        && TemporaryWebs.place(level(), pos, values.ticks("cocoon_web_seconds"))) {
+                    Vec3 at = Vec3.atCenterOf(pos);
+                    Fx.line(level(), SILK.dust(0.9), middle(), at, 0.4);
+                    Fx.burst(level(), COBWEB, at, 10, 0.3, 0.05);
+                    left--;
+                }
+            }
+        }
+
+        /** Air with a floor under it, around her but not inside her. */
+        private List<BlockPos> webSpots() {
+            double far = grown(values.get("cocoon_burst_radius"));
+            double near = mob.getBbWidth() / 2 + 0.5;
+            List<BlockPos> spots = new ArrayList<>();
+            int reach = (int) Math.ceil(far);
+            BlockPos feet = BlockPos.containing(mob.position().add(0, 0.1, 0));
+            for (int x = -reach; x <= reach; x++) {
+                for (int z = -reach; z <= reach; z++) {
+                    BlockPos column = feet.offset(x, 0, z);
+                    double out =
+                            Vec3.atBottomCenterOf(column)
+                                    .subtract(mob.position())
+                                    .horizontalDistance();
+                    if (out < near || out > far) {
+                        continue;
+                    }
+                    for (int y = 1; y >= -2; y--) {
+                        BlockPos pos = column.above(y);
+                        BlockPos floor = pos.below();
+                        if (level().getBlockState(pos).isAir()
+                                && level().getBlockState(floor)
+                                        .isFaceSturdy(level(), floor, Direction.UP)) {
+                            spots.add(pos);
+                            break;
+                        }
+                    }
+                }
+            }
+            return spots;
+        }
     }
 
     /** The two forelegs, cutting whatever is in front. */

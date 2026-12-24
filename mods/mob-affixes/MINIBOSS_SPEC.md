@@ -91,7 +91,7 @@ Made on 2026-12-23. These win over anything above.
 | Walking Cataclysm | Burnt out for 3 s after its blast, taking x1.75 damage | Headbutt, Cataclysm with pulses, Cinder Lunge, Ember Spit (burning pools), Fissure, Magma Breath |
 | Gravelord | Fallen zombies leave graves that players can seal; hits from behind do x0.3 | Cleave, Raise Dead, Chain Drag, Grasping Dead (raises the zombies of open graves again) |
 | Bone Sovereign | Projectiles do nothing while its guards live | Aimed Arrow, Arrow Rain, Royal Guard, Soul Lance, Bone Prison |
-| Silk Tyrant | Does x1.6 damage to those in webs or slowed by silk, and prefers them | Slash, Web and Pounce, Silk Spit, Silk Lash, Ambush |
+| Silk Tyrant | Does x1.6 damage to those in webs or slowed by silk, and prefers them. Heals in a cocoon that can be torn open | Slash, Web and Pounce, Silk Spit, Silk Lash, Ambush |
 | Void Herald | Punishes facing the wrong way | Swipe, Behind the Veil, Void Pull into a collapsing rift, Void Gaze, Rift Orbs (the only homing projectiles) |
 | Hexmother | Up to 5 curses per player raise her damage and heal her; milk clears them | Potion Bolt, Triple Hex, Smoke Step, Lantern Ray, Crow Swarm |
 | Archsummoner | A ward while its followers live | Fang Line, Dark Congregation, Iron Halo, Crimson Verdict (two turning beams), Grimoire Pages, Blood Sigil |
@@ -105,4 +105,14 @@ Every one also has an enrage roar.
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold burst and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
-`behavior/Exposure` is the engine. No miniboss has a state yet: each gets its own, which may change any of the numbers above.
+`behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
+
+**Cocoon (spider).** She hunts all fight, and that costs her. All numbers are `cocoon_*` settings, apart from `vulnerable_seconds` (6) and `vulnerable_damage_multiplier` (1.5).
+
+- **Spinning, 1.5 s.** She backs away up to 4 blocks from the nearest player, never over a drop, and wraps herself in silk. Normal damage.
+- **Cocoon, 6 s.** She stays put, takes x1.5 damage and heals 3% of her maximum health each second, with a pulse of light. A hit stops the healing for 1 s. While burning she doesn't heal, and hits count double toward tearing it.
+- **Torn open** by damage adding up to 8% of her maximum health, from everyone together: she lies on her back for 3 s, takes x1.75 and can't heal.
+- **Left alone** it bursts: webs on up to 6 free spots within 4 blocks, which last 5 s, and she attacks at once.
+- Her cocoons give back at most 30% of her maximum health in all, which is saved with her.
+
+Without the mod it is a still spider inside a shell of web particles: silk winds up around her, a heartbeat sounds, each heal flares the shell and raises the boss bar, scraps and a rising pitch mark each hit, and stars circle her while she is down.

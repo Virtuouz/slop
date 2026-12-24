@@ -1,3 +1,4 @@
+import{FACES}from'./lib.mjs';
 import{Model,finish,sh,mix,wave,R,P,Sc,shake,stone}from'./kit.mjs';
 const GLOW=[232,255,226],PALE=[176,214,170];
 const noise=(w,h,r)=>[...Array(w*h)].map(()=>r());
@@ -35,7 +36,7 @@ const under=(f,w,h,r)=>{const b=flesh(f,w,h,r);return f!='north'?b:(x,y)=>(x>=w-
 const fang=stone([86,62,52],[132,108,86]);
 const blade=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const side=f=='north'||f=='south';let c=[104,100,98];if(side&&y==h-1)c=[186,184,174];else if(side&&y==0)c=[58,52,54];if(f=='down')c=[180,178,168];if(g[y*w+x]>.9)c=[96,70,58];return[...sh(c,.88+g[y*w+x]*.2),0]}};
 
-const m=new Model('silk_tyrant',128,128,31);
+const m=new Model('silk_tyrant',128,256,31);
 m.bone('root',null,[0,0,0]).bone('body','root',[0,9,0]);
 m.cube('body',[-5,7,-6],[10,6,11],chitin,{name:'thorax'}).cube('body',[-4,13,-4],[8,2,7],hide([108,106,104]),{name:'thorax_hump'}).cube('body',[-3,6,-4],[6,1,8],flesh,{name:'sternum'});
 m.cube('body',[-1,14,-2],[2,2,2],bone,{name:'spur',rot:[-20,0,14]}).cube('body',[-1,13,2],[2,3,2],bone,{name:'spur',rot:[30,0,-10]});
@@ -93,6 +94,38 @@ for(const s of[1,-1]){const n='blade_'+(s>0?'left':'right'),sh0=[s*4,11,-5],el=[
  seg(n+'_lower',mid,[s*8.5,4,-21],3,1,blade,s,{name:'blade_point'});
  m.cube(n+'_lower',[elbow[0]-.5,elbow[1]+1,elbow[2]-1],[1,4,2],bone,{name:'elbow_hook',rot:[26,0,s*-14],pivot:elbow});}
 m.pack();
+
+// ---- the cocoon: its own bones, which the game only shows in her weak state. Painted after the rest, so that
+// adding it left her own parts of the texture as they were
+const wound=(f,w,h,r)=>{const g=noise(w,h,r),o=r()*9|0,dir=r()<.5?1:-1,vein=new Set();
+ // a few crooked veins, which light up as she heals
+ if(f!='down')for(let k=0;k<Math.round(w*h/45)+1;k++){let x=r()*w|0,y=r()*h|0;for(let i=0;i<7&&x>=0&&x<w&&y<h;i++){vein.add(x+','+y);if(r()<.6)y++;else x+=r()<.5?-1:1}}
+ return(x,y)=>{const band=((y*3+x*dir+o)%9+9)%9;let k=.93+g[y*w+x]*.1;if(band<2)k*=1.15;if(band==4||band==5)k*=.8;if(y==0&&h>2)k*=1.08;if(y==h-1&&h>1)k*=.7;if(f=='down')k*=.66;
+ if(vein.has(x+','+y))return[210,240,200,1];return[...sh([170,168,157],k),0]}};
+const cord=(f,w,h,r)=>(x,y)=>[...sh([196,196,186],.8+r()*.3),.15];
+m.bone('shell',null,[0,0,5]);
+for(const s of[1,-1]){const n='shell_'+(s>0?'left':'right'),X=(a,w)=>s>0?a:-a-w,twin=s<0?m.bones.find(b=>b.name=='shell_left').cubes:null;
+ m.bone(n,'shell',[s*14,0,5]);
+ const part=(name,x,y,z,[w,h,d],o={})=>m.cube(n,[X(x,w),y,z],[w,h,d],o.mat||wound,{name,...(o.rot?{rot:[o.rot[0],s*o.rot[1],s*o.rot[2]]}:{})});
+ // round in the middle, narrowing to the mask in front and to a knot behind
+ part('cheek',5.5,1,-13,[6,13,6],{rot:[0,-14,0]});part('brow',0,15,-12.5,[9,4,7],{rot:[10,0,9]});part('chin',0,0,-14,[7,5,7]);
+ part('side',8,1,-7,[6,14,9],{rot:[0,-6,4]});part('shoulder',3,13,-7,[8,7,9],{rot:[6,0,13]});
+ part('flank',9,0,1,[7,16,12],{rot:[0,0,5]});part('back',4,14,1,[9,8,12],{rot:[0,0,14]});part('crown',0,21,3,[6,4,9]);
+ part('haunch',7,1,12,[6,14,10],{rot:[0,7,4]});part('hump',2,13,12,[8,7,10],{rot:[-7,0,11]});
+ part('rear',0,2,20,[9,14,7],{rot:[-5,0,0]});part('knot',0,6,26,[5,8,4],{rot:[-12,0,0]});part('tail',0,9,29,[2,3,5],{rot:[-20,0,0]});
+ // the threads that bind it
+ for(const[x,y,z,h,yaw,roll]of[[15.6,0,3,17,16,7],[15.6,1,11,16,-14,5],[13,1,-4,15,10,4]])part('thread',x,y,z,[1,h,1],{mat:cord,rot:[yaw*2,0,roll]});
+ part('wrap',3.5,21.5,2,[10,1,1],{mat:cord,rot:[0,30,-24]});part('wrap',3,21.5,11,[10,1,1],{mat:cord,rot:[0,-24,-24]});part('wrap',0,25,6,[7,1,1],{mat:cord,rot:[0,40,0]});part('wrap',4,18.5,-5,[8,1,1],{mat:cord,rot:[0,-20,-30]});
+ // lines that hold it to the ground
+ for(const[z,dz]of[[-5,-8],[15,8]]){const a=[s*13,13,z],b=[s*24,0,z+dz],v=b.map((t,i)=>t-a[i]),len=Math.round(Math.hypot(...v)),u=v.map(t=>t/Math.hypot(...v));
+  m.cube(n,[s>0?a[0]:a[0]-len,a[1]-.5,a[2]-.5],[len,1,1],cord,{name:'tie',rot:[0,Math.asin(-s*u[2])*180/Math.PI,Math.atan2(s*u[1],s*u[0])*180/Math.PI],pivot:a})}
+ // the second half wears the first one's skin
+ if(twin)m.bones.find(b=>b.name==n).cubes.forEach((c,i)=>c.twin=twin[i])}
+{const all=m.bones.flatMap(b=>b.cubes).filter(c=>!c.uv&&!c.twin),dim=c=>[2*(c.size[0]+c.size[2]),c.size[1]+c.size[2]].map(Math.ceil);
+ let x=0,y=m.used,row=0;for(const c of[...all].sort((a,b)=>dim(b)[1]-dim(a)[1])){const[w,h]=dim(c);if(x+w>m.tw){x=0;y+=row;row=0}if(y+h>m.th)throw Error('texture full');c.uv=[x,y];x+=w;row=Math.max(row,h)}
+ m.used=y+row;
+ for(const c of all)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=F.r(...c.size);const p=c.mat(f,w,h,m.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const[r,g,b,gl]=p(i,j),k=((c.uv[1]+v+j)*m.tw+c.uv[0]+u+i)*4;m.tex.set([r,g,b,255],k);if(gl)m.glow.set([r,g,b,255*gl],k)}}
+ for(const c of m.bones.flatMap(b=>b.cubes))if(c.twin){c.uv=c.twin.uv;delete c.twin}}
 
 // ---- animation helpers: solve each hip so the feet stay planted
 const low=b=>Math.min(...m.quads().filter(q=>q.b==b+'_foot').flatMap(q=>q.p.map(p=>p[1])));
@@ -209,5 +242,59 @@ A.enrage={length:1.8,loop:'once',keys:{...stance([[0],[.2,[0,-2.5,1],[-6,0,0]],[
  ...jaws([[0,0,0],[.2,10,0],[.7,-14,30],[1,-36,62],[1.45,-30,54],[1.8,0,0]])}};
 reach(A.silk_lash.keys,[[1.5,1.5],[3,1.5]]);
 reach(A.ambush_drop.keys,[[1.5,.3],[1.7,.3]]);
+
+// ---- her weak state: wound into a cocoon, torn out of it onto her back, or bursting from it
+{const LIMB=[...LEGS.map(l=>l.n),'blade_left','blade_right'],SACS=['cocoon_a','cocoon_b','cocoon_torn'],HALF=['shell_left','shell_right'],side=b=>b.endsWith('left')?1:-1;
+// a pose: bone -> {r,p,s}. Frames: [time, pose]. Every animation here moves the same bones, so they blend
+const still=()=>({root:{r:[0,0,0],p:[0,0,0]},body:{r:[0,0,0],p:[0,0,0]},abdomen:{r:[0,0,0]},shell:{s:1},
+ ...Object.fromEntries(HALF.map(n=>[n,{r:[0,0,0],p:[0,0,0],s:1}])),...Object.fromEntries(SACS.map(n=>[n,{s:1}])),
+ ...Object.fromEntries(LIMB.map(n=>[n,{r:[0,0,0],s:1}])),...Object.fromEntries(LIMB.map(n=>[n+'_lower',{r:[0,0,0]}])),
+ ...Object.fromEntries(['jaw_left','jaw_right'].map(n=>[n,{r:[0,0,0]}]))});
+const pose=(over={})=>{const P=still();for(const[b,c]of Object.entries(over))Object.assign(P[b],c);return P};
+const each=(names,f)=>Object.fromEntries(names.map((n,i)=>[n,f(side(n),n,i)]));
+const anim=(length,loop,frames)=>({length,loop,keys:Object.fromEntries(Object.keys(still()).map(b=>[b,Object.fromEntries(Object.keys(still()[b]).map(c=>[c,frames.map(([t,P])=>[t,P[b][c]])]))]))});
+const merge=(a,b)=>pose(Object.fromEntries(Object.keys(a).map(k=>[k,{...a[k],...(b[k]||{})}])));
+
+// wound up: legs and blades drawn in, only the mask looks out
+const inside=merge(pose(),{body:{p:[0,-3,0]},abdomen:{r:[6,0,0]},...each(LIMB,()=>({s:.3})),...each(SACS,()=>({s:.45}))});
+const bare={shell:{s:0},...each(HALF,()=>({s:0}))};
+// the split halves stand open around her
+const open=(a,out)=>each(HALF,s=>({r:[0,0,-s*a],p:[s*out,0,0]}));
+// on her back, legs and blades in the air
+const fallen=(lift,k=0)=>({root:{r:[0,0,180],p:[0,lift,0]},body:{p:[0,0,0]},abdomen:{r:[4,0,0]},
+ ...each(LEGS.map(l=>l.n),(s,n,i)=>({r:[0,(i%3-1)*12*s,s*(8+(i%2?k:-k)*16)],s:1})),...each(LEGS.map(l=>l.n+'_lower'),(s,n,i)=>({r:[0,0,s*(14+(i%2?k:-k)*30)]})),
+ ...each(['blade_left','blade_right'],s=>({r:[-14+k*14*s,s*34,-s*(30+k*8*s)],s:1})),...each(['blade_left_lower','blade_right_lower'],s=>({r:[14-k*20*s,0,0]})),
+ jaw_left:{r:[-10,0,18+k*12]},jaw_right:{r:[-10,0,-18-k*12]},...each(SACS,()=>({s:.8}))});
+// how high she must lie, so that her back rests on the ground
+m.anims={t:anim(1,'loop',[[0,merge(pose(),fallen(0))]])};m.pose=m.sample('t',0);
+const BACK=-Math.min(...m.quads().filter(q=>/^(body|abdomen|head|cocoon)/.test(q.b)).flatMap(q=>q.p.map(p=>p[1])))-1;m.pose=null;
+const lying=k=>merge(merge(inside,fallen(BACK,k)),open(80,13));
+
+A.cocoon=anim(2,'loop',[0,.5,1,1.5,2].map((t,i)=>[t,merge(inside,{shell:{s:i%2?1.035:1},abdomen:{r:[6+(i%2?3:0),0,0]}})]));
+// each heal: it swells and settles
+A.cocoon_heal=anim(.7,'once',[[0,inside],[.2,merge(inside,{shell:{s:1.17},abdomen:{r:[12,0,0]}})],[.45,merge(inside,{shell:{s:.97}})],[.7,inside]]);
+// half torn: the seam gapes and the whole of it shudders
+A.cocoon_frayed=anim(.8,'loop',[0,.1,.2,.3,.4,.8].map((t,i)=>{const s=i%2?1:-1,j=t>0&&t<.4?s:0;return[t,merge(merge(inside,open(9,1.5)),{shell:{s:1+j*.02},abdomen:{r:[6,j*7,0]},body:{r:[0,0,j*4],p:[0,-3,0]}})]}));
+// spinning: she scrambles backwards while the silk climbs up around her and closes over
+{const F=[];for(let i=0;i<=15;i++){const t=i/10,k=i%2?1:-1,grow=Math.max(0,Math.min(1,(t-.3)/1)),shut=Math.max(0,Math.min(1,(t-1)/.5)),tuck=1-.7*Math.max(0,Math.min(1,(t-.8)/.6));
+ F.push([t,pose({body:{p:[0,-3*Math.min(1,t/.4),0],r:[k*3*(1-shut),k*5*(1-shut),0]},abdomen:{r:[-22*(1-shut)+6*shut,k*16*(1-shut),0]},
+  shell:{s:t<.3?0:1},...each(HALF,()=>({s:grow,r:[0,0,0],p:[0,(1-shut)*-2,0]})),
+  ...each(LEGS.map(l=>l.n),(s,n,j)=>({r:[0,(j%2?k:-k)*s*22*(1-shut),0],s:tuck})),...each(SACS,()=>({s:1-.55*shut})),
+  ...each(['blade_left','blade_right'],s=>({r:[(30+k*s*30)*(1-shut),-s*(20+k*18)*(1-shut),s*20*(1-shut)],s:tuck})),
+  ...each(['blade_left_lower','blade_right_lower'],s=>({r:[(50-k*s*30)*(1-shut),0,0]}))})])}
+ A.cocoon_spin=anim(1.5,'once',F)}
+// torn open: the halves are ripped apart and she rolls out onto her back
+A.cocoon_torn=anim(1,'once',[[0,merge(inside,open(9,1.5))],[.15,merge(merge(inside,open(34,9)),{body:{p:[0,0,0]},root:{r:[0,0,40],p:[0,8,0]},...each(LIMB,()=>({s:1}))})],
+ [.4,lying(1)],[.55,merge(lying(-1),{root:{r:[0,0,172],p:[0,BACK+4,0]}})],[.75,lying(1)],[1,lying(0)]]);
+A.cocoon_back=anim(1.2,'loop',[[0,lying(0)],[.1,lying(1)],[.2,lying(-.6)],[.3,lying(.8)],[.55,lying(.2)],[.65,lying(-1)],[.75,lying(.5)],[1,lying(-.3)],[1.2,lying(0)]]);
+// back on her feet, leaving the husk behind to crumble
+A.cocoon_rise=anim(.7,'once',[[0,lying(0)],[.2,merge(lying(1),{root:{r:[0,0,150],p:[0,BACK+10,0]}})],[.4,merge(merge(pose({body:{p:[0,-4,0]}}),open(84,15)),{root:{r:[0,0,0],p:[0,0,0]}})],
+ [.55,merge(pose(),{...open(88,18),...each(HALF,s=>({r:[0,0,-s*88],p:[s*18,-3,0],s:.5}))})],[.7,merge(pose(),bare)]]);
+// left alone: it bursts and she comes out blades first
+A.cocoon_burst=anim(.5,'once',[[0,inside],[.1,merge(merge(inside,open(40,9)),{shell:{s:1.15},body:{p:[0,1,0],r:[18,0,0]},...each(LIMB,()=>({s:1})),
+  ...each(['blade_left','blade_right'],s=>({r:[40,-s*30,s*44],s:1.1})),jaw_left:{r:[-20,0,52]},jaw_right:{r:[-20,0,-52]},...each(SACS,()=>({s:1}))})],
+ [.3,merge(pose({body:{p:[0,1,0],r:[14,0,0]},jaw_left:{r:[-20,0,40]},jaw_right:{r:[-20,0,-40]}}),{...each(HALF,s=>({r:[0,s*25,-s*80],p:[s*20,6,0],s:.6})),...each(['blade_left','blade_right'],s=>({r:[34,-s*22,s*34],s:1}))})],
+ [.5,merge(pose(),bare)]]);
+}
 m.anims=A;
-finish(m,{box:[26.9,17.3],strikes:{slash:.5,web_pounce:1.5,silk_spit:1,silk_lash:1.5,ambush:1,ambush_drop:1.5,enrage:1},scale:8.4,cy:12});
+finish(m,{box:[26.9,17.3],strikes:{slash:.5,web_pounce:1.5,silk_spit:1,silk_lash:1.5,ambush:1,ambush_drop:1.5,enrage:1,cocoon_spin:1.5,cocoon_heal:.2,cocoon_torn:.4,cocoon_rise:.4,cocoon_burst:.1},scale:8.4,cy:12});
