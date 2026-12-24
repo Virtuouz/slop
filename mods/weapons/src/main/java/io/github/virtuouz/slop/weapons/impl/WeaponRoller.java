@@ -1,0 +1,275 @@
+package io.github.virtuouz.slop.weapons.impl;
+
+import io.github.virtuouz.slop.core.api.loot.LootRequest;
+import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.api.score.Tiers;
+import io.github.virtuouz.slop.weapons.impl.data.Loaded;
+import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
+import io.github.virtuouz.slop.weapons.impl.data.Rarity;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.ToIntFunction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Makes a weapon from a request: the score first, then type, rarity, parts, material and effects.
+ * The same random source and data give the same weapon.
+ */
+public final class WeaponRoller {
+    private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
+
+    private WeaponRoller() {}
+
+    /**
+     * An effect a weapon may get.
+     *
+     * @param minShare least part of the budget it takes
+     * @param maxShare most part of the budget it takes
+     */
+    public record EffectChoice(ResourceLocation id, double minShare, double maxShare, int weight) {}
+
+    /**
+     * The effects a weapon of this type may get. There are none yet: the effect data belongs to the
+     * effect engine, which lists its effects here.
+     */
+    private static List<EffectChoice> effectsFor(
+            HolderLookup.Provider registries, ResourceLocation type) {
+        return List.of();
+    }
+
+    /**
+     * A finished weapon, or empty if the request is for something this mod doesn't make or the data
+     * gives no weapon.
+     */
+    public static Optional<ItemStack> roll(
+            LootRequest request, HolderLookup.Provider registries, RandomSource random) {
+        // No loot pool or named item exists.
+        if (request.pool().isPresent() || request.named().isPresent()) {
+            return Optional.empty();
+        }
+        return roll(request, registries, random, type -> effectsFor(registries, type));
+    }
+
+    /** Like {@link #roll}, from these effects. */
+    public static Optional<ItemStack> roll(
+            LootRequest request,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            Effects effects) {
+        if (!TierRange.isValid(request.minTier(), request.maxTier())) {
+            warn("No weapon of tiers " + request.minTier() + " to " + request.maxTier());
+            return Optional.empty();
+        }
+        double score = Tiers.score(request.minTier(), request.maxTier(), random.nextDouble());
+
+        Optional<Entry<WeaponType>> type = type(request.type(), registries, random);
+        if (type.isEmpty()) {
+            return Optional.empty();
+        }
+        WeaponType weapon = type.get().value();
+
+        List<Entry<Material>> materials =
+                all(registries, WeaponRegistries.MATERIALS).stream()
+                        .filter(entry -> entry.value().hasItems())
+                        .toList();
+        if (materials.isEmpty()) {
+            // Without one the weapon could never be repaired.
+            warn("No weapon was made: no material has items to repair with");
+            return Optional.empty();
+        }
+
+        Optional<Entry<Rarity>> rarity =
+                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random);
+        if (rarity.isEmpty()) {
+            warn("Weapons have no rarity or effects: there is no rarity with a weight");
+        }
+
+        double maxShare = WeaponConfig.file().get().maxShare();
+        Optional<Entry<Part>> blade =
+                part(registries, type.get(), Part.Slot.BLADE, maxShare, random);
+        Optional<Entry<Part>> handle =
+                part(registries, type.get(), Part.Slot.HANDLE, maxShare - share(blade), random);
+        double room = maxShare - share(blade) - share(handle);
+
+        Entry<Material> material = materials.get(random.nextInt(materials.size()));
+
+        WeaponData data =
+                new WeaponData(
+                        score,
+                        rarity.map(Entry::id),
+                        Optional.of(material.id()),
+                        blade.map(Entry::id),
+                        handle.map(Entry::id),
+                        rarity.map(found ->
+                                        effects(
+                                                effects.of(type.get().id()),
+                                                found.value().effects(),
+                                                room,
+                                                random))
+                                .orElse(List.of()),
+                        List.of(),
+                        Optional.empty(),
+                        WeaponData.VERSION);
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
+        stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
+        Weapons.refresh(stack, registries);
+        return Optional.of(stack);
+    }
+
+    /** Which effects fit a weapon type. */
+    @FunctionalInterface
+    public interface Effects {
+        List<EffectChoice> of(ResourceLocation type);
+    }
+
+    private record Entry<T>(ResourceLocation id, T value) {}
+
+    private static Optional<Entry<WeaponType>> type(
+            Optional<ResourceLocation> wanted,
+            HolderLookup.Provider registries,
+            RandomSource random) {
+        List<Entry<WeaponType>> types = new ArrayList<>();
+        for (Entry<WeaponType> entry : all(registries, WeaponRegistries.TYPES)) {
+            ResourceLocation item = entry.value().item();
+            // A weapon has durability, which a stack of several can't.
+            if (BuiltInRegistries.ITEM.containsKey(item)
+                    && new ItemStack(BuiltInRegistries.ITEM.get(item)).getMaxStackSize() == 1) {
+                types.add(entry);
+            } else {
+                warn("Weapon type " + entry.id() + " is skipped: no unstackable item " + item);
+            }
+        }
+        Optional<Entry<WeaponType>> found =
+                wanted.isPresent()
+                        ? types.stream().filter(e -> e.id().equals(wanted.get())).findFirst()
+                        : pick(types, e -> e.value().weight(), random);
+        if (found.isEmpty()) {
+            warn(
+                    wanted.map(id -> "No weapon was made: there is no weapon type " + id)
+                            .orElse("No weapon was made: there is no weapon type with a weight"));
+        }
+        return found;
+    }
+
+    /** A part of the type's tag that fits the slot and what is left of the share limit. */
+    private static Optional<Entry<Part>> part(
+            HolderLookup.Provider registries,
+            Entry<WeaponType> type,
+            Part.Slot slot,
+            double room,
+            RandomSource random) {
+        TagKey<Part> wanted =
+                slot == Part.Slot.BLADE ? type.value().blades() : type.value().handles();
+        var tag = TagKey.create(WeaponRegistries.PARTS, wanted.location());
+        List<Entry<Part>> parts =
+                registries
+                        .lookup(WeaponRegistries.PARTS)
+                        .flatMap(lookup -> lookup.get(tag))
+                        .stream()
+                        .flatMap(holders -> holders.stream())
+                        .flatMap(holder ->
+                                holder.unwrapKey().stream()
+                                        .flatMap(key ->
+                                                holder.value().value().stream()
+                                                        .map(part ->
+                                                                new Entry<>(key.location(), part))))
+                        .filter(e -> e.value().slot() == slot)
+                        .filter(e -> e.value().share() <= room + 1e-9)
+                        .sorted(Comparator.comparing(Entry::id))
+                        .toList();
+        Optional<Entry<Part>> part = pick(parts, e -> e.value().weight(), random);
+        if (part.isEmpty()) {
+            warn(
+                    "Weapons of type "
+                            + type.id()
+                            + " have no "
+                            + slot.getSerializedName()
+                            + ": #"
+                            + wanted.location()
+                            + " has no part that can be used");
+        }
+        return part;
+    }
+
+    private static double share(Optional<Entry<Part>> part) {
+        return part.map(e -> e.value().share()).orElse(0.0);
+    }
+
+    /** Different effects, their shares shrunk by one factor if they are over the room left. */
+    private static List<WeaponData.Effect> effects(
+            List<EffectChoice> choices, int count, double room, RandomSource random) {
+        List<EffectChoice> left = new ArrayList<>(choices);
+        left.sort(Comparator.comparing(EffectChoice::id));
+        List<WeaponData.Effect> rolled = new ArrayList<>();
+        double sum = 0;
+        while (rolled.size() < count) {
+            Optional<EffectChoice> choice = pick(left, EffectChoice::weight, random);
+            if (choice.isEmpty()) {
+                break;
+            }
+            EffectChoice effect = choice.get();
+            left.remove(effect);
+            double share =
+                    effect.minShare()
+                            + random.nextDouble() * (effect.maxShare() - effect.minShare());
+            sum += share;
+            rolled.add(new WeaponData.Effect(effect.id(), share));
+        }
+        if (sum <= room) {
+            return rolled;
+        }
+        double factor = Math.max(0, room) / sum;
+        return rolled.stream().map(e -> new WeaponData.Effect(e.id(), e.share() * factor)).toList();
+    }
+
+    /** Every entry that could be read, sorted so that a roll doesn't depend on loading order. */
+    private static <T> List<Entry<T>> all(
+            HolderLookup.Provider registries, ResourceKey<Registry<Loaded<T>>> registry) {
+        return registries.lookup(registry).stream()
+                .flatMap(lookup -> lookup.listElements())
+                .flatMap(holder ->
+                        holder.value().value().stream()
+                                .map(value -> new Entry<>(holder.key().location(), value)))
+                .sorted(Comparator.comparing(Entry::id))
+                .toList();
+    }
+
+    /** One by weight, or none if no weight is above 0. */
+    private static <T> Optional<T> pick(
+            List<T> choices, ToIntFunction<T> weight, RandomSource random) {
+        // Within int for any pack that isn't absurd; weights are at most a million each.
+        int total = choices.stream().mapToInt(weight).sum();
+        if (total <= 0) {
+            return Optional.empty();
+        }
+        int roll = random.nextInt(total);
+        for (T choice : choices) {
+            roll -= weight.applyAsInt(choice);
+            if (roll < 0) {
+                return Optional.of(choice);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static void warn(String message) {
+        // Loot is rolled for every death.
+        if (LOGGED.add(message)) {
+            SlopWeapons.LOGGER.warn(message);
+        }
+    }
+}
