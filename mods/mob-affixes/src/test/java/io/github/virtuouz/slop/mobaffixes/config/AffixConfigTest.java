@@ -91,6 +91,22 @@ class AffixConfigTest {
     }
 
     @Test
+    void theNewZombieBoxReachesOlderFilesButNotOverAnOwnersBox() throws IOException {
+        for (double width : new double[] {4.3, 4}) {
+            var file =
+                    file(
+                            "{\"config_version\": 3, \"sizes\": {\"mobs\": {\"minecraft:zombie\":"
+                                    + " {\"nether_star\": {\"scale\": 3.4, \"width\": "
+                                    + width
+                                    + ", \"height\": 7.7}}}}}");
+            assertTrue(file.load());
+            var box = file.get().sizes().mobs().get("minecraft:zombie").get(Tier.NETHER_STAR);
+            assertEquals(width == 4.3 ? 3 : 4, box.width());
+            assertEquals(width == 4.3 ? 5 : 7.7, box.height());
+        }
+    }
+
+    @Test
     void wrongValuesAreRefused() throws IOException {
         for (String setting :
                 List.of(

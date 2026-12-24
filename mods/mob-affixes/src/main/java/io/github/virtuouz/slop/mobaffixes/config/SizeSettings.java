@@ -94,7 +94,14 @@ public record SizeSettings(double scale, double width, double height) {
      * Every change to the default sizes since files are upgraded, oldest first. A new line goes
      * with a new version in {@link AffixConfig#UPGRADE}.
      */
-    private static final List<Resize> RESIZED = List.of();
+    private static final List<Resize> RESIZED =
+            List.of(
+                    // The Grave of Nations has its own body.
+                    new Resize(
+                            "minecraft:zombie",
+                            Tier.NETHER_STAR,
+                            new SizeSettings(3.4, 4.3, 7.7),
+                            new SizeSettings(3.4, 3, 5)));
 
     /** Gives an older file the new sizes, where it still has the old ones. */
     static void resize(JsonObject file) {
