@@ -84,9 +84,9 @@ export function animate(m,star){
       :{skirt_back:x(t=>30+q(t)*9),hood_tip2:{r:t=>[40+q(t)*6,0,q(t)*8]}}});
   delete A.reckoning.steps;}
 
- // ---- the thrown brew: the hand goes far back over her shoulder, the body with it, and whips through at 1.0
+ // ---- the thrown brew: the hand goes high up and back, the body with it, and whips through at 1.0
  {const len=1.6,back=track([0,0],[.55,1],[.86,1.15],[1,0],[1.6,0]),thrown=track([0,0],[.86,0],[1,1],[1.2,1],[1.6,0]),q=t=>tremble(t,.45,.88);
-  const more=all(len,{arm_right:{r:t=>[back(t)*-150+thrown(t)*105+q(t)*4,0,back(t)*-[72,18][s]]},forearm_right:x(t=>back(t)*55-thrown(t)*18),
+  const more=all(len,{arm_right:{r:t=>[back(t)*-[20,150][s]+thrown(t)*105+q(t)*4,0,back(t)*[128,-18][s]]},forearm_right:x(t=>back(t)*55-thrown(t)*18),
     vial:{s:t=>1+back(t)*1.6,p:t=>[0,t>=1&&t<1.3?-6:0,0]},
     torso:{r:t=>[back(t)*[12,16][s]-thrown(t)*[16,20][s],back(t)*-28+thrown(t)*24,q(t)*2]},head:{r:t=>[-back(t)*8+thrown(t)*12,back(t)*22-thrown(t)*16,0]},
     arm_left:x(t=>back(t)*30-thrown(t)*20),lantern:{r:t=>[-back(t)*30+thrown(t)*34,0,thrown(t)*14]},
@@ -95,7 +95,10 @@ export function animate(m,star){
    Object.assign(more,all(len,{arm_right:{r:t=>[up(t)*130+q(t)*4-thrown(t)*40,0,-up(t)*20],s:t=>1+Math.min(1,up(t))*.75},forearm_right:x(t=>up(t)*12),
     vial:{s:t=>1+back(t)*2.2},head_hound:{r:t=>[back(t)*44-thrown(t)*30,0,0],p:t=>[0,back(t)*9-thrown(t)*3,0]},head_boar:{r:t=>[back(t)*20-thrown(t)*20,0,0],p:t=>[0,back(t)*6,0]}}));}
   // her fire stays upright while the hand goes back
-  {const fore=new Map(more.forearm_right.r.map(([t,v])=>[t,v[0]])),up={r:more.arm_right.r.map(([t,v])=>[t,upright(v,fore.get(t)??0)])};
+  {const fore=new Map(more.forearm_right.r.map(([t,v])=>[t,v[0]])),turns=more.arm_right.r.map(([t,v])=>[t,upright(v,fore.get(t)??0)]);
+   // no jump of a full turn from one key to the next
+   turns.forEach(([,v],i)=>i&&v.forEach((a,j)=>v[j]=+(a-360*Math.round((a-turns[i-1][1][j])/360)).toFixed(2)));
+   const up={r:turns};
    more.warn_hand_1=up;more.warn_hand_2=up;}
   move('potion_bolt',len,'once',t=>({p:[0,-back(t)*[4,2][s]-thrown(t)*[6,3][s],back(t)*5-thrown(t)*[9,6][s]],r:[back(t)*[7,4][s]-thrown(t)*[11,5][s],0,0]}),still,more);}
 
