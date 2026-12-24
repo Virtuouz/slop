@@ -4,7 +4,7 @@
 import{realpathSync}from'node:fs';
 import{fileURLToPath}from'node:url';
 import{Model,sh,h2,strut,at,ship}from'./frater_474_lib.mjs';
-import{out,seedOf,wax,DIM,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,GESTURE}from'./frater_474.mjs';
+import{out,seedOf,wax,DIM,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,GESTURE,SPAWN,HURT,WEAK,PHASE,DEATH}from'./frater_474.mjs';
 const NIGHT=[31,34,52],INK=[9,10,18];
 /** Folded shadow cloth; `tear` eats it from below in upright strips of unequal length, down to single threads. */
 const shade=({tear=0,k=1,inner}={})=>(f,w,h,r,c)=>{const s=seedOf(c)+f.length*5;return(x,y)=>{
@@ -13,7 +13,7 @@ const shade=({tear=0,k=1,inner}={})=>(f,w,h,r,c)=>{const s=seedOf(c)+f.length*5;
  if(f==inner)return[...VOID,0];
  const p=((x+Math.floor(Math.sin(y*.19+s)*1.2+.5)+s)%4+4)%4;let col=sh(NIGHT,[1.5,1.08,.62,.9][p]*k);if(h2(x*3+s,y>>1)<.12)col=sh(col,.75);
  if(p==0&&(y+s)%13<5&&h2(s,x)<.3)return[...sh(DIM,.55),.45];return out(col,f,.1)}};
-const veil=(f,w,h,r,c)=>(x,y)=>{if(y>h-1-Math.floor(h2(x,5)*7))return[0,0,0,-1];if(f=='north'&&y>=4&&y<6&&(x==1||x==2||x==w-3||x==w-2))return[...VOID,0];
+const veil=(f,w,h,r,c)=>(x,y)=>{if(y>h-1-Math.floor(h2(x,5)*7))return[0,0,0,-1];if(f=='north'&&y>=4&&y<6&&(x==1||x==2||x==w-3||x==w-2))return[13,34,40,1];
  return out(sh([70,76,94],[1.05,.92,1,.82][x%4]*(1-.45*y/h)),f,.2)};
 const m=new Model('frater_474_brother',256,128,475);
 const B=(n,p,v)=>m.bone(n,p,v),C=(b,p,s,mat,o)=>at(m,b,p,s,mat,o),S=(b,a,z,th,mat,name,dz)=>strut(m,b,a,z,th,mat,name,dz);
@@ -33,7 +33,7 @@ B('look','torso',[0,41,0]);B('head','look',[0,41,0]);C('head',[0,45.5,4.6],[11,1
 for(const s of[-1,1]){C('head',[s*5.2,45.5,-.4],[2,12,10],shade({inner:s<0?'east':'west'}),{rot:[0,0,s*4]});C('head',[s*3,52,-.4],[6,2,11],shade(),{rot:[0,0,s*-24]});
  S('head',[s*4.8,39,-5.6],[s*4.9,50.6,-5.6],1,shade({k:1.7}),'rim');S('head',[s*4.9,50.6,-5.6],[0,53.6,-6.2],1,shade({k:1.7}),'rim')}
 S('head',[0,52,-1],[0,53,4],4,shade(),'peak',5);S('head',[0,53,4],[0,50,8],3,shade(),'peak',4);S('head',[0,50.5,7.5],[0,43,7],2,shade(),'peak',2);
-C('head',[0,42,-2.5],[7,15,1],veil,{name:'veil'});
+B('cloth','head',[0,49.5,-2.5]);C('cloth',[0,42,-2.5],[7,15,1],veil,{name:'veil'});
 // arms and bell sleeves, on the same joints as his
 const ARM={right:{Sh:[7,38,0],E:[13,30,-1],W:[11.5,35,-10]},left:{Sh:[-7,38,0],E:[-12.5,28.5,-2],W:[-10,27.5,-11]}};
 for(const[n,A]of Object.entries(ARM)){const{Sh,E,W}=A,d=W.map((v,i)=>v-E[i]),yaw=Math.atan2(d[0],d[2])*180/Math.PI,side=nz([d[2],0,-d[0]]);
@@ -63,6 +63,24 @@ appear.torso=back(.1,.22);for(const b of['mantle','arm_left','arm_right','hips']
 const has=A=>Object.fromEntries(Object.entries(A).filter(([b])=>m.bones.some(x=>x.name==b)));
 m.anims={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',keys:watched},walk:{length:GLIDE.len,loop:'loop',keys:walk},
  vanish:{length:V,loop:'hold',keys:vanish},appear:{length:A_,loop:'once',keys:appear},gesture:{length:4,loop:'once',keys:has(GESTURE)}};
+
+// arrival from the threads up; hurt in the veil alone; weak, hanging lower; the veil drawn in at a change of phase;
+// in death the strips settle and the veil stays standing a moment longer than what it hung in
+const hold=(len,v)=>[[0,v],[len,v]],spawn={},weak={},death={};
+for(let i=0;i<6;i++)spawn['thread'+i]=come(SPAWN,.1+i*.05,.7+i*.05,[.2,.6,.2]);
+spawn.hips=come(SPAWN,.6,1.5);spawn.mantle=come(SPAWN,1.4,1.9);spawn.arm_left=come(SPAWN,1.7,2.15);spawn.arm_right=come(SPAWN,1.8,2.25);spawn.torso=come(SPAWN,1.1,1.6);spawn.cloth=come(SPAWN,2.2,SPAWN,[1,.6,1]);
+const hurt={cloth:{r:[[0,[0,0,0]],[.1,[-11,0,0]],[.25,[5,0,0]],[HURT,[0,0,0]]]}};
+weak.torso={r:hold(WEAK,[-12,0,0]),p:hold(WEAK,[0,-2,0])};weak.head={r:wave(WEAK,[1,0,0],1).map(([t,v])=>[t,[-20+v[0],0,8]])};
+weak.arm_right={r:hold(WEAK,[-40,0,-8])};weak.arm_left={r:hold(WEAK,[-24,0,6])};weak.forearm_right={r:hold(WEAK,[-60,0,0])};weak.forearm_left={r:hold(WEAK,[-30,0,0])};
+const phase={cloth:{r:[[0,[0,0,0]],[.2,[0,0,0]],[.45,[-9,0,0]],[1,[-9,0,0]],[PHASE,[0,0,0]]]},head:{r:[[0,[0,0,0]],[.6,[0,0,0]],[1.1,[0,0,-14]],[PHASE,[0,0,0]]]}};
+const sink=(a,b,dy,k)=>({p:[[0,[0,0,0]],[a,[0,0,0]],[b,[0,dy,0]],[DEATH,[0,dy,0]]],s:[[0,ONE],[a,ONE],[b,k],[DEATH,k]]});
+death.hips=sink(.1,.55,-24,[1.1,.1,1.1]);death.torso=sink(.16,.6,-27,[1,.12,1]);
+for(let i=0;i<6;i++)death['thread'+i]=away(.1,.4,[.2,.6,.2],DEATH);
+death.arm_left=away(.12,.45,[.3,.6,.3],DEATH);death.arm_right=away(.12,.45,[.3,.6,.3],DEATH);death.mantle=away(.15,.5,[1,.3,1],DEATH);
+// the torso sinks, the head is under it: held up against that so that the face stays where it was
+death.head={s:[[0,ONE],[.16,ONE],[.6,[1,8,1]],[.78,[.05,8,1]],[DEATH,NONE]],p:[[0,[0,0,0]],[.16,[0,0,0]],[.6,[0,13,0]],[DEATH,[0,13,0]]]};
+Object.assign(m.anims,{spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:HURT,loop:'once',keys:hurt},weak:{length:WEAK,loop:'loop',keys:weak},
+ phase:{length:PHASE,loop:'once',keys:phase},death:{length:DEATH,loop:'hold',keys:death}});
 m.pack();m.id='frater_brother';
 export default m;
 if(realpathSync(process.argv[1])==fileURLToPath(import.meta.url))ship(m);

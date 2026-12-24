@@ -47,7 +47,7 @@ export function check(m){const names=new Set(m.bones.map(b=>b.name));for(const b
 const ASSETS=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname,ART=new URL('../',import.meta.url).pathname;
 export function put(file,data){fs.mkdirSync(file.slice(0,file.lastIndexOf('/')),{recursive:true});fs.writeFileSync(file,data)}
 /** The game's files of one model and its Blockbench file. */
-export function ship(m,{texture=true,anims=true}={}){check(m);const g=m.geo(),d=g['minecraft:geometry'][0].description;Object.assign(d,{visible_bounds_width:6,visible_bounds_height:5,visible_bounds_offset:[0,2,0]});
+export function ship(m,{texture=true,anims=true}={}){check(m);const g=m.geo(),d=g['minecraft:geometry'][0].description;Object.assign(d,{visible_bounds_width:6,visible_bounds_height:6.5,visible_bounds_offset:[0,2.5,0]});
  put(`${ASSETS}geo/entity/${m.id}.geo.json`,JSON.stringify(g));if(anims)put(`${ASSETS}animations/entity/${m.id}.animation.json`,JSON.stringify(m.gecko()));
  if(texture){put(`${ASSETS}textures/entity/${m.id}.png`,png(m.tw,m.th,m.tex));put(`${ASSETS}textures/entity/${m.id}_glowmask.png`,png(m.tw,m.th,m.glow))}
  put(`${ART}${m.id}.bbmodel`,JSON.stringify(m.bbmodel()));

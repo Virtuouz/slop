@@ -25,7 +25,7 @@
 import{realpathSync}from'node:fs';
 import{fileURLToPath}from'node:url';
 import{Model,FACES,png,sh,h2,strut,at,rng,ship,put}from'./frater_474_lib.mjs';
-import{seedOf,out,LIGHT,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,strike}from'./frater_474.mjs';
+import{seedOf,out,LIGHT,VOID,L,V,A_,ONE,NONE,GLIDE,wave,once,away,back,come,strike,SPAWN,HURT,WEAK,PHASE,DEATH}from'./frater_474.mjs';
 
 // ---- the vanilla layout: bone, box origin in model units, size, uv, outer bone, its uv, its inflate, pivot, parent
 const layout=slim=>{const a=slim?3:4;return[['head',[-4,24,-4],[8,8,8],[0,0],['hat',[32,0],.5],[0,24,0],'look'],
@@ -114,8 +114,26 @@ vanish.over_chest=away(.18,.42);appear.over_chest=back(.24,.34);vanish.chest=awa
 const bands=(x)=>strike([x,0,0],[2*x,0,0]).map(([t,v])=>[t,t==0||t==4?[x,0,0]:v]);
 const gesture={head:{r:strike(tilt(),tilt(13)).map(([t,v])=>[t,t==0||t==4?tilt():v]),p:[[0,[0,.6,0]],[4,[0,.6,0]]]},
  arm_right:{r:strike([20,0,-6],[158,0,22])},arm_left:{r:strike([20,0,6],[92,0,-14])},body:{r:strike([8,0,0],[-7,0,0])},slice0:{p:bands(1)},slice1:{p:bands(-1)},slice2:{p:bands(-1)}};
+// arrival: the threads, then the body, and your face last
+const spawn={...slices(SPAWN),head:{...head(SPAWN),...come(SPAWN,2.05,2.4)}};
+for(const n of['right','left']){spawn['over_threads_'+n]=come(SPAWN,.15,.7);spawn['stump_'+n]=come(SPAWN,.7,1.1);spawn['arm_'+n]=come(SPAWN,1.45,1.85)}
+for(const b of['chest','jacket','over_chest'])spawn[b]=come(SPAWN,1.05,1.5);spawn.slice2={...spawn.slice2,...come(SPAWN,1.05,1.5)};
+// hurt: the bands jump further out of true
+const jump=x=>({p:[[0,[x,0,0]],[.05,[x*3,0,0]],[.25,[x*3,0,0]],[HURT,[x,0,0]]]}),hurt={slice0:jump(1),slice1:jump(-1),slice2:jump(-1)};
+const hold=(len,v)=>[[0,v],[len,v]];
+const weak={...slices(WEAK),head:{r:wave(WEAK,[1,0,0],1).map(([t,v])=>[t,[-18+v[0],0,44]]),p:hold(WEAK,[0,.6,0])},body:{r:hold(WEAK,[-14,0,0])},
+ arm_right:{r:hold(WEAK,[14,0,3])},arm_left:{r:hold(WEAK,[14,0,-3])}};
+// change of phase: the head goes slowly over to the other side and back
+const phase={...slices(PHASE),head:{r:[[0,tilt()],[.25,tilt()],[.75,[0,0,-33]],[1,[0,0,-33]],[PHASE,tilt()]],p:hold(PHASE,[0,.6,0])}};
+// death: it holds its head straight, everything that was wrong goes back into place, its eyes are yours. Then it is gone.
+const mend=x=>[[0,x],[.12,x],[.42,[0,0,0]],[DEATH,[0,0,0]]],gone=(a,b)=>({s:[[0,ONE],[a,ONE],[b,NONE],[DEATH,NONE]]});
+const death={head:{r:mend(tilt()),p:mend([0,.6,0]),...away(.76,.9,[.05,1.04,.3],DEATH)},slice0:{p:mend([1,0,0]),...gone(.42,.45)},slice1:{p:mend([-1,0,0]),...gone(.42,.45)},slice2:{p:mend([-1,0,0]),...gone(.42,.45)},
+ over_eyes:gone(.42,.45),over_face:gone(.42,.45),over_chest:gone(.42,.45)};
+for(const n of['right','left']){death['over_threads_'+n]=gone(.3,.5);death['stump_'+n]=away(.7,.82,[.05,1,.3],DEATH);death['arm_'+n]=away(.72,.86,[.05,1,.3],DEATH)}
+for(const b of['chest','jacket'])death[b]=away(.74,.88,[.05,1,.3],DEATH);
 export const ANIMS={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',keys:watched},walk:{length:G,loop:'loop',keys:walk},
- vanish:{length:V,loop:'hold',keys:vanish},appear:{length:A_,loop:'once',keys:appear},gesture:{length:4,loop:'once',keys:gesture}};
+ vanish:{length:V,loop:'hold',keys:vanish},appear:{length:A_,loop:'once',keys:appear},gesture:{length:4,loop:'once',keys:gesture},
+ spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:HURT,loop:'once',keys:hurt},weak:{length:WEAK,loop:'loop',keys:weak},phase:{length:PHASE,loop:'once',keys:phase},death:{length:DEATH,loop:'hold',keys:death}};
 
 const wide=build(false),slim=build(true);wide.anims=slim.anims=ANIMS;
 /** Both passes of him wearing a test skin. */

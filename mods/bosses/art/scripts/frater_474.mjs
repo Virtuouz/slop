@@ -128,7 +128,9 @@ function hand(bone,fbone,W,f,t,P,k=1,len=[6,7,6.5,5],curl=[.4,1,1.8,2.6]){
 const nz=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
 for(const[n,A]of Object.entries(ARM)){const s=n=='right'?1:-1,{Sh,E,W}=A,d=W.map((v,i)=>v-E[i]),yaw=Math.atan2(d[0],d[2])*180/Math.PI,pitch=-Math.atan2(d[1],Math.hypot(d[0],d[2]))*180/Math.PI;
  B('arm_'+n,'torso',Sh);B('forearm_'+n,'arm_'+n,E);B('sleeve_'+n,'forearm_'+n,E);B('hand_'+n,'forearm_'+n,W);B('fingers_'+n+'_fine','hand_'+n,W);
- S('arm_'+n,Sh,lerp(Sh,E,1.1),5,robe(),'upper',6);S('forearm_'+n,E,lerp(E,W,n=='right'?.78:.95),3,robe({k:.7}),'fore',3);
+ // on bones of their own, so that in death they can go without the third hand going with them
+ B('upper_'+n,'arm_'+n,Sh);B('fore_'+n,'forearm_'+n,E);
+ S('upper_'+n,Sh,lerp(Sh,E,1.1),5,robe(),'upper',6);S('fore_'+n,E,lerp(E,W,n=='right'?.78:.95),3,robe({k:.7}),'fore',3);
  // the bell: two walls that deepen toward the wrist, lined inside, closed at the elbow
  const side=nz([d[2],0,-d[0]]);
  [[.16,7],[.42,11],[.68,16],[.9,21]].forEach(([t,D],i)=>{
@@ -161,7 +163,7 @@ for(const[n,A]of Object.entries(ARM)){const p=lerp(A.E,A.W,.9),dd=nz([A.d[0],0,A
 const CORDS=[[[8,28,5],[14,38,7],[20,36,7],[23,26,6],[21,17,5],[24,9,4],[28,9,3]],
  [[-8,28,5],[-13,40,7],[-18,48,6],[-23,47,5],[-26,40,4],[-25,34,3]],
  [[-6,23,6],[-7,17,8],[-9,11,10],[-10,5,11],[-12,1,12],[-16,1,11],[-18,3,9]],
- [[3,29,6],[5,35,7],[5,41,7],[3,46,7],[1,50,8],[-1,52,9]]];
+ [[5,41.5,6],[7,44,8],[6,47,9],[4,49,9],[1,51,9],[-1,52,9]]];
 CORDS.forEach((p,k)=>{const n=p.length-1,half=Math.floor(n/2),a='cord'+k,b='cord'+k+'_tip';B(a,'torso',p[0]);B(b,a,p[half]);
  for(let i=0;i<n;i++)S(i<half?a:b,p[i],p[i+1],i<2?2:1,glass(i>=n-2?.55*(i-n+3)/1.5:0),'cord');
  C(a,p[0],[3,3,3],robe({traces:0,k:.7}),{rot:[45,45,0],name:'root_knot'});C(b,p[n],[1,1,1],light(),{rot:[45,45,0],name:'cord_end'})});
@@ -180,7 +182,7 @@ export const once=(len,rest,...ks)=>[[0,rest],...ks,[len,rest]];
 export const strike=(wind,held)=>[[0,[0,0,0]],[.8,wind],[1.1,wind],[1.4,held],[2.9,held],[4,[0,0,0]]];
 export const L=12,V=.7,A_=.9,ONE=[1,1,1],NONE=[0,0,0],SLIT=[.05,1.04,.3];
 /** Scale keys that draw a part away between a and b, through a thin upright slit. */
-export const away=(a,b,slit=SLIT)=>({s:[[0,ONE],...(a?[[a,ONE]]:[]),[round((a+b)/2+(b-a)/4),slit],[b,NONE],...(b<V?[[V,NONE]]:[])]});
+export const away=(a,b,slit=SLIT,len=V)=>({s:[[0,ONE],...(a?[[a,ONE]]:[]),[round((a+b)/2+(b-a)/4),slit],[b,NONE],...(b<len?[[len,NONE]]:[])]});
 /** And that let it be there again: from nothing at a to whole at b. */
 export const back=(a,b,slit=SLIT)=>({s:[[0,NONE],...(a?[[a,NONE]]:[]),[round((a+b)/2),slit],[b,ONE],...(b<A_?[[A_,ONE]]:[])]});
 /** His attack, also used by the brother in the robe. */
@@ -249,6 +251,84 @@ m.anims={idle:{length:L,loop:'loop',keys:idle},watched:{length:1,loop:'loop',key
   arm_right:{r:lift([0,0,0],[-8,0,14])},arm_left:{r:lift([0,0,0],[-4,0,-14])}}},
  behind:{length:3,loop:'hold',keys:{head:{r:[[0,[0,0,0]],[2,[0,180,0]],[3,[0,180,0]]]},gaze:{p:[[0,[0,0,0]],[2,[-1,1,0]]]}}}};
 
+
+// ---- arrival, hurt, weak, change of phase and death. #161 plays them as spawn, hurt, weak, phase and death.
+export const SPAWN=2.5,HURT=.45,WEAK=6,PHASE=1.5,DEATH=.9;
+/** Scale keys for a part that isn't there until a and is whole at b. */
+export const come=(len,a,b,from=SLIT)=>({s:[[0,NONE],...(a?[[a,NONE]]:[]),[round((a+b)/2),from],[b,ONE],...(b<len?[[len,ONE]]:[])]});
+const hold=(len,v)=>[[0,v],[len,v]];
+
+// Arrival: a doorway where there was none, a ring far inside it that comes out, the cloth let down, and only then a man.
+const spawn={};
+spawn.depth=come(SPAWN,.15,.8,[.05,1,1]);
+spawn.halo={...come(SPAWN,.6,.9,[.3,.3,1]),p:[[0,[-1.4,-14,9]],[.9,[-1.4,-14,9]],[1.6,[0,0,0]],[SPAWN,[0,0,0]]]};
+spawn.halo_eye={...come(SPAWN,.55,.8,[.3,.3,1]),p:spawn.halo.p};
+// let down from under the hood, at its own width
+spawn.cloth={s:[[0,NONE],[1.45,NONE],[1.46,[1,.02,1]],[1.95,ONE],[SPAWN,ONE]]};
+spawn.hips=come(SPAWN,1.85,2.15);spawn.chest_left=come(SPAWN,1.9,2.18);spawn.chest_right=come(SPAWN,1.9,2.18);spawn.mantle=come(SPAWN,1.95,2.2);spawn.hood=come(SPAWN,1.98,2.22);
+for(const n of['left','right']){spawn['arm_'+n]=come(SPAWN,2,2.25);spawn['foot_'+n]=come(SPAWN,2.05,2.2)}
+CORDS.forEach((_,k)=>spawn['cord'+k]=come(SPAWN,2.05+k*.04,2.3+k*.05,[.5,.5,.5]));
+for(let i=0;i<10;i++)spawn['drop'+i+'_fine']=come(SPAWN,2.15,2.35,[.5,.5,.5]);
+spawn.third=come(SPAWN,2.36,SPAWN,[.3,.3,.3]);
+
+// Hurt: the body does not flinch. Something behind the cloth looks at where it came from, and the third hand slips.
+const hurt={gaze:{p:[[0,[0,0,0]],[.05,[2.4,.8,0]],[.3,[2.4,.8,0]],[HURT,[0,0,0]]]},halo:{s:[[0,1],[.1,.82],[HURT,1]]},
+ cloth_mid:{r:[[0,[0,0,0]],[.1,[-9,0,0]],[.25,[4,0,0]],[HURT,[0,0,0]]]},cloth_tip:{r:[[0,[0,0,0]],[.15,[-6,0,0]],[.3,[6,0,0]],[HURT,[0,0,0]]]},
+ third:{p:[[0,[0,0,0]],[.08,[0,-2,0]],[.28,[0,-2,0]],[HURT,[0,0,0]]]}};
+
+// Weak: he has come down to the ground and hangs there. The cloth is askew and the ring stands bare beside it.
+const W6=WEAK,breathe=(v,a=1,ph=0)=>wave(W6,a===1?[1,0,0]:a,1,ph).map(([t,w])=>[t,v.map((x,i)=>x+w[i])]);
+const weak={torso:{r:breathe([-9,0,0]),p:hold(W6,[0,-2,0])},head:{r:breathe([-16,0,7],[1,0,0],.2)},
+ cloth:{r:breathe([9,0,26],[1.5,0,0],.3),p:hold(W6,[2.5,-1,0])},cloth_mid:{r:breathe([0,0,-6],[2,0,0],.45)},
+ halo:{p:hold(W6,[-2.4,-1,-4.5]),s:hold(W6,1.25)},halo_eye:{p:hold(W6,[-2.4,-1,-4.5])},
+ arm_right:{r:hold(W6,[-6,0,-6])},forearm_right:{r:hold(W6,[-46,0,0])},sleeve_right:{r:hold(W6,[34,0,0])},hand_right:{r:hold(W6,[-70,0,0])},
+ arm_left:{r:hold(W6,[-12,0,4])},forearm_left:{r:hold(W6,[-30,0,0])},sleeve_left:{r:hold(W6,[26,0,0])},hand_left:{r:hold(W6,[-40,0,0])},
+ third:{p:hold(W6,[0,-3.5,-1])},fingers_left_fine:{r:hold(W6,[-22,0,0])},gaze:{p:hold(W6,[0,-3,0])}};
+for(let k=1;k<4;k++)weak['frame'+k]={p:hold(W6,[0,0,-1.6*k])};
+ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);weak['skirt'+i]={r:hold(W6,[-dz*5,0,dx*5])}});
+CORDS.forEach((_,k)=>{weak['cord'+k]={r:breathe([k<3?17:8,0,0],[.6,0,0],k*.2)};weak['cord'+k+'_tip']={r:breathe([k<3?22:6,0,0],[1,0,0],k*.2-.2)}});
+
+// Change of phase: all stops, the cloth is drawn in once, then lifts, and there is only the ring. It ends as stage 1 begins.
+export const LIFT={cloth:[112,0,0],cloth_mid:[30,0,0],cloth_tip:[20,0,0]},RING=1.45,OUT=[-1.4,0,-3];
+const rise=(b,drawn)=>({r:[[0,[0,0,0]],[.2,[0,0,0]],[.45,drawn],[.65,drawn],[1.25,LIFT[b]],[PHASE,LIFT[b]]]});
+const ring={p:[[0,[0,0,0]],[.8,[0,0,0]],[1.3,OUT],[PHASE,OUT]]};
+const phase={cloth:rise('cloth',[-4,0,0]),cloth_mid:rise('cloth_mid',[-6,0,0]),cloth_tip:rise('cloth_tip',[-7,0,0]),
+ halo:{...ring,s:[[0,1],[.65,.85],[1.3,RING],[PHASE,RING]]},halo_eye:ring,
+ arm_right:{r:[[0,[0,0,0]],[.7,[0,0,0]],[1.1,[-8,0,14]],[PHASE,[0,0,0]]]},arm_left:{r:[[0,[0,0,0]],[.7,[0,0,0]],[1.1,[-4,0,-14]],[PHASE,[0,0,0]]]}};
+
+// Death: he does not fall. The robe is simply empty, and lies down; the cloth lands face up. All is still.
+// Then the third hand, which lay beside it, takes hold.
+const third=m.bones.find(b=>b.name=='third').pivot,lie=[8,1.8,-24].map((v,i)=>+(v-third[i]).toFixed(2));
+const drop=(len,a,b,dy,k,r)=>({p:[[0,[0,0,0]],[a,[0,0,0]],[b,[0,dy,0]],[len,[0,dy,0]]],s:[[0,ONE],[a,ONE],[b,k],[len,k]],...(r&&{r:[[0,[0,0,0]],[a,[0,0,0]],[b,r],[len,r]]})});
+const fall=(from)=>{const d={};
+ d.cloth={r:[[0,from?LIFT.cloth:[0,0,0]],[.2,from?LIFT.cloth:[0,0,0]],[.42,[34,0,0]],[.6,[90,0,0]],[DEATH,[90,0,0]]],p:[[0,[0,0,0]],[.2,[0,0,0]],[.42,[0,-24,-7]],[.6,[0,-49,-12]],[DEATH,[0,-49,-12]]]};
+ for(const b of['cloth_mid','cloth_tip'])d[b]={r:[[0,from?LIFT[b]:[0,0,0]],[.2,from?LIFT[b]:[0,0,0]],[.6,[0,0,0]],[DEATH,[0,0,0]]]};
+ d.gaze={s:[[0,ONE],[.15,ONE],[.4,NONE],[DEATH,NONE]]};
+ d.halo={s:[[0,from?[RING,RING,RING]:ONE],[.3,from?[RING,RING,RING]:ONE],[.62,NONE],[DEATH,NONE]],...(from&&{p:hold(DEATH,OUT)})};
+ d.halo_eye={s:[[0,ONE],[.45,ONE],[.66,NONE],[DEATH,NONE]],...(from&&{p:hold(DEATH,OUT)})};
+ // the robe: the folds spread and sink into a low heap, the hood and shoulders come down on it
+ d.hips=drop(DEATH,.12,.52,-24.3,[1.12,.1,1.12]);
+ ANG.forEach((a,i)=>{const[dx,dz]=dirOf(a);d['skirt'+i]={r:[[0,[0,0,0]],[.12,[0,0,0]],[.5,[-dz*16,0,dx*16]],[DEATH,[-dz*16,0,dx*16]]]}});
+ d.hood=drop(DEATH,.18,.52,-41.5,[1,.3,1],[-12,0,0]);d.mantle=drop(DEATH,.14,.5,-36,[1.05,.2,1]);
+ for(const n of['left','right']){d['chest_'+n]=drop(DEATH,.14,.48,-28,[1.2,.15,1]);for(const b of['upper_','fore_','sleeve_','hand_'])d[b+n]={s:[[0,ONE],[.14,ONE],[.36,[.4,.6,.4]],[.46,NONE],[DEATH,NONE]]};d['foot_'+n]=away(.3,.5,[.6,.6,.6],DEATH)}
+ d.depth=away(.14,.46,[.05,1,1],DEATH);
+ CORDS.forEach((_,k)=>d['cord'+k]={r:[[0,[0,0,0]],[.1,[0,0,0]],[.4,[30,0,0]],[DEATH,[30,0,0]]],s:[[0,ONE],[.3,ONE],[.55,NONE],[DEATH,NONE]]});
+ for(let i=0;i<10;i++)d['drop'+i+'_fine']=away(.1,.4,[.5,.5,.5],DEATH);
+ d.third={p:[[0,[0,0,0]],[.14,[0,0,0]],[.44,lie],[.76,lie],[DEATH,[lie[0]-3.8,lie[1],lie[2]]]],r:[[0,[0,0,0]],[.14,[0,0,0]],[.44,[0,0,90]],[DEATH,[0,0,90]]]};
+ d.third_fingers_fine={r:[[0,[0,0,0]],[.76,[0,0,0]],[DEATH,[0,-24,0]]],s:[[0,ONE],[.76,ONE],[DEATH,[.75,1,1]]]};
+ return d};
+Object.assign(m.anims,{spawn:{length:SPAWN,loop:'once',keys:spawn},hurt:{length:HURT,loop:'once',keys:hurt},weak:{length:WEAK,loop:'loop',keys:weak},
+ phase:{length:PHASE,loop:'hold',keys:phase},death:{length:DEATH,loop:'hold',keys:fall(false)}});
+
+// Stage 1 is the late phase: the same animations with the cloth lifted and the ring out. #161 takes <name>_1 by itself.
+const all3=k=>Array.isArray(k)?k:[k,k,k];
+for(const name of['idle','watched','walk','weak','vanish','appear','gesture','hurt']){const A=m.anims[name],keys={...A.keys},set=(b,c,ks)=>keys[b]={...keys[b],[c]:ks};
+ for(const[b,v]of Object.entries(LIFT))set(b,'r',(keys[b]?.r??hold(A.length,[0,0,0])).map(([t,r])=>[t,r.map((x,i)=>v[i]+x*.4)]));
+ set('cloth','p',hold(A.length,[0,0,0]));
+ for(const b of['halo','halo_eye'])set(b,'p',(keys[b]?.p??hold(A.length,[0,0,0])).map(([t,p])=>[t,p.map((x,i)=>x+OUT[i])]));
+ set('halo','s',(keys.halo?.s??hold(A.length,1)).map(([t,k])=>[t,all3(k).map(x=>x*RING)]));
+ m.anims[name+'_1']={...A,keys}}
+m.anims.death_1={length:DEATH,loop:'hold',keys:fall(true)};
 m.pack();m.id='frater';
 export default m;
 if(realpathSync(process.argv[1])==fileURLToPath(import.meta.url))ship(m);

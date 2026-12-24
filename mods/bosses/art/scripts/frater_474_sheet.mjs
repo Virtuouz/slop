@@ -10,7 +10,7 @@ const place=(m,[x,z],k=1)=>({tex:m.tex,glow:m.glow,tw:m.tw,set pose(v){m.pose=v}
 const mine=(which,slim,at,anim,t)=>you(which,slim).map(m=>({m:place(m,at,.9375),x:0,anim,t}));
 const LATE_BROTHER=.8,LATE_YOU=1.4;
 /** A moment of an animation that began at 0, for one who is `late` behind: before it starts he is as before it. */
-const lag=(m,anim,t,late)=>{const s=t-late;if(s>=0||m.anims[anim].loop=='loop')return[anim,s];return anim=='appear'?['vanish',9]:['watched',0]};
+const lag=(m,anim,t,late)=>{const s=t-late;if(s>=0||m.anims[anim].loop=='loop')return[anim,s];return anim=='appear'?['vanish',9]:anim=='spawn'?['spawn',0]:['watched',0]};
 /** He and his two brothers, the brothers late. */
 const three=(anim,t,late=true)=>{const[a,s]=lag(Br,anim,t,late?LATE_BROTHER:0),[b,u]=lag(you('a')[0],anim,t,late?LATE_YOU:0);
  return[{m:M,x:0,anim,t},{m:place(Br,[24,16]),x:0,anim:a,t:s},...mine('a',false,[-27,6],b,u)]};
@@ -22,7 +22,7 @@ function near(W,H,p,yaw,scale,label,{o=DAY,anim='idle',t=1,m=M,items}={}){const 
 const grid=(file,cols,w,h,list)=>{const rows=Math.ceil(list.length/cols),o=new Uint8ClampedArray(cols*w*rows*h*4);list.forEach((b,i)=>blit(o,cols*w,b,w,i%cols*w,Math.floor(i/cols)*h));save(OUT+file,cols*w,rows*h,o)};
 const VIEWS=[[212,'THREE QUARTER'],[180,'FRONT'],[270,'SIDE'],[0,'BACK']];
 /** 4 columns of one model; frames: [time, words]. */
-const strip=(file,anim,frames,{w=520,h=620,scale=8.6,yaw=196,o=DAY,items}={})=>grid(file,4,w,h,frames.map(([t,l,y])=>view(w,h,items?items(t):[{m:M,x:0,anim,t}],y??yaw,l,{scale,o})));
+const strip=(file,anim,frames,{w=520,h=620,scale=8.6,yaw=196,o=DAY,items,pitch}={})=>grid(file,4,w,h,frames.map(([t,l,y])=>view(w,h,items?items(t):[{m:M,x:0,anim,t}],y??yaw,l,{scale,o,pitch})));
 
 if(want('sides'))grid('sides.png',2,900,720,VIEWS.map(([yaw,l],i)=>view(900,720,[{m:M,x:i==2?2:0,anim:'idle',t:1},{m:P,x:9-450/9.6}],yaw,l,{scale:9.6})));
 if(want('close'))grid('close.png',3,700,900,[[180,'FRONT'],[215,'THREE QUARTER'],[145,'THE OTHER SIDE']].map(([yaw,l])=>near(700,900,[0,37,-4],yaw,22,l)));
@@ -50,4 +50,19 @@ const together=(file,anim,times)=>strip(file,anim,times.map(t=>[t,t+' S']),{w:64
 if(want('together')){together('together_vanish.png','vanish',[0,.4,.8,1.1,1.45,1.8,2,2.1]);together('together_appear.png','appear',[.1,.3,.9,1.1,1.5,1.7,2,2.4]);
  together('together_gesture.png','gesture',[.9,1.4,2.2,2.8,3.4,4.2,4.8,5.4]);
  strip('together_walk.png','walk',[0,1,2,3].map(t=>[t,t+' S']),{w:640,h:520,scale:6.4,yaw:205,items:t=>three('walk',t)})}
+// step 3
+const times=(ts,words={})=>ts.map(t=>[t,t+' S'+(words[t]?'  '+words[t]:'')]);
+if(want('spawn'))strip('spawn.png','spawn',times([.5,.8,1.1,1.5,1.75,2.05,2.3,2.5],{.5:'A DOOR',1.1:'A RING IN IT',1.75:'THE CLOTH',2.5:'THE THIRD HAND'}));
+if(want('hurt'))grid('hurt.png',4,520,620,times([0,.08,.2,.4],{.08:'IT LOOKS THERE',.2:'THE HAND SLIPS'}).map(([t,l])=>near(520,620,[2,33,-6],188,17,l,{t,anim:'hurt'})));
+if(want('weak')){strip('weak.png','weak',[[0,'FRONT',180],[1.5,'THREE QUARTER',215],[3,'SIDE',270],[4.5,'BACK',0]]);
+ grid('weak_close.png',2,800,800,[near(800,800,[0,36,-6],180,20,'WEAK, THE RING BARE',{anim:'weak',t:1}),near(800,800,[0,36,-6],215,20,'WEAK',{anim:'weak',t:2.5})])}
+if(want('phase')){strip('phase.png','phase',times([0,.45,.9,1.5],{.45:'DRAWN IN',.9:'IT LIFTS',1.5:'ONLY THE RING'}));
+ strip('stage_1.png','idle_1',[[0,'STAGE 1  FRONT',180],[2.8,'THREE QUARTER',215],[1,'SIDE',270],[0,'BACK',0]],{h:700,scale:7})}
+if(want('death')){const f=times([0,.25,.38,.5,.6,.72,.83,.9],{.25:'EMPTY',.6:'FACE UP',.72:'STILL',.9:'THE HAND TAKES HOLD'});
+ strip('death.png','death',f,{pitch:0});
+ strip('death_stage_1.png','death_1',times([0,.3,.5,.9]),{pitch:8,scale:7,h:700});
+ grid('death_floor.png',2,900,640,[[196,'THE END, AS A PLAYER SEES IT',.72],[196,'A MOMENT LATER',.9]].map(([yaw,l,t])=>view(900,640,[{m:M,x:0,anim:'death',t}],yaw,l,{scale:10,pitch:32,base:640-300})))}
+if(want('back'))grid('back.png',4,520,620,[['idle',0],['idle',6],['walk',1],['walk',3]].map(([anim,t])=>view(520,620,[{m:M,x:0,anim,t}],0,anim+' '+t+' S, THE BACK',{scale:8.6})));
+if(want('step3_together')){together('together_spawn.png','spawn',[.8,1.6,2.1,2.5,2.9,3.3,3.6,3.9]);together('together_weak.png','weak',[0,1.5,3,4.5]);
+ together('together_hurt.png','hurt',[.08,.9,1.5,2]);together('together_phase.png','phase',[.45,1.5,2.1,2.9]);together('together_death.png','death',[.5,.9,1.3,1.7,1.9,2.05,2.15,2.35])}
 if(want('moves'))strip('moves.png','cloth_lift',[0,.8,1.6,3].map(t=>[t,'CLOTH LIFT '+t+' S']),{scale:8.6});
