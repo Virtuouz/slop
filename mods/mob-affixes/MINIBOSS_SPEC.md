@@ -83,8 +83,27 @@ Made on 2026-12-23. These win over anything above.
 - Moves are named in the config by `<move>_windup_seconds`, `<move>_cooldown_seconds` and so on.
 - The pulses of an enraged Cataclysm each get the full 1.5 s warning.
 - Each tier has its own size (`sizes` in the config). Netherite and Nether Star bosses also have a
-  hitbox width of their own, as wide as the body of the model. A warning is long enough to walk out
-  of its area.
+  hitbox of their own, after the body of the model the game has today. A warning is long enough to
+  walk out of its area.
+- A Netherite or Nether Star boss that doesn't fit where it spawns breaks open the space it needs,
+  as a show of its strength. It keeps its tier until its first tick in a ticking chunk and does it
+  then. The floor stays, nothing drops, and block entities, unbreakable blocks, blast-proof blocks
+  and the `boss_spawn_proof` tag are never broken: it moves a few blocks aside instead. With
+  `mobGriefing` or `sizes.break_blocks_to_spawn` off it searches for room nearby. Each family breaks
+  out in its own way (the table in `behavior/Breakthrough`). Full entrances come with the new models.
+
+The hitboxes planned for the bodies still to come, width x height in blocks. The change that brings
+a boss's new model sets its line in the defaults. The Nether Star numbers may still change.
+
+| Boss | Netherite | Nether Star |
+| --- | --- | --- |
+| Creeper | 4.6 x 3.7 | 5.8 x 6.0 |
+| Zombie | 3.4 x 4.5 | 6.0 x 6.8 |
+| Skeleton | 2.8 x 4.8 | 5.0 x 6.0 |
+| Spider | 3.5 x 2.8 | 6.0 x 4.2 |
+| Enderman | 1.6 x 5.0 | 3.0 x 7.0 |
+| Witch | 2.6 x 4.2 | 3.0 x 5.8 |
+| Evoker | 2.0 x 4.3 | 3.7 x 6.0 |
 
 ### Final fights
 

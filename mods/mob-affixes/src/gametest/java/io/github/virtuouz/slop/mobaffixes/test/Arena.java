@@ -49,6 +49,16 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
         ChunkPos to = new ChunkPos(floor.offset(halfWidth, 0, halfWidth));
         ChunkPos.rangeClosed(from, to)
                 .forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, forced));
+        if (!forced) {
+            return;
+        }
+        // Mobs only tick in a chunk whose neighbors are there too. Left to load by themselves,
+        // those can take longer than a whole test on a busy machine.
+        for (int x = from.x - 2; x <= to.x + 2; x++) {
+            for (int z = from.z - 2; z <= to.z + 2; z++) {
+                level.getChunk(x, z);
+            }
+        }
     }
 
     void fill(int x1, int y1, int z1, int x2, int y2, int z2, Block block) {

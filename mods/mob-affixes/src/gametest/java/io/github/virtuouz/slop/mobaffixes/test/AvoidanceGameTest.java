@@ -141,6 +141,11 @@ public final class AvoidanceGameTest implements FabricGameTest {
                 () -> {
                     boss.setTarget(cow);
                     long now = helper.getLevel().getGameTime();
+                    if (graves && cow.getX() < boss.getX()) {
+                        // The grave is where one of its dead fell. Out of it away from the boss,
+                        // not through its body, which would shove the walker back into it.
+                        way[0] = way[0].scale(-1);
+                    }
                     if (move.equals("blood_sigil")) {
                         // On the ring, between two points of the star, walking in off the line.
                         double angle = Math.toRadians(now * 37 % 72 + 36);

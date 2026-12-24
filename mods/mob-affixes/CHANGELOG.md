@@ -9,7 +9,11 @@
 - An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
   the new defaults.
 - Mobs grow with their tier, and the Netherite and Nether Star bosses are giants. Their areas and
-  warnings grow with them. The sizes and hitbox widths are in the config under `sizes`.
+  warnings grow with them. The sizes and hitboxes are in the config under `sizes`.
+- A giant boss without room to spawn breaks open the space it needs, without drops and without
+  touching containers, unbreakable or blast-proof blocks. `sizes.break_blocks_to_spawn` or the
+  `mobGriefing` game rule turns this off.
+- A charged creeper's blast warns long enough to walk out of it.
 - Giant bosses step higher, break leaves and plants in their way (`giants` in the config), and move
   to a target that they can't reach.
 - A mob with a tier now turns to whoever hurt it most in the last 10 seconds. A boss shows it with

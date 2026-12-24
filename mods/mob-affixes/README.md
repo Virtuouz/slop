@@ -103,6 +103,12 @@ A config from an older version is copied to `slop_mob_affixes.json.old` when it 
 - Players' games only know a mob's height and vanilla width grown with it. Where a boss is wider,
   invisible interaction entities around it take the hits and clicks. F3+B shows both boxes, and the
   boss's name doesn't show when the crosshair is on the wider part.
+- A Netherite or Nether Star miniboss without room where it spawns breaks open what it needs, in
+  caves and mansions too. It drops nothing, keeps the floor, and never breaks blocks with contents
+  or a block entity, unbreakable blocks, anything as blast-resistant as obsidian, or blocks in the
+  `slop_mob_affixes:boss_spawn_proof` tag. To stop it, turn `mobGriefing` off or set
+  `sizes.break_blocks_to_spawn` to false. It then looks for room up to 24 blocks away, and is a
+  Diamond mob if there is none. `sizes.blast_resistance_limit` sets how much it may break through.
 - Open graves are forgotten when the server restarts.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't
