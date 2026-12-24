@@ -23,5 +23,10 @@
   "commands.slop_bosses.scene.jumped": "%s is at second %s",
   "commands.slop_bosses.scene.none": "No scene plays here",
   "commands.slop_bosses.weak": "%s is in its weak state",
+  "commands.slop_bosses.field.unknown": "There is no force field called %s",
+  "commands.slop_bosses.field.placed": "Placed the force field %s",
+  "commands.slop_bosses.field.ended": "Ended %s force fields",
+  "death.attack.slop_bosses.force_field": "%1$s was dragged in and had no way out",
+  "death.attack.slop_bosses.force_field.player": "%1$s was dragged in while fighting %2$s",
   "disconnect.slop_bosses.missing": "This server needs Slop Bosses. Install Slop Bosses, GeckoLib and Fabric API, in the server's version, then join again."
 }

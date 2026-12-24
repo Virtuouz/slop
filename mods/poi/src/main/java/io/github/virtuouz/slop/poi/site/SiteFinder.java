@@ -1,0 +1,285 @@
+package io.github.virtuouz.slop.poi.site;
+
+import io.github.virtuouz.slop.poi.planner.Recipe;
+import io.github.virtuouz.slop.poi.planner.Site;
+import io.github.virtuouz.slop.poi.planner.data.Poi;
+import io.github.virtuouz.slop.poi.planner.data.SiteRules;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+
+/**
+ * Finds where one place can stand near a chunk. It only asks the chunk generator, so it can run
+ * while structures are planned, on any thread. The same seed, chunk and poi give the same answer.
+ */
+public final class SiteFinder {
+    /** Positions and sizes tried before giving up. */
+    private static final int CANDIDATES = 4;
+
+    /** Most columns one search may ask the generator for. */
+    public static final int MOST_COLUMNS = 400;
+
+    /** The chunks where places are tried, for {@code apart}. */
+    @FunctionalInterface
+    public interface Others {
+        /**
+         * Every such chunk at most {@code chunks} away from this one in x and z; more and the chunk
+         * itself may be among them.
+         */
+        Collection<ChunkPos> near(ChunkPos chunk, int chunks);
+
+        /** For places that all come from one structure set. */
+        static Others of(RandomSpreadStructurePlacement placement, long seed) {
+            return (chunk, chunks) -> {
+                int spacing = placement.spacing();
+                var found = new java.util.ArrayList<ChunkPos>();
+                for (int x = chunk.x - chunks; x < chunk.x + chunks + spacing; x += spacing) {
+                    for (int z = chunk.z - chunks; z < chunk.z + chunks + spacing; z += spacing) {
+                        found.add(placement.getPotentialStructureChunk(seed, x, z));
+                    }
+                }
+                return found;
+            };
+        }
+    }
+
+    /**
+     * @param seed the world's
+     * @param registries the server's, to tell which dimension the generator belongs to
+     * @param others may be null; a poi with {@code apart} is then refused
+     */
+    public record Request(
+            ChunkGenerator generator,
+            LevelHeightAccessor heights,
+            RandomState random,
+            ChunkPos chunk,
+            long seed,
+            RegistryAccess registries,
+            Others others) {
+        public static Request of(Structure.GenerationContext context, Others others) {
+            return new Request(
+                    context.chunkGenerator(),
+                    context.heightAccessor(),
+                    context.randomState(),
+                    context.chunkPos(),
+                    context.seed(),
+                    context.registryAccess(),
+                    others);
+        }
+    }
+
+    /**
+     * @param site what the planner gets
+     * @param origin the site's corner with the lowest x and z, at the entrance's floor
+     */
+    public record Found(Site site, BlockPos origin) {}
+
+    /**
+     * A site, or why there is none.
+     *
+     * @param columns how many columns the generator was asked for
+     */
+    public record Result(Optional<Found> found, String reason, int columns) {
+        private static Result none(String reason, int columns) {
+            return new Result(Optional.empty(), reason, columns);
+        }
+    }
+
+    private static final Map<RandomState, BlockPos> SPAWNS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    private SiteFinder() {}
+
+    public static Result find(Request request, Recipe recipe) {
+        return find(request, recipe.id(), recipe.poi());
+    }
+
+    public static Result find(Request request, String id, Poi poi) {
+        SiteRules rules = poi.site();
+        Optional<String> wrong = SiteKinds.check(rules);
+        if (wrong.isPresent()) {
+            return Result.none(wrong.get(), 0);
+        }
+        return find(request, id, poi, SiteKinds.get(rules.kind()).orElseThrow());
+    }
+
+    private static <S> Result find(Request request, String id, Poi poi, SiteKind<S> kind) {
+        SiteRules rules = poi.site();
+        Optional<Map.Entry<ResourceLocation, LevelStem>> dimension = dimension(request);
+        if (!rules.dimensions().isEmpty()) {
+            if (dimension.isEmpty()) {
+                return Result.none("the generator belongs to no known dimension", 0);
+            }
+            String name = dimension.get().getKey().toString();
+            if (!rules.dimensions().contains(name)) {
+                return Result.none("not in " + name, 0);
+            }
+        }
+        boolean ceiling =
+                dimension.map(entry -> entry.getValue().type().value().hasCeiling()).orElse(false);
+        ChunkPos chunk = request.chunk();
+        if (rules.apart() > 0) {
+            if (request.others() == null) {
+                return Result.none("apart is set, but where other places are isn't known", 0);
+            }
+            if (crowded(request, rules.apart())) {
+                return Result.none("too close to another place", 0);
+            }
+        }
+        if (rules.spawnDistance() > 0) {
+            BlockPos spawn =
+                    SPAWNS.computeIfAbsent(
+                            request.random(), random -> random.sampler().findSpawnPosition());
+            long dx = chunk.getMiddleBlockX() - spawn.getX();
+            long dz = chunk.getMiddleBlockZ() - spawn.getZ();
+            if (dx * dx + dz * dz < (long) rules.spawnDistance() * rules.spawnDistance()) {
+                return Result.none("too close to the world spawn", 0);
+            }
+        }
+
+        S settings = SiteKinds.read(kind, rules.settings()).getOrThrow();
+        Terrain terrain =
+                new Terrain(request.generator(), request.heights(), request.random(), MOST_COLUMNS);
+        Random random = new Random(mix(mix(mix(request.seed()) ^ chunk.toLong()) ^ id.hashCode()));
+        var size = poi.size();
+        int width = between(random, size.width().min(), size.width().max());
+        int length = between(random, size.length().min(), size.length().max());
+        String reason = "";
+        try {
+            for (int candidate = 0; candidate < CANDIDATES; candidate++) {
+                // Later tries are further off and smaller, down to the smallest the poi allows.
+                int reach = candidate == 0 ? 4 : 24;
+                int shrunkWidth = shrink(width, size.width().min(), candidate);
+                int shrunkLength = shrink(length, size.length().min(), candidate);
+                SiteKind.Footprint area =
+                        new SiteKind.Footprint(
+                                chunk.getMiddleBlockX()
+                                        + between(random, -reach, reach)
+                                        - shrunkWidth / 2,
+                                chunk.getMiddleBlockZ()
+                                        + between(random, -reach, reach)
+                                        - shrunkLength / 2,
+                                shrunkWidth,
+                                shrunkLength,
+                                size.height().min(),
+                                size.height().max(),
+                                ceiling);
+                SiteKind.Verdict verdict =
+                        kind.judge(area, terrain, settings, new Random(random.nextLong()));
+                if (verdict instanceof SiteKind.Refused refused) {
+                    reason = refused.reason();
+                    continue;
+                }
+                SiteKind.Spot spot = (SiteKind.Spot) verdict;
+                if (rules.minY().filter(min -> spot.floorY() < min).isPresent()
+                        || rules.maxY().filter(max -> spot.floorY() > max).isPresent()) {
+                    reason = "the floor at y " + spot.floorY() + " is outside min_y and max_y";
+                    continue;
+                }
+                BlockPos origin = new BlockPos(area.x(), spot.floorY(), area.z());
+                if (!allowedBiome(request, rules, area, spot.floorY())) {
+                    reason = "wrong biome";
+                    continue;
+                }
+                Site site =
+                        new Site(
+                                rules.kind(),
+                                area.width(),
+                                area.length(),
+                                spot.height(),
+                                spot.entrance(),
+                                spot.ground());
+                return new Result(Optional.of(new Found(site, origin)), "", terrain.asked());
+            }
+        } catch (Terrain.OutOfColumns e) {
+            reason = "the search needed more than " + MOST_COLUMNS + " columns";
+        }
+        return Result.none(reason, terrain.asked());
+    }
+
+    /**
+     * Of two tried chunks closer than {@code apart}, the one with the lower number goes first. The
+     * other gives way even if the first finds no site, so that no answer depends on another search.
+     */
+    private static boolean crowded(Request request, int apart) {
+        ChunkPos here = request.chunk();
+        long own = mix(mix(request.seed()) ^ here.toLong());
+        for (ChunkPos other : request.others().near(here, (apart + 15) / 16)) {
+            long dx = (long) (other.x - here.x) * 16;
+            long dz = (long) (other.z - here.z) * 16;
+            if (!other.equals(here)
+                    && dx * dx + dz * dz < (long) apart * apart
+                    && mix(mix(request.seed()) ^ other.toLong()) < own) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean allowedBiome(
+            Request request, SiteRules rules, SiteKind.Footprint area, int y) {
+        if (rules.biomes().isEmpty()) {
+            return true;
+        }
+        Holder<Biome> biome =
+                request.generator()
+                        .getBiomeSource()
+                        .getNoiseBiome(
+                                (area.x() + area.width() / 2) >> 2,
+                                y >> 2,
+                                (area.z() + area.length() / 2) >> 2,
+                                request.random().sampler());
+        return rules.biomes().stream()
+                .anyMatch(name ->
+                        name.startsWith("#")
+                                ? biome.is(
+                                        TagKey.create(
+                                                Registries.BIOME,
+                                                ResourceLocation.parse(name.substring(1))))
+                                : biome.is(ResourceLocation.parse(name)));
+    }
+
+    /** The dimension that uses this very generator. */
+    private static Optional<Map.Entry<ResourceLocation, LevelStem>> dimension(Request request) {
+        Optional<Registry<LevelStem>> stems = request.registries().registry(Registries.LEVEL_STEM);
+        return stems.flatMap(registry ->
+                registry.entrySet().stream()
+                        .filter(entry -> entry.getValue().generator() == request.generator())
+                        .map(entry -> Map.entry(entry.getKey().location(), entry.getValue()))
+                        .findFirst());
+    }
+
+    private static int shrink(int size, int smallest, int candidate) {
+        return size - (size - smallest) * candidate / (CANDIDATES - 1);
+    }
+
+    private static int between(Random random, int min, int max) {
+        return min + random.nextInt(max - min + 1);
+    }
+
+    /** SplitMix64's mixing, so that seeds and chunks next to each other give unrelated numbers. */
+    private static long mix(long value) {
+        long z = value + 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
+    }
+}

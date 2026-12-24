@@ -11,7 +11,11 @@ public interface Check {
         /** For rooms that have to be there. More of them never break it. */
         FOR_ROOMS,
         /** For rooms that must not be there. More of them never mend it. */
-        AGAINST_ROOMS
+        AGAINST_ROOMS,
+        /** The storey, which the layout step chooses. Never true before it does. */
+        AT_THE_FLOOR,
+        /** The room's size and walls, which the layout step makes. Never true before it does. */
+        AT_THE_ROOM
     }
 
     boolean holds(Place place);
