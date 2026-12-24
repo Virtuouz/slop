@@ -36,7 +36,7 @@ const CHAINS={sr:['shroud_right',4],sl:['shroud_left',4],rr:['rag_right',3],rl:[
  * the tip of a leg. */
 function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient}=R;
  set('hips','p',d.hips);set('hips','r',d.hipsR);set('waist','r',d.waist);set('chest','r',d.chest);set('head','r',d.head);set('growth_3_wing','r',d.wing||[0,0,0]);
- for(const s of['right','left']){const f=d.feet[s];reach('leg_'+s,'shin_'+s,'tip_'+s,f.at,f.pole,-1)}
+ for(const s of['right','left']){const f=d.feet[s];reach('leg_'+s,'shin_'+s,'tip_'+s,[f.at[0],f.at[1]+.5,f.at[2]],f.pole,-1)}
  const u=unit(d.scythe.up),Z=mul(perp(d.scythe.blade,u),-1),g=d.scythe.at;
  set('scythe','p',sub(g,bone('scythe').pivot));orient('scythe',[cross(u,Z),u,Z]);
  for(const s of['right','left']){const h=d.hands[s],sx=s=='right'?1:-1,pole=h.pole;
@@ -44,7 +44,7 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient}=R;
    for(let i=0;i<3;i++){cols=basis(perp(mul(fore,-1),u),u);const wrist=add(G,mul(cols[1],2.2));fore=reach('arm_'+s,'forearm_'+s,'hand_'+s,wrist,pole,1)}
    orient('hand_'+s,cols);for(const n of['f1_','f2_','thumb_'])set(n+s,'r',[0,0,0])}
   else{const fore=reach('arm_'+s,'forearm_'+s,'hand_'+s,h.at,pole,1);aim('hand_'+s,h.dir||fore,pole);const k=h.open??.8;set('f1_'+s,'r',[0,0,sx*72*k]);set('f2_'+s,'r',[0,0,sx*52*k]);set('thumb_'+s,'r',[0,0,sx*55*k])}}
- for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face,2.4);
+ for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face,6.5);
  for(const[k,[n,c]]of Object.entries(CHAINS))drape(seq(n,c),d.cloth[k]);
  drape(['scythe_rag_fine'],d.cloth.flag,[0,0,1]);
  const out=m.pose;m.pose=null;return out}
@@ -93,12 +93,12 @@ const IDLE=[
   return{wing:[0,0,0],hips:[0,-.15,0],hipsR:[0,-6,0],waist:[0,2,0],chest:[b*1.2,4,0],head:[-1+b*.8,-2+S(p*TAU+1)*3,0],
    feet:{right:{at:[1.9,0,.8],pole:[.15,0,-1]},left:{at:[-1.9,0,-1.8],pole:[-.3,0,-1]}},
    scythe:{at:[9,21.3,-2.5],up:[.03,1,0],blade:[.95,0,.35]},
-   hands:{right:{grip:9,pole:[1,-.3,.5]},left:{at:[-1.5,26.5+b*.15,3.6],pole:[-1,0,.6],open:.85}},...hang(wave(p,1,.45))}},
+   hands:{right:{grip:9,pole:[1,-.3,.5]},left:{at:[-3.2,27+b*.15,5],pole:[-1,0,.5],open:.85}},...hang(wave(p,1,.45))}},
  // The duelist, as approved: weight on one point, the scythe low and ready, the left hand open.
  p=>{const a=p*TAU,b=S(a);
   return{wing:[0,0,0],hips:[b*1.1,-.9+Math.abs(b)*.35,0],hipsR:[0,-10,-b*6],waist:[-3,4,b*4.5],chest:[-5-S(a*2)*1.2,10,b*3],head:[6+S(a*2),-14+S(a+1)*4,-9-b*4],
    feet:{right:{at:[2.6,Math.max(0,-b)*1.3,1.2],pole:[.1,0,-1]},left:{at:[-2.5,Math.max(0,b)*1.3,-3.2],pole:[-.35,0,-1]}},
-   scythe:{at:[7,23+S(a*2)*.3,-.6],up:[.42,-.36,.83],blade:[.8,.25,-.4]},
+   scythe:{at:[7.9,23+S(a*2)*.3,-1],up:[.42,-.36,.83],blade:[.8,.25,-.4]},
    hands:{right:{grip:0,pole:[.7,0,1]},left:{at:[-8.2,22.5+S(a*2)*.35,-1.8+S(a+.6)*.5],pole:[-.6,0,1],open:.75+S(a+1)*.2}},...hang(wave(p,2))}},
  // Dragged to one side: the arm of root is too heavy, her left shoulder hangs, she breathes hard and the scythe's head
  // lies on the ground behind her.
@@ -110,7 +110,7 @@ const IDLE=[
  // Wild: folded at the hips, legs spread, the claw braced on the ground like a forefoot and the scythe held short,
  // just behind its head, like a claw of her own. Quick breath; her head jerks.
  p=>{const a=p*TAU,b=S(a*2),j=step(p,.28,.06),k=step(p,.71,.045);
-  return{wing:[34+b*4,S(a)*5,b*4],hips:[S(a)*.9,-7.6+b*.55,2.5],hipsR:[-20,-8+j*6,5],waist:[-24+b*1.5,4,5],chest:[-22-b*3,8,5],head:[52-j*14+b*2,-6+j*26-k*20,-14-j*18+k*22],
+  return{wing:[34+b*4,S(a)*5,b*4],hips:[S(a)*.9,-7.6+b*.55,2.5],hipsR:[-13,-8+j*6,5],waist:[-17+b*1.5,4,5],chest:[-13-b*3,8,5],head:[32-j*14+b*2,-6+j*26-k*20,-14-j*18+k*22],
    feet:{right:{at:[6.5,0,6],pole:[.7,0,-1]},left:{at:[-6,0,-6.5],pole:[-.6,0,-1]}},
    scythe:short([12,15+b*.3,-5],[.56,-.04,-.83],[.8,-.22,.54],17),
    hands:{right:{grip:17,pole:[1,.6,.6]},left:{at:[-10,13.2,-11],pole:[-1,.5,.4],open:.2+k*.5}},...hang(wave(p,2,1.6))}},
@@ -125,22 +125,22 @@ const foot=(p,o,x,reach,lift,pole,z0=0)=>{const q=(p+o)%1,st=q<.5,u=st?q*2:(q-.5
 const WALK=[
  // a measured march on the points, the scythe on her right shoulder
  [.9,7,(p,r)=>{const a=p*TAU,c=C_(a*2);return{wing:[0,0,0],hips:[0,-1.8-c*.5,0],hipsR:[-2,S(a)*6,0],waist:[-1,-S(a)*4,0],chest:[-1,-S(a)*5,0],head:[3,S(a)*3,0],
-  feet:{right:foot(p,0,1.6,r,3.6,[.1,0,-1]),left:foot(p,.5,-1.6,r,3.6,[-.1,0,-1])},
+  feet:{right:foot(p,0,1.8,r,6.5,[.1,0,-1]),left:foot(p,.5,-1.8,r,6.5,[-.1,0,-1])},
   scythe:{at:[5.4,27.5-c*.3,-6],up:[.06,.7,.71],blade:[.15,-.71,.69]},
-  hands:{right:{grip:0,pole:[1,-.8,.2]},left:{at:[-5.4,21,S(a)*3.5+.5],pole:[-.5,0,1],open:.9}},...stream(p,-1.1,.6)}}],
+  hands:{right:{grip:0,pole:[1,-.8,.2]},left:{at:[-7,21.5,S(a)*3.5+.5],pole:[-.8,0,1],open:.9}},...stream(p,-1.1,.6)}}],
  // the quick light step of the duelist, scythe low
  [.72,7,(p,r)=>{const a=p*TAU,c=C_(a*2);return{wing:[0,0,0],hips:[S(a)*.6,-2.2-c*.6,0],hipsR:[-5,S(a)*9,-S(a)*3],waist:[-7,-S(a)*6,0],chest:[-7,-S(a)*7,0],head:[14,S(a)*5,-5],
-  feet:{right:foot(p,0,1.5,r,4.5,[.1,0,-1]),left:foot(p,.5,-1.5,r,4.5,[-.1,0,-1])},
+  feet:{right:foot(p,0,1.8,r,7,[.1,0,-1]),left:foot(p,.5,-1.8,r,7,[-.1,0,-1])},
   scythe:{at:[7.4,22-c*.4,0],up:[.3,-.3,.9],blade:[.85,.2,-.3]},
   hands:{right:{grip:0,pole:[.8,0,.8]},left:{at:[-7.6,23,-1+S(a)*3],pole:[-.8,0,.8],open:.65}},...stream(p,-.75,.8)}}],
  // uneven: the grown leg barely leaves the ground, she throws her weight over it, claw and blade drag
  [1,6,(p,r)=>{const a=p*TAU,c=C_(a*2),sw=S(a);return{wing:[0,0,0],hips:[-1-sw*1.2,-3-c*.6-Math.max(0,-sw),0],hipsR:[-9,sw*6,6+sw*4],waist:[-13,-sw*4,8],chest:[-15,-sw*6,9+sw*3],head:[22,sw*5,-16-sw*4],
-  feet:{right:foot(p,0,2.8,r,4,[.3,0,-1]),left:foot(p,.5,-2.8,r,1.4,[-.3,0,-1],1)},
+  feet:{right:foot(p,0,2.8,r,6.5,[.3,0,-1]),left:foot(p,.5,-2.8,r,2.4,[-.3,0,-1],1)},
   scythe:{at:[8,18.6-c*.3,-2],up:[.28,-.35,.89],blade:[.95,-.05,-.3]},
   hands:{right:{grip:0,pole:[1,0,.7]},left:{at:[-8.4,15.5-c,-3-sw*4],pole:[-1,.3,.6],open:.3}},...stream(p,-.9,.7)}}],
  // a low scuttle, wide, the claw reaching out as a third leg
- [.66,6.5,(p,r)=>{const a=p*TAU,c=C_(a*2),sw=S(a),q=(p+.25)%1,st=q<.5,u=st?q*2:(q-.5)*2;return{wing:[34+c*7,sw*6,c*5],hips:[sw*1.4,-7.6-c,2],hipsR:[-20,sw*10,4],waist:[-22,-sw*7,4],chest:[-20,-sw*9,4],head:[50+c*5,sw*8,-12+c*5],
-  feet:{right:foot(p,0,5,r,4.5,[.7,0,-1],2),left:foot(p,.5,-5,r,4.5,[-.7,0,-1],-1)},
+ [.66,6.5,(p,r)=>{const a=p*TAU,c=C_(a*2),sw=S(a),q=(p+.25)%1,st=q<.5,u=st?q*2:(q-.5)*2;return{wing:[34+c*7,sw*6,c*5],hips:[sw*1.4,-7.6-c,2],hipsR:[-14,sw*10,4],waist:[-16,-sw*7,4],chest:[-12,-sw*9,4],head:[30+c*5,sw*8,-12+c*5],
+  feet:{right:foot(p,0,5,r,7,[.7,0,-1],2),left:foot(p,.5,-5,r,7,[-.7,0,-1],-1)},
   scythe:short([12,15+c*.8,-4-sw*3],[.56,-.04,-.83],[.8,-.22,.54],17),
   hands:{right:{grip:17,pole:[1,.6,.6]},left:{at:[-9.5,13.2+(st?0:S(u*Math.PI)*7),st?-14+9*u:-5-9*ease(u)],pole:[-1,.5,.4],open:.2}},...stream(p,-.45,1)}}],
 ];
@@ -161,10 +161,10 @@ const RUN=[
   scythe:{at:[7.5,18-c*.4,-.5],up:[.24,-.24,.94],blade:[.95,-.05,-.25]},
   hands:{right:{grip:0,pole:[1,.2,.7]},left:{at:[-8,19+c*2,-8-sw*6],pole:[-1,.3,.5],open:.2}},...stream(p,-.25)}}],
  // on three limbs: the back nearly level, the claw striking the ground ahead of her
- [.5,9,(p,r)=>{const a=p*TAU,c=C_(a*2),q=(p+.25)%1,st=q<.5,u=st?q*2:(q-.5)*2;return{wing:[42+c*9,S(a)*5,c*5],hips:[0,-8.2-c*1.3,1],hipsR:[-24,S(a)*8,3],waist:[-27,-S(a)*5,3],chest:[-24,-S(a)*6,3],head:[62+c*6,S(a)*5,-8],
+ [.5,9,(p,r)=>{const a=p*TAU,c=C_(a*2),q=(p+.25)%1,st=q<.5,u=st?q*2:(q-.5)*2;return{wing:[42+c*9,S(a)*5,c*5],hips:[0,-8.2-c*1.3,1],hipsR:[-18,S(a)*8,3],waist:[-20,-S(a)*5,3],chest:[-15,-S(a)*6,3],head:[42+c*6,S(a)*5,-8],
   feet:{right:foot(p,0,4,r,7.5,[.6,.2,-1],1),left:foot(p,.5,-4,r,7.5,[-.6,.2,-1],1)},
   scythe:short([12,16+c,-2+S(a)*3],[.56,-.04,-.83],[.8,-.22,.54],17),
-  hands:{right:{grip:17,pole:[1,.6,.6]},left:{at:[-9,13.2+(st?0:S(u*Math.PI)*9),st?-18+14*u:-4-14*ease(u)],pole:[-1,0,.15],open:.15}},...stream(p,.1)}}],
+  hands:{right:{grip:17,pole:[1,.6,.6]},left:{at:[-10.8,13.2+(st?0:S(u*Math.PI)*9),st?-18+14*u:-4-14*ease(u)],pole:[-1,0,.15],open:.15}},...stream(p,.1)}}],
 ];
 
 // ---------------------------------------------------------------- the dash and the turn
@@ -194,21 +194,21 @@ const DASH=[
  // she leads with the claw and hauls the scythe after her
  [{wing:[0,0,0],hips:[-1,-7,3],hipsR:[-8,20,7],waist:[-14,10,8],chest:[-16,14,8],head:[30,-40,-14],
    feet:{right:{at:[3,0,-3],pole:[.3,0,-1]},left:{at:[-4,0,9],pole:[-.4,.1,-1]}},
-   scythe:{at:[8,19,0],up:[.3,-.3,.9],blade:[.95,-.05,-.3]},hands:{right:{grip:0,pole:[1,0,.6]},left:{at:[-10,21,5],pole:[-1,0,0],open:.2}}},
+   scythe:{at:[8,19,0],up:[.3,-.3,.9],blade:[.95,-.05,-.3]},hands:{right:{grip:0,pole:[1,0,.6]},left:{at:[-12.5,22,2],pole:[-1,0,0],open:.2}}},
   {wing:[0,0,0],hips:[0,-6,-5],hipsR:[-24,-12,5],waist:[-24,-8,6],chest:[-18,-10,6],head:[54,20,-12],
    feet:{right:{at:[2.5,4,14],pole:[.2,-.2,-1]},left:{at:[-2.5,6,15],pole:[-.2,-.2,-1]}},
    scythe:{at:[8,21,2.5],up:[.2,-.08,.98],blade:[1,-.05,-.2]},hands:{right:{grip:0,pole:[1,.3,.4]},left:{at:[-7,27,-21],pole:[-1,-.2,0],open:0}}},
   {wing:[0,0,0],hips:[-1,-7,-4],hipsR:[-14,-18,8],waist:[-18,-8,9],chest:[-18,-10,9],head:[36,26,-16],
    feet:{right:{at:[5,0,8],pole:[.4,0,-1]},left:{at:[-4,0,-8],pole:[-.3,0,-1]}},
-   scythe:{at:[9,19,-2],up:[.55,-.3,.78],blade:[.8,0,-.6]},hands:{right:{grip:0,pole:[1,0,.6]},left:{at:[-7,14,-14],pole:[-1,.3,.4],open:.1}}}],
+   scythe:{at:[9,19,-2],up:[.55,-.3,.78],blade:[.8,0,-.6]},hands:{right:{grip:0,pole:[1,0,.6]},left:{at:[-11,14.5,-15],pole:[-1,.3,.4],open:.1}}}],
  // a pounce: coiled to the ground, then through the air with both claws first
- [{wing:[20,0,0],hips:[0,-11,5],hipsR:[-22,0,3],waist:[-24,0,3],chest:[-20,0,3],head:[66,0,-6],
+ [{wing:[20,0,0],hips:[0,-11,5],hipsR:[-16,0,3],waist:[-18,0,3],chest:[-12,0,3],head:[44,0,-6],
    feet:{right:{at:[6,0,8],pole:[.8,0,-1]},left:{at:[-6,0,3],pole:[-.8,0,-1]}},
    scythe:short([12,15,3],[.56,-.04,-.83],[.8,-.22,.54],17),hands:{right:{grip:17,pole:[1,.6,.4]},left:{at:[-9,13.2,-9],pole:[-1,.6,.4],open:.2}}},
-  {wing:[56,0,0],hips:[0,3,-6],hipsR:[-30,6,2],waist:[-22,4,2],chest:[-12,6,2],head:[52,-6,-8],
+  {wing:[56,0,0],hips:[0,3,-6],hipsR:[-22,6,2],waist:[-16,4,2],chest:[-8,6,2],head:[36,-6,-8],
    feet:{right:{at:[5,10,17],pole:[.3,-.4,-1]},left:{at:[-4,14,15],pole:[-.3,-.4,-1]}},
    scythe:short([11,37,-13],[.25,.2,-.95],[-.85,-.5,-.1],17),hands:{right:{grip:17,pole:[1,.2,.4]},left:{at:[-7,31,-21],pole:[-1,-.2,.4],open:0}}},
-  {wing:[30,0,0],hips:[0,-10,-4],hipsR:[-20,-12,5],waist:[-24,-6,5],chest:[-22,-8,5],head:[58,18,-16],
+  {wing:[30,0,0],hips:[0,-10,-4],hipsR:[-14,-12,5],waist:[-17,-6,5],chest:[-14,-8,5],head:[38,18,-16],
    feet:{right:{at:[7,0,8],pole:[.8,0,-1]},left:{at:[-6.5,0,-7],pole:[-.8,0,-1]}},
    scythe:short([11.5,17,-9],[.56,-.04,-.83],[.8,-.22,.54],17),hands:{right:{grip:17,pole:[1,.6,.4]},left:{at:[-11,13.2,-13],pole:[-1,.6,.4],open:0}}}],
 ];
@@ -228,10 +228,10 @@ const nearest=(v,last)=>{const wrap=u=>u.map((a,i)=>a-360*Math.round((a-last[i])
  const one=wrap(v),two=wrap([v[0]+180,180-v[1],v[2]+180]);return far(two)<far(one)?two:one};
 /** frames: [time, description, yaw of the whole figure in degrees]. */
 function keys(m,frames,length,loop){const k={};let prev={};
- for(const[t,d,yaw]of frames){const P=pose(m,d);if(yaw!==undefined)P.root={r:[0,yaw,0]};for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch)){const last=prev[b+c];
-   const w=c=='r'&&last&&b!='root'?nearest(v,last):v;prev[b+c]=w;((k[b]??={})[c]??=[]).push([+t.toFixed(4),w.map(x=>+x.toFixed(2))])}}
+ for(const[t,d,yaw,sizes]of frames){const P=pose(m,d);if(yaw!==undefined)P.root={r:[0,yaw,0]};for(const[b,s]of Object.entries(sizes??{}))(P[b]??={}).s=s;for(const[b,ch]of Object.entries(P))for(const[c,v]of Object.entries(ch)){const last=prev[b+c];
+   const w=c=='r'&&last&&b!='root'?nearest(v,last):v;prev[b+c]=w;((k[b]??={})[c]??=[]).push([+t.toFixed(4),c=='s'?+w.toFixed(3):w.map(x=>+x.toFixed(2))])}}
  // a channel that never leaves rest is left out; the rest is thinned to the samples that matter
- for(const[b,ch]of Object.entries(k)){for(const c of Object.keys(ch))if(ch[c].every(([,v])=>v.every(x=>Math.abs(x)<.01)))delete ch[c];else ch[c]=thin(ch[c],.15);if(!Object.keys(ch).length)delete k[b]}
+ for(const[b,ch]of Object.entries(k)){for(const c of Object.keys(ch))if(ch[c].every(([,v])=>c=='s'?v==1:v.every(x=>Math.abs(x)<.01)))delete ch[c];else ch[c]=thin(ch[c],c=='s'?.01:.15);if(!Object.keys(ch).length)delete k[b]}
  return{length,loop,keys:k}}
 const sampled=(m,len,loop,fn)=>{const n=Math.round(len*20);return keys(m,list(n+1,i=>{const t=len*i/n;return[t,...[fn(t)].flat()]}),len,loop)};
 const gait=(m,[len,reach,fn])=>({...sampled(m,len,'loop',t=>fn((t/len)%1,reach)),speed:+(4*reach/len/16).toFixed(2),steps:[0,len/2]});
@@ -248,7 +248,7 @@ function dash(m,s){const stand=IDLE[s](0),[ready,glide,stop]=DASH[s].map(d=>({..
 function turn(m,s){const stand=IDLE[s](0),y=stand.hips[1];
  const wound=over(stand,{hipsR:[stand.hipsR[0],stand.hipsR[1]-22,stand.hipsR[2]],head:[stand.head[0],stand.head[1]+36,stand.head[2]],hips:[stand.hips[0],y-1.6,stand.hips[2]],
   feet:{right:{at:[5,0,5],pole:[.5,0,-1]},left:{at:[-.4,0,-.5],pole:[-.3,0,-1]}}});
- const round=over(stand,{scythe:s==3?stand.scythe:{...stand.scythe,at:add(stand.scythe.at,[1,4.5,0])},hips:[0,y-.8,0],hipsR:[stand.hipsR[0],14,0],wing:[stand.wing[0]+10,stand.wing[1],stand.wing[2]],
+ const round=over(stand,{scythe:{...stand.scythe,at:add(stand.scythe.at,s==3?[2.5,1.5,-1]:[1,4.5,0])},hands:s==1||s==2?{...stand.hands,left:{...stand.hands.left,at:add(stand.hands.left.at,[-.5,6,-3])}}:stand.hands,hips:[0,y-.8,0],hipsR:[stand.hipsR[0],14,0],wing:[stand.wing[0]+10,stand.wing[1],stand.wing[2]],
   feet:{right:{at:[s==3?10:8.5,s==3?4:6,4],pole:[.6,.6,-.7]},left:{at:[-.2,0,0],pole:[-.4,0,-1]}}});
  const body=[[0,stand],[.32,wound],[.45,wound],[.62,round],[.8,round],[1.2,stand]];
  const yaw=t=>t<.45?-24*ease(Math.min(1,t/.32)):t>.95?360:-24+384*ease((t-.45)/.5);
@@ -269,4 +269,22 @@ export function gripError(m,d){const P=pose(m,d),b=x=>m.bones.find(q=>q.name==x)
  for(const s of['right','left']){const h=d.hands[s];const g=spot('grip_'+s,b('grip_'+s).pivot);
   if(h.grip!==undefined){const want=add(d.scythe.at,mul(unit(d.scythe.up),h.grip));out[s]=+len(sub(g,want)).toFixed(1)}else out[s+'_free']=+len(sub(spot('hand_'+s,b('hand_'+s).pivot),h.at)).toFixed(1)}
  m.pose=null;return out}
-export{IDLE,WALK,RUN,DASH};
+export{IDLE,WALK,RUN,DASH,AIM,STILL,hang,stream,wave,at,between,sampled,add,sub,mul,unit,ease,short};
+
+// ---------------------------------------------------------------- keeping her out of herself and the floor
+const bones_=(m,names)=>m.bones.filter(b=>names.test(b.name));
+/** Corners of every face of some bones in the current pose. */
+function corners(m,list){const sub=Object.create(m);sub.bones=list;sub.matrix=b=>m.matrix(b);return sub.quads().flatMap(q=>q.p)}
+/** The lowest point of her legs and what has grown on them. */
+export function lowest(m,stage=3){m.stage=stage;return Math.min(0,...corners(m,m.bones.filter(b=>/^(leg|shin)_|^growth_\d_(leg|shin)_/.test(b.name))).map(p=>p[1]))}
+const rot_=([x,y,z],v)=>{const R=Math.PI/180;let[a,b,c]=v;[b,c]=[b*Math.cos(x*R)-c*Math.sin(x*R),b*Math.sin(x*R)+c*Math.cos(x*R)];[a,c]=[a*Math.cos(y*R)+c*Math.sin(y*R),-a*Math.sin(y*R)+c*Math.cos(y*R)];return[a*Math.cos(z*R)-b*Math.sin(z*R),a*Math.sin(z*R)+b*Math.cos(z*R),c]};
+/** The share, 0 to 100, of one hand's and wrist's corners that sit inside her trunk, legs or skirt. */
+export function clipping(m,side,stage=3){m.stage=stage;
+ const hand=corners(m,m.bones.filter(b=>new RegExp(`^(hand|f1|f2|thumb)_${side}$|^growth_[23]_hand_${side}$`).test(b.name)&&+(b.name.match(/^growth_(\d)/)?.[1]??0)<=stage));
+ const boxes=[];for(const b of bones_(m,/^(hips|waist|chest|leg_(right|left)|shin_(right|left)|(shroud|rag|front)_(right|left)_\d)$/)){const M=m.matrix(b);
+  // the columns of the bone's turn, to bring a point back into the bone's own space
+  const o=[M[3],M[7],M[11]],col=j=>[M[j],M[4+j],M[8+j]];for(const c of b.cubes)boxes.push({o,col:[col(0),col(1),col(2)],c,skirt:/^(shroud|rag|front)/.test(b.name)})}
+ let n=0;for(const p of hand){const d=sub(p,[0,0,0]);if(boxes.some(({o,col,c,skirt})=>{let q=sub(d,o);q=col.map(k=>dot(k,q));
+   if(c.rotation.some(Boolean)){const inv=rot_([-c.rotation[0],0,0],rot_([0,-c.rotation[1],0],rot_([0,0,-c.rotation[2]],sub(q,c.pivot))));q=add(inv,c.pivot)}
+   const grow=skirt?.5:-.1;return q.every((v,i)=>v>c.from[i]-grow&&v<c.from[i]+c.size[i]+grow)}))n++}
+ return 100*n/(hand.length||1)}

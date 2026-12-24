@@ -47,6 +47,10 @@ export function steve(){const p=player(),k=28.8/p.bounds()[1][1];for(const b of 
 const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++)r.push(a[i*4]*b[j]+a[i*4+1]*b[4+j]+a[i*4+2]*b[8+j]+(j==3?a[i*4+3]:0));return r};
 const turn=([x,y,z])=>{const R=Math.PI/180,a=Math.cos(x*R),b=Math.sin(x*R),c=Math.cos(y*R),d=Math.sin(y*R),e=Math.cos(z*R),f=Math.sin(z*R);return mul(mul([e,-f,0,0,f,e,0,0,0,0,1,0],[c,0,d,0,0,1,0,0,-d,0,c,0]),[1,0,0,0,0,a,-b,0,0,b,a,0])};
 const tr=p=>[1,0,0,p[0],0,1,0,p[1],0,0,1,p[2]],app3=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]+m[i*4+3]);
+/** Which bones a stage shows. While she changes from one stage to the next, `from` is the old one, and what belongs to
+ * either is there. */
+export const shown=(name,stage,from=stage)=>{const g=/^growth_(\d)/.exec(name),a=/^armor_(\d)/.exec(name);
+ return g?+g[1]<=Math.max(stage,from):a?+a[1]==stage||+a[1]==from:!/^clean_/.test(name)||Math.min(stage,from)<=1};
 export class Fine extends Model{
  cube(bone,from,size,mat,o={}){const px=o.px||2,snap=size.map(v=>v&&Math.max(1,Math.round(v*px+1e-6))/px);   // whole texels, about the same centre
   from=from.map((v,i)=>v+(size[i]-snap[i])/2);size=snap;super.cube(bone,from,size,mat,o);this.bones.find(b=>b.name==bone).cubes.at(-1).px=o.px||2;return this}
@@ -56,7 +60,7 @@ export class Fine extends Model{
   this.used=y+row;
   for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
    if(!t)continue;const[r,g,b,gl]=t;this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this}
- quads(){const out=[];for(const b of this.bones){if(+(/^growth_(\d)/.exec(b.name)?.[1]||0)>(this.stage??3)||(/^clean_/.test(b.name)&&(this.stage??3)>1))continue;const M=this.matrix(b);for(const c of b.cubes){const m=mul(M,mul(mul(tr(c.pivot),turn(c.rotation)),tr(c.pivot.map(v=>-v))));
+ quads(){const out=[];for(const b of this.bones){if(!shown(b.name,this.stage??3,this.from))continue;const M=this.matrix(b);for(const c of b.cubes){const m=mul(M,mul(mul(tr(c.pivot),turn(c.rotation)),tr(c.pivot.map(v=>-v))));
   for(const F of Object.values(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=F.c.map(q=>app3(m,q.map((t,i)=>c.from[i]+t*c.size[i]+(t*2-1)*c.inflate))),o=app3(m,[0,0,0]),n=app3(m,F.n).map((t,i)=>t-o[i]);
    out.push({p,n,uv:[c.uv[0]+u,c.uv[1]+v,w,h],b:b.name})}}}
   return out.map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}
