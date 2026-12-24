@@ -426,6 +426,11 @@ public final class Keywords {
             ending("void_herald", "the Rift Colossus")
                     .only("enderman")
                     .moves()
+                    // Sightless: how far it hears running and fighting, and walking.
+                    .value("vulnerable_seconds", 9)
+                    .value("sightless_loud_range", 16)
+                    .value("sightless_quiet_range", 5)
+                    .value("sightless_speed", 1.2)
                     .value("swipe_windup_seconds", 0.5)
                     .value("swipe_cooldown_seconds", 1.5)
                     .value("swipe_reach", 2)

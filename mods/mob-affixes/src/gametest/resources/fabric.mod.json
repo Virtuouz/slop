@@ -17,6 +17,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.BoneSovereignGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.SilkTyrantGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.VoidHeraldGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SightlessGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HexmotherGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.ArchsummonerGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.MoveBalanceGameTest",

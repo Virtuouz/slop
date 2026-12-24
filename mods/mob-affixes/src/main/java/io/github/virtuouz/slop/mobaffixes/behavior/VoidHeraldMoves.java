@@ -1,21 +1,39 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.DynamicGameEventListener;
+import net.minecraft.world.level.gameevent.EntityPositionSource;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEventListener;
+import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** The Void Herald: an enderman that opens holes in the world. */
 final class VoidHeraldMoves extends MoveSet {
@@ -28,6 +46,15 @@ final class VoidHeraldMoves extends MoveSet {
                 SIZE,
                 new Scream(),
                 List.of(new Swipe(), new Veil(), new VoidPull(), new VoidGaze(), new RiftOrbs()));
+    }
+
+    @Override
+    protected Exposure newExposure() {
+        return new Sightless();
+    }
+
+    static boolean isSightless(Mob mob) {
+        return exposure(mob, Sightless.class) != null;
     }
 
     /** The long claws rake everything in front of it. */
@@ -780,6 +807,391 @@ final class VoidHeraldMoves extends MoveSet {
             Fx.column(level, ParticleTypes.REVERSE_PORTAL, foot, 6, 1.5, 80, 0.2);
             Fx.sound(level, head, SoundEvents.ENDERMAN_STARE, 3, 0.5);
             Fx.sound(level, head, SoundEvents.ENDER_DRAGON_GROWL, 1, 0.6);
+        }
+    }
+
+    /** How loud a noise is. A louder one takes its attention from a quieter one. */
+    private enum Loudness {
+        QUIET,
+        LOUD,
+        /** It was hit. */
+        STRUCK
+    }
+
+    /** Something heard: where, and who made it. */
+    private record Noise(Vec3 at, Loudness loudness, @Nullable UUID maker) {}
+
+    /**
+     * Its eye is torn and sealed shut, so it hunts by sound: it walks to the last noise it heard
+     * and sweeps there with its claws. Standing still and sneaking make no noise.
+     */
+    static final class Sightless extends Exposure {
+        // How long a noise keeps its claim against another maker's that is no louder.
+        private static final int HOLD_TICKS = 20;
+        private static final int OPENING_TICKS = 20;
+        // No sweep is started that would still run when the eye begins to open.
+        private static final int SWEEP_TICKS = 24;
+        private static final int SEAL_TICKS = 16;
+        private static final int STUCK_TICKS = 30;
+        private static final double EYE_HEIGHT = 2.8;
+        private static final Fx.Theme BLACK = new Fx.Theme(0x050208, 0x000000);
+        // Less than this in a tick is not a step.
+        private static final double STEP = 0.03;
+
+        /** What a player was doing a tick ago, to hear what changed. */
+        private record Seen(Vec3 at, boolean grounded, float health) {}
+
+        private final DynamicGameEventListener<Ears> ears =
+                new DynamicGameEventListener<>(new Ears());
+        private final List<Noise> fresh = new ArrayList<>();
+        private Map<UUID, Seen> seen = new HashMap<>();
+        @Nullable private Noise following;
+        private int followedAt;
+        private boolean swept;
+        private int sweptAt;
+        private int clickedAt;
+        // How near it has come to the noise, and when it last came nearer.
+        private double nearest;
+        private int nearerAt;
+        @Nullable private Vec3 walkingTo;
+        @Nullable private LivingEntity before;
+
+        /** Where the noise it follows came from, or null while it has heard none. */
+        @Nullable
+        Vec3 heard() {
+            return following == null ? null : following.at;
+        }
+
+        @Override
+        Control control() {
+            return Control.STEERED;
+        }
+
+        @Override
+        boolean mayUseBasics() {
+            return true;
+        }
+
+        @Override
+        void begin() {
+            before = mob.getTarget();
+            mob.setTarget(null);
+            ears.add(level());
+            listenToPlayers(); // what they were doing, so that the next tick can tell
+            fresh.clear();
+
+            play("eye_seals", SEAL_TICKS / 2, SEAL_TICKS);
+            loop("sightless");
+            glow(0.05F);
+            Vec3 eye = eye();
+            Fx.sound(level(), eye, SoundEvents.ENDERMAN_SCREAM, 3, 0.5);
+            Fx.sound(level(), eye, SoundEvents.ENDERMAN_DEATH, 1.5, 1.6);
+            Fx.sound(level(), eye, SoundEvents.SCULK_SHRIEKER_BREAK, 2, 0.5);
+            Fx.burst(level(), ParticleTypes.SQUID_INK, eye, 30, 0.2, 0.12);
+            Fx.burst(level(), THEME.fading(1.5), eye, 20, 0.3, 0);
+        }
+
+        @Override
+        void tick(int age) {
+            ears.move(level());
+            mob.setTarget(null);
+            listenToPlayers();
+            choose();
+            fresh.clear();
+            showSealedEye(age);
+            if (remaining() <= OPENING_TICKS) {
+                open();
+                return;
+            }
+            showRipples(age);
+            if (!MoveSet.isAttacking(mob)) {
+                hunt(age);
+            }
+        }
+
+        @Override
+        void hurt(DamageSource source, float lost) {
+            // Every hit is a noise, wherever it came from: it turns to where the attacker stood.
+            if (source.getEntity() instanceof LivingEntity attacker && attacker != mob) {
+                fresh.add(new Noise(attacker.position(), Loudness.STRUCK, attacker.getUUID()));
+            }
+        }
+
+        @Override
+        void end(Ending ending) {
+            ears.remove(level());
+            if (ending == Ending.CUT_SHORT) {
+                return;
+            }
+            mob.getNavigation().stop();
+            LivingEntity next = nearestPlayer();
+            if (next == null && before != null && before.isAlive() && before.level() == level()) {
+                next = before;
+            }
+            if (next != null) {
+                face(next.position());
+                mob.setTarget(next);
+            }
+            Vec3 eye = eye();
+            Fx.sound(level(), eye, SoundEvents.ENDERMAN_SCREAM, 2, 1.2);
+            Fx.burst(level(), THEME.fading(2), eye, 30, 0.3, 0);
+            Fx.burst(level(), ParticleTypes.REVERSE_PORTAL, eye, 30, 0.2, 0.15);
+        }
+
+        /**
+         * Whom it hears, and so where it goes: the one place that decides it. The loudest noise
+         * wins, and of equally loud ones the nearest. A hit always turns it. Otherwise it stays
+         * with the one it follows while that one is heard, and for a moment after.
+         */
+        private void choose() {
+            Comparator<Noise> claim =
+                    Comparator.<Noise, Loudness>comparing(Noise::loudness)
+                            .thenComparingDouble(noise -> -noise.at.distanceToSqr(mob.position()));
+            Noise best = fresh.stream().max(claim).orElse(null);
+            if (best == null) {
+                return;
+            }
+            if (following != null
+                    && best.loudness != Loudness.STRUCK
+                    && best.loudness.compareTo(following.loudness) <= 0
+                    && age() - followedAt < HOLD_TICKS) {
+                UUID maker = following.maker;
+                best =
+                        fresh.stream()
+                                .filter(noise -> Objects.equals(noise.maker, maker))
+                                .max(claim)
+                                .orElse(null);
+                if (best == null) {
+                    return;
+                }
+            }
+            follow(best);
+        }
+
+        private void follow(Noise noise) {
+            boolean elsewhere = following == null || following.at.distanceToSqr(noise.at) > 1;
+            following = noise;
+            followedAt = age();
+            // More noise from the same place is worth another sweep, once the last is over.
+            if (elsewhere || age() - sweptAt > SWEEP_TICKS) {
+                swept = false;
+            }
+            if (!elsewhere) {
+                return;
+            }
+            nearest = Double.MAX_VALUE;
+            nearerAt = age();
+            if (age() - clickedAt >= 8) {
+                clickedAt = age();
+                Fx.sound(level(), noise.at, SoundEvents.SCULK_CLICKING, 2.5, 0.7);
+                Fx.sound(level(), eye(), SoundEvents.ENDERMAN_AMBIENT, 1.5, 0.5);
+                Fx.burst(level(), THEME.dust(1.6), noise.at.add(0, 0.4, 0), 10, 0.25, 0);
+            }
+        }
+
+        /** Adds a noise if it is near enough to be heard. */
+        private void notice(Vec3 at, Loudness loudness, @Nullable UUID maker) {
+            String range =
+                    loudness == Loudness.QUIET ? "sightless_quiet_range" : "sightless_loud_range";
+            if (at.distanceTo(mob.position()) <= grown(values.get(range))) {
+                fresh.add(new Noise(at, loudness, maker));
+            }
+        }
+
+        /** What can be told from the players themselves. Projectiles are heard by the ears. */
+        private void listenToPlayers() {
+            Map<UUID, Seen> now = new HashMap<>();
+            for (ServerPlayer player : level().players()) {
+                if (!Effects.canAffect(player)) {
+                    continue;
+                }
+                Vec3 at = player.position();
+                float health = player.getHealth() + player.getAbsorptionAmount();
+                Seen last = seen.get(player.getUUID());
+                now.put(player.getUUID(), new Seen(at, player.onGround(), health));
+                // A swing that began since its last tick.
+                boolean attacks = player.swinging && player.swingTime < 0;
+                UseAnim use = player.getUseItem().getUseAnimation();
+                boolean eats = player.isUsingItem() && (use == UseAnim.EAT || use == UseAnim.DRINK);
+                if (attacks || eats || last != null && health < last.health) {
+                    notice(at, Loudness.LOUD, player.getUUID());
+                }
+                if (last == null) {
+                    continue;
+                }
+                Vec3 step = at.subtract(last.at);
+                boolean jumped = last.grounded && !player.onGround() && step.y > 0.1;
+                boolean landed = !last.grounded && player.onGround();
+                if (jumped || landed) {
+                    notice(at, Loudness.LOUD, player.getUUID());
+                    continue;
+                }
+                boolean rides = player.isPassenger() || player.isFallFlying();
+                if (!player.isShiftKeyDown()
+                        && step.horizontalDistance() > STEP
+                        && (player.onGround() || rides || player.isInWater())) {
+                    Loudness loudness =
+                            player.isSprinting() || rides ? Loudness.LOUD : Loudness.QUIET;
+                    notice(at, loudness, player.getUUID());
+                }
+            }
+            seen = now;
+        }
+
+        /** Walks to the noise and sweeps there, then stands and listens. */
+        private void hunt(int age) {
+            if (following == null || swept) {
+                stand("sightless");
+                return;
+            }
+            Vec3 spot = following.at;
+            Vec3 way = spot.subtract(mob.position());
+            double reach = values.get("swipe_reach") * 0.75 + mob.getBbWidth() / 2;
+            boolean there = way.horizontalDistance() <= reach && Math.abs(way.y) < grown(3);
+            boolean moved = walkingTo == null || walkingTo.distanceToSqr(spot) > 0.25;
+            if (!there && (moved || age % 10 == 0)) {
+                walkingTo = spot;
+                mob.getNavigation().moveTo(spot.x, spot.y, spot.z, values.get("sightless_speed"));
+            }
+            // Also when it can get no nearer, such as to someone up high. Not while it is in the
+            // air, as after a hit, when it can't look for a way.
+            double distance = way.length();
+            if (distance < nearest - 0.25 || !mob.onGround()) {
+                nearest = Math.min(nearest, distance);
+                nearerAt = age;
+            }
+            boolean stuck = age - nearerAt > STUCK_TICKS;
+            if (!there && !stuck) {
+                loop("sightless_walk");
+                return;
+            }
+            stand("sightless");
+            face(spot);
+            if (remaining() > OPENING_TICKS + SWEEP_TICKS && useBasic("swipe", null)) {
+                swept = true;
+                sweptAt = age;
+            }
+        }
+
+        private void stand(String animation) {
+            mob.getNavigation().stop();
+            walkingTo = null;
+            loop(animation);
+        }
+
+        /** The warning that it will see again: it stops and turns to the nearest player. */
+        private void open() {
+            if (remaining() == OPENING_TICKS) {
+                play("eye_opens", OPENING_TICKS - 4, OPENING_TICKS);
+                Fx.sound(level(), eye(), SoundEvents.ENDERMAN_STARE, 3, 1.2);
+                Fx.sound(level(), eye(), SoundEvents.PORTAL_TRIGGER, 0.6, 1.8);
+            }
+            if (MoveSet.isAttacking(mob)) {
+                return;
+            }
+            stand("sightless");
+            LivingEntity nearest = nearestPlayer();
+            if (nearest != null) {
+                face(nearest.position());
+            }
+            // A slit that widens.
+            Vec3 eye = eye();
+            double open = 1 - (double) remaining() / OPENING_TICKS;
+            Vec3 side = Fx.side(Vec3.directionFromRotation(0, mob.getYRot()));
+            for (int i = -3; i <= 3; i++) {
+                double along = i / 3.0;
+                Vec3 at = eye.add(side.scale(along * 0.5));
+                Vec3 lid = new Vec3(0, 0.35 * open * (1 - along * along), 0);
+                Fx.dot(level(), THEME.dust(0.8), at.add(lid));
+                Fx.dot(level(), THEME.dust(0.8), at.subtract(lid));
+            }
+            Fx.gather(level(), ParticleTypes.REVERSE_PORTAL, eye, 1.2, 3);
+        }
+
+        /**
+         * Black over the eyes, which players without the model see too. Little of it, as ink
+         * lingers and would hide the whole head.
+         */
+        private void showSealedEye(int age) {
+            if (remaining() <= OPENING_TICKS) {
+                return;
+            }
+            if (age % 2 == 0) {
+                Fx.burst(level(), BLACK.dust(1.2), eye(), 3, 0.1, 0);
+            }
+        }
+
+        /** Rings that spread from the noise it follows, one after another. */
+        private void showRipples(int age) {
+            if (following == null || swept && age - sweptAt > HOLD_TICKS || age % 5 != 0) {
+                return;
+            }
+            Vec3 floor = Aim.ground(mob, following.at).add(0, 0.15, 0);
+            int wave = age / 5 % 3;
+            double radius = 0.3 + 0.8 * wave;
+            Fx.ring(level(), THEME.dust(1.4 - 0.3 * wave), floor, radius, 8 + 9 * wave, 0);
+        }
+
+        private Vec3 eye() {
+            return Aim.point(mob, 0.3, grown(EYE_HEIGHT), 0);
+        }
+
+        @Nullable
+        private LivingEntity nearestPlayer() {
+            return Effects.playersNear(mob, mob.getAttributeValue(Attributes.FOLLOW_RANGE)).stream()
+                    .min(Comparator.comparingDouble(mob::distanceToSqr))
+                    .orElse(null);
+        }
+
+        private void face(Vec3 point) {
+            Vec3 way = point.subtract(mob.position());
+            float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+            mob.setYRot(yaw);
+            mob.setYHeadRot(yaw);
+            mob.setYBodyRot(yaw);
+        }
+
+        /** Hears arrows and other projectiles, shot and landing. */
+        private final class Ears implements GameEventListener {
+            @Override
+            public PositionSource getListenerSource() {
+                return new EntityPositionSource(mob, mob.getEyeHeight());
+            }
+
+            @Override
+            public int getListenerRadius() {
+                return (int) Math.ceil(grown(values.get("sightless_loud_range")));
+            }
+
+            @Override
+            public boolean handleGameEvent(
+                    ServerLevel level,
+                    Holder<GameEvent> event,
+                    GameEvent.Context context,
+                    Vec3 at) {
+                Entity source = context.sourceEntity();
+                if (event.equals(GameEvent.PROJECTILE_SHOOT) && source != mob) {
+                    // Where the shooter stands. Without one, such as a dispenser, where it began.
+                    notice(
+                            source == null ? at : source.position(),
+                            Loudness.LOUD,
+                            source == null ? null : source.getUUID());
+                    return true;
+                }
+                if (event.equals(GameEvent.PROJECTILE_LAND)
+                        && source instanceof Projectile projectile
+                        && projectile.getOwner() != mob
+                        // One that hit it is told by the hit.
+                        && !mob.getBoundingBox().inflate(0.75).contains(projectile.position())) {
+                    Entity owner = projectile.getOwner();
+                    notice(
+                            projectile.position(),
+                            Loudness.LOUD,
+                            (owner == null ? projectile : owner).getUUID());
+                    return true;
+                }
+                return false;
+            }
         }
     }
 }

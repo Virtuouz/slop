@@ -8,6 +8,8 @@
   players read are new, one for Netherite and one for Nether Star. IDs and commands stay the same.
 - An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
   the new defaults.
+- The enderman boss has a weak state, Sightless: its eye seals shut and it hunts by sound, so
+  sneaking and standing still hide you.
 - `/affix move` makes a titled miniboss use one of its moves.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.

@@ -105,4 +105,13 @@ Every one also has an enrage roar.
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold burst and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.
 
-`behavior/Exposure` is the engine. No miniboss has a state yet: each gets its own, which may change any of the numbers above.
+`behavior/Exposure` is the engine. Each miniboss gets its own state, which may change any of the numbers above.
+
+**Void Herald: Sightless** (9 s). Its eye tears and seals shut with a scream. It can't teleport in any way, projectiles hit it, and its normal AI chooses nothing. It walks (`sightless_speed` 1.2) to the last noise it heard and sweeps there with Swipe:
+
+- Heard within 16 blocks (`sightless_loud_range`): sprinting, jumping, landing, swinging, taking damage, shooting, eating and drinking, and a projectile landing.
+- Heard within 5 blocks (`sightless_quiet_range`): walking.
+- Silent: sneaking and standing still. Jumping and landing are heard even from a sneaking player.
+- Every hit it takes is a noise at the attacker's place, at any distance.
+
+In a group the loudest wins (a hit, then running and fighting, then walking), and of equally loud ones the nearest. A hit always turns it. Otherwise it stays with a noise's maker for 1 s before another that is no louder can take over, so a friend can lure it away by running. The noise it follows shows as violet ripples. A second before the end it stops, turns to the nearest player and opens its eye.

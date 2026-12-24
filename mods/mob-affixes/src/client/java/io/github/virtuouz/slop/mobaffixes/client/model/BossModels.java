@@ -68,6 +68,8 @@ public final class BossModels {
                                     "void_pull", 1.5F,
                                     "void_gaze", 1.5F,
                                     "rift_orbs", 1F,
+                                    "eye_seals", 0.4F,
+                                    "eye_opens", 0.8F,
                                     "enrage", 1F)),
                     new Look(
                             "hexmother",
