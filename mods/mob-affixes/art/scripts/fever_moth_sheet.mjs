@@ -29,7 +29,9 @@ stack(dir+'fever_moth_poses.png',2100,[row([panel(both('idle',t),800,700,{yaw:21
  panel(alone('cocoon',1),600,700,{yaw:195,pitch:8,scale:4.1,label:'COCOON',...day})])]);
 // close: her head and upper body, and the second head
 {const bone=n=>M.bones.find(b=>b.name==n);
- const close=(n,dy,yaw,pitch,S,label,anim,at)=>{M.pose=anim?M.sample(anim,at):null;const mx=M.matrix(bone(n)),p=bone(n).pivot,q=[p[0],p[1]+dy,p[2]],c=[0,1,2].map(i=>mx[i*4]*q[0]+mx[i*4+1]*q[1]+mx[i*4+2]*q[2]+mx[i*4+3]);M.pose=null;
-  const v=view(yaw,pitch,c),o=new Uint8ClampedArray(700*700*4);scene(o,700,700,[{m:M,x:350/S-v[0],anim,t:at}],{yaw,pitch,scale:S,base:350+v[1]*S,floor:[92,98,108]});text(o,700,label,label.length*6+16,10,3);return{o,W:700}};
- stack(dir+'fever_moth_close.png',1400,[row([close('head',6,180,0,19,'FRONT','idle',0),close('head',6,213,4,19,'THREE QUARTER','idle',0)]),
+ const close=(n,dy,yaw,pitch,S,label,anim,at,W=700,H=700,o=M,bg=[92,98,108])=>{M.pose=anim?M.sample(anim,at):null;const mx=M.matrix(bone(n)),p=bone(n).pivot,q=[p[0],p[1]+dy,p[2]],c=[0,1,2].map(i=>mx[i*4]*q[0]+mx[i*4+1]*q[1]+mx[i*4+2]*q[2]+mx[i*4+3]);M.pose=null;
+  const v=view(yaw,pitch,c),b=new Uint8ClampedArray(W*H*4);scene(b,W,H,[{m:o,x:W/2/S-v[0],anim,t:at}],{yaw,pitch,scale:S,base:H/2+v[1]*S,floor:bg,bg});text(b,W,label,label.length*6+16,10,3);return{o:b,W}};
+ // the face: head and shoulders from three sides
+ stack(dir+'fever_moth_face.png',1920,[row([close('head',4,180,0,27,'FRONT','idle',0,640,800),close('head',4,214,3,27,'THREE QUARTER','idle',0,640,800),close('head',4,268,0,27,'SIDE','idle',0,640,800)])]);
+ stack(dir+'fever_moth_close.png',1400,[row([close('head',-8,180,0,13,'FRONT','idle',0),close('head',-8,218,6,13,'THREE QUARTER','idle',0)]),
   row([close('tail_head',12,180,0,12,'THE OTHER MOUTH','tail_strike',.95),close('tail_head',10,235,10,12,'OPENING','tail_strike',.95)])])}

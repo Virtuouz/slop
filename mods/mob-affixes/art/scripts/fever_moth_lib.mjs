@@ -4,21 +4,29 @@ import fs from'node:fs';
 import{Model,png,FACES}from'./lib.mjs';
 import{sh,mix,stone}from'./kit.mjs';
 export{Model,FACES,png,sh,mix,stone};
-/** A painter may return null: that texel is see-through. */
+/** Like lib's Model, but every cube has px texels to the unit (option px, default 1; her face has 4), so sizes may be
+ *  fractions, and a painter may return null for a see-through texel. Box UV cannot say that: faces are written one by one. */
 export class Cut extends Model{
- pack(){const cs=this.bones.flatMap(b=>b.cubes),dim=c=>c.px?[c.size[0]*c.px,c.size[1]*c.px]:[2*(c.size[0]+c.size[2]),c.size[1]+c.size[2]];
+ cube(bone,from,size,mat,o={}){super.cube(bone,from,size,mat,o);this.bones.find(b=>b.name==bone).cubes.at(-1).px=o.px||1;return this}
+ cubes(){return this.bones.flatMap(b=>b.cubes)}
+ rect(c,F){return F.r(...c.size.map(v=>{const n=v*c.px;if(Math.abs(n-Math.round(n))>1e-6)throw Error('size '+c.name+' '+c.size);return Math.round(n)}))}
+ pack(){const cs=this.cubes(),dim=c=>[2*(c.size[0]+c.size[2])*c.px,(c.size[1]+c.size[2])*c.px];
   let x=0,y=0,row=0;for(const c of[...cs].sort((a,b)=>dim(b)[1]-dim(a)[1])){const[w,h]=dim(c);if(x+w>this.tw){x=0;y+=row;row=0}if(y+h>this.th)throw Error('texture full '+y);c.uv=[x,y];x+=w;row=Math.max(row,h)}
   this.used=y+row;
-  for(const c of cs)for(const[f,F]of Object.entries(FACES)){let[u,v,w,h]=F.r(...c.size);if(!w||!h||c.px&&f!='north')continue;if(c.px){w*=c.px;h*=c.px}const p=c.mat(f,w,h,this.r,c);let last=[40,30,48];for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
+  for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=this.rect(c,F);if(!w||!h)continue;const p=c.mat(f,w,h,this.r,c);let last=[40,30,48];for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
    if(!t){this.tex.set([...last,0],k);continue}last=t.slice(0,3);const[r,g,b,gl]=t;this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this}
- fine(){return this.bones.flatMap(b=>b.cubes).filter(c=>c.px)}
- // lib.mjs lists the corners of down faces the wrong way round, which would hide them
- quads(){const F=new Map,B=new Set;for(const c of this.fine()){F.set(c.uv+'',c);B.add([c.uv[0]+c.size[0],c.uv[1]]+'')}
-  return super.quads().filter(q=>!B.has(q.uv[0]+','+q.uv[1])).map(q=>{const c=F.get(q.uv[0]+','+q.uv[1]);return c?{...q,uv:[c.uv[0],c.uv[1],c.size[0]*c.px,c.size[1]*c.px]}:q}).map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
-  return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}
- geo(){const g=super.geo(),F=this.fine();for(const b of g['minecraft:geometry'][0].bones)for(const q of b.cubes){const c=F.find(c=>c.uv===q.uv);if(c)q.uv={north:{uv:c.uv,uv_size:[c.size[0]*c.px,c.size[1]*c.px]}}}return g}
- bbmodel(){const m=super.bbmodel(),F=this.fine();for(const e of m.elements){const c=F.find(c=>c.uv===e.uv_offset);if(!c)continue;e.box_uv=false;const[x,y]=c.uv;
-  for(const[k,f]of Object.entries(e.faces))if(k=='north')f.uv=[x,y,x+c.size[0]*c.px,y+c.size[1]*c.px];else{f.uv=[0,0,0,0];f.texture=null}}return m}}
+ quads(){const old=this.cubes().map(c=>c.size);this.cubes().forEach((c,i)=>c.uvs=Object.values(FACES).map(F=>this.rect(c,F)));
+  // lib's quads lays the faces out one texel to the unit; put each cube's own rectangles in instead
+  const out=[];for(const b of this.bones)for(const c of b.cubes){const one=Object.assign(Object.create(Model.prototype),{bones:this.bones.map(q=>({...q,cubes:q===b?[c]:[]})),pose:this.pose,uvList:c});
+   let k=0;const fs=Object.values(FACES),kept=fs.map((F,i)=>i).filter(i=>{const[,,w,h]=fs[i].r(...c.size);return w&&h});
+   for(const q of Model.prototype.quads.call(one)){const[u,v,w,h]=c.uvs[kept[k++]];out.push({...q,uv:[c.uv[0]+u,c.uv[1]+v,w,h]})}}
+  // lib.mjs lists the corners of down faces the wrong way round, which would hide them
+  return out.map(f=>{const[a,b,c]=f.p,u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+   return n.reduce((k,v,i)=>k+v*f.n[i],0)>0?{...f,p:[f.p[1],f.p[0],f.p[3],f.p[2]]}:f})}
+ faceUv(c){return Object.fromEntries(Object.entries(FACES).map(([f,F])=>{const[x,y,w,h]=this.rect(c,F),X=c.uv[0]+x,Y=c.uv[1]+y;return[f,f=='up'?[X+w,Y+h,X,Y]:f=='down'?[X+w,Y,X,Y+h]:[X,Y,X+w,Y+h]]}))}
+ geo(){const g=super.geo(),F=new Map(this.cubes().map(c=>[c.uv,c]));for(const b of g['minecraft:geometry'][0].bones)for(const q of b.cubes){const c=F.get(q.uv);
+  q.uv=Object.fromEntries(Object.entries(this.faceUv(c)).filter(([,[a,b,x,y]])=>a!=x&&b!=y).map(([f,[a,b,x,y]])=>[f,{uv:[a,b],uv_size:[x-a,y-b]}]))}return g}
+ bbmodel(){const m=super.bbmodel(),F=new Map(this.cubes().map(c=>[c.uv,c]));m.meta.box_uv=false;for(const e of m.elements){const c=F.get(e.uv_offset);e.box_uv=false;const u=this.faceUv(c);for(const[k,f]of Object.entries(e.faces))f.uv=u[k]}return m}}
 
 const app=(a,p)=>{const[x,y,z]=p,R=Math.PI/180,c=Math.cos(a[1]*R),s=Math.sin(a[1]*R),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*R),S=Math.sin(a[0]*R);return[X,C*y-S*Z,S*y+C*Z]};
 /** Screen position (units) of a model point. */
