@@ -1,0 +1,31 @@
+{
+  "size": 1.45,
+  "speeds": {
+    "walk": 1.55
+  },
+  "strikes": {
+    "single_verdict": 1.5
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_halo"
+      ],
+      [
+        "warn_eyes"
+      ]
+    ]
+  },
+  "parts": {
+    "blood_ward": {
+      "show": [
+        "ward_threads"
+      ]
+    },
+    "playing_rusted_halo": {
+      "show": [
+        "burst"
+      ]
+    }
+  }
+}

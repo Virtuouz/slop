@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
@@ -344,6 +345,11 @@ final class EvokerAbilities {
         }
 
         @Override
+        public void onDeath(Mob mob, DamageSource source, Values values) {
+            MobLooks.mark(mob, ID, false);
+        }
+
+        @Override
         public void tick(Mob mob, Values values) {
             if (mob.tickCount % DRAW_TICKS != 0) {
                 return;
@@ -351,6 +357,8 @@ final class EvokerAbilities {
             ServerLevel level = (ServerLevel) mob.level();
             Vec3 heart = mob.getBoundingBox().getCenter();
             List<Vex> servants = servants(mob, values);
+            // Its look shows the threads too.
+            MobLooks.mark(mob, ID, !servants.isEmpty());
             for (Vex vex : servants) {
                 ArchsummonerMoves.thread(level, heart, vex.getBoundingBox().getCenter(), SIZE);
             }
