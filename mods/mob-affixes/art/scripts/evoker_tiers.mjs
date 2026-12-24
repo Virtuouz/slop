@@ -1,7 +1,7 @@
 // The evoker from Leather to Iron leads up to today's boss, which is the Diamond tier.
 // The same habit, gold band, gem, halo and chained book, each poorer and less finished the lower the tier.
 import{Model,stone,stamp,wave}from'./kit.mjs';
-import{RED,HOTR,DRY,GOLD,cold,habit,orphrey,waxen,rusted,hide,hidebound,leaf,flame,sides,ring,ray,strut,limb,chain,packed,glowing,find}from'./evoker_lib.mjs';
+import{RED,HOTR,DRY,GOLD,cold,habit,orphrey,waxen,rusted,hide,hidebound,leaf,flame,sides,ring,ray,strut,limb,chain,packed,glowing,banner,find}from'./evoker_lib.mjs';
 import{rigLow,animate,fine,STRIKES}from'./evoker_anims.mjs';
 import fs from'node:fs';
 import{png}from'./lib.mjs';
@@ -27,7 +27,7 @@ const bookcover=side=>(f,w,h,r)=>{const scr=new Set();for(let n=0;n<2;n++){let x
   const fore=(f=='north')==(side>0)?x:w-1-x,spine=w-1-fore,edge=x==0||y==0||x==w-1||y==h-1;
   let c=[84,38,30];if(spine<1)c=[44,22,20];else if(spine==1)c=[112,56,40];else if(edge)c=[52,26,22];else if(scr.has(y*w+x))c=[132,84,60];else if(fore<2&&y>h*.3&&y<h*.75)c=[102,54,40];
   return[...c,0]}};
-export function evoker(t){const m=glowing(packed((tw,th)=>build(t,tw,th)));animate(m,t);fine(m);return m}
+export function evoker(t){const m=glowing(packed((tw,th)=>build(t,tw,th)));banner(m,16,[8,8,10][t],[8,15,8][t]);animate(m,t);fine(m);return m}
 function build(t,tw,th){
  const{vest,vest2,collar}=CLOTH[t],gold=t==1,zealot=t==2,hier=false,D=DIM[t],{hip,sy,cw,hw,hh,ua,fa,sw}=D,hcw=cw/2;
  const m=new Model('evoker_'+TIERS[t],tw,th,29+t);
