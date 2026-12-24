@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,12 +50,14 @@ final class HeldLayer extends BlockAndItemGeoLayer<BossAnimations> {
     @Override
     protected ItemStack getStackForBone(GeoBone bone, BossAnimations boss) {
         Mob mob = renderer.getCurrentEntity();
+        // A witch's potion is in no hand in the normal game. Her looks drink with the right one.
+        boolean leftHanded = mob.isLeftHanded() && !(mob instanceof Witch);
         LookSpec.Anchor right = at(bone, "item_right");
         if (right != null) {
-            return drawn(mob.isLeftHanded() ? mob.getOffhandItem() : mob.getMainHandItem());
+            return drawn(leftHanded ? mob.getOffhandItem() : mob.getMainHandItem());
         }
         if (at(bone, "item_left") != null) {
-            return drawn(mob.isLeftHanded() ? mob.getMainHandItem() : mob.getOffhandItem());
+            return drawn(leftHanded ? mob.getMainHandItem() : mob.getOffhandItem());
         }
         return null;
     }

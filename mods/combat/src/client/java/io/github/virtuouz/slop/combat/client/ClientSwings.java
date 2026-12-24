@@ -72,6 +72,11 @@ final class ClientSwings {
         this.stamina = stamina;
     }
 
+    /** Whether the last swing is still running, and so no block can go up. */
+    boolean swinging() {
+        return !timer.free(ticks, 0);
+    }
+
     static ClientSwings register(StaminaBar stamina) {
         ClientSwings swings = new ClientSwings(stamina);
         ClientPreAttackCallback.EVENT.register(swings::attackKey);
@@ -123,6 +128,7 @@ final class ClientSwings {
                 || !player.isAlive()
                 || player.isHandsBusy()
                 || player.isUsingItem()
+                || ClientBlocks.isUp()
                 || !stack.isItemEnabled(player.level().enabledFeatures())
                 || client.hitResult instanceof EntityHitResult hit
                         && VanillaAttacks.atOnce(hit.getEntity())) {

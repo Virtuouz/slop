@@ -17,6 +17,9 @@
 - Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
   falls off, and one that lies in its grave and gets up again (with `tier_looks` on). It is heard
   getting up a little earlier than before.
+- Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
+- Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
+  each throw and drinks her potions (with `tier_looks` on).
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different

@@ -59,6 +59,22 @@ abstract class PlayerMixin {
         }
     }
 
+    /**
+     * A weapon's perfect block counts as a shield's for the attacker, but an axe then has no shield
+     * to disable.
+     */
+    @WrapOperation(
+            method = "blockUsingShield",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/world/entity/player/Player;disableShield()V"))
+    private void slop_combat$onlyARaisedShield(Player player, Operation<Void> original) {
+        if (player.isUsingItem()) {
+            original.call(player);
+        }
+    }
+
     /** No sweep: the attack's shape already takes several enemies. */
     @WrapOperation(method = "attack", constant = @Constant(classValue = SwordItem.class))
     private boolean slop_combat$noSweep(Object item, Operation<Boolean> original) {
