@@ -6,8 +6,8 @@ are named, how to add a look, and what each of the seven families must look like
 Adding a look needs no Java: the game finds it by its files. Players without GeckoLib or without
 the mod see the vanilla mob, at the size the server gives it, with the tier particles.
 
-**Tier looks are off until the art for them has arrived.** To see them, set `tier_looks` to `true`
-in `config/slop_mob_affixes_client.json` and restart the game. While it is off,
+**Tier looks are on for everyone with GeckoLib.** A player can set `tier_looks` to `false` in
+`config/slop_mob_affixes_client.json` and restart the game. While it is off,
 bosses keep their GeckoLib models and every other mob is vanilla. `glow_distance` in the same file
 is how far a tier look's glow is drawn (default 32 blocks, times the mob's size), and
 `detail_distance` how far its small detail is (default 16 blocks, also times the size). Beyond
