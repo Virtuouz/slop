@@ -82,7 +82,9 @@ Made on 2026-12-23. These win over anything above.
 - The owner asked for more abilities, beams and projectiles, and for fights that each need a different answer. The moves below replace the table under "Move sets".
 - Moves are named in the config by `<move>_windup_seconds`, `<move>_cooldown_seconds` and so on.
 - The pulses of an enraged Cataclysm each get the full 1.5 s warning.
-- The Walking Cataclysm is 1.15 times creeper size, so its hitbox matches the model.
+- Each tier has its own size (`sizes` in the config). Netherite and Nether Star bosses also have a
+  hitbox width of their own, as wide as the body of the model. A warning is long enough to walk out
+  of its area.
 
 ### Final fights
 

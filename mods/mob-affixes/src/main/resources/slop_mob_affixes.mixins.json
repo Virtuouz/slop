@@ -15,7 +15,8 @@
     "RangedAttackMixin",
     "SlimeMixin",
     "SpellGoalMixin",
-    "SwellGoalMixin"
+    "SwellGoalMixin",
+    "ThrownPotionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -86,6 +86,9 @@ A config from an older version is copied to `slop_mob_affixes.json.old` when it 
 - Every move has its own settings, named `<move>_<setting>`, such as `fissure_damage`. Netherite
   minibosses do twice the damage shown there, and Nether Star ones three times.
 - The witch boss's curses show up as the Bad Luck effect.
+- Players' games only know a mob's height and vanilla width grown with it. Where a boss is wider,
+  invisible interaction entities around it take the hits and clicks. F3+B shows both boxes, and the
+  boss's name doesn't show when the crosshair is on the wider part.
 - Open graves are forgotten when the server restarts.
 - Minibosses despawn like other monsters when no player is near.
 - An Unstable creeper blows up before its flashing looks finished, because the player's game doesn't

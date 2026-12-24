@@ -41,7 +41,6 @@ class MoveSet implements Behavior {
 
     static final String PAUSE = "move.pause";
     private static final String GAP = "move.exposure_gap";
-    private static final float TURN_DEGREES = 12;
 
     private final Enrage enrage;
     private final List<Move> moves;
@@ -355,17 +354,7 @@ class MoveSet implements Behavior {
     }
 
     private void advance(Attack attack, int tick, Values values) {
-        if (attack.reachable() && attack.move.facesTarget(attack, tick)) {
-            face(attack.mob, attack.target);
-        }
-        if (tick < attack.windUp) {
-            attack.move.warn(attack, tick);
-        } else if (tick == attack.windUp) {
-            attack.move.strike(attack);
-        } else {
-            attack.move.follow(attack, tick - attack.windUp);
-        }
-        if (tick >= attack.windUp + attack.move.recovery(attack)) {
+        if (attack.step(tick)) {
             end(attack);
             count(attack.move, attack.mob, values);
         }
@@ -404,11 +393,5 @@ class MoveSet implements Behavior {
     /** A move asks for the weak state to start as soon as the move is over. */
     static void askForExposure(Mob mob) {
         mob.setAttached(EXPOSURE_ASKED, true);
-    }
-
-    private static void face(Mob mob, LivingEntity target) {
-        mob.lookAt(target, TURN_DEGREES, 30);
-        mob.setYHeadRot(mob.getYRot());
-        mob.setYBodyRot(mob.getYRot());
     }
 }

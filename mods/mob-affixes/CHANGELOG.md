@@ -8,6 +8,10 @@
   players read are new, one for Netherite and one for Nether Star. IDs and commands stay the same.
 - An older config is kept as `slop_mob_affixes.json.old`, and its tiers and rewards are reset to
   the new defaults.
+- Mobs grow with their tier, and the Netherite and Nether Star bosses are giants. Their areas and
+  warnings grow with them. The sizes and hitbox widths are in the config under `sizes`.
+- Giant bosses step higher, break leaves and plants in their way (`giants` in the config), and move
+  to a target that they can't reach.
 - `/affix move` makes a titled miniboss use one of its moves.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.

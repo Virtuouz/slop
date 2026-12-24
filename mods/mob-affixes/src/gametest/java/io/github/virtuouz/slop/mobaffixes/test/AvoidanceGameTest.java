@@ -142,6 +142,15 @@ public final class AvoidanceGameTest implements FabricGameTest {
         double[] walked = {0};
         helper.onEachTick(() -> {
             long age = helper.getLevel().getGameTime() - started[0];
+            if (graves) {
+                // Only the move is on trial, not the claws of the dead it raises.
+                helper.getLevel()
+                        .getEntitiesOfClass(
+                                Zombie.class,
+                                boss.getBoundingBox().inflate(24),
+                                zombie -> zombie != boss)
+                        .forEach(zombie -> zombie.setNoAi(true));
+            }
             if (!cow.isAlive() || age < NOTICE || age > 120 || walked[0] >= far[0]) {
                 return;
             }

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.BlockPos;
@@ -24,8 +25,8 @@ final class Giants {
     private static final int TRAMPLE_TICKS = 5;
 
     /** Plants and the like that give way. Crops, containers and solid blocks are not among them. */
-    private static final java.util.Set<Block> PLANTS =
-            java.util.Set.of(
+    private static final Set<Block> PLANTS =
+            Set.of(
                     Blocks.COBWEB,
                     Blocks.VINE,
                     Blocks.CAVE_VINES,
