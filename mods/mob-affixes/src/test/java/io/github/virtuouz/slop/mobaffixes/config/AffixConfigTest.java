@@ -95,6 +95,36 @@ class AffixConfigTest {
         }
     }
 
+    @Test
+    void whomAMoveIsAimedAtIsAWord() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 2, "keywords": {"gravelord": {"values": \
+                        {"chain_drag_picks": "other"}}}}\
+                        """);
+        assertTrue(file.load());
+        assertEquals(
+                Pick.OTHER.ordinal(), file.get().value(Keywords.GRAVELORD, "chain_drag_picks"));
+        assertTrue(Files.readString(dir.resolve("test.json")).contains("\"other\""));
+        for (String wrong : List.of("\"nearest\"", "2", "\"OTHER\"")) {
+            String json =
+                    "{\"config_version\": 2, \"keywords\": {\"gravelord\": {\"values\":"
+                            + " {\"chain_drag_picks\": "
+                            + wrong
+                            + "}}}}";
+            var refused = file(json);
+            assertFalse(refused.load(), json);
+            var error =
+                    AffixConfig.CODEC
+                            .parse(JsonOps.INSTANCE, JsonParser.parseString(json))
+                            .error()
+                            .orElseThrow()
+                            .message();
+            assertTrue(error.contains("chain_drag_picks must be one of main, farthest"), error);
+        }
+    }
+
     /** Loads an older file twice, and checks that it was upgraded and kept once. */
     private AffixConfig upgrade(String old) throws IOException {
         var file = file(old);

@@ -546,7 +546,10 @@
         "unburdened_return_speed": 1.2,
         "unburdened_give_up_seconds": 3.0,
         "unburdened_lift_seconds": 1.5,
-        "unburdened_lift_delay_seconds": 0.5
+        "unburdened_lift_delay_seconds": 0.5,
+        "cleave_picks": "main",
+        "raise_dead_picks": "all",
+        "chain_drag_picks": "farthest"
       }
     },
     "bone_sovereign": {
@@ -611,7 +614,12 @@
         "bone_prison_collapse_damage": 10.0,
         "bone_prison_seconds": 2.5,
         "bone_prison_slow_level": 2.0,
-        "bone_prison_step_back": 7.0
+        "bone_prison_step_back": 7.0,
+        "aimed_arrow_picks": "other",
+        "royal_guard_picks": "all",
+        "arrow_rain_picks": "cluster",
+        "soul_lance_picks": "farthest",
+        "bone_prison_picks": "main"
       }
     },
     "walking_cataclysm": {
@@ -686,7 +694,12 @@
         "fissure_damage": 11.0,
         "fissure_lift": 0.7,
         "fissure_enraged_cracks": 3.0,
-        "fissure_fork_degrees": 30.0
+        "fissure_fork_degrees": 30.0,
+        "headbutt_picks": "main",
+        "lunge_picks": "farthest",
+        "magma_breath_picks": "main",
+        "ember_spit_picks": "all",
+        "fissure_picks": "cluster"
       }
     },
     "silk_tyrant": {
@@ -753,7 +766,12 @@
         "ambush_drop_windup_seconds": 1.5,
         "ambush_drop_lock_seconds": 0.6,
         "ambush_drop_radius": 2.5,
-        "ambush_drop_damage": 11.0
+        "ambush_drop_damage": 11.0,
+        "slash_picks": "main",
+        "web_pounce_picks": "farthest",
+        "silk_spit_picks": "other",
+        "silk_lash_picks": "marked",
+        "ambush_picks": "farthest"
       }
     },
     "void_herald": {
@@ -813,7 +831,12 @@
         "rift_orbs_turn_degrees": 5.0,
         "rift_orbs_seconds": 10.0,
         "rift_orbs_damage": 6.0,
-        "rift_orbs_levitation_seconds": 1.0
+        "rift_orbs_levitation_seconds": 1.0,
+        "swipe_picks": "main",
+        "veil_picks": "other",
+        "void_pull_picks": "all",
+        "void_gaze_picks": "all",
+        "rift_orbs_picks": "all"
       }
     },
     "hexmother": {
@@ -880,7 +903,11 @@
         "reckoning_health_step": 0.1,
         "reckoning_cloud_radius": 2.5,
         "reckoning_cloud_seconds": 3.0,
-        "reckoning_cloud_damage": 2.0
+        "reckoning_cloud_damage": 2.0,
+        "potion_bolt_picks": "main",
+        "triple_hex_picks": "all",
+        "lantern_ray_picks": "marked",
+        "crow_swarm_picks": "other"
       }
     },
     "archsummoner": {
@@ -949,7 +976,12 @@
         "price_ring_radius": 2.5,
         "price_call_range": 24.0,
         "price_first_seconds": 2.5,
-        "price_gap_seconds": 1.0
+        "price_gap_seconds": 1.0,
+        "fang_line_picks": "main",
+        "dark_congregation_picks": "all",
+        "crimson_verdict_picks": "cluster",
+        "grimoire_pages_picks": "all",
+        "blood_sigil_picks": "other"
       }
     },
     "cinder_spit": {
@@ -966,7 +998,8 @@
         "cinder_spit_zone_radius": 1.0,
         "cinder_spit_zone_seconds": 3.0,
         "cinder_spit_zone_damage": 0.35,
-        "cinder_spit_fire_seconds": 1.0
+        "cinder_spit_fire_seconds": 1.0,
+        "cinder_spit_other_chance": 0.25
       }
     },
     "cinder_dash": {
@@ -993,7 +1026,8 @@
         "lesser_fissure_min_range": 3.0,
         "lesser_fissure_range": 8.0,
         "lesser_fissure_radius": 1.1,
-        "lesser_fissure_lift": 0.3
+        "lesser_fissure_lift": 0.3,
+        "lesser_fissure_other_chance": 0.25
       }
     },
     "second_fuse": {
@@ -1038,7 +1072,8 @@
         "short_chain_range": 10.0,
         "short_chain_width": 1.0,
         "short_chain_pull_speed": 0.9,
-        "short_chain_pull_seconds": 0.8
+        "short_chain_pull_seconds": 0.8,
+        "short_chain_other_chance": 0.25
       }
     },
     "shallow_grave": {
@@ -1062,7 +1097,8 @@
         "rune_arrow_min_range": 4.0,
         "rune_arrow_range": 20.0,
         "rune_arrow_lock_seconds": 0.5,
-        "rune_arrow_speed": 1.4
+        "rune_arrow_speed": 1.4,
+        "rune_arrow_other_chance": 0.25
       }
     },
     "unsteady_magic": {
@@ -1086,7 +1122,8 @@
         "rune_circle_range": 16.0,
         "rune_circle_radius": 3.5,
         "rune_circle_gap_degrees": 80.0,
-        "rune_circle_close_seconds": 2.0
+        "rune_circle_close_seconds": 2.0,
+        "rune_circle_other_chance": 0.25
       }
     },
     "flesh_price": {
@@ -1108,7 +1145,8 @@
         "rift_step_pause_seconds": 3.0,
         "rift_step_damage": 0.85,
         "rift_step_range": 16.0,
-        "rift_step_radius": 1.5
+        "rift_step_radius": 1.5,
+        "rift_step_other_chance": 0.25
       }
     },
     "stray_orb": {
@@ -1123,7 +1161,8 @@
         "stray_orb_range": 20.0,
         "stray_orb_speed": 0.22,
         "stray_orb_turn_degrees": 5.0,
-        "stray_orb_seconds": 8.0
+        "stray_orb_seconds": 8.0,
+        "stray_orb_other_chance": 0.25
       }
     },
     "glance": {
@@ -1136,7 +1175,8 @@
         "glance_damage": 3.0,
         "glance_range": 16.0,
         "glance_seconds": 1.0,
-        "glance_look_degrees": 30.0
+        "glance_look_degrees": 30.0,
+        "glance_other_chance": 0.25
       }
     },
     "undertow": {
@@ -1151,7 +1191,8 @@
         "undertow_reach": 5.0,
         "undertow_seconds": 1.5,
         "undertow_strength": 0.2,
-        "undertow_interval_seconds": 0.2
+        "undertow_interval_seconds": 0.2,
+        "undertow_other_chance": 0.25
       }
     },
     "fang_cross": {
@@ -1198,7 +1239,8 @@
         "single_verdict_seconds": 3.0,
         "single_verdict_turn_degrees": 1.0,
         "single_verdict_start_degrees": 30.0,
-        "single_verdict_width": 0.6
+        "single_verdict_width": 0.6,
+        "single_verdict_other_chance": 0.25
       }
     },
     "silk_strand": {
@@ -1214,7 +1256,8 @@
         "silk_strand_speed": 1.1,
         "silk_strand_slow_seconds": 3.0,
         "silk_strand_slow_level": 2.0,
-        "silk_strand_bite_multiplier": 1.25
+        "silk_strand_bite_multiplier": 1.25,
+        "silk_strand_other_chance": 0.25
       }
     },
     "snare_leap": {
@@ -1228,7 +1271,8 @@
         "snare_leap_min_range": 2.0,
         "snare_leap_range": 8.0,
         "snare_leap_radius": 1.5,
-        "snare_leap_web_seconds": 3.0
+        "snare_leap_web_seconds": 3.0,
+        "snare_leap_other_chance": 0.25
       }
     },
     "ceiling_drop": {
@@ -1243,7 +1287,8 @@
         "ceiling_drop_radius": 1.5,
         "ceiling_drop_hidden_seconds": 1.0,
         "ceiling_drop_drop_seconds": 1.5,
-        "ceiling_drop_lock_seconds": 0.7
+        "ceiling_drop_lock_seconds": 0.7,
+        "ceiling_drop_other_chance": 0.25
       }
     },
     "brood_wrap": {
@@ -1275,7 +1320,8 @@
         "lesser_hex_damage": 3.0,
         "lesser_hex_range": 12.0,
         "lesser_hex_radius": 2.5,
-        "lesser_hex_effect_seconds": 4.0
+        "lesser_hex_effect_seconds": 4.0,
+        "lesser_hex_other_chance": 0.25
       }
     },
     "lantern_thread": {
@@ -1291,7 +1337,8 @@
         "lantern_thread_interval_seconds": 0.5,
         "lantern_thread_curse_max": 3.0,
         "lantern_thread_curse_mark_seconds": 8.0,
-        "lantern_thread_curse_damage_per_mark": 0.15
+        "lantern_thread_curse_damage_per_mark": 0.15,
+        "lantern_thread_other_chance": 0.25
       }
     },
     "ash_step": {

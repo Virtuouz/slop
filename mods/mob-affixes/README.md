@@ -51,6 +51,13 @@ It also moves on when its target dies, leaves, turns invisible, gets out of rang
 reached or seen for 8 s. A boss that turns to someone new makes a sound and draws a line of
 particles to them, and they hear a low tone. Mobs without a tier stay vanilla.
 
+A boss doesn't aim everything at that one player. In a group, some of its moves go to the one
+farthest away, to another one, or to where the most stand together, or are split between up to
+three. It turns to them before the warning starts, and someone picked that way hears a short chime.
+Iron and Diamond mobs aim a ranged ability at another player one time in four. Alone, nothing of
+this happens. Each boss move's `<move>_picks` in the config sets it: `main`, `farthest`, `other`,
+`cluster`, `marked` or `all`.
+
 ## Titled minibosses
 
 Each one is a different fight. They use one move at a time, show it before it lands, and get more

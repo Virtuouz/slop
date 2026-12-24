@@ -216,6 +216,12 @@ final class HexmotherMoves extends MoveSet {
         }
     }
 
+    /** The more curses, the more marked. */
+    @Override
+    protected double mark(Mob mob, LivingEntity foe, Values values) {
+        return Curse.marks(foe, values);
+    }
+
     private static boolean within(Mob mob, LivingEntity target, Values values, String range) {
         return mob.distanceTo(target) <= values.get(range);
     }
@@ -469,6 +475,18 @@ final class HexmotherMoves extends MoveSet {
             if (attack.reachable()) {
                 attack.spot = attack.target.position();
             }
+            // Shared, a circle for each player.
+            List<LivingEntity> players = attack.shared();
+            if (players.size() > 1) {
+                if (attack.reachable()) {
+                    attack.spots.clear();
+                    for (LivingEntity player :
+                            players.subList(0, Math.min(players.size(), Picks.SPREAD_MOST))) {
+                        attack.spots.add(Aim.ground(attack.mob, player.position()));
+                    }
+                }
+                return;
+            }
             attack.spots.clear();
             attack.spots.add(Aim.ground(attack.mob, attack.spot));
             if (attack.hurt.contains(attack.mob)) {
@@ -567,9 +585,11 @@ final class HexmotherMoves extends MoveSet {
 
         @Override
         boolean suits(Mob mob, LivingEntity target, Values values) {
+            // She gets away from whoever is nearest, not only from her target.
+            LivingEntity near = Picks.nearest(mob, target);
             return !mob.isPassenger()
-                    && within(mob, target, values, "smoke_step_range")
-                    && away(mob, target.position(), values.get("smoke_step_distance")).isPresent();
+                    && within(mob, near, values, "smoke_step_range")
+                    && away(mob, near.position(), values.get("smoke_step_distance")).isPresent();
         }
 
         @Override
@@ -595,13 +615,14 @@ final class HexmotherMoves extends MoveSet {
                 return;
             }
             Vec3 from = mob.position();
-            Optional<Vec3> spot = away(mob, attack.target.position(), attack.get("distance"));
+            LivingEntity near = Picks.nearest(mob, attack.target);
+            Optional<Vec3> spot = away(mob, near.position(), attack.get("distance"));
             if (spot.isEmpty()) {
                 return;
             }
             mob.getNavigation().stop();
             mob.teleportTo(spot.get().x, spot.get().y, spot.get().z);
-            mob.lookAt(attack.target, 180, 30);
+            mob.lookAt(near, 180, 30);
             mob.setYHeadRot(mob.getYRot());
             mob.setYBodyRot(mob.getYRot());
             puff(level, from);

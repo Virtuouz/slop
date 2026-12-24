@@ -58,6 +58,7 @@ record Ability(
         double testDistance,
         boolean harmless) {
     private static final double PAUSE_SECONDS = 3;
+    private static final double OTHER_CHANCE = 0.25;
 
     /**
      * @param tier the tier that rolls it, Iron or Diamond
@@ -86,6 +87,7 @@ record Ability(
         private Set<String> clashes = Set.of();
         private double testDistance = 5.5;
         private boolean harmless;
+        private boolean keepsTarget;
 
         private Builder(
                 Tier tier,
@@ -133,7 +135,17 @@ record Ability(
             return this;
         }
 
+        /** Its range is not for aiming, so it stays with the mob's target. */
+        Builder keepsTarget() {
+            keepsTarget = true;
+            return this;
+        }
+
         Ability build() {
+            // A ranged one is now and then aimed at another player in the fight.
+            if (move != null && !keepsTarget && values.containsKey(prefix + "range")) {
+                value("other_chance", OTHER_CHANCE);
+            }
             Keyword keyword =
                     new Keyword(
                             id,

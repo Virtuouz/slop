@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.Tiers;
@@ -43,12 +44,36 @@ public final class WeaponRoller {
     public record EffectChoice(ResourceLocation id, double minShare, double maxShare, int weight) {}
 
     /**
-     * The effects a weapon of this type may get. There are none yet: the effect data belongs to the
-     * effect engine, which lists its effects here.
+     * The effects a weapon of this type may get: those whose types it is in and that can act here.
      */
     private static List<EffectChoice> effectsFor(
             HolderLookup.Provider registries, ResourceLocation type) {
-        return List.of();
+        return all(registries, WeaponRegistries.EFFECTS).stream()
+                .filter(e -> e.value().weight() > 0)
+                .filter(e -> Weapons.asleep(e.value(), CombatSignals.isActive()).isEmpty())
+                .filter(e ->
+                        e.value().typeTag().map(tag -> isIn(registries, type, tag)).orElse(true))
+                .map(e ->
+                        new EffectChoice(
+                                e.id(),
+                                e.value().share().min(),
+                                e.value().share().max(),
+                                e.value().weight()))
+                .toList();
+    }
+
+    private static boolean isIn(
+            HolderLookup.Provider registries, ResourceLocation type, ResourceLocation tag) {
+        return registries
+                .lookup(WeaponRegistries.TYPES)
+                .flatMap(lookup -> lookup.get(TagKey.create(WeaponRegistries.TYPES, tag)))
+                .map(holders ->
+                        holders.stream()
+                                .anyMatch(holder ->
+                                        holder.unwrapKey()
+                                                .map(key -> key.location().equals(type))
+                                                .orElse(false)))
+                .orElse(false);
     }
 
     /**

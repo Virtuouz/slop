@@ -122,6 +122,38 @@ Every one also has an enrage roar.
 - The Archsummoner's ward is Resistance II, not I. At 20% there was little reason to go for the followers.
 - A test uses every damaging move of a Nether Star miniboss, calm and enraged, on a player in full Protection IV netherite. No single use may take all 20 health. Moves that only call others, and Grasping Dead, are left out of it.
 
+### Whom each move picks
+
+The main target is the one `Aggro` chooses. Each move's `<move>_picks` says whom it goes to:
+
+| Choice | Meaning |
+| --- | --- |
+| `main` | The main target |
+| `farthest` | The player farthest away that the move reaches |
+| `other` | A random player in the fight who isn't the main target |
+| `cluster` | Where the most players are caught |
+| `marked` | Someone the boss has marked: cursed, in silk, looking at it |
+| `all` | Every player the move reaches. A move that splits shares itself between them; another takes the main one |
+
+Only players in the fight that the boss sees and the move reaches are picked. If none fits, it is the
+main target. The one picked as `farthest` or `other` isn't the next one so picked while another
+could be. The choice stays until the move is over. When it isn't the main target, the boss turns to
+them first, at the same speed as during a warning, the warning starts only then, and they hear a
+short chime. A weak state picks for itself.
+
+| Miniboss | `main` | Others |
+| --- | --- | --- |
+| Creeper | Headbutt, Magma Breath | Cinder Lunge `farthest`. Ember Spit `all`: a gob at each of up to 3. Fissure `cluster`, and its forks go toward others |
+| Zombie | Cleave | Chain Drag `farthest`. Raise Dead `all`: the raised ones are spread. Grasping Dead takes every open grave, as ever |
+| Skeleton | Bone Prison | Aimed Arrow `other`. Soul Lance `farthest`. Arrow Rain `cluster`. Royal Guard `all`: each guard takes another |
+| Spider | Slash | Everything but Silk Spit takes someone in silk first. Silk Spit `other`. Web and Pounce, Ambush `farthest`. Silk Lash `marked` |
+| Enderman | Swipe | Behind the Veil `other`. Void Gaze, Void Pull `all` (they already catch everyone). Rift Orbs `all`: in turn, up to 3 |
+| Witch | Potion Bolt | Triple Hex `all`: a circle each, up to 3. Lantern Ray `marked`, the most curses. Crow Swarm `other`. Smoke Step goes away from the nearest |
+| Evoker | Fang Line | Grimoire Pages `all`: the fan is split. Blood Sigil `other`: drawn around them. Crimson Verdict `cluster`. Dark Congregation `all`: the followers are spread |
+
+An Iron or Diamond ability with a range is aimed at another player one time in four
+(`<ability>_other_chance`). Ash Step is a step away, so it stays with the mob's target.
+
 ### Vulnerability states
 
 After 5 special moves (4 when enraged, `vulnerable_after_moves`) a miniboss that has one enters its own weak state, at least 25 s after its last. It lasts 7 s, uses no special moves and takes x1.75 damage, without its own gravestone or ward. A bell, a pale gold ring around it and a white boss bar begin it, and a second bell comes half a second before it ends. Basic attacks, the roar and moves cut short don't count, and a roar that comes due waits. `/affix move <mob> vulnerable` starts it.

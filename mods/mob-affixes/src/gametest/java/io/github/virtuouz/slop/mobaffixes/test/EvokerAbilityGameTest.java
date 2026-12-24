@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Cooldowns;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
@@ -223,6 +224,28 @@ public final class EvokerAbilityGameTest implements FabricGameTest {
                     vex.kill();
                     near(helper, full, damage(evoker, scene.cow, 10), "the vex is dead");
                     stranger.discard();
+                    vex.discard();
+                    scene.finish();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = BATCH)
+    public void bloodWardIsMarkedForItsLook(GameTestHelper helper) {
+        Scene scene = Scene.of(helper, Tier.DIAMOND, 3, null, keyword("blood_ward"));
+        Evoker evoker = scene.evoker;
+        Vex vex = spawn(helper, EntityType.VEX, Tier.NONE);
+        vex.setOwner(evoker);
+        // It looks for its vexes a few times a second.
+        helper.runAtTickTime(
+                START + 6,
+                () -> {
+                    helper.assertTrue(MobLooks.isMarked(evoker, "blood_ward"), "no threads");
+                    vex.kill();
+                });
+        helper.runAtTickTime(
+                START + 12,
+                () -> {
+                    helper.assertFalse(MobLooks.isMarked(evoker, "blood_ward"), "threads left");
                     vex.discard();
                     scene.finish();
                 });

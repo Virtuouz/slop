@@ -1,0 +1,7 @@
+{
+  "trigger": { "type": "slop_weapons:every_n_hits", "n": 3 },
+  "actions": [{ "type": "slop_weapons:bonus_damage", "amount": 5 }],
+  "price": { "type": "per_unit", "points": 1 },
+  "share": [0.1, 0.1],
+  "types": "#slop_weapons_test:bare"
+}

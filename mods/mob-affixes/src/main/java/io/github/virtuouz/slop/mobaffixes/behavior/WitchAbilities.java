@@ -57,6 +57,7 @@ final class WitchAbilities {
                         .harmless()
                         // Two ways of slipping off would leave no time to strike her.
                         .clashes("blinking")
+                        .keepsTarget()
                         .build());
     }
 
