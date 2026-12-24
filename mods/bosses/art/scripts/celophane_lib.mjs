@@ -60,7 +60,7 @@ export class Cel extends Model{
 // ---- pictures. Coordinates are pixels of the finished model, y = 0 is the ground.
 /** Draws {m, x, z, yaw, anim, t} entries. Without cam: from the front at yaw and pitch, scale picture pixels to a model
  * pixel, the ground on the line `base`. With cam={eye, at, fov}: as a player sees it. */
-export function scene(o,W,H,items,{yaw=180,pitch=6,scale=1,base=H-20,cx=W/2,dark=0,bg=[92,98,108],floor=[70,72,70],cam,stars=0,hide,q=2}={}){
+export function scene(o,W,H,items,{yaw=180,pitch=6,scale=1,base=H-20,cx=W/2,dark=0,bg=[92,98,108],floor=[70,72,70],cam,stars=0,hide,show=[],off=[],q=2}={}){
  const w=W*q,h=H*q,z=new Float32Array(w*h).fill(-1e9),im=new Float32Array(w*h*3),gy=Math.round(base*q);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)im.set(y<gy?bg:floor,(y*w+x)*3);
  for(let i=0,r=rng(5);i<stars;i++){const x=Math.floor(r()*w/2)*2,y=Math.floor(r()*gy*.95/2)*2,k=60+r()*120;for(let a=0;a<2;a++)for(let b=0;b<2;b++)if(x+b<w&&y+a<h)im.set([k,k,k+20],((y+a)*w+x+b)*3)}
@@ -73,6 +73,8 @@ export function scene(o,W,H,items,{yaw=180,pitch=6,scale=1,base=H-20,cx=W/2,dark
  const L=[.35,.8,.5],ln=Math.hypot(...L);
  for(const{m,x:ox=0,z:oz=0,yaw:own=0,anim,t,quads}of items){m.pose=anim?m.sample(anim,t):null;
   for(const{p,n,uv,b}of quads||m.quads()){if(hide&&hide(b))continue;
+   // as the game draws it: `off` bones and `extra_` bones not in `show` are left out, with all on them
+   let left=false;for(let q=b;q&&!left;q=m.bones.find(x=>x.name==q)?.parent)left=off.includes(q)||/^extra_/.test(q)&&!show.includes(q);if(left)continue;
    const P=p.map(v=>add(rotate(v,own,0),[ox,0,oz])),s=P.map(see),nv=nsee(rotate(n,own,0));
    const li=(.5+.5*Math.max(0,dot(nv,L)/ln))*(dark?.3:1.15);
    for(const tri of[[0,1,2],[0,2,3]]){const[a,b,c]=tri.map(i=>s[i]),U=[[0,0],[1,0],[1,1],[0,1]],[ua,ub,uc]=tri.map(i=>U[i]),ys=tri.map(i=>P[i][1]);const D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(D<=1e-6)continue;

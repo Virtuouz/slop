@@ -6,6 +6,8 @@
 //  weak_hurt                        a hit while she is down
 //  lightning_left, lightning_right   a quick strike: one hand up, light between the fingers, snapped down
 //  spawn, beam_charge, beam_fire, beam_end, face_open, hurt, phase, farewell, death
+//  doom*, bowed                     the cast with raised hands and what happens to it (celophane_doom.mjs)
+import{doomClips}from'./celophane_doom.mjs';
 import{h2,add,sub,mul,dot,unit,cross,lerp,ease,angles,euler,mm,T,mv,frame,turn}from'./celophane_lib.mjs';
 
 /** Leaves out the samples that playing straight from the one before to a later one gives anyway. */
@@ -204,7 +206,7 @@ export function animate(m,{ARM,CHAINS}){
 
  // ---- death: in under a second the whole of her comes apart into stars, from the outside in; the light in her opened
  // face is the last to be seen, and goes out. Nothing shrinks as a whole.
- const death=(()=>{const end=()=>still(5),HEADPARTS=/^(head_skin|face_left|face_right|nose|lids|eye_left|eye_right)$/,LIGHT=/^(heart|spark|mote\d+)$/,GOES=.64;
+ const death=(()=>{const end=()=>still(5),HEADPARTS=/^(head_skin|face_left|face_right|nose|lids|eye_left|eye_right)$/,LIGHT=/^(heart|spark|mote\d+)$|^(extra_|light_)/,GOES=.64;
   const world=(b,p)=>{const M_=m.matrix(b);return[0,1,2].map(i=>M_[i*4]*p[0]+M_[i*4+1]*p[1]+M_[i*4+2]*p[2]+M_[i*4+3])};
   const parts=m.bones.filter(b=>b.cubes.length&&!LIGHT.test(b.name)&&b.name!='pool'&&b.name!='crack_line');
   m.pose=end();const face=world(P('heart'),P('heart').pivot);
@@ -220,6 +222,7 @@ export function animate(m,{ARM,CHAINS}){
   m.pose=null;
   return clip(m,.9,'hold',t=>{const now=end();
    for(const q of info)sc(now,q.b.name,t<T_[q.b.name]?1:0);
+   for(const b of m.bones)if(/^(extra_|light_)/.test(b.name))sc(now,b.name,0);
    for(const s of stars){const a=(t-s.t)/s.life,on=a>=0&&a<1;sc(now,s.b.name,on?(a<.6?1.6-a:Math.max(0,(1-a)*2.5)):0);
     mv_(now,s.b.name,sub(add(s.pt,mul(s.v,Math.max(0,Math.min(1,a))*s.life*1.6)),s.b.pivot))}
    open(now,.2+.8*ease(t/.45));
@@ -229,4 +232,7 @@ export function animate(m,{ARM,CHAINS}){
    return now},40)})();
 
  m.pose=null;
- return{idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...zaps,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death}}
+ const doom=doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open});
+ m.pose=null;
+ // the bow without the way down into it, for after doom_broken
+ return{...doom,bowed:weak,idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...zaps,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death}}

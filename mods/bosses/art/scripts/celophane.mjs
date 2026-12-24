@@ -6,6 +6,7 @@
 // her left). Bones ending in _fine are hidden beyond 48 blocks, in _thin beyond 96.
 import fs from'node:fs';
 import{Cel,SIZE,FACES,png,sh,mix,h2,add,sub,mul,dot,unit,cross,lerp,ease,euler,angles,mm,T,mv,frame,turn}from'./celophane_lib.mjs';
+import{doomParts}from'./celophane_doom.mjs';
 
 // ---- painters: (face, width, height in units, random, box as authored) => (x, y in units) => [r, g, b, glow]
 const FL=Math.floor,out=(c,f,g=0)=>[...sh(c,f=='down'?.6:f=='up'?1.1:1),g];
@@ -317,6 +318,9 @@ for(const n of['left','right']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='should
 const spark_=(f,W,H,r,c)=>()=>[...(f=='up'||f=='north'?[255,255,255]:f=='down'||f=='south'?COLD:[222,230,255]),1];
 for(const n of['left','right']){const A=ARM[n],p=[A.W[0],A.W[1]-4,A.W[2]];B('glow_'+n,'hand_'+n,p);
  for(const rot of[[0,0,0],[45,45,0],[0,45,45]])m.box('glow_'+n,p.map(v=>v-1/6),[1/3,1/3,1/3],spark_,{name:'glow',d:3,pivot:p,rot})}
+
+// ---- Doom's dark light in her palms, and the damage her hands take
+doomParts(m,ARM);
 
 // ---- the gown: ten long folds round her in three curves, and a dark lining
 function skirt(a,prof,width,seed,opt,sq=.8,cols=1){const A=a*Math.PI/180,pt=([r,y])=>[-Math.sin(A)*r,y,-Math.cos(A)*r*(Math.cos(A)<0?sq+.4:sq)],u=unit([-Math.cos(A),0,Math.sin(A)*sq]),n=prof.length-1,mid=Math.floor(n/2);

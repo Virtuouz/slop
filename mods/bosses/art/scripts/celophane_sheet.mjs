@@ -1,6 +1,7 @@
-// Pictures of Celophane: node celophane_sheet.mjs <out folder> [sides night face player hands weak strike portal strips arm]
+// Pictures of Celophane: node celophane_sheet.mjs <out folder> [sides night face player hands weak strike portal strips arm doom]
 // The cracks drawn in these pictures are stand-ins: the sky effects draw the real ones.
 import M from'./celophane.mjs';
+import{damage}from'./celophane_doom.mjs';
 import A,{CRACK}from'./celophane_arm.mjs';
 import{Cel,scene,text,save,blit,player,unit,cross,add,mul}from'./celophane_lib.mjs';
 const OUT=process.argv[2]+'/celophane_',want=process.argv.slice(3),P=player(),DAY={bg:[92,98,108],floor:[70,72,70]},NIGHT={dark:1,bg:[12,12,24],floor:[9,9,13],stars:700};
@@ -69,3 +70,18 @@ if(on('strips')){const strip=(name,times,o={},items=[])=>grid('strip_'+name+'.pn
 if(on('arm')){const ring=crack(CRACK,[0,0,1],34,22);
  for(const[name,times]of[['out',[0,.2,.4,.8]],['strike',[0,.2,.3,.6]],['rest',[0,.5,1,1.5]],['fist',[0,.45,.88,1.5]],['back',[0,.3,.6,.9]]])for(const n of['left','right'])
   grid(`arm_${name}_${n}.png`,600,500,4,times.map(t=>panel(600,500,(name+' '+n+' '+t+' S').toUpperCase(),[{m:A,anim:name+'_'+n,t},{m:ring},{m:P,x:n=='left'?-40:40,z:-10}],{yaw:n=='left'?245:115,pitch:14,scale:2.5,cx:300,base:390,...DAY})))}
+if(on('doom')){const hurt=(side,h)=>{const d=damage(side,h);return{show:d.show,off:d.hide}},both=(l,r)=>{const a=hurt('left',l),b=hurt('right',r);return{show:[...a.show,...b.show],off:[...a.off,...b.off]}};
+ const front=(l,anim,t,o={},w=900,h=900)=>panel(w,h,l,[{m:M,anim,t},{m:P,x:-240}],{yaw:180,pitch:0,scale:.9,base:860,...DAY,...o});
+ // a player on the ground, 40 blocks in front of her, looking up at her hands
+ const eye=(l,anim,t,ex,o={})=>{const b=new Uint8ClampedArray(900*900*4);scene(b,900,900,[{m:M,anim,t}],{cam:{eye:[ex*16,25.9,-640],at:[0,400,0],fov:70},bg:[30,24,42],floor:[60,58,54],...o});text(b,900,l,450,876,3);return b};
+ grid('doom.png',900,900,3,[front('DOOM - BOTH HANDS','doom',1),front('THREE QUARTER','doom',1,{yaw:215}),eye('FROM THE GROUND, 40 BLOCKS IN FRONT','doom',1,0),
+  eye('FROM 25 BLOCKS TO ONE SIDE','doom',1,25),front('LEFT HAND SHOT DOWN','doom_limp_left',1,both(5,0)),front('RIGHT HAND SHOT DOWN','doom_limp_right',1,both(0,5)),
+  eye('LEFT DOWN, FROM THE GROUND','doom_limp_left',1,0,both(5,0)),front('THE BEAM WITH ONE HAND DOWN','doom_limp_left_beam_fire',.25,both(5,0)),front('BOTH DOWN: SHE IS IN THE BOW','doom_broken',2.5,{...both(5,5),base:700,pitch:8})]);
+ for(const n of['left','right']){const c=where('hand_'+n,'doom',1),tip=where('finger2_'+n,'doom',1),mid=c.map((v,i)=>v+(tip[i]-v)*.5),arm=where('fore3_'+n,'doom',1),at_=mid.map((v,i)=>v*.75+arm[i]*.25);
+  grid(`damage_${n}.png`,600,700,6,[0,1,2,3,4,5].map(h=>close(600,700,h?h+(h>1?' HITS':' HIT'):'WHOLE',at_,5.5,{anim:'doom',t:1,bg:[52,46,70],hide:b=>!new RegExp(`(_${n})(_|$)|^mote_none`).test(b),...hurt(n,h)})))}
+ const strip=(name,times,o={})=>grid('strip_'+name+'.png',600,720,4,times.map(t=>panel(600,720,name.toUpperCase().replaceAll('_',' ')+' '+t+' S',[{m:M,anim:name,t}],{yaw:195,pitch:4,scale:.82,base:690,...DAY,...o})));
+ strip('doom_start',[0,.5,1,1.5,1.9,2.3,2.7,3]);strip('doom',[0,1,2,3]);strip('doom_limp_left',[0,1,2,3],both(5,0));strip('doom_limp_right',[0,1,2,3],both(0,5));
+ for(const n of['left','right']){const o=n=='left'?'right':'left',b=(l,r)=>n=='left'?both(l,r):both(r,l);strip('doom_hit_'+n,[0,.08,.25,.5],b(1,0));strip('doom_last_hit_'+n,[0,.08,.25,.5],b(1,5));
+  strip('doom_down_'+n,[0,.12,.25,.4,.55,.7,.85,1],b(4,0));strip('doom_broken_'+n,[0,.12,.4,.7,1,1.4,1.9,2.5],b(4,5))}
+ strip('doom_broken',[0,.12,.4,.7,1,1.4,1.9,2.5],both(4,4));
+ strip('doom_beam_charge',[0,1,2,3]);strip('doom_limp_left_beam_charge',[0,1,2,3],both(5,0));strip('doom_limp_right_beam_fire',[0,.25,.5,.75],both(0,5));strip('doom_limp_left_beam_end',[0,.5,1,1.5],both(5,0))}

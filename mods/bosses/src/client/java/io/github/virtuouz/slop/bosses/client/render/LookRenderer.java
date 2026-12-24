@@ -120,7 +120,8 @@ final class LookRenderer<E extends Entity & Animated>
                                 bone.getName(),
                                 look.shownStages(
                                         entity.stage(), entity.animation(), entity.isDying()))
-                        || entity.hiddenBones().contains(bone.getName()))) {
+                        || entity.hiddenBones().contains(bone.getName())
+                                != bone.getName().startsWith(Look.EXTRA_BONES))) {
             return;
         }
         super.renderRecursively(
