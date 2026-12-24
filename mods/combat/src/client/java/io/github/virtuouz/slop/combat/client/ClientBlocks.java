@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.net.BlockMessage;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
@@ -72,15 +73,18 @@ public final class ClientBlocks {
             return;
         }
         ItemStack stack = player.getMainHandItem();
-        if (Movesets.of(player.level().registryAccess(), stack)
-                .flatMap(found -> found.moveset().block())
-                .isEmpty()) {
+        var moveset =
+                Movesets.of(player.level().registryAccess(), stack)
+                        .map(Movesets.Found::moveset)
+                        .filter(found -> found.block().isPresent());
+        if (moveset.isEmpty()) {
             return;
         }
+        boolean twoHanded = moveset.get().twoHanded();
         up = true;
-        bar.blocking = true;
         slot = player.getInventory().selected;
         weapon = stack;
+        PlayerPoses.guard(player, PlayerPoses.Guarding.UP, twoHanded);
         ClientPlayNetworking.send(new BlockMessage(++number, true));
     }
 
@@ -110,8 +114,7 @@ public final class ClientBlocks {
     /** Puts a weapon's block down, if one is up. */
     static void lower() {
         if (up) {
-            up = false;
-            bar.blocking = false;
+            down();
             ClientPlayNetworking.send(new BlockMessage(number, false));
         }
     }
@@ -122,8 +125,15 @@ public final class ClientBlocks {
             bar.refused(Minecraft.getInstance());
         }
         if (message.number() == number) {
-            up = false;
-            bar.blocking = false;
+            down();
+        }
+    }
+
+    private static void down() {
+        up = false;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            PlayerPoses.guard(player, PlayerPoses.Guarding.DOWN, false);
         }
     }
 }

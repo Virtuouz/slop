@@ -9,9 +9,8 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 /**
  * Each player's own choices, in {@code config/slop_mob_affixes_client.json}.
  *
- * @param tierLooks draw mobs of a tier with their own models, which are not finished yet. Bosses
- *     keep theirs either way. A finished Netherite or Nether Star look replaces a boss's model with
- *     the setting on or off
+ * @param tierLooks draw mobs of a tier with their own models. Off, they look vanilla. Bosses keep
+ *     theirs either way, until a finished look replaces it
  * @param glowDistance glowing parts aren't drawn further away than this, in blocks
  * @param detailDistance small detail of the tier looks isn't drawn further away than this
  * @param lookDistance further away than this, mobs from Leather to Diamond look as vanilla ones
@@ -23,7 +22,7 @@ public record ClientSettings(
         int detailDistance,
         int lookDistance,
         boolean cameraShake) {
-    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16, 48, true);
+    private static final ClientSettings DEFAULT = new ClientSettings(true, 32, 16, 48, true);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->

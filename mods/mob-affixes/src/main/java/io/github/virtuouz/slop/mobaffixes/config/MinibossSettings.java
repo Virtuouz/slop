@@ -11,6 +11,8 @@ import java.util.List;
  *
  * @param keywordWeights how often it gets 0, 1, 2 and so on normal keywords
  * @param otherDamage multiplies arrows, magic and blasts, which have no fixed value
+ * @param staggerBar what fills its stagger bar, for one player: Slop Combat makes it larger for a
+ *     group
  */
 public record MinibossSettings(
         double chance,
@@ -20,7 +22,8 @@ public record MinibossSettings(
         double armor,
         double toughness,
         double otherDamage,
-        double bonusXp) {
+        double bonusXp,
+        double staggerBar) {
 
     private static final Codec<List<Double>> WEIGHTS =
             Numbers.NOT_NEGATIVE
@@ -67,7 +70,12 @@ public record MinibossSettings(
                                                 "xp_multiplier",
                                                 Numbers.NOT_NEGATIVE,
                                                 defaults.bonusXp)
-                                        .forGetter(MinibossSettings::bonusXp))
+                                        .forGetter(MinibossSettings::bonusXp),
+                                Settings.setting(
+                                                "stagger_bar",
+                                                Codec.doubleRange(1, 100_000),
+                                                defaults.staggerBar)
+                                        .forGetter(MinibossSettings::staggerBar))
                         .apply(i, MinibossSettings::new));
     }
 }

@@ -328,7 +328,7 @@ Too little stamina means no roll or heavy attack. Creative mode uses none.
 **Roll**
 - 🟦 **No damage for the first 0.3 seconds. After that hitboxes count as normal.**
 - No boss attack ignores a roll by a special rule. The only damage that passes is what passes everything: the void and `/kill`.
-- [own] The roll takes 0.6 s and covers 3.5 blocks in the direction you move, or backward when standing still. 0.2 s rest after it.
+- [own] The roll takes 0.4 s and covers 3.5 blocks in the direction you move, or backward when standing still. 0.4 s rest after it.
 - [own] An attack that did no damage because of the roll also doesn't push, pull or apply its effect. A burning area hurts again as soon as the 0.3 s are over, if you are still in it.
 - The 0.3 s are 6 server ticks from when the server accepts the roll.
 

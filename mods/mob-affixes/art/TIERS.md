@@ -6,8 +6,8 @@ are named, how to add a look, and what each of the seven families must look like
 Adding a look needs no Java: the game finds it by its files. Players without GeckoLib or without
 the mod see the vanilla mob, at the size the server gives it, with the tier particles.
 
-**Tier looks are off until the art for them has arrived.** To see them, set `tier_looks` to `true`
-in `config/slop_mob_affixes_client.json` and restart the game. While it is off,
+**Tier looks are on for everyone with GeckoLib.** A player can set `tier_looks` to `false` in
+`config/slop_mob_affixes_client.json` and restart the game. While it is off,
 bosses keep their GeckoLib models and every other mob is vanilla. `glow_distance` in the same file
 is how far a tier look's glow is drawn (default 32 blocks, times the mob's size), and
 `detail_distance` how far its small detail is (default 16 blocks, also times the size). Beyond
@@ -371,6 +371,8 @@ itself. With a sword or nothing they are gone, and the sword is drawn at `item_r
 - `item_right`, `item_left`: empty bones at the grip. The held item is drawn there, as in a hand
   that hangs down. Every family that can hold something needs `item_right` (and `item_left` for the
   off hand).
+- `banner`: empty bone on the back, where a raid captain's banner is drawn. It is at the lower part of
+  the cloth, the pole standing up from it. Without the bone the banner isn't drawn.
 - `carried_block`: empty bone at the middle of the enderman's carried block.
 - A bone whose name ends in `_fine` holds small boxes that aren't drawn beyond `detail_distance`.
   Don't animate it, and don't put anything into it that the outline needs.

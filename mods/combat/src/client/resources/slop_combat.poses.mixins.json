@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "package": "io.github.virtuouz.slop.combat.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "PlayerModelMixin",
+    "PlayerRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

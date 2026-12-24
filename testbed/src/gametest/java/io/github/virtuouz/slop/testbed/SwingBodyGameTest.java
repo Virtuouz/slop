@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 /** The combat engine's swings against a mob of several parts. */
 public final class SwingBodyGameTest implements FabricGameTest {
     // Close enough to a sword's hit moment for the server's window.
-    private static final int HIT = 7;
+    private static final int HIT = 2;
 
     /** Parts at fixed places around the mob. */
     private static final class Parts extends Body {

@@ -32,7 +32,8 @@ right, `rise` ends half a hitbox toward the head, and the renderer puts the mob 
 ## The two bosses (#34)
 
 `zombie_bosses.mjs` (the Charnel Titan, the settings and the export), `zombie_centipede.mjs` (the Grave of Nations) and
-`zombie_boss_anims.mjs`. Both have `idle`, `walk`, `cleave`, `raise_dead` and `chain_drag`, with strikes at 0.6, 2 and
-1.5 s. Every other move still plays the old boss model's animation on the same bone names. The long chain (`chain_long`)
-shows only during `chain_drag`. On the long body, `seg_4` to `seg_11` follow the server's path and no animation keys
+`zombie_boss_anims.mjs`. Both have every move of the old boss model, on the same bone names: `cleave` strikes at 0.6 s,
+`raise_dead` at 2, `chain_drag` and `grasping_dead` at 1.5, `enrage` at 1, `death` lasts 0.9. The `unburdened` states
+hide `grave`, as the server shows the stone itself. Only the Grave of Nations has `spawn` (2.5 s). The long chain
+(`chain_long`) shows only during `chain_drag`. On the long body, `seg_4` to `seg_11` follow the server's path and no animation keys
 them.

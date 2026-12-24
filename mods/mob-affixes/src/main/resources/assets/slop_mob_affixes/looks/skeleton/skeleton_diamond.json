@@ -11,7 +11,8 @@
     "pitch": 40
   },
   "strikes": {
-    "rune_circle": 1.5
+    "rune_circle": 1.5,
+    "bone_throw": 1
   },
   "warnings": {
     "rune_circle": [
@@ -28,6 +29,11 @@
     "holding_bow": {
       "show": [
         "bow"
+      ]
+    },
+    "playing_bone_throw": {
+      "show": [
+        "shard"
       ]
     },
     "flesh_price_1": {
