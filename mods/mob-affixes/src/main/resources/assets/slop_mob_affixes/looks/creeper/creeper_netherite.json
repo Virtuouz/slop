@@ -1,53 +1,97 @@
 {
-  "placeholder": true,
   "size": 2.2,
+  "shadow": 2,
+  "speeds": {
+    "walk": 1.8
+  },
+  "strikes": {
+    "cataclysm": 2,
+    "pulse": 1.5,
+    "magma_breath": 1.5,
+    "fissure": 1.5
+  },
   "warnings": {
     "default": [
       [
-        "warn_mouth"
+        "warn_mouth",
+        "warn_jaw"
       ],
       [
-        "warn_chest"
+        "warn_ribs"
       ],
       [
-        "warn_stub"
+        "warn_chimney_1"
       ],
       [
-        "warn_chimney_left"
+        "warn_chimney_2"
       ],
       [
-        "warn_chimney_right"
-      ],
-      [
-        "warn_chimney_mid"
+        "warn_chimney_3"
       ]
     ],
     "fuse": [
       [
-        "warn_mouth"
+        "warn_core"
       ],
       [
-        "warn_chest"
+        "warn_ribs"
       ],
       [
-        "warn_stub"
+        "warn_chimney_1"
       ],
       [
-        "warn_chimney_left"
+        "warn_chimney_2"
       ],
       [
-        "warn_chimney_right"
+        "warn_chimney_3"
       ],
       [
-        "warn_chimney_mid"
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "cataclysm": [
+      [
+        "warn_core"
+      ],
+      [
+        "warn_ribs"
+      ],
+      [
+        "warn_chimney_1"
+      ],
+      [
+        "warn_chimney_2"
+      ],
+      [
+        "warn_chimney_3"
+      ],
+      [
+        "warn_mouth",
+        "warn_jaw"
+      ]
+    ],
+    "pulse": [
+      [
+        "warn_core"
+      ],
+      [
+        "warn_ribs"
+      ],
+      [
+        "warn_chimney_1"
+      ],
+      [
+        "warn_chimney_2"
+      ],
+      [
+        "warn_chimney_3"
+      ],
+      [
+        "warn_mouth",
+        "warn_jaw"
       ]
     ]
   },
-  "parts": {
-    "charged": {
-      "show": [
-        "charge_marks"
-      ]
-    }
-  }
+  "parts": {}
 }

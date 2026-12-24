@@ -28,6 +28,9 @@
 - Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - Witches from Leather to Diamond have their own looks: a shaman who grows with her tier, winds up
   each throw and drinks her potions (with `tier_looks` on).
+- The Bloodfire Behemoth and the World-Ender have their own giant bodies, for everyone with
+  GeckoLib, with `tier_looks` on or off. Their flashing lasts as long as the great blast takes to
+  come.
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different

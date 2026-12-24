@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -167,9 +168,11 @@ final class CataclysmMoves extends MoveSet {
         return Aim.point(mob, 0.15, 0.95, 0);
     }
 
-    /** Where its split jaw is as it spits. A wall in between stops it there. */
+    /** Where its jaw is as it spits. A wall in between stops it there. */
     private static Vec3 mouth(Mob mob) {
-        return Aim.stop(mob, core(mob), Aim.point(mob, 1.05, 0.9, 0));
+        // The Behemoth and the World-Ender hang their heads low between their shoulders.
+        boolean low = AffixedMobs.get(mob).tier().isMiniboss();
+        return Aim.stop(mob, core(mob), Aim.point(mob, 1.1, low ? 0.42 : 0.9, 0));
     }
 
     // The creeper's lesser abilities use these too, smaller: a size of 1 is the boss's.
@@ -763,6 +766,9 @@ final class CataclysmMoves extends MoveSet {
 
         @Override
         void begin(Attack attack) {
+            // Its swelling and flashing take exactly as long as the blast takes to come.
+            ((CreeperAccessor) attack.mob).slop_mob_affixes$setFuse(attack.windUp);
+            MobLooks.update(attack.mob);
             attack.mob.playSound(SoundEvents.CREEPER_PRIMED, 2, 0.5F);
             attack.mob.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.5F);
         }

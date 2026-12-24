@@ -49,9 +49,6 @@ export function writeLook(m,settings){check(m);solidGlow(m);
  put(`${a}/animations/look/creeper/${m.id}.animation.json`,JSON.stringify(m.gecko()));
  put(`${a}/textures/entity/look/creeper/${m.id}.png`,png(m.tw,m.th,m.tex));put(`${a}/textures/entity/look/creeper/${m.id}_glowmask.png`,png(m.tw,m.th,m.glow));
  put(`out/looks/creeper/${m.id}.bbmodel`,bb)}
-/** The rough bosses of #30: only the .bbmodel. */
-export function write(m){check(m);put(`../looks/creeper/${m.id}.bbmodel`,JSON.stringify(m.bbmodel()))}
-
 // ---- sheets. Like Model.render, but several models side by side and without perspective, so sizes are true.
 const app=(a,p)=>{const[x,y,z]=p,R=Math.PI/180,c=Math.cos(a[1]*R),s=Math.sin(a[1]*R),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*R),S=Math.sin(a[0]*R);return[X,C*y-S*Z,S*y+C*Z]};
 /** Draws {m, x, t} entries (model, screen offset in units, animation time) standing on one ground line. */

@@ -1,18 +1,20 @@
-// DRAFT, rough blocks: shape and main colours only, to judge where the ladder is heading (#30).
-import{Model,char,tooth}from'./kit.mjs';
-import{rng}from'./lib.mjs';
-import{rim,bank,rawSlag,rawIron,charred,soot,fire,face,ground,write}from'./creeper_lib.mjs';
-const hide=rim(bank(char(.05,[44,39,41]),.5),.14,0),coldSlag=rim(rawSlag,.15,.05),iron=rim(rawIron,.15,.05),relic=rim(charred,.12,.04);
-function make(id,seed){const m=new Model(id,512,512,seed);m.bone('root',null,[0,0,0]);return m}
-/** Clots of slag over a block's surface, so that no side stays flat. */
-function lumps(m,bone,from,size,n,s,seed){const r=rng(seed);for(let i=0;i<n;i++){const d=s-1+Math.floor(r()*3),axis=Math.floor(r()*3),end=r()<.5?0:1;
- const p=from.map((v,k)=>v+(k==axis?end*size[k]:r()*size[k])-d/2);
- m.cube(bone,p.map(v=>Math.round(v*2)/2),[d,d-1,d],r()<.7?coldSlag:iron,{name:'clot',rot:[r()*70-35,r()*70-35,r()*70-35]})}}
-/** A bar from one point to another: ribs, sinews, struts. */
-function strut(m,bone,a,b,th,mat,name='rib'){const d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d),mid=a.map((v,i)=>(v+b[i])/2),h=Math.round(l)+1;
- // a cube along y, turned onto the direction d: x first, then z
- const rz=Math.atan2(-d[0],d[1])*180/Math.PI,rx=Math.asin(d[2]/l)*180/Math.PI;
- m.cube(bone,[mid[0]-th/2,mid[1]-h/2,mid[2]-th/2],[th,h,th],mat,{name,rot:[rx,0,rz]})}
+// The creeper's two bosses (#30): the Bloodfire Behemoth (Netherite) and the World-Ender (Nether Star), in the
+// shapes the owner approved. Writes their looks to out/ (install.sh creeper_bosses copies them).
+// +X is the mob's right. The jaws are never animated: they hang open and still.
+import{Model,tooth}from'./kit.mjs';
+import{strut,knuckle,lumps as clots}from'./boss_kit.mjs';
+import{rim,bank,face,ground,writeLook,soot,fire}from'./creeper_lib.mjs';
+import{crust,grain,banded,furnace,tongue}from'./creeper_boss_skin.mjs';
+import{animate,SPEEDS}from'./creeper_boss_anims.mjs';
+const hide=rim(crust([46,41,42],{ember:.012,ash:.05}),.14,0),coldSlag=rim(crust([51,46,46],{size:7,ash:.1,ember:.006}),.15,0),
+ iron=rim(banded([52,48,51]),.15,0),relic=rim(grain([90,80,71],[50,43,40]),.12,0);
+function make(id,seed){const m=new Model(id,512,id.endsWith('star')?512:256,seed);m.bone('root',null,[0,0,0]);return m}
+const lumps=(m,bone,from,size,n,s,seed)=>clots(m,bone,from,size,n,s,seed,[coldSlag,iron]);
+/** Flames over a chimney's mouth, shown as a warning. They lean with the stack. */
+function plume(m,n,x,y,z,s,h,o){m.bone('warn_chimney_'+n,'torso',[x+s/2,y+h,z+s/2]);const b='warn_chimney_'+n,T=(f,sz)=>m.cube(b,f,sz,tongue,{name:b,...o});
+ // two sheets of flame crossed over the mouth, high enough to be seen past the shoulders
+ const w=s+1,mid=s/2,high=Math.round(s*2.4);
+ T([x+mid-w/2,y+h-.5,z+mid-.5],[w,high,1]);T([x+mid-.5,y+h-.5,z+mid-w/2],[1,high,w]);}
 /** A curved rib through a list of points, on both sides. */
 const ribs=(m,bone,pts,th,mat)=>{for(const s of[-1,1])for(let i=1;i<pts.length;i++)strut(m,bone,[s*pts[i-1][0],pts[i-1][1],pts[i-1][2]],[s*pts[i][0],pts[i][1],pts[i][2]],th,mat)};
 export function behemoth(){const m=make('creeper_netherite',5);
@@ -29,31 +31,45 @@ export function behemoth(){const m=make('creeper_netherite',5);
  for(const s of[-1,1]){T([s*13-6,37,-11],[12,10,14],coldSlag,{rot:[14,s*20,s*-24]});lumps(m,'torso',[s*14-6,36,-10],[12,12,16],4,5,20+s);}
  lumps(m,'torso',[-9,38,-4],[18,7,30],5,5,4);lumps(m,'torso',[-8,16,22],[16,12,24],4,5,7);
  // the chest: a kiln mouth between the shoulders, a dead shape in it, crooked bars before it
- m.cube('core',[-9,27,-5],[18,14,3],fire);m.cube('core',[-5,30,-9],[8,7,4],face(relic,{spark:0,pit:3}),{rot:[0,0,22]});
+ m.cube('core',[-9,27,-5],[18,14,3],furnace(.75));m.cube('core',[-5,30,-9],[8,7,4],face(relic,{spark:0,pit:3}),{rot:[0,0,22]});
  for(const[x,z]of[[-9,-11],[-4.5,-13],[3,-13],[8,-11]])strut(m,'torso',[x*1.1,42,-10],[x*.85,26,z],2,iron,'grate');
  strut(m,'torso',[-13,42,-10],[0,44,-14],4,coldSlag,'brow');strut(m,'torso',[0,44,-14],[13,41,-10],4,coldSlag,'brow');
  strut(m,'torso',[-10,26,-11],[11,25,-11],3,coldSlag,'sill');
  // chimneys, raked back
- for(const[x,z,s,h,a]of[[2,5,8,15,-30],[-10,14,6,11,-40],[0,27,5,7,-52]]){const y=44-(z-5)*.6,o={rot:[a,0,x>0?-7:8],pivot:[x+s/2,y,z+s/2]};T([x,y,z],[s,h,s],coldSlag,o);T([x-1,y+h-4,z-1],[s+2,2,s+2],iron,o);T([x,y+h,z],[2,3,s],coldSlag,o);T([x+1,y+h-.5,z+1],[s-2,1,s-2],bank(fire,.6),o);}
+ let stack=0;
+ for(const[x,z,s,h,a]of[[2,5,8,15,-30],[-10,14,6,11,-40],[0,27,5,7,-52]]){const y=44-(z-5)*.6,o={rot:[a,0,x>0?-7:8],pivot:[x+s/2,y,z+s/2]};T([x,y,z],[s,h,s],coldSlag,o);T([x-1,y+h-4,z-1],[s+2,2,s+2],iron,o);T([x,y+h,z],[2,3,s],coldSlag,o);T([x+1,y+h-.5,z+1],[s-2,1,s-2],bank(fire,.6),o);
+  plume(m,++stack,x,y,z,s,h,o);}
  // head: hung low on a long neck under the chest, silent
  for(const s of[-1,1])strut(m,'neck',[s*3,28,-10],[s*3,21,-24],3,relic,'neck_cord');strut(m,'neck',[0,32,-10],[0,24,-22],6,hide,'neck');
  m.cube('head',[-7,14,-32],[14,11,12],face(hide,{glow:.9,pit:3}));
  m.cube('head',[-9,23,-31],[7,3,8],coldSlag,{rot:[0,12,-14]});m.cube('head',[2,22,-32],[7,3,8],coldSlag,{rot:[0,-10,18]});
  for(const[x,l]of[[-6,4],[-2,2],[4,5]])m.cube('head',[x,14-l,-31],[2,l,2],tooth);
- m.bone('jaw_left','head',[-5,15,-22],[-30,8,-14]).bone('jaw_right','head',[5,15,-22],[-36,-8,12]);
+ // one slack jaw, hanging crooked: two halves that share their turn, joined at the chin
+ m.bone('jaw_left','head',[0,15,-22],[-33,0,-5]).bone('jaw_right','head',[0,15,-22],[-33,0,-5]);
+ m.cube('jaw_right',[-7,9.5,-36],[14,3,3],hide,{name:'chin'});
  for(const s of[-1,1]){const j='jaw_'+(s>0?'right':'left');m.cube(j,[s>0?2:-7,10,-35],[5,3,15],hide);for(const[i,h]of s>0?[[0,5],[2,2],[4,3]]:[[0,3],[3,4]])m.cube(j,[s>0?5:-7,13,-34+i*3],[2,h,2],tooth);}
  // forelimbs: elbows high and wide, hands planted far out. Two bones and a sinew each, with clots at the joints
  for(const s of[-1,1]){const n=s>0?'right':'left',k=s>0?1:.82;
   const f='leg_front_'+n;m.bone(f,'root',[s*17,42,-2]).bone(f+'_lower',f,[s*29,26,2]);
+  knuckle(m,f,[s*17,43,-2],Math.round(8*k),coldSlag);knuckle(m,f,[s*29,26,2],Math.round(7*k),iron);
   strut(m,f,[s*17,44,-2],[s*30,27,3],Math.round(8*k),coldSlag,'upper_arm');strut(m,f,[s*16,37,-5],[s*28,24,-1],3,relic);strut(m,f,[s*20,45,5],[s*32,29,8],2,relic);
   lumps(m,f,[s*29-4,23,-1],[8,8,8],3,4,30+s);
   strut(m,f+'_lower',[s*30,27,2],[s*31,4,-15],Math.round(7*k),iron,'forearm');strut(m,f+'_lower',[s*35,26,3],[s*34,5,-13],3,relic);
   lumps(m,f+'_lower',[s*30-3,6,-14],[6,10,6],3,4,40+s);
-  m.cube(f+'_lower',[s*30-5,0,-22],[10,5,11],coldSlag,{rot:[0,s*-14,0]});for(const i of[0,1,2])strut(m,f+'_lower',[s*(27+i*3),3,-20],[s*(24+i*6),1,-31+i],3,relic,'claw');
+  const F=f+'_foot';m.bone(F,f+'_lower',[s*31,4,-15]);
+  m.cube(F,[s*30-5,0,-22],[10,5,11],coldSlag,{rot:[0,s*-14,0]});for(const i of[0,1,2])strut(m,F,[s*(27+i*3),3,-20],[s*(24+i*6),1,-31+i],3,relic,'claw');
   const b='leg_back_'+n;m.bone(b,'root',[s*11,24,28]).bone(b+'_lower',b,[s*23,30,22]);
+  knuckle(m,b,[s*11,24,28],Math.round(8*k),coldSlag);knuckle(m,b,[s*23,30,21],Math.round(7*k),iron);
   strut(m,b,[s*9,24,30],[s*23,31,19],Math.round(8*k),coldSlag,'haunch');lumps(m,b,[s*22-4,26,17],[8,8,8],3,4,50+s);
   strut(m,b+'_lower',[s*23,30,20],[s*22,3,27],5,iron,'hind_shin');strut(m,b+'_lower',[s*26,28,23],[s*25,3,30],2,relic);
-  m.cube(b+'_lower',[s*22-5,0,14],[9,4,15],coldSlag,{rot:[0,s*-16,0]});}
+  m.bone(b+'_foot',b+'_lower',[s*22,3,27]);m.cube(b+'_foot',[s*22-5,0,14],[9,4,15],coldSlag,{rot:[0,s*-16,0]});}
+ // ---- warnings, in the order of the family: the mouth, the ribs, the chimneys. The fuse starts at the core
+ m.bone('warn_core','torso',[0,34,-6]).bone('warn_ribs','torso',[0,34,-4]).bone('warn_mouth','head',[0,15,-28]);
+ m.cube('warn_core',[-8,28,-6],[16,12,1],furnace(1),{name:'warn_core'});
+ for(const[z,y,w,low]of[[-8,44,17,27],[2,45,19,24],[12,42,17,22]])ribs(m,'warn_ribs',[[3,y-2.5,z-.5],[w-1,y-6,z+.5],[w-1,(y+low)/2-3,z+2],[w-6,low+1,z+3]],2,tongue);
+ m.cube('warn_mouth',[-5,13,-31.5],[10,3,7],furnace(1),{name:'warn_mouth'});m.cube('warn_mouth',[-4,9,-30],[8,4,1],tongue,{name:'warn_mouth'});
+ for(const x of[-6,4])m.cube('warn_mouth',[x,13.2,-33],[2,1,1],furnace(1),{name:'warn_mouth'});
+ m.bone('warn_jaw','jaw_right',[0,13,-28]);m.cube('warn_jaw',[-6,11,-36.6],[12,2,1],furnace(1),{name:'warn_jaw'});m.cube('warn_jaw',[-5,12.6,-34],[10,1,9],furnace(1),{name:'warn_jaw'});
  return ground(m.pack())}
 export function worldEnder(){const m=make('creeper_nether_star',9);
  m.bone('body','root',[0,30,24]).bone('torso','body',[0,34,24]).bone('core','torso',[0,46,0]).bone('neck','torso',[0,58,-6]).bone('look','neck',[0,44,-30]).bone('head','look',[0,44,-30],[4,0,3]);
@@ -66,12 +82,14 @@ export function worldEnder(){const m=make('creeper_nether_star',9);
  // the ribcage: the fire stands in the open chest, and three pairs of ribs close around it from the back,
  // each pair a step lower, with clear gaps between them
  for(const[x,y,w,h,a]of[[-16,30,14,26,9],[-6,32,13,33,-4],[5,29,12,30,-11]])m.cube('core',[x,y,5],[w,h,4],bank(fire,.5),{rot:[0,0,a]});
- m.cube('core',[-9,34,2],[18,16,3],fire,{rot:[0,0,6]});m.cube('core',[-4,48,2],[9,13,3],fire,{rot:[0,0,-14]});
+ m.cube('core',[-9,34,2],[18,16,3],furnace(.75),{rot:[0,0,6]});m.cube('core',[-4,48,2],[9,13,3],furnace(.75),{rot:[0,0,-14]});
  for(const[y,x]of[[65,24],[55,26],[45,24]])ribs(m,'torso',[[14,y+5,14],[x,y+2,2],[x-7,y-1,-9],[4,y-4,-11]],4,relic);
  // shoulders: two uneven heaps of slag over the ends of the cage
  for(const[s,y,d]of[[1,62,22],[-1,66,26]]){T([s*29-d/2,y,-8],[d,18,22],coldSlag,{rot:[10,s*18,s*-22]});T([s*34-7,y+10,-2],[14,12,14],iron,{rot:[-14,s*30,s*-34]});lumps(m,'torso',[s*29-d/2,y,-8],[d,22,22],7,7,60+s);}
  // the stacks on its back: one great leaning one, the rest broken
- for(const[x,y,z,s,h,a,c]of[[-17,64,20,11,24,-28,16],[10,66,18,8,14,-34,-20],[9,56,30,7,13,-44,-10],[14,48,34,6,11,-52,-22]]){const o={rot:[a,0,c],pivot:[x+s/2,y,z+s/2]};T([x,y,z],[s,h,s],iron,o);T([x-1,y+h-6,z-1],[s+2,3,s+2],coldSlag,o);T([x,y+h,z],[3,6,s],iron,o);T([x+s-3,y+h,z+s-3],[3,3,3],coldSlag,o);T([x+2,y+h-.5,z+2],[s-4,1,s-4],bank(fire,.7),o);}
+ let stack=0;
+ for(const[x,y,z,s,h,a,c]of[[-17,64,20,11,24,-28,16],[10,66,18,8,14,-34,-20],[9,56,30,7,13,-44,-10],[14,48,34,6,11,-52,-22]]){const o={rot:[a,0,c],pivot:[x+s/2,y,z+s/2]};T([x,y,z],[s,h,s],iron,o);T([x-1,y+h-6,z-1],[s+2,3,s+2],coldSlag,o);T([x,y+h,z],[3,6,s],iron,o);T([x+s-3,y+h,z+s-3],[3,3,3],coldSlag,o);T([x+2,y+h-.5,z+2],[s-4,1,s-4],bank(fire,.7),o);
+  plume(m,++stack,x,y,z,s,h,o);}
  // seams where the fire climbs
  for(const[a,b]of[[[24,24,28],[17,44,30]],[[17,44,30],[21,52,22]],[[-20,20,36],[-15,38,40]],[[-15,38,40],[-20,50,30]],[[4,34,46],[-3,50,42]],[[-3,50,42],[3,66,33]]])strut(m,'torso',a,b,2,bank(fire,.7),'fissure');
  // the neck: thick, visible, reaching down and out from between the shoulders
@@ -95,13 +113,34 @@ export function worldEnder(){const m=make('creeper_nether_star',9);
  // forelimbs like buttresses, elbows out, fists planted in front
  for(const s of[-1,1]){const n=s>0?'right':'left',k=s>0?1:1.15;
   const f='leg_front_'+n;m.bone(f,'root',[s*30,66,0]).bone(f+'_lower',f,[s*48,36,8]);
+  knuckle(m,f,[s*30,68,0],Math.round(13*k),coldSlag);knuckle(m,f,[s*48,37,8],Math.round(12*k),iron);
   strut(m,f,[s*30,70,0],[s*49,37,8],Math.round(14*k),coldSlag,'upper_arm');
   lumps(m,f,[s*47-6,33,2],[12,12,12],6,6,90+s);
   strut(m,f+'_lower',[s*49,38,7],[s*47,7,-16],Math.round(12*k),iron,'forearm');
   lumps(m,f+'_lower',[s*47-5,10,-10],[10,16,10],5,6,100+s);
-  m.cube(f+'_lower',[s*47-9,0,-28],[18,9,18],coldSlag,{rot:[0,s*-12,0]});for(const i of[0,1,2])strut(m,f+'_lower',[s*(41+i*6),5,-26],[s*(39+i*9),2,-40+i*2],5,relic,'claw');
+  const F=f+'_foot';m.bone(F,f+'_lower',[s*47,7,-16]);
+  m.cube(F,[s*47-9,0,-28],[18,9,18],coldSlag,{rot:[0,s*-12,0]});for(const i of[0,1,2])strut(m,F,[s*(41+i*6),5,-26],[s*(39+i*9),2,-40+i*2],5,relic,'claw');
   const b='leg_back_'+n;m.bone(b,'root',[s*12,28,40]).bone(b+'_lower',b,[s*30,34,34]);
+  knuckle(m,b,[s*12,29,40],12,coldSlag);knuckle(m,b,[s*30,34,32],11,iron);
   strut(m,b,[s*10,28,42],[s*31,35,30],13,coldSlag,'haunch');lumps(m,b,[s*29-6,29,26],[12,12,12],3,6,110+s);
-  strut(m,b+'_lower',[s*31,34,31],[s*29,5,40],9,iron,'hind_shin');m.cube(b+'_lower',[s*29-7,0,26],[14,6,20],coldSlag,{rot:[0,s*-18,0]});}
+  strut(m,b+'_lower',[s*31,34,31],[s*29,5,40],9,iron,'hind_shin');
+  m.bone(b+'_foot',b+'_lower',[s*29,5,40]);m.cube(b+'_foot',[s*29-7,0,26],[14,6,20],coldSlag,{rot:[0,s*-18,0]});}
+ // ---- warnings: the mouth, the ribs, the chimneys one by one
+ m.bone('warn_core','torso',[0,45,1]).bone('warn_ribs','torso',[0,55,-4]).bone('warn_mouth','head',[0,22,-36]);
+ m.cube('warn_core',[-8,35,1],[16,14,1],furnace(1),{name:'warn_core',rot:[0,0,6]});m.cube('warn_core',[-4,49,1],[8,12,1],furnace(1),{name:'warn_core',rot:[0,0,-14]});
+ for(const[y,x]of[[65,24],[55,26],[45,24]])ribs(m,'warn_ribs',[[14,y+2,13],[x-2.5,y-1,2],[x-9.5,y-4,-9],[5,y-7,-10]],2,tongue);
+ m.cube('warn_mouth',[-12,16,-36.5],[24,13,1],furnace(1),{name:'warn_mouth'});m.cube('warn_mouth',[-9,28,-47],[18,1,11],furnace(1),{name:'warn_mouth'});
+ // embers along both lips, in front of the teeth, where they are seen from low down
+ m.cube('warn_mouth',[-14,27.5,-53.6],[28,2,1],furnace(1),{name:'warn_mouth'});
+ m.bone('warn_jaw','jaw',[0,10,-55]);m.cube('warn_jaw',[-19,7,-59.8],[38,2,1],furnace(1),{name:'warn_jaw',rot:[0,0,3]});m.cube('warn_jaw',[-18,9.4,-57.5],[36,1,6],furnace(1),{name:'warn_jaw',rot:[0,0,3]});
  return ground(m.pack())}
-if(process.argv[1].endsWith('creeper_bosses.mjs'))[behemoth(),worldEnder()].forEach(write);
+
+const ORDER=['warn_mouth','warn_jaw','warn_ribs'],stacks=n=>[...Array(n)].map((_,i)=>['warn_chimney_'+(i+1)]);
+/** The settings file of TIERS.md. The mouth, the ribs, then the chimneys; a fuse climbs from the core to the jaw. */
+export function settings(star){
+ const n=star?4:3,warn=[['warn_mouth','warn_jaw'],['warn_ribs'],...stacks(n)],fuse=[['warn_core'],['warn_ribs'],...stacks(n),['warn_mouth','warn_jaw']];
+ return{size:star?3.5:2.2,shadow:star?3.2:2,speeds:{walk:SPEEDS[+star]},strikes:{cataclysm:2,pulse:1.5,magma_breath:1.5,fissure:1.5},
+  warnings:{default:warn,fuse,cataclysm:fuse,pulse:fuse},parts:{}};
+}
+export const boss=star=>{const m=star?worldEnder():behemoth();animate(m,star);return m};
+if(process.argv[1].endsWith('creeper_bosses.mjs'))for(const star of[false,true])writeLook(boss(star),settings(star));

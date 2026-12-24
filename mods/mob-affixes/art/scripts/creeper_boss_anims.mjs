@@ -1,0 +1,71 @@
+// Animations of the two creeper bosses (#30). Every move strikes at the second the server says. The jaws are
+// never keyed. Each frame the body is posed first, then the legs are solved to stay under it: the hips follow
+// the torso, and the soles go exactly where the frame puts them, so no foot slides or leaves its shoulder.
+const LEGS=['leg_front_right','leg_back_left','leg_front_left','leg_back_right'];
+const FRONT=l=>l.includes('front');
+import{ease,track,tremble,rig,bake}from'./boss_kit.mjs';
+/** Blocks per second the walks were made for, Netherite and Nether Star. */
+export const SPEEDS=[1.8,1.8];
+/** A heavy stalk: one leg at a time, three always down, and the left fore leg dragged. */
+function walk(m,legs,star){
+ const len=[1.3,1.9][star],duty=.73,v=SPEEDS[star]*16,stride=v*duty*len,lift=[7,11][star],crouch=[4,5][star];
+ const offs={leg_back_left:0,leg_front_left:.23,leg_back_right:.5,leg_front_right:.73};
+ return bake(m,legs,len,'loop',t=>{const u=t/len,feet={};let roll=0,dip=0;
+  for(const l of LEGS){const w=((u-offs[l])%1+1)%1,z0=FRONT(l)?[5,5][star]:-2,drag=l=='leg_front_left';
+   // swing first, then on the ground, moving back at exactly the walk's speed
+   const swing=1-duty;
+   if(w<swing){const s=w/swing,along=drag?(s<.55?s*.45/.55:.45+(s-.55)/.45*.55):s;
+    const up=Math.sin(Math.PI*s)**(drag?2:1)*lift*(drag?.45:1);feet[l]=[up,z0+stride/2-stride*ease(along)];
+    roll+=(l.endsWith('right')?-1:1)*Math.sin(Math.PI*s)*(FRONT(l)?1:.6);}
+   else feet[l]=[0,z0-stride/2+v*(w-swing)*len];
+   // the weight comes down with a jolt as a foot lands
+   const since=((w-swing)%1+1)%1*len;if(since<.22)dip=Math.max(dip,(since<.07?since/.07:1-(since-.07)/.15)*(FRONT(l)?1:.6));}
+  const wave=Math.sin(u*4*Math.PI);
+  return{body:{p:[0,-crouch-dip*[2.5,3.5][star],0],r:[0,0,roll*[2.2,1.6][star]]},
+   torso:{r:[-dip*[2.5,1.2][star],wave*2,roll*[1.2,.8][star]]},
+   // the head stays level while everything behind it heaves
+   neck:{r:[dip*[2,1.5][star],-wave*2,-roll*[3,2][star]]},head:{r:[0,0,-roll*.6]},
+   core:1+Math.max(0,wave)*.05,feet}});
+}
+/** Long stillness. Only the fire behind the bars moves, until the head swings, all at once. */
+function idle(m,legs,star){
+ const len=[6,8][star],at=len*.62;
+ const swing=track([at,0],[at+.14,1],[at+1.3,1],[len-.2,0]),jerk=track([at,0],[at+.1,1],[at+.3,-.3],[at+.6,0]),slump=track([0,0],[at-1.2,1],[at,1],[at+.2,0]);
+ return bake(m,legs,len,'loop',t=>{const beat=Math.max(0,Math.sin(t/len*[4,5][star]*2*Math.PI))**6;
+  return{body:{p:[0,-slump(t)*[1,1.5][star],0]},torso:{r:[jerk(t)*-2.5-slump(t),0,jerk(t)*2]},
+   neck:{r:[swing(t)*[3,2][star],swing(t)*[26,17][star],0]},head:{r:[0,swing(t)*6,swing(t)*[-12,-8][star]]},core:1+beat*.1+jerk(t)*.06}});
+}
+export function animate(m,star){
+ const legs=rig(m,LEGS),s=+star,far=[1,1.5][s],dip=[1,.35][s];
+ const A=m.anims={idle:idle(m,legs,s),walk:walk(m,legs,s)};
+ const feet=f=>Object.fromEntries(LEGS.map(l=>[l,f(FRONT(l),l.endsWith('right')?1:-1)]));
+ // the great blast: it sinks, fills and shakes, heaves up, and comes down on it at 2.0
+ {const y=track([0,0],[.4,-6],[1.6,-8],[1.9,-1],[2,-11],[2.35,-10],[3,0]),x=track([0,0],[.4,-5],[1.6,6],[1.9,14],[2,-10*dip],[2.35,-8*dip],[3,0]),
+   n=track([0,0],[.4,-6],[1.5,4],[1.9,18],[2,-3],[2.35,2],[3,0]),c=track([0,1],[1,1.08],[1.9,1.18],[2,1.22],[2.3,.85],[3,1]);
+  A.cataclysm=bake(m,legs,3,'once',t=>{const q=tremble(t,.5,1.85);return{body:{p:[q*.8*far,y(t)*far,0]},torso:{r:[x(t)+q*1.5,0,q*3]},
+   neck:{r:[n(t),q*4,0]},head:{r:[n(t)*.4,0,-q*4]},core:c(t)}})}
+ // the pulses that follow when it is enraged
+ {const y=track([0,0],[.4,-6],[1.3,-6],[1.42,-2],[1.5,-10],[1.8,0]),x=track([0,0],[.3,-4],[1.35,10],[1.5,-7*dip],[1.8,0]),c=track([0,.9],[1.3,1.15],[1.5,1.2],[1.8,1]);
+  A.pulse=bake(m,legs,1.8,'once',t=>{const q=tremble(t,.3,1.4);return{body:{p:[0,y(t)*far,0]},torso:{r:[x(t),0,q*3]},neck:{r:[x(t)*.6,q*4,0]},core:c(t)}})}
+ // draws in air with its head drawn back, then pushes the jaw out low and sweeps it, the fire pouring from 1.5
+ {const y=track([0,0],[.5,-3],[1.3,-2],[1.5,-7],[3.5,-7],[4.3,0]),z=track([0,0],[.5,3],[1.3,6],[1.5,-6],[3.5,-6],[4.3,0]),
+   x=track([0,0],[.5,7],[1.3,12],[1.5,-7*dip],[3.5,-7*dip],[4.3,0]),n=track([0,0],[.5,10],[1.3,22],[1.5,-4],[3.5,-4],[3.8,6],[4.3,0]),
+   out=track([0,0],[1.3,3],[1.5,-6],[3.5,-6],[4.3,0]),sweep=track([1.5,0],[1.8,1],[3.2,1],[3.5,0]),c=track([0,1],[1,1.12],[1.5,1.22],[3.5,1.12],[3.8,.9],[4.3,1]);
+  A.magma_breath=bake(m,legs,4.3,'once',t=>{const q=tremble(t,1.5,3.5,8)*(t<3.5?1:0),w=Math.sin((t-1.7)*Math.PI/.9)*sweep(t);
+   return{body:{p:[0,y(t)*far,z(t)*far]},torso:{r:[x(t),w*[5,4][s],q*1.2]},neck:{r:[n(t),w*[16,11][s],0],p:[0,0,out(t)*far]},head:{r:[q,w*6,q*1.5]},core:c(t)}})}
+ // rears up on its hind legs and stamps the ground open at 1.5
+ {const up=track([0,0],[.3,0],[.9,.75],[1.35,1],[1.42,1],[1.5,0]),x=track([0,0],[.2,-4],[.9,14],[1.4,19],[1.5,-7*dip],[1.75,-6*dip],[2.5,0]),
+   y=track([0,0],[.2,-5],[.9,0],[1.4,2],[1.5,-10],[1.75,-9],[2.5,0]),n=track([0,0],[.9,8],[1.4,14],[1.5,-5],[1.75,3],[2.5,0]),c=track([0,1],[1.4,1.2],[1.5,1.22],[1.8,1.05],[2.5,1]),
+   spread=track([0,0],[1.4,0],[1.5,1],[2,1],[2.5,0]),landed=track([1.5,0],[1.56,1],[1.9,0]);
+  A.fissure=bake(m,legs,2.5,'once',t=>{const q=tremble(t,.7,1.4);return{body:{p:[0,y(t)*far,up(t)*4*far]},torso:{r:[x(t)+q,0,q*2.5+landed(t)*tremble(t,1.5,1.9,13)*2]},
+   neck:{r:[n(t),q*3,0]},head:{r:[n(t)*.3,0,0]},core:c(t),
+   // the fore feet come up unevenly and land wider and further out than they stood
+   feet:feet((front,side)=>front?[up(t)*(side>0?22:18)*far,(up(t)*2-spread(t)*5)*far]:[0,0])}})}
+ A.hurt=bake(m,legs,.4,'once',t=>{const k=track([0,0],[.1,1],[.4,0])(t);return{torso:{r:[k*[5,3][s],0,k*[5,3][s]]},neck:{r:[k*4,-k*9,0]},head:{r:[0,0,k*7]},core:1-k*.15}});
+ // the fire flares once and goes out, and the weight comes down on the legs. Over before the body is gone
+ {const y=track([0,0],[.15,2],[.65,-13],[.9,-12]),x=track([0,0],[.15,9],[.65,-9*dip],[.9,-8*dip]),z=track([0,0],[.3,0],[.75,11],[.9,9]),c=track([0,1],[.15,1.25],[.5,.8],[.9,.5]);
+  A.death=bake(m,legs,.9,'hold',t=>({body:{p:[0,y(t)*far,0]},torso:{r:[x(t),0,z(t)*[1,.6][s]]},neck:{r:[x(t)*.5,0,-z(t)]},head:{r:[0,0,-z(t)]},core:c(t),
+   feet:feet((front,side)=>front&&side<0?[0,-6*far*Math.min(1,t/.6)]:[0,0])}))}
+ // plays on top, stretched to the real fuse. Only sizes, so that the move under it keeps its own shape
+ A.swell={length:1.5,loop:'hold',keys:{torso:{s:[[0,1],[.5,1.015],[.65,1.005],[1,1.035],[1.15,1.025],[1.5,[1.07,1.05][s]]]}}};
+}
