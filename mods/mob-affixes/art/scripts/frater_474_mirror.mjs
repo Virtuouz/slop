@@ -38,7 +38,7 @@ export const SKINS={a:{body:[196,148,120],hair:[142,62,40],shirt:[84,104,58],tri
 // ---- the two layers
 const bones=m=>{const B=(n,p,v)=>m.bone(n,p,v);B('root',null,[0,0,0]);B('waist','root',[0,12,0]);B('body','waist',[0,24,0]);B('head','body',[0,24,0]);return B};
 /** Bands that have left their place: bone, part, uv of that part's front, its top row, the row inside it, front z. */
-const SLICES=[['slice0','head',[8,8],32,3,-5.2],['slice1','head',[8,8],32,6,-5.2],['slice2','body',[20,20],24,3,-2.9]];
+const SLICES=[['slice0','head',[8,8],32,2,-4.7],['slice1','head',[8,8],32,5,-4.7],['slice2','body',[20,20],24,3,-2.4]];
 function mirror(slim,tex){const m=new Model('frater_474_mirror'+(slim?'_slim':''),64,64,1),B=bones(m),L_=layout(slim);
  const add=(b,from,size,faces,o={})=>{m.cube(b,from,size,null,o);const c=m.bones.find(q=>q.name==b).cubes.at(-1);c.faces=faces;c.uv=o.uv||[0,0];c.boxed=!!o.uv};
  for(const[n,from,size,uv,[on,ouv,inf],pivot,parent]of L_){if(!m.bones.some(b=>b.name==n))B(n,parent,pivot);add(n,from,size,boxRects(uv,size),{uv});B(on,n,pivot);add(on,from,size,boxRects(ouv,size),{uv:ouv,inflate:inf})}
@@ -46,7 +46,7 @@ function mirror(slim,tex){const m=new Model('frater_474_mirror'+(slim?'_slim':''
   add(n+'Stump',from,[4,6,4],cut(uv,[4,12,4],0,6),{});add(n+'Stump',from,[4,6,4],cut(ouv,[4,12,4],0,6),{inflate:.25})}
  // the bands
  SLICES.forEach(([n,on,[u,v],top,row,z])=>{B(n,on,[0,top-row-1,z]);const faces=Object.fromEntries(Object.keys(FACES).map(f=>[f,f=='north'||f=='south'?[u,v+row,8,2]:f=='up'||f=='down'?[u,v+row,8,1]:[u,v+row,1,2]]));
-  add(n,[-4,top-row-2,z],[8,2,1],faces)});
+  add(n,[-4,top-row-2,z],[8,2,0],faces)});
  m.tex.set(tex);const q=Model.prototype.quads;m.quads=function(){const F=this.bones.flatMap(b=>b.cubes.flatMap(c=>Object.entries(FACES).filter(([,F])=>{const r=F.r(...c.size);return r[2]&&r[3]}).map(([f])=>c.faces[f])));return q.call(this).map((o,i)=>({...o,uv:F[i]}))};
  return m}
 const per=faces=>Object.fromEntries(Object.entries(faces).map(([f,[x,y,w,h]])=>[f,f=='up'?{uv:[x+w,y+h],uv_size:[-w,-h]}:f=='down'?{uv:[x+w,y],uv_size:[-w,h]}:{uv:[x,y],uv_size:[w,h]}]));
@@ -58,13 +58,14 @@ function mirrorFiles(m){const geo=m.geo(),bb=m.bbmodel(),cs=m.bones.flatMap(b=>b
 
 // our own layer
 const night=(tear=0)=>(f,w,h,r,c)=>{const s=seedOf(c)+f.length;return(x,y)=>{if(tear&&y>h*(1-tear*h2(x*5+s,2)))return[0,0,0,-1];return out(sh([22,24,38],[1.5,1,.7][(x+s)%3]),f,.12)}};
-const gap=(f,w,h)=>(x,y)=>(x+y*3)%11?[...VOID,0]:[...DIM,.6];
-const hole=(f,w,h)=>(x,y)=>x==1&&y==0?[...LIGHT,1]:x==1?[...DIM,.8]:[...VOID,0];
+const gap=()=>()=>[...VOID,0];
+/** A hole that goes in: a lid of shadow round it, black, and one thin glint far back. */
+const hole=(f,w,h)=>(x,y)=>x==Math.floor(w*.6)&&y==Math.floor(h*.5)?[...LIGHT,1]:y==0||x==0||x==w-1?[34,22,24,0]:[...VOID,0];
 function overlayModel(){const m=new Model('frater_474_mirror_overlay',128,128,2),B=bones(m),C=(b,p,s,mat,o)=>at(m,b,p,s,mat,o),S=(b,a,z,th,mat,name)=>strut(m,b,a,z,th,mat,name);
  // night where each band was, over the outer layer
- SLICES.forEach(([,on,,top,row])=>C(on,[0,top-row-1,on=='head'?-4.6:-2.35],[8,2,0],gap,{name:'gap'}));
+ SLICES.forEach(([,on,,top,row])=>C(on,[0,top-row-1,on=='head'?-4.55:-2.3],[8,2,0],gap,{name:'gap'}));
  // two eye holes where his eyes were, a light in each
- for(const s of[-1,1])C('head',[s*2,27.5,-4.7],[3,2,0],hole,{name:'eye'});
+ for(const s of[-1,1]){C('head',[s*2,27.5,-4.62],[2,1,0],hole,{name:'eye'});m.bones.find(q=>q.name=='head').cubes.at(-1).px=4}
  for(const s of[-1,1]){B((s>0?'right':'left')+'Stump','root',[s*2,12,0]);for(let k=0;k<4;k++){const x=s*2+(k%2?1.2:-1.2),z=k<2?-1.2:1.2;
    S((s>0?'right':'left')+'Stump',[x,6,z],[x+s*(k-1.5)*.3,6-2.5-((k*3+s+5)%5)*.8,z],1,night(.5),'thread')}}
  m.pack();return m}
@@ -73,12 +74,13 @@ function overlayModel(){const m=new Model('frater_474_mirror_overlay',128,128,2)
 const gone={s:[[0,0],[L,0]]},tilt=(t=0)=>[0,0,33+t];
 const still={rightLeg:gone,leftLeg:gone,
  head:{r:[[0,tilt()],[3,tilt()],[3.4,tilt(9)],[6,tilt(9)],[L,tilt()]],p:[[0,[0,.6,0]],[L,[0,.6,0]]]},
- slice0:{p:wave([1.2,0,0],1,.1).map(([t,v])=>[t,[v[0]+3,0,0]])},slice1:{p:wave([1,0,0],1,.4).map(([t,v])=>[t,[v[0]-2.4,0,0]])},slice2:{p:wave([1.4,0,0],1,.65).map(([t,v])=>[t,[v[0]-3,0,0]])},
+ // the bands lie a pixel out of true; the mouth creeps a second pixel and is suddenly back
+ slice0:{p:[[0,[1,0,0]],[L,[1,0,0]]]},slice1:{p:[[0,[-1,0,0]],[1,[-1,0,0]],[5.5,[-2,0,0]],[5.55,[-1,0,0]],[L,[-1,0,0]]]},slice2:{p:[[0,[-1,0,0]],[L,[-1,0,0]]]},
  root:{p:wave([0,.8,0],1)},rightStump:{r:wave([3,0,2],1,.3)},leftStump:{r:wave([3,0,-2],1,.6)},rightArm:{r:wave([2,0,3],1)},leftArm:{r:wave([2,0,-3],1,.5)}};
 // the same attack as his, on a player's joints
 const gesture={rightLeg:gone,leftLeg:gone,head:{r:strike([0,0,33],[0,0,46]).map(([t,v])=>[t,t==0||t==4?tilt():v]),p:[[0,[0,.6,0]],[4,[0,.6,0]]]},
  rightArm:{r:strike([20,0,-6],[158,0,22])},leftArm:{r:strike([20,0,6],[92,0,-14])},body:{r:strike([8,0,0],[-7,0,0])},
- slice0:{p:strike([3,0,0],[5,0,0]).map(([t,v])=>[t,t==0||t==4?[3,0,0]:v])},slice1:{p:strike([-2.4,0,0],[-4.5,0,0]).map(([t,v])=>[t,t==0||t==4?[-2.4,0,0]:v])},slice2:{p:strike([-3,0,0],[-5,0,0]).map(([t,v])=>[t,t==0||t==4?[-3,0,0]:v])}};
+ slice0:{p:strike([1,0,0],[2,0,0]).map(([t,v])=>[t,t==0||t==4?[1,0,0]:v])},slice1:{p:strike([-1,0,0],[-2,0,0]).map(([t,v])=>[t,t==0||t==4?[-1,0,0]:v])},slice2:{p:strike([-1,0,0],[-2,0,0]).map(([t,v])=>[t,t==0||t==4?[-1,0,0]:v])}};
 export const ANIMS={idle:{length:L,loop:'loop',keys:still},gesture:{length:4,loop:'once',keys:gesture}};
 
 const overlay=overlayModel();overlay.anims=ANIMS;

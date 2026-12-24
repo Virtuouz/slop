@@ -148,8 +148,10 @@ for(const[n,A]of Object.entries(ARM)){const p=lerp(A.E,A.W,.9),dd=nz([A.d[0],0,A
   /** A point by the inner hem: q in from the wall toward the middle of the sleeve, f out of the mouth. */
   H=(q,y,f)=>[p[0]+sd[0]*(4.9-q)+dd[0]*(2.1+f),y,p[2]+sd[2]*(4.9-q)+dd[2]*(2.1+f)];
  B('third','forearm_r',H(2,23,-3));B('third_fingers_fine','third',H(1.2,23,0));
- S('third',H(2.8,23,-1.6),H(1.5,23,0),1,wax(.34),'palm',5);
- [25.2,23.6,22,20.4].forEach((y,i)=>{S('third_fingers_fine',H(1.7,y,0),H(.7,y,.9),1,wax(.74),'finger');S('third_fingers_fine',H(.7,y,.9),H(-.1-(i==1||i==2?.3:0),y-.5,.7),1,wax(.66),'finger')})}
+ // one smooth skin for the whole hand, the fingers close together with a soft crease under each
+ const skin=(f,w,h)=>(x,y)=>out(sh(WAX,y==h-1&&h>1?.56:.66),f,.06);
+ S('third',H(2.8,22.3,-1.6),H(1.5,22.3,0),1,skin,'palm',4);
+ [23.9,22.8,21.7,20.6].forEach((y,i)=>{S('third_fingers_fine',H(1.7,y,0),H(.7,y,.9),1,skin,'finger');S('third_fingers_fine',H(.7,y,.9),H(-(i==1||i==2?.3:0),y-.2,.7),1,skin,'finger')})}
 
 // ---- glass cords: they leave the robe like umbilicals and end in nothing
 const CORDS=[[[8,28,5],[14,38,7],[20,36,7],[23,26,6],[21,17,5],[24,9,4],[28,9,3]],
