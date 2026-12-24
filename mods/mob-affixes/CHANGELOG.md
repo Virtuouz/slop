@@ -1,5 +1,6 @@
 # Unreleased
 
+- Fixed wrong-colored and half see-through spots on the Iron and Diamond skeleton looks.
 - With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
   Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
   keep their own rewards.

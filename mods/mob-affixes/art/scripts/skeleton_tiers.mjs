@@ -22,8 +22,8 @@ hooks.build=(m,t)=>{if(t>3)return;const B=n=>m.bones.find(b=>b.name==n),sub=(nam
  if(t==3){mark('warn_hands','forearm_left','forearm',2,5.5);mark('warn_hands_other','forearm_right','forearm',2,5.5);mark('warn_brow','head','skull',2,3,1);
   for(const s of['left','right']){const h=B('item_'+s).pivot;sub('hand_'+s,'forearm_'+s,h,c=>['hand','finger','ring'].includes(c.name));}
   { // the splinter he has broken off, in the throwing hand, sharp end up and forward
-   const h=B('item_left').pivot,bone=()=>()=>[216,206,180,0],tip=()=>()=>[240,235,218,0],cube=(y,z,w,l,mat)=>({name:'shard',from:[h[0]-w/2,h[1]+y,h[2]+z-w/2],size:[w,l,w],mat,pivot:[...h],rotation:[35,0,0],inflate:0});
-   m.bones.push({name:'shard',parent:'hand_left',pivot:[...h],rotation:[0,0,0],cubes:[cube(-3.5,0,2.2,4,bone),cube(.5,0,1.5,4,bone),cube(4.5,0,.8,3,tip)]});}
+   const h=B('item_left').pivot,bone=()=>()=>[216,206,180,0],tip=()=>()=>[240,235,218,0],cube=(y,z,w,l,mat)=>({name:'shard',from:[h[0]-w/2,h[1]+y,h[2]+z-w/2],size:[w,l,w],mat,pivot:[...h],rotation:[35,0,0],inflate:0,late:true});
+   m.bones.push({name:'shard',parent:'hand_left',pivot:[...h],rotation:[0,0,0],cubes:[cube(-3.5,0,2,4,bone),cube(.5,0,2,4,bone),cube(4.5,0,1,3,tip)]});}
   sub('flesh_1','torso',B('torso').pivot,c=>['coat_front','vest'].includes(c.name));
   for(const s of['left','right'])sub('flesh_2_'+s,'arm_'+s,B('arm_'+s).pivot,c=>c.name=='sleeve');
   sub('flesh_3','tabard',B('tabard').pivot,c=>c.name=='tunic_skirt');sub('flesh_3_side','torso',B('torso').pivot,c=>c.name=='coat_side');sub('flesh_4','torso',B('torso').pivot,c=>c.name=='coat_back');}};
