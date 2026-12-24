@@ -8,6 +8,8 @@ import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +20,16 @@ import net.minecraft.world.phys.Vec3;
 
 /** Shared by the in-game tests. */
 final class TestMobs {
+    static {
+        // Otherwise mobs vanish when the only player is one from a test far away. That goes for
+        // those a boss calls too.
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof Mob mob) {
+                mob.setPersistenceRequired();
+            }
+        });
+    }
+
     private TestMobs() {}
 
     static final BlockPos POS = new BlockPos(4, 2, 4);
@@ -29,8 +41,6 @@ final class TestMobs {
         Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(POS));
         mob.moveTo(pos.x, pos.y, pos.z, 0, 0);
         mob.setNoAi(true);
-        // Otherwise mobs vanish when the only player is one from a test far away.
-        mob.setPersistenceRequired();
         AffixedMobs.assign(mob, tier, List.of(keywords), false);
         helper.getLevel().addFreshEntity(mob);
         return mob;
@@ -46,11 +56,14 @@ final class TestMobs {
         List<ChunkPos> chunks =
                 ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(POS)), 1).toList();
         chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
+        // The server itself stops loading chunks when it is behind, so this does it here.
         long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
-        level.getServer()
-                .managedBlock(() ->
-                        System.nanoTime() > giveUp
-                                || chunks.stream().allMatch(chunk -> isTicking(level, chunk)));
+        while (!chunks.stream().allMatch(chunk -> isTicking(level, chunk))
+                && System.nanoTime() < giveUp) {
+            if (!level.getChunkSource().pollTask()) {
+                LockSupport.parkNanos(100_000);
+            }
+        }
         helper.assertTrue(
                 chunks.stream().allMatch(chunk -> isTicking(level, chunk)),
                 "the chunks around the test don't tick");
