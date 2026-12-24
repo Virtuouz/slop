@@ -30,7 +30,7 @@ public final class PillarRenderer extends EntityRenderer<Pillar> {
     // The outline changes this often.
     private static final int SHAPE_TICKS = 3;
     // How wide the fire is at five heights: narrower at the foot, bulging above it.
-    private static final float[] PROFILE = {0.84F, 1.14F, 1.0F, 1.04F, 0.72F};
+    private static final float[] PROFILE = {0.84F, 1.14F, 1.08F, 1.14F, 0.9F};
     private static final int ROWS = PROFILE.length - 1;
     private static final int SHEETS = 3;
     private static final int SIDE_TONGUES = 6;
@@ -222,6 +222,11 @@ public final class PillarRenderer extends EntityRenderer<Pillar> {
             Vec3 to,
             float length,
             float lean) {
+        // It starts inside what it stands on, so that a hole there can't part the two.
+        Vec3 sunk = new Vec3(0, Math.min(0.6, length * 0.6), 0);
+        from = from.subtract(sunk);
+        to = to.subtract(sunk);
+        length += (float) sunk.y;
         Vec3 middle = from.add(to).scale(0.5);
         Vec3 along = to.subtract(from).normalize();
         Vec3 out = new Vec3(middle.x, 0, middle.z).normalize().scale(Math.max(0, lean));
