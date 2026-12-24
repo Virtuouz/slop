@@ -10,8 +10,14 @@ const image=(name,w,h,at)=>{const o=new Uint8ClampedArray(w*h*4);for(let y=0;y<h
 const noise=(x,y,w,h,cw,ch,s)=>{const gx=w/cw,gy=h/ch,i=Math.floor(x/cw),j=Math.floor(y/ch),f=x/cw-i,g=y/ch-j,v=(a,b)=>hash((a+gx)%gx,(b+gy)%gy,s);
  return(v(i,j)*(1-f)+v(i+1,j)*f)*(1-g)+(v(i,j+1)*(1-f)+v(i+1,j+1)*f)*g};
 const flame=(x,y,s)=>noise(x,y,32,32,4,8,s)*.65+noise(x,y,32,32,2,4,s+1)*.35;
-image('core',32,32,(x,y)=>{const n=flame(x,y,11);return n>.68?CRIMSON:n>.56?VIOLET:n>.4?DEEP:BLACK});
-image('flame',32,32,(x,y)=>{const n=flame(x,y,23);return n>.72?PALE:n>.63?VIOLET:n>.55?DEEP:n>.51?BLACK:null});
+// The sheets of flame, tall and repeating from top to bottom: ragged sides and holes that one sees through.
+const tall=(x,y,cw,ch,s)=>noise(x,y,16,64,cw,ch,s)*.65+noise(x,y,16,64,cw/2,ch/2,s+1)*.35;
+// how deep inside the flame a pixel is: below 0 there is none
+const sheet=(side,hole,s)=>(x,y)=>{const edge=Math.min(x+.5,15.5-x)-noise(0,y,16,64,16,4,s+x/8|0)*side-noise(x,y,16,64,8,8,s+5)*2;
+ return Math.min(edge/3,(hole-tall(x,y,4,16,s+2))*9)};
+const outer=sheet(3.5,.66,23),inner=sheet(2.5,.73,11);
+image('core',16,64,(x,y)=>{const d=inner(x,y);if(d<0)return null;const n=tall(x,y,4,16,31);return d<.25?VIOLET:n>.66?CRIMSON:n>.55?DEEP:BLACK});
+image('flame',16,64,(x,y)=>{const d=outer(x,y);if(d<0)return null;const n=tall(x,y,4,8,47);return d<.3?(n>.45?PALE:VIOLET):d<.75?VIOLET:n>.6?CRIMSON:n>.42?DEEP:BLACK});
 // a tongue: wide below, a ragged point above
 image('tip',16,16,(x,y)=>{const up=(15-y)/15,half=7.5*(1-up)+(hash(x>>1,y>>1,5)-.5)*3,d=Math.abs(x-7.5);if(d>half)return null;return d>half-1.6?PALE:d>half-3.2?VIOLET:up>.5?DEEP:BLACK});
 // the warning: a ring with eight points of light turned inward, and a disc that grows inside it
