@@ -1,10 +1,11 @@
-// Concept model of the Lady of the Nether (key nether_lady): a mass in a drowned cathedral. A human woman first: a
-// severe pale face, long black hair whose outer strands harden into thorn branches with lanterns, a fitted bodice and
-// a wide gown that flows into a black pool from which the drowned reach up. A black sun stands behind her.
-// node nether_lady.mjs writes drafts/new_bosses/nether_lady/; node nether_lady_sheet.mjs <dir> draws the sheets.
+// Morwenna, Bride of the Black Sun (#163, concept #81): the game model. A human woman first: a severe pale face, long
+// black hair whose outer strands harden into thorn branches with lanterns, a fitted bodice and a wide gown that flows
+// into a black pool from which the drowned reach up. A black sun stands behind her. About 6 blocks tall.
+// node morwenna.mjs writes the game files under ../../src/main/resources/assets/slop_bosses and ../morwenna.bbmodel.
 import fs from'node:fs';import{pathToFileURL}from'node:url';
-import{png}from'./lib.mjs';import{Model,sh,mix,wave}from'./kit.mjs';
-import{strut,hb,bar}from'./nether_lady_lib.mjs';
+import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{Model,sh,mix}from'../../../mob-affixes/art/scripts/kit.mjs';
+import{strut,hb,bar}from'./morwenna_lib.mjs';
+import{animate}from'./morwenna_anims.mjs';
 
 // ---- materials. Everything is drawn: folds, lead lines, hammered silver, growth lines of bone.
 const R=Math.PI/180;
@@ -12,13 +13,13 @@ const noise=(w,h,r)=>[...Array(w*h)].map(()=>r());
 /** Black vestment cloth: deep folds, a torn hem, sometimes a row of old silver thread above it. */
 export const robe=(trim=0)=>(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*4),torn=[...Array(w)].map(()=>h>5&&r()<.55?1+Math.floor(r()*3):0);
  return(x,y)=>{const fold=[[56,49,62],[35,30,41],[19,15,24],[29,25,35]][(x+o+(y>h*.6&&x%5==0?1:0))%4];let k=.9+g[y*w+x]*.2;if(y==0)k*=1.3;if(f=='down')k*=.55;
-  if(f!='up'&&f!='down'&&y>=h-torn[x])k*=.35;if(trim&&h>8&&f!='up'&&f!='down'){const t=y-(h-6);if(t==0&&x%4!=3)return[138,136,142,0];if(t==2&&(x+o)%4==1)return[104,100,108,0]}return[...sh(fold,k),0]}};
+  if(f!='up'&&f!='down'&&y>=h-torn[x])k*=.35;if(trim&&h>8&&f!='up'&&f!='down'){const t=y-(h-6);if(t==0&&x%4!=3)return[138,136,142,.3];if(t==2&&(x+o)%4==1)return[104,100,108,0]}return[...sh(fold,k),0]}};
 /** Old silver: tarnished, lit along the top and left edge, dark below, with rivets. */
 export const silver=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=mix([150,147,150],[96,92,100],g[y*w+x]);if(x==0||y==0)c=sh(c,1.2);if((w>2&&x==w-1)||(h>2&&y==h-1))c=sh(c,.66);
- else if((y%4==2)&&(w<3||x==1))c=sh(c,.62);if(f=='down')c=sh(c,.55);return[...c,0]}};
+ else if((y%4==2)&&(w<3||x==1))c=sh(c,.62);if(f=='down')c=sh(c,.55);return[...c,f!='down'&&(x==0||y==0)?.22:0]}};
 export const bone=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=mix([182,170,144],[134,122,100],g[y*w+x]);if((y+(x>w/2?1:0))%4==3)c=sh(c,.62);if(x==0&&w>1)c=sh(c,1.15);if(w>1&&x==w-1)c=sh(c,.68);if(f=='down')c=sh(c,.6);return[...c,0]}};
 /** Black thorn wood: a pale ridge on one side, notches along it. */
-export const thorn=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=x==0?[86,74,80]:[30,24,30];if((y+x*2)%5==0)c=sh(c,1.7);if((y+x)%7==3)c=sh(c,.5);return[...sh(c,.85+g[y*w+x]*.3),0]}};
+export const thorn=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=x==0?[86,74,80]:[30,24,30];if((y+x*2)%5==0)c=sh(c,1.7);if((y+x)%7==3)c=sh(c,.5);return[...sh(c,.85+g[y*w+x]*.3),x==0?.3:0]}};
 export const root=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=(x+Math.floor(y/3))%2?[58,46,44]:[24,19,22];if(g[y*w+x]>.93)c=[132,120,100];return[...sh(c,.85+g[y*w+x]*.3),0]}};
 /** A skull face painted on the front, plain bone on the other sides. */
 export const skull=(f,w,h,r)=>{const b=bone(f,w,h,r);if(f!='north')return b;return(x,y)=>{const u=Math.min(x,w-1-x);if((y==2||y==3)&&u>=1&&u<w/2-.5)return[12,8,12,0];if(y==h-3&&u>=w/2-1)return[30,20,20,0];
@@ -33,21 +34,55 @@ export const lancet=(k=.8,frame=1)=>(f,w,h,r)=>{const s=silver(f,w,h,r),seed=Mat
 /** A rose window: a silver wheel, spokes, red panes. */
 export const rose=(k=.9)=>(f,w,h,r)=>{const s=silver(f,w,h,r),g=noise(w,h,r);if(f!='north')return s;return(x,y)=>{const dx=x-(w-1)/2,dy=y-(h-1)/2,d=Math.hypot(dx,dy)/(w/2),a=(Math.atan2(dy,dx)/Math.PI+1)*4;
  if(d>1.08)return[22,17,24,0];if(d>.82)return s(x,y);if(d<.2)return[255,150,120,k];if(d>.42&&d<.55)return LEAD;if(Math.abs(a-Math.round(a))<.17)return LEAD;return[...sh(PANES[Math.round(a)%2?0:3],(d>.5?1:1.35)+g[y*w+x]*.2),k]}};
-/** Black water: ripple lines and broken red reflections of the windows. */
-export const water=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{if(f!='up')return[10,8,12,0];const dx=x-w/2,dy=y-h/2,d=Math.hypot(dx,dy);
- let c=[12,10,16];if(Math.floor(d+Math.sin(Math.atan2(dy,dx)*5)*1.5)%7==0)c=[44,38,52];const col=Math.abs(dx);if(((col>6&&col<9)||(col>17&&col<19)||col<1.5)&&dy<0&&y%3!=0&&g[y*w+x]>.3)return[...sh([128,24,44],.7+g[y*w+x]*.5),.35];
- if(g[y*w+x]>.985)c=[110,104,120];return[...c,0]}};
+/** How far inside her pool a point of the ground is (model x and z): the union of three ragged ovals. Above 0 is water. */
+const inPool=(x,z)=>Math.max(...[[0,0,47,34],[0,3,36,45],[-3,52,24,28]].map(([cx,cz,a,b])=>{const t=Math.atan2((z-cz)/b,(x-cx)/a);
+ return 1+.05*Math.sin(t*7+cz)+.035*Math.sin(t*13+2)-Math.hypot((x-cx)/a,(z-cz)/b)}));
+/** Black water: ripple lines, broken red reflections and a thin lit edge. Nothing outside the ragged shore. */
+export const water=(f,w,h,r,c)=>{const g=noise(w,h,r);return(i,j)=>{if(f!='up')return[0,0,0,0,0];
+ const x=c.from[0]+c.size[0]*(w-i-.5)/w,z=c.from[2]+c.size[2]*(h-j-.5)/h,k=inPool(x,z);if(k<0)return[0,0,0,0,0];
+ const d=Math.hypot(x,z),n=g[j*w+i];let v=[12,10,16];if(k<.045)return n>.25?[92,40,58,.3]:[40,26,40,0];
+ if(Math.floor(d+Math.sin(Math.atan2(z,x)*5)*1.5)%7==0)v=[44,38,52];const col=Math.abs(x);
+ if(((col>6&&col<9)||(col>17&&col<19)||col<1.5)&&z<0&&j%3!=0&&n>.3)return[...sh([128,24,44],.7+n*.5),.35];
+ if(n>.985)v=[110,104,120];return[...v,0]}};
+/** A ring on the water, broken into arcs. */
+const ripple=(f,w,h,r)=>{const g=noise(w,h,r);return(i,j)=>{if(f!='up')return[0,0,0,0,0];const dx=(i+.5-w/2)/(w/2),dy=(j+.5-h/2)/(h/2),d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+ if(Math.abs(d-.95)>.022||Math.sin(a*5+1)+Math.sin(a*11)>.6||g[j*w+i]<.12)return[0,0,0,0,0];return[104,70,96,.35]}};
+/** The black sun: a round disc. Its outer edge is a dull ash ring, which is what stays when the corona is out. */
+const disc=(f,w,h,r)=>{const g=noise(w,h,r);return(i,j)=>{if(f!='north'&&f!='south')return[0,0,0,0,0];const d=Math.hypot(i+.5-w/2,j+.5-h/2)/(w/2),n=g[j*w+i];
+ if(d>1)return[0,0,0,0,0];if(d>.93)return[...sh([66,44,58],.8+n*.4),0];return[...sh([13,9,15],.7+n*.7),0]}};
+/** Its corona: a thin burning ring with short tongues. */
+const corona=(f,w,h,r)=>{const g=noise(w,h,r);return(i,j)=>{if(f!='north'&&f!='south')return[0,0,0,0,0];const dx=i+.5-w/2,dy=j+.5-h/2,d=Math.hypot(dx,dy)/(w/2),a=Math.atan2(dy,dx),n=g[j*w+i];
+ const tongue=Math.max(0,Math.sin(a*12))**6*.09+Math.max(0,Math.sin(a*7+2))**8*.06;
+ if(d<.805||d>.9+tongue)return[0,0,0,0,0];return[...sh(d<.845?[255,150,126]:PANES[d>.9||n<.35?0:2],.85+n*.3),1]}};
 const pale=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=mix([150,146,148],[108,104,112],g[y*w+x]);if(y==0)c=sh(c,1.2);if(y==h-1&&h>1)c=sh(c,.6);if((x+y*3)%11==0)c=sh(c,.7);if(f=='down')c=sh(c,.55);return[...c,0]}};
 /** A head of the congregation: smooth, without a face. */
 const smooth=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=1.18-.5*y/h;if(x==0)k*=1.12;if(x==w-1)k*=.68;if(f=='up')k=1.25;if(f=='down')k=.5;return[...sh([136,130,134],k*(.95+g[y*w+x]*.1)),0]}};
 /** A thin edge of red light along one side and the top, so that she does not vanish at night. */
-const rim=(mat,glow=.45)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);if(v[3]||f=='down')return v;if(w==1||h==1)return f=='north'?[...mix(v.slice(0,3),[150,34,52],.16),glow*.6]:v;if(!(x==0||(y==0&&h>2&&w>2)))return v;return[...mix(v.slice(0,3),[150,34,52],.42),glow]}};
+const rim=(mat,glow=.52)=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);if(v[3]||f=='down')return v;if(w==1||h==1)return f=='north'?[...mix(v.slice(0,3),[150,34,52],.16),glow*.6]:v;if(!(x==0||(y==0&&h>2&&w>2)))return v;return[...mix(v.slice(0,3),[172,62,80],.44),glow]}};
+/** The robes of the faithful: black wool with only a faint edge, so that they stay behind her. */
+const cowl=(trim=0)=>rim(robe(trim),.16);
 const black=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>[...sh([14,10,16],.7+g[y*w+x]*.8),0]};
 const cord=(f,w,h,r)=>(x,y)=>[...((y+x)%3==0?[60,50,62]:[20,15,22]),0];
-const corona=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>[...sh(PANES[g[y*w+x]>.6?2:0],.8+g[y*w+x]*.4),1]};
 const flame=(f,w,h,r)=>(x,y)=>[...(y<h/2?[255,196,160]:[226,70,80]),1];
+/** A lantern's glass when its light is out. */
+const ash=(f,w,h,r)=>(x,y)=>[...(y<h/2?[58,30,38]:[34,14,22]),0];
+/** A chain seen from a little way off: links with gaps in their shading. */
+const links=(f,w,h,r)=>(x,y)=>[...(y%3==2?[70,66,74]:[142,138,146]),0,f!='up'&&f!='down'&&y%4==3?0:1];
+/** The skin of the drowned: waterlogged, blue grey, darker toward the water. wet 0..1. */
+const corpse=(wet=0)=>(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=h>6?y/h:0;let c=mix([154,156,160],[104,112,124],g[y*w+x]);c=mix(c,[34,32,46],Math.min(.85,wet*(.3+t*.7)));if(x==0&&w>1)c=sh(c,1.12);if(w>2&&x==w-1)c=sh(c,.74);
+ if((x*3+y)%13==0)c=sh(c,.7);if(f=='down')c=sh(c,.55);return[...c,wet<.5?.2:.06]}};
 
 // ---- helpers
+/** Where the drowned hands are: x, z, height of the wrist, lean. */
+export const HANDS=[[-18,-33,13,8],[2,-38,8,-6],[20,-31,15,-14],[-35,-20,11,20],[36,-17,10,-24],[-9,-28,7,-10],[30,44,10,-22]];
+/** One drowned hand: a thin arm out of the water, a flat palm, four bent fingers and a thumb. */
+function drowned(m,n,parent,[x,z,h,lean],i){m.bone(n,parent,[x,0,z]);const s=x<0?-1:1,top=[x+lean*.12,h,z-1],mid=[x+lean*.03,h*.5,z+.3];
+ bar(m,n,[x,0,z],mid,3.2,corpse(.65),{hd:1,d:2.8});bar(m,n,mid,top,2.2,corpse(.35),{hd:1,d:2});
+ const P=(u,v,d=0)=>[top[0]+u-v*lean*.008,top[1]+v,top[2]+d];
+ hb(m,n,P(0,1.9),[4.4,3.8,1.7],corpse(.1),{hd:1,rot:[-8,0,-lean*.3]});
+ for(const[k,[u,len]]of[[-1.65,3.4],[-.55,4.4],[.55,4.6],[1.65,3.8]].entries()){const a=P(u,3.4),b=P(u*1.45,3.4+len*.62,-1-(k+i)%3*.4),c=P(u*1.75,3.4+len,-2.6-(k+i)%2);
+  bar(m,n,a,b,1,corpse(),{hd:1});bar(m,n,b,c,.8,corpse(),{hd:1})}
+ bar(m,n,P(-s*2,1),P(-s*4.6,3,-1),1.2,corpse(),{hd:1});bar(m,n,P(-s*4.6,3,-1),P(-s*5,5.4,-2.4),.9,corpse(),{hd:1})}
 const box=(m,b,c,s,mat,o)=>m.cube(b,c.map((v,i)=>v-s[i]/2),s,mat,o);
 /** A slab of cloth on a ring around her: from radius ra at height ya to radius rb at height yb. th in degrees, 0 = front. */
 function slab(m,bone_,th,ra,ya,rb,yb,w,mat,{t=1,cz=2,cx=0,squash=.72}={}){const s=Math.sin(th*R),c=Math.cos(th*R),k=Math.hypot(s,c*squash),r=(ra+rb)/2*k,len=Math.round(Math.hypot((rb-ra)*k,ya-yb));
@@ -86,6 +121,7 @@ function facePaint(x,y){const a=Math.abs(x);let c=SKIN;const to=(col,t)=>c=mix(c
 const face=(f,w,h,r,c)=>{const g=noise(w,h,r),plain=skin(f,w,h,r);if(f!='north')return plain;const t=c.rotation[2]*R,cs=Math.cos(t),sn=Math.sin(t);return(i,j)=>{
  const px=c.from[0]+c.size[0]*(1-(i+.5)/w)-c.pivot[0],py=c.from[1]+c.size[1]*(1-(j+.5)/h)-c.pivot[1];
  const v=facePaint(c.pivot[0]+px*cs-py*sn,c.pivot[1]+px*sn+py*cs-CHIN);return[...sh(v.slice(0,3),.99+g[j*w+i]*.02),v[3]]}};
+face.flush=true;
 /** Her neck stands a shade darker than the face, darkest right under the jaw. */
 const throat=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=f=='up'||f=='down'?0:y/h;let k=t<.3?.52:t<.45?.6:.71;if(f=='east'||f=='west')k*=.9;return[...sh(SKIN,k*(.98+g[y*w+x]*.04)),SG*.5]}};
 /** The thin black veil, painted on its inner side, which lies against her hair until it comes forward: her features as a shadow through it. */
@@ -104,9 +140,10 @@ const ember=(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*4);return(x,y)=>{c
  return[...sh(c,fold*(.92+g[y*w+x]*.16)),f=='north'?.2+.55*t*fold:0]}};
 
 export function build(){
-const m=new Model('nether_lady',512,1024,81);
+const m=new Model('morwenna',512,640,81);
 m.bone('root',null,[0,0,0]).bone('pool','root',[0,0,0]);
-box(m,'pool',[0,.3,0],[92,1,64],water);box(m,'pool',[0,.25,0],[70,1,88],water);box(m,'pool',[-3,.2,54],[46,1,50],water);
+box(m,'pool',[0,.3,17],[96,1,128],water);
+for(let i=0;i<3;i++){m.bone('ripple_'+i,'pool',[0,1.4,2]);box(m,'ripple_'+i,[0,.9,2],[86,1,66],ripple)}
 // ---- the gown: close at the waist, falling over the hips, and widening only toward the water. Open in front over the
 // glowing underskirt. Her weight rests to one side, so the hips sit a little off the middle.
 m.bone('body','root',[0,58,2]);
@@ -127,7 +164,9 @@ for(const[i,deg]of[28,66,108,-38,-78,-118].entries()){const a=deg*R,p=(r,y,j=0)=
 m.bone('train','root',[0,14,22]).bone('train_2','train',[0,4,38]).bone('train_3','train_2',[0,2,52]);
 box(m,'train',[0,9,27],[20,2,18],rim(robe(1)),{rot:[26,0,0]});box(m,'train_2',[-2,3,44],[17,2,17],rim(robe()),{rot:[9,-8,0]});box(m,'train_3',[-5,1.6,58],[11,1,14],rim(robe(1)),{rot:[2,-18,0]});
 for(const[n,x,z,w,d,a]of[['train',9,33,6,19,22],['train',-10,32,6,17,-28],['train_2',7,48,4,17,14],['train_3',-11,66,3,13,-34],['train_3',-1,67,4,10,8]])box(m,n,[x,1.4,z],[w,1,d],robe(),{rot:[0,a,0]});
-for(let i=0;i<5;i++){const z=30+i*8,y=Math.max(3,14-i*3.4),n=i<1?'train':i<3?'train_2':'train_3';box(m,n,[-i,y,z],[3,3,4],bone,{rot:[i<3?20:0,-i*7,0]})}
+for(const[i,[z,y]]of[[30,12],[35,8.4],[40,5.2],[46,4],[52,3.2],[58,2.8]].entries()){const n=i<2?'train':i<4?'train_2':'train_3',x=-i*1.1,k=1-i*.08,tilt=i<3?30:4;
+ hb(m,n,[x,y,z],[3*k,2.4*k,3.4*k],bone,{rot:[tilt,-i*6,0]});hb(m,n,[x,y+1.8*k,z],[1,2.6*k,1.4],bone,{rot:[tilt-16,-i*6,0]});
+ for(const s of[-1,1])hb(m,n,[x+s*2.4*k,y-.2,z+.4],[3*k,1,1],bone,{rot:[0,-i*6-s*14,-s*14]})}
 box(m,'train_2',[9,4,45],[6,6,5],skull,{rot:[0,150,12]});box(m,'train_3',[-10,3,60],[5,5,4],skull,{rot:[0,-140,-18]});
 // ---- the woman: a waist, a fitted bodice closed up to the throat, sloping shoulders
 m.bone('chest','body',[1,60,2],[0,-7,2.5]);
@@ -144,7 +183,7 @@ for(const[n,s,el,wr]of[['left',-1,[-17,62,.5],[-28,55,-4]],['right',1,[19,61.5,1
  const sh_=[1+s*9.5,77.5,1.6],W=(dx,dy,dz=0)=>[wr[0]+s*dx,wr[1]+dy,wr[2]+dz],mixp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
  m.bone('arm_'+n,'chest',sh_).bone('forearm_'+n,'arm_'+n,el).bone('hand_'+n,'forearm_'+n,wr).bone('sleeve_'+n,'forearm_'+n,el).bone('hand_'+n+'_fine','hand_'+n,wr);
  bar(m,'arm_'+n,sh_,mixp(sh_,el,.6),4.4,rim(robe()));bar(m,'arm_'+n,mixp(sh_,el,.5),el,3.6,rim(robe(1)));
- bar(m,'forearm_'+n,el,mixp(el,wr,.55),3.1,skin,{hd:3});bar(m,'forearm_'+n,mixp(el,wr,.5),wr,2.3,skin,{hd:3,d:1.9});
+ bar(m,'forearm_'+n,el,mixp(el,wr,.42),3,skin,{hd:3,d:2.8});bar(m,'forearm_'+n,mixp(el,wr,.38),mixp(el,wr,.72),2.6,skin,{hd:3,d:2.3});bar(m,'forearm_'+n,mixp(el,wr,.68),wr,2.1,skin,{hd:3,d:1.8});
  bar(m,'forearm_'+n,mixp(el,wr,.86),mixp(el,wr,.96),2.8,silver);
  // the open sleeve falls from the elbow, behind the forearm
  bar(m,'sleeve_'+n,mixp(sh_,el,.82),mixp(el,wr,.14),4.4,rim(robe(1)),{hd:1});
@@ -154,7 +193,8 @@ for(const[n,s,el,wr]of[['left',-1,[-17,62,.5],[-28,55,-4]],['right',1,[19,61.5,1
  bar(m,'hand_'+n,P(0,0),P(3.6,0,-.3),3.3,skin,{hd:3,d:1.3});
  for(const[o,l,bend,spread]of[[1.25,4.4,-.9,.9],[.42,5,-1.1,.25],[-.42,4.6,-1.5,-.35],[-1.25,3.6,-1.8,-1.1]]){const a=P(3.3,o,-.3),b=P(3.3+l*.6,o+spread*.6,-.3+bend*.35),c=P(3.3+l,o+spread,-.3+bend*1.3);
   bar(m,'hand_'+n+'_fine',a,b,.85,skin,{hd:3});bar(m,'hand_'+n+'_fine',b,c,.65,skin,{hd:3})}
- bar(m,'hand_'+n+'_fine',P(.8,1.2,-.4),P(2.6,3,-1.2),1.1,skin,{hd:3});bar(m,'hand_'+n+'_fine',P(2.6,3,-1.2),P(4.4,3.4,-1.8),.8,skin,{hd:3})}
+ bar(m,'hand_'+n+'_fine',P(.8,1.2,-.4),P(2.6,3,-1.2),1.1,skin,{hd:3});bar(m,'hand_'+n+'_fine',P(2.6,3,-1.2),P(4.4,3.4,-1.8),.8,skin,{hd:3});
+ m.bone('muzzle_'+n,'hand_'+n,P(3.2,0,-2.4))}
 // ---- head: forehead, eyes set back, cheekbones, a narrow jaw and chin, a slim nose. A little bowed and tilted.
 m.bone('neck','chest',[1,79,2],[-3,0,-3]).bone('head','neck',[1,84,2],[-6,9,-7]);
 hb(m,'neck',[1,83.1,1.8],[2.8,8.2,2.6],throat,{hd:3});
@@ -190,46 +230,62 @@ for(const s of[-1,1])for(const[i,[p,q,t]]of[[[9,103,3],[14,112,0],[13,120,1]],[[
 hb(m,'crown',[0,CHIN+12.9,-.9],[8.4,.9,1],silver,{hd:3});
 for(const[x,h]of[[-3.4,3],[-1.8,5],[0,8],[1.8,5],[3.4,3]])bar(m,'crown',[x,CHIN+13,-.8],[x*1.25,CHIN+13+h,-.4],.7,silver,{hd:3});
 hb(m,'crown',[0,CHIN+12.2,-1.9],[1,2,.6],lancet(1,0),{hd:3});
-// lamps on chains from the branches
-for(const[i,[k,l]]of[['1,-1',17],['2,-1',9],['3,-1',5],['1,1',8],['2,1',20],['3,1',12]].entries()){const[x,y,z]=tips[k],n='lamp_'+i;m.bone(n,'crown',[x,y,z]);
- hb(m,n,[x,y-l/2,z],[.5,l,.5],silver,{hd:2});const b=y-l-1;box(m,n,[x,b,z],[2,3,2],flame);box(m,n,[x,b+2,z],[3,1,3],silver,{rot:[0,45,0]})}
+// lanterns on chains from the branches. flame_<n> is the burning glass: scaled away, the dark glass inside it is left.
+for(const[i,[k,l]]of[['1,-1',17],['2,-1',9],['3,-1',5],['1,1',8],['2,1',20],['3,1',12]].entries()){const[x,y,z]=tips[k],n='lantern_'+i,b=y-l-1;m.bone(n,'crown',[x,y,z]).bone('flame_'+i,n,[x,b,z]);
+ hb(m,n,[x,y-l/2,z],[.8,l,.8],links,{hd:2});
+ box(m,n,[x,b,z],[2,3,2],ash,{});m.bones.find(q=>q.name==n).cubes.at(-1).inflate=-.15;
+ box(m,'flame_'+i,[x,b,z],[2,3,2],flame);box(m,n,[x,b+2,z],[3,1,3],silver,{rot:[0,45,0]});hb(m,n,[x,b-2,z],[1.6,.8,1.6],silver,{hd:2,rot:[0,45,0]})}
 // a thin black veil. At rest it hangs behind her hair; in her protected state it comes forward before her face.
 m.bone('veil','head',[0,CHIN+13,3.5]);
 for(const[x,w,l]of[[-4.5,2,19],[-2.5,2,17],[0,3,18],[2.5,2,16.5],[4.5,2,20]])hb(m,'veil',[x,CHIN+13-l/2,9.4],[w,l,.3],gauze,{hd:3});
 hb(m,'veil',[0,CHIN+13,9.4],[11,1,.6],silver,{hd:2});
-// ---- the black sun, far behind her and tipped back
-m.bone('eclipse','crown',[0,108,24],[16,12,0]);
-for(const a of[0,30,60])box(m,'eclipse',[0,108,24+a/300],[24,24,1],black,{rot:[0,0,a]});
-for(let i=0;i<12;i++){const a=i*30*R;box(m,'eclipse',[Math.sin(a)*17,108+Math.cos(a)*17,23.6],[10,1,1],corona,{rot:[0,0,-i*30]})}
-// ---- the drowned: hands that reach up out of the pool
-[[-18,-33,13,8],[2,-38,8,-6],[20,-31,15,-14],[-35,-20,11,20],[36,-17,10,-24],[-9,-28,7,-10],[30,44,10,-22]].forEach(([x,z,h,lean],i)=>{
- const n='drowned_'+i;m.bone(n,'pool',[x,0,z]);const top=[x+lean*.12,h,z-1],s=x<0?-1:1;strut(m,n,[x,0,z],top,3,pale);box(m,n,[top[0],top[1]+2,top[2]],[5,4,2],pale,{rot:[0,0,-lean*.4]});
- for(const k of[-1,0,1])strut(m,n,[top[0]+k*1.8,h+3.5,z-1],[top[0]+k*3.6+lean*.05,h+8+(k?0:1.5),z-3-(i%2)],1,pale);strut(m,n,[top[0]-s*2,h+1,z-1],[top[0]-s*6,h+4,z-3],1,pale)});
-[[-42,-15,1],[-34,-33,.85],[41,-21,1.1]].forEach(([x,z,k],i)=>{const n='faithful_'+i;m.bone(n,'pool',[x,0,z],[0,Math.atan2(x,z)/R,0]);
- const c=(dy,dz,size,mat,tilt)=>box(m,n,[x,dy*k,z+dz*k],size.map(v=>Math.round(v*k)),mat,{rot:[tilt,0,0]});
- c(2,0,[11,4,6],rim(robe(1)),-6);c(6,-.5,[6,5,4],rim(robe()),-12);c(10,-1.8,[2,5,2],smooth,-20);c(15,-3.8,[4,8,5],smooth,-24);c(19.5,-5,[3,2,4],smooth,-24)});
-
-// ---- idle: a slow breath. The arms rise as at a blessing, her head turns, the drowned grasp.
-const L=8,keys={},r=(b,x,y,z,ph=0,f=1)=>{keys[b]={...keys[b],r:wave(L,(s,c)=>{const v=Math.sin(Math.atan2(s,c)*f+ph);return[x*v,y*v,z*v]},16)}},p=(b,x,y,z,ph=0)=>{keys[b]={...keys[b],p:wave(L,(s,c)=>{const v=(s*Math.cos(ph)+c*Math.sin(ph));return[x*v,y*v,z*v]},16)}};
-p('chest',0,.4,0);r('chest',1,1.5,.6,.6);r('head',2,4,2,1.4);r('neck',-1.5,0,0,1);r('train_2',0,3,0,-1);r('train_3',0,6,0,-2);
-keys.eclipse={s:wave(L,(s)=>1+.07*s)};
-for(const[n,s]of[['left',-1],['right',1]]){r('arm_'+n,0,0,s*3);r('forearm_'+n,0,0,s*3,-.8);r('hand_'+n,5,0,s*4,-1.6);r('sleeve_'+n,3,0,-s*3,-1.4);r('hair_'+n,1,0,s,.4);r('hair_'+n+'_2',2,0,s*2,-.6)}
-r('hair_back_2',2,0,1.5,-.8);r('skirt_mid',.4,0,.5,-.5);r('skirt_low',.3,1,0,-1.2);
-for(let i=0;i<6;i++)r('lamp_'+i,4,0,6,i*1.3);
-for(let i=0;i<7;i++){p('drowned_'+i,0,3.2,0,i*1.9);r('drowned_'+i,9,0,7,i*2.3,1+(i%3==0))}
-for(let i=0;i<3;i++)r('faithful_'+i,7,0,0,-i*.5);
-// shut: her protected state. The veil comes forward before her face and she bows.
-const shut={neck:{r:[[0,[-6,0,0]]]},veil:{p:[[0,[0,0,-11.8]]]}};
-m.anims={idle:{length:L,loop:'loop',keys},shut:{length:1,loop:'loop',keys:shut}};
+// ---- the black sun, far behind her and tipped back. It is on the root, so that it can leave her.
+m.bone('eclipse','root',[1,108,24],[16,0,0]);
+box(m,'eclipse',[1,108,24],[36,36,1],disc);
+m.bone('sun_corona','eclipse',[1,108,24]);box(m,'sun_corona',[1,108,23.2],[42,42,1],corona);
+m.bone('muzzle_sun','eclipse',[1,108,21]);
+m.bone('muzzle_mouth','head',[0,CHIN+3.4,-4]);
+// ---- the drowned: hands that reach up out of the pool, each on a bone of its own
+m.bone('hands','root',[0,0,0]);
+HANDS.forEach((p,i)=>drowned(m,'drowned_'+i,'hands',p,i));
+// ---- the faithful: figures kneeling in the water, hooded, their smooth heads bowed to her
+[[-42,-13,1],[-32,-31,.85],[40,-19,1.1]].forEach(([x,z,k],i)=>{const n='faithful_'+i;m.bone(n,'root',[x,0,z],[0,Math.atan2(x,z)/R,0]);
+ const c=(dx,dy,dz,size,mat,tilt=0,roll=0)=>hb(m,n,[x+dx*k,dy*k,z+dz*k],size.map(v=>v*k),mat,{rot:[tilt,0,roll]});
+ c(0,1.6,0,[12,3.2,9],robe(),-4);c(0,4.6,.5,[9,3.6,7],robe(),-9);c(0,8.6,-.1,[7,6,5.4],robe(),-17);c(0,11.8,-1.1,[8,2.6,4.8],cowl(),-22);
+ for(const s of[-1,1])c(s*3.6,8.4,-2,[1.8,6.4,2.4],robe(),-34,s*10);
+ c(0,8.8,-4.6,[2,3.2,1.6],corpse(.2),-30);
+ // the head is bare and smooth, pale against the black; a short veil hangs from its back
+ c(0,14,-2.7,[2.4,2.4,2.4],smooth,-26);c(0,17,-3.6,[4.4,5,4.4],smooth,-30);c(0,19.8,-4.4,[3.2,1.2,3.2],smooth,-30);c(0,13.6,-.3,[5.6,6,1.2],cowl(1),-24)});
+for(const b of m.bones)for(const c of b.cubes)c.name=b.name;
+animate(m);
 m.pack();
 // everything that hangs on the head moves one to the side, over the neck
 const onHead=b=>b&&(b.name=='head'||onHead(m.bones.find(q=>q.name==b.parent)));
 for(const b of m.bones.filter(onHead)){if(b.name!='head')b.pivot=[b.pivot[0]+1,b.pivot[1],b.pivot[2]];for(const c of b.cubes){c.from=[c.from[0]+1,c.from[1],c.from[2]];c.pivot=[c.pivot[0]+1,c.pivot[1],c.pivot[2]]}}
 return m}
 
+/** The geo of the model, with room around it, so that the game does not stop drawing her at the edge of the screen. */
+export function geo(m,width,height){const o=m.geo();Object.assign(o['minecraft:geometry'][0].description,{visible_bounds_width:width,visible_bounds_height:height,visible_bounds_offset:[0,height/2,0]});return o}
+/** Some of her bones on their own, moved to the middle, sharing her texture: for a hand or a pool that comes up
+ * somewhere else in the arena. list: [bone, new name, new parent, offset]. */
+export function part(m,id,list){const P=Object.assign(Object.create(Model.prototype),{id,tw:m.tw,th:m.th,tex:m.tex,glow:m.glow,bones:[{name:'root',parent:null,pivot:[0,0,0],rotation:[0,0,0],cubes:[]}]});
+ for(const[from,name,parent,off]of list){const b=m.bones.find(q=>q.name==from),mv=p=>p.map((v,i)=>v+off[i]);
+  P.bones.push({name,parent,pivot:mv(b.pivot),rotation:b.rotation,cubes:b.cubes.map(c=>({...c,from:mv(c.from),pivot:mv(c.pivot)}))})}return P}
+export function parts(m){const[x,z]=HANDS[2],hand=part(m,'morwenna_hand',[['ripple_0','ripple','root',[0,0,-2]],['drowned_2','hand','root',[-x,0,-z]]]);
+ // the puddle around a single hand is the ring, small
+ for(const c of hand.bones[1].cubes){c.from=[c.from[0]*.25,c.from[1],c.from[2]*.34];c.size=[22,1,22];c.from=[-11,c.from[1],-11];c.pivot=[0,c.pivot[1],0]}
+ hand.bones[1].pivot=[0,hand.bones[1].pivot[1],0];
+ const pool=part(m,'morwenna_pool',[['pool','pool','root',[0,0,0]],['ripple_0','ripple_0','pool',[0,0,0]],['ripple_1','ripple_1','pool',[0,0,0]],['ripple_2','ripple_2','pool',[0,0,0]]]);
+ return{hand,pool}}
+
 if(import.meta.url==pathToFileURL(process.argv[1]).href){
- const m=build(),dir=new URL('../drafts/new_bosses/nether_lady/',import.meta.url).pathname;fs.mkdirSync(dir,{recursive:true});
- const w=(f,d)=>fs.writeFileSync(dir+m.id+f,d);
- w('.bbmodel',JSON.stringify(m.bbmodel()));w('.geo.json',JSON.stringify(m.geo()));w('.animation.json',JSON.stringify(m.gecko()));
- w('.png',png(m.tw,m.th,m.tex));w('_glowmask.png',png(m.tw,m.th,m.glow));
+ const m=build(),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
+ const w=(f,d)=>{fs.mkdirSync(assets+f.slice(0,f.lastIndexOf('/')),{recursive:true});fs.writeFileSync(assets+f,d)};
+ const{hand,pool}=parts(m);
+ for(const[id,model,W,H]of[['morwenna',m,9,9],['morwenna_hand',hand,2,3],['morwenna_pool',pool,9,1]]){
+  w(`geo/entity/${id}.geo.json`,JSON.stringify(geo(model,W,H)));
+  const anims=Object.assign(Object.create(Model.prototype),model,{anims:model==m?m.anims:m.partAnims[id]});
+  w(`animations/entity/${id}.animation.json`,JSON.stringify(anims.gecko()))}
+ w('textures/entity/morwenna.png',png(m.tw,m.th,m.tex));w('textures/entity/morwenna_glowmask.png',png(m.tw,m.th,m.glow));
+ fs.writeFileSync(new URL('../morwenna.bbmodel',import.meta.url),JSON.stringify(m.bbmodel()));
  console.log('bounds',JSON.stringify(m.bounds()),'cubes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'rows',m.used)}

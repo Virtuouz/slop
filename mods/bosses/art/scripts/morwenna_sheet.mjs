@@ -1,0 +1,80 @@
+// Sheets of Morwenna's model. node morwenna_sheet.mjs <dir> [name...] writes <dir>/morwenna_<name>.png. Flat views without
+// perspective, so sizes are true. A stand-in for the game's renderer: empty pixels are cut out, the glow mask is drawn at
+// full light, and whatever goes under the ground is hidden.
+import fs from'node:fs';
+import{png,rng}from'../../../mob-affixes/art/scripts/lib.mjs';import{Model,stone}from'../../../mob-affixes/art/scripts/kit.mjs';
+import'./morwenna_lib.mjs';import{build,parts}from'./morwenna.mjs';
+
+const app=(a,p)=>{const[x,y,z]=p,R=Math.PI/180,c=Math.cos(a[1]*R),s=Math.sin(a[1]*R),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*R),S=Math.sin(a[0]*R);return[X,C*y-S*Z,S*y+C*Z]};
+const hash=(x,y,s=0)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+s;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+// backgrounds: (u, v) in units from the middle of the ground line, v up; lit: how bright the model is, tint: air between
+const BG={
+ day:{at:(u,v)=>v<0?[62,62,68]:[92,96,108],lit:1.15},
+ night:{at:(u,v)=>v<0?[9,8,12]:[16,14,22],lit:.24},
+ stone:{at:(u,v)=>{const bx=Math.floor((u+(Math.floor(v/16)&1)*8)/16),by=Math.floor(v/16),n=hash(Math.floor(u/2),Math.floor(v),3),edge=((u+(by&1)*8)%16+16)%16<1||((v%16)+16)%16<1;
+   const k=(edge?.6:.85+hash(bx,by)*.3)*(.88+n*.24)*(v<0?.75:1);return[44*k,43*k,50*k]},lit:.42},
+ fog:{at:(u,v)=>{const n=hash(Math.floor(u/6),Math.floor(v/6),9)*.5+hash(Math.floor(u/14),Math.floor(v/14),5)*.5,t=Math.max(0,Math.min(1,v/130));
+   const c=v<0?[58,20,20]:lerp([150,44,34],[70,16,18],t);return c.map(x=>x*(.9+n*.2))},lit:.7,tint:[[120,34,30],.2]},
+ lava:{at:(u,v)=>{if(v<0){const k=.8+hash(Math.floor(u/4),Math.floor(v/4),4)*.4;return[62*k,26*k,24*k]}
+   const n=(hash(Math.floor(u/9),Math.floor(v/4),1)+hash(Math.floor(u/4),Math.floor(v/3),2))/2;return n>.68?[255,206,74]:n>.44?[240,128,24]:n>.26?[206,82,14]:[150,44,10]},lit:.55},
+};
+/** Draws {m, x, anim, t, pose} entries standing on one ground line. */
+function draw(o,W,H,items,{yaw=180,pitch=6,scale=5,base=H-40,env='day'}={}){
+ const E=BG[env],q=2,w=W*q,h=H*q,z=new Float32Array(w*h).fill(-1e9),im=new Float32Array(w*h*3),gy=base*q;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)im.set(E.at((x/q-W/2)/scale,(base-y/q)/scale),(y*w+x)*3);
+ const L=[.35,.8,.5],ln=Math.hypot(...L);
+ for(const{m,x:ox=0,anim,t,pose}of items){m.pose=anim?m.sample(anim,t):pose??null;
+  for(const{p,n,uv}of m.quads()){const s=p.map(v=>{const r=app([pitch,yaw],v);return[(ox+r[0])*scale*q+w/2,gy-r[1]*scale*q,r[2],v[1]]});const nv=app([pitch,yaw],n);
+   const li=(.5+.5*Math.max(0,(nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2])/ln))*E.lit;
+   for(const tri of[[0,1,2],[0,2,3]]){const[a,b,c]=tri.map(i=>s[i]),U=[[0,0],[1,0],[1,1],[0,1]],[ua,ub,uc]=tri.map(i=>U[i]);const D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(D<=1e-6)continue;
+    for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));y<=Math.min(h-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));x<=Math.min(w-1,Math.max(a[0],b[0],c[0]));x++){
+     const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;
+     const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k]||e0*a[3]+e1*b[3]+e2*c[3]<-.01)continue;const g=i=>e0*ua[i]+e1*ub[i]+e2*uc[i];
+     const tx=uv[0]+Math.min(uv[2]-1,Math.floor(g(0)*uv[2])),ty=uv[1]+Math.min(uv[3]-1,Math.floor(g(1)*uv[3])),u=(ty*m.tw+tx)*4;if(m.tex[u+3]<128)continue;z[k]=d;const G=m.glow[u+3]/255;
+     for(let i=0;i<3;i++){let v=m.tex[u+i]*(li*(1-G)+G*1.05);if(E.tint)v+=(E.tint[0][i]-v)*E.tint[1]*(1-G);im[k*3+i]=v}}}}m.pose=null}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;for(let i=0;i<3;i++){let s=0;for(let a=0;a<q;a++)for(let b=0;b<q;b++)s+=im[((y*q+a)*w+x*q+b)*3+i];o[k+i]=s/(q*q)}o[k+3]=255}return o}
+const FONT=Object.fromEntries('A:2,5,7,5,5 Q:2,5,5,6,3 B:6,5,6,5,6 C:3,4,4,4,3 D:6,5,5,5,6 E:7,4,6,4,7 F:7,4,6,4,4 G:3,4,5,5,3 H:5,5,7,5,5 I:7,2,2,2,7 J:1,1,1,5,2 K:5,5,6,5,5 L:4,4,4,4,7 M:5,7,7,5,5 N:6,5,5,5,5 O:2,5,5,5,2 P:6,5,6,4,4 R:6,5,6,5,5 S:3,4,2,1,6 T:7,2,2,2,2 U:5,5,5,5,7 V:5,5,5,5,2 W:5,5,7,7,5 X:5,5,2,5,5 Y:5,5,2,2,2 Z:7,1,2,4,7 0:7,5,5,5,7 1:2,6,2,2,7 2:6,1,2,4,7 3:6,1,2,1,6 4:5,5,7,1,1 5:7,4,6,1,6 6:3,4,7,5,7 7:7,1,2,2,2 8:7,5,7,5,7 9:7,5,7,1,6 .:0,0,0,0,2 -:0,0,7,0,0 ,:0,0,0,2,4 _:0,0,0,0,7'.split(' ').map(s=>[s[0],s.slice(2).split(',').map(Number)]));
+function text(o,W,s,x,y,size=2,col=[240,236,226]){for(const ch of s){(FONT[ch]||FONT[ch.toUpperCase()]||[]).forEach((row,j)=>{for(let i=0;i<3;i++)if(row>>(2-i)&1)for(let a=0;a<size;a++)for(let b=0;b<size;b++){const k=((y+j*size+a)*W+x+i*size+b)*4;o.set([...col,255],k)}});x+=4*size}}
+
+const M=build();
+/** A player, 1.8 blocks (28.8 units) tall. */
+const P=(()=>{const m=new Model('player',64,64,1),skin=stone([186,148,120],[170,132,108]),shirt=stone([74,128,140],[60,110,124]),legs=stone([64,70,120],[52,56,100]);
+ m.bone('root',null,[0,0,0]);const c=(f,s,mat)=>m.cube('root',f.map(v=>v*.9),s,mat);
+ c([-4,0,-2],[4,11,4],legs);c([0,0,-2],[4,11,4],legs);c([-4,11,-2],[8,11,4],shirt);c([-8,11,-2],[4,11,4],shirt);c([4,11,-2],[4,11,4],shirt);c([-4,22,-4],[8,8,8],skin);
+ // the model's own colours, packed plainly: every cube is box UV here
+ return m.pack()})();
+/** A panel. at: unit offset that lands in the middle of the picture. */
+const panel=(W,H,label,items,o={})=>{const b=new Uint8ClampedArray(W*H*4);draw(b,W,H,items,o);if(label)text(b,W,label,12,10,3);return{w:W,h:H,b}};
+function grid(file,cols,cells){const{w,h}=cells[0],rows=Math.ceil(cells.length/cols),o=new Uint8ClampedArray(w*cols*h*rows*4);for(let i=3;i<o.length;i+=4)o[i]=255;
+ cells.forEach(({b},i)=>{for(let y=0;y<h;y++)o.set(b.subarray(y*w*4,(y+1)*w*4),((Math.floor(i/cols)*h+y)*w*cols+(i%cols)*w)*4)});fs.writeFileSync(file,png(w*cols,h*rows,o))}
+const R=Math.PI/180,across=(yaw,p)=>Math.cos(yaw*R)*p[0]+Math.sin(yaw*R)*p[2];
+/** Her and a player beside her, whole. */
+const pair=(W,H,label,o,extra={},px=62)=>{const yaw=o.yaw??180,c=across(yaw,[0,0,o.cz??0]);return panel(W,H,label,[{m:M,x:-c+10,...extra},{m:P,x:-px}],o)};
+/** A close view of one place, given in model units. */
+const view=(W,H,label,target,o,extra={},m=M)=>{const{yaw=180,scale=12}=o;return panel(W,H,label,[{m,x:-across(yaw,target),...extra}],{pitch:0,...o,yaw,scale,base:H/2+target[1]*scale})};
+
+const dir=process.argv[2]+'/morwenna_',only=process.argv.slice(3),want=n=>!only.length||only.includes(n);
+const full={scale:5,base:700};
+if(want('sides'))grid(dir+'sides.png',2,[[180,'FRONT',0],[215,'THREE QUARTER',0],[270,'LEFT SIDE',17],[90,'RIGHT SIDE',17],[0,'BACK',0],[145,'THREE QUARTER, OTHER SIDE',0]].map(([yaw,label,cz])=>pair(940,750,label+' - BY DAY',{...full,yaw,pitch:8,cz},{anim:'idle',t:0},78)));
+if(want('night'))grid(dir+'night.png',3,[[180,'FRONT'],[215,'THREE QUARTER'],[0,'BACK']].map(([yaw,label])=>pair(760,750,label+' - AT NIGHT',{...full,yaw,pitch:8,env:'night'},{anim:'idle',t:0},60)));
+if(want('backgrounds'))grid(dir+'backgrounds.png',3,[['stone','DARK STONE'],['fog','RED FOG'],['lava','LAVA']].flatMap(([env,label])=>[pair(760,750,label,{...full,yaw:200,pitch:6,env},{anim:'idle',t:0},60)]));
+if(want('far'))grid(dir+'far.png',5,['day','night','stone','fog','lava'].map(env=>pair(360,330,env,{scale:2,base:300,yaw:200,pitch:6,env},{anim:'idle',t:0},60)));
+if(want('face'))grid(dir+'face.png',3,[view(640,720,'FRONT',[1,89,0],{scale:21},{anim:'idle',t:0}),view(640,720,'THREE QUARTER',[1,89,0],{yaw:215,scale:21},{anim:'idle',t:0}),view(640,720,'RED FOG',[1,89,0],{yaw:160,scale:21,env:'fog'},{anim:'idle',t:0})]);
+if(want('close'))grid(dir+'close.png',2,[view(900,760,'FRONT',[0,72,0],{scale:11}),view(900,760,'THREE QUARTER',[0,72,0],{yaw:215,pitch:6,scale:11}),view(900,760,'HEM, HANDS AND FAITHFUL',[-12,13,-20],{yaw:200,pitch:14,scale:11}),view(900,760,'TRAIN',[0,16,40],{yaw:305,pitch:22,scale:9.5})]);
+// parts that go out, move away or appear on their own
+if(want('parts')){const off=Object.fromEntries([...Array(6)].map((_,i)=>['flame_'+i,{s:0}]));
+ const half=Object.fromEntries([...Array(6)].filter((_,i)=>i%2).map((_,i)=>['flame_'+(i*2+1),{s:0}]));
+ const c=(label,pose,env='stone')=>pair(720,750,label,{...full,yaw:190,pitch:6,env},{pose},58);
+ grid(dir+'parts.png',3,[c('ALL LIT',null),c('THREE LANTERNS OUT',half),c('LANTERNS AND SUN OUT',{...off,sun_corona:{s:0}}),
+  c('SUN HAS LEFT HER',{eclipse:{p:[-44,-42,-34],s:.85}}),c('SUN GROWN',{eclipse:{s:1.4,p:[0,-2,4]}}),c('VEILED',{neck:{r:[-6,0,0]},veil:{p:[0,0,-11.8]}})]);}
+if(want('loose')){const{hand,pool}=parts(M);
+ const cell=(label,m,anim,t,env='stone')=>view(500,500,label,[0,12,0],{yaw:200,pitch:20,scale:11,env},anim?{anim,t}:{},m);
+ hand.anims=M.partAnims.morwenna_hand;pool.anims=M.partAnims.morwenna_pool;
+ grid(dir+'loose.png',4,[cell('HAND RISES 1',hand,'rise',.15),cell('HAND RISES 2',hand,'rise',.7),cell('HAND GRASPS',hand,'idle',1.3),cell('HAND SINKS',hand,'sink',.55),
+  view(500,500,'POOL ALONE',[0,0,17],{yaw:180,pitch:89,scale:3.6,env:'stone'},{anim:'idle',t:1},pool),view(500,500,'POOL, GAME CAMERA',[0,6,17],{yaw:200,pitch:30,scale:3.6,env:'stone'},{anim:'idle',t:3},pool),
+  view(500,500,'SUN ALONE',[1,108,24],{scale:9,env:'stone'},{},onlyBones(['eclipse','sun_corona'])),view(500,500,'SUN OUT',[1,108,24],{scale:9,env:'stone'},{pose:{sun_corona:{s:0}}},onlyBones(['eclipse','sun_corona']))]);}
+function onlyBones(names){return Object.assign(Object.create(Model.prototype),M,{bones:M.bones.map(b=>names.includes(b.name)?b:{...b,cubes:[]})})}
+const strip=(name,label,n,yaw,env='day')=>{const L=M.anims[name].length;return[...Array(n)].map((_,i)=>{const t=i*L/n;return pair(560,590,`${label} ${t.toFixed(1)} S`,{scale:3.9,base:550,yaw,pitch:9,env,cz:yaw==270?17:0},{anim:name,t},70)})};
+if(want('idle'))grid(dir+'idle.png',4,strip('idle','IDLE',8,200));
+if(want('walk'))grid(dir+'walk.png',4,[...strip('walk','GLIDING',8,215),...strip('walk','FROM THE SIDE',8,270)]);
