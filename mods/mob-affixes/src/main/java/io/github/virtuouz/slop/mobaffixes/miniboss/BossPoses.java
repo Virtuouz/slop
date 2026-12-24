@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,26 +31,46 @@ public final class BossPoses {
      * @param move the animation to play, or empty for none
      * @param strikeIn ticks until the move strikes
      * @param serial changes with every move, so the same one twice in a row plays twice
+     * @param loop the animation to repeat while no move plays, or empty for idle and walking
+     * @param glow how bright the glowing parts are, from 0 to 1
      */
     public record Pose(
-            int entity, String title, String move, int strikeIn, int serial, boolean enraged)
+            int entity,
+            String title,
+            String move,
+            int strikeIn,
+            int serial,
+            boolean enraged,
+            String loop,
+            float glow)
             implements CustomPacketPayload {
-        public static final Type<Pose> TYPE = new Type<>(SlopMobAffixes.id("boss_pose"));
+        // A new name whenever the layout changes, so old and new versions don't misread each other.
+        public static final Type<Pose> TYPE = new Type<>(SlopMobAffixes.id("boss_pose_2"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Pose> CODEC =
-                StreamCodec.composite(
-                        ByteBufCodecs.VAR_INT,
-                        Pose::entity,
-                        ByteBufCodecs.STRING_UTF8,
-                        Pose::title,
-                        ByteBufCodecs.STRING_UTF8,
-                        Pose::move,
-                        ByteBufCodecs.VAR_INT,
-                        Pose::strikeIn,
-                        ByteBufCodecs.VAR_INT,
-                        Pose::serial,
-                        ByteBufCodecs.BOOL,
-                        Pose::enraged,
-                        Pose::new);
+                CustomPacketPayload.codec(Pose::write, Pose::read);
+
+        private void write(RegistryFriendlyByteBuf buffer) {
+            buffer.writeVarInt(entity);
+            buffer.writeUtf(title);
+            buffer.writeUtf(move);
+            buffer.writeVarInt(strikeIn);
+            buffer.writeVarInt(serial);
+            buffer.writeBoolean(enraged);
+            buffer.writeUtf(loop);
+            buffer.writeFloat(glow);
+        }
+
+        private static Pose read(RegistryFriendlyByteBuf buffer) {
+            return new Pose(
+                    buffer.readVarInt(),
+                    buffer.readUtf(),
+                    buffer.readUtf(),
+                    buffer.readVarInt(),
+                    buffer.readVarInt(),
+                    buffer.readBoolean(),
+                    buffer.readUtf(),
+                    buffer.readFloat());
+        }
 
         @Override
         public Type<Pose> type() {
@@ -59,10 +78,14 @@ public final class BossPoses {
         }
     }
 
-    private record Playing(String move, long strikeAt, int serial) {}
+    private record Playing(String move, int strikeIn, long strikeAt, int serial) {}
 
     private static final AttachmentType<Playing> PLAYING =
             AttachmentRegistry.create(SlopMobAffixes.id("playing"));
+    private static final AttachmentType<String> LOOP =
+            AttachmentRegistry.create(SlopMobAffixes.id("loop"));
+    private static final AttachmentType<Float> GLOW =
+            AttachmentRegistry.create(SlopMobAffixes.id("glow"));
     private static Set<Keyword> titles = Set.of();
 
     private BossPoses() {}
@@ -75,39 +98,62 @@ public final class BossPoses {
         PayloadTypeRegistry.playS2C().register(Pose.TYPE, Pose.CODEC);
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
             if (entity instanceof Mob mob) {
-                send(mob, List.of(player));
+                send(mob, List.of(player), true);
             }
         });
     }
 
-    public static void play(Mob mob, String move, int strikeIn) {
+    /** Returns what to give {@link #stop(Mob, int)} to stop this one and no later one. */
+    public static int play(Mob mob, String move, int strikeIn) {
         Playing last = mob.getAttached(PLAYING);
+        int serial = last == null ? 1 : last.serial + 1;
         mob.setAttached(
-                PLAYING,
-                new Playing(
-                        move,
-                        mob.level().getGameTime() + strikeIn,
-                        last == null ? 1 : last.serial + 1));
+                PLAYING, new Playing(move, strikeIn, mob.level().getGameTime() + strikeIn, serial));
         update(mob);
+        return serial;
     }
 
     public static void stop(Mob mob) {
         Playing last = mob.getAttached(PLAYING);
         if (last != null && !last.move.isEmpty()) {
-            mob.setAttached(PLAYING, new Playing("", 0, last.serial));
+            mob.setAttached(PLAYING, new Playing("", 0, 0, last.serial));
+            update(mob);
+        }
+    }
+
+    public static void stop(Mob mob, int serial) {
+        Playing last = mob.getAttached(PLAYING);
+        if (last != null && last.serial == serial) {
+            stop(mob);
+        }
+    }
+
+    /** The animation to repeat while no move plays, or empty for none. */
+    public static void loop(Mob mob, String animation) {
+        if (!animation.equals(mob.getAttachedOrElse(LOOP, ""))) {
+            mob.setAttached(LOOP, animation.isEmpty() ? null : animation);
+            update(mob);
+        }
+    }
+
+    /** How bright the glowing parts of the model are, from 0 to 1. */
+    public static void glow(Mob mob, float brightness) {
+        float glow = Math.clamp(brightness, 0, 1);
+        if (glow != mob.getAttachedOrElse(GLOW, 1F)) {
+            mob.setAttached(GLOW, glow == 1 ? null : glow);
             update(mob);
         }
     }
 
     /** Sends its current state again, such as after it became enraged. */
     public static void update(Mob mob) {
-        send(mob, PlayerLookup.tracking(mob));
+        send(mob, PlayerLookup.tracking(mob), false);
     }
 
-    private static void send(Mob mob, Iterable<ServerPlayer> players) {
+    private static void send(Mob mob, Iterable<ServerPlayer> players, boolean isNew) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             if (titles.contains(keyword)) {
-                Pose pose = pose(mob, keyword);
+                Pose pose = pose(mob, keyword, isNew);
                 for (ServerPlayer player : players) {
                     if (ServerPlayNetworking.canSend(player, Pose.TYPE)) {
                         ServerPlayNetworking.send(player, pose);
@@ -119,10 +165,22 @@ public final class BossPoses {
 
     /** What a player who starts to see the mob now should be told. */
     public static Pose pose(Mob mob, Keyword title) {
+        return pose(mob, title, true);
+    }
+
+    private static Pose pose(Mob mob, Keyword title, boolean isNew) {
         Playing playing = mob.getAttached(PLAYING);
-        int strikeIn = playing == null ? 0 : (int) (playing.strikeAt - mob.level().getGameTime());
-        // Too late to show a move that has already struck.
-        String move = strikeIn > 0 ? playing.move : "";
+        String move = "";
+        int strikeIn = 0;
+        if (playing != null && isNew) {
+            strikeIn = (int) (playing.strikeAt - mob.level().getGameTime());
+            // Too late to show a move that has already struck.
+            move = strikeIn > 0 ? playing.move : "";
+        } else if (playing != null) {
+            // Those watching already play it. Telling them the same again changes nothing.
+            strikeIn = playing.strikeIn;
+            move = playing.move;
+        }
         boolean enraged =
                 mob.getHealth()
                         < mob.getMaxHealth()
@@ -133,6 +191,8 @@ public final class BossPoses {
                 move,
                 Math.max(0, strikeIn),
                 playing == null ? 0 : playing.serial,
-                enraged);
+                enraged,
+                mob.getAttachedOrElse(LOOP, ""),
+                mob.getAttachedOrElse(GLOW, 1F));
     }
 }

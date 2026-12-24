@@ -98,7 +98,7 @@ final class GravelordMoves extends MoveSet {
 
     /** The stone on its back takes most of a blow or a shot that comes from behind. */
     @Override
-    public double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+    protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
         Entity direct = source.getDirectEntity();
         boolean aimed =
                 direct instanceof Projectile

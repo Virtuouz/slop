@@ -33,7 +33,7 @@ abstract class LivingEntityMixin {
     /** Its normal AI would walk or turn it away in the middle of a move. */
     @ModifyReturnValue(method = "isImmobile", at = @At("RETURN"))
     private boolean slop_mob_affixes$standStillToAttack(boolean immobile) {
-        return immobile || (Object) this instanceof Mob mob && Behaviors.isAttacking(mob);
+        return immobile || (Object) this instanceof Mob mob && Behaviors.isImmobile(mob);
     }
 
     @ModifyReturnValue(method = "getExperienceReward", at = @At("RETURN"))

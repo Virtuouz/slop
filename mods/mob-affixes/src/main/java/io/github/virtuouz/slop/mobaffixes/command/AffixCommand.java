@@ -121,7 +121,10 @@ public final class AffixCommand {
                                         .executes(context -> reload(context.getSource()))));
     }
 
-    /** {@code /affix move <mob> <move> [target]}, to try out a titled miniboss. */
+    /**
+     * {@code /affix move <mob> <move> [target]}, to try out a titled miniboss. The move {@code
+     * vulnerable} starts its weak state.
+     */
     private static LiteralArgumentBuilder<CommandSourceStack> moveCommand() {
         return Commands.literal("move")
                 .requires(AffixCommand::isOperator)
@@ -152,6 +155,7 @@ public final class AffixCommand {
             moves.addAll(Behaviors.moveNames(title));
         }
         moves.add("enrage");
+        moves.add("vulnerable");
         return SharedSuggestionProvider.suggest(moves, builder);
     }
 

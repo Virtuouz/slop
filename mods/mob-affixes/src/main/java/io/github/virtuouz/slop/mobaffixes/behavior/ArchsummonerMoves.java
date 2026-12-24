@@ -91,6 +91,10 @@ final class ArchsummonerMoves extends MoveSet {
         if (resistance <= 0 || servants.isEmpty()) {
             return;
         }
+        if (isUnprotected(mob)) {
+            mob.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+            return;
+        }
         mob.addEffect(
                 new MobEffectInstance(
                         MobEffects.DAMAGE_RESISTANCE,
@@ -113,7 +117,8 @@ final class ArchsummonerMoves extends MoveSet {
 
     @Override
     public void onHurt(Mob mob, DamageSource source, Values values) {
-        if (!Summons.of(mob).isEmpty()
+        if (!isUnprotected(mob)
+                && !Summons.of(mob).isEmpty()
                 && values.whole("dark_congregation_resistance_level") > 0
                 && Cooldowns.use(mob, "archsummoner.clink", WARD_TICKS * 2)) {
             ServerLevel level = (ServerLevel) mob.level();

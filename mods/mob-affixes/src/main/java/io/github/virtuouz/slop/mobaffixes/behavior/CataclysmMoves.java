@@ -74,7 +74,7 @@ final class CataclysmMoves extends MoveSet {
     }
 
     @Override
-    public double incomingDamageMultiplier(Mob mob, DamageSource source, Values values) {
+    protected double ownDamageMultiplier(Mob mob, DamageSource source, Values values) {
         return mob.hasAttached(BURNT_OUT) ? values.get("burnout_damage_multiplier") : 1;
     }
 

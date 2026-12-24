@@ -21,7 +21,11 @@ final class BossGeoModel extends GeoModel<BossAnimations> {
     BossGeoModel(String title) {
         model = SlopMobAffixes.id("geo/entity/" + title + ".geo.json");
         texture = SlopMobAffixes.id("textures/entity/" + title + ".png");
-        animations = SlopMobAffixes.id("animations/entity/" + title + ".animation.json");
+        animations = animationFile(title);
+    }
+
+    static ResourceLocation animationFile(String title) {
+        return SlopMobAffixes.id("animations/entity/" + title + ".animation.json");
     }
 
     @Override
