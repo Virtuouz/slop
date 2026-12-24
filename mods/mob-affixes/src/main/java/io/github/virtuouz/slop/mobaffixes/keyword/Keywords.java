@@ -238,7 +238,7 @@ public final class Keywords {
 
     // Miniboss titles
     public static final Keyword GRAVELORD =
-            ending("gravelord", "the Gravelord")
+            ending("gravelord", "the Charnel Titan")
                     .only("zombie")
                     .traits(Trait.SUMMONS)
                     .moves()
@@ -278,7 +278,7 @@ public final class Keywords {
                     .value("knockback_resistance", 0.8)
                     .add();
     public static final Keyword BONE_SOVEREIGN =
-            ending("bone_sovereign", "the Bone Sovereign")
+            ending("bone_sovereign", "the Marrow King")
                     .only("skeleton")
                     .traits(Trait.SUMMONS)
                     .moves()
@@ -325,7 +325,7 @@ public final class Keywords {
                     .value("bone_prison_step_back", 7)
                     .add();
     public static final Keyword WALKING_CATACLYSM =
-            ending("walking_cataclysm", "the Walking Cataclysm")
+            ending("walking_cataclysm", "the Bloodfire Behemoth")
                     .only("creeper")
                     .moves()
                     .value("headbutt_windup_seconds", 0.5)
@@ -378,7 +378,7 @@ public final class Keywords {
                     .value("fissure_fork_degrees", 30)
                     .add();
     public static final Keyword SILK_TYRANT =
-            ending("silk_tyrant", "the Silk Tyrant")
+            ending("silk_tyrant", "the Crimson Matriarch")
                     .only("spider")
                     .moves()
                     .value("prey_damage_multiplier", 1.6)
@@ -423,7 +423,7 @@ public final class Keywords {
                     .value("ambush_drop_damage", 11)
                     .add();
     public static final Keyword VOID_HERALD =
-            ending("void_herald", "the Void Herald")
+            ending("void_herald", "the Rift Colossus")
                     .only("enderman")
                     .moves()
                     .value("swipe_windup_seconds", 0.5)
@@ -469,7 +469,7 @@ public final class Keywords {
                     .value("rift_orbs_levitation_seconds", 1)
                     .add();
     public static final Keyword HEXMOTHER =
-            ending("hexmother", "the Hexmother")
+            ending("hexmother", "the Blight Matron")
                     .only("witch")
                     .moves()
                     .value("curse_max", 5)
@@ -515,7 +515,7 @@ public final class Keywords {
                     .value("crow_swarm_damage", 4)
                     .add();
     public static final Keyword ARCHSUMMONER =
-            ending("archsummoner", "the Archsummoner")
+            ending("archsummoner", "the Crimson Pontiff")
                     .only("evoker")
                     .traits(Trait.SUMMONS)
                     .moves()

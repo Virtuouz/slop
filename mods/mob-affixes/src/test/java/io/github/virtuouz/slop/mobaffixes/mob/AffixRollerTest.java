@@ -42,13 +42,13 @@ class AffixRollerTest {
         }
         Map<Tier, Double> percent =
                 Map.of(
-                        Tier.NONE, 69.95,
-                        Tier.LEATHER, 20.0,
-                        Tier.GOLD, 8.5,
-                        Tier.IRON, 1.4,
-                        Tier.DIAMOND, 0.1,
-                        Tier.NETHERITE, 0.045,
-                        Tier.NETHER_STAR, 0.005);
+                        Tier.NONE, 72.0,
+                        Tier.LEATHER, 16.0,
+                        Tier.GOLD, 8.0,
+                        Tier.IRON, 3.0,
+                        Tier.DIAMOND, 0.9,
+                        Tier.NETHERITE, 0.09,
+                        Tier.NETHER_STAR, 0.01);
         percent.forEach((tier, chance) -> {
             double expected = rolls * chance / 100;
             double spread = Math.sqrt(expected * (1 - chance / 100));

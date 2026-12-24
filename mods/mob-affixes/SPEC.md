@@ -29,15 +29,17 @@ Rules for agents:
 
 Tier names are for config and code only. They are never shown in the mob’s name.
 
-| Tier | Chance | Keywords | Color | Health | Damage | Bonus XP |
-| --- | --- | --- | --- | --- | --- | --- |
-| None | 69.95% | 0 | none | x1 | x1 | x1 |
-| Leather | 20% | 1 | Green | x1.15 | x1.1 | x1.5 |
-| Gold | 8.5% | 2 | Yellow | x1.35 | x1.2 | x2 |
-| Iron | 1.4% | 3 | Gray | x1.75 | x1.35 | x4 |
-| Diamond | 0.1% | 4 | Aqua | x2.5 | x1.6 | x10 |
-| Netherite | 0.045% | 2 miniboss + up to 2 normal | Dark red | 300 HP | 30 | x30 |
-| Nether Star | 0.005% | 2 miniboss + 3 normal | Light purple | 600 HP | 50 | x60 |
+| Tier | Chance | Keywords | Ability slots | Color | Health | Damage | Other damage | Bonus XP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| None | the rest, about 72% | 0 | 0 | none | x1 | x1 | x1 | x1 |
+| Leather | 16% | 1 | 0 | Green | x1.15 | x1.1 | x1 | x1.5 |
+| Gold | 8% | 2 | 0 | Yellow | x1.35 | x1.2 | x1 | x2 |
+| Iron | 3% | 2 | 1 | Gray | x1.75 | x1.35 | x1.15 | x4 |
+| Diamond | 0.9% | 2 | 2 | Aqua | x3 | x1.6 | x1.4 | x8 |
+| Netherite | 0.09% | 2 miniboss + up to 2 normal | 0 | Dark red | 300 HP | 30 | x2 | x30 |
+| Nether Star | 0.01% | 2 miniboss + 3 normal | 0 | Light purple | 600 HP | 50 | x3 | x60 |
+
+None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. Abilities don’t exist yet, so each ability slot is filled with another keyword.
 
 Netherite gets 0, 1 or 2 normal keywords with weights 25/50/25.
 
@@ -48,6 +50,20 @@ Balance target (Normal difficulty, full Protection IV netherite): a Netherite me
 ## 4. Names
 
 Format: prefixes, mob name, suffixes, then the miniboss title last after a comma. Color only the keywords with the tier color; the mob name stays white. Join several suffixes naturally, for example “Swift Molten Zombie of Blinking and Fortune”. Show names when looked at; minibosses also get a boss bar within 32 blocks. Keep a player’s name tag as the base name.
+
+From Leather to Diamond, a mob with a boss variant is called by its form, which takes the place of the mob name, in white: “Swift Boneguard of Blinking”. Mobs without a tier and other mobs keep their name, and a name tag wins over the form. `cosmetics.form_names` turns forms off.
+
+Boss titles depend on the tier, such as “Ancient Zombie, the Charnel Titan” at Netherite and “Ancient Zombie, the Grave of Nations” at Nether Star. The IDs of the titles stay, in commands, the config and saves.
+
+| Mob | Leather | Gold | Iron | Diamond | Netherite boss | Nether Star boss | Title ID |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Creeper | Charred Creeper | Hollow Creeper | Cinder Husk | Furnace Abomination | the Bloodfire Behemoth | the World-Ender | `walking_cataclysm` |
+| Zombie | Barrow Zombie | Gravebound Zombie | Rustbound Corpse | Corpse Goliath | the Charnel Titan | the Grave of Nations | `gravelord` |
+| Skeleton | Antlered Skeleton | Mourning Skeleton | Boneguard | Carrion Stag | the Marrow King | the Ossuary Leviathan | `bone_sovereign` |
+| Spider | Pallid Spider | Masked Spider | Silk Stalker | Brood Horror | the Crimson Matriarch | the Thousandfold Maw | `silk_tyrant` |
+| Enderman | Shrouded Enderman | Watching Enderman | Riftwalker | Faceless Omen | the Rift Colossus | the Star-Eater | `void_herald` |
+| Witch | Horned Witch | Withered Witch | Charm Hag | Rotwood Horror | the Blight Matron | the Mother of Plagues | `hexmother` |
+| Evoker | Chained Evoker | Bloodmarked Evoker | Silent Zealot | Flesh Hierophant | the Crimson Pontiff | the Sleeping God | `archsummoner` |
 
 ## 5. Universal keywords
 
@@ -143,8 +159,8 @@ Rewards require a player kill, on top of normal drops:
 | Tier | Reward |
 | --- | --- |
 | Leather, Gold | Bonus XP only |
-| Iron | 1 to 3 iron ingots |
-| Diamond | 1 to 2 diamonds and an enchanted book |
+| Iron | 1 iron ingot |
+| Diamond | 1 diamond (25%) and an enchanted book (25%) |
 | Netherite | 2 netherite scrap and a high-level enchanted book |
 | Nether Star | 1 netherite ingot, 1 netherite upgrade template and 1 enchanted golden apple |
 
@@ -180,3 +196,10 @@ Made on 2026-12-23. These win over anything above or in `project-setup.md`.
 - Trophies are renamed vanilla items. No new registry entries that sync to players.
 - Walking Cataclysm keeps blast power 6, but its damage is capped so it can't one-shot a player in full Protection IV netherite.
 - Unstable may take a normal creeper below the 1.5 s warning. Miniboss attacks always keep the full warning.
+
+Made for the tier ladder. These win over the numbers and names elsewhere in this document and in `MINIBOSS_SPEC.md`, which call the titles by their IDs.
+
+- Higher tiers are more common than in 0.1.0, so that players meet them, and each kill gives less. 10,000 mobs give at most twice the iron, diamonds and scrap that they did.
+- A reward has a `chance` from 0 to 1, 1 if left out.
+- The config has a `config_version`. An older file is copied to `slop_mob_affixes.json.old`, its `tiers` and `rewards` are reset to the new defaults, everything else is kept, and the log says so.
+- Mobs saved by an older version keep their tier, keywords, stats and name. Only titled minibosses are renamed, to their new title. Old kill log entries keep their text.
