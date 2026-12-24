@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
@@ -35,6 +36,20 @@ public record WeaponData(
                     List.of(),
                     Optional.empty(),
                     VERSION);
+
+    /** The same weapon with another blade or handle; everything else stays. */
+    public WeaponData withPart(Part.Slot slot, ResourceLocation part) {
+        return new WeaponData(
+                score,
+                rarity,
+                material,
+                slot == Part.Slot.BLADE ? Optional.of(part) : blade,
+                slot == Part.Slot.HANDLE ? Optional.of(part) : handle,
+                effects,
+                gems,
+                named,
+                version);
+    }
 
     public record Effect(ResourceLocation id, double share) {
         static final Codec<Effect> CODEC =

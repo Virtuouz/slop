@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.Workbench;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -12,6 +13,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -29,6 +31,7 @@ public final class SlopWeaponsClient implements ClientModInitializer {
                                 questionMarks(client, anvil.getMenu(), graphics, shown));
             }
         });
+        MenuScreens.register(Workbench.MENU, WorkbenchScreen::new);
         KeyMapping skill =
                 KeyBindingHelper.registerKeyBinding(
                         new KeyMapping(

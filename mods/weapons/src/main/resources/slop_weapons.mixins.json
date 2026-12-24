@@ -9,7 +9,8 @@
     "LivingEntityAccessor",
     "LivingEntityMixin",
     "PlayerMixin",
-    "RepairItemRecipeMixin"
+    "RepairItemRecipeMixin",
+    "ServerPlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
