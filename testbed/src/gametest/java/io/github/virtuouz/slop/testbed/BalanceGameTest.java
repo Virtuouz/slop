@@ -18,6 +18,10 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.weapons.impl.WeaponItems;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -82,10 +86,12 @@ import org.slf4j.LoggerFactory;
  * heavy whenever stamina allows, and a quarter of the boss's hits that can be blocked count as
  * perfect blocks); {@code balance.runs} (5), {@code balance.tiers}, {@code balance.bosses} and
  * {@code balance.players} as comma separated lists; {@code balance.gear=diamond} (nothing
- * enchanted), {@code balance.weapon=bow} and {@code balance.group=2}. Against the witch, a player
- * who plays well gets out of reach when the lantern latches on. Config changes to try go in {@code
- * testbed/build/run/gameTest/config}. The player is kept alive, and stands on a flat walled floor
- * next to the boss, which has its title keyword only.
+ * enchanted), {@code balance.weapon=bow}, {@code plain} (a netherite sword without enchantments),
+ * {@code sharpness} (one with Sharpness V, also through Slop Combat) or {@code tier_five} (a plain
+ * sword of ours from the middle of tier V with Sharpness V), and {@code balance.group=2}. Against
+ * the witch, a player who plays well gets out of reach when the lantern latches on. Config changes
+ * to try go in {@code testbed/build/run/gameTest/config}. The player is kept alive, and stands on a
+ * flat walled floor next to the boss, which has its title keyword only.
  */
 public final class BalanceGameTest implements FabricGameTest {
     private static final Logger LOG = LoggerFactory.getLogger("slop_balance");
@@ -97,8 +103,8 @@ public final class BalanceGameTest implements FabricGameTest {
     // Unenchanted diamond instead of the netherite, a bow instead of the sword, and two players.
     private static final boolean DIAMOND =
             System.getProperty("slop.balance.gear", "netherite").equals("diamond");
-    private static final boolean BOW =
-            System.getProperty("slop.balance.weapon", "sword").equals("bow");
+    private static final String WEAPON = System.getProperty("slop.balance.weapon", "");
+    private static final boolean BOW = WEAPON.equals("bow");
     private static final boolean PAIR = System.getProperty("slop.balance.group", "1").equals("2");
     // A full draw, and the time to aim again.
     private static final int SHOT = 25;
@@ -678,6 +684,14 @@ public final class BalanceGameTest implements FabricGameTest {
         if (BOW) {
             weapon = enchanted(level, Items.BOW, Enchantments.POWER, 5);
         }
+        weapon =
+                switch (WEAPON) {
+                    case "plain" -> new ItemStack(Items.NETHERITE_SWORD);
+                    case "sharpness" ->
+                            enchanted(level, Items.NETHERITE_SWORD, Enchantments.SHARPNESS, 5);
+                    case "tier_five" -> tierFive(level);
+                    default -> weapon;
+                };
         player.getInventory().setItem(player.getInventory().selected, weapon);
         // Far more than a player has, so that no blow ends the fight.
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
@@ -690,6 +704,25 @@ public final class BalanceGameTest implements FabricGameTest {
                 level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key),
                 power);
         return stack;
+    }
+
+    private static ItemStack tierFive(ServerLevel level) {
+        ItemStack sword = enchanted(level, WeaponItems.SWORD, Enchantments.SHARPNESS, 5);
+        sword.set(
+                WeaponComponent.TYPE,
+                WeaponComponent.of(
+                        new WeaponData(
+                                0.9,
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                List.of(),
+                                List.of(),
+                                Optional.empty(),
+                                1)));
+        Weapons.refresh(sword, level.registryAccess());
+        return sword;
     }
 
     private static ItemStack tierFour(ServerLevel level) {
