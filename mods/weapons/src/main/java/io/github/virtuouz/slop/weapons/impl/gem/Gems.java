@@ -118,7 +118,9 @@ public final class Gems {
                             : WeaponRegistries.typeOf(registries, stack.getItem());
             boolean offHandTaken = all.size() == 2 && bothHands && !paired;
             if (all.size() == 1) {
-                bothHands = type.map(WeaponType::twoHanded).orElse(false);
+                bothHands =
+                        type.map(WeaponType::twoHanded).orElse(false)
+                                && !Weapons.oneHanded(registries, stack);
             }
             if (type.isEmpty() && !Weapons.isRolled(stack) || data.gems().isEmpty()) {
                 continue;
@@ -135,6 +137,11 @@ public final class Gems {
                     why = "no_slot";
                 } else if (broken) {
                     why = "broken";
+                } else if (gem.get().behavior().oneHanded()) {
+                    // A matter of its own weapon: neither counted nor put to sleep by others.
+                    if (!CombatSignals.isActive()) {
+                        why = "needs";
+                    }
                 } else if (offHandTaken) {
                     why = "two_handed";
                 } else if (working.contains(id)) {
@@ -149,7 +156,12 @@ public final class Gems {
                                 ? Optional.empty()
                                 : Optional.of(
                                         Component.translatable(
-                                                "tooltip.slop_weapons.asleep." + why, atOnce));
+                                                "tooltip.slop_weapons.asleep." + why,
+                                                why.equals("needs")
+                                                        ? Component.translatableWithFallback(
+                                                                "mod.slop_weapons.slop_combat",
+                                                                "slop_combat")
+                                                        : atOnce));
                 sockets.add(new Socket(id, gem, reason));
             }
         }

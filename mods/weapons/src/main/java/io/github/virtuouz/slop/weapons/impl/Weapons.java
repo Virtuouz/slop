@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.effect.Trigger;
 import io.github.virtuouz.slop.weapons.api.score.EffectShare;
@@ -13,6 +14,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
+import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -179,6 +181,35 @@ public final class Weapons {
         return effects(stack, registries, Network.shown());
     }
 
+    /**
+     * Whether an effect or a gem of the weapon lets one hand hold it. Worked out anew each time, so
+     * a re-roll or a gem taken out ends it at once. Without Slop Combat nothing does.
+     */
+    public static boolean oneHanded(HolderLookup.Provider registries, ItemStack stack) {
+        if (!CombatSignals.isActive() || stack.isEmpty() || isBroken(stack)) {
+            return false;
+        }
+        WeaponData data = data(stack);
+        boolean effect =
+                data.effects().stream()
+                        .anyMatch(rolled ->
+                                WeaponRegistries.get(
+                                                registries, WeaponRegistries.EFFECTS, rolled.id())
+                                        .filter(found ->
+                                                found.oneHanded() && asleep(found, true).isEmpty())
+                                        .isPresent());
+        if (effect || data.gems().isEmpty()) {
+            return effect;
+        }
+        int slots = Gems.slots(registries, stack, Network.shown().gemsPerWeapon());
+        return data.gems().stream()
+                .limit(slots)
+                .anyMatch(gem ->
+                        WeaponRegistries.get(registries, WeaponRegistries.GEMS, gem)
+                                .filter(found -> found.behavior().oneHanded())
+                                .isPresent());
+    }
+
     private static List<Rolled> effects(
             ItemStack stack, HolderLookup.Provider registries, Network.Settings shared) {
         if (isRolled(stack)) {
@@ -212,7 +243,8 @@ public final class Weapons {
                                         || mod.equals(ENGINE) && !engine);
         if (missing.isEmpty()
                 && !engine
-                && effect.trigger().map(Trigger::needsEngine).orElse(false)) {
+                && (effect.oneHanded()
+                        || effect.trigger().map(Trigger::needsEngine).orElse(false))) {
             missing = Optional.of(ENGINE);
         }
         return missing.map(mod ->

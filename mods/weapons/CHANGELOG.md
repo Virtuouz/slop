@@ -1,5 +1,7 @@
 # Unreleased
 
+- Featherweight, an effect only two-handed weapons roll, and Giant's Grip, a gem: each lets one
+  hand hold the weapon, so it can be one of a pair. Both need Slop Combat.
 - Vanilla's and other mods' melee weapons roll a rarity, effects and gem slots: found, traded,
   crafted, dropped by mobs, or at the anvil. Nothing else about them changes.
 - The mod exists, with no gameplay yet.

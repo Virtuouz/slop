@@ -17,6 +17,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -80,6 +81,19 @@ public final class Dual {
 
     public static DataComponentType<Boolean> oneHanded() {
         return oneHanded;
+    }
+
+    /**
+     * Whether the engine takes both hands for this weapon, before the stack or a mod makes it
+     * one-handed.
+     */
+    public static boolean twoHanded(RegistryAccess registries, ItemStack stack) {
+        Overrides.Item override = Overrides.current().item(stack);
+        return override.moveset()
+                .or(() -> CombatData.choose(registries, stack))
+                .flatMap(id -> Movesets.get(registries, id))
+                .map(moveset -> override.twoHanded().orElse(moveset.twoHanded()))
+                .orElse(false);
     }
 
     public static Result of(Player player) {

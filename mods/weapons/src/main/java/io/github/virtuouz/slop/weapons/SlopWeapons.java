@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.weapons;
 
+import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,5 +14,6 @@ public final class SlopWeapons implements ModInitializer {
     @Override
     public void onInitialize() {
         WeaponItems.register();
+        DualWield.oneHandedWhen(Weapons::oneHanded);
     }
 }

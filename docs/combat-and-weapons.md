@@ -363,7 +363,7 @@ Too little stamina means no roll or heavy attack. Creative mode uses none.
 
 Vanilla bosses with a full bar can't act for 3 s and take 1.25x damage.
 
-A weapon in each hand (decided later, issue #131): any two weapons with a moveset, two-handed ones only with grip. The hands alternate, the heavy attack uses both, a pair does about 15% more damage over time and blocks about 40%. Details in the combat mod's README.
+A weapon in each hand (decided later, issue #131): any two weapons with a moveset, two-handed ones only with grip, or made one-handed by the featherweight effect or a gem (issue #132). The hands alternate, the heavy attack uses both, a pair does about 15% more damage over time and blocks about 40%. Details in the combat mod's README.
 
 ## 9. Link to the boss weak states
 
