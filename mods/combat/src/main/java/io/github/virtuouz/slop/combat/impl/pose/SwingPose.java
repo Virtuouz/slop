@@ -39,6 +39,12 @@ public record SwingPose(
     /** How far back a swing that wasn't held ready starts. */
     private static final double FROM_REST = 0.4;
 
+    /** How far a sweep's tip trails in one's own view, in degrees. */
+    private static final double LAG = 36;
+
+    /** How far a chop's blade leans across one's own view, in degrees. */
+    private static final double SLANT = 26;
+
     /**
      * @param step the attack's place in the light combo, from 0
      * @param length how long the swing takes, in ticks
@@ -68,7 +74,12 @@ public record SwingPose(
                         : attack.shape() instanceof Arc arc
                                 ? Math.clamp(arc.angle() / 2 + 20, 55.0, 100.0)
                                 : 75;
-        double tilt = hint.tilt().map(t -> t / 2).orElse(side > 0 ? 20.0 : 12.0);
+        // A heavy sweep comes from high up, and a narrow one cuts across on the slant.
+        boolean narrow = attack.shape() instanceof Arc arc && arc.angle() <= 70;
+        double tilt =
+                hint.tilt()
+                        .map(t -> t / 2)
+                        .orElse(heavy ? 42.0 : narrow ? 36.0 : side > 0 ? 18.0 : 8.0);
         return Optional.of(
                 new SwingPose(
                         style.get(),
@@ -162,24 +173,35 @@ public record SwingPose(
 
     private Frame sweep(double way, double show) {
         // Wound further back the heavier the weapon is.
-        double wide = half + (way < 0 ? 20 * weight : 0);
+        double wide = half + (way < 0 ? 20 * weight + (tilt > 30 ? 10 : 0) : 0);
         double azimuth = -side * way * wide;
         double up = -way * (tilt + 8 * weight);
         double seen = Math.clamp(azimuth, -80, 80);
         double turn = Math.toRadians(seen);
+        double rise = up * 0.9 + 22;
+        // In one's own view the tip trails the hand, so that the blade lies across the view as it
+        // cuts, and at the hit its tip is in the middle.
+        // Held back, it stays far enough in front to be seen.
+        double back = Math.max(0, -way);
+        double most = way < 0 ? 58 : 78;
+        Vec3 blade = direction(Math.clamp(azimuth * 0.55 + side * LAG, -most, most), rise);
+        double trail = direction(side * LAG, rise).x * Frame.BLADE;
         Vec3 hand =
                 new Vec3(
-                        0.52 * Math.sin(turn),
-                        -0.36 + 0.004 * up,
-                        0.6 + 0.12 * reach + 0.14 * Math.cos(turn));
-        Vec3 blade = direction(Math.clamp(azimuth * 0.85, -72, 72), up + 26 - 8 * Math.abs(way));
+                        0.5 * Math.sin(turn) - trail,
+                        -0.34 + 0.005 * up,
+                        0.6 + 0.12 * reach + 0.12 * Math.cos(turn) + 0.14 * back);
         // The flat side faces up and back at the player, so that the edge leads.
         Vec3 face = new Vec3(0, 0.75, -0.65);
         // Only a spin takes the arm all the way around.
-        double reached = style == Style.SPIN ? azimuth : Math.clamp(azimuth * 0.85, -95, 105);
-        Vec3 arm = direction(reached, -16 + up * 0.8);
-        Vec3 tool = direction(azimuth * 1.1, up * 0.6 + 4);
-        return new Frame(hand, blade, face, arm, tool, new Vec3(0, 1, 0), azimuth * 0.3, show);
+        double reached =
+                style == Style.SPIN
+                        ? azimuth
+                        : Math.clamp(azimuth * (0.72 + 0.25 * reach), -100, 110);
+        Vec3 arm = direction(reached, -10 + up * 1.3);
+        Vec3 tool = direction(azimuth * 1.1, up + 4);
+        return new Frame(
+                hand, blade, face, arm, tool, new Vec3(0, 1, 0), azimuth * 0.45, show);
     }
 
     private Frame chop(double way, double show, double further) {
@@ -188,14 +210,17 @@ public record SwingPose(
         double up = way < 0 ? back * (100 + 30 * weight) : -down * (45 + further);
         double azimuth = side * back * 14;
         // In view, the blade never goes back over the head: the wind-up has to stay visible.
-        double seen = Math.clamp(up * 0.62 + 22, -48, 92);
+        double seen = Math.clamp(up * 0.55 + 22, -48, 82);
+        // Slanted across the view, or a blade that comes down ahead would be seen end-on. At the
+        // hit the hand is beside the middle and the tip in it.
+        Vec3 blade = direction(side * (-SLANT + (SLANT + 12) * back), seen);
+        double beside = -direction(-SLANT, 22).x * Frame.BLADE;
         Vec3 hand =
                 new Vec3(
-                        side * 0.46 * back,
-                        -0.34 + 0.24 * back - (0.16 + 0.003 * further) * down,
-                        0.74 - 0.04 * back + 0.06 * down);
-        Vec3 blade = direction(azimuth, seen);
-        Vec3 face = new Vec3(side * 0.85, 0.15, -0.5);
+                        side * (beside + 0.2 * back),
+                        -0.36 + 0.16 * back - (0.14 + 0.003 * further) * down,
+                        0.74 + 0.08 * back + 0.06 * down);
+        Vec3 face = new Vec3(side * 0.45, 0.2, -0.87);
         Vec3 arm = direction(azimuth, Math.clamp(up * 1.15 - 6, -68, 152));
         Vec3 tool = direction(azimuth, up + 24);
         return new Frame(hand, blade, face, arm, tool, new Vec3(1, 0, 0), side * back * 14, show);
@@ -212,11 +237,12 @@ public record SwingPose(
                         -0.34 + 0.08 * forward + 0.05 * Math.min(0, out),
                         0.55 + (0.42 + 0.1 * reach) * out);
         // Level and flat on to the enemy, turned a little up so that its length shows.
-        Vec3 blade = direction(-8 * drawn * side, 16 + 8 * drawn);
+        Vec3 blade = direction(-8 * drawn * side, 24 + 4 * drawn);
         Vec3 face = new Vec3(0.55, 0.65, -0.5);
-        Vec3 arm = direction(12 * drawn, -88 + 76 * out);
+        // Pulled back past the hip, then level from the shoulder.
+        Vec3 arm = direction(20 * drawn * side, -88 + 88 * forward + 110 * Math.min(0, out));
         Vec3 tool = direction(0, 2);
         return new Frame(
-                hand, blade, face, arm, tool, new Vec3(0, 1, 0), 24 * drawn - 10 * forward, show);
+                hand, blade, face, arm, tool, new Vec3(0, 1, 0), 45 * drawn - 18 * forward, show);
     }
 }

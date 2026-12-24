@@ -50,17 +50,20 @@ public final class FirstPerson {
         boolean main = hand == InteractionHand.MAIN_HAND;
         HumanoidArm arm = main ? player.getMainArm() : player.getMainArm().getOpposite();
         poseStack.pushPose();
-        if (shown.roll() >= 0) {
+        boolean bare = !main && stack.isEmpty() && !player.isInvisible();
+        if (shown.roll() >= 0 && bare) {
+            // The other hand comes up and reaches for the ground, toward the middle.
+            float duck = (float) RollPose.duck(shown.roll());
+            float side = arm == HumanoidArm.RIGHT ? 1 : -1;
+            poseStack.translate(-side * 0.2F * duck, 0.14F * duck, 0);
+            bareArm.draw(1 - duck, arm);
+        } else if (shown.roll() >= 0) {
             roll(player, partialTick, shown, arm, poseStack);
         }
         if (main && shown.frame() != null && posable(player, stack)) {
             weapon(player, stack, shown, arm, poseStack, buffers, light);
         } else {
             vanilla.run();
-            // The other hand reaches for the ground.
-            if (!main && stack.isEmpty() && shown.roll() >= 0 && !player.isInvisible()) {
-                bareArm.draw(1 - (float) RollPose.duck(shown.roll()), arm);
-            }
         }
         poseStack.popPose();
     }
@@ -85,10 +88,11 @@ public final class FirstPerson {
         // How much of the roll goes to the right.
         double yaw = Math.toRadians(player.getViewYRot(partialTick));
         float right = (float) (-shown.rollX() * Math.cos(yaw) - shown.rollZ() * Math.sin(yaw));
-        poseStack.translate((right * 0.14F - side * 0.14F) * duck, -0.2F * duck, 0.02F * duck);
+        poseStack.translate((right * 0.14F - side * 0.2F) * duck, -0.05F * duck, 0);
         poseStack.translate(side * REST.x, REST.y, REST.z);
-        poseStack.mulPose(Axis.ZP.rotationDegrees((side * 40 - right * 25) * duck));
-        poseStack.mulPose(Axis.XP.rotationDegrees(-60 * duck));
+        // Mostly in the plane of the screen, so that the weapon isn't seen edge-on.
+        poseStack.mulPose(Axis.ZP.rotationDegrees((side * 75 - right * 25) * duck));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-22 * duck));
         poseStack.translate(-side * REST.x, -REST.y, -REST.z);
     }
 

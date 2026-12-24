@@ -19,10 +19,10 @@ public final class GuardPose {
      */
     public static Frame at(double raised, double perfect) {
         double jolt = perfect >= 0 && perfect < FLASH ? 1 - perfect / FLASH : 0;
-        Vec3 hand = new Vec3(0.4, -0.3 + 0.07 * jolt, 0.7 - 0.12 * jolt);
+        Vec3 hand = new Vec3(0.44, -0.34 + 0.07 * jolt, 0.72 - 0.12 * jolt);
         return new Frame(
                 hand,
-                direction(-70, 34 + 14 * jolt),
+                direction(-76, 24 + 16 * jolt),
                 new Vec3(0, 0.45, -0.9),
                 direction(-34, -12 + 14 * jolt),
                 direction(-78, 38 + 14 * jolt),
