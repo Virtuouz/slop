@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl.data;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
@@ -12,6 +13,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 /**
@@ -68,6 +70,28 @@ public final class WeaponRegistries {
                 .flatMap(loaded -> loaded.value().stream())
                 .filter(type -> type.item().equals(itemId))
                 .findFirst();
+    }
+
+    /** A blade or handle and its ID. */
+    public record Fitting(ResourceLocation id, Part part) {}
+
+    /** The blades or handles that fit this kind of weapon, sorted by ID. */
+    public static List<Fitting> fitting(
+            HolderLookup.Provider registries, WeaponType type, Part.Slot slot) {
+        TagKey<Part> wanted = slot == Part.Slot.BLADE ? type.blades() : type.handles();
+        return registries
+                .lookup(PARTS)
+                .flatMap(lookup -> lookup.get(TagKey.create(PARTS, wanted.location())))
+                .stream()
+                .flatMap(holders -> holders.stream())
+                .flatMap(holder ->
+                        holder.unwrapKey().stream()
+                                .flatMap(key ->
+                                        holder.value().value().stream()
+                                                .map(part -> new Fitting(key.location(), part))))
+                .filter(fitting -> fitting.part().slot() == slot)
+                .sorted(Comparator.comparing(Fitting::id))
+                .toList();
     }
 
     public static PowerCurve curve(HolderLookup.Provider registries) {
