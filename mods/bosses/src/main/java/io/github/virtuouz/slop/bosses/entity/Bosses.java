@@ -125,14 +125,16 @@ public final class Bosses {
                             5,
                             // She bows onto her forearms, her face down where swords reach it.
                             new WeakPose(
-                                    List.of(
-                                            new PartSpec("torso", 0, 0.5, 3.5, 5, 4),
-                                            new PartSpec("head", 0, 1, 8.7, 4.5F, 5.5F),
-                                            new PartSpec("hand_right", 6, 0, 8.2, 3, 3),
-                                            new PartSpec("hand_left", -6, 0, 8.2, 3, 3)),
-                                    true,
-                                    50,
-                                    50),
+                                            List.of(
+                                                    new PartSpec("torso", 0, 0.5, 3.5, 5, 3),
+                                                    new PartSpec("head", 0, 1, 8.7, 4.5F, 5.5F),
+                                                    new PartSpec("hand_right", 6, 0, 8.2, 3, 3),
+                                                    new PartSpec("hand_left", -6, 0, 8.2, 3, 3)),
+                                            true,
+                                            50,
+                                            50)
+                                    // Only her back and hips are still at her feet.
+                                    .withHeight(4),
                             100,
                             BossConfig.Numbers::celophane,
                             BossBehavior::new),

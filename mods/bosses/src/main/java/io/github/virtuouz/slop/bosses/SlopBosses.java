@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses;
 
+import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
@@ -41,6 +42,7 @@ public final class SlopBosses implements ModInitializer {
         PlacedBlocks.register();
         ArenaReset.register();
         Scenes.register();
+        GreatBeams.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
