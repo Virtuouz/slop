@@ -286,6 +286,8 @@ public final class Keywords {
                     .value("vulnerable_seconds", 8)
                     .value("vulnerable_damage_multiplier", 1)
                     .value("unburdened_max_seconds", 14)
+                    .value("combat_vulnerable_seconds", 5)
+                    .value("combat_unburdened_max_seconds", 11)
                     .value("unburdened_turn_seconds", 4)
                     .value("unburdened_back_multiplier", 3)
                     .value("unburdened_cleave_speed", 1.25)
