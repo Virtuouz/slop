@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import java.util.Map;
 import java.util.Optional;
@@ -122,8 +123,13 @@ public final class WeaponLook {
     }
 
     private static double[] pair(JsonObject json, String name, double x, double y) {
-        if (json.get(name) instanceof JsonArray array && array.size() == 2) {
-            return new double[] {array.get(0).getAsDouble(), array.get(1).getAsDouble()};
+        if (json.get(name) instanceof JsonArray array
+                && array.size() == 2
+                && array.get(0) instanceof JsonPrimitive first
+                && array.get(1) instanceof JsonPrimitive second
+                && first.isNumber()
+                && second.isNumber()) {
+            return new double[] {first.getAsDouble(), second.getAsDouble()};
         }
         return new double[] {x, y};
     }
