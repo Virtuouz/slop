@@ -23,7 +23,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
- * The data pack in these tests replaces the golden sword's moveset, switches the trident off and
+ * The data pack in these tests replaces the golden sword's moveset, switches the golden axe off and
  * has one broken and one unbalanced moveset.
  */
 public final class MovesetGameTest implements FabricGameTest {
@@ -55,7 +55,6 @@ public final class MovesetGameTest implements FabricGameTest {
                 "slop_combat:axe",
                 Items.WOODEN_AXE,
                 Items.STONE_AXE,
-                Items.GOLDEN_AXE,
                 Items.IRON_AXE,
                 Items.DIAMOND_AXE,
                 Items.NETHERITE_AXE,
@@ -110,6 +109,13 @@ public final class MovesetGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aDataPackReplacesAndSwitchesOff(GameTestHelper helper) {
         expect(helper, "slop_combat_test:unbalanced", Items.GOLDEN_SWORD);
+        expect(helper, "vanilla", Items.GOLDEN_AXE);
+        helper.succeed();
+    }
+
+    /** Raising it to throw would clash with blocking. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theTridentStaysVanilla(GameTestHelper helper) {
         expect(helper, "vanilla", Items.TRIDENT);
         helper.succeed();
     }

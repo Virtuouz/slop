@@ -97,6 +97,7 @@ behaves as in vanilla. An entry for a moveset that doesn't exist is passed over.
 | `swords` | `#minecraft:swords` | sword | -10 |
 | `axes` | `#minecraft:axes` | axe | -10 |
 | `tools` | pickaxes, shovels, hoes | none | -10 |
+| `trident` | the trident, whose throw would clash with blocking | none | -10 |
 | `guess_axe` | speed at most 1.2, damage at least 6 | axe | 0 |
 | `guess_dagger` | speed at least 1.8 | dagger | 0 |
 | `guess_sword` | every other item with attack damage | sword | -10 |
@@ -105,7 +106,7 @@ So an entry of your own without a `priority` already beats these. To switch a we
 vanilla:
 
 ```json
-{ "items": "minecraft:trident", "moveset": "slop_combat:none" }
+{ "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
 ## For other mods
