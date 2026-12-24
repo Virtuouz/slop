@@ -1,0 +1,18 @@
+{
+  "entity.slop_bosses.aveline": "Aveline, Champion of the Ashen Throne",
+  "entity.slop_bosses.morwenna": "Morwenna, Bride of the Black Sun",
+  "entity.slop_bosses.celophane": "Celophane, She Who Outlived the Stars",
+  "entity.slop_bosses.ondine": "Ondine, Our Lady of Delirium",
+  "entity.slop_bosses.frater": "Frater 474",
+  "entity.slop_bosses.placeholder": "Placeholder Boss",
+  "entity.slop_bosses.part": "Boss",
+  "commands.slop_bosses.spawned": "Summoned %s",
+  "commands.slop_bosses.unknown": "There is no boss called %s",
+  "commands.slop_bosses.unknown_look": "%s has no look called %s",
+  "commands.slop_bosses.failed": "Could not summon it there",
+  "commands.slop_bosses.footing": "The ground there isn't solid all round, so what reaches under its feet will show",
+  "commands.slop_bosses.none": "No boss nearby",
+  "commands.slop_bosses.playing": "%s plays %s",
+  "commands.slop_bosses.weak": "%s is in its weak state",
+  "disconnect.slop_bosses.missing": "This server needs Slop Bosses. Install Slop Bosses, GeckoLib and Fabric API, in the server's version, then join again."
+}

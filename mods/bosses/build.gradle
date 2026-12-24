@@ -1,0 +1,10 @@
+plugins { id 'slop.publish' }
+
+dependencies {
+    // Draws the boss models. Only players' games need it, so the server is built and tested without.
+    modClientCompileOnly libs.geckolib
+}
+
+publishMods {
+    modrinth { requires 'geckolib' }
+}
