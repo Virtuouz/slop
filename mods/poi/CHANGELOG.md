@@ -7,5 +7,7 @@
 - The layout step: floors up, down or both, stairwells, rooms within their sizes, doors, corridors
   and an outer shape above ground. New conditions about a room's floor, area, height, outer wall and
   being the largest.
+- The walk step: a player walks every plan block by block before it is used. Furniture in the way is
+  taken out, and a plan that still doesn't work is drawn again.
 - Places are built in the world, chunk by chunk, from a plan saved with the world. `/locate` finds
   them, and the settings `enabled`, `distance` and `left_out` work. The mod ships no places yet.

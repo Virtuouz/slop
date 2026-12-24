@@ -28,19 +28,19 @@ import org.junit.jupiter.api.Test;
 class LayoutTest {
     private static final int LAYOUTS = 10_000;
 
-    private static IntRange range(int min, int max) {
+    static IntRange range(int min, int max) {
         return new IntRange(min, max);
     }
 
     /** A sample place on a site, with its real rooms. */
-    private record Place(Recipe recipe, String kind, int width, int length, int height) {
+    record Place(Recipe recipe, String kind, int width, int length, int height) {
         Site site(long seed) {
             return new Site(
                     kind, width, length, height, Facing.values()[(int) (seed % 4)], List.of());
         }
     }
 
-    private static Place place(
+    static Place place(
             String sample, String kind, int side, int height, IntRange up, IntRange down) {
         return withFloors(Samples.recipe(sample), kind, side, height, up, down);
     }
