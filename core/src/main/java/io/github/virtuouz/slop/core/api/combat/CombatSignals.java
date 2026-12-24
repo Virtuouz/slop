@@ -1,0 +1,90 @@
+package io.github.virtuouz.slop.core.api.combat;
+
+import io.github.virtuouz.slop.core.impl.Guard;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+/** What happens in a fight. The combat engine fires these on the server, other mods listen. */
+public final class CombatSignals {
+    public static final Event<Hit> HIT =
+            EventFactory.createArrayBacked(
+                    Hit.class,
+                    listeners ->
+                            (attacker, target, damage, heavy, swing) -> {
+                                for (Hit listener : listeners) {
+                                    Guard.run(
+                                            listener,
+                                            () ->
+                                                    listener.onHit(
+                                                            attacker, target, damage, heavy,
+                                                            swing));
+                                }
+                            });
+
+    /** A block that let part of the damage through. */
+    public static final Event<Block> BLOCK = blockEvent();
+
+    /** A block timed so well that no damage got through. Doesn't also fire {@link #BLOCK}. */
+    public static final Event<Block> PERFECT_BLOCK = blockEvent();
+
+    public static final Event<Roll> ROLL =
+            EventFactory.createArrayBacked(
+                    Roll.class,
+                    listeners ->
+                            (player, start, direction) -> {
+                                for (Roll listener : listeners) {
+                                    Guard.run(
+                                            listener,
+                                            () -> listener.onRoll(player, start, direction));
+                                }
+                            });
+
+    private CombatSignals() {}
+
+    /** True when the combat engine is installed. Without it nothing fires these events. */
+    public static boolean isActive() {
+        return FabricLoader.getInstance().isModLoaded("slop_combat");
+    }
+
+    private static Event<Block> blockEvent() {
+        return EventFactory.createArrayBacked(
+                Block.class,
+                listeners ->
+                        (defender, source, prevented) -> {
+                            for (Block listener : listeners) {
+                                Guard.run(
+                                        listener,
+                                        () -> listener.onBlock(defender, source, prevented));
+                            }
+                        });
+    }
+
+    @FunctionalInterface
+    public interface Hit {
+        /**
+         * @param damage the damage dealt
+         * @param heavy a heavy attack, not a light one
+         * @param swing the swing's number in its combo
+         */
+        void onHit(
+                LivingEntity attacker, LivingEntity target, float damage, boolean heavy, int swing);
+    }
+
+    @FunctionalInterface
+    public interface Block {
+        /**
+         * @param prevented the damage the block kept off
+         */
+        void onBlock(LivingEntity defender, DamageSource source, float prevented);
+    }
+
+    @FunctionalInterface
+    public interface Roll {
+        void onRoll(ServerPlayer player, Vec3 start, Vec3 direction);
+    }
+}
