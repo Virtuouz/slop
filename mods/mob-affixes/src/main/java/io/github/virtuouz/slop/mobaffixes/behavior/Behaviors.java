@@ -42,19 +42,24 @@ public final class Behaviors {
     /** The scale modifier of a skeleton boss that is down to its skull. */
     static final ResourceLocation UNSTRUNG_SIZE = SlopMobAffixes.id("unstrung_size");
 
-    /**
-     * A mob shrunk to a skull is as wide as the skull it shows, not as narrow as a tiny skeleton,
-     * so it can be hit. The modifier reaches players with the mod, so their game agrees.
-     */
-    public static EntityDimensions dimensions(LivingEntity entity, EntityDimensions dimensions) {
+    /** Whether it is down to its skull. The modifier reaches players with the mod too. */
+    public static boolean isSkull(LivingEntity entity) {
+        // Both are asked for while the entity is still being made.
         AttributeMap attributes = entity.getAttributes();
         AttributeInstance scale =
                 attributes == null ? null : attributes.getInstance(Attributes.SCALE);
-        if (scale == null || !scale.hasModifier(UNSTRUNG_SIZE)) {
-            return dimensions;
-        }
-        return EntityDimensions.scalable(dimensions.height() * 0.8F, dimensions.height())
-                .withEyeHeight(dimensions.eyeHeight());
+        return scale != null && scale.hasModifier(UNSTRUNG_SIZE);
+    }
+
+    /**
+     * The hitbox of a mob shrunk to a skull: as wide as the skull it shows, not as narrow as a tiny
+     * skeleton, so it can be hit. Players without the mod get it from {@code HitProxy}.
+     *
+     * @param scaled the box its type and scale give
+     */
+    public static EntityDimensions skullBox(EntityDimensions scaled) {
+        return EntityDimensions.scalable(scaled.height() * 0.8F, scaled.height())
+                .withEyeHeight(scaled.eyeHeight());
     }
 
     private Behaviors() {}
@@ -226,7 +231,8 @@ public final class Behaviors {
                     && mob.isAlive()
                     && !mob.isRemoved()
                     && level.isPositionEntityTicking(mob.blockPosition())) {
-                if (mob.tickCount % SIZE_CHECK_TICKS == 1) {
+                // A skull is small on purpose.
+                if (mob.tickCount % SIZE_CHECK_TICKS == 1 && !isSkull(mob)) {
                     Sizes.grow(mob);
                 }
                 forEach(mob, (behavior, values) -> behavior.tick(mob, values));

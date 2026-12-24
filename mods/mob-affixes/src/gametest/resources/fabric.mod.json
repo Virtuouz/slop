@@ -17,6 +17,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.WalkingCataclysmGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.GravelordGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.BoneSovereignGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SkullGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.SilkTyrantGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.VoidHeraldGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.HexmotherGameTest",

@@ -289,7 +289,7 @@ public final class Keywords {
                     .value("vulnerable_seconds", 8)
                     .value("vulnerable_damage_multiplier", 2)
                     .value("unstrung_collapse_seconds", 1)
-                    .value("unstrung_height", 0.3)
+                    .value("unstrung_height", 0.29)
                     .value("unstrung_speed", 0.42)
                     .value("unstrung_leash", 14)
                     .value("unstrung_run_seconds", 1.6)

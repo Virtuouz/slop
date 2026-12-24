@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
@@ -768,8 +769,12 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                     helper.runAfterDelay(
                             33,
                             () -> {
-                                near(helper, FULL * 0.3, boss.getBbHeight(), "only the skull");
-                                near(helper, FULL * 0.24, boss.getBbWidth(), "as wide as it looks");
+                                near(helper, FULL * 0.29, boss.getBbHeight(), "only the skull");
+                                near(
+                                        helper,
+                                        FULL * 0.232,
+                                        boss.getBbWidth(),
+                                        "as wide as it looks");
                                 helper.assertTrue(heap(helper) > 8, "a heap stays behind");
                                 boss.discard();
                                 helper.succeed();
@@ -817,7 +822,7 @@ public final class BoneSovereignGameTest implements FabricGameTest {
         helper.runAtTickTime(2, () -> Behaviors.startMove(boss, "vulnerable"));
         // A second of collapse, eight as a skull, and a second and a half to stand up.
         helper.runAtTickTime(
-                170, () -> near(helper, FULL * 0.3, boss.getBbHeight(), "still a skull"));
+                170, () -> near(helper, FULL * 0.29, boss.getBbHeight(), "still a skull"));
         helper.runAtTickTime(
                 195,
                 () -> {
@@ -905,6 +910,8 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                     Mob loaded = EntityType.SKELETON.create(helper.getLevel());
                     loaded.load(saved);
                     loaded.setUUID(UUID.randomUUID());
+                    // The size pinned for the test isn't saved, so it would grow to a giant.
+                    Sizes.pin(loaded, Behaviors.designSize(Keywords.BONE_SOVEREIGN), 0, 0);
                     helper.getLevel().addFreshEntity(loaded);
                     helper.runAfterDelay(
                             5,

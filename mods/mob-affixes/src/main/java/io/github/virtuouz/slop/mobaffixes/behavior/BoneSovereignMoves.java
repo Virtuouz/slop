@@ -4,6 +4,7 @@ import com.mojang.math.Transformation;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -450,7 +451,7 @@ final class BoneSovereignMoves extends MoveSet {
         private void flee() {
             beat++;
             double off = mob.position().subtract(heap).horizontalDistance();
-            double leash = grown(values.get("unstrung_leash"));
+            double leash = values.get("unstrung_leash");
             if (off > leash + 2 || mob.isInLava() || mob.isInWall() || mob.getY() < heap.y - 6) {
                 vanish();
                 return;
@@ -532,7 +533,7 @@ final class BoneSovereignMoves extends MoveSet {
             for (int i = 0; i < 16; i++) {
                 for (double far : new double[] {8, 4, 2, 1}) {
                     double angle = offset + Math.PI * 2 * i / 16;
-                    Vec3 to = standing(leashed(Fx.around(from, grown(far), angle)));
+                    Vec3 to = standing(leashed(Fx.around(from, far, angle)));
                     if (to == null || to.distanceTo(from) < 0.75) {
                         continue;
                     }
@@ -544,7 +545,9 @@ final class BoneSovereignMoves extends MoveSet {
                         end = Math.min(end, flat(at, to));
                         clear = Math.min(clear, passing(at, from, to));
                     }
-                    double score = end + clear * 3 + mob.getRandom().nextDouble() * 3;
+                    // Better where he could stand up, so that he rarely has to break out.
+                    double room = BoneSovereignMoves.fits(mob, whole, to) ? 6 : 0;
+                    double score = end + clear * 3 + room + mob.getRandom().nextDouble() * 3;
                     ways.add(new Way(to, score));
                 }
             }
@@ -593,7 +596,7 @@ final class BoneSovereignMoves extends MoveSet {
             }
             for (int turn : new int[] {0, 30, -30, 60, -60}) {
                 double angle = middle + Math.toRadians(turn);
-                Vec3 to = standing(leashed(Fx.around(from, grown(4.5), angle)));
+                Vec3 to = standing(leashed(Fx.around(from, 4.5, angle)));
                 if (to == null) {
                     continue;
                 }
@@ -615,7 +618,7 @@ final class BoneSovereignMoves extends MoveSet {
         /** The nearest place within the leash. */
         private Vec3 leashed(Vec3 to) {
             Vec3 off = to.subtract(heap).multiply(1, 0, 1);
-            double leash = grown(values.get("unstrung_leash"));
+            double leash = values.get("unstrung_leash");
             if (off.length() <= leash) {
                 return to;
             }
@@ -634,11 +637,35 @@ final class BoneSovereignMoves extends MoveSet {
             return flat(point, from.add(way.scale(Mth.clamp(along, 0, 1))));
         }
 
-        /** The ground here if the whole king could stand on it, or null. */
+        /**
+         * The ground here if the skull could stop on it, or null. The king himself needs much more
+         * room, and in a cave or a wood there may be none: see {@link #makeWay}.
+         */
         @Nullable
         private Vec3 standing(Vec3 at) {
             Vec3 ground = Aim.ground(mob, at);
-            return Math.abs(ground.y - mob.getY()) <= 3 && fits(ground) ? ground : null;
+            return Math.abs(ground.y - mob.getY()) <= 3
+                            && BoneSovereignMoves.fits(
+                                    mob, mob.getDimensions(mob.getPose()), ground)
+                    ? ground
+                    : null;
+        }
+
+        /**
+         * For a king at full size with no room where he is: he breaks out, or where nothing may be
+         * broken moves to the nearest place that does fit him.
+         */
+        private void makeWay() {
+            ServerLevel level = level();
+            if (level.noCollision(mob)) {
+                return;
+            }
+            if (Breakthrough.allowed(level)
+                    && !Breakthrough.shielded(level, mob.getBoundingBox())) {
+                AffixedMobs.breakOut(level, mob);
+            } else {
+                Sizes.settle(level, mob, AffixedMobs.get(mob).tier());
+            }
         }
 
         private boolean fits(Vec3 at) {
@@ -714,6 +741,8 @@ final class BoneSovereignMoves extends MoveSet {
             Vec3 spot = roomNear(mob.position());
             mob.teleportTo(spot.x, spot.y, spot.z);
             grow();
+            makeWay();
+            spot = mob.position();
             loop("");
             play(cracked ? "rebuild_cracked" : "rebuild", remaining(), remaining());
             for (Display.BlockDisplay bone : bones) {
@@ -801,6 +830,7 @@ final class BoneSovereignMoves extends MoveSet {
             if (mob.isAlive() && mob.hasAttached(SAFE) && !fits(mob.position())) {
                 Vec3 spot = roomNear(mob.position());
                 mob.teleportTo(spot.x, spot.y, spot.z);
+                makeWay();
             }
             mob.removeAttached(SAFE);
             if (ending == Ending.RAN_OUT) {
@@ -827,7 +857,7 @@ final class BoneSovereignMoves extends MoveSet {
         private List<LivingEntity> players() {
             List<LivingEntity> players = new ArrayList<>();
             for (Player player : level().players()) {
-                if (Effects.canAffect(player) && player.distanceTo(mob) <= grown(NOTICE)) {
+                if (Effects.canAffect(player) && player.distanceTo(mob) <= NOTICE) {
                     players.add(player);
                 }
             }

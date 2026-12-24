@@ -26,6 +26,9 @@ abstract class LivingEntityMixin {
     /**
      * A hitbox of its own, set for the mob's tier. See {@code Sizes}. What rides it keeps its seat,
      * which is where players' games put it too.
+     *
+     * <p>A boss that is down to its skull is as large as the skull instead. Both are decided here,
+     * so that the order is fixed.
      */
     @ModifyReturnValue(
             method =
@@ -34,6 +37,9 @@ abstract class LivingEntityMixin {
     private EntityDimensions slop_mob_affixes$ownBox(EntityDimensions size) {
         if (!((Object) this instanceof Mob mob)) {
             return size;
+        }
+        if (Behaviors.isSkull(mob)) {
+            return Behaviors.skullBox(size);
         }
         double width = Sizes.width(mob) * mob.getAgeScale();
         double height = Sizes.height(mob) * mob.getAgeScale();
@@ -68,11 +74,6 @@ abstract class LivingEntityMixin {
     @ModifyReturnValue(method = "isImmobile", at = @At("RETURN"))
     private boolean slop_mob_affixes$standStillToAttack(boolean immobile) {
         return immobile || (Object) this instanceof Mob mob && Behaviors.isImmobile(mob);
-    }
-
-    @ModifyReturnValue(method = "getDimensions", at = @At("RETURN"))
-    private EntityDimensions slop_mob_affixes$wideSkull(EntityDimensions dimensions) {
-        return Behaviors.dimensions((LivingEntity) (Object) this, dimensions);
     }
 
     @ModifyReturnValue(method = "getExperienceReward", at = @At("RETURN"))
