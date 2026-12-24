@@ -103,7 +103,7 @@ final class ArchsummonerMoves extends MoveSet {
         Vec3 heart = mob.getBoundingBox().getCenter();
         for (Mob servant : servants) {
             Vec3 other = servant.getBoundingBox().getCenter();
-            Fx.line(level, BLOOD.dust(0.6), heart, other, 0.6);
+            Fx.line(level, BLOOD.dust(1), heart, other, 0.4);
             // A bright bead runs along the thread toward him.
             double along = level.getGameTime() % 20 / 20.0;
             Fx.dot(level, BLOOD.dust(1.6), other.lerp(heart, along));
@@ -528,7 +528,7 @@ final class ArchsummonerMoves extends MoveSet {
             for (int hand = 1; hand >= -1; hand -= 2) {
                 Vec3 way = attack.aim.scale(hand);
                 if (tick % 4 == 1) {
-                    Fx.line(level, BLOOD.dust(0.7), heart.add(way), end(attack, heart, way), 0.8);
+                    Fx.line(level, BLOOD.dust(1.1), heart.add(way), end(attack, heart, way), 0.7);
                 }
                 // Sparks run ahead of the hand, showing which way it will turn.
                 double ahead = -turns(attack) * (tick % 10) * 5.0;
@@ -823,7 +823,7 @@ final class ArchsummonerMoves extends MoveSet {
             // Drawn in place, as dust lingers. It flares shortly before it erupts.
             boolean soon = tick > attack.windUp - 12;
             if (tick % 10 == 1) {
-                draw(attack, BLOOD.dust(soon ? 1.4 : 0.9), 0.8);
+                draw(attack, BLOOD.dust(soon ? 1.6 : 1.2), 0.8);
             }
             if (soon && tick % 3 == 0) {
                 along(
