@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
@@ -70,6 +71,9 @@ public final class Behaviors {
         Cooldowns.register();
         Delayed.register();
         MoveSet.register();
+        WeakStates.register(
+                SlopMobAffixes.id("weak_state"),
+                entity -> entity instanceof Mob mob && MoveSet.isExposed(mob));
         BoneSovereignMoves.register();
         AbilityMoves.register();
         Tally.register();
@@ -190,6 +194,24 @@ public final class Behaviors {
     /** It is in the weak state of its title. */
     public static boolean isExposed(Mob mob) {
         return MoveSet.isExposed(mob);
+    }
+
+    /** Whether it is a boss with a weak state, which a stagger bar can bring on. */
+    public static boolean hasWeakState(Mob mob) {
+        if (!AffixedMobs.get(mob).tier().isMiniboss()) {
+            return false;
+        }
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet set && set.hasState(mob)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Its stagger bar is full: see {@link MoveSet#staggered}. */
+    public static void staggered(Mob mob) {
+        MoveSet.staggered(mob);
     }
 
     /** The enderman boss in its weak state, which can't teleport and can be shot. */

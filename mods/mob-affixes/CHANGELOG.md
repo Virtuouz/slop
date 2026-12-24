@@ -1,5 +1,8 @@
 # Unreleased
 
+- With Slop Combat installed, Netherite and Nether Star bosses have a stagger bar. A full one brings
+  their weak state sooner, and makes the creeper boss use its great blast next. Its size is
+  `stagger_bar` in `tiers`.
 - Boss fights hold up in a group: cocoons and crowns take more damage, the evoker calls more
   followers, the zombie turns on whoever is at its back and the burnt-out creeper picks the fire
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and

@@ -1617,7 +1617,8 @@
         25.0
       ],
       "health": 300.0,
-      "melee_damage": 30.0
+      "melee_damage": 30.0,
+      "stagger_bar": 150.0
     },
     "nether_star": {
       "armor": 24.0,
@@ -1632,7 +1633,8 @@
         1.0
       ],
       "health": 600.0,
-      "melee_damage": 50.0
+      "melee_damage": 50.0,
+      "stagger_bar": 250.0
     },
     "leather": {
       "health_multiplier": 1.15,
