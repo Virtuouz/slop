@@ -74,7 +74,6 @@ const gown=(s0,s1,seed,w0,w1,{sheer=1,lining=0}={})=>(f,W,H)=>{if(f!='north'&&f!
 const gold=(glow=0)=>(f,W,H,r,c)=>{const s=seedOf(c);return(x,y)=>{const a=H>=W?y:x,b=H>=W?x:y;if(h2(FL(a)+s,FL(b))>.9&&dotAt(x,y))return[255,232,170,Math.max(.7,glow)];
  return out(sh(GOLD,a%4<.6?.78:a%4>1.6&&a%4<2.6?1.14:1),f,glow)}};
 /** Lightning held still: a white heart and a violet skin. */
-const bolt=(f,W,H,r,c)=>{const s=seedOf(c);return(x,y)=>{const e=W>=1.6&&(x<.5||x>W-.5),n=h2(FL(x)+s,FL(y));return e?[...(n>.5?LILAC:[180,160,255]),1]:[...(n>.8?[196,212,255]:[244,248,255]),1]}};
 /** The crown's city: courses of black stone, pilasters, tall lit windows. */
 const city=(lit=.7)=>(f,W,H,r,c)=>{const s=seedOf(c)+f.length*3;return(x,y)=>{
  const row=FL(y/3),bx=(x+row%2*2)%4,col=x%6,win=FL(x/6)+FL(y/9)*31;
@@ -281,11 +280,11 @@ ORBIT.forEach(([n,[cx,cy,cz],,r,seg],k)=>{const P=a=>[cx+Math.cos(a)*r,cy+Math.s
 
 // ---- arms. Built hanging straight down from shoulder, elbow and wrist, and turned into place by the bones, so that
 // every joint can be posed. The left hand mirrors the right one, its fingers spread.
-export const ARM={left:{s:-1,S:[-15,146,0],E:[-33,121,1],H:[-49,129,-13],f:unit([-.45,.8,-.4])},right:{s:1,S:[15,146,0],E:[30,117,0],H:[47,112,-15],f:unit([.75,.06,-.66])}};
+export const ARM={left:{s:-1,S:[-15,146,0],E:[-28,118,2],H:[-35,95,-8],f:unit([-.14,-.9,-.42])},right:{s:1,S:[15,146,0],E:[29,119,1],H:[38,98,-11],f:unit([.2,-.84,-.5])}};
 const R0=euler([0,0,0]);
 for(const n of['left','right']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='shoulder_'+n,arm='arm_'+n,fore='forearm_'+n,hand='hand_'+n;
  const Lu=Math.hypot(...sub(E,Sh)),Lf=Math.hypot(...sub(H,E)),Ec=[Sh[0],Sh[1]-Lu,Sh[2]],W=[Ec[0],Ec[1]-Lf,Ec[2]];
- const palm=unit(sub(n=='left'?cross(f,[0,0,1]):[0,1,0],mul(f,(n=='left'?cross(f,[0,0,1]):[0,1,0]).reduce((q,v,i)=>q+v*f[i],0))));
+ const in_=[-s,0,-.7],palm=unit(sub(in_,mul(f,in_.reduce((q,v,i)=>q+v*f[i],0))));
  const G1=frame(sub(E,Sh),[0,0,-1]),G2=frame(sub(H,E),[0,0,-1]),G3=frame(f,palm);
  Object.assign(A,{Lu,Lf,Ec,W,palm,G1,G2,G3,fingers:[]});
  B(sh_,'torso',Sh);B(arm,sh_,Sh,angles(G1));B(fore,arm,Ec,angles(mm(T(G1),G2)));
@@ -300,29 +299,24 @@ for(const n of['left','right']){const A=ARM[n],{s,S:Sh,E,H,f}=A,tx=s,sh_='should
  down(f3,Ec,Lf*.83,Lf*.91,4.6,4.6,gold(.4),'bracelet',3);
  // the palm
  down(hand,W,-.6,2.4,3.7,2.6,flesh,'palm',3);down(hand,W,2,7.2,6,2.1,flesh,'palm',3);
- const spread=n=='left'?[4,1,-2,-6]:[13,4,-5,-15],curls=n=='left'?[[2,3,3],[6,7,6],[10,12,10],[14,16,12]]:[[6,10,10],[10,14,12],[13,17,14],[16,20,16]];
+ const spread=n=='left'?[5,2,-2,-6]:[6,1,-3,-8],curls=n=='left'?[[8,12,10],[13,17,12],[17,21,14],[21,25,16]]:[[6,10,8],[10,15,11],[14,19,13],[19,23,15]];
  for(let i=0;i<4;i++){const L=[9.4,10.4,9.8,7.8][i],x=tx*(2.3-i*1.53),base=[W[0]+x,W[1]-6.8,W[2]],lens=[L*.42,L*.33,L*.27],w=[1.5,1.3,1];
   const names=['','_mid','_tip'].map(e=>`finger${i+1}_${n}${e}`),rest=[[curls[i][0],0,tx*spread[i]],[curls[i][1],0,0],[curls[i][2],0,0]];
   let p=base;names.forEach((b,j)=>{B(b,j?names[j-1]:hand,p,rest[j]);down(b,p,-.15,lens[j]+.15,w[j],w[j],j==2?nail:flesh,'finger',3);p=[p[0],p[1]-lens[j],p[2]]});
   C('knuckles_'+n+'_fine',[base[0],base[1]+.2,base[2]+.3],[1.7,1.7,1.9],flesh,{name:'knuckle',d:3});
   A.fingers.push({names,rest,flat:[[0,0,tx*spread[i]],[0,0,0],[0,0,0]]})}
- {const base=[W[0]+tx*2.2,W[1]-1.8,W[2]-.3],a='thumb_'+n,b=a+'_tip',rest=[[n=='left'?22:14,0,tx*(n=='left'?34:46)],[n=='left'?18:12,0,tx*-10]];
+ {const base=[W[0]+tx*2.2,W[1]-1.8,W[2]-.3],a='thumb_'+n,b=a+'_tip',rest=[[n=='left'?20:16,0,tx*(n=='left'?26:30)],[n=='left'?18:14,0,tx*-12]];
   B(a,hand,base,rest[0]);down(a,base,-.3,4.8,2.1,2,flesh,'thumb',3);const p=[base[0],base[1]-4.6,base[2]];B(b,a,p,rest[1]);down(b,p,-.2,4.2,1.5,1.4,nail,'thumb',3);
   A.fingers.push({names:[a,b],rest,flat:[[0,0,tx*40],[0,0,tx*-8]]})}
  // what hangs from the arm or plays at the fingers is authored as it looks, and turned back by the bone's rest turn
- B('bolt_'+n,hand,W,angles(T(G3)));B('drape_'+n,arm,Ec,angles(T(G1)));
+ B('drape_'+n,arm,Ec,angles(T(G1)));
  A.tip=[W[0],W[1],W[2]];
  const D=spline([E,[s*36,98,4],[s*41,76,10],[s*50,58,12]],2).map(p=>add(Ec,sub(p,E)));for(let i=0;i<2;i++)ribbon('drape_'+n,D[i],D[i+1],across(sub(D[i+1],D[i]),s*20),14+i*3,gown(.2+i*.4,.6+i*.4,31+i+s,8+i*6,14+i*3),'drape');
  CHAINS.push({bones:['drape_'+n],v:[sub(D[2],D[0])],base:angles(T(G1))})}
-// lightning: a long thread from between her right fingers to the ground, a small storm over her left palm
-const chain=(b,pts,t)=>{for(let i=1;i<pts.length;i++)S(b,pts[i-1],pts[i],Array.isArray(t)?t[Math.min(i-1,t.length-1)]:t,bolt,'bolt',undefined,1)};
-const held=(A,a,c,d=0)=>add(add(add(A.H,mul(A.f,a)),mul(A.palm,d)),mul(cross(A.palm,A.f),c*(A.s<0?1:-1)));
-const rel=(A,p)=>add(A.W,sub(p,A.H));
-{const A=ARM.left,a=held(A,15,1,2),[x,y,z]=a;B('bolt_left_thin','bolt_left',A.W);
- chain('bolt_left',[a,[x-4,y-14,z+1],[x+1,y-23,z],[x-7,y-46,z+2],[x-2,y-54,z],[x-11,y-80,z+2],[x-6,y-88,z+1],[x-13,y-112,z+3],[x-9,y-118,z+2],[x-15,-9,z+4]].map(p=>rel(A,p)),[2,2,2,2,2,1,1,1,1]);
- chain('bolt_left_thin',[[x-7,y-46,z+2],[x-14,y-54,z+2],[x-13,y-63,z]].map(p=>rel(A,p)),1);chain('bolt_left_thin',[[x-11,y-80,z+2],[x-3,y-90,z+1],[x-4,y-100,z+2]].map(p=>rel(A,p)),1);C('bolt_left',rel(A,a),[3,3,3],star,{rot:[45,45,0]})}
-{const A=ARM.right,a=held(A,7,0,9);C('bolt_right',rel(A,a),[4,4,4],star,{rot:[45,45,0]});const o=(x,y,z)=>rel(A,add(a,[x,y,z]));
- for(const br of[[rel(A,a),o(-4,4,1),o(-3,11,-2),o(-8,15,0)],[rel(A,a),o(5,4,-2),o(4,11,2),o(10,16,0)],[rel(A,a),o(1,8,-4),o(-1,14,0),o(2,22,-2)],[rel(A,a),o(5,-3,-3),o(8,-1,-1)]])chain('bolt_right',br,1)}
+// a light for her lightning, waiting inside each palm; the `lightning` clips bring it out between her fingers
+const spark_=(f,W,H,r,c)=>()=>[...(f=='up'||f=='north'?[255,255,255]:f=='down'||f=='south'?COLD:[222,230,255]),1];
+for(const n of['left','right']){const A=ARM[n],p=[A.W[0],A.W[1]-4,A.W[2]];B('glow_'+n,'hand_'+n,p);
+ for(const rot of[[0,0,0],[45,45,0],[0,45,45]])m.box('glow_'+n,p.map(v=>v-1/6),[1/3,1/3,1/3],spark_,{name:'glow',d:3,pivot:p,rot})}
 
 // ---- the gown: ten long folds round her in three curves, and a dark lining
 function skirt(a,prof,width,seed,opt,sq=.8,cols=1){const A=a*Math.PI/180,pt=([r,y])=>[-Math.sin(A)*r,y,-Math.cos(A)*r*(Math.cos(A)<0?sq+.4:sq)],u=unit([-Math.cos(A),0,Math.sin(A)*sq]),n=prof.length-1,mid=Math.floor(n/2);
@@ -352,10 +346,22 @@ for(let i=0;i<PLEATS;i++){const a=i/PLEATS*360,far=FAR-h2(i,7)*4,near=6,w=2*far*
   if(fold>.95)return[...mix(col,LILAC,.45),.4];return[...sh(col,.96+fold*.17),h2(FL(lx*1.5),FL(r/2)+i)<(t-.62)*2.4?.4:.08]};
  m.box('pool',[-w/2,y,near],[w,0,len],cloth,{name:'pleat',d:1.2,pivot:[0,y,0],rot:angles(mm(euler([0,a,0]),euler([4,0,(i%2?1:-1)*(5+h2(i,9)*5)])))})}
 
+// ---- her death: the light of the opened face by itself, and the stars she comes apart into (under the floor until then)
+B('spark','head',[0,172,-2.4]);
+m.box('spark',[-5,162,-2.4],[10,20,0],(f,W,H)=>(x,y)=>{const d=Math.abs(x-W/2+.5)/(W/2)+Math.abs(y-H/2+.5)/(H/2);return d>1?[0,0,0,-1]:[...(d<.45?[255,255,255]:d<.75?COLD:[188,174,238]),1]},{name:'spark',d:3});
+export const MOTES=64,MOTE_AT=-40;
+for(let i=1;i<=MOTES;i++){B('mote'+i,'root',[0,MOTE_AT,0]);const s=i%3?5:7,h=(s-1)/2,point=(f,W,H)=>(x,y)=>{const u=Math.abs(x-W/2+.5)/(W/2),v=Math.abs(y-H/2+.5)/(H/2);return Math.sqrt(u)+Math.sqrt(v)>1.25?[0,0,0,-1]:[...(u+v<.4?[255,255,255]:COLD),1]};
+ m.box('mote'+i,[-s/2,MOTE_AT-s/2,0],[s,s,0],point,{name:'mote',d:2});m.box('mote'+i,[0,MOTE_AT-s/2,-s/2],[0,s,s],point,{name:'mote',d:2})}
+
 // ---- the head's parts to their size, then the whole of her up off the ground
-const HEADS=['head','face_left','face_right','eye_left','eye_right','nose','lids','crack_line','muzzle','crown','city_fine','band_thin'];
+const HEADS=['head','face_left','face_right','eye_left','eye_right','nose','lids','crack_line','muzzle','crown','city_fine','band_thin','spark'];
 for(const b of m.bones){if(HEADS.includes(b.name)){b.pivot=hs(...b.pivot);for(const c of b.cubes){c.from=hs(...c.from);c.pivot=hs(...c.pivot);c.size=c.size.map(v=>v*HEAD)}}
- if(!/^(root|spire|shard|pool)/.test(b.name)){const up=p=>[p[0],p[1]+LIFT,p[2]];b.pivot=up(b.pivot);for(const c of b.cubes){c.from=up(c.from);c.pivot=up(c.pivot)}}}
+ if(!/^(root|spire|shard|pool|mote)/.test(b.name)){const up=p=>[p[0],p[1]+LIFT,p[2]];b.pivot=up(b.pivot);for(const c of b.cubes){c.from=up(c.from);c.pivot=up(c.pivot)}}}
+
+// bones that carry others keep their boxes in a child of their own, so that each can go alone when she comes apart
+{const own=(name,parent,cubes)=>{B(name,parent,m.bones.find(b=>b.name==parent).pivot);m.bones.at(-1).cubes=cubes},of=n=>m.bones.find(b=>b.name==n);
+ own('heart','head',of('head').cubes.filter(c=>c.name=='heart'));of('head').cubes=of('head').cubes.filter(c=>c.name!='heart');
+ for(const n of['hips','torso','neck','head','arm_left','arm_right','hand_left','hand_right']){own(n+'_skin',n,of(n).cubes);of(n).cubes=[]}}
 
 B('crack_left','root',[-1,0,0]);B('crack_right','root',[1,0,0]);
 const{animate}=await import('./celophane_anims.mjs');

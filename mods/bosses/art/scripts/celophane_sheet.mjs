@@ -1,4 +1,4 @@
-// Pictures of Celophane: node celophane_sheet.mjs <out folder> [sides night face player hands weak portal strips arm]
+// Pictures of Celophane: node celophane_sheet.mjs <out folder> [sides night face player hands weak strike portal strips arm]
 // The cracks drawn in these pictures are stand-ins: the sky effects draw the real ones.
 import M from'./celophane.mjs';
 import A,{CRACK}from'./celophane_arm.mjs';
@@ -35,21 +35,35 @@ if(on('weak')){const face=where('muzzle','weak',0),hand=where('finger2_right','w
   for(let x=600-300;x<600+300;x++)for(let k=0;k<3;k++)b.set([255,255,255,255],((30+k)*1200+x)*4);text(b,1200,'30 BLOCKS',600,42,3);text(b,1200,'FROM ABOVE',600,776,3);return b};
  grid('weak.png',1200,800,2,[W('THE WEAK STATE, FRONT',[pl],{yaw:180,pitch:8,scale:1.6,base:660,...DAY}),W('SIDE',[pl],{yaw:270,pitch:5,scale:1.6,base:660,cx:520,...DAY}),
   W('THREE QUARTER',[pl],{yaw:215,pitch:14,scale:1.6,base:620,...DAY}),top(),eye('AS A PLAYER IN FRONT SEES HER',[0,26,face[2]-260],[0,120,face[2]]),eye('FROM BESIDE HER HAND',[hand[0]+150,26,hand[2]-110],[0,100,face[2]+20])])}
+/** A player before her chin with a sword, drawn to the game's measure: 1.9 blocks tall, about 2 blocks away. */
+if(on('strike')){const b=M.bones.find(q=>q.name=='face_left');M.pose=M.sample('weak',0);const X=M.matrix(b);let lo=1e9;for(const c of b.cubes)for(let i=0;i<8;i++){const p=c.from.map((v,k)=>v+((i>>k)&1)*c.size[k]);lo=Math.min(lo,X[8]*p[0]+X[9]*p[1]+X[10]*p[2]+X[11])}M.pose=null;
+ const sw=new Cel('sword',64,64,1),flat=c=>()=>()=>[...c,0];sw.bone('root',null,[0,0,0]);const box=(f,s,c)=>sw.box('root',f,s,flat(c),{d:3});
+ box([-7,19,6],[2,2,6],[96,70,44]);box([-9,17,11],[6,6,2],[120,120,130]);box([-7,18,13],[2,4,24],[222,230,238]);sw.pack();
+ const foe=[{m:P,z:lo-25},{m:sw,z:lo-25}],view=(label,o,hide)=>{const b=new Uint8ClampedArray(1000*800*4);scene(b,1000,800,[{m:M,anim:'weak',t:0,...(hide?{hide}:{})},...foe],{bg:DAY.bg,floor:[120,122,92],...o});text(b,1000,label,500,776,3);return b};
+ const side=(yaw,scale,z)=>({yaw,pitch:0,scale,cx:500+z*scale,base:690});
+ grid('strike.png',1000,800,2,[view('A PLAYER STRIKES HER CHIN - FROM THE FRONT',{cam:{eye:[0,70,lo-160],at:[0,48,lo],fov:60}}),view('FROM THE SIDE - HAIR AND SLEEVES LEFT OUT',side(270,6,lo-8),b=>/^(hair|drape)/.test(b)),
+  view('FROM BESIDE THE PLAYER',{cam:{eye:[-130,50,lo-100],at:[0,42,lo+6],fov:62}}),view('THE WHOLE OF HER, FROM THE SIDE',side(270,2,20))])}
 /** Her left arm in the crack beside her, and the same arm coming out above a player elsewhere. */
 if(on('portal')){const mine=where('crack_left',null,0),n=[mine[0]-where('arm_left',null,0)[0],0,mine[2]-where('arm_left',null,0)[2]],her=crack(mine,n),theirs=crack(CRACK,[0,0,1],34,22);
  const at=[-520,0,-60],both=(l,a,t,at_,u)=>panel(1600,900,l,[{m:M,anim:a,t},{m:her},{m:A,anim:at_,t:u,x:at[0],z:at[2]},{m:theirs,x:at[0],z:at[2]},{m:P,x:at[0]+40,z:at[2]}],{yaw:196,pitch:8,scale:1.05,cx:600,base:820,...DAY});
  grid('portal.png',1600,900,2,[both('SHE PUTS HER LEFT ARM IN - IT COMES OUT ABOVE THE PLAYER','arm_in_left',1.05,'out_left',.3),both('STRIKE','arm_held_left',0,'strike_left',.3),
   both('IT LIES THERE FOR 2 S AND CAN BE CUT','arm_held_left',0,'rest_left',.5),both('SHE TAKES IT BACK','arm_out_left',.5,'back_left',.6)])}
 if(on('strips')){const strip=(name,times,o={},items=[])=>grid('strip_'+name+'.png',600,720,4,times.map(t=>panel(600,720,name.toUpperCase().replaceAll('_',' ')+' '+t+' S',[{m:M,anim:name,t},...items],{yaw:200,pitch:6,scale:.86,...DAY,...o})));
- strip('idle',[0,2,4,6,8,9.5,12,14]);strip('move',[0,2,4,6],{yaw:180});
+ strip('idle',[0,2,4,6,8,9.5,12,14]);strip('walk',[0,2,4,6],{yaw:180});
  const pl={m:P,x:120,z:-190};
- strip('weak_down',[0,.6,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);strip('weak',[0,1,2,3],{yaw:215,scale:1.5,base:580},[pl]);strip('weak_up',[0,.5,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);
+ strip('weak_start',[0,.6,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);strip('weak',[0,1,2,3],{yaw:215,scale:1.5,base:580},[pl]);strip('weak_end',[0,.5,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);
  for(const n of['left','right']){const c=where('crack_'+n,null,0),o={yaw:180,pitch:4},r=[c[0]-where('arm_'+n,null,0)[0],0,c[2]-where('arm_'+n,null,0)[2]],ring={m:crack(c,r)};
   strip('arm_in_'+n,[0,.4,.6,.8,.95,1.1,1.25,1.4],o,[ring]);strip('arm_held_'+n,[0,.5,1,1.5],o,[ring]);strip('arm_out_'+n,[0,.2,.4,.55,.7,.85,1,1.2],o,[ring])}
- strip('arrive',[0,.4,.8,1.2,1.6,2,2.4,2.8],{scale:.55,base:670});
+ for(const n of['left','right'])strip('lightning_'+n,[0,.12,.24,.34,.46,.55,.62,.8],{yaw:n=='left'?200:160});
+ M.anims.lightning_over_held={length:.8,loop:'once',keys:{...M.anims.arm_held_left.keys,...M.anims.lightning_right.keys}};
+ strip('lightning_over_held',[0,.24,.46,.62],{yaw:180},[{m:crack(where('crack_left',null,0),[where('crack_left',null,0)[0]-where('arm_left',null,0)[0],0,where('crack_left',null,0)[2]-where('arm_left',null,0)[2]])}]);
+ strip('spawn',[0,.4,.8,1.2,1.5,1.8,2.2,2.5],{scale:.55,base:670});
+ // as the game plays it: over the bow
+ M.anims.weak_hurt_over_weak={length:.4,loop:'once',keys:{...M.anims.weak.keys,...M.anims.weak_hurt.keys}};
+ strip('weak_hurt_over_weak',[0,.08,.2,.4],{yaw:200,scale:2.2,base:520});
  strip('beam_charge',[0,.5,1,1.4,1.8,2.2,2.6,3],{yaw:195});strip('beam_fire',[0,.25,.5,.75],{yaw:215});strip('beam_end',[0,.5,1,1.5],{yaw:195});
  strip('hurt',[0,.1,.25,.5],{yaw:180});strip('phase',[0,.6,.9,1.2,1.5,1.9,2.3,2.8],{yaw:185});
- strip('farewell',[0,.8,1.6,2.4,3,3.6,4.3,5],{yaw:200});strip('death',[0,.12,.25,.37,.5,.62,.75,.9],{...NIGHT,dark:0,bg:[30,24,42]});
+ strip('farewell',[0,.8,1.6,2.4,3,3.6,4.3,5],{yaw:200});strip('death',[0,.15,.25,.35,.45,.55,.62,.66,.72,.78,.85,.9],{yaw:180,bg:[24,18,36],floor:[14,12,20]});
  for(const[name,times]of[['face_open',[0,.8,1.6,2.5]],['beam_charge_face',[1,1.6,2.2,3]],['hurt_face',[0,.15,.3,.5]],['farewell_face',[0,2,3,5]]]){const a=name.replace('_face','');
   grid('strip_'+name+'.png',600,720,4,times.map(t=>close(600,720,a.toUpperCase().replaceAll('_',' ')+' '+t+' S',add(where('muzzle',a,t),[0,8,0]),5.5,{anim:a,t})))}}
 if(on('arm')){const ring=crack(CRACK,[0,0,1],34,22);
