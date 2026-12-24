@@ -239,7 +239,8 @@ final class GravelordMoves extends MoveSet {
         /** Only its back is weak. */
         @Override
         double damageMultiplier(DamageSource source) {
-            return stage != Stage.TEARING && isFromBehind(mob, source, values.get("gravestone_arc_degrees"))
+            return stage != Stage.TEARING
+                            && isFromBehind(mob, source, values.get("gravestone_arc_degrees"))
                     ? values.get("unburdened_back_multiplier")
                     : super.damageMultiplier(source);
         }
@@ -541,7 +542,8 @@ final class GravelordMoves extends MoveSet {
 
         @Override
         void hurt(DamageSource source, float lost) {
-            if (stage == Stage.TEARING || !isFromBehind(mob, source, values.get("gravestone_arc_degrees"))) {
+            if (stage == Stage.TEARING
+                    || !isFromBehind(mob, source, values.get("gravestone_arc_degrees"))) {
                 return;
             }
             Vec3 back = back(0.45, 1.45);
