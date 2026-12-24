@@ -200,8 +200,7 @@ public record SwingPose(
                         : Math.clamp(azimuth * (0.72 + 0.25 * reach), -100, 110);
         Vec3 arm = direction(reached, -10 + up * 1.3);
         Vec3 tool = direction(azimuth * 1.1, up + 4);
-        return new Frame(
-                hand, blade, face, arm, tool, new Vec3(0, 1, 0), azimuth * 0.45, show);
+        return new Frame(hand, blade, face, arm, tool, new Vec3(0, 1, 0), azimuth * 0.45, show);
     }
 
     private Frame chop(double way, double show, double further) {
