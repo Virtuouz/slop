@@ -224,7 +224,7 @@ public final class SwingGameTest implements FabricGameTest {
     public void twoPlayersBothDoFullDamage(GameTestHelper helper) {
         ServerPlayer one = player(helper, PLAYER, sword());
         ServerPlayer two = player(helper, new Vec3(2.5, 2, 1.5), sword());
-        Mob cow = mob(helper, EntityType.COW, NEAR);
+        Mob cow = mob(helper, EntityType.CREEPER, NEAR);
         HITS.put(cow, new ArrayList<>());
         helper.runAfterDelay(
                 1,
@@ -253,9 +253,9 @@ public final class SwingGameTest implements FabricGameTest {
     public void hitsThatAreNotTrueDoNothing(GameTestHelper helper) {
         ServerPlayer player = player(helper, PLAYER, sword());
         Mob cow = mob(helper, EntityType.COW, NEAR);
-        Mob far = mob(helper, EntityType.COW, new Vec3(3.5, 2, 7.5));
+        Mob far = mob(helper, EntityType.CREEPER, new Vec3(3.5, 2, 7.5));
         // Behind a wall to the player's side, inside the slice and in reach.
-        Mob hidden = mob(helper, EntityType.COW, new Vec3(1.5, 2, 3.5));
+        Mob hidden = mob(helper, EntityType.CREEPER, new Vec3(1.5, 2, 3.5));
         for (int y = 1; y <= 5; y++) {
             helper.setBlock(new BlockPos(2, y, 2), Blocks.STONE);
             helper.setBlock(new BlockPos(1, y, 2), Blocks.STONE);
@@ -378,6 +378,8 @@ public final class SwingGameTest implements FabricGameTest {
         Mob cow = mob(helper, EntityType.COW, NEAR);
         var pet = mob(helper, EntityType.WOLF, new Vec3(5.2, 2, 3.0));
         pet.setTame(true, false);
+        // Attacking, so only being one's own keeps it out.
+        pet.setAggressive(true);
         pet.setOwnerUUID(player.getUUID());
         var stand = helper.spawn(EntityType.ARMOR_STAND, new Vec3(1.8, 2, 3.0));
         swingAt(
@@ -392,6 +394,100 @@ public final class SwingGameTest implements FabricGameTest {
                 cow,
                 pet,
                 stand);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void peacefulMobsAreSparedBesideAnEnemy(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        Mob zombie = mob(helper, EntityType.ZOMBIE, NEAR);
+        Mob villager = mob(helper, EntityType.VILLAGER, new Vec3(2.2, 2, 3.5));
+        Mob enderman = mob(helper, EntityType.ENDERMAN, new Vec3(4.8, 2, 3.5));
+        Mob golem = mob(helper, EntityType.IRON_GOLEM, new Vec3(5.5, 2, 4));
+        golem.setAggressive(true);
+        swingAt(
+                helper,
+                player,
+                done -> {
+                    helper.assertTrue(lost(zombie) > 0, "Zombie unhurt");
+                    expectLost(helper, villager, 0, "Villager");
+                    expectLost(helper, enderman, 0, "Calm enderman");
+                    expectLost(helper, golem, 0, "Fighting golem");
+                    end(helper, player);
+                },
+                zombie,
+                villager,
+                enderman,
+                golem);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aVillagerAimedAtIsHit(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        Mob villager = mob(helper, EntityType.VILLAGER, NEAR);
+        swingAt(
+                helper,
+                player,
+                done -> {
+                    expectLost(helper, villager, FIRST, "Villager");
+                    end(helper, player);
+                },
+                villager);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anAttackingEndermanIsTakenAlong(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        Mob enderman = mob(helper, EntityType.ENDERMAN, new Vec3(4.8, 2, 3.5));
+        enderman.setAggressive(true);
+        swingAt(
+                helper,
+                player,
+                done -> {
+                    expectLost(helper, enderman, FIRST, "Attacking enderman");
+                    end(helper, player);
+                },
+                enderman);
+    }
+
+    private static List<Mob> creepers(GameTestHelper helper) {
+        return List.of(
+                mob(helper, EntityType.CREEPER, NEAR),
+                mob(helper, EntityType.CREEPER, new Vec3(2.4, 2, 3.5)),
+                mob(helper, EntityType.CREEPER, new Vec3(4.6, 2, 3.5)));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSwingWearsTheWeaponOnce(GameTestHelper helper) {
+        ServerPlayer player = player(helper, PLAYER, sword());
+        List<Mob> creepers = creepers(helper);
+        swingAt(
+                helper,
+                player,
+                done -> {
+                    creepers.forEach(mob -> expectLost(helper, mob, FIRST, "Creeper"));
+                    int worn = player.getMainHandItem().getDamageValue();
+                    helper.assertTrue(worn == 1, "Worn " + worn);
+                    end(helper, player);
+                },
+                creepers.toArray(Entity[]::new));
+    }
+
+    /** As with vanilla's sweep: on its last point it still hits them all, then breaks. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theWeaponBreaksAfterItsLastSwing(GameTestHelper helper) {
+        ItemStack weapon = sword();
+        weapon.setDamageValue(weapon.getMaxDamage() - 1);
+        ServerPlayer player = player(helper, PLAYER, weapon);
+        List<Mob> creepers = creepers(helper);
+        swingAt(
+                helper,
+                player,
+                done -> {
+                    creepers.forEach(mob -> expectLost(helper, mob, FIRST, "Creeper"));
+                    helper.assertTrue(player.getMainHandItem().isEmpty(), "Not broken");
+                    end(helper, player);
+                },
+                creepers.toArray(Entity[]::new));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -524,10 +620,15 @@ public final class SwingGameTest implements FabricGameTest {
         ServerPlayer player = player(helper, PLAYER, sword());
         Arc arc = new Arc(3, 90, 3);
         mob(helper, EntityType.COW, NEAR);
+        Mob enderman = mob(helper, EntityType.ENDERMAN, new Vec3(4.4, 2, 3.5));
         helper.runAfterDelay(
                 1,
                 () -> {
-                    helper.assertTrue(Targets.mines(player, arc), "A cow kept from mining");
+                    helper.assertTrue(
+                            Targets.mines(player, arc), "A peaceful mob kept from mining");
+                    enderman.setAggressive(true);
+                    helper.assertFalse(Targets.mines(player, arc), "An attacking enderman didn't");
+                    enderman.setAggressive(false);
                     mob(helper, EntityType.ZOMBIE, new Vec3(2.8, 2, 3.5));
                     helper.runAfterDelay(
                             1,

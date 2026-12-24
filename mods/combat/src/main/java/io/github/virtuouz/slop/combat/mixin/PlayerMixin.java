@@ -5,7 +5,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,6 +39,24 @@ abstract class PlayerMixin {
         return blow == null
                 ? original.call(target, source, amount)
                 : blow.damage(target, amount, damage -> original.call(target, source, damage));
+    }
+
+    /** A swing wears its weapon once, however many it hits, as vanilla's sweep does. */
+    @WrapOperation(
+            method = "attack",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/item/ItemStack;postHurtEnemy(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/player/Player;)V"))
+    private void slop_combat$wearOnce(
+            ItemStack weapon, LivingEntity target, Player attacker, Operation<Void> original) {
+        Swings.Blow blow = Swings.blow(attacker);
+        if (blow == null) {
+            original.call(weapon, target, attacker);
+        } else {
+            blow.wearLater(weapon, target);
+        }
     }
 
     /** No sweep: the attack's shape already takes several enemies. */

@@ -11,21 +11,24 @@ The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md
 ## Attacking
 
 Holding a weapon is enough, there is no combat mode. Each click plays the next attack of the
-weapon's combo and, at its hit moment, hits up to 16 enemies in its shape that you can see. One
+weapon's combo and, at its hit moment, hits up to 16 enemies in its shape that you can see (see below). One
 click made during a swing follows it. Holding the button doesn't repeat.
 
 - **Damage** is vanilla's own attack, so enchantments, armor, critical hits, sprint knockback,
-  statistics, durability and other mods' checks work as before. Each enemy costs durability.
-  Vanilla's sweep is off. Each attack of a combo scales the damage a little, and the combo as a
+  statistics and other mods' checks work as before. A swing costs durability once, however many it
+  hits. Vanilla's sweep is off. Each attack of a combo scales the damage a little, and the combo as a
   whole does what single swings would.
 - **Speed** follows the weapon's attack speed, including haste and mining fatigue. There is no
   weak early hit: a new swing starts when the last one ends.
 - **While swinging** you walk at 60% speed (the moveset's `move_speed`). Switching items, dying or
   changing dimension ends the swing and its slowing, and its hit is lost.
-- **Mining:** a click at a block in reach mines it, unless a monster or an attacking mob is where
-  the swing would go.
-- **Spared:** your own pets, allies of your team, players you can't hurt, armor stands, boats and
-  other things that aren't alive are only hit when you aim at them.
+- **Enemies:** a swing takes along monsters, mobs that are attacking, and other players you can
+  hurt. Neutral monsters, such as endermen, zombified piglins and piglins, count only while they
+  attack.
+- **Spared:** villagers, traders, animals and neutral mobs that aren't attacking, golems, your own
+  pets, allies of your team, armor stands, boats and other things that aren't alive are only hit
+  when you aim at them.
+- **Mining:** a click at a block in reach mines it, unless an enemy is where the swing would go.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
 

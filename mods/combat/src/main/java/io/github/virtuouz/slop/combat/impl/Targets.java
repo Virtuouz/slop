@@ -7,10 +7,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.boss.EnderDragonPart;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -41,17 +43,17 @@ public final class Targets {
     }
 
     /**
-     * Whether a swing takes it along. Everything else, such as armor stands, boats, one's own pets
-     * and allies, is only hit when aimed at, so that a wide swing breaks and hurts nothing by
-     * accident.
+     * Whether a swing takes it along: enemies, other players and hitboxes standing in for a mob.
+     * Everything else, such as villagers, animals, golems, armor stands, boats, one's own pets and
+     * allies, is only hit when aimed at, so that a wide swing breaks and hurts nothing by accident.
      */
     public static boolean sweptUp(Player attacker, Entity target) {
-        boolean body =
-                target instanceof LivingEntity && !(target instanceof ArmorStand)
+        boolean meant =
+                target instanceof Player
                         // Hitboxes standing in for a mob, ours or another mod's.
                         || target instanceof Interaction
-                        || target instanceof EnderDragonPart;
-        return body
+                        || enemy(target);
+        return meant
                 && attackable(attacker, target)
                 && !attacker.isAlliedTo(target)
                 && !attacker.isPassengerOfSameVehicle(target)
@@ -61,13 +63,25 @@ public final class Targets {
     }
 
     /**
-     * Whether it keeps a click at a block from mining: a monster, or a mob that is attacking. Cows
-     * standing by a field don't.
+     * Whether it is a monster, or a mob that is attacking. Neutral monsters such as endermen only
+     * count while they attack. Golems never do: one fighting beside the player is attacking too.
+     * Only asks what the player's game also knows. A swing takes enemies along, and only they keep
+     * a click at a block from mining.
      */
     public static boolean enemy(Entity target) {
-        return target instanceof Enemy
-                || target instanceof EnderDragonPart
-                || target instanceof Mob mob && mob.isAggressive();
+        if (target instanceof EnderDragonPart) {
+            return true;
+        }
+        if (!(target instanceof Mob mob)
+                || target instanceof AbstractGolem && !(target instanceof Enemy)) {
+            return false;
+        }
+        boolean always =
+                target instanceof Enemy
+                        && !(target instanceof NeutralMob)
+                        // Leaves players in gold alone.
+                        && !(target instanceof Piglin);
+        return always || mob.isAggressive();
     }
 
     /**

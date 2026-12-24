@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -274,29 +276,33 @@ public final class Swings {
         HitShape shape = Targets.reaching(player, swing.attack.shape());
         Set<Entity> enemies = new HashSet<>();
         Blow now = new Blow(state, swing);
-        for (int id : ids) {
-            Entity target = swing.level.getEntityOrPart(id);
-            if (target == null || !canHit(player, swing, shape, target)) {
-                continue;
+        try {
+            for (int id : ids) {
+                Entity target = swing.level.getEntityOrPart(id);
+                if (target == null || !canHit(player, swing, shape, target)) {
+                    continue;
+                }
+                if (enemies.size() >= MOST_ENEMIES && !enemies.contains(body(target))) {
+                    continue;
+                }
+                enemies.add(body(target));
+                // Vanilla weakens attacks that follow quickly. The swing's own length is the limit
+                // here.
+                ((LivingEntityAccessor) player).slop_combat$setAttackStrengthTicker(10_000);
+                Blow before = blow;
+                blow = now;
+                try {
+                    player.attack(target);
+                } finally {
+                    blow = before;
+                }
+                // Something the hit set off may have taken the weapon or the attacker.
+                if (!holds(player, swing) || !canFight(player)) {
+                    return;
+                }
             }
-            if (enemies.size() >= MOST_ENEMIES && !enemies.contains(body(target))) {
-                continue;
-            }
-            enemies.add(body(target));
-            // Vanilla weakens attacks that follow quickly. The swing's own length is the limit
-            // here.
-            ((LivingEntityAccessor) player).slop_combat$setAttackStrengthTicker(10_000);
-            Blow before = blow;
-            blow = now;
-            try {
-                player.attack(target);
-            } finally {
-                blow = before;
-            }
-            // The weapon can break on the first enemy.
-            if (!holds(player, swing) || !canFight(player)) {
-                return;
-            }
+        } finally {
+            now.wear();
         }
     }
 
@@ -403,6 +409,10 @@ public final class Swings {
         private final Set<Entity> attacked;
         private final Set<Entity> hurt;
 
+        // The weapon and the first enemy that was really hurt, to wear it for.
+        @Nullable private ItemStack weapon;
+        @Nullable private LivingEntity first;
+
         private Blow(State state, Swing swing) {
             this.state = state;
             this.swing = swing;
@@ -416,6 +426,33 @@ public final class Swings {
          */
         public boolean firstAttack(Entity target) {
             return attacked.add(body(target));
+        }
+
+        /**
+         * Instead of wearing the weapon for each enemy. It waits until all are hit, so that a
+         * weapon on its last point still hits them all and then breaks.
+         */
+        public void wearLater(ItemStack weapon, LivingEntity target) {
+            if (first != null) {
+                return;
+            }
+            this.weapon = weapon;
+            first = target;
+            // Wearing a mace ends its fall, so only one enemy gets the smash. That can't wait.
+            if (weapon.getItem() instanceof MaceItem && MaceItem.canSmashAttack(swing.player)) {
+                swing.player.resetFallDistance();
+            }
+        }
+
+        private void wear() {
+            if (first == null) {
+                return;
+            }
+            ServerPlayer player = swing.player;
+            weapon.postHurtEnemy(first, player);
+            if (weapon.isEmpty() && weapon == player.getMainHandItem()) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
         }
 
         /**

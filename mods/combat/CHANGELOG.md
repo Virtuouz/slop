@@ -6,7 +6,10 @@
   and vanilla's sweep is replaced by the shape.
 - Each player's hits count on their own, so two players on one boss both do full damage.
 - You walk slower while swinging.
-- A click at a block in reach still mines, unless a monster or an attacking mob is in the way.
+- A swing takes only enemies along: monsters, attacking mobs and other players. Villagers, animals,
+  golems and calm neutral mobs are hit only when you aim at them.
+- A swing costs the weapon durability once, however many it hits.
+- A click at a block in reach still mines, unless an enemy is in the way.
 - The server checks every swing and hit: timing, the held weapon, reach and line of sight.
 - A player without the mod gets a message about what to install when joining a server that has it.
 - Movesets for swords, axes, daggers and hammers, and which items use them, are data pack files.
