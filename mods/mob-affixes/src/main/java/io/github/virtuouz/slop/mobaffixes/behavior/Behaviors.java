@@ -206,6 +206,15 @@ public final class Behaviors {
         return ALL.containsKey(keyword) || Abilities.get(keyword) != null;
     }
 
+    /** For one that has just appeared: a boss that takes its time arriving starts to. */
+    public static void arrive(Mob mob) {
+        for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
+            if (ALL.get(keyword) instanceof MoveSet set) {
+                set.arrive(mob);
+            }
+        }
+    }
+
     /** The scale a title's moves are made for, or 1 if it has none. */
     public static double designSize(Keyword title) {
         return ALL.get(title) instanceof MoveSet set ? set.designSize() : 1;

@@ -15,10 +15,15 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
  * @param glowDistance glowing parts aren't drawn further away than this, in blocks
  * @param detailDistance small detail of the tier looks isn't drawn further away than this
  * @param lookDistance further away than this, mobs from Leather to Diamond look as vanilla ones
+ * @param cameraShake the view shakes with the steps of a large boss close by
  */
 public record ClientSettings(
-        boolean tierLooks, int glowDistance, int detailDistance, int lookDistance) {
-    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16, 48);
+        boolean tierLooks,
+        int glowDistance,
+        int detailDistance,
+        int lookDistance,
+        boolean cameraShake) {
+    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16, 48, true);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -39,7 +44,10 @@ public record ClientSettings(
                                                     "look_distance",
                                                     Codec.intRange(0, 512),
                                                     DEFAULT.lookDistance)
-                                            .forGetter(ClientSettings::lookDistance))
+                                            .forGetter(ClientSettings::lookDistance),
+                                    Settings.setting(
+                                                    "camera_shake", Codec.BOOL, DEFAULT.cameraShake)
+                                            .forGetter(ClientSettings::cameraShake))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;
