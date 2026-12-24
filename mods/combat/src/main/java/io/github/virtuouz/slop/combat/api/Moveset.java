@@ -18,13 +18,16 @@ import java.util.Optional;
  * @param light the combo of light attacks, in order
  * @param heavy the heavy attack, if it has one
  * @param block how it blocks, if it can
+ * @param comboReset how long after a swing the next one still continues the combo, where 1 is one
+ *     swing at the weapon's attack speed
  */
 public record Moveset(
         boolean twoHanded,
         double moveSpeed,
         List<Attack> light,
         Optional<Attack> heavy,
-        Optional<Guard> block) {
+        Optional<Guard> block,
+        double comboReset) {
     /** How far a light combo's damage per time may be from single swings. */
     public static final double BALANCE_TOLERANCE = 0.02;
 
@@ -55,7 +58,10 @@ public record Moveset(
                                                             .forGetter(Moveset::heavy),
                                                     named("block", Guard.CODEC)
                                                             .optionalFieldOf("block")
-                                                            .forGetter(Moveset::block))
+                                                            .forGetter(Moveset::block),
+                                                    number("combo_reset", 0, 10)
+                                                            .optionalFieldOf("combo_reset", 1.0)
+                                                            .forGetter(Moveset::comboReset))
                                             .apply(i, Moveset::new)))
                     .codec();
 

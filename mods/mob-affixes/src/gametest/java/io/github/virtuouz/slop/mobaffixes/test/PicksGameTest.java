@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -315,6 +316,46 @@ public final class PicksGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "picks_guards", timeoutTicks = 200)
     public void guardsSpreadOverThePlayers(GameTestHelper helper) {
         spreadCalled(helper, 14, Keywords.BONE_SOVEREIGN, EntityType.SKELETON, "royal_guard");
+    }
+
+    /** A vindicator sees only 12 blocks far, but it was sent after someone. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "picks_far_prey", timeoutTicks = 200)
+    public void theCalledDontLoseAPlayerFartherThanTheySee(GameTestHelper helper) {
+        Group group = new Group(helper, 15, 3);
+        Mob boss = group.boss(Keywords.ARCHSUMMONER, EntityType.EVOKER);
+        helper.assertTrue(Behaviors.startMove(boss, "dark_congregation"), "dark_congregation");
+        TestMobs.onlyMoves(boss, Keywords.ARCHSUMMONER);
+        Map<Mob, LivingEntity> sent = new HashMap<>();
+        helper.runAtTickTime(
+                50,
+                () -> {
+                    for (Mob mob : Summons.of(boss)) {
+                        if (mob.getType() == EntityType.VINDICATOR && mob.getTarget() != null) {
+                            LivingEntity prey = mob.getTarget();
+                            sent.put(mob, prey);
+                            Vec3 at = group.arena.spot(0, prey == group.players.get(0) ? -9 : 6);
+                            mob.teleportTo(at.x, at.y, at.z);
+                        }
+                    }
+                    helper.assertFalse(sent.isEmpty(), "A vindicator is sent after somebody");
+                });
+        for (int tick = 51; tick <= 70; tick++) {
+            helper.runAtTickTime(
+                    tick,
+                    () ->
+                            sent.forEach((mob, prey) ->
+                                    helper.assertTrue(
+                                            mob.getTarget() == prey,
+                                            group.name(prey)
+                                                    + " became "
+                                                    + group.name(mob.getTarget()))));
+        }
+        helper.runAtTickTime(
+                71,
+                () -> {
+                    Summons.of(boss).forEach(Mob::discard);
+                    group.end(boss);
+                });
     }
 
     private static void spreadCalled(

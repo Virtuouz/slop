@@ -1,12 +1,39 @@
 # Slop Combat
 
-A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. **It is
-in preparation and changes nothing in the game yet.**
+A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. **So
+far it has the light attacks.** Heavy attacks, rolls, blocks, stamina and stagger aren't built yet.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
 what to install when joining. Fabric API is required, and the Slop core is included.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).
+
+## Attacking
+
+Holding a weapon is enough, there is no combat mode. Each click plays the next attack of the
+weapon's combo and, at its hit moment, hits up to 16 enemies in its shape that you can see (see below). One
+click made during a swing follows it. Holding the button doesn't repeat.
+
+- **Damage** is vanilla's own attack, so enchantments, armor, critical hits, sprint knockback,
+  statistics and other mods' checks work as before. A swing costs durability once, however many it
+  hits. Vanilla's sweep is off. Each attack of a combo scales the damage a little, and the combo as a
+  whole does what single swings would.
+- **Speed** follows the weapon's attack speed, including haste and mining fatigue. There is no
+  weak early hit: a new swing starts when the last one ends.
+- **While swinging** you walk at 60% speed (the moveset's `move_speed`). Switching items, dying or
+  changing dimension ends the swing and its slowing, and its hit is lost.
+- **Enemies:** a swing takes along monsters, mobs that are attacking, and other players you can
+  hurt. Neutral monsters, such as endermen, zombified piglins and piglins, count only while they
+  attack.
+- **Spared:** villagers, traders, animals and neutral mobs that aren't attacking, golems, your own
+  pets, allies of your team, armor stands, boats and other things that aren't alive are only hit
+  when you aim at them.
+- **Mining:** a click at a block in reach mines it, unless an enemy is where the swing would go.
+- **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
+- Batting back a ghast's fireball happens at once, as in vanilla.
+
+Bare hands, items without a moveset (tools, bows, the trident) and servers without the mod behave
+exactly as in vanilla.
 
 ## Movesets and weapons in data packs
 
@@ -27,6 +54,7 @@ one, put a file at the same path into your data pack.
 {
   "two_handed": true,
   "move_speed": 0.6,
+  "combo_reset": 1.0,
   "light": [
     { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "duration": 1.0, "damage": 0.95 },
     { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "duration": 1.0, "damage": 1.05 }
@@ -43,6 +71,7 @@ one, put a file at the same path into your data pack.
 | `block` | `angle` in front in degrees, and `reduction`, the part of the damage prevented (0 to 1) | can't block |
 | `two_handed` | Takes both hands | `false` |
 | `move_speed` | Speed while swinging, as a part of the normal one (0 to 1) | `0.6` |
+| `combo_reset` | How long after a swing the next click still continues the combo, where 1 is one swing (0 to 10). Later it starts over, as it does after switching items | `1.0` |
 
 An attack:
 

@@ -44,8 +44,7 @@ public record WeaponData(
                                         number("share").fieldOf("share").forGetter(Effect::share))
                                 .apply(i, Effect::new));
 
-        // Here and not in WeaponData: its codec needs this one, so reaching back would leave a
-        // null behind whenever an effect is the first of the two to be used.
+        // Here and not outside, or this class couldn't load before the outer one.
         private static Codec<Double> number(String name) {
             return Codec.DOUBLE.validate(value ->
                     value >= 0 && value <= 1

@@ -1,0 +1,82 @@
+package io.github.virtuouz.slop.combat.impl;
+
+import io.github.virtuouz.slop.combat.api.Attack;
+import io.github.virtuouz.slop.combat.api.Moveset;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * When the next swing may start and which part of the combo it is. The server's decides, the
+ * player's game keeps one of its own so that it can play a swing at once.
+ *
+ * <p>Swings are often not a whole number of ticks long, such as 12.5 for a sword. The end of each
+ * is kept as a fraction, so that they alternate between 12 and 13 and the average stays exact.
+ */
+public final class SwingTimer {
+    /** Faster items than this are treated as this fast, in ticks a swing. */
+    private static final double SHORTEST = 2;
+
+    private static final double EPSILON = 1.0E-6;
+
+    /**
+     * A swing this many ticks after the last one ended still counts from that end. So a message
+     * that arrives late doesn't get the next one, on time again, refused. It gains no speed: each
+     * swing still moves the end by its whole length.
+     */
+    private static final double LATE = 3;
+
+    private double freeAt = -1.0E9;
+    private double comboUntil = -1.0E9;
+    private ResourceLocation moveset;
+    private int next;
+
+    /**
+     * @param step the attack's place in the light combo, from 0
+     * @param length how long the swing takes, in ticks
+     */
+    public record Swing(int step, Attack attack, double length) {}
+
+    public static double length(Attack attack, double attackSpeed) {
+        return Math.max(SHORTEST, attack.duration() * 20 / Math.max(attackSpeed, 0.01));
+    }
+
+    public boolean free(long now, double tolerance) {
+        return now >= freeAt - tolerance - EPSILON;
+    }
+
+    /**
+     * Starts a light attack, or returns empty if the last swing hasn't ended.
+     *
+     * @param tolerance how many ticks too early a swing may start
+     */
+    public Optional<Swing> start(
+            long now, double tolerance, ResourceLocation id, Moveset weapon, double attackSpeed) {
+        if (!free(now, tolerance)) {
+            return Optional.empty();
+        }
+        int step = id.equals(moveset) && now <= comboUntil + EPSILON ? next : 0;
+        step %= weapon.light().size();
+        Attack attack = weapon.light().get(step);
+        double length = length(attack, attackSpeed);
+        moveset = id;
+        next = step + 1;
+        freeAt = (now - freeAt <= LATE ? freeAt : now) + length;
+        comboUntil = freeAt + weapon.comboReset() * 20 / Math.max(attackSpeed, 0.01);
+        return Optional.of(new Swing(step, attack, length));
+    }
+
+    /**
+     * Takes the server's word on the last swing: its place in the combo, and that it takes {@code
+     * longer} ticks more than this timer thought.
+     */
+    public void correct(int step, double longer) {
+        next = step + 1;
+        freeAt += longer;
+        comboUntil += longer;
+    }
+
+    /** The next swing starts the combo anew. The wait for the running swing stays. */
+    public void resetCombo() {
+        moveset = null;
+    }
+}
