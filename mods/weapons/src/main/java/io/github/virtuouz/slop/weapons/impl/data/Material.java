@@ -1,0 +1,59 @@
+package io.github.virtuouz.slop.weapons.impl.data;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * What a weapon is made of: {@code data/<pack>/slop_weapons/material/<name>.json}. It sets
+ * durability, looks and what repairs the weapon, never power.
+ *
+ * @param items an item ID, or with {@code #} an item tag
+ */
+public record Material(String items, int durability, TextColor color) {
+    public boolean repairs(ItemStack stack) {
+        if (items.startsWith("#")) {
+            return stack.is(
+                    TagKey.create(Registries.ITEM, ResourceLocation.parse(items.substring(1))));
+        }
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(ResourceLocation.parse(items));
+    }
+
+    /** Whether there is any item to repair it with. */
+    public boolean hasItems() {
+        if (items.startsWith("#")) {
+            var tag = TagKey.create(Registries.ITEM, ResourceLocation.parse(items.substring(1)));
+            return BuiltInRegistries.ITEM.getTag(tag).map(found -> found.size() > 0).orElse(false);
+        }
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(items));
+    }
+
+    private static final Codec<String> ITEMS =
+            Codec.STRING.validate(text ->
+                    ResourceLocation.tryParse(text.startsWith("#") ? text.substring(1) : text)
+                                    != null
+                            ? DataResult.success(text)
+                            : DataResult.error(() -> "items: not an item or item tag: " + text));
+
+    static final Codec<Material> CODEC =
+            DataCodecs.strict(
+                    RecordCodecBuilder.create(i ->
+                            i.group(
+                                            ITEMS.fieldOf("items").forGetter(Material::items),
+                                            Codec.intRange(1, 1_000_000)
+                                                    .fieldOf("durability")
+                                                    .forGetter(Material::durability),
+                                            TextColor.CODEC
+                                                    .fieldOf("color")
+                                                    .forGetter(Material::color))
+                                    .apply(i, Material::new)),
+                    "items",
+                    "durability",
+                    "color");
+}

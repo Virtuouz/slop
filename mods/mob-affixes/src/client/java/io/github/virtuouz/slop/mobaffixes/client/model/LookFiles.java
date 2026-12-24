@@ -24,6 +24,7 @@ final class LookFiles {
             @Nullable Float size,
             @Nullable Float shadow,
             @Nullable Map<String, Float> strikes,
+            @Nullable Map<String, Float> speeds,
             @Nullable Map<String, List<List<String>>> warnings,
             @Nullable Map<String, PartSettings> parts,
             @Nullable TrackingSettings tracking) {}
@@ -105,13 +106,18 @@ final class LookFiles {
         float size = settings.size == null ? 1 : settings.size;
         List<ResourceLocation> animations = new ArrayList<>();
         Map<String, Float> strikes = new HashMap<>(boss.look().strikes());
+        Map<String, Float> speeds = new HashMap<>();
         // Highest first: each look adds to the ones below it, and then to the boss.
         for (String below : LookNames.chain(look).reversed()) {
             if (has(below)) {
                 animations.addFirst(LookSpec.animation("look/" + folder(below)));
-                Map<String, Float> own = looks.get(below).strikes;
-                if (own != null) {
-                    strikes.putAll(own);
+                Settings lower = looks.get(below);
+                if (lower.strikes != null) {
+                    strikes.putAll(lower.strikes);
+                }
+                // The chain starts at this look, whose own speeds come first.
+                if (lower.speeds != null) {
+                    lower.speeds.forEach(speeds::putIfAbsent);
                 }
             }
         }
@@ -144,6 +150,7 @@ final class LookFiles {
                 settings.shadow == null ? 0.5F * size : settings.shadow,
                 glows(LookSpec.image("look/" + folder(look) + "_glowmask")),
                 strikes,
+                speeds,
                 settings.warnings == null ? Map.of() : settings.warnings,
                 parts,
                 tracking,

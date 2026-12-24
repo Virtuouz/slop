@@ -1,0 +1,112 @@
+package io.github.virtuouz.slop.weapons.impl;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.core.api.loot.LootRequest;
+import io.github.virtuouz.slop.weapons.api.score.Tiers;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import java.util.Optional;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+/** {@code /slopweapons give <tiers> [type]} gives the operator who runs it a rolled weapon. */
+public final class WeaponCommand {
+    private static final String TIERS = "tiers";
+    private static final String TYPE = "type";
+
+    private WeaponCommand() {}
+
+    static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
+                dispatcher.register(
+                        Commands.literal("slopweapons")
+                                .requires(
+                                        source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .then(Commands.literal("give").then(tiers()))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> tiers() {
+        return Commands.argument(TIERS, StringArgumentType.word())
+                .suggests((context, builder) ->
+                        SharedSuggestionProvider.suggest(
+                                new String[] {"1", "2", "3", "4", "5", "1-2", "3-4", "4-5", "1-5"},
+                                builder))
+                .executes(context -> give(context, Optional.empty()))
+                .then(
+                        Commands.argument(TYPE, ResourceLocationArgument.id())
+                                .suggests((context, builder) ->
+                                        SharedSuggestionProvider.suggestResource(
+                                                context.getSource()
+                                                        .registryAccess()
+                                                        .lookupOrThrow(WeaponRegistries.TYPES)
+                                                        .listElementIds()
+                                                        .map(ResourceKey::location),
+                                                builder))
+                                .executes(context ->
+                                        give(
+                                                context,
+                                                Optional.of(
+                                                        ResourceLocationArgument.getId(
+                                                                context, TYPE)))));
+    }
+
+    private static int give(
+            CommandContext<CommandSourceStack> context, Optional<ResourceLocation> type)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<TierRange> tiers = TierRange.parse(StringArgumentType.getString(context, TIERS));
+        if (tiers.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.slop_weapons.give.tiers"));
+            return 0;
+        }
+        Optional<ItemStack> weapon =
+                WeaponRoller.roll(
+                        new LootRequest(
+                                tiers.get().min(),
+                                tiers.get().max(),
+                                type,
+                                Optional.empty(),
+                                Optional.empty()),
+                        source.registryAccess(),
+                        player.getRandom());
+        if (weapon.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.slop_weapons.give.nothing"));
+            return 0;
+        }
+        WeaponData data = Weapons.data(weapon.get());
+        Component name = weapon.get().getDisplayName();
+        if (!player.getInventory().add(weapon.get())) {
+            player.drop(weapon.get(), false);
+        }
+        String tier = WeaponItem.roman(Tiers.of(data.score()));
+        source.sendSuccess(
+                () ->
+                        data.rarity()
+                                .map(rarity ->
+                                        Component.translatable(
+                                                "commands.slop_weapons.give.rare",
+                                                player.getDisplayName(),
+                                                name,
+                                                tier,
+                                                WeaponItem.name("rarity", rarity, true)))
+                                .orElseGet(() ->
+                                        Component.translatable(
+                                                "commands.slop_weapons.give",
+                                                player.getDisplayName(),
+                                                name,
+                                                tier)),
+                true);
+        return 1;
+    }
+}

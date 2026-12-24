@@ -12,9 +12,12 @@ import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
  * @param tierLooks draw mobs of a tier with their own models, which are not finished yet. Bosses
  *     keep theirs either way, until a finished look replaces it
  * @param glowDistance glowing parts aren't drawn further away than this, in blocks
+ * @param detailDistance small detail of the tier looks isn't drawn further away than this
+ * @param lookDistance further away than this, mobs from Leather to Diamond look as vanilla ones
  */
-public record ClientSettings(boolean tierLooks, int glowDistance) {
-    private static final ClientSettings DEFAULT = new ClientSettings(false, 32);
+public record ClientSettings(
+        boolean tierLooks, int glowDistance, int detailDistance, int lookDistance) {
+    private static final ClientSettings DEFAULT = new ClientSettings(false, 32, 16, 48);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -25,7 +28,17 @@ public record ClientSettings(boolean tierLooks, int glowDistance) {
                                                     "glow_distance",
                                                     Codec.intRange(0, 512),
                                                     DEFAULT.glowDistance)
-                                            .forGetter(ClientSettings::glowDistance))
+                                            .forGetter(ClientSettings::glowDistance),
+                                    Settings.setting(
+                                                    "detail_distance",
+                                                    Codec.intRange(0, 512),
+                                                    DEFAULT.detailDistance)
+                                            .forGetter(ClientSettings::detailDistance),
+                                    Settings.setting(
+                                                    "look_distance",
+                                                    Codec.intRange(0, 512),
+                                                    DEFAULT.lookDistance)
+                                            .forGetter(ClientSettings::lookDistance))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

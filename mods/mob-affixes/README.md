@@ -12,7 +12,10 @@ with the same attacks, particles and sounds.
 
 Models for every tier of those seven mobs are on the way and **off for now**, as their art isn't
 finished. To try what there is, set `tier_looks` to `true` in `config/slop_mob_affixes_client.json`
-and restart the game. How they are made is in [art/TIERS.md](art/TIERS.md).
+and restart the game. How they are made is in [art/TIERS.md](art/TIERS.md). In the same file,
+`glow_distance` (default 32) and `detail_distance` (default 16) set how many blocks away their glow
+and small details are still drawn. Beyond `look_distance` (default 48) mobs from Leather to Diamond
+look like vanilla ones, except during an ability. Bigger mobs keep all three up to further away.
 
 ## Tiers
 

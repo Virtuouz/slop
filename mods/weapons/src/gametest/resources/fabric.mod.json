@@ -5,6 +5,8 @@
   "name": "Slop Weapons tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest"]
+    "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
+      "io.github.virtuouz.slop.weapons.test.WeaponItemGameTest",
+      "io.github.virtuouz.slop.weapons.test.WeaponRollGameTest"]
   }
 }
