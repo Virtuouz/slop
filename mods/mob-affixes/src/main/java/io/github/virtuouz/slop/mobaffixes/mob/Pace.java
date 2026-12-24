@@ -7,6 +7,8 @@ package io.github.virtuouz.slop.mobaffixes.mob;
 public final class Pace {
     public static final double SLOWEST = 0.5;
     public static final double FASTEST = 2;
+    // So many times the speed it was made for is no walk but a teleport.
+    private static final double JUMP = 4;
     // How far it moves towards each new speed in a tick.
     private static final double PER_TICK = 0.15;
 
@@ -21,7 +23,8 @@ public final class Pace {
     public double rate(double measured, double madeFor, double now) {
         if (speed < 0) {
             speed = measured;
-        } else {
+        } else if (measured <= madeFor * JUMP) {
+            // A jump tells nothing about how fast the legs should go.
             double ticks = Math.clamp(now - time, 0, 10);
             speed += (measured - speed) * (1 - Math.pow(1 - PER_TICK, ticks));
         }

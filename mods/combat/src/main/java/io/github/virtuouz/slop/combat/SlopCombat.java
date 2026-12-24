@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.combat;
 
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
+import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
+import io.github.virtuouz.slop.combat.impl.net.Messages;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,5 +16,7 @@ public final class SlopCombat implements ModInitializer {
     public void onInitialize() {
         CombatData.register();
         JoinCheck.register();
+        Messages.register();
+        Swings.register();
     }
 }
