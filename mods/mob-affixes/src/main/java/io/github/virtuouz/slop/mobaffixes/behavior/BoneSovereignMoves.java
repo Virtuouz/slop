@@ -76,8 +76,14 @@ final class BoneSovereignMoves extends MoveSet {
     private static final ResourceLocation SIGHT = SlopMobAffixes.id("bone_sight");
     private static final double GUARD_PULL = 0.07; // blocks a tick, added each tick
     private static final int STRAY_TICKS = 60;
-    private static final AttachmentType<Integer> STRAYED =
-            AttachmentRegistry.create(SlopMobAffixes.id("guard_strayed"));
+
+    /**
+     * How long a guard has been out of reach. In a class of its own, to be made when first used.
+     */
+    private static final class Strayed {
+        private static final AttachmentType<Integer> TICKS =
+                AttachmentRegistry.create(SlopMobAffixes.id("guard_strayed"));
+    }
 
     BoneSovereignMoves() {
         super(
@@ -89,6 +95,11 @@ final class BoneSovereignMoves extends MoveSet {
                         new ArrowRain(),
                         new SoulLance(),
                         new BonePrison()));
+    }
+
+    /** Called at start: a saved skull must not be loaded before what it saved is known. */
+    static void register() {
+        Unstrung.register();
     }
 
     @Override
@@ -179,7 +190,12 @@ final class BoneSovereignMoves extends MoveSet {
             if (guard.getTarget() == mob || guard.getTarget() == null) {
                 guard.setTarget(mob.getTarget());
             }
-            recall(mob, guard, leash);
+            // A guard that jumped to a fleeing skull would take the players' chance away.
+            if (MoveSet.exposure(mob, Unstrung.class) == null) {
+                recall(mob, guard, leash);
+            } else {
+                guard.removeAttached(Strayed.TICKS);
+            }
             Vec3 back = mob.position().subtract(guard.position()).multiply(1, 0, 1);
             if (back.length() > leash) {
                 // Their own AI would walk them off, so the thread drags them back.
@@ -236,8 +252,18 @@ final class BoneSovereignMoves extends MoveSet {
         private boolean running;
         private int beat;
         private int stalls;
+        private double walked;
         private int leaping;
         private int leapReady;
+
+        static void register() {
+            // Loading the class registers the attachment.
+        }
+
+        @Override
+        boolean followsAggro() {
+            return false; // he only flees, whoever hurts him
+        }
 
         @Override
         Control control() {
@@ -402,12 +428,7 @@ final class BoneSovereignMoves extends MoveSet {
 
         /** Whomever it runs from: any player in the fight, and whatever he was fighting. */
         private List<LivingEntity> threats() {
-            List<LivingEntity> threats = new ArrayList<>();
-            for (Player player : level().players()) {
-                if (Effects.canAffect(player) && player.distanceTo(mob) <= grown(NOTICE)) {
-                    threats.add(player);
-                }
-            }
+            List<LivingEntity> threats = players();
             LivingEntity target = mob.getTarget();
             if (target != null
                     && target.level() == mob.level()
@@ -460,10 +481,12 @@ final class BoneSovereignMoves extends MoveSet {
                 if (beat % 3 == 0) {
                     Fx.sound(level(), mob.position(), SoundEvents.BONE_BLOCK_HIT, 1.5, 1.8);
                 }
+                walked += mob.position().distanceTo(last);
+                last = mob.position();
                 if (beat % 20 == 0) {
                     // Something is in the way that no path showed.
-                    stalls = mob.position().distanceTo(last) < 0.75 ? stalls + 1 : 0;
-                    last = mob.position();
+                    stalls = walked < 0.75 ? stalls + 1 : 0;
+                    walked = 0;
                     if (stalls >= 2) {
                         vanish();
                     }
@@ -507,10 +530,10 @@ final class BoneSovereignMoves extends MoveSet {
             List<Way> ways = new ArrayList<>();
             double offset = mob.getRandom().nextDouble() * Math.PI * 2;
             for (int i = 0; i < 16; i++) {
-                for (double far : new double[] {8, 4}) {
+                for (double far : new double[] {8, 4, 2, 1}) {
                     double angle = offset + Math.PI * 2 * i / 16;
                     Vec3 to = standing(leashed(Fx.around(from, grown(far), angle)));
-                    if (to == null || to.distanceTo(from) < 1.5) {
+                    if (to == null || to.distanceTo(from) < 0.75) {
                         continue;
                     }
                     // Far from everyone at the end, and past nobody on the way there.
@@ -528,10 +551,15 @@ final class BoneSovereignMoves extends MoveSet {
             ways.sort(Comparator.comparingDouble(Way::score).reversed());
             double speed =
                     values.get("unstrung_speed") / mob.getAttributeValue(Attributes.MOVEMENT_SPEED);
-            for (int i = 0; i < Math.min(6, ways.size()); i++) {
-                Path path =
-                        mob.getNavigation().createPath(BlockPos.containing(ways.get(i).to()), 0);
-                if (path != null && path.canReach()) {
+            int tried = 0;
+            for (Way way : ways) {
+                // Boxed in, the good far places are all out of reach: then only near ones count.
+                if (tried >= 6 && flat(way.to(), from) > 2.5) {
+                    continue;
+                }
+                tried++;
+                Path path = mob.getNavigation().createPath(BlockPos.containing(way.to()), 0);
+                if (path != null && path.canReach() && !path.isDone()) {
                     mob.getNavigation().moveTo(path, speed);
                     return;
                 }
@@ -776,11 +804,34 @@ final class BoneSovereignMoves extends MoveSet {
             }
             mob.removeAttached(SAFE);
             if (ending == Ending.RAN_OUT) {
+                turnToTheFight();
                 Vec3 middle = mob.getBoundingBox().getCenter();
                 Fx.burst(level(), Fx.COLD.fading(2), middle, 40, 0.6, 0);
                 Fx.sound(level(), middle, SoundEvents.SKELETON_AMBIENT, 3, 0.4);
                 Fx.sound(level(), middle, SoundEvents.WITHER_AMBIENT, 1.5, 0.7);
             }
+        }
+
+        /** Back on his feet, he goes for who hurt him most, or else whoever is nearest. */
+        private void turnToTheFight() {
+            LivingEntity next =
+                    Aggro.fight(mob).stream()
+                            .<LivingEntity>map(Aggro.Fighter::player)
+                            .findFirst()
+                            .orElseGet(() -> nearest(players()));
+            if (next != null) {
+                Aggro.turnTo(mob, next);
+            }
+        }
+
+        private List<LivingEntity> players() {
+            List<LivingEntity> players = new ArrayList<>();
+            for (Player player : level().players()) {
+                if (Effects.canAffect(player) && player.distanceTo(mob) <= grown(NOTICE)) {
+                    players.add(player);
+                }
+            }
+            return players;
         }
 
         /** Moves him out of anything he was saved inside of as a skull. */
@@ -798,7 +849,8 @@ final class BoneSovereignMoves extends MoveSet {
 
     /**
      * Whom a guard may fight when something tells it to fight this one. Never the king or another
-     * guard, whose stray arrows would otherwise turn them on each other: the king's target instead.
+     * guard, whose stray arrows would otherwise turn them on each other: the king's target instead,
+     * unless a player has already drawn this one off.
      */
     @Nullable
     static LivingEntity guardTarget(Mob guard, @Nullable LivingEntity wanted) {
@@ -810,6 +862,9 @@ final class BoneSovereignMoves extends MoveSet {
                 || !(level.getEntity(caller) instanceof Mob king)
                 || !AffixedMobs.get(king).keywords().contains(Keywords.BONE_SOVEREIGN)) {
             return wanted;
+        }
+        if (guard.getTarget() instanceof Player drawn && Effects.canAffect(drawn)) {
+            return drawn;
         }
         LivingEntity target = king.getTarget();
         return target == null || ofTheCourt(caller, target) ? null : target;
@@ -825,11 +880,11 @@ final class BoneSovereignMoves extends MoveSet {
      */
     private static void recall(Mob king, Mob guard, double leash) {
         if (guard.distanceTo(king) <= leash + 1) {
-            guard.removeAttached(STRAYED);
+            guard.removeAttached(Strayed.TICKS);
             return;
         }
-        int ticks = guard.getAttachedOrElse(STRAYED, 0) + 1;
-        guard.setAttached(STRAYED, ticks);
+        int ticks = guard.getAttachedOrElse(Strayed.TICKS, 0) + 1;
+        guard.setAttached(Strayed.TICKS, ticks);
         if (ticks < STRAY_TICKS) {
             return;
         }
@@ -848,7 +903,7 @@ final class BoneSovereignMoves extends MoveSet {
                     guard.getNavigation().stop();
                     Fx.burst(level, ParticleTypes.SOUL, ground.add(0, 1, 0), 14, 0.3, 0.02);
                     Fx.sound(level, ground, SoundEvents.SOUL_ESCAPE.value(), 2, 1.2);
-                    guard.removeAttached(STRAYED);
+                    guard.removeAttached(Strayed.TICKS);
                     return;
                 }
             }

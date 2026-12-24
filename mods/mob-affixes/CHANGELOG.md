@@ -10,7 +10,14 @@
   the new defaults.
 - The Marrow King and Ossuary Leviathan have a weak state: he falls apart and his skull flees while
   the bones gather.
+- A mob with a tier now turns to whoever hurt it most in the last 10 seconds. A boss shows it with
+  a turn, a sound and a line of particles to its new target. `aggro` in the config tunes this or
+  turns it off, and `/affix inspect` shows the list.
+- Zombies that a mob calls no longer come as chicken jockeys, which stayed behind on their chicken.
 - `/affix move` makes a titled miniboss use one of its moves.
+- Iron and Diamond creepers have their own abilities, weaker forms of the Bloodfire Behemoth's: a
+  Cinder Husk spits embers or leaps at you, and a Furnace Abomination cracks the ground and survives
+  its first blast.
 - The settings of the titled minibosses have new names, so old values for them in the config are
   replaced by the new defaults.
 

@@ -3,6 +3,9 @@
   "package": "io.github.virtuouz.slop.mobaffixes.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AggroDamageMixin",
+    "AggroIgniteMixin",
+    "AggroTargetMixin",
     "CreeperAccessor",
     "CreeperMixin",
     "LivingEntityMixin",
@@ -13,7 +16,8 @@
     "RangedAttackMixin",
     "SlimeMixin",
     "SpellGoalMixin",
-    "SwellGoalMixin"
+    "SwellGoalMixin",
+    "ThrownPotionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

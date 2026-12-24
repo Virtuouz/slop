@@ -39,7 +39,7 @@ Tier names are for config and code only. They are never shown in the mob’s nam
 | Netherite | 0.09% | 2 miniboss + up to 2 normal | 0 | Dark red | 300 HP | 30 | x2 | x30 |
 | Nether Star | 0.01% | 2 miniboss + 3 normal | 0 | Light purple | 600 HP | 50 | x3 | x60 |
 
-None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. Abilities don’t exist yet, so each ability slot is filled with another keyword.
+None is the true vanilla mob: no keyword, bonus, name, particles or look. Leather is the first tier worth something, and each step up to Diamond adds one upgrade. Damage is for melee hits, and other damage for arrows, magic and blasts. An ability slot that no ability fills gets another keyword instead. See “Lesser abilities” in section 6.
 
 Netherite gets 0, 1 or 2 normal keywords with weights 25/50/25.
 
@@ -110,6 +110,51 @@ Boss titles depend on the tier, such as “Ancient Zombie, the Charnel Titan” 
 | Phantom | Umbral: hits give Darkness, 4 s | of Talons: hits give Levitation II, 1 s |
 | Evoker | Hexbound: Weakness aura, 6 blocks | of the Legion: summons 2 vindicators; 30 s cooldown, max 4 |
 
+### Lesser abilities
+
+Abilities are weaker versions of a boss’s moves. Each belongs to one mob and one tier: Iron rolls 1 of its mob’s 2 Iron abilities, Diamond has both Diamond abilities. They are keywords of their own kind, so they are saved, configured, weighted and spawned like the others, and `/affix inspect` lists them, but they don’t show in the name. A turned off or missing ability leaves its slot to a normal keyword. Titled bosses and called or split mobs never have them.
+
+- Active abilities wind up and strike like a boss’s moves: one at a time, at least 3 s apart, against a target the mob may attack and can see. `/affix move` starts one. In between, the mob fights with its own AI, and there is no size change or enrage.
+- Passive abilities are always on.
+- Values are before armor and the tier’s other damage multiplier. On Normal, an Iron ability takes at most 25% of the health of a player in full unenchanted iron, and a Diamond ability at most 30% in full Protection II diamond.
+
+#### Creeper
+
+Smaller and quieter forms of the Bloodfire Behemoth’s moves, answered the same way.
+
+| Ability | Tier | Wind-up, cooldown | What it does |
+| --- | --- | --- | --- |
+| `cinder_spit` | Iron | 1 s, 10 s | One slow ember glob at a target 5 to 14 blocks away: 4 damage and 1 s on fire. It leaves a pool of radius 1 for 3 s that does 0.35 every half second, without setting anyone alight |
+| `cinder_dash` | Iron | 1.5 s, 12 s | A leap at a marked spot 5 to 9 blocks away: 4 damage and 1 s on fire. Its normal fuse lights where it lands, and goes out as usual if the player gets away. Never with Unstable |
+| `lesser_fissure` | Diamond | 1.5 s, 14 s | One straight crack, 8 blocks long from the edge of its body, that erupts for 6 damage. It never forks |
+| `second_fuse` | Diamond | passive, once | It survives its first blast with 30% of its health, then stands burnt out for 4 s, taking x1.5 damage and deaf to flint and steel. The next blast kills it |
+
+The blast that `second_fuse` survives is the usual one: a charged creeper’s is twice as large, and Miasma leaves its cloud.
+
+#### Zombie
+
+None yet.
+
+#### Skeleton
+
+None yet.
+
+#### Spider
+
+None yet.
+
+#### Enderman
+
+None yet.
+
+#### Witch
+
+None yet.
+
+#### Evoker
+
+None yet.
+
 ## 7. Minibosses
 
 Every miniboss has one miniboss prefix and one miniboss ending. If the mob has a title below, the title is the ending; otherwise roll a universal miniboss suffix.
@@ -139,6 +184,21 @@ Every miniboss has one miniboss prefix and one miniboss ending. If the mob has a
 | Enderman | the Void Herald | Teleports behind target; Blindness 3 s; 12 s cooldown |
 | Witch | the Hexmother | Weakness, Slowness and Poison in a marked area |
 | Evoker | the Archsummoner | Waves of 2 vindicators and 2 vexes with 1 keyword each; Resistance I while they live; max 8 |
+
+## Aggro (every tier from Leather up)
+
+Mobs without a tier stay vanilla.
+
+- A mob remembers the health each player really took from it in the last 10 s, after armor, wards and weak states, absorption included. Arrows, thrown potions, thorns, burning, poison and wither count for the player who caused them, as far as the game knows, and a pet's damage counts for its owner.
+- Another player takes over with at least 1.3 times the present target's damage and at least 3% of the mob's health (bosses) or 10% (below that). It then stays with them for 6 s (bosses) or 4 s.
+- It never changes during a move, a lit creeper fuse, a drawn bow or a spell.
+- A target that dies, leaves, changes dimension, turns invisible, goes to creative or gets out of range is followed by the next on the list, or without a list by the nearest player it can see. A neutral mob only takes those on the list.
+- A target it can't reach or see for 8 s loses its place to one that it can, and can't win it back until it can be got at again. Bosses have to reach their target even with ranged moves.
+- First notice stays vanilla, so neutral mobs stay neutral. Other mobs' damage keeps its vanilla effect. Nothing is saved.
+- The spider boss hunts whoever is caught in silk first. A weak state can switch aggro off.
+- Called mobs take over their caller's target, unless a player has hit them.
+- A boss that turns to someone new turns its body, makes a short sound and draws a line of particles to them, and they hear a low tone. Lower tiers turn and make their vanilla sound.
+- Config: `aggro`. `/affix inspect` shows the target and the list.
 
 ## 8. Fairness and safety
 

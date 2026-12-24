@@ -3,15 +3,12 @@ package io.github.virtuouz.slop.mobaffixes.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Steering;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(Mob.class)
 abstract class MobMixin {
@@ -19,12 +16,6 @@ abstract class MobMixin {
     @ModifyReturnValue(method = "isSunBurnTick", at = @At("RETURN"))
     private boolean slop_mob_affixes$minibossesDontBurn(boolean burns) {
         return burns && !AffixedMobs.get((Mob) (Object) this).tier().isMiniboss();
-    }
-
-    /** A king's guards don't turn on him or on each other. */
-    @ModifyVariable(method = "setTarget", at = @At("HEAD"), argsOnly = true)
-    private LivingEntity slop_mob_affixes$sparesItsOwn(LivingEntity target) {
-        return Behaviors.allowedTarget((Mob) (Object) this, target);
     }
 
     /** While it is steered, its goals choose neither where to go nor whom to fight. */

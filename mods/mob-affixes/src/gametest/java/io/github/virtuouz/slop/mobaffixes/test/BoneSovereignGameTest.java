@@ -301,6 +301,9 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                         Summons.of(boss)
                                 .forEach(guard -> {
                                     guard.setPersistenceRequired();
+                                    // Their keywords are random, and a blinking one that is hit
+                                    // by a stray arrow can end up where no thread gets it back.
+                                    guard.setInvulnerable(true);
                                     guard.setPos(far);
                                 }));
         helper.runAtTickTime(
@@ -393,6 +396,173 @@ public final class BoneSovereignGameTest implements FabricGameTest {
                     lost[0].discard();
                     done(helper, boss, cow);
                 });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "guardDrawn", timeoutTicks = 100)
+    public void aPlayerCanDrawAGuardOffAndItStaysDrawn(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, AHEAD);
+        cow.setInvulnerable(true);
+        start(helper, boss, cow, "royal_guard");
+        ServerPlayer player = survivor(helper, POS.west(3));
+        helper.runAtTickTime(
+                50,
+                () -> {
+                    List<Mob> guards = Summons.of(boss);
+                    Mob guard = guards.get(0);
+                    // A guard that is drawing its bow keeps its target until it has shot.
+                    guard.setNoAi(true);
+                    guard.stopUsingItem();
+                    var sources = helper.getLevel().damageSources();
+                    guard.hurt(sources.playerAttack(player), 6);
+                    guard.setTarget(player);
+                    same(helper, player, guard.getTarget(), "drawn");
+                    // A stray arrow must not pull it back off the player.
+                    guard.setTarget(guards.get(1));
+                    same(helper, player, guard.getTarget(), "still the player");
+                });
+        helper.runAtTickTime(
+                60,
+                () -> {
+                    same(helper, player, Summons.of(boss).get(0).getTarget(), "and stays");
+                    remove(helper, player);
+                    Summons.of(boss).forEach(Mob::discard);
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
+    public void noGuardJumpsAfterAFleeingSkull(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        Mob cow = cow(helper, AHEAD);
+        cow.setInvulnerable(true);
+        start(helper, boss, cow, "royal_guard");
+        Mob[] lost = {null};
+        helper.runAtTickTime(
+                50,
+                () -> {
+                    List<Mob> guards = Summons.of(boss);
+                    lost[0] = guards.get(0);
+                    guards.stream().skip(1).forEach(Mob::discard);
+                    for (int x = 0; x < 5; x++) {
+                        for (int z = 0; z < 5; z++) {
+                            helper.setBlock(new BlockPos(x, 8, z), Blocks.STONE);
+                        }
+                    }
+                    move(helper, boss, new BlockPos(2, 9, 2));
+                    move(helper, lost[0], new BlockPos(6, 2, 6));
+                    lost[0].setNoAi(true);
+                });
+        helper.runAtTickTime(
+                70, () -> helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "starts"));
+        // Long past the three seconds that would otherwise bring it back.
+        helper.runAtTickTime(
+                260, () -> helper.assertTrue(lost[0].getY() < boss.getY() - 5, "left to walk"));
+        // The state is over after 210 ticks, and then the three seconds count.
+        helper.runAtTickTime(
+                370,
+                () -> {
+                    helper.assertTrue(lost[0].distanceTo(boss) < 3.5, "back once he stands");
+                    lost[0].discard();
+                    done(helper, boss, cow);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungTurns", timeoutTicks = 300)
+    public void heStandsUpAndGoesForWhoHurtHimMost(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        ServerPlayer close = survivor(helper, POS.west(2));
+        ServerPlayer hurting = survivor(helper, POS.east(3));
+        helper.runAtTickTime(2, () -> Behaviors.startMove(boss, "vulnerable"));
+        helper.runAtTickTime(
+                40,
+                () -> {
+                    boss.hurt(helper.getLevel().damageSources().playerAttack(hurting), 5);
+                    helper.assertTrue(boss.getTarget() == null, "a skull only flees");
+                });
+        helper.runAtTickTime(
+                214,
+                () -> {
+                    helper.assertTrue(!Behaviors.isExposed(boss), "over");
+                    same(helper, hurting, boss.getTarget(), "who hurt him");
+                    remove(helper, close);
+                    remove(helper, hurting);
+                    done(helper, boss);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "unstrungNobody", timeoutTicks = 300)
+    public void unhurtHeStandsUpAndGoesForTheNearest(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        ServerPlayer close = survivor(helper, POS.west(2));
+        ServerPlayer far = survivor(helper, POS.east(3));
+        helper.runAtTickTime(2, () -> Behaviors.startMove(boss, "vulnerable"));
+        helper.runAtTickTime(
+                214,
+                () -> {
+                    same(helper, close, boss.getTarget(), "the nearest");
+                    remove(helper, close);
+                    remove(helper, far);
+                    done(helper, boss);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    public void aBoxedInSkullKeepsMovingAndRebuilds(GameTestHelper helper) {
+        floor(helper);
+        Mob boss = boss(helper);
+        boss.setNoAi(false);
+        helper.runAtTickTime(2, () -> Behaviors.startMove(boss, "vulnerable"));
+        // A closed room of 3 x 3 around it, once the king has collapsed.
+        helper.runAtTickTime(
+                15,
+                () -> {
+                    for (int x = 2; x <= 6; x++) {
+                        for (int z = 2; z <= 6; z++) {
+                            if (x == 2 || x == 6 || z == 2 || z == 6) {
+                                for (int y = 2; y <= 5; y++) {
+                                    helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                                }
+                            }
+                        }
+                    }
+                });
+        Vec3[] last = {null};
+        double[] walked = {0};
+        int[] jumps = {0};
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 30 || helper.getTick() > 175) {
+                return;
+            }
+            if (last[0] != null) {
+                double step = boss.position().distanceTo(last[0]);
+                walked[0] += step;
+                if (step > 1) {
+                    jumps[0]++;
+                }
+            }
+            last[0] = boss.position();
+        });
+        helper.runAtTickTime(
+                216,
+                () -> {
+                    helper.assertTrue(walked[0] > 5, "froze: " + walked[0]);
+                    helper.assertTrue(jumps[0] <= 1, "vanished " + jumps[0] + " times");
+                    helper.assertTrue(!Behaviors.isExposed(boss), "over");
+                    near(helper, FULL, boss.getBbHeight(), "whole");
+                    helper.assertTrue(helper.getLevel().noCollision(boss), "not in a wall");
+                    done(helper, boss);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSavedSkullsPlaceIsKnownBeforeTheWorldLoads(GameTestHelper helper) {
+        helper.assertTrue(SavedDataAtStart.knowsTheSkull, "registered too late: it is dropped");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.command.AffixCommand;
 import io.github.virtuouz.slop.mobaffixes.config.AffixConfig;
@@ -24,6 +25,7 @@ public final class SlopMobAffixes implements ModInitializer {
     public void onInitialize() {
         AffixedMobs.register();
         Behaviors.register();
+        Aggro.register(); // after the moves, which may claim a target
         Minibosses.register();
         BossPoses.register(Behaviors.titlesWithMoves());
         CommandRegistrationCallback.EVENT.register(

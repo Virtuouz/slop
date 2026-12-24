@@ -28,6 +28,7 @@ public record AffixConfig(
         UnlockRules unlocks,
         MinibossRules minibosses,
         CosmeticSettings cosmetics,
+        AggroSettings aggro,
         Tiers tiers,
         Map<Tier, List<Reward>> rewards,
         Map<String, KeywordSettings> keywords) {
@@ -51,6 +52,7 @@ public record AffixConfig(
                     UnlockRules.DEFAULT,
                     MinibossRules.DEFAULT,
                     CosmeticSettings.DEFAULT,
+                    AggroSettings.DEFAULT,
                     Tiers.DEFAULT,
                     Reward.DEFAULT,
                     KeywordSettings.DEFAULTS);
@@ -94,6 +96,8 @@ public record AffixConfig(
                                                     CosmeticSettings.CODEC,
                                                     DEFAULT.cosmetics)
                                             .forGetter(AffixConfig::cosmetics),
+                                    Settings.setting("aggro", AggroSettings.CODEC, DEFAULT.aggro)
+                                            .forGetter(AffixConfig::aggro),
                                     Settings.setting("tiers", Tiers.CODEC, DEFAULT.tiers)
                                             .forGetter(AffixConfig::tiers),
                                     Settings.setting("rewards", Reward.BY_TIER, DEFAULT.rewards)
@@ -110,7 +114,8 @@ public record AffixConfig(
     }
 
     public KeywordSettings keyword(Keyword keyword) {
-        return keywords.get(keyword.id());
+        KeywordSettings found = keywords.get(keyword.id());
+        return found != null ? found : KeywordSettings.defaults(keyword);
     }
 
     public double value(Keyword keyword, String name) {

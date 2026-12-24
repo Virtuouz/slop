@@ -21,6 +21,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,7 +87,7 @@ public final class Summons {
                     level,
                     level.getCurrentDifficultyAt(mob.blockPosition()),
                     MobSpawnType.MOB_SUMMONED,
-                    null);
+                    onFoot(mob));
             mob.setAttached(CALLER, caller.getUUID());
             setup.accept(mob);
             AffixedMobs.rollIfNew(mob, true);
@@ -96,6 +98,14 @@ public final class Summons {
             called.add(mob);
         }
         return called;
+    }
+
+    /** A zombie that came as a chicken jockey would stay where its chicken is. */
+    @Nullable
+    private static SpawnGroupData onFoot(Mob mob) {
+        return mob instanceof Zombie
+                ? new Zombie.ZombieGroupData(Zombie.getSpawnAsBabyOdds(mob.getRandom()), false)
+                : null;
     }
 
     /** Finds free ground within a few blocks, or uses the caller's own spot. */
