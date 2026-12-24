@@ -27,6 +27,9 @@ public final class Bosses {
                             Look.StageBones.from("growth_2_", 2),
                             Look.StageBones.from("growth_3_", 3),
                             Look.StageBones.until("clean_hair_", 1),
+                            // The last form draws back from her mouth and cheek.
+                            new Look.StageBones("cheek_1", 1, 2),
+                            new Look.StageBones("cheek_2", 2, 2),
                             // Her armor is a set for each stage.
                             new Look.StageBones("armor_0_", 0, 0),
                             new Look.StageBones("armor_1_", 1, 1),

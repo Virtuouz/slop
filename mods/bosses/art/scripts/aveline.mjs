@@ -123,7 +123,10 @@ const FACE_RUNS=[null,
  [[[10.5,24],[12,20],[11,17],[11.5,13]],[[13,16],[11,14],[9.5,11],[8,9],[6,6]],[[14,9],[11,5],[11.5,1]],[[14,19],[9,23],[6,24]]]];
 const near=(x,y,[a,b],[c,d])=>{const t=cl(((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);return Math.hypot(x-a-(c-a)*t,y-b-(d-b)*t)};
 const TAR=[34,24,32],HORNL=[112,76,76],CRACK=[255,128,34];
-const faceGrowth=stage=>world((X,Y,Z,f)=>{if(f=='up'||f=='down')return null;const[col,row]=cell(X,Y);const iris=AMBER[row]?.[col];if(stage==1&&f=='north'&&col>=13&&(iris=='B'||iris=='a'))return[...KEY[iris],1];
+/** Mouth and cheek, up to a band along her jaw. The last form leaves them bare, so that her eyes, nose and mouth can be
+ * read; what the two stages before it grow there is in bones of its own, which the last form does not show. */
+const CHEEK=(col,row)=>row>=14&&col<(row==14?13:row<17?17:row<19?16:row<20?15:row<22?14:row<23?12:10);
+const faceGrowth=(stage,cheek=false)=>world((X,Y,Z,f)=>{if(f=='up'||f=='down')return null;const[col,row]=cell(X,Y);if(CHEEK(col,row)!=cheek)return null;const iris=AMBER[row]?.[col];if(stage==1&&f=='north'&&col>=13&&(iris=='B'||iris=='a'))return[...KEY[iris],1];
  if(EYES(col,row)||X>1.4&&stage<3)return null;
  let d=9;for(const line of FACE_RUNS[stage])for(let k=1;k<line.length;k++)d=Math.min(d,near(col+.5,row+.5,line[k-1],line[k]));
  // the last stage fills her left half, ragged toward the middle
@@ -187,7 +190,8 @@ const SLABS=[[4.5,42.75,2,-2.5],[4.75,41.25,1.5,-2.5],[4.5,40.25,1,-2.5],[3.5,39
 const slab=(b,[w,y,h,z],mat,o)=>C(b,[-w/2,y,z],[w,h,.5-z],mat,{px:4,...o});
 for(const q of SLABS)slab('head',q,face);
 C('head',[-.25,40.75,-2.6],[.5,.75,.25],skin(1),{px:4,rot:[-9,0,0],pivot:[0,41.5,-2.5]});                          // a small nose
-for(const n of[1,2,3]){B(`growth_${n}_face`,'head',[0,39,0]);for(const q of SLABS)slab(`growth_${n}_face`,q,faceGrowth(n),{inflate:.02+n*.02})}
+for(const n of[1,2,3]){B(`growth_${n}_face`,'head',[0,39,0]);for(const q of SLABS)slab(`growth_${n}_face`,q,faceGrowth(n),{inflate:.02+n*.02});
+ if(n<3){B(`cheek_${n}`,`growth_${n}_face`,[0,39,0]);for(const q of SLABS)slab(`cheek_${n}`,q,faceGrowth(n,true),{inflate:.02+n*.02})}}
 box('head',0,40.5,1.4,[5,4.5,3.5],scalp());box('head',0,39.5,1.5,[4,1,3],scalp());box('head',0,45,.1,[4.5,.5,4.5],scalp());box('head',0,45.5,.3,[3,.5,3],scalp());
 box('head',0,44.5,-1.9,[5,1,1.5],scalp());
 for(const s of[-1,1])C('head',[s*2.4-.25,40,0],[.5,5,2],scalp(),{inflate:.05});
