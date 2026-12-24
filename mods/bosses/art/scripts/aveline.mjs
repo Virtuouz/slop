@@ -381,7 +381,7 @@ function scaled(m){const k=v=>v.map(x=>+(x*K).toFixed(4)),g=m.geo(),d=g['minecra
  const a=m.gecko();for(const A of Object.values(a.animations))for(const ch of Object.values(A.bones))for(const q of Object.values(ch.position||{}))q.vector=k(q.vector);
  return{g,a}}
 export function write(m){const art=new URL('../',import.meta.url),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url),{g,a}=scaled(m);
- const f=(base,n,d)=>{const u=new URL(n,base);fs.mkdirSync(new URL('.',u),{recursive:true});fs.writeFileSync(u,d)};
+ const f=(base,n,d)=>{const u=new URL(n,base);fs.mkdirSync(new URL('.',u),{recursive:true});fs.writeFileSync(u,n.endsWith('.json')?String(d).trimEnd()+'\n':d)};
  f(art,'aveline.bbmodel',JSON.stringify(m.bbmodel()));f(assets,'geo/entity/aveline.geo.json',JSON.stringify(g));f(assets,'animations/entity/aveline.animation.json',JSON.stringify(a));
  f(assets,'textures/entity/aveline.png',png(m.tw,m.th,m.tex));f(assets,'textures/entity/aveline_glowmask.png',png(m.tw,m.th,m.glow));
  console.log('boxes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'texture',m.tw+'x'+m.th,'rows used',m.used)}

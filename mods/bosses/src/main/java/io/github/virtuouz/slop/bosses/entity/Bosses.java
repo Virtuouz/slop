@@ -60,7 +60,8 @@ public final class Bosses {
                             BossBarColor.RED,
                             7,
                             5,
-                            // Standing it is inside her own box; kneeling it comes down and forward.
+                            // Standing it is inside her own box; kneeling it comes down and
+                            // forward.
                             List.of(new PartSpec("head", 0, 2.35, 0, 0.6F, 0.6F)),
                             Map.of("", AVELINE),
                             1.5F,
