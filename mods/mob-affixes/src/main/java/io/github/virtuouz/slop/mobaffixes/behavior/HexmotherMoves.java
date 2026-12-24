@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -41,6 +43,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Hexmother: a witch whose curses pile up and feed her. Each hit marks its victim, the marks
@@ -55,6 +58,79 @@ final class HexmotherMoves extends MoveSet {
     // The other two hexes, beside the green of poison.
     static final Fx.Theme WEAK = new Fx.Theme(0x8E8697, 0x2A2630);
     private static final Fx.Theme SLOW = new Fx.Theme(0x6E4FA8, 0x1B1230);
+
+    // The health her curses have given back.
+    private static final AttachmentType<Float> HEALED =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("hexmother_healed"), Codec.FLOAT);
+
+    /**
+     * Where things are on the two bosses that have their own model, for effects to start there.
+     * Each place is how far ahead, up and to her right in blocks, on a boss of its default size, as
+     * the animations pose her: see art/scripts/witch_boss_anims.mjs.
+     *
+     * @param ray the lantern while the ray burns
+     * @param raised the throwing hand at its highest, and {@code thrown} as it lets go
+     * @param casting where each of the three hexes gathers, one after another
+     * @param arrival ticks she takes to appear, 0 for none
+     */
+    private record Body(
+            double scale,
+            Vec3 lantern,
+            Vec3 ray,
+            Vec3 raised,
+            Vec3 thrown,
+            List<Vec3> casting,
+            Vec3 face,
+            Vec3 chest,
+            int arrival) {
+        private static final Body MATRON =
+                new Body(
+                        2.1,
+                        new Vec3(0.85, 3.7, -0.8),
+                        new Vec3(0.5, 3.7, -0.85),
+                        new Vec3(-0.15, 3.9, 1.3),
+                        new Vec3(2.5, 2.5, -0.35),
+                        List.of(
+                                new Vec3(-0.9, 4.2, -0.8),
+                                new Vec3(-1.9, 3.6, 0.6),
+                                new Vec3(0.6, 3.2, -0.1)),
+                        new Vec3(0.6, 3.2, -0.1),
+                        new Vec3(-0.7, 3.5, -0.1),
+                        0);
+        private static final Body MOTHER =
+                new Body(
+                        3.2,
+                        new Vec3(1.8, 2.6, -0.35),
+                        new Vec3(0.55, 5.4, -0.95),
+                        new Vec3(-1.15, 5.35, 1.05),
+                        new Vec3(2.7, 1.75, -0.05),
+                        // the mouths of the hound, the boar and the reptile
+                        List.of(
+                                new Vec3(0.4, 4.9, 2.0),
+                                new Vec3(0.5, 3.3, 1.5),
+                                new Vec3(0.8, 3.2, -1.2)),
+                        new Vec3(0.75, 3.5, 0.2),
+                        new Vec3(0.7, 2.8, 0.15),
+                        60);
+
+        /** Null for a witch that has no model of her own, such as one of a lower tier. */
+        static @Nullable Body of(Mob mob) {
+            if (!(mob instanceof Witch)) {
+                return null;
+            }
+            return switch (AffixedMobs.get(mob).tier()) {
+                case NETHERITE -> MATRON;
+                case NETHER_STAR -> MOTHER;
+                default -> null;
+            };
+        }
+
+        /** The place in the world, grown with her and turned with her. */
+        Vec3 at(Mob mob, Vec3 place) {
+            double made = SIZE / scale;
+            return Aim.point(mob, place.x * made, place.y * made, place.z * made);
+        }
+    }
 
     HexmotherMoves() {
         super(
@@ -81,7 +157,25 @@ final class HexmotherMoves extends MoveSet {
         if (time % Curse.SHOW_TICKS == 0) {
             Curse.haunt(mob, values, time);
         }
-        Lantern.smoulder(mob, growth(mob), time);
+        if (!isAttacking(mob)) {
+            Lantern.smoulder(mob, time);
+        }
+    }
+
+    @Override
+    protected int arrivalTicks(Mob mob) {
+        Body body = Body.of(mob);
+        return body == null ? 0 : body.arrival();
+    }
+
+    @Override
+    protected void arriving(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        Vec3 foot = mob.position();
+        Fx.sound(level, foot, SoundEvents.ELDER_GUARDIAN_CURSE, 3, 0.5);
+        Fx.sound(level, foot, SoundEvents.WITCH_CELEBRATE, 3, 0.5);
+        Fx.ring(level, Fx.TOXIC.dust(2), foot.add(0, 0.2, 0), 3, 40, 0);
+        Fx.column(level, ParticleTypes.LARGE_SMOKE, foot, 1.5, 3, 80, 0.02);
     }
 
     @Override
@@ -91,7 +185,7 @@ final class HexmotherMoves extends MoveSet {
 
     @Override
     protected void specialFinished(Mob mob, Values values, int done, int limit) {
-        Lantern.dim(mob, growth(mob), done, limit);
+        Lantern.dim(mob, done, limit);
     }
 
     /**
@@ -196,6 +290,22 @@ final class HexmotherMoves extends MoveSet {
             }
         }
 
+        /**
+         * Heals her from her curses, which the lantern's tether draws on too. What they can give is
+         * capped for the whole of her life, so that she can be beaten without washing them off.
+         */
+        private static boolean feed(Mob mob, Values values, float amount) {
+            float healed = mob.getAttachedOrElse(HEALED, 0F);
+            double left = mob.getMaxHealth() * values.get("curse_heal_cap_percent") / 100 - healed;
+            float before = mob.getHealth();
+            mob.heal((float) Math.clamp(left, 0, amount));
+            if (mob.getHealth() <= before) {
+                return false;
+            }
+            mob.setAttached(HEALED, healed + mob.getHealth() - before);
+            return true;
+        }
+
         /** Runes circle the cursed, and she draws life from every mark on those nearby. */
         private static void haunt(Mob mob, Values values, long time) {
             double range = values.get("curse_heal_range");
@@ -209,8 +319,9 @@ final class HexmotherMoves extends MoveSet {
                 runes(level, victim, marks, values.whole("curse_max"));
                 heal += marks * values.get("curse_heal_per_mark");
             }
-            if (heal > 0 && time % HEAL_TICKS == 0 && mob.getHealth() < mob.getMaxHealth()) {
-                mob.heal(Fight.flatHeal(mob, heal));
+            if (heal > 0
+                    && time % HEAL_TICKS == 0
+                    && feed(mob, values, Fight.flatHeal(mob, heal))) {
                 Fx.burst(level, ParticleTypes.WITCH, mob.getEyePosition(), 10, 0.3, 0);
             }
         }
@@ -298,13 +409,15 @@ final class HexmotherMoves extends MoveSet {
 
         @Override
         void strike(Attack attack) {
-            super.strike(attack);
+            // Not the show the others put on: it would hide her from whoever stands beside her.
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
             Vec3 middle = mob.getBoundingBox().getCenter();
+            Fx.sound(level, middle, SoundEvents.WITCH_CELEBRATE, 3, 0.5);
             Fx.sound(level, middle, SoundEvents.ELDER_GUARDIAN_CURSE, 1.5, 0.7);
-            Fx.burst(level, ParticleTypes.SQUID_INK, middle, 40, 0.3, 0.4);
-            Fx.column(level, ParticleTypes.WITCH, mob.position(), 4, 1.5, 60, 0);
+            Fx.shockwave(level, ParticleTypes.LARGE_SMOKE, mob.position().add(0, 0.2, 0), 32, 0.45);
+            Fx.burst(level, theme.fading(1.2), middle, 8, 1.2, 0);
+            Fx.burst(level, ParticleTypes.SQUID_INK, mob.position().add(0, 0.3, 0), 6, 1.5, 0.1);
         }
 
         @Override
@@ -347,7 +460,10 @@ final class HexmotherMoves extends MoveSet {
                 attack.spot = attack.target.position();
             }
             if (tick % 3 == 1) {
-                Fx.burst(level, ParticleTypes.WITCH, Aim.point(mob, 0, 2.2, 0.5), 4, 0.2, 0);
+                Body body = Body.of(mob);
+                Vec3 hand =
+                        body == null ? Aim.point(mob, 0, 2.2, 0.5) : body.at(mob, body.raised());
+                Fx.burst(level, ParticleTypes.WITCH, hand, 4, 0.2, 0);
                 Vec3 mark = Aim.ground(mob, attack.spot).add(0, 0.15, 0);
                 Fx.ring(level, Fx.TOXIC.dust(0.9), mark, attack.get("radius"), 16, tick * 0.1);
             }
@@ -359,7 +475,11 @@ final class HexmotherMoves extends MoveSet {
         @Override
         void strike(Attack attack) {
             Mob mob = attack.mob;
-            Vec3 from = reach(mob, 0.5, 1.9, 0.4);
+            Body body = Body.of(mob);
+            Vec3 from =
+                    body == null
+                            ? reach(mob, 0.5, 1.9, 0.4)
+                            : Aim.stop(mob, mob.getEyePosition(), body.at(mob, body.thrown()));
             HexPotion potion = new HexPotion(mob, attack.values);
             potion.setPos(from);
             potion.lob(attack.spot.add(0, 0.3, 0).subtract(from));
@@ -502,11 +622,20 @@ final class HexmotherMoves extends MoveSet {
             }
             ServerLevel level = attack.level();
             double radius = attack.get("radius");
-            // The lantern stirs a ring of light over her.
-            Vec3 over = attack.mob.position().add(0, 3.2, 0);
-            if (tick % 2 == 0) {
+            Body body = Body.of(attack.mob);
+            if (tick % 2 == 0 && body == null) {
+                // The lantern stirs a ring of light over her.
+                Vec3 over = attack.mob.position().add(0, 3.2, 0);
                 Fx.dot(level, Fx.TOXIC.dust(1.3), Fx.around(over, 0.9, tick * 0.5));
                 Fx.dot(level, ParticleTypes.WITCH, Fx.around(over, 0.9, tick * 0.5 + Math.PI));
+            } else if (tick % 2 == 0) {
+                // One hex after another gathers where her body shows it.
+                int gathered = Math.min(3, 1 + 3 * tick / attack.windUp);
+                for (int i = 0; i < gathered; i++) {
+                    Vec3 at = body.at(attack.mob, body.casting().get(i));
+                    Fx.burst(level, Fx.TOXIC.dust(1.3), at, 3, 0.2, 0);
+                    Fx.dot(level, ParticleTypes.WITCH, at);
+                }
             }
             if (tick % 4 == 1) {
                 double turn = tick * 0.06;
@@ -689,7 +818,11 @@ final class HexmotherMoves extends MoveSet {
 
         /** Where the lantern is while the staff is held out. */
         private static Vec3 lantern(Mob mob) {
-            return reach(mob, 1.35, 1.95, -0.12);
+            Body body = Body.of(mob);
+            if (body == null) {
+                return reach(mob, 1.35, 1.95, -0.12);
+            }
+            return Aim.stop(mob, mob.getEyePosition(), body.at(mob, body.ray()));
         }
 
         private static boolean reaches(Attack attack) {
@@ -792,7 +925,8 @@ final class HexmotherMoves extends MoveSet {
                 return;
             }
             float taken = before - victim.getHealth() - victim.getAbsorptionAmount();
-            mob.heal(Fight.flatHeal(mob, Math.max(0, taken) * attack.get("heal_share")));
+            float share = Fight.flatHeal(mob, Math.max(0, taken) * attack.get("heal_share"));
+            Curse.feed(mob, attack.values, share);
             ServerLevel level = attack.level();
             Vec3 middle = victim.getBoundingBox().getCenter();
             Fx.burst(level, ParticleTypes.DAMAGE_INDICATOR, middle, 4, 0.2, 0.1);
@@ -849,7 +983,11 @@ final class HexmotherMoves extends MoveSet {
 
         @Override
         void warn(Attack attack, int tick) {
-            Vec3 chest = attack.mob.position().add(0, 1.4, 0);
+            Body body = Body.of(attack.mob);
+            Vec3 chest =
+                    body == null
+                            ? attack.mob.position().add(0, 1.4, 0)
+                            : body.at(attack.mob, body.chest());
             Fx.gather(attack.level(), ParticleTypes.SMOKE, chest, 2, 4);
             Fx.burst(attack.level(), ParticleTypes.ASH, chest, 8, 0.8, 0);
             if (tick % 6 == 1) {
@@ -862,7 +1000,8 @@ final class HexmotherMoves extends MoveSet {
         void strike(Attack attack) {
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
-            Vec3 chest = mob.position().add(0, 1.6, 0);
+            Body body = Body.of(mob);
+            Vec3 chest = body == null ? mob.position().add(0, 1.6, 0) : body.at(mob, body.chest());
             Fx.burst(level, ParticleTypes.SQUID_INK, chest, 30, 0.2, 0.25);
             Fx.burst(level, ParticleTypes.LARGE_SMOKE, chest, 20, 0.4, 0.1);
             Fx.sound(level, chest, SoundEvents.PHANTOM_FLAP, 2, 0.6);
@@ -905,7 +1044,9 @@ final class HexmotherMoves extends MoveSet {
         public boolean tick() {
             age++;
             double out = Math.min(2, 0.4 + age * 0.18);
-            double height = 2.3 + Math.min(age, 10) * 0.1 + Math.sin(age * 0.3 + angle) * 0.2;
+            // Over a large body, or they would circle inside it.
+            double over = Body.of(caster) == null ? 2.3 : caster.getBbHeight();
+            double height = over + Math.min(age, 10) * 0.1 + Math.sin(age * 0.3 + angle) * 0.2;
             double round = angle + age * 0.12;
             Vec3 at = Fx.around(caster.position().add(0, height, 0), out, round);
             // As fast as it goes round the circle.
@@ -1009,8 +1150,10 @@ final class HexmotherMoves extends MoveSet {
         private static final float GUTTERING = 0.35F;
         private static final float LOWEST = 0.15F;
 
-        static Vec3 at(Mob mob, double growth) {
-            return Aim.point(mob, 0.2 * growth, 2.5 * growth, 0.8 * growth);
+        static Vec3 at(Mob mob) {
+            Body body = Body.of(mob);
+            // A point grows with the boss by itself.
+            return body == null ? Aim.point(mob, 0.2, 2.5, 0.8) : body.at(mob, body.lantern());
         }
 
         /** How much of it is left, from 0 when one more move puts it out to 1 when full. */
@@ -1018,20 +1161,20 @@ final class HexmotherMoves extends MoveSet {
             return (brightness - LOWEST) / (1 - LOWEST);
         }
 
-        static void dim(Mob mob, double growth, int done, int limit) {
+        static void dim(Mob mob, int done, int limit) {
             float share = Math.min(1, (float) done / Math.max(1, limit));
             float brightness = 1 - share * (1 - LOWEST);
             mob.setAttached(BRIGHTNESS, brightness);
             BossPoses.glow(mob, brightness);
             ServerLevel level = (ServerLevel) mob.level();
-            Vec3 at = at(mob, growth);
+            Vec3 at = at(mob);
             Fx.burst(level, ParticleTypes.SMOKE, at, 12, 0.15, 0.03);
             Fx.burst(level, Fx.TOXIC.fading(1.5), at, 8, 0.2, 0);
             Fx.sound(level, at, SoundEvents.FIRE_EXTINGUISH, 1, 0.6 + brightness);
         }
 
         /** It burns, full, as soon as she is in a fight. */
-        static void smoulder(Mob mob, double growth, long time) {
+        static void smoulder(Mob mob, long time) {
             float brightness =
                     mob.getAttachedOrElse(BRIGHTNESS, mob.getTarget() != null ? 1F : -1F);
             if (brightness < 0 || time % SHOW_TICKS != 0) {
@@ -1043,10 +1186,9 @@ final class HexmotherMoves extends MoveSet {
             }
             // A dying flame flickers.
             double flicker = gutters && mob.getRandom().nextBoolean() ? 0.4 : 1;
-            flame((ServerLevel) mob.level(), at(mob, growth), left(brightness) * flicker);
+            flame((ServerLevel) mob.level(), at(mob), left(brightness) * flicker);
             if (gutters) {
-                Fx.burst(
-                        (ServerLevel) mob.level(), ParticleTypes.SMOKE, at(mob, growth), 2, 0.1, 0);
+                Fx.burst((ServerLevel) mob.level(), ParticleTypes.SMOKE, at(mob), 2, 0.1, 0);
             }
         }
 
@@ -1173,7 +1315,7 @@ final class HexmotherMoves extends MoveSet {
         }
 
         private Vec3 lantern() {
-            return Lantern.at(mob, grown(1));
+            return Lantern.at(mob);
         }
 
         private Vec3 middle() {
@@ -1303,8 +1445,13 @@ final class HexmotherMoves extends MoveSet {
 
         private void pant() {
             mob.playSound(SoundEvents.WOLF_PANT, 3, 0.6F);
-            Vec3 mouth = Aim.point(mob, grown(0.6), grown(1.7), 0);
-            Fx.burst(level(), ParticleTypes.SNEEZE, mouth, 5, 0.1, 0.02);
+            Body body = Body.of(mob);
+            // Her head hangs. White breath, as green would look like her lantern burning.
+            Vec3 mouth =
+                    body == null
+                            ? Aim.point(mob, 0.6, 1.7, 0)
+                            : body.at(mob, body.face().multiply(1.5, 0.6, 1));
+            Fx.burst(level(), ParticleTypes.CLOUD, mouth, 5, 0.1, 0.02);
         }
 
         private void smoke(Vec3 foot) {

@@ -102,12 +102,12 @@ public final class AggroGameTest implements FabricGameTest {
         Mob boss = fight.mob;
         ServerPlayer second = fight.players.get(1);
         boss.setTarget(fight.players.get(0));
-        fight.hurt(second, 6); // under 3% of 300
+        fight.hurt(second, 18); // under 3% of 900
         helper.runAtTickTime(
                 3,
                 () -> {
                     same(helper, fight.players.get(0), boss.getTarget(), "too little");
-                    fight.hurt(second, 20);
+                    fight.hurt(second, 60);
                 });
         helper.runAtTickTime(
                 6,
@@ -303,14 +303,14 @@ public final class AggroGameTest implements FabricGameTest {
         high.teleportTo(top.x, top.y, top.z);
         boss.setOnGround(true);
         boss.setTarget(high);
-        fight.hurt(high, 30);
-        fight.hurt(low, 2);
+        fight.hurt(high, 90);
+        fight.hurt(low, 6);
         helper.runAtTickTime(150, () -> same(helper, high, boss.getTarget(), "not yet 8 s"));
         helper.runAtTickTime(
                 200,
                 () -> {
                     same(helper, low, boss.getTarget(), "can't get up there");
-                    fight.hurt(high, 60);
+                    fight.hurt(high, 180);
                 });
         helper.runAtTickTime(
                 340,
@@ -318,7 +318,7 @@ public final class AggroGameTest implements FabricGameTest {
                     same(helper, low, boss.getTarget(), "more damage doesn't win it back");
                     Vec3 floor = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 3)));
                     high.teleportTo(floor.x, floor.y, floor.z);
-                    fight.hurt(high, 5);
+                    fight.hurt(high, 15);
                 });
         helper.runAtTickTime(
                 375,

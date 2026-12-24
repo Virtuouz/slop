@@ -1,0 +1,37 @@
+{
+  "background": [
+    "#fc0b0a0e",
+    "#fc121015"
+  ],
+  "border": [
+    "#ff6a666e",
+    "#ff38353c"
+  ],
+  "accent": "#4fc4d8",
+  "frame": {
+    "art": {
+      "texture": "slop_tooltips:textures/tooltip/rare_frame.png",
+      "accent_texture": "slop_tooltips:textures/tooltip/rare_frame_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    }
+  },
+  "divider": "#ff6a666e",
+  "item_picture": true,
+  "crest": {
+    "art": {
+      "texture": "slop_tooltips:textures/tooltip/rare_crest.png",
+      "accent_texture": "slop_tooltips:textures/tooltip/rare_crest_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    },
+    "width": 40,
+    "height": 13,
+    "rise": 9
+  },
+  "match": {
+    "rarities": [
+      "rare"
+    ]
+  }
+}

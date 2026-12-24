@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.tooltips.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.tooltips.client.Tooltips;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -29,5 +31,19 @@ public abstract class GuiGraphicsMixin {
     @ModifyVariable(method = "renderTooltipInternal", at = @At("HEAD"), argsOnly = true)
     private ClientTooltipPositioner slop_tooltips$place(ClientTooltipPositioner positioner) {
         return Tooltips.place(positioner);
+    }
+
+    // Vanilla draws its background through this. A style replaces it.
+    @WrapOperation(
+            method = "renderTooltipInternal",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/gui/GuiGraphics;drawManaged(Ljava/lang/Runnable;)V"))
+    private void slop_tooltips$background(
+            GuiGraphics graphics, Runnable background, Operation<Void> vanilla) {
+        Runnable styled = Tooltips.background(graphics);
+        vanilla.call(graphics, styled == null ? background : styled);
     }
 }

@@ -1,0 +1,45 @@
+{
+  "background": [
+    "#fc0b0a0e",
+    "#fc121015"
+  ],
+  "border": [
+    "#ff6a666e",
+    "#ff38353c"
+  ],
+  "accent": "#a5705c",
+  "frame": {
+    "art": {
+      "texture": "slop_tooltips:textures/tooltip/netherite_frame.png",
+      "accent_texture": "slop_tooltips:textures/tooltip/netherite_frame_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    }
+  },
+  "divider": "#ff6a666e",
+  "item_picture": true,
+  "crest": {
+    "art": {
+      "texture": "slop_tooltips:textures/tooltip/netherite_crest.png",
+      "accent_texture": "slop_tooltips:textures/tooltip/netherite_crest_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    },
+    "width": 40,
+    "height": 13,
+    "rise": 9
+  },
+  "match": {
+    "items": [
+      "minecraft:netherite_sword",
+      "minecraft:netherite_pickaxe",
+      "minecraft:netherite_axe",
+      "minecraft:netherite_shovel",
+      "minecraft:netherite_hoe",
+      "minecraft:netherite_helmet",
+      "minecraft:netherite_chestplate",
+      "minecraft:netherite_leggings",
+      "minecraft:netherite_boots"
+    ]
+  }
+}
