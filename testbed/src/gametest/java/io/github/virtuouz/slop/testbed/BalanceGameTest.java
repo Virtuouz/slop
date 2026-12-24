@@ -71,7 +71,9 @@ import org.slf4j.LoggerFactory;
  * netherite sword) or {@code combat} (the same armor, a tier IV sword, swung through Slop Combat,
  * heavy whenever stamina allows, and a quarter of the boss's hits that can be blocked count as
  * perfect blocks); {@code balance.runs} (5), {@code balance.tiers}, {@code balance.bosses} and
- * {@code balance.players} as comma separated lists. Config changes to try go in {@code
+ * {@code balance.players} as comma separated lists; {@code balance.gear=diamond} (nothing
+ * enchanted), {@code balance.weapon=bow} and {@code balance.group=2}. Against the witch, a player
+ * who plays well gets out of reach when the lantern latches on. Config changes to try go in {@code
  * testbed/build/run/gameTest/config}. The player is kept alive, and stands on a flat walled floor
  * next to the boss, which has its title keyword only.
  */
@@ -80,6 +82,14 @@ public final class BalanceGameTest implements FabricGameTest {
     private static final String MODE = System.getProperty("slop.balance", "");
     // Fights run side by side, each on its own floor.
     private static final int AT_ONCE = 36;
+    // Unenchanted diamond instead of the netherite, a bow instead of the sword, and two players.
+    private static final boolean DIAMOND =
+            System.getProperty("slop.balance.gear", "netherite").equals("diamond");
+    private static final boolean BOW =
+            System.getProperty("slop.balance.weapon", "sword").equals("bow");
+    private static final boolean PAIR = System.getProperty("slop.balance.group", "1").equals("2");
+    // A full draw, and the time to aim again.
+    private static final int SHOT = 25;
     private static final int APART = 128;
     private static final int HALF = 20;
     private static final int START = 70;
@@ -166,6 +176,7 @@ public final class BalanceGameTest implements FabricGameTest {
         int place;
         Mob boss;
         ServerPlayer player;
+        Fight partner;
         EmbeddedChannel channel;
         Vec3 middle;
         Random random;
@@ -292,6 +303,17 @@ public final class BalanceGameTest implements FabricGameTest {
         fight.began = tick + START;
         fight.ready = fight.began;
         fight.last = fight.middle;
+        if (PAIR) {
+            Fight partner = new Fight();
+            partner.job = job;
+            partner.boss = boss;
+            partner.middle = fight.middle;
+            partner.random = new Random(fight.random.nextLong());
+            player(level, partner, fight.middle.add(1, 0, 3));
+            equip(level, partner.player);
+            partner.ready = fight.began + SWING / 2;
+            fight.partner = partner;
+        }
         return fight;
     }
 
@@ -302,6 +324,16 @@ public final class BalanceGameTest implements FabricGameTest {
         player.doTick();
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(20);
+        Fight partner = fight.partner;
+        if (partner != null) {
+            partner.player.doTick();
+            partner.player.setHealth(partner.player.getMaxHealth());
+            partner.player.getFoodData().setFoodLevel(20);
+            if (tick % 20 == 0) {
+                partner.channel.releaseOutbound();
+                partner.channel.releaseInbound();
+            }
+        }
         if (tick % 20 == 0) {
             fight.channel.releaseOutbound();
             fight.channel.releaseInbound();
@@ -338,6 +370,9 @@ public final class BalanceGameTest implements FabricGameTest {
         float before = boss.getHealth();
         if (boss.isAlive()) {
             act(level, fight, tick, exposed);
+        }
+        if (partner != null && boss.isAlive()) {
+            act(level, partner, tick, exposed);
         }
         float lost = before - Math.max(0, boss.getHealth());
         // What lingers, such as bleeding, took it since the last tick.
@@ -429,7 +464,12 @@ public final class BalanceGameTest implements FabricGameTest {
             }
         }
         stand(level, fight, exposed);
-        if (!combat) {
+        if (BOW) {
+            player.getInventory().setItem(9, new ItemStack(Items.ARROW, 64));
+            ItemStack bow = player.getMainHandItem();
+            bow.releaseUsing(level, player, bow.getUseDuration(player) - 20);
+            fight.ready = tick + SHOT;
+        } else if (!combat) {
             player.attack(boss);
             player.swing(InteractionHand.MAIN_HAND);
             fight.ready = tick + SWING;
@@ -458,7 +498,7 @@ public final class BalanceGameTest implements FabricGameTest {
                 && fight.random.nextDouble() < 0.6) {
             side = side.scale(-1);
         }
-        Vec3 spot = boss.position().add(side.scale(boss.getBbWidth() / 2 + 1.5));
+        Vec3 spot = boss.position().add(side.scale(boss.getBbWidth() / 2 + (BOW ? 10 : 1.5)));
         Vec3 aim =
                 boss.getBoundingBox().getCenter().subtract(spot.add(0, player.getEyeHeight(), 0));
         float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
@@ -484,6 +524,9 @@ public final class BalanceGameTest implements FabricGameTest {
         fight.boss.discard();
         BLOCKERS.remove(fight.player.getUUID());
         level.getServer().getPlayerList().remove(fight.player);
+        if (fight.partner != null) {
+            level.getServer().getPlayerList().remove(fight.partner.player);
+        }
     }
 
     private static void report(Map<Cell, List<Result>> results) {
@@ -546,18 +589,28 @@ public final class BalanceGameTest implements FabricGameTest {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
         Item[] armor = {
-            Items.NETHERITE_HELMET,
-            Items.NETHERITE_CHESTPLATE,
-            Items.NETHERITE_LEGGINGS,
-            Items.NETHERITE_BOOTS
+            DIAMOND ? Items.DIAMOND_HELMET : Items.NETHERITE_HELMET,
+            DIAMOND ? Items.DIAMOND_CHESTPLATE : Items.NETHERITE_CHESTPLATE,
+            DIAMOND ? Items.DIAMOND_LEGGINGS : Items.NETHERITE_LEGGINGS,
+            DIAMOND ? Items.DIAMOND_BOOTS : Items.NETHERITE_BOOTS
         };
         for (int i = 0; i < slots.length; i++) {
-            player.setItemSlot(slots[i], enchanted(level, armor[i], Enchantments.PROTECTION, 4));
+            player.setItemSlot(
+                    slots[i],
+                    DIAMOND
+                            ? new ItemStack(armor[i])
+                            : enchanted(level, armor[i], Enchantments.PROTECTION, 4));
         }
         ItemStack weapon =
                 MODE.equals("combat")
                         ? tierFour(level)
                         : enchanted(level, Items.NETHERITE_SWORD, Enchantments.SHARPNESS, 5);
+        if (DIAMOND) {
+            weapon = new ItemStack(Items.DIAMOND_SWORD);
+        }
+        if (BOW) {
+            weapon = enchanted(level, Items.BOW, Enchantments.POWER, 5);
+        }
         player.getInventory().setItem(player.getInventory().selected, weapon);
         // Far more than a player has, so that no blow ends the fight.
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
