@@ -1,22 +1,31 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -35,7 +44,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Hexmother: a witch whose curses pile up and feed her. Each hit marks its victim, the marks
- * make her hits worse and keep her alive, and milk washes them off.
+ * make her hits worse and keep her alive, and milk washes them off. Her lantern dims with each
+ * special move, and when it dies every curse comes home to her: {@link Reckoning}.
  */
 final class HexmotherMoves extends MoveSet {
     static final double SIZE = 1.15;
@@ -65,9 +75,23 @@ final class HexmotherMoves extends MoveSet {
         }
         super.tick(mob, values);
         long time = mob.level().getGameTime();
+        if (isExposed(mob)) {
+            return; // nothing feeds her, and the state draws its own lantern
+        }
         if (time % Curse.SHOW_TICKS == 0) {
             Curse.haunt(mob, values, time);
         }
+        Lantern.smoulder(mob, growth(mob), time);
+    }
+
+    @Override
+    protected Exposure newExposure() {
+        return new Reckoning();
+    }
+
+    @Override
+    protected void specialFinished(Mob mob, Values values, int done, int limit) {
+        Lantern.dim(mob, growth(mob), done, limit);
     }
 
     /**
@@ -116,6 +140,10 @@ final class HexmotherMoves extends MoveSet {
         }
 
         private static void add(Mob mob, LivingEntity victim, Values values) {
+            // What she threw before may still land, but her curses have all come home.
+            if (exposure(mob, Reckoning.class) != null) {
+                return;
+            }
             int before = marks(victim, values);
             int marks = Math.min(before + 1, values.whole("curse_max"));
             if (marks <= 0 || !victim.isAlive()) {
@@ -476,7 +504,7 @@ final class HexmotherMoves extends MoveSet {
         boolean suits(Mob mob, LivingEntity target, Values values) {
             return !mob.isPassenger()
                     && within(mob, target, values, "smoke_step_range")
-                    && away(mob, target, values.get("smoke_step_distance")).isPresent();
+                    && away(mob, target.position(), values.get("smoke_step_distance")).isPresent();
         }
 
         @Override
@@ -502,7 +530,7 @@ final class HexmotherMoves extends MoveSet {
                 return;
             }
             Vec3 from = mob.position();
-            Optional<Vec3> spot = away(mob, attack.target, attack.get("distance"));
+            Optional<Vec3> spot = away(mob, attack.target.position(), attack.get("distance"));
             if (spot.isEmpty()) {
                 return;
             }
@@ -523,13 +551,13 @@ final class HexmotherMoves extends MoveSet {
             Fx.sound(level, foot, SoundEvents.ILLUSIONER_MIRROR_MOVE, 2, 0.6);
         }
 
-        /** A safe place farther from the target that she could also have walked to in a line. */
-        private static Optional<Vec3> away(Mob mob, LivingEntity target, double distance) {
-            Vec3 back = mob.position().subtract(target.position()).multiply(1, 0, 1).normalize();
+        /** A safe place farther from the threat that she could also have walked to in a line. */
+        private static Optional<Vec3> away(Mob mob, Vec3 threat, double distance) {
+            Vec3 back = mob.position().subtract(threat).multiply(1, 0, 1).normalize();
             if (back.lengthSqr() == 0) {
                 back = Vec3.directionFromRotation(0, mob.getYRot()).scale(-1);
             }
-            double now = mob.distanceTo(target);
+            double now = mob.position().distanceTo(threat);
             for (double share : SHARES) {
                 for (double angle : ANGLES) {
                     Vec3 way = Aim.fan(back, angle).scale(distance * share);
@@ -539,7 +567,7 @@ final class HexmotherMoves extends MoveSet {
                                         mob.getX() + way.x,
                                         mob.getBlockY() + height,
                                         mob.getZ() + way.z);
-                        if (spot.distanceTo(target.position()) >= now + 2 && safe(mob, spot)) {
+                        if (spot.distanceTo(threat) >= now + 2 && safe(mob, spot)) {
                             return Optional.of(spot);
                         }
                     }
@@ -911,6 +939,429 @@ final class HexmotherMoves extends MoveSet {
         protected void fade() {
             Fx.burst(level, ParticleTypes.SQUID_INK, position, 8, 0.1, 0.08);
             Fx.burst(level, ParticleTypes.ASH, position, 16, 0.3, 0);
+        }
+    }
+
+    /**
+     * Where her lantern hangs for those who see a plain witch: a green flame by her right shoulder.
+     * It burns lower with each special move, so that the Reckoning can be seen coming.
+     */
+    private static final class Lantern {
+        private static final AttachmentType<Float> BRIGHTNESS =
+                AttachmentRegistry.create(SlopMobAffixes.id("hex_lantern"));
+        private static final int SHOW_TICKS = 3;
+        // Below this, one move or none is left.
+        private static final float GUTTERING = 0.35F;
+        private static final float LOWEST = 0.15F;
+
+        static Vec3 at(Mob mob, double growth) {
+            return Aim.point(mob, 0.2 * growth, 2.5 * growth, 0.8 * growth);
+        }
+
+        /** How much of it is left, from 0 when one more move puts it out to 1 when full. */
+        private static double left(float brightness) {
+            return (brightness - LOWEST) / (1 - LOWEST);
+        }
+
+        static void dim(Mob mob, double growth, int done, int limit) {
+            float share = Math.min(1, (float) done / Math.max(1, limit));
+            float brightness = 1 - share * (1 - LOWEST);
+            mob.setAttached(BRIGHTNESS, brightness);
+            BossPoses.glow(mob, brightness);
+            ServerLevel level = (ServerLevel) mob.level();
+            Vec3 at = at(mob, growth);
+            Fx.burst(level, ParticleTypes.SMOKE, at, 12, 0.15, 0.03);
+            Fx.burst(level, Fx.TOXIC.fading(1.5), at, 8, 0.2, 0);
+            Fx.sound(level, at, SoundEvents.FIRE_EXTINGUISH, 1, 0.6 + brightness);
+        }
+
+        /** It burns, full, as soon as she is in a fight. */
+        static void smoulder(Mob mob, double growth, long time) {
+            float brightness =
+                    mob.getAttachedOrElse(BRIGHTNESS, mob.getTarget() != null ? 1F : -1F);
+            if (brightness < 0 || time % SHOW_TICKS != 0) {
+                return;
+            }
+            boolean gutters = brightness < GUTTERING;
+            if (gutters && time % 30 == 0) {
+                mob.playSound(SoundEvents.CANDLE_EXTINGUISH, 2, 0.5F);
+            }
+            // A dying flame flickers.
+            double flicker = gutters && mob.getRandom().nextBoolean() ? 0.4 : 1;
+            flame((ServerLevel) mob.level(), at(mob, growth), left(brightness) * flicker);
+            if (gutters) {
+                Fx.burst(
+                        (ServerLevel) mob.level(), ParticleTypes.SMOKE, at(mob, growth), 2, 0.1, 0);
+            }
+        }
+
+        /**
+         * A tongue of flame, whose height and width tell how much is left. Small motes, many of
+         * them: large ones linger for seconds and would hide that it has shrunk.
+         */
+        static void flame(ServerLevel level, Vec3 at, double left) {
+            double height = 0.12 + 0.95 * left * Math.sqrt(left);
+            double width = 0.05 + 0.2 * left;
+            for (double up = 0; up <= height; up += 0.14) {
+                double spread = width * (1 - up / (height + 0.1));
+                Fx.burst(level, Fx.TOXIC.dust(1.2), at.add(0, up, 0), 4, spread * 0.6, 0);
+            }
+        }
+
+        static void relit(Mob mob) {
+            mob.removeAttached(BRIGHTNESS);
+        }
+    }
+
+    /**
+     * Her weak state. The lantern is dark: every curse on those nearby tears loose and flies back
+     * to her, and the more there are, the harder she is hit. She only flees until she has relit it.
+     */
+    private static final class Reckoning extends Exposure {
+        private static final int FLIGHT_TICKS = 20;
+        private static final int TRAIL_TICKS = 30;
+        private static final int MOST_SHOWN = 20;
+        private static final double FLEE_SPEED = 1.25;
+
+        /** A curse on its way back. */
+        private record Wisp(Vec3 from, int leaves) {}
+
+        /** The smoke from where she was to where she went. */
+        private record Trail(Vec3 from, Vec3 to, int born) {}
+
+        private final List<Wisp> wisps = new ArrayList<>();
+        private final List<Trail> trails = new ArrayList<>();
+        private final List<Entity> orbs = new ArrayList<>();
+        // Those that came back and are still on her.
+        private int curses;
+        // How many shares of her health she has lost.
+        private int shares;
+        // Until this age she stands, out of breath from a step.
+        private int breathUntil;
+        // She can't heal above this.
+        private float ceiling;
+
+        private int relightTicks() {
+            return Math.min(length(), values.ticks("reckoning_relight_seconds"));
+        }
+
+        private boolean relighting() {
+            return remaining() <= relightTicks();
+        }
+
+        @Override
+        Control control() {
+            return relighting() || age() < breathUntil ? Control.HELD : Control.STEERED;
+        }
+
+        /** She runs from whoever is nearest, whoever hurt her. */
+        @Override
+        boolean followsAggro() {
+            return false;
+        }
+
+        @Override
+        double damageMultiplier(DamageSource source) {
+            double opening =
+                    values.get("vulnerable_damage_multiplier")
+                            + curses * values.get("reckoning_per_curse");
+            return Math.min(values.get("reckoning_max_multiplier"), opening);
+        }
+
+        @Override
+        void begin() {
+            ceiling = mob.getHealth();
+            double range = values.get("reckoning_range");
+            for (LivingEntity victim : Foes.in(mob, mob.getBoundingBox().inflate(range))) {
+                int marks = Curse.marks(victim, values);
+                if (marks == 0 || mob.distanceTo(victim) > range) {
+                    continue;
+                }
+                victim.removeEffect(MobEffects.UNLUCK);
+                // Over their head, so that their view stays free.
+                Vec3 over = victim.position().add(0, victim.getBbHeight() + 0.6, 0);
+                for (int i = 0; i < marks; i++) {
+                    wisps.add(new Wisp(over, i * 3));
+                }
+                curses += marks;
+                Fx.burst(level(), Fx.TOXIC.fading(1), over, 5, 0.1, 0);
+                Fx.sound(level(), over, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6);
+            }
+            Lantern.relit(mob);
+            loop("reckoning");
+            glow(0);
+            Vec3 lantern = lantern();
+            Fx.burst(level(), ParticleTypes.SMOKE, lantern, 10, 0.15, 0.03);
+            Fx.sound(level(), lantern, SoundEvents.FIRE_EXTINGUISH, 2, 0.5);
+            Fx.sound(level(), lantern, SoundEvents.ELDER_GUARDIAN_CURSE, 2, 0.5);
+        }
+
+        @Override
+        void tick(int age) {
+            // Nothing heals her now.
+            if (mob.getHealth() > ceiling) {
+                mob.setHealth(ceiling);
+            }
+            ceiling = mob.getHealth();
+            fly(age);
+            circle(age);
+            if (age % 3 == 0) {
+                showTrails(age);
+            }
+            if (relighting()) {
+                relight();
+            } else {
+                flee(age);
+            }
+        }
+
+        private Vec3 lantern() {
+            return Lantern.at(mob, grown(1));
+        }
+
+        private Vec3 middle() {
+            return mob.position().add(0, grown(1.2), 0);
+        }
+
+        private void fly(int age) {
+            for (Wisp wisp : wisps) {
+                double along = (double) (age - wisp.leaves()) / FLIGHT_TICKS;
+                if (along < 0 || along > 1) {
+                    continue;
+                }
+                Vec3 at = wisp.from().lerp(middle(), along).add(0, Math.sin(along * Math.PI), 0);
+                Fx.dot(level(), Fx.TOXIC.fading(1), at);
+                if (age % 4 == 0 && along > 0.3) {
+                    Fx.dot(level(), ParticleTypes.SCULK_SOUL, at);
+                }
+                if (age - wisp.leaves() == FLIGHT_TICKS) {
+                    Fx.burst(level(), ParticleTypes.ENCHANT, at, 12, 0.3, 0.5);
+                    Fx.sound(level(), at, SoundEvents.AMETHYST_BLOCK_CHIME, 2, 0.5 + age / 40.0);
+                }
+            }
+        }
+
+        /**
+         * The curses circle her, so that the size of the opening can be seen. They are things, not
+         * particles, which would blur into one cloud: each can be counted.
+         */
+        private void circle(int age) {
+            int flying =
+                    (int) wisps.stream().filter(wisp -> age - wisp.leaves() < FLIGHT_TICKS).count();
+            int count = Math.max(0, Math.min(MOST_SHOWN, curses - flying));
+            while (orbs.size() > count) {
+                Entity orb = orbs.removeLast();
+                Fx.burst(level(), ParticleTypes.ITEM_SLIME, orb.position(), 8, 0.1, 0);
+                orb.discard();
+            }
+            while (orbs.size() < count) {
+                orbs.add(place(orb()));
+            }
+            for (int i = 0; i < count; i++) {
+                double angle = age * 0.08 + Math.PI * 2 * i / count;
+                // About her head, where they stand out against the sky.
+                Vec3 round = mob.position().add(0, grown(i % 2 == 0 ? 2.2 : 2.7), 0);
+                orbs.get(i).setPos(Fx.around(round, grown(1.5), angle));
+            }
+        }
+
+        private Entity orb() {
+            CompoundTag item = new CompoundTag();
+            item.putString("id", "minecraft:slime_ball");
+            item.putInt("count", 1);
+            CompoundTag light = new CompoundTag();
+            light.putInt("sky", 15);
+            light.putInt("block", 15);
+            CompoundTag data = new CompoundTag();
+            data.put("item", item);
+            data.put("brightness", light);
+            data.putString("billboard", "center");
+            data.putString("item_display", "ground");
+            // So that it glides from place to place instead of jumping.
+            data.putInt("teleport_duration", 2);
+            Display.ItemDisplay orb = EntityType.ITEM_DISPLAY.create(level());
+            orb.load(data);
+            orb.setPos(middle());
+            return orb;
+        }
+
+        private void flee(int age) {
+            LivingEntity threat = null;
+            double range = values.get("reckoning_range");
+            for (LivingEntity foe : Foes.in(mob, mob.getBoundingBox().inflate(range))) {
+                if (threat == null || mob.distanceToSqr(foe) < mob.distanceToSqr(threat)) {
+                    threat = foe;
+                }
+            }
+            if (threat == null) {
+                mob.getNavigation().stop();
+                return;
+            }
+            if (age % 25 == 5) {
+                mob.playSound(SoundEvents.WITCH_HURT, 2.5F, 1.5F);
+            }
+            if (age < breathUntil) {
+                if (breathUntil - age == values.ticks("reckoning_breath_seconds") / 2) {
+                    pant();
+                }
+                return;
+            }
+            // The first comes halfway, so that whoever is beside her gets a blow in first.
+            int every = Math.max(1, values.ticks("reckoning_step_seconds"));
+            if (age % every == every / 2 && step(threat.position(), age)) {
+                return;
+            }
+            if (age % 10 == 1 || mob.getNavigation().isDone()) {
+                // She walks only where she could also step to, so never toward a drop.
+                SmokeStep.away(mob, threat.position(), grown(values.get("reckoning_step_range")))
+                        .ifPresent(to -> mob.getNavigation().moveTo(to.x, to.y, to.z, FLEE_SPEED));
+            }
+        }
+
+        private boolean step(Vec3 threat, int age) {
+            Optional<Vec3> spot =
+                    mob.isPassenger()
+                            ? Optional.empty()
+                            : SmokeStep.away(
+                                    mob, threat, grown(values.get("reckoning_step_range")));
+            if (spot.isEmpty()) {
+                return false; // cornered
+            }
+            Vec3 from = mob.position();
+            mob.getNavigation().stop();
+            mob.teleportTo(spot.get().x, spot.get().y, spot.get().z);
+            // Or her run would carry her on while she should stand.
+            mob.setDeltaMovement(Vec3.ZERO);
+            // Lighter than the move's puff, which would hide her from whoever follows.
+            smoke(from);
+            smoke(spot.get());
+            mob.playSound(SoundEvents.WITCH_HURT, 3, 1.7F);
+            trails.add(new Trail(from, spot.get(), age));
+            // The opening for whoever follows her: she has to catch her breath.
+            breathUntil = age + values.ticks("reckoning_breath_seconds");
+            if (breathUntil > age) {
+                pant();
+            }
+            return true;
+        }
+
+        private void pant() {
+            mob.playSound(SoundEvents.WOLF_PANT, 3, 0.6F);
+            Vec3 mouth = Aim.point(mob, grown(0.6), grown(1.7), 0);
+            Fx.burst(level(), ParticleTypes.SNEEZE, mouth, 5, 0.1, 0.02);
+        }
+
+        private void smoke(Vec3 foot) {
+            Fx.column(level(), ParticleTypes.SMOKE, foot, 2.4, 1, 30, 0.02);
+            Fx.column(level(), ParticleTypes.WITCH, foot, 2.4, 1, 10, 0);
+            Fx.sound(level(), foot, SoundEvents.ILLUSIONER_MIRROR_MOVE, 2, 0.6);
+        }
+
+        /** A line of smoke with a green head, which points where she went. */
+        private void showTrails(int age) {
+            trails.removeIf(trail -> age - trail.born() > TRAIL_TICKS);
+            for (Trail trail : trails) {
+                Vec3 from = trail.from().add(0, 0.4, 0);
+                Vec3 to = trail.to().add(0, 0.4, 0);
+                Fx.line(level(), SOOT.dust(1.4), from, to, 0.45);
+                Fx.line(level(), ParticleTypes.SMOKE, from, to, 0.7);
+                Vec3 back = from.subtract(to).multiply(1, 0, 1).normalize();
+                Vec3 tip = to.add(back.scale(1));
+                for (int side : new int[] {-35, 35}) {
+                    Vec3 end = tip.add(Aim.fan(back, side).scale(1.2));
+                    Fx.line(level(), Fx.TOXIC.dust(1.4), tip, end, 0.25);
+                }
+            }
+        }
+
+        private void relight() {
+            int ticks = relightTicks();
+            int done = ticks - remaining();
+            Vec3 lantern = lantern();
+            if (done == 0) {
+                mob.getNavigation().stop();
+                play("relight", ticks * 4 / 5, ticks + 5);
+                mob.playSound(SoundEvents.FLINTANDSTEEL_USE, 3, 0.5F);
+                mob.playSound(SoundEvents.WITCH_AMBIENT, 2, 0.6F);
+            }
+            double brightness = (double) done / ticks;
+            glow((float) brightness);
+            if (done % 3 == 0) {
+                Lantern.flame(level(), lantern, brightness);
+                Fx.burst(level(), ParticleTypes.SOUL_FIRE_FLAME, lantern, 2, 0.1, 0.01);
+                Fx.gather(level(), ParticleTypes.SNEEZE, lantern, 1.5, 4);
+            }
+            if (done % 10 == 5) {
+                Fx.sound(level(), lantern, SoundEvents.FLINTANDSTEEL_USE, 2, 0.6 + brightness);
+            }
+        }
+
+        /** Each share of her health knocks a curse off her, and makes her drop a potion. */
+        @Override
+        void hurt(DamageSource source, float lost) {
+            double share = mob.getMaxHealth() * values.get("reckoning_health_step");
+            int now = share > 0 ? (int) (taken() / share) : 0;
+            if (now <= shares) {
+                return;
+            }
+            curses = Math.max(0, curses - (now - shares));
+            shares = now;
+            Fx.burst(level(), Fx.TOXIC.fading(2), middle(), 20, 0.5, 0);
+            Fx.sound(level(), middle(), SoundEvents.ITEM_BREAK, 2, 0.6);
+            new Spill(mob, mob.position(), grown(values.get("reckoning_cloud_radius")), values)
+                    .open();
+        }
+
+        @Override
+        void end(Ending ending) {
+            Lantern.relit(mob);
+            if (ending != Ending.CUT_SHORT) {
+                Vec3 lantern = lantern();
+                Fx.burst(level(), Fx.TOXIC.fading(2.5), lantern, 30, 0.4, 0);
+                Fx.burst(level(), ParticleTypes.SOUL_FIRE_FLAME, lantern, 16, 0.1, 0.05);
+                Fx.sound(level(), lantern, SoundEvents.FIRECHARGE_USE, 2, 0.8);
+                Fx.sound(level(), lantern, SoundEvents.WITCH_CELEBRATE, 2, 0.6);
+            }
+        }
+    }
+
+    /** The potion she drops when hit hard: it starts to burn a second after it breaks. */
+    private static final class Spill extends Zone {
+        private static final int BITE_TICKS = 20;
+
+        private final double damage;
+
+        private Spill(Mob caster, Vec3 center, double radius, Values values) {
+            super(caster, center, radius, values.ticks("reckoning_cloud_seconds"), BITE_TICKS);
+            this.damage = values.get("reckoning_cloud_damage");
+            Fx.sound(level, center, SoundEvents.SPLASH_POTION_BREAK, 2, 0.5);
+            Fx.burst(level, ParticleTypes.ITEM_SLIME, center.add(0, 0.3, 0), 20, radius / 3, 0);
+        }
+
+        @Override
+        protected void show() {
+            if (age % 4 == 1) {
+                Vec3 ground = center.add(0, 0.15, 0);
+                Fx.ring(level, Fx.TOXIC.dust(1.5), ground, radius, (int) (radius * 8), age * 0.1);
+                // Thin until it bites.
+                int puffs = age < BITE_TICKS ? 3 : 14;
+                Fx.burst(level, Fx.TOXIC.fading(2), center.add(0, 0.6, 0), puffs, radius / 2, 0);
+                Fx.burst(
+                        level,
+                        ParticleTypes.WITCH,
+                        center.add(0, 0.5, 0),
+                        puffs / 3,
+                        radius / 2,
+                        0);
+            }
+            if (age == BITE_TICKS) {
+                Fx.sound(level, center, SoundEvents.BREWING_STAND_BREW, 2, 0.6);
+            }
+        }
+
+        @Override
+        protected void touch(LivingEntity victim) {
+            Foes.hurt(caster, victim, damage, false);
         }
     }
 }

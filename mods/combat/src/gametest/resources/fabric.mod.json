@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_combat_test",
+  "version": "1.0.0",
+  "name": "Slop Combat tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["io.github.virtuouz.slop.combat.test.JoinCheckGameTest"]
+  }
+}

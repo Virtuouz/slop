@@ -28,8 +28,8 @@ export class Model{
  pack(){const cs=this.bones.flatMap(b=>b.cubes),dim=c=>[2*(c.size[0]+c.size[2]),c.size[1]+c.size[2]];
   let x=0,y=0,row=0;for(const c of [...cs].sort((a,b)=>dim(b)[1]-dim(a)[1])){const[w,h]=dim(c);if(x+w>this.tw){x=0;y+=row;row=0}if(y+h>this.th)throw Error('texture full');c.uv=[x,y];x+=w;row=Math.max(row,h)}
   this.used=y+row;
-  for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=F.r(...c.size);const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const[r,g,b,gl]=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
-   this.tex.set([r,g,b,255],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this}
+  for(const c of cs)for(const[f,F]of Object.entries(FACES)){const[u,v,w,h]=F.r(...c.size);const p=c.mat(f,w,h,this.r,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const[r,g,b,gl,a=1]=p(i,j),k=((c.uv[1]+v+j)*this.tw+c.uv[0]+u+i)*4;
+   this.tex.set([r,g,b,255*a],k);if(gl)this.glow.set([r,g,b,255*gl],k)}}return this}
  matrix(b){const P=this.pose?.[b.name]||{},r=b.rotation.map((v,i)=>v+(P.r?.[i]||0)),o=P.p||[0,0,0],k=P.s??1;
   const m=mul(mul(mul(tr(...b.pivot.map((v,i)=>v+o[i])),rot(r)),[k,0,0,0,0,k,0,0,0,0,k,0]),tr(...b.pivot.map(v=>-v)));return b.parent?mul(this.matrix(this.bones.find(q=>q.name==b.parent)),m):m}
  // Animations: name -> {length, loop, keys: {bone: {r|p|s: [[time, value], ...]}}}, in Blockbench's own axes.
@@ -47,7 +47,7 @@ export class Model{
     for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));y<=Math.min(h-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));x<=Math.min(w-1,Math.max(a[0],b[0],c[0]));x++){
      const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;
      const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k])continue;const g=(i)=>e0*ua[i]+e1*ub[i]+e2*uc[i];
-     const tx=uv[0]+Math.min(uv[2]-1,Math.floor(g(0)*uv[2])),ty=uv[1]+Math.min(uv[3]-1,Math.floor(g(1)*uv[3])),o=(ty*this.tw+tx)*4;z[k]=d;const G=this.glow[o+3]/255;
+     const tx=uv[0]+Math.min(uv[2]-1,Math.floor(g(0)*uv[2])),ty=uv[1]+Math.min(uv[3]-1,Math.floor(g(1)*uv[3])),o=(ty*this.tw+tx)*4;if(this.tex[o+3]<128)continue;z[k]=d;const G=this.glow[o+3]/255;
      for(let i=0;i<3;i++)im[k*3+i]=this.tex[o+i]*(li*(1-G)+G*1.05)}}}
   const out=new Uint8ClampedArray(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;for(let i=0;i<3;i++){let s=0;for(let a=0;a<q;a++)for(let b=0;b<q;b++)s+=im[((y*q+a)*w+x*q+b)*3+i];out[k+i]=s/(q*q)}out[k+3]=255}return out}
  sheet(file,views,W,H,cols){const rows=Math.ceil(views.length/cols),o=new Uint8ClampedArray(W*cols*H*rows*4);views.forEach((v,i)=>{const im=this.render(v[0],v[1],W,H,v[2]);for(let y=0;y<H;y++)o.set(im.subarray(y*W*4,(y+1)*W*4),((Math.floor(i/cols)*H+y)*W*cols+(i%cols)*W)*4)});fs.writeFileSync(file,png(W*cols,H*rows,o))}

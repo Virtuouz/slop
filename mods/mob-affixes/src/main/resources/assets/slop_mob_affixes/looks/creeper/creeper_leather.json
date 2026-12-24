@@ -1,0 +1,34 @@
+{
+  "placeholder": true,
+  "size": 1,
+  "warnings": {
+    "default": [
+      [
+        "warn_mouth"
+      ],
+      [
+        "warn_chest"
+      ]
+    ],
+    "fuse": [
+      [
+        "warn_mouth"
+      ],
+      [
+        "warn_chest"
+      ]
+    ]
+  },
+  "parts": {
+    "charged": {
+      "show": [
+        "charge_marks"
+      ]
+    }
+  },
+  "strikes": {
+    "cinder_spit": 1,
+    "cinder_dash": 1.5,
+    "lesser_fissure": 1.5
+  }
+}

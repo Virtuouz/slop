@@ -2,83 +2,156 @@ package io.github.virtuouz.slop.mobaffixes.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.virtuouz.slop.mobaffixes.client.VisibleBosses;
-import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.util.FastColor;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoCube;
+import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.util.RenderUtil;
 
+/**
+ * Draws one model. A boss's own model is drawn as GeckoLib does it; the other looks also show what
+ * the normal mob would.
+ */
 final class BossRenderer extends GeoReplacedEntityRenderer<Mob, BossAnimations> {
-    BossRenderer(EntityRendererProvider.Context context, BossModels.Look look) {
-        // GeckoLib only uses the type for its own messages, which we don't.
-        super(
-                context,
-                new BossGeoModel(look.title()),
-                new BossAnimations(EntityType.CREEPER, look));
-        addRenderLayer(new Glow(this));
-        withScale(1 / look.size());
-        shadowRadius = 0.6F;
+    private static final float BABY = 0.5F;
+
+    private final LookSpec look;
+    // Reused for every face drawn. All drawing is on one thread.
+    private final Vector3f normal = new Vector3f();
+
+    BossRenderer(EntityRendererProvider.Context context, LookSpec look) {
+        this(context, look, new BossGeoModel(look));
     }
 
-    /** The glowing parts from the _glowmask texture, as bright as the server says. */
-    private static final class Glow extends AutoGlowingGeoLayer<BossAnimations> {
-        private static final int FULL_LIGHT = 0xF000F0;
-        // Dark, but the parts must not turn into black holes.
-        private static final float DARKEST = 0.15F;
-
-        private final BossRenderer boss;
-
-        private Glow(BossRenderer boss) {
-            super(boss);
-            this.boss = boss;
+    private BossRenderer(
+            EntityRendererProvider.Context context, LookSpec look, BossGeoModel model) {
+        // GeckoLib only uses the type for its own messages, which we don't.
+        super(context, model, new BossAnimations(EntityType.CREEPER, look, model));
+        this.look = look;
+        if (look.glow()) {
+            addRenderLayer(new GlowLayer(this, look));
         }
+        if (!look.boss()) {
+            addRenderLayer(new ChargedLayer(this));
+            addRenderLayer(new HeldLayer(this, look));
+        }
+        withScale(1 / look.size());
+        shadowRadius = look.shadow();
+    }
 
-        @Override
-        public void render(
-                PoseStack stack,
-                BossAnimations animatable,
-                BakedGeoModel model,
-                RenderType baseType,
-                MultiBufferSource buffers,
-                VertexConsumer base,
-                float partialTick,
-                int light,
-                int overlay) {
-            RenderType type = getRenderType(animatable, buffers);
-            if (type == null) {
-                return;
+    /**
+     * What GeckoLib does, without the new objects it makes for every cube and face. Flat cubes need
+     * more care and are left to it.
+     */
+    @Override
+    public void renderCube(
+            PoseStack pose,
+            GeoCube cube,
+            VertexConsumer buffer,
+            int light,
+            int overlay,
+            int color) {
+        Vec3 size = cube.size();
+        if (size.x() == 0 || size.y() == 0 || size.z() == 0) {
+            super.renderCube(pose, cube, buffer, light, overlay, color);
+            return;
+        }
+        Vec3 turn = cube.rotation();
+        if (turn.x() != 0 || turn.y() != 0 || turn.z() != 0) {
+            RenderUtil.translateToPivotPoint(pose, cube);
+            RenderUtil.rotateMatrixAroundCube(pose, cube);
+            RenderUtil.translateAwayFromPivotPoint(pose, cube);
+        }
+        PoseStack.Pose last = pose.last();
+        for (GeoQuad quad : cube.quads()) {
+            if (quad != null) {
+                last.normal().transform(quad.normal(), normal);
+                createVerticesOfQuad(quad, last.pose(), normal, buffer, light, overlay, color);
             }
-            BossPoses.Pose pose = VisibleBosses.pose(boss.getCurrentEntity());
-            float glow = pose == null ? 1 : pose.glow();
-            float bright = DARKEST + (1 - DARKEST) * glow;
-            int color = boss.getRenderColor(animatable, partialTick, light).argbInt();
-            boss.reRender(
-                    model,
-                    stack,
-                    buffers,
-                    animatable,
-                    type,
-                    buffers.getBuffer(type),
-                    partialTick,
-                    FULL_LIGHT,
-                    overlay,
-                    FastColor.ARGB32.color(
-                            FastColor.ARGB32.alpha(color),
-                            (int) (FastColor.ARGB32.red(color) * bright),
-                            (int) (FastColor.ARGB32.green(color) * bright),
-                            (int) (FastColor.ARGB32.blue(color) * bright)));
         }
     }
 
     /** The death animation already ends on the ground. */
     @Override
     protected float getDeathMaxRotation(BossAnimations boss) {
-        return 0;
+        return getGeoModel() instanceof BossGeoModel model && model.has(boss, "death") ? 0 : 90;
+    }
+
+    /** The shadow follows the size the mob really has, as vanilla shadows do. */
+    @Override
+    protected float getShadowRadius(Mob mob) {
+        if (look.boss()) {
+            return super.getShadowRadius(mob);
+        }
+        return shadowRadius * mob.getScale() / look.size() * (mob.isBaby() ? BABY : 1);
+    }
+
+    /** Babies are half size, and a creeper swells as in the normal game. */
+    @Override
+    public void scaleModelForRender(
+            float width,
+            float height,
+            PoseStack pose,
+            BossAnimations boss,
+            BakedGeoModel model,
+            boolean isReRender,
+            float partialTick,
+            int light,
+            int overlay) {
+        super.scaleModelForRender(
+                width, height, pose, boss, model, isReRender, partialTick, light, overlay);
+        Mob mob = getCurrentEntity();
+        if (isReRender || look.boss()) {
+            return;
+        }
+        if (mob.isBaby()) {
+            pose.scale(BABY, BABY, BABY);
+        }
+        if (mob instanceof Creeper creeper) {
+            float swelling = creeper.getSwelling(partialTick);
+            float throb = 1 + Mth.sin(swelling * 100) * swelling * 0.01F;
+            float grown = Mth.clamp(swelling, 0, 1);
+            grown *= grown * grown * grown;
+            float wide = (1 + grown * 0.4F) * throb;
+            pose.scale(wide, (1 + grown * 0.1F) / throb, wide);
+        }
+    }
+
+    /** Red when hurt, and a creeper flashes white while its fuse burns. */
+    @Override
+    public int getPackedOverlay(BossAnimations boss, float white, float partialTick) {
+        Mob mob = getCurrentEntity();
+        if (look.boss()) {
+            return super.getPackedOverlay(boss, white, partialTick);
+        }
+        float flash = white;
+        if (mob instanceof Creeper creeper) {
+            float swelling = creeper.getSwelling(partialTick);
+            flash = (int) (swelling * 10) % 2 == 0 ? 0 : Mth.clamp(swelling, 0.5F, 1);
+        }
+        return OverlayTexture.pack(
+                OverlayTexture.u(flash), OverlayTexture.v(mob.hurtTime > 0 || mob.deathTime > 0));
+    }
+
+    /** As the normal mobs do while they turn into another one. */
+    @Override
+    public boolean isShaking(BossAnimations boss) {
+        Mob mob = getCurrentEntity();
+        if (look.boss()) {
+            return super.isShaking(boss);
+        }
+        return super.isShaking(boss)
+                || mob instanceof Zombie zombie && zombie.isUnderWaterConverting()
+                || mob instanceof Skeleton skeleton && skeleton.isFreezeConverting();
     }
 }

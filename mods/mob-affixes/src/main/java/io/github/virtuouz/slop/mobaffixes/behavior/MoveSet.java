@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.jetbrains.annotations.Nullable;
 
@@ -133,7 +134,11 @@ class MoveSet implements Behavior {
     }
 
     final double growth(Mob mob) {
-        return mob.getAttributeValue(Attributes.SCALE) / reference;
+        double scale = mob.getAttributeValue(Attributes.SCALE);
+        // Down to its skull it is as large a boss as before, or its guards' leash would shrink.
+        AttributeModifier skull =
+                mob.getAttribute(Attributes.SCALE).getModifier(Behaviors.UNSTRUNG_SIZE);
+        return (skull == null ? scale : scale / (1 + skull.amount())) / reference;
     }
 
     static void hurtWhileExposed(Mob mob, DamageSource source) {

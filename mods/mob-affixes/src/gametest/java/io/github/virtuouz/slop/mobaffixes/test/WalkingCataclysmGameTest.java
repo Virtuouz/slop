@@ -586,36 +586,32 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         stays.teleportTo(left.x, left.y, left.z);
         walks.teleportTo(right.x, right.y, right.z);
         helper.runAtTickTime(
-                2,
-                () ->
-                        helper.assertTrue(
-                                Behaviors.startMove(boss, "vulnerable"), "the command"));
+                2, () -> helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "the command"));
         // Past the grace, and past the time a new player can't be hurt.
         helper.runAtTickTime(80, () -> arena.fill(0, 0, 0, 0, 0, 0, Blocks.MAGMA_BLOCK));
         float health = stays.getHealth();
         int[] since = {-1};
-        helper.onEachTick(
-                () -> {
-                    if (helper.getTick() <= 80 || Behaviors.isExposed(boss)) {
-                        return;
-                    }
-                    since[0]++;
-                    if (since[0] >= 2 && since[0] < 15) {
-                        // Walking pace, after a tenth of a second to notice.
-                        walks.teleportTo(walks.getX() + 0.2158, walks.getY(), walks.getZ());
-                    }
-                    if (since[0] == 12) {
-                        near(helper, health, stays.getHealth(), "not before the warning ends");
-                    }
-                    if (since[0] == 20) {
-                        helper.assertTrue(stays.getHealth() < health, "the flare reaches the edge");
-                        near(helper, health, walks.getHealth(), "walked out");
-                        remove(helper, stays);
-                        remove(helper, walks);
-                        arena.close(boss);
-                        helper.succeed();
-                    }
-                });
+        helper.onEachTick(() -> {
+            if (helper.getTick() <= 80 || Behaviors.isExposed(boss)) {
+                return;
+            }
+            since[0]++;
+            if (since[0] >= 2 && since[0] < 15) {
+                // Walking pace, after a tenth of a second to notice.
+                walks.teleportTo(walks.getX() + 0.2158, walks.getY(), walks.getZ());
+            }
+            if (since[0] == 12) {
+                near(helper, health, stays.getHealth(), "not before the warning ends");
+            }
+            if (since[0] == 20) {
+                helper.assertTrue(stays.getHealth() < health, "the flare reaches the edge");
+                near(helper, health, walks.getHealth(), "walked out");
+                remove(helper, stays);
+                remove(helper, walks);
+                arena.close(boss);
+                helper.succeed();
+            }
+        });
     }
 
     /** At the largest size some of its own fire is out of the reach of its snuffing. */
@@ -634,34 +630,33 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
                     helper.assertTrue(Behaviors.startMove(boss, "fissure"), "the move");
                 });
         int[] cold = {0};
-        helper.onEachTick(
-                () -> {
-                    if (helper.getTick() < 5 || cold[0] < 0) {
-                        return;
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 5 || cold[0] < 0) {
+                return;
+            }
+            if (cold[0] == 0) {
+                if (!Behaviors.isAttacking(boss)) {
+                    cow.teleportTo(cow.getX(), cow.getY(), cow.getZ() + 15);
+                    if (Behaviors.startMove(boss, "vulnerable")) {
+                        cold[0] = 1;
                     }
-                    if (cold[0] == 0) {
-                        if (!Behaviors.isAttacking(boss)) {
-                            cow.teleportTo(cow.getX(), cow.getY(), cow.getZ() + 15);
-                            if (Behaviors.startMove(boss, "vulnerable")) {
-                                cold[0] = 1;
-                            }
-                        }
-                        return;
-                    }
-                    cold[0]++;
-                    if (cold[0] == 65) {
-                        helper.assertTrue(Behaviors.isExposed(boss), "cold where it stood");
-                        // Onto the crack, 12 blocks from where it went cold.
-                        Vec3 crack = arena.spot(12, 0);
-                        boss.teleportTo(crack.x, crack.y, crack.z);
-                    }
-                    if (cold[0] == 75) {
-                        helper.assertTrue(!Behaviors.isExposed(boss), "relit by its far ground");
-                        cold[0] = -1;
-                        arena.close(boss, cow);
-                        helper.succeed();
-                    }
-                });
+                }
+                return;
+            }
+            cold[0]++;
+            if (cold[0] == 65) {
+                helper.assertTrue(Behaviors.isExposed(boss), "cold where it stood");
+                // Onto the crack, 12 blocks from where it went cold.
+                Vec3 crack = arena.spot(12, 0);
+                boss.teleportTo(crack.x, crack.y, crack.z);
+            }
+            if (cold[0] == 75) {
+                helper.assertTrue(!Behaviors.isExposed(boss), "relit by its far ground");
+                cold[0] = -1;
+                arena.close(boss, cow);
+                helper.succeed();
+            }
+        });
     }
 
     /** However large, it doesn't set out for fire that is very far off. */
@@ -672,10 +667,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
         Mob boss = arena.boss(Arena.Boss.ALL.getFirst(), Tier.NETHER_STAR, 0, 0);
         TestMobs.onlyMoves(boss, Keywords.WALKING_CATACLYSM);
         helper.runAtTickTime(
-                2,
-                () ->
-                        helper.assertTrue(
-                                Behaviors.startMove(boss, "vulnerable"), "the command"));
+                2, () -> helper.assertTrue(Behaviors.startMove(boss, "vulnerable"), "the command"));
         helper.runAtTickTime(
                 140,
                 () -> {
