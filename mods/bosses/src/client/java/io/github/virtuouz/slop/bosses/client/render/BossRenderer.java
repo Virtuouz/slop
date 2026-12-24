@@ -23,7 +23,12 @@ final class BossRenderer extends EntityRenderer<Boss> {
                         looks.put(
                                 name,
                                 LookRenderer.create(
-                                        context, Bosses.type(kind.name()), kind, look)));
+                                        context,
+                                        Bosses.type(kind.name()),
+                                        kind.name(),
+                                        kind.width(),
+                                        kind.height(),
+                                        look)));
     }
 
     private LookRenderer<Boss> look(Boss boss) {

@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
 import io.github.virtuouz.slop.bosses.client.scene.ClientScenes;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import net.fabricmc.api.ClientModInitializer;
@@ -19,6 +20,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
+        ForceFieldClient.register();
         ClientScenes.register();
         EntityRendererRegistry.register(Bosses.partType(), NoopRenderer::new);
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
@@ -41,6 +43,10 @@ public final class SlopBossesClient implements ClientModInitializer {
                             EntityRendererRegistry.register(
                                     Bosses.type(kind.name()), NoopRenderer::new));
             EntityRendererRegistry.register(Bosses.propType(), NoopRenderer::new);
+            FollowerKinds.kinds()
+                    .forEach(kind ->
+                            EntityRendererRegistry.register(
+                                    FollowerKinds.type(kind.name()), NoopRenderer::new));
         }
     }
 }

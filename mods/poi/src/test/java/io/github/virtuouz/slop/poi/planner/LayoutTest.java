@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.poi.planner.data.Floors;
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
+import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Size;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
@@ -51,7 +52,7 @@ class LayoutTest {
                         example.poi().purpose(),
                         example.poi().styles(),
                         example.poi().histories(),
-                        kind,
+                        SiteRules.of(kind),
                         new Size(range(7, side), range(7, side), range(5, height)),
                         1,
                         new Floors(up, down));
