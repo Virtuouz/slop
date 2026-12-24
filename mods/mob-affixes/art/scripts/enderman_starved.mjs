@@ -1,6 +1,8 @@
 // The Nether Star form, the Star-Eater: tall, starved and too still.
-import{Model,sh,mix,wave}from'./kit.mjs';
-import{V,VD,sky,write,solid}from'./enderman_lib.mjs';
+import{Model,sh,mix}from'./kit.mjs';
+import{fingers,strands,warnings,clawLight}from'./enderman_boss_kit.mjs';
+import{starMoves}from'./enderman_boss_moves.mjs';
+import{V,VD,sky,solid}from'./enderman_lib.mjs';
 import{skin,cloth,lining,sheen,ribs,bonem,pale,tip,strut,chain,drape,fray,veins,burn,shard,HERALD_CLOTH}from'./enderman_parts.mjs';
 
 /** Wet strands, soft, with a rare glint. */
@@ -136,31 +138,19 @@ export function starved(){
  // small pieces in the air beside it
  for(const[x,y0_,z_,w,h,rz,mat]of[[-9,121,-10,2,3,30,skin],[9,124,-12,1,2,-40,bonem],[-12,108,-4,2,4,25,skin],[13,101,-2,2,2,45,sky(.3,1.2)],[-13,86,-6,1,3,-20,bonem],[8,135,-16,2,2,20,pale(.7,.3)],[-6,56,-9,1,1,45,sky(.3,1.2)]])shard(m,'torso',[x,y0_,z_],[w,h,1],[15,20,rz],mat);
  m.bone('item_right','hand_right',[11.3,18,-9]).bone('item_left','hand_left',[-11.3,18,-9]).bone('carried_block','body',[0,66,-12]);
+ // small hands come out of the night inside it and hold on to the edges
+ for(const[s,n]of[[1,'right'],[-1,'left']])[[94,.0],[75,1.2],[100,.6]].slice(0,s>0?3:2).forEach(([y,d],j)=>fingers(m,'torso',[0,1,2].map(i=>[[s*2,y-i*2+d,-2],[s*(5.6+(i==1)),y-i*2+d+.8,-6],[s*(3.6+(i==1)*.5),y-i*2+d-1.6,-6.4]]),'inner_hand_'+n+j));
+ strands(m,'torso',[[-7,99,-3,24,-2],[6,97,-4,31,2],[-4,68,-3,19,-1],[3,70,-3,27,1],[-8,92,2,40,-2,2],[8,90,2,35,2,2],[0,101,4,48,0,4]]);
+ for(const[s,n]of[[1,'right'],[-1,'left']]){strands(m,'forearm_'+n,[[s*10.3,56,-2,16,s],[s*10.2,42,-4,12,0]]);strands(m,'arm_'+n,[[s*9,82,0,20,s]]);clawLight(m,n,[s*11,14,-9],22)}
+ warnings(m,'torso',{first:[[22,96,-4,24,2,24],[20,66,-6,20,2,-12]],second:[[13,152,-10,26,2,14],[30,82,2,30,3,52],[28,120,0,18,2,38],[26,44,-4,22,2,-34]],eye:{y:84,z:-18,w:64,h:56}});
  m.pack();fray(m,7);
+ // further back in that night, other eyes, small and in pairs
+ {const c=m.bones.flatMap(b=>b.cubes).find(c=>c.name=='sky'),[w,,d]=c.size;for(const[x,y]of[[1,3],[5,6],[2,22],[4,25],[5,19],[1,11]])for(const i of[0,2]){const k=((c.uv[1]+d+y)*m.tw+c.uv[0]+d+x+i)*4;m.tex.set([236,226,255,255],k);m.glow.set([236,226,255,255],k)}}
  const around=['north','east','west','south'];
  veins(m,/^(spine|shoulder|neck|pelvis)/,{share:.6,faces:around,hot:.14});
  veins(m,/^(thigh|shin|upper_arm|forearm)/,{share:.3,faces:around});
  veins(m,/^(sleeve|foot)_/,{share:.5,faces:around,min:3});
  veins(m,/^drape_\w+_top$/,{share:.3,faces:['north','south'],min:8});
  burn(m,/^drape_\w+_end$/,.4);
- m.anims=moves(m);return m}
+ m.anims=starMoves(m);return m}
 
-/** Idle: it stands perfectly still; only the head tilts, very slowly, and the fingers tighten.
- * Walk: long, soundless steps, and the head stays level. */
-function moves(m){const il=12,idle={head:{r:[[0,[0,0,0]],[1.5,[0,0,0]],[7,[2,0,13]],[9.5,[2,0,13]],[12,[0,0,0]]]}};
- for(const[s,n]of[[1,'right'],[-1,'left']])for(const i of[0,1])idle['finger_'+n+'_'+i]={r:[[0,[0,0,0]],[3+i+(s<0?.6:0),[0,0,0]],[6+i,[0,s*4,s*(i?-6:6)]],[9+i*.5,[0,s*4,s*(i?-6:6)]],[12,[0,0,0]]]};
- const L=3.2,N=16,wv=f=>[...Array(N+1)].map((_,i)=>{const u=i/N*2*Math.PI;return[+(L*i/N).toFixed(4),f(Math.sin(u),Math.cos(u))]});
- const walk={torso:{r:wv((a,c)=>[0,a*3,0])},head:{r:wv(a=>[0,-a*3,0])}};
- for(const[s,n]of[[1,'right'],[-1,'left']]){walk['leg_'+n]={r:wv(a=>[a*s*19,0,0])};walk['shin_'+n]={r:wv((a,c)=>[-Math.max(0,c*s)*30,0,0])};
-  walk['foot_'+n]={r:wv((a,c)=>[-a*s*19+Math.max(0,c*s)*30,0,0])};walk['arm_'+n]={r:wv(a=>[-a*s*6,0,0])};
-  for(const k of['mantle_back_','waist_back_','mantle_side_'])walk[k+n]={r:wv((a,c)=>[-6-c*s*3,0,0])}}
- walk.mantle_back_mid={r:wv((a,c)=>[-7-Math.abs(a)*3,0,0])};
- m.anims={idle:{length:il,loop:'loop',keys:idle},walk:{length:L,loop:'loop',keys:walk}};
- // the lower foot stays on the ground; the neck takes the rise back out of the head
- const low=()=>Math.min(...m.quads().filter(q=>q.b.startsWith('foot_')).flatMap(q=>q.p.map(v=>v[1])));
- m.pose=null;const rest=low(),dy=[...Array(N+1)].map((_,i)=>{const t=+(L*i/N).toFixed(4);m.pose=m.sample('walk',t);return[t,+(rest-low()).toFixed(2)]});m.pose=null;
- const mean=dy.reduce((n,k)=>n+k[1],0)/dy.length;
- walk.root={p:dy.map(([t,v])=>[t,[0,v,0]])};walk.neck={p:dy.map(([t,v])=>[t,[0,+(mean-v).toFixed(2),0]])};
- return m.anims}
-
-if(process.argv[1]?.endsWith('enderman_starved.mjs'))write(starved());

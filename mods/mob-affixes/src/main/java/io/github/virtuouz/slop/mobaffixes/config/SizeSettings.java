@@ -1,6 +1,9 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -36,6 +39,24 @@ public record SizeSettings(double scale, double width, double height) {
 
     /** By entity ID, then by tier. */
     static final Map<String, Map<Tier, SizeSettings>> DEFAULTS = defaults();
+
+    /**
+     * Gives an older file's Nether Star enderman the size of its model, if the owner had left that
+     * entry alone.
+     */
+    static void resizeStarEater(JsonObject file) {
+        if (file.get("sizes") instanceof JsonObject sizes
+                && sizes.get("mobs") instanceof JsonObject mobs
+                && mobs.get("minecraft:enderman") instanceof JsonObject tiers
+                && tiers.get("nether_star") instanceof JsonElement entry
+                && ONE.parse(JsonOps.INSTANCE, entry)
+                        .result()
+                        .filter(new SizeSettings(2.6, 2.7, 0)::equals)
+                        .isPresent()) {
+            SizeSettings now = DEFAULTS.get("minecraft:enderman").get(Tier.NETHER_STAR);
+            tiers.add("nether_star", ONE.encodeStart(JsonOps.INSTANCE, now).getOrThrow());
+        }
+    }
 
     private static final Codec<SizeSettings> ONE =
             RecordCodecBuilder.create(i ->
@@ -75,7 +96,7 @@ public record SizeSettings(double scale, double width, double height) {
         boss(all, "zombie", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.8, 5), of(4.3, 7.7));
         boss(all, "skeleton", of(1, 1.1, 1.25, 1.5, 2.2, 3.4), of(2.2, 5.5), of(3.4, 8.4));
         boss(all, "spider", of(1, 1.1, 1.3, 1.6, 2.6, 4.2), of(0, 2.8), of(0, 4.5));
-        boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 2.6), of(1.8, 0), of(2.7, 0));
+        boss(all, "enderman", of(1, 1.05, 1.15, 1.3, 1.8, 3.1), of(1.8, 0), of(1.6, 9));
         boss(all, "witch", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(2.2, 0), of(3.4, 0));
         boss(all, "evoker", of(1, 1.1, 1.25, 1.45, 2.1, 3.2), of(1.9, 0), of(2.9, 0));
         all.put(OTHERS, tiers(of(1, 1.05, 1.1, 1.2, 1.5, 2)));

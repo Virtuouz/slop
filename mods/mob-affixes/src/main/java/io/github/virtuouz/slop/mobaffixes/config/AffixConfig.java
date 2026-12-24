@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.config;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -42,7 +44,16 @@ public record AffixConfig(
      * that version 3 added.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(3, Set.of("tiers", "rewards"), 2, Reward::addWeapons);
+            new ConfigFile.Upgrade(4, Set.of("tiers", "rewards"), 2, AffixConfig::upgrade);
+
+    private static void upgrade(JsonObject file) {
+        // Version 3 added the weapons to the rewards.
+        if (!(file.get("config_version") instanceof JsonElement version
+                && version.getAsInt() >= 3)) {
+            Reward.addWeapons(file);
+        }
+        SizeSettings.resizeStarEater(file);
+    }
 
     public static final AffixConfig DEFAULT =
             new AffixConfig(

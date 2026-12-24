@@ -1,0 +1,41 @@
+{
+  "size": 3.1,
+  "shadow": 1.9,
+  "strikes": {
+    "swipe": 0.5,
+    "veil": 1.5,
+    "void_pull": 1.5
+  },
+  "speeds": {
+    "walk": 5,
+    "run": 8.75
+  },
+  "tracking": {
+    "bone": "look",
+    "range": 32,
+    "yaw": 70,
+    "pitch": 35
+  },
+  "warnings": {
+    "default": [
+      [
+        "warn_1"
+      ],
+      [
+        "warn_2"
+      ],
+      [
+        "warn_3"
+      ]
+    ],
+    "swipe": [
+      [
+        "warn_claws_right",
+        "warn_claws_left"
+      ],
+      [
+        "warn_1"
+      ]
+    ]
+  }
+}

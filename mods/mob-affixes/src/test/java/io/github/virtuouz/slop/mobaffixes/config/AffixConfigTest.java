@@ -142,12 +142,12 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         AffixConfig config = file.get();
-        assertEquals(3, config.version());
+        assertEquals(4, config.version());
         assertEquals(AffixConfig.DEFAULT.tiers(), config.tiers());
         assertEquals(AffixConfig.DEFAULT.rewards(), config.rewards());
 
         String upgraded = Files.readString(path);
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         assertTrue(file.load());
         assertTrue(open(path).load());
         assertEquals(config, file.get());
@@ -283,7 +283,7 @@ class AffixConfigTest {
         assertTrue(file.load());
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         String upgraded = Files.readString(dir.resolve("test.json"));
-        assertTrue(upgraded.contains("\"config_version\": 3"));
+        assertTrue(upgraded.contains("\"config_version\": 4"));
         AffixConfig config = file.get();
         // Weapons are added once.
         assertTrue(file.load());
