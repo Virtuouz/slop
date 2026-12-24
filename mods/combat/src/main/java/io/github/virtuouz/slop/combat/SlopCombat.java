@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat;
 
+import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
@@ -9,7 +10,9 @@ import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
+import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.net.Messages;
+import io.github.virtuouz.slop.core.api.combat.DualWield;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +25,8 @@ public final class SlopCombat implements ModInitializer {
     public void onInitialize() {
         CombatConfig.register();
         CombatData.register();
+        Dual.register();
+        DualWield.provide(player -> DualWielding.of(player).isPresent(), Swings::striking);
         JoinCheck.register();
         Messages.register();
         Swings.register();

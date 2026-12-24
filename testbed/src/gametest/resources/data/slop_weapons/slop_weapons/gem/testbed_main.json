@@ -1,0 +1,6 @@
+{
+  "behavior": { "type": "slop_testbed_test:main" },
+  "color": "#8F7FC4",
+  "weight": 1,
+  "model": 1
+}

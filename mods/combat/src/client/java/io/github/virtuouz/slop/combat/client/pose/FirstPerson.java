@@ -60,8 +60,9 @@ public final class FirstPerson {
         } else if (shown.roll() >= 0) {
             roll(player, partialTick, shown, arm, poseStack);
         }
-        if (main && shown.frame() != null && posable(player, stack)) {
-            weapon(player, stack, shown, arm, poseStack, buffers, light);
+        Frame frame = main ? shown.frame() : shown.off();
+        if (frame != null && posable(player, hand, stack)) {
+            weapon(player, stack, frame, shown.flash(), arm, poseStack, buffers, light);
         } else {
             vanilla.run();
         }
@@ -69,11 +70,12 @@ public final class FirstPerson {
     }
 
     /** Items with a picture of their own for being used keep vanilla's movement. */
-    private static boolean posable(AbstractClientPlayer player, ItemStack stack) {
+    private static boolean posable(
+            AbstractClientPlayer player, InteractionHand hand, ItemStack stack) {
         return !stack.isEmpty()
                 && !stack.is(Items.FILLED_MAP)
                 && !(stack.getItem() instanceof CrossbowItem)
-                && !(player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND)
+                && !(player.isUsingItem() && player.getUsedItemHand() == hand)
                 && !player.isAutoSpinAttack();
     }
 
@@ -99,12 +101,12 @@ public final class FirstPerson {
     private static void weapon(
             AbstractClientPlayer player,
             ItemStack stack,
-            PlayerPoses.Shown shown,
+            Frame frame,
+            double flash,
             HumanoidArm arm,
             PoseStack poseStack,
             MultiBufferSource buffers,
             int light) {
-        Frame frame = shown.frame();
         boolean left = arm == HumanoidArm.LEFT;
         float side = left ? -1 : 1;
         ItemDisplayContext context =
@@ -130,9 +132,9 @@ public final class FirstPerson {
                 .itemInHandRenderer
                 .renderItem(player, stack, context, left, poseStack, buffers, light);
         poseStack.popPose();
-        if (shown.flash() > 0) {
+        if (flash > 0) {
             Vector3f at = blade.mul((float) Frame.BLADE * 0.6F).add(grip);
-            Flash.draw(poseStack, buffers, at, 0.34F, (float) shown.flash());
+            Flash.draw(poseStack, buffers, at, 0.34F, (float) flash);
         }
     }
 }

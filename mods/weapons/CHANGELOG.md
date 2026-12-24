@@ -29,3 +29,5 @@
 - The weapons have their own looks, "Still Alive": every blade and handle has its own shape, the
   material gives the color, and they grow with the tier. Tiers IV and V are a little larger in the
   hand. Gravemaker carries a grave light.
+- With Slop Combat and a weapon in each hand, a hit sets off only the gems in the weapon that lands it,
+  and a two-handed weapon no longer keeps the other weapon's gems asleep.
