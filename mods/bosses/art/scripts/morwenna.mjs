@@ -122,8 +122,11 @@ function slab(m,bone_,th,ra,ya,rb,yb,w,mat,{t=1,cz=2,cx=0,squash=.72}={}){const 
 
 // ---- her skin and face, painted at three texels per unit. One picture of the face in head coordinates (x from the
 // middle, y from the chin) is laid over all the boxes that build it, so the boxes give the profile and the paint stays whole.
-const SKIN=[216,198,192],SG=0;
-const skin=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=.97+g[y*w+x]*.05;if(f=='east'||f=='west')k*=.86;if(f=='down')k*=.66;if(f=='up')k*=.74;if(x==0&&w>2)k*=.9;return[...sh(SKIN,k),SG]}};
+// Her face, neck and hands give their own light. She lives in the Nether, which has no day, so the skin is painted at
+// the brightness it is seen at, with its shading in the paint: LIGHT is that brightness, against SKIN fully lit.
+const SKIN=[216,198,192];
+let LIGHT=.55;
+const skin=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=.97+g[y*w+x]*.05;if(f=='east'||f=='west')k*=.82;if(f=='down')k*=.6;if(f=='up')k*=.72;if(x==0&&w>2)k*=.88;if(f!='up'&&f!='down'){const t=y/h;k*=1.04-.16*t*t;if(w>2&&x==w-1)k*=.82}return[...sh(SKIN,k*LIGHT*.9),1]}};
 const CHIN=84.6;
 function facePaint(x,y){const a=Math.abs(x);let c=SKIN,lit=0;const to=(col,t)=>c=mix(c,col,Math.max(0,Math.min(1,t)));
  // planes of the face: temples, the soft hollow under the cheekbone, light on forehead and cheekbone
@@ -149,13 +152,16 @@ function facePaint(x,y){const a=Math.abs(x);let c=SKIN,lit=0;const to=(col,t)=>c
  if(a<.7&&y>2.4&&y<2.9)to([168,132,134],.3);
  // one thin dark tear line
  if(x<-2.15&&x>-2.38&&y<6.75&&y>4.6)to([52,24,36],y>5.3?.8:.5);
- return[...c,lit]}
+ // the light comes from before her and a little above: the paint darkens where her face turns away from it
+ if(a>2.5)to([104,76,92],(a-2.5)*.24);if(y>10.8)to([112,86,100],(y-10.8)*.32);if(y<1.6)to([124,94,104],(1.6-y)*.3);
+ if(a>1&&a<3.6&&y>8.3&&y<8.85&&!lit)to([150,116,128],.3);if(a<.8&&y>2&&y<2.45)to([130,98,108],.3);
+ return[...(lit?c:sh(c,LIGHT)),1]}
 const face=(f,w,h,r,c)=>{const g=noise(w,h,r),plain=skin(f,w,h,r);if(f!='north')return plain;const t=c.rotation[2]*R,cs=Math.cos(t),sn=Math.sin(t);return(i,j)=>{
  const px=c.from[0]+c.size[0]*(1-(i+.5)/w)-c.pivot[0],py=c.from[1]+c.size[1]*(1-(j+.5)/h)-c.pivot[1];
  const v=facePaint(c.pivot[0]+px*cs-py*sn,c.pivot[1]+px*sn+py*cs-CHIN);return[...sh(v.slice(0,3),.99+g[j*w+i]*.02),v[3]]}};
 face.flush=true;
 /** Her neck stands a shade darker than the face, darkest right under the jaw. */
-const throat=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=f=='up'||f=='down'?0:y/h;let k=t<.3?.52:t<.45?.6:.71;if(f=='east'||f=='west')k*=.9;return[...sh(SKIN,k*(.98+g[y*w+x]*.04)),SG*.5]}};
+const throat=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=f=='up'||f=='down'?0:y/h;let k=t<.3?.52:t<.45?.6:.71;if(f=='east'||f=='west')k*=.86;return[...sh(SKIN,k*LIGHT*1.12*(.98+g[y*w+x]*.04)),1]}};
 /** The thin black veil, painted on its inner side, which lies against her hair until it comes forward: her features as a shadow through it. */
 const gauze=(f,w,h,r,c)=>{const g=noise(w,h,r);return(i,j)=>{const fold=(i%4==0?1.5:i%4==2?.7:1)*(.9+g[j*w+i]*.2),base=sh([20,14,24],fold);if(f!='north')return[...base,0];
  const x=c.from[0]+c.size[0]*(1-(i+.5)/w),y=c.from[1]+c.size[1]*(1-(j+.5)/h)-CHIN;if(y<0||y>12.4||Math.abs(x)>4.3-Math.max(0,2.4-y))return[...base,0];
@@ -171,7 +177,9 @@ const bodice=(from,to)=>(f,w,h,r,c)=>{const base=robe()(f,w,h,r);if(f!='north')r
 const ember=(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*4);return(x,y)=>{const t=y/h,fold=[1.15,.85,.45,.7][(x+o)%4];let c=mix([58,8,22],[206,38,48],t*t);if((x+o)%4==0&&t>.55&&g[y*w+x]>.5)c=[238,92,70];
  const v=sh(c,fold*(.92+g[y*w+x]*.16));return[...v,f=='north'&&v[0]>62?1:0]}};
 
-export function build(){
+/** light: how bright her skin is, for comparing. */
+export function build(light=.55){
+LIGHT=light;
 const m=new Model('morwenna',512,640,81);
 m.bone('root',null,[0,0,0]).bone('pool','root',[0,0,0]);
 box(m,'pool',[0,.3,17],[96,1,128],water);
