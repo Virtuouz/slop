@@ -88,7 +88,6 @@ public final class ClientBeams {
     }
 
     private static void hear(Minecraft game, ClientBeam beam) {
-        var sounds = beam.definition.effect();
         var names = beam.definition.sounds();
         var clock = beam.clock;
         int age = beam.age;
