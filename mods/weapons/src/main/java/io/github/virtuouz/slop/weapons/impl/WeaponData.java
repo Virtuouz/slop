@@ -51,8 +51,14 @@ public record WeaponData(
                 version);
     }
 
+    /** The same weapon with other gems. */
+    public WeaponData withGems(List<ResourceLocation> gems) {
+        return new WeaponData(
+                score, rarity, material, blade, handle, effects, List.copyOf(gems), named, version);
+    }
+
     public record Effect(ResourceLocation id, double share) {
-        static final Codec<Effect> CODEC =
+        public static final Codec<Effect> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
                                         ResourceLocation.CODEC.fieldOf("id").forGetter(Effect::id),

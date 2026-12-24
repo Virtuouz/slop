@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.client;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
+import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.VanillaAttacks;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
@@ -43,6 +44,8 @@ final class ClientSwings {
     private Press press = Press.NONE;
     @Nullable private Pending pending;
     private int slot = -1;
+    // Until when the last swing's hit is still coming, for rolls.
+    private long hitDue;
 
     private enum Kind {
         LIGHT,
@@ -69,13 +72,41 @@ final class ClientSwings {
         this.stamina = stamina;
     }
 
-    static void register(StaminaBar stamina) {
+    /** Whether the last swing is still running, and so no block can go up. */
+    boolean swinging() {
+        return !timer.free(ticks, 0);
+    }
+
+    static ClientSwings register(StaminaBar stamina) {
         ClientSwings swings = new ClientSwings(stamina);
         ClientPreAttackCallback.EVENT.register(swings::attackKey);
         ClientTickEvents.END_CLIENT_TICK.register(swings::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> swings.reset());
         ClientPlayNetworking.registerGlobalReceiver(
                 SwingReply.TYPE, (reply, context) -> swings.answered(reply));
+        return swings;
+    }
+
+    /** Whether a roll may start now: it waits for a hit that it can't call off any more. */
+    boolean mayRoll() {
+        return ticks >= hitDue || early();
+    }
+
+    /** A roll begins: a swing that is early enough is called off, and nothing is held over. */
+    void roll() {
+        if (pending != null && early()) {
+            pending = null;
+            timer.cancel();
+            hitDue = 0;
+        }
+        wanted = null;
+        heldSince = -1;
+    }
+
+    private boolean early() {
+        return pending != null
+                && pending.start + pending.swing.attack().hitAt() * pending.length - ticks
+                        >= Swings.CANCEL_TICKS;
     }
 
     private void reset() {
@@ -85,6 +116,7 @@ final class ClientSwings {
         press = Press.NONE;
         pending = null;
         slot = -1;
+        hitDue = 0;
     }
 
     /** The weapon that the engine swings, or empty where vanilla goes on as ever. */
@@ -96,6 +128,7 @@ final class ClientSwings {
                 || !player.isAlive()
                 || player.isHandsBusy()
                 || player.isUsingItem()
+                || ClientBlocks.isUp()
                 || !stack.isItemEnabled(player.level().enabledFeatures())
                 || client.hitResult instanceof EntityHitResult hit
                         && VanillaAttacks.atOnce(hit.getEntity())) {
@@ -174,7 +207,7 @@ final class ClientSwings {
             Optional<Movesets.Found> weapon = weapon(client, player);
             if (weapon.isEmpty() || client.screen != null) {
                 wanted = null;
-            } else if (timer.free(ticks, 0)) {
+            } else if (!ClientRolls.rolling() && timer.free(ticks, 0)) {
                 Kind kind = wanted;
                 wanted = null;
                 swing(client, player, weapon.get(), kind == Kind.HEAVY);
@@ -205,6 +238,7 @@ final class ClientSwings {
         next.start = ticks;
         next.length = started.get().length();
         pending = next;
+        hitDue = ticks + (long) Math.ceil(next.swing.attack().hitAt() * next.length);
         // The server has to know which item is held before it hears of the swing.
         ((MultiPlayerGameModeAccessor) client.gameMode).slop_combat$sendCarriedItem();
         ClientPlayNetworking.send(
@@ -258,11 +292,13 @@ final class ClientSwings {
                 timer = new SwingTimer();
             }
             pending = null;
+            hitDue = 0;
             return;
         }
         // The server's combo and speed count, for instance right after switching weapons.
         timer.correct(reply.step(), reply.length() - pending.length);
         pending.length = reply.length();
+        hitDue = pending.start + (long) Math.ceil(pending.swing.attack().hitAt() * pending.length);
         var light = pending.weapon.moveset().light();
         pending.swing =
                 new SwingTimer.Swing(

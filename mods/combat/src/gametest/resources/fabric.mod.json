@@ -6,8 +6,10 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
+      "io.github.virtuouz.slop.combat.test.BlockGameTest",
       "io.github.virtuouz.slop.combat.test.JoinCheckGameTest",
       "io.github.virtuouz.slop.combat.test.MovesetGameTest",
+      "io.github.virtuouz.slop.combat.test.RollGameTest",
       "io.github.virtuouz.slop.combat.test.SwingGameTest"
     ]
   }

@@ -13,8 +13,11 @@ public record CombatConfig(
         double staminaPerSecond,
         double staminaDelaySeconds,
         double heavyCost,
-        double heavyHoldSeconds) {
-    public static final CombatConfig DEFAULT = new CombatConfig(100, 20, 1, 20, 0.3);
+        double heavyHoldSeconds,
+        RollConfig roll,
+        BlockSettings block) {
+    public static final CombatConfig DEFAULT =
+            new CombatConfig(100, 20, 1, 20, 0.3, RollConfig.DEFAULT, BlockSettings.DEFAULT);
 
     public static final Codec<CombatConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -43,7 +46,10 @@ public record CombatConfig(
                                                     "heavy_hold_seconds",
                                                     number("heavy_hold_seconds", 0.1, 2),
                                                     DEFAULT.heavyHoldSeconds())
-                                            .forGetter(CombatConfig::heavyHoldSeconds))
+                                            .forGetter(CombatConfig::heavyHoldSeconds),
+                                    RollConfig.CODEC.forGetter(CombatConfig::roll),
+                                    Settings.setting("block", BlockSettings.CODEC, DEFAULT.block())
+                                            .forGetter(CombatConfig::block))
                             .apply(i, CombatConfig::new));
 
     private static ConfigFile<CombatConfig> file;

@@ -70,8 +70,9 @@ public final class VisibleBosses {
         BossPoses.Pose last = POSES.put(pose.entity(), pose);
         // Told again about the same move, it keeps the start of its wind-up.
         if (last == null || last.serial() != pose.serial() || !last.move().equals(pose.move())) {
-            MOVE_STARTS.put(pose.entity(), time);
-            MOVE_TICKS.put(pose.entity(), pose.strikeIn());
+            // One who joins late is told how much of the wind-up is left.
+            MOVE_STARTS.put(pose.entity(), time - (pose.windUp() - pose.strikeIn()));
+            MOVE_TICKS.put(pose.entity(), pose.windUp());
         }
     }
 
@@ -128,14 +129,20 @@ public final class VisibleBosses {
         return BODIES.get(entity.getId());
     }
 
+    /** Ticks since the last move began, or 0. */
+    public static float passed(Entity entity, float partialTick) {
+        Long start = MOVE_STARTS.get(entity.getId());
+        return start == null ? 0 : entity.level().getGameTime() - start + partialTick;
+    }
+
+    /** How long the last move's wind-up is, in ticks, and at least 1. */
+    public static int windUpTicks(Entity entity) {
+        return Math.max(1, MOVE_TICKS.getOrDefault(entity.getId(), 1));
+    }
+
     /** How much of the move's wind-up has passed, from 0 to 1. */
     public static float windUp(Entity entity, float partialTick) {
-        Long start = MOVE_STARTS.get(entity.getId());
-        if (start == null) {
-            return 0;
-        }
-        float passed = entity.level().getGameTime() - start + partialTick;
-        return Math.clamp(passed / Math.max(1, MOVE_TICKS.get(entity.getId())), 0, 1);
+        return Math.clamp(passed(entity, partialTick) / windUpTicks(entity), 0, 1);
     }
 
     public static List<String> marks(Entity entity) {

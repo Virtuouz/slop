@@ -19,6 +19,10 @@
   from Leather to Diamond look like vanilla ones (`look_distance`).
 - Creepers from Leather to Diamond have their own looks, with their own walks, warnings, fuse and
   death (with `tier_looks` on).
+- Zombies from Leather to Diamond have their own looks: four different dead, a rusted plate that
+  falls off, and one that lies in its grave and gets up again (with `tier_looks` on). It is heard
+  getting up a little earlier than before.
+- Attacks are seen on the tick they hit, on every boss and look. They were shown about 3 ticks late.
 - A creeper's body shrinks again when its fuse is called off, and a mob lying asleep in its grave
   is drawn lying down.
 - All seven titled minibosses have their own model, animations and attacks, and each is a different
@@ -58,8 +62,8 @@
 - Iron and Diamond zombies have their own abilities, weaker forms of the Charnel Titan's: a
   Rustbound Corpse slams the ground or wears a plate on its back, and a Corpse Goliath drags you in
   with a chain and gets up from its grave unless you stand on it.
-- Iron and Diamond skeletons have their own magic: a Boneguard's enchanted arrow hangs in the air
-  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Carrion Stag
+- Iron and Diamond skeletons have their own magic: a Runebound Adept's enchanted arrow hangs in the air
+  before it flies, or his unsteady magic backfires when you hit him mid-draw, and a Fleshless Magus
   closes a ring of bone shards on you and burns away his flesh with each spell.
 - Iron and Diamond endermen have their own abilities, weaker forms of the Rift Colossus's: a
   Riftwalker steps out behind you or sends a homing orb, and a Faceless Omen burns those who look

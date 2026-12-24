@@ -3,7 +3,12 @@
   "package": "io.github.virtuouz.slop.combat.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlockingMixin",
     "LivingEntityAccessor",
+    "RollEntityMixin",
+    "RollLivingEntityMixin",
+    "RollPlayerMixin",
+    "RollProjectileMixin",
     "PlayerMixin",
     "ServerGamePacketListenerMixin"
   ],

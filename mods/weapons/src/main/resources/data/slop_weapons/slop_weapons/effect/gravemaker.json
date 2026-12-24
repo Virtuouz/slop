@@ -1,0 +1,16 @@
+{
+  "trigger": { "type": "slop_weapons:every_n_hits", "n": 5, "same_enemy": true },
+  "actions": [
+    {
+      "type": "slop_weapons:if_boss",
+      "then": [
+        { "type": "slop_weapons:extra_hit_damage", "fraction": 0.3 },
+        { "type": "slop_weapons:stagger", "points": 20 }
+      ],
+      "otherwise": [ { "type": "slop_weapons:pin", "seconds": 2 } ]
+    }
+  ],
+  "price": { "type": "per_unit", "points": 1 },
+  "share": [0.15, 0.15],
+  "weight": 0
+}

@@ -1,13 +1,18 @@
 package io.github.virtuouz.slop.weapons.client;
 
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.Rework;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.WorkbenchMenu;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries.Fitting;
+import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -20,8 +25,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The weapon workbench: pick the blade or the handle, then a part, then swap. It only shows and
- * asks; the server decides.
+ * The weapon workbench: pick the blade or the handle, then a part, then swap; or pick a gem slot,
+ * then set. It only shows and asks; the server decides.
  */
 public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu> {
     private static final ResourceLocation BACKGROUND =
@@ -34,10 +39,13 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
     private final List<Button> rows = new ArrayList<>();
     private Button bladeTab;
     private Button handleTab;
+    private Button gemsTab;
     private Button swap;
-    // Which end of the weapon the list shows. Gems will be another choice here.
+    // Which end of the weapon the list shows, unless it shows the gems.
     private Part.Slot end = Part.Slot.BLADE;
+    private boolean gems;
     private ResourceLocation picked;
+    private int pickedGem = -1;
     private int scroll;
 
     public WorkbenchScreen(WorkbenchMenu menu, Inventory inventory, Component title) {
@@ -50,8 +58,9 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
     @Override
     protected void init() {
         super.init();
-        bladeTab = tab("blade", Part.Slot.BLADE, 42);
-        handleTab = tab("handle", Part.Slot.HANDLE, 106);
+        bladeTab = tab("blade", 42, () -> show(false, Part.Slot.BLADE));
+        handleTab = tab("handle", 85, () -> show(false, Part.Slot.HANDLE));
+        gemsTab = tab("gems", 128, () -> show(true, end));
         rows.clear();
         for (int i = 0; i < ROWS; i++) {
             int row = i;
@@ -66,23 +75,27 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
                         Button.builder(
                                         Component.translatable("workbench.slop_weapons.swap"),
                                         button -> swap())
-                                .bounds(leftPos + 7, topPos + 70, 32, 16)
+                                .bounds(leftPos + 7, topPos + 78, 32, 14)
                                 .build());
         update();
     }
 
-    private Button tab(String name, Part.Slot slot, int x) {
+    private Button tab(String name, int x, Runnable chosen) {
         return addRenderableWidget(
                 Button.builder(
                                 Component.translatable("workbench.slop_weapons." + name),
-                                button -> {
-                                    end = slot;
-                                    picked = null;
-                                    scroll = 0;
-                                    update();
-                                })
-                        .bounds(leftPos + x, topPos + 18, 63, 14)
+                                button -> chosen.run())
+                        .bounds(leftPos + x, topPos + 18, 41, 14)
                         .build());
+    }
+
+    private void show(boolean gemList, Part.Slot slot) {
+        gems = gemList;
+        end = slot;
+        picked = null;
+        pickedGem = -1;
+        scroll = 0;
+        update();
     }
 
     private ItemStack weapon() {
@@ -93,11 +106,32 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
         return menu.getSlot(WorkbenchMenu.MATERIAL).getItem();
     }
 
+    private ItemStack gem() {
+        return menu.getSlot(WorkbenchMenu.GEM).getItem();
+    }
+
+    private int gemRows() {
+        return Rework.gemRows(menu.registries(), weapon(), Network.shown().gemsPerWeapon());
+    }
+
+    /** The gem in the picked slot, which setting another one would break. */
+    private Optional<ResourceLocation> old() {
+        List<ResourceLocation> set = Weapons.data(weapon()).gems();
+        return pickedGem >= 0 && pickedGem < set.size()
+                ? Optional.of(set.get(pickedGem))
+                : Optional.empty();
+    }
+
     private List<Fitting> offered() {
         return Rework.offered(menu.registries(), weapon(), end);
     }
 
     private void pick(int row) {
+        if (gems) {
+            pickedGem = scroll + row;
+            update();
+            return;
+        }
         List<Fitting> parts = offered();
         if (scroll + row < parts.size()) {
             picked = parts.get(scroll + row).id();
@@ -106,6 +140,15 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
     }
 
     private void swap() {
+        if (gems) {
+            if (pickedGem >= 0) {
+                minecraft.gameMode.handleInventoryButtonClick(
+                        menu.containerId, WorkbenchMenu.GEM_BUTTONS + pickedGem);
+                pickedGem = -1;
+                update();
+            }
+            return;
+        }
         int button = Rework.parts(menu.registries()).indexOf(picked);
         if (button >= 0) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
@@ -119,6 +162,14 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
 
     /** Brings the buttons in line with what lies in the slots. */
     private void update() {
+        bladeTab.setMessage(tabName("blade", !gems && end == Part.Slot.BLADE));
+        handleTab.setMessage(tabName("handle", !gems && end == Part.Slot.HANDLE));
+        gemsTab.setMessage(tabName("gems", gems));
+        swap.setMessage(line(!gems ? "swap" : old().isPresent() ? "break" : "set"));
+        if (gems) {
+            updateGems();
+            return;
+        }
         List<Fitting> parts = offered();
         scroll = Math.max(0, Math.min(scroll, parts.size() - ROWS));
         // The weapon changed, or the swap is done.
@@ -126,8 +177,6 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
                 || Rework.fitted(weapon(), end).equals(Optional.ofNullable(picked))) {
             picked = null;
         }
-        bladeTab.setMessage(marked(line("blade"), end == Part.Slot.BLADE));
-        handleTab.setMessage(marked(line("handle"), end == Part.Slot.HANDLE));
         for (int i = 0; i < ROWS; i++) {
             Button row = rows.get(i);
             row.visible = scroll + i < parts.size();
@@ -149,6 +198,63 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
                 picked != null
                         && Rework.shownPartRefusal(menu.registries(), weapon(), picked).isEmpty()
                         && Rework.payRefusal(menu.registries(), weapon(), payment()).isEmpty();
+    }
+
+    private void updateGems() {
+        int count = gemRows();
+        scroll = Math.max(0, Math.min(scroll, count - ROWS));
+        if (pickedGem >= count) {
+            pickedGem = -1;
+        }
+        List<ResourceLocation> set = Weapons.data(weapon()).gems();
+        for (int i = 0; i < ROWS; i++) {
+            Button row = rows.get(i);
+            int slot = scroll + i;
+            row.visible = slot < count;
+            if (!row.visible) {
+                continue;
+            }
+            row.active = true;
+            Component name =
+                    slot < set.size()
+                            ? line("gem.full", slot + 1, GemItem.name(set.get(slot)))
+                            : line("gem.empty", slot + 1);
+            row.setMessage(slot == pickedGem ? lit(name) : name);
+            row.setTooltip(slot < set.size() ? Tooltip.create(about(set.get(slot))) : null);
+        }
+        swap.setTooltip(
+                old().filter(old -> !gem().isEmpty())
+                        .map(old ->
+                                Tooltip.create(
+                                        line(
+                                                "gem.breaks.about",
+                                                GemItem.name(old),
+                                                gem().getHoverName())))
+                        .orElse(null));
+        swap.active =
+                pickedGem >= 0
+                        && Rework.shownGemRefusal(menu.registries(), weapon(), gem(), pickedGem)
+                                .isEmpty();
+    }
+
+    private Component about(ResourceLocation id) {
+        MutableComponent about = Component.empty();
+        WeaponRegistries.get(menu.registries(), WeaponRegistries.GEMS, id)
+                .ifPresent(data -> {
+                    List<Component> lines = data.behavior().describe();
+                    for (int i = 0; i < lines.size(); i++) {
+                        about.append(i == 0 ? "" : "\n").append(lines.get(i));
+                    }
+                });
+        return about;
+    }
+
+    private static Component tabName(String key, boolean chosen) {
+        return chosen ? lit(line(key)) : line(key);
+    }
+
+    private static Component lit(Component name) {
+        return name.copy().withStyle(ChatFormatting.UNDERLINE, ChatFormatting.GOLD);
     }
 
     private static Component marked(Component name, boolean chosen) {
@@ -187,7 +293,7 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
 
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (offered().size() > ROWS && vertical != 0) {
+        if ((gems ? gemRows() : offered().size()) > ROWS && vertical != 0) {
             scroll -= (int) Math.signum(vertical);
             update();
             return true;
@@ -216,6 +322,26 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
         int color = TEXT;
         if (weapon().isEmpty()) {
             status = line("insert");
+        } else if (gems) {
+            Optional<Component> refusal =
+                    gemRows() == 0
+                            ? Optional.of(line("gem.no_gem_slot"))
+                            : pickedGem < 0
+                                    ? Optional.empty()
+                                    : Rework.shownGemRefusal(
+                                            menu.registries(), weapon(), gem(), pickedGem);
+            if (refusal.isPresent()) {
+                status = refusal.get();
+                color = WARNING;
+            } else if (pickedGem < 0) {
+                status = line("gem.pick");
+            } else if (old().isPresent()) {
+                // Said before the button is pressed.
+                status = line("gem.breaks", GemItem.name(old().get()));
+                color = WARNING;
+            } else {
+                status = line("gem.ready", gem().getHoverName());
+            }
         } else {
             Optional<Component> refusal =
                     picked == null
