@@ -1,0 +1,41 @@
+{
+  "size": 1.45,
+  "speeds": {
+    "walk": 2.5
+  },
+  "strikes": {
+    "attack": 0.45,
+    "lesser_hex": 1.5,
+    "lantern_thread": 1.5,
+    "ash_step": 0.5
+  },
+  "tracking": {
+    "bone": "look",
+    "range": 8,
+    "yaw": 40,
+    "pitch": 25
+  },
+  "parts": {
+    "holding_potion": {
+      "hide": [
+        "vial"
+      ]
+    },
+    "holding_splash_potion": {
+      "hide": [
+        "vial"
+      ]
+    },
+    "holding_lingering_potion": {
+      "hide": [
+        "vial"
+      ]
+    },
+    "curse_touch": {
+      "show": [
+        "curse_glow_left",
+        "curse_glow_right"
+      ]
+    }
+  }
+}
