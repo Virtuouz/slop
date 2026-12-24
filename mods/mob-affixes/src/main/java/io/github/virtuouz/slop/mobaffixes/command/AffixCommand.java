@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
+import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
@@ -17,6 +18,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest.InvalidRequestExcepti
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -165,7 +167,7 @@ public final class AffixCommand {
         String name = StringArgumentType.getString(context, "move");
         if (entity instanceof Mob mob) {
             if (target instanceof LivingEntity living) {
-                mob.setTarget(living);
+                Aggro.turnTo(mob, living);
             }
             if (Behaviors.startMove(mob, name)) {
                 context.getSource()
@@ -247,6 +249,10 @@ public final class AffixCommand {
         }
         Component description = describe(mob);
         source.sendSuccess(() -> description, false);
+        if (AffixedMobs.get(mob).tier() != Tier.NONE) {
+            Component aggro = describeAggro(mob);
+            source.sendSuccess(() -> aggro, false);
+        }
         return 1;
     }
 
@@ -266,6 +272,20 @@ public final class AffixCommand {
                 keywords,
                 Math.round(mob.getHealth()),
                 Math.round(mob.getMaxHealth()));
+    }
+
+    /** Whom it fights, and the damage it remembers. */
+    private static Component describeAggro(Mob mob) {
+        LivingEntity target = mob.getTarget();
+        String list =
+                Aggro.damage(mob).stream()
+                        .map(entry -> entry.name() + " " + Math.round(entry.damage() * 10) / 10.0)
+                        .collect(Collectors.joining(", "));
+        return text(
+                "inspect.aggro",
+                "target %s, damage %s",
+                target == null ? "none" : target.getDisplayName(),
+                list.isEmpty() ? "none" : list);
     }
 
     /** Open to every player. */
