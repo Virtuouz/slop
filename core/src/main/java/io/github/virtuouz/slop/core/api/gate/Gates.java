@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.api.gate;
 import io.github.virtuouz.slop.core.impl.GateRules;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -45,6 +46,15 @@ public final class Gates {
      */
     public static ResourceLocation spawnGate(EntityType<?> entity) {
         return EntityType.getKey(entity).withPrefix("spawn/");
+    }
+
+    /**
+     * Tells which facts can't happen any more, such as for a miniboss that a mod's config has
+     * switched off. A gate that can't open for that reason is named in the log when the server
+     * starts. Call it once, when the mod loads.
+     */
+    public static void neverHappens(Predicate<ResourceLocation> facts) {
+        GateRules.neverHappens(facts);
     }
 
     /** Shows a closed gate's hint to a player, above the hotbar. Does nothing for an open one. */

@@ -25,7 +25,7 @@ For operators.
 | `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
 | `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
-| `/slop_bosses move <name>` | Starts one of its moves: `dance` for Morwenna |
+| `/slop_bosses move <name>` | Starts one of its moves: `dance` or `teleport` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
 
@@ -33,6 +33,44 @@ The boss `placeholder` is a plain figure for trying these out.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
+
+## The order of our world
+
+[Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
+them; nothing brings these bosses into a world by itself yet, and `/slop_bosses spawn` ignores them.
+
+| Boss | Comes after | Hint |
+| --- | --- | --- |
+| Aveline | Three great horrors | The throne stays empty until three great horrors lie dead |
+| Ondine | Three great horrors | Her dream holds until three great nightmares lie dead |
+| Morwenna | Aveline and Ondine, both | The black sun waits for the ash and the dream to die |
+| Celophane | The first death of the Ender Dragon, whatever was skipped before | No star will fall while the dragon still flies |
+
+A **great horror** is a Netherite or Nether Star boss of Slop Mob Affixes. Three of different
+families count: the Charnel Titan, the Marrow King, the Bloodfire Behemoth, the Crimson Matriarch,
+the Rift Colossus, the Blight Matron and the Crimson Pontiff are the seven. Killing one of them again
+adds nothing. Without Slop Mob Affixes, Aveline and Ondine are open from the start. The Ender Dragon,
+the Nether, the End and Frater 474 have no gate.
+
+**A world that was already played.** Bosses that fell before the world kept count aren't known,
+apart from the dragon. Fight them again, or as an operator open a gate for good:
+
+```
+/slop gates open slop_bosses:spawn/aveline
+/slop gates open slop_bosses:spawn/ondine
+/slop gates open slop_bosses:spawn/morwenna
+```
+
+`/slop gates reset <gate>` undoes it. `"gates": false` in `config/slop_core.json` switches all gates
+off.
+
+**Fewer than three titles.** If the config of Slop Mob Affixes leaves fewer than three of those
+bosses (their titles switched off, or their mobs excluded), Aveline and Ondine can't be earned. The
+log warns at the server's start. Switch titles on again, open the two gates as above, or replace them
+in a data pack. The same helps if the config never lets Netherite bosses spawn, which is not noticed.
+
+**For pack makers.** The gates are `data/slop_bosses/slop_gate/spawn/<boss>.json`; a data pack
+replaces them, with their number and hint. Aveline and Ondine each have their own copy of the list.
 
 ## Black hole
 
@@ -128,6 +166,20 @@ Its numbers are in the config under `morwenna.dance`: `beat_seconds`, `fast_beat
 `ring_radius`, `ring_pillars` and `pillar` with its `width`, `height`, `rise_seconds`,
 `burn_seconds`, `fade_seconds`, `damage`, `hit_seconds`, `fire_seconds` and
 `fire_resistant_share`.
+
+**Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
+health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
+nearest player, in sight and in her arena. She can be hit while she sinks and while she rises, not in
+between. The pool she left holds and drowns whoever stands in it for 4 seconds, and shrinks. Below a
+third of her health, further pools open with the true one: she is the one that comes up with her sun.
+She looks for flat, dry ground 9 blocks wide; failing that, 7 wide with one block of difference, then
+5 wide with two, where her pool is drawn smaller. Never over lava or a drop. With nowhere to go she
+stays, and pillars close around her instead.
+
+Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_seconds`,
+`pause_seconds`, `close_range`, `close_seconds`, `close_damage_share`, `min_distance`,
+`max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage`, `decoys`,
+`answer_radius` and `answer_pause_seconds`.
 
 ## Arena reset
 

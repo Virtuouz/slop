@@ -5,8 +5,12 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.follower.Followers;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -17,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -32,6 +37,8 @@ import org.jetbrains.annotations.Nullable;
  * Pillars#call}, places no blocks and is never saved. It goes with whoever called it.
  */
 public class Pillar extends Entity {
+    // Said once each in the log.
+    private static final Set<String> UNKNOWN_LOOKS = new HashSet<>();
     private static final EntityDataAccessor<String> LOOK =
             SynchedEntityData.defineId(Pillar.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> AGE =
@@ -185,14 +192,24 @@ public class Pillar extends Entity {
         return entity == owner || owner instanceof Boss boss && Followers.sameSide(boss, entity);
     }
 
+    // A look without a damage type of its own, a mistyped one, hurts as black flame.
     private DamageSource source(ServerLevel level) {
-        return new DamageSource(
-                level.registryAccess()
-                        .registryOrThrow(Registries.DAMAGE_TYPE)
-                        .getHolderOrThrow(
-                                ResourceKey.create(Registries.DAMAGE_TYPE, SlopBosses.id(look()))),
-                this,
-                owner);
+        Registry<DamageType> types = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        Holder<DamageType> type =
+                types.getHolder(damageType(look()))
+                        .<Holder<DamageType>>map(found -> found)
+                        .orElseGet(() -> {
+                            if (UNKNOWN_LOOKS.add(look())) {
+                                SlopBosses.LOGGER.warn(
+                                        "No damage type slop_bosses:{}, using black_flame", look());
+                            }
+                            return types.getHolderOrThrow(damageType("black_flame"));
+                        });
+        return new DamageSource(type, this, owner);
+    }
+
+    private static ResourceKey<DamageType> damageType(String name) {
+        return ResourceKey.create(Registries.DAMAGE_TYPE, SlopBosses.id(name));
     }
 
     @Override

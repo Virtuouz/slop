@@ -3,6 +3,9 @@
 The base for five bosses of their own. Morwenna has the first of her fight; the others have none
 yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 
+- An order between the bosses: scenes can't bring Aveline or Ondine before three great horrors of
+  different families have fallen, Morwenna before both of those, or Celophane before the Ender
+  Dragon. A player who is near learns why. Data packs can change it.
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
@@ -30,5 +33,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.
 - Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.
+- Morwenna leaves those who crowd her: she sinks into her pool and rises from another, and the pool
+  she left stays dangerous for a while.
 - Possession, for the fights to come: a player's body attacks the others for a few seconds, with
   their weapon and their health, while they look on. `/slop_bosses possess` tries it.
