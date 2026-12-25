@@ -39,16 +39,16 @@ import org.slf4j.LoggerFactory;
  * nothing unless started with {@code :testbed:runBossShots}.
  *
  * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
- * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command
- * or {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
+ * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
+ * {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
  * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
  * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
  * hides the hud and the hand, {@code flashes off} turns off the game's flashes, and {@code steady}
- * keeps the camera still when the player is hurt or slowed, and shows the dark brightly. {@code view} and
- * {@code film} are those of {@link Film}, {@code press} that of {@link Keys}.
+ * keeps the camera still when the player is hurt or slowed, and shows the dark brightly. {@code
+ * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys}.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;

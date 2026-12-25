@@ -90,6 +90,11 @@ public class Boss extends Monster implements Animated {
     private static final EntityDataAccessor<Boolean> ARRIVING =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Float> WEAR =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> AWAKE =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
+
     private static final double MOST_HEALTH = 1024;
     private static final int THINK_TICKS = 10;
     private static final int BAR_TICKS = 5;
@@ -130,6 +135,9 @@ public class Boss extends Monster implements Animated {
     private int phase;
     private int animationLeft;
     private int homeTicks;
+    // What wear() was a tick ago, for drawing between the two.
+    private float wearBefore;
+    private float wearNow;
 
     private record Move(Vec3 to, double speed) {}
 
@@ -219,6 +227,8 @@ public class Boss extends Monster implements Animated {
         builder.define(GONE, false);
         builder.define(FAREWELL, false);
         builder.define(JUMPS, 0);
+        builder.define(WEAR, 0F);
+        builder.define(AWAKE, 0);
     }
 
     // Set up
@@ -363,6 +373,34 @@ public class Boss extends Monster implements Animated {
         return Bones.read(entityData.get(HIDDEN));
     }
 
+    /** How far it is in its second worn state, from 0 to 1, for a model that has one. */
+    public float wear() {
+        return entityData.get(WEAR);
+    }
+
+    public void setWear(float wear) {
+        entityData.set(WEAR, Math.clamp(wear, 0, 1));
+    }
+
+    @Override
+    public float wear(float partialTick) {
+        return Mth.lerp(partialTick, wearBefore, wearNow);
+    }
+
+    @Override
+    public int awake() {
+        return entityData.get(AWAKE);
+    }
+
+    void setAwake(int instruments) {
+        entityData.set(AWAKE, instruments);
+    }
+
+    @Override
+    public float scattered(float partialTick) {
+        return behavior.scattered(this, partialTick);
+    }
+
     @Override
     public boolean isDying() {
         return isDeadOrDying();
@@ -423,6 +461,22 @@ public class Boss extends Monster implements Animated {
     /** In its weak state: held still, and every hit counts for more. */
     public boolean isWeak() {
         return entityData.get(WEAK);
+    }
+
+    /**
+     * Keeps it in its arrival, unhurt and still, until {@link #finishArrival}: for a scene that
+     * brings it in and takes longer than the arrival of the settings.
+     */
+    public void awaitArrival() {
+        arrivalLeft = Integer.MAX_VALUE;
+        entityData.set(ARRIVING, true);
+    }
+
+    /** Ends the arrival in the next tick. */
+    public void finishArrival() {
+        if (arrivalLeft > 0) {
+            arrivalLeft = 1;
+        }
     }
 
     /**
@@ -602,6 +656,8 @@ public class Boss extends Monster implements Animated {
             prepare();
         }
         super.tick();
+        wearBefore = tickCount <= 1 ? wear() : wearNow;
+        wearNow = wear();
         if (kind.rooted()) {
             yBodyRot = getYRot();
         }
@@ -750,7 +806,7 @@ public class Boss extends Monster implements Animated {
     }
 
     private void move() {
-        if (isNoAi() || isWeak()) {
+        if (isNoAi() || isWeak() || behavior.hovers()) {
             return;
         }
         if (fight.engaged()) {
@@ -1040,7 +1096,7 @@ public class Boss extends Monster implements Animated {
             removeParts();
             removeBar();
             // A flying boss falls: its death is posed on the ground.
-            if (!kind.rooted()) {
+            if (!kind.rooted() && !behavior.hovers()) {
                 setNoGravity(false);
             }
             entityData.set(FAREWELL, kind.farewellTicks() > 0 && !dead);
@@ -1263,6 +1319,7 @@ public class Boss extends Monster implements Animated {
         own.putString("idle", idleAnimation());
         own.putString("walk", walkAnimation());
         own.putString("hidden", entityData.get(HIDDEN));
+        own.putFloat("wear", wear());
         if (barName != null) {
             own.putString(
                     "bar_name", Component.Serializer.toJson(barName, level().registryAccess()));
@@ -1294,6 +1351,7 @@ public class Boss extends Monster implements Animated {
         loop(own.getString("loop"));
         setGait(own.getString("idle"), own.getString("walk"));
         entityData.set(HIDDEN, own.getString("hidden"));
+        setWear(own.getFloat("wear"));
         barName =
                 own.contains("bar_name")
                         ? Component.Serializer.fromJson(
@@ -1308,7 +1366,7 @@ public class Boss extends Monster implements Animated {
         behavior.load(own);
         // Its arrival goes on, with the animation from the start.
         if (arrivalLeft > 0) {
-            play("spawn", arrivalLeft);
+            play("spawn", Math.min(arrivalLeft, ticks(settings().arrivalSeconds())));
         }
     }
 }

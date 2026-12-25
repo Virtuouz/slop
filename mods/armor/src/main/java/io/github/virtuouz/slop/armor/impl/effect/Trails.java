@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.armor.impl.effect;
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
+import io.github.virtuouz.slop.core.api.gear.effect.Foes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -82,12 +83,24 @@ final class Trails {
         try {
             for (LivingEntity foe :
                     Foes.near(owner, spot.level, spot.at, RADIUS, Optional.empty())) {
-                EffectContext on = ArmorEffects.against(spot.context, owner, foe);
+                EffectContext on = against(spot.context, owner, foe);
                 spot.actions.forEach(action -> action.run(on));
             }
         } finally {
             acting = null;
         }
+    }
+
+    /** The player may be another entity by now, after a death. */
+    private static EffectContext against(
+            EffectContext context, ServerPlayer owner, LivingEntity foe) {
+        return new EffectContext(
+                owner,
+                Optional.of(foe),
+                context.effect(),
+                context.event(),
+                context.strength(),
+                context.damage());
     }
 
     static void clear() {

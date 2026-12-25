@@ -158,6 +158,36 @@ public final class ArenaReset {
         });
     }
 
+    /** The chunks an area reaches into: none if its file can't be read. */
+    public static List<ChunkPos> chunks(ResourceLocation area) {
+        ArenaArea found;
+        try {
+            found = ArenaAreas.get(area);
+        } catch (JsonParseException e) {
+            return List.of();
+        }
+        List<ChunkPos> chunks = new ArrayList<>();
+        for (int x = (found.centerX - found.radius) >> 4;
+                x <= (found.centerX + found.radius) >> 4;
+                x++) {
+            for (int z = (found.centerZ - found.radius) >> 4;
+                    z <= (found.centerZ + found.radius) >> 4;
+                    z++) {
+                if (found.covers(
+                        Math.clamp(found.centerX, x << 4, (x << 4) + 15),
+                        Math.clamp(found.centerZ, z << 4, (z << 4) + 15))) {
+                    chunks.add(new ChunkPos(x, z));
+                }
+            }
+        }
+        return chunks;
+    }
+
+    /** Whether a reset that starts now would cover this chunk. */
+    public static boolean covers(ServerLevel level, ChunkPos chunk) {
+        return ResetJob.ready(level, chunk.toLong());
+    }
+
     public static boolean isRunning(ServerLevel level) {
         return ResetSaved.get(level).job != null;
     }

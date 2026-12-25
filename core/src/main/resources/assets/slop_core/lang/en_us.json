@@ -21,5 +21,7 @@
   "config.slop_core.debug_logging": "Debug logging",
   "config.slop_core.gates": "Gates",
   "config.slop_core.vanilla_effect_packets": "Effect packets for players without the mod",
-  "config.slop_core.armor_gems": "Gems at work on worn gear"
+  "config.slop_core.armor_gems": "Gems at work on worn gear",
+  "slop_core.may_move.held": "Something else holds your body",
+  "slop_core.may_move.broken": "Something keeps you here"
 }

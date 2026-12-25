@@ -47,4 +47,19 @@ public interface Animated {
     default boolean isFlinching() {
         return false;
     }
+
+    /** How far the change to its second worn state is, from 0 to 1. See {@code Bula}. */
+    default float wear(float partialTick) {
+        return 0;
+    }
+
+    /** The instruments that are awake, a bit for each. */
+    default int awake() {
+        return 0;
+    }
+
+    /** How far its body has come apart into pieces that drift away, from 0 to 1. */
+    default float scattered(float partialTick) {
+        return 0;
+    }
 }

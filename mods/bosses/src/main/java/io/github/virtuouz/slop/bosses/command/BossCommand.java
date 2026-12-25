@@ -44,6 +44,7 @@ public final class BossCommand {
                         .then(prop())
                         .then(BeamCommand.node())
                         .then(FollowerCommand.followers())
+                        .then(BulaCommand.node())
                         .then(move()));
     }
 

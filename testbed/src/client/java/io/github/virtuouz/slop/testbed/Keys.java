@@ -42,15 +42,14 @@ final class Keys {
     static void tick() {
         HELD.replaceAll((key, left) -> left - 1);
         HELD.entrySet()
-                .removeIf(
-                        held -> {
-                            if (held.getValue() < 0) {
-                                held.getKey().setDown(false);
-                                return true;
-                            }
-                            // The game lets go of all keys when its window loses the focus.
-                            held.getKey().setDown(true);
-                            return false;
-                        });
+                .removeIf(held -> {
+                    if (held.getValue() < 0) {
+                        held.getKey().setDown(false);
+                        return true;
+                    }
+                    // The game lets go of all keys when its window loses the focus.
+                    held.getKey().setDown(true);
+                    return false;
+                });
     }
 }

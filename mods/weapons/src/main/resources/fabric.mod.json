@@ -3,7 +3,7 @@
   "id": "slop_weapons",
   "version": "${version}",
   "name": "Slop Weapons",
-  "description": "Swords, daggers and hammers with a known total power. In development.",
+  "description": "Weapons put together from heads and handles, with a known total power. In development.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
@@ -20,7 +20,7 @@
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.13.0"
+    "slop_core": ">=0.17.0"
   },
   "suggests": {
     "slop_tooltips": "*"

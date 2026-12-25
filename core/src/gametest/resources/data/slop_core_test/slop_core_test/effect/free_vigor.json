@@ -1,0 +1,1 @@
+{"attribute": "minecraft:generic.max_health", "operation": "add_value", "slots": ["head", "chest", "legs"]}

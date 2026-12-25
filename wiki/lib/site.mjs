@@ -19,6 +19,8 @@ import { checkFields, checkSections, fill, number, readFolder } from './texts.mj
 const STATES = { done: 'Done', work: 'In work', planned: 'Planned', ready: 'Next', waiting: 'Waiting', dropped: 'Dropped' };
 // The code that draws the pictures: when it changes, all are drawn again.
 const DRAWING = ['draw.mjs', 'png.mjs', '../site/model.js', '../site/weapon.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join();
+// Looks of bosses that no player meets and that the wiki doesn't tell of either.
+const KEPT = new Set(['bula pristine']);
 const COMMON = ['state', 'issues', 'label', 'spoiler', 'color'];
 
 /**
@@ -410,7 +412,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     if (!text.intro) problems.add(text.file, 'the text about the boss, above the first heading, is missing');
     if (!['command', 'world'].includes(text.head.met)) problems.add(text.file, 'needs "met: world" if players meet this boss in a normal world, or "met: command"');
     // A model with the viewer's own skin can't be shown: the skin isn't ours.
-    const looks = Object.entries(b.looks).filter(([, l]) => !l.viewer_skin);
+    // Nor is one shown that is kept back for later.
+    const looks = Object.entries(b.looks).filter(([n, l]) => !l.viewer_skin && !KEPT.has(`${b.id} ${n}`));
     checkSections(text, new Map([
       ...[...b.abilities.keys()].map(a => [a, `the ability ${a}`]),
       ...b.followers.map(f => [f.id, f.name]),

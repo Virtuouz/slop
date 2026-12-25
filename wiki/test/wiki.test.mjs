@@ -10,7 +10,7 @@ import { changesWiki, judge, reason } from '../check-pr.mjs';
 import { contentOf, fetchClips, fingerprint, readClips } from '../lib/clips.mjs';
 import { blocks, escape } from '../lib/html.mjs';
 import { pick, readSample, stateOf, together } from '../lib/issues.mjs';
-import { readJson, readModel, tierLook } from '../lib/models.mjs';
+import { bossLook, readJson, readModel, tierLook } from '../lib/models.mjs';
 import { readPng, writePng } from '../lib/png.mjs';
 import { buildSite } from '../lib/site.mjs';
 import { leaks, readSpoilers } from '../lib/spoilers.mjs';
@@ -109,8 +109,8 @@ test('nothing gives a surprise away', () => {
     assert.deepEqual(leaks(site.read(f), words), [], f);
     assert.deepEqual(leaks(f, words), []);
   }
-  const hidden = issues.filter(i => [174, 229, 231].includes(i.number));
-  assert.equal(hidden.length, 3);
+  const hidden = issues.filter(i => [173, 174, 229, 231].includes(i.number));
+  assert.equal(hidden.length, 4);
   for (const i of hidden) {
     assert.ok(!site.read('progress/index.html').replace(/data-veil="[^"]*"/g, '').includes(`issues/${i.number}"`), `#${i.number} can be seen`);
     assert.ok(!site.read('search.json').includes(`#${i.number}"`));
@@ -119,7 +119,7 @@ test('nothing gives a surprise away', () => {
   const veils = [...site.read('surprises/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString());
   assert.ok(veils.some(v => v.includes(words[0])));
   const page = fs.readdirSync(path.join(site.out, 'surprise')).map(d => site.read(`surprise/${d}/index.html`));
-  assert.equal(page.length, 2);
+  assert.equal(page.length, 3);
   for (const p of page) {
     assert.match(p, /<title>A surprise · Slop wiki<\/title>/);
     assert.match(p, /property="og:title" content="A surprise"/);
@@ -300,6 +300,18 @@ test('models show what the game shows', () => {
     c.pose(name, 0.4);
     assert.ok(c.matrices.flat().every(Number.isFinite), name);
   }
+});
+
+test('a model with worn states shows one of them at a time', () => {
+  const { model, bones, glow } = readModel(path.join(root, 'mods/bosses/src/main/resources/assets/slop_bosses'), 'entity/bula_worn', 'entity/bula', 'bula_worn');
+  assert.match(glow, /_light\.png$/);
+  const c = new Creature(model, bossLook({ scale: 2, stages: [], dying: [] }, bones));
+  const seen = [0, 1, 2].map(stage => {
+    c.stage = stage;
+    c.pose('idle', 0);
+    return ['whole', 'asleep', 'awake', 'broken'].filter(form => [...bones].some(([name, i]) => name.startsWith(`worn_${form}_`) && c.visible[i]));
+  });
+  assert.deepEqual(seen, [['whole', 'asleep'], ['whole', 'awake'], ['broken']]);
 });
 
 test('png files survive a round trip', () => {

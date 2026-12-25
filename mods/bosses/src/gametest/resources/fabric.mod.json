@@ -12,8 +12,10 @@
       "io.github.virtuouz.slop.bosses.test.GateGameTest",
       "io.github.virtuouz.slop.bosses.test.HitboxGameTest",
       "io.github.virtuouz.slop.bosses.test.GroupGameTest",
+      "io.github.virtuouz.slop.bosses.test.HoldGroundGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
+      "io.github.virtuouz.slop.bosses.test.BulaGameTest",
       "io.github.virtuouz.slop.bosses.test.ForceFieldGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetPathGameTest",
@@ -29,6 +31,7 @@
       "io.github.virtuouz.slop.bosses.test.BeamGameTest",
       "io.github.virtuouz.slop.bosses.test.DoomGameTest",
       "io.github.virtuouz.slop.bosses.test.SkyGameTest",
+      "io.github.virtuouz.slop.bosses.test.CelophaneGameTest",
       "io.github.virtuouz.slop.bosses.test.PossessionGameTest",
       "io.github.virtuouz.slop.bosses.test.SpawnEggGameTest"
     ]

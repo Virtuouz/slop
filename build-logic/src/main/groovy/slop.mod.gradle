@@ -60,6 +60,12 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
             eula = true
         }
     }
+
+    // A run that was killed leaves its world behind, with all its tests had built in it.
+    def testWorld = layout.buildDirectory.dir('run/gameTest/world').get().asFile
+    tasks.named('runGameTest') {
+        doFirst { testWorld.deleteDir() }
+    }
 }
 
 dependencies {
