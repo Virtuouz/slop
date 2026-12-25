@@ -16,5 +16,8 @@ A roll keeps every hit off you for a moment. Blocking with a weapon takes away p
 ### Stagger
 Heavy attacks and perfect blocks fill a boss's stagger bar. A full bar brings on its weak state.
 
+### More
+[Combat](/combat/) explains all of it with drawings, and here are the [settings](/settings/combat/).
+
 ### What you need
 The server and every player need the mod.
