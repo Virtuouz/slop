@@ -1,6 +1,9 @@
 # Unreleased
 
+- Gems are cut stones in dark metal now, told apart by cut, color and what shows inside.
 - Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
+- The weapon workbench and its screen have a new look: a table of dark wood and iron with a vise, a
+  grip jig, a whetstone and files. It is made with leather instead of a bone.
 - The workbench shows the item as it will be before you press the button; point at it for its
   tooltip. With Slop Armor it also takes rolled armor. Costs and results are as before.
 - Weapons are held raised in the third person, and swords and hammers of tiers IV and V larger,

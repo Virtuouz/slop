@@ -16,7 +16,7 @@ They lie in chests, and most places have only some of them. All eight are in anc
 With Slop Combat, armor is light, medium or heavy. Light armor makes rolls cheaper, and heavy armor makes blocks better.
 
 ### The armor workbench
-It sets gems into armor that has a rarity. A gem costs nothing but itself. A new gem breaks the one that was in its slot, and the bench warns you first; everything else about the piece stays. With Slop Weapons, it takes weapons too.
+A leather-topped table with an armor stand, a plate stake and a jeweler's lamp. It sets gems into armor that has a rarity. A gem costs nothing but itself. A new gem breaks the one that was in its slot, and the bench warns you first; everything else about the piece stays. With Slop Weapons, it takes weapons too.
 
 Craft it from an iron ingot, leather and an iron ingot above three stones, with a stone below each end. Cobblestone, blackstone and cobbled deepslate all count as stones.
 

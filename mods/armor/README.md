@@ -78,6 +78,8 @@ Crafted from two iron ingots, a piece of leather and five cobblestone, blackston
 deepslate (ingot, leather, ingot in the top row, three stones under them, two as legs). A pickaxe
 mines it quickest.
 
+A leather-topped table on a stone foot, with an armor stand, a plate stake and a jeweler's lamp.
+
 It sets gems: put rolled armor in the upper slot and a gem in the lowest one, pick a gem slot and
 press Set. The piece as it will be lies next to the text; point at it for its tooltip. A gem that is
 already in that slot breaks, and the screen says so first. A piece can't hold the same gem twice,

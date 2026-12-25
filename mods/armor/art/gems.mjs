@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import zlib from 'node:zlib';
+import { stone } from '../../weapons/art/stone.mjs';
 
 const textures = path.join(
     path.dirname(url.fileURLToPath(import.meta.url)),
@@ -69,7 +70,7 @@ const inside = [
     // Gallows Thread: a thread with a noose.
     ['22255222', '22215222', '22155122', '21511512', '21511512', '22155122', '22215222', '22255222'],
     // Shared Vein: two rings that hold each other.
-    ['25552222', '51115222', '51155552', '51515115', '25555115', '21151115', '22215552', '22221122'],
+    ['22222222', '25554442', '51154114', '51145114', '51145114', '51154114', '25554442', '22222222'],
 ];
 inside.forEach((rows, n) => rows.forEach((row, y) => [...row].forEach((c, x) => {
     const tone = { 1: 88, 2: 150, 3: 184, 4: 214, 5: 255 }[c];
@@ -136,57 +137,13 @@ const cuts = {
     gem_spiders_patience: [[0.41, -1], [1, -0.41], [1, 0.41], [0.41, 1]],
     gem_swallowed_arrow: [[0.15, -1], [0.72, -0.05], [1, 0.65], [0.8, 0.92]],
     gem_gallows_thread: [[0.42, -1], [0.7, -0.74], [0.7, 0.74], [0.42, 1]],
-    gem_shared_vein: [[0.5, -0.8], [1, -0.32], [1, 0.32], [0.5, 0.8]],
+    gem_shared_vein: [[0.55, -0.66], [1, -0.26], [1, 0.26], [0.55, 0.66]],
 };
 const gems = path.join(textures, '../../../data/slop_armor/slop_armor/gem');
-const bright = [1.3, 1.1, 0.8, 0.55, 0.5, 0.6, 0.95, 1.45];
+// At the corners; weapons' gems are held at the sides.
 const claws = [1, 3, 5, 7];
-// Light on a warm stone is warm.
-const light = ([r, , b]) => r > b ? [255, 232, 176] : [255, 255, 255];
-const shade = (color, by) => color.map((c, i) => Math.round(Math.min(255, by <= 1 ? c * by : c + (light(color)[i] - c) * (by - 1))));
 Object.entries(cuts).forEach(([name, right], number) => {
     const file = path.join(gems, `${name.slice(4)}.json`);
     const hex = number ? JSON.parse(fs.readFileSync(file, 'utf8')).color : '#8E8C96';
-    const color = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-    const left = right.map(([x, y]) => [-x, y]);
-    const ring = [left[0], ...right, ...left.slice(1).reverse()];
-    // How far out a point is, 1 on the edge, and the side it belongs to.
-    const where = (x, y) => {
-        let far = 0, side = 0;
-        for (let i = 0; i < 8; i++) {
-            const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % 8];
-            const nx = by - ay, ny = ax - bx;
-            const at = (x * nx + y * ny) / (ax * nx + ay * ny);
-            if (at > far) [far, side] = [at, i];
-        }
-        return { far, side };
-    };
-    const colors = Buffer.alloc(16 * 16 * 4);
-    for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-            const at = (dx, dy) => where((x + dx - 7.5) / 7.9, (y + dy - 7.5) / 7.9);
-            const { far, side } = at(0, 0);
-            if (far > 1) continue;
-            const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => at(dx, dy).far > 1);
-            let c;
-            if (edge) {
-                c = side === 0 || side === 7 ? [84, 82, 94] : [40, 38, 46];
-            } else if (far > 0.56) {
-                c = shade(color, bright[side] + ((side + (far > 0.76)) % 2 ? 0.1 : -0.06));
-            } else {
-                const tone = number ? inside[number - 1][y - 4]?.[x - 4] : top[y - 4]?.[x - 4];
-                c = shade(color, { 1: 0.42, 2: 0.72, 3: 0.9, 4: 1.2, 5: 1.65 }[tone || 2]);
-            }
-            colors.set([...c, 255], (y * 16 + x) * 4);
-        }
-    }
-    // The claws, one on every other side.
-    for (const i of claws) {
-        const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % 8];
-        for (const part of [0.94, 0.8]) {
-            const x = Math.round(7.5 + (ax + bx) / 2 * part * 7.9), y = Math.round(7.5 + (ay + by) / 2 * part * 7.9);
-            colors.set([...(part > 0.9 ? [118, 118, 128] : [176, 176, 188]), 255], (y * 16 + x) * 4);
-        }
-    }
-    save(`item/${name}.png`, 16, colors);
+    save(`item/${name}.png`, 16, stone(hex, right, number ? inside[number - 1] : top, claws));
 });
