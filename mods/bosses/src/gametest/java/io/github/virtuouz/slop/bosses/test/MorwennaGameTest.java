@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.morwenna.DanceSettings;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaBehavior;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
+import io.github.virtuouz.slop.bosses.morwenna.NunSettings;
 import io.github.virtuouz.slop.bosses.morwenna.TeleportSettings;
 import io.github.virtuouz.slop.bosses.pillar.Pillar;
 import io.github.virtuouz.slop.bosses.pillar.PillarSpec;
@@ -53,7 +54,8 @@ public final class MorwennaGameTest implements FabricGameTest {
                                         d.ringRadius(),
                                         d.ringPillars(),
                                         d.pillar()),
-                                TeleportSettings.DEFAULT));
+                                TeleportSettings.DEFAULT,
+                                NunSettings.DEFAULT));
         return boss;
     }
 

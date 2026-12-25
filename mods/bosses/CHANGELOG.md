@@ -36,5 +36,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.
 - Morwenna leaves those who crowd her: she sinks into her pool and rises from another, and the pool
   she left stays dangerous for a while.
+- The three nuns at Morwenna's feet fight for her: fire, a slowing grasp and a thread that shields
+  her. They can be felled, and she raises them again.
 - Possession, for the fights to come: a player's body attacks the others for a few seconds, with
   their weapon and their health, while they look on. `/slop_bosses possess` tries it.

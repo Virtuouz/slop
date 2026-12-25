@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
  *     {@code spawn} if the model has none) and with {@code spawn} when it was away
  * @param near it walks back to its boss from farther than this
  * @param looks its models by name, as a boss's; {@code ""} is the one it starts with
+ * @param speed its walking speed, as the game's attribute
  * @param places where it is put beside its boss, one for each of its number, as right, up and ahead
  *     of the boss
  * @param numbers its part of the config
@@ -34,6 +35,7 @@ public record FollowerKind(
         int fallTicks,
         int riseTicks,
         double near,
+        double speed,
         Map<String, Look> looks,
         List<Vec3> places,
         Function<FollowerConfig, FollowerSettings> numbers,
