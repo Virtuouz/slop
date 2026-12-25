@@ -13,9 +13,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +31,8 @@ import net.minecraft.world.level.Level;
 /** A sword, dagger or hammer. All its numbers come from data and the weapon component. */
 public final class WeaponItem extends Item {
     private static final String[] TIERS = {"I", "II", "III", "IV", "V"};
+    // As good at the enchanting table as netherite.
+    private static final int ENCHANTABILITY = 15;
     // Until the material says otherwise.
     private static final int DURABILITY = 250;
 
@@ -58,14 +63,22 @@ public final class WeaponItem extends Item {
     }
 
     @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return false;
+    public int getEnchantmentValue() {
+        return ENCHANTABILITY;
     }
 
+    /**
+     * Vanilla's item tags say what may fit, and the enchantment tag {@code
+     * slop_weapons:unfit/<item>} takes out what does nothing with this kind of weapon.
+     */
     @Override
     public boolean canBeEnchantedWith(
             ItemStack stack, Holder<Enchantment> enchantment, EnchantingContext context) {
-        return false;
+        TagKey<Enchantment> unfit =
+                TagKey.create(
+                        Registries.ENCHANTMENT,
+                        BuiltInRegistries.ITEM.getKey(this).withPrefix("unfit/"));
+        return !enchantment.is(unfit) && super.canBeEnchantedWith(stack, enchantment, context);
     }
 
     @Override

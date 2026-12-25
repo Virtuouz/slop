@@ -63,7 +63,8 @@ someone to come back. With `end` the scene ends at once and cleans up.
 | --- | --- |
 | `slop_bosses:beam` | A [great beam](BEAMS.md#in-a-scene): `beam`; `from`; `to` or `follow`; `target`, `part`; `hold` |
 | `slop_bosses:animation` | `animation`; `target` (the `name` of a placed boss; without it the boss nearest the origin); `seconds` (1); `loop` (false) |
-| `slop_bosses:place_entity` | `entity`; `name`; `offset` ([0,0,0]); `yaw` (0); `keep` (`always`): stays, `finished`: only if the scene runs to its end, `never`: removed with the scene. It waits until the place is loaded |
+| `slop_bosses:place_entity` | `entity`; `name`; `offset` ([0,0,0]); `yaw` (0); `keep` (`always`): stays, `finished`: only if the scene runs to its end, `never`: removed with the scene. It waits until the place is loaded. A scene doesn't start while the gate `<namespace>:spawn/<entity>` of one of these is closed, and players within 64 blocks see its hint ([gates](../../core/README.md#gates)) |
+| `slop_bosses:sky` | Cracks, breaks or closes the sky: see [SKY.md](SKY.md) |
 | `slop_bosses:shake` | `strength` (0 to 1); `seconds`. Weaker farther from the origin, and off for players who turned shaking off |
 | `slop_bosses:title` | `title` (a text component); `subtitle`; `seconds` (3.5); `fade` (0.5) |
 | `slop_bosses:sound` | `sound`; `volume` (1); `pitch` (1); `everywhere` (false). Not played for someone who comes more than half a second late |

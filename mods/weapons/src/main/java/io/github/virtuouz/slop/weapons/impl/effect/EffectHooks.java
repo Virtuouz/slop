@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl.effect;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import io.github.virtuouz.slop.weapons.impl.Parts;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -68,7 +69,7 @@ public final class EffectHooks {
                                 : null);
             }
         });
-        ServerTickEvents.END_SERVER_TICK.register(EffectHooks::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Parts.EFFECTS.server(EffectHooks::tick));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> EffectEngine.clear());
     }
 

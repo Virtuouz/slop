@@ -11,7 +11,8 @@ and gets better with it. Fabric API is required, and the Slop core is included.
 
 The total power of a weapon is a score from 0 to 1, shown as tiers I to V in equal fifths. Tier II
 is about diamond, III about netherite and V about 1.5 times netherite. Effects and some parts are
-paid for out of the damage, at most 40% of it.
+paid for out of the damage, at most 40% of it. Score and tier describe the weapon without
+enchantments.
 
 ## The weapons
 
@@ -33,9 +34,33 @@ The parts, each rolled as often as the other. The materials are `bone` and `iron
 - The hammer is two-handed: while it is in the main hand, the off hand does nothing.
 - With Slop Combat each has its own moveset, attached by data files in
   `data/slop_weapons/slop_combat/weapon/`.
-- No enchantments.
+- They take enchantments, see below.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
   material. A weapon without a material can't be repaired that way.
+
+## Enchantments
+
+The enchanting table, books at the anvil (a librarian's too), two weapons of one kind at the anvil
+and `/enchant` work. Fitting are Sharpness, Smite, Bane of Arthropods, Fire Aspect, Knockback,
+Looting, Unbreaking, Mending, Curse of Vanishing, and what other mods add for swords. Sweeping Edge
+does nothing with these weapons and doesn't fit; nor do the mace's enchantments. A data pack takes
+more out with the enchantment tag `slop_weapons:unfit/sword`, `unfit/dagger` or `unfit/hammer`.
+
+A damage enchantment is worth the same on every weapon: what it adds on a vanilla sword, times
+1.6, times the type's damage factor, divided by the attack speed. Sharpness V adds 3 to a sword,
+2.16 to a dagger and 6.6 to a hammer per hit. This holds for other mods' enchantments that add to a
+hit, with and without Slop Combat. A broken weapon gains nothing. The details of the tooltip show
+the damage with them, right under the enchantments. A language names an enchantment's targets with
+`tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>`. An
+enchanted weapon's name keeps the color of its rarity instead of vanilla's color for enchanted
+items; a name from the anvil is shown as vanilla shows it.
+
+Enchantments stay when repairing, at the workbench and in a re-roll. The grindstone removes them
+and leaves the rest of the weapon; it won't combine two weapons. Combining two at the anvil keeps
+the left one's roll and gems, and the right one is used up with its own.
+
+Found weapons are plain. `found_enchant_levels` in the config (0, up to 50) enchants those from
+loot tables and boss rewards as an enchanting table of that level would.
 
 ## Looks
 
@@ -156,7 +181,7 @@ weapons keep theirs. An effect's own `other_weapons` number scales it further.
 With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name, tier and
 rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
 with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
-draws it.
+draws it, with long lines wrapped to fit the screen.
 
 Rolled weapons, vanilla's and other mods' too, get a frame for their rarity, and tier V and the
 named weapons one that moves (`animate` in Slop Tooltips' settings stops it). The frames are

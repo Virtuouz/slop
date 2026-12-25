@@ -14,15 +14,17 @@
   "mixins": [
     "slop_bosses.mixins.json",
     "slop_bosses.placed.mixins.json",
+    "slop_bosses.possession.mixins.json",
     "slop_bosses.reset.mixins.json",
-    { "config": "slop_bosses.client.mixins.json", "environment": "client" }
+    { "config": "slop_bosses.client.mixins.json", "environment": "client" },
+    { "config": "slop_bosses.possession.client.mixins.json", "environment": "client" }
   ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.3.0"
+    "slop_core": ">=0.4.0"
   },
   "suggests": {
     "geckolib": ">=4.9.6 <5"
