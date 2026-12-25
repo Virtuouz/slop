@@ -51,7 +51,12 @@ public final class WeaponItem extends Item {
         if (level.isClientSide()) {
             return;
         }
-        Weapons.refresh(stack, level.registryAccess());
+        Parts.NUMBERS.enter();
+        try {
+            Weapons.refresh(stack, level.registryAccess());
+        } finally {
+            Parts.NUMBERS.exit();
+        }
         if (selected && entity instanceof LivingEntity living) {
             TwoHanded.stopOffHandUse(living);
         }

@@ -252,24 +252,18 @@ public final class Rework {
                         .swapCost();
         Optional<ResourceLocation> old = fitted(weapon, slot);
         List<Component> says = new ArrayList<>();
-        // Only two lines fit on the screen, so what it becomes and takes goes first.
-        boolean told = !weapon.is(item);
-        if (told) {
-            says.add(
-                    cost == 0
-                            ? line("becomes", item.getDescription())
-                            : line(
-                                    "becomes.cost",
-                                    item.getDescription(),
-                                    cost,
-                                    view.material().getHoverName()));
+        // The screen shows the first two of these lines, so what is lost goes first and is short.
+        if (old.isPresent()) {
+            says.add(line(slot == Part.Slot.BLADE ? "breaks.blade" : "breaks.handle"));
         }
-        if (old.isEmpty()) {
+        if (!weapon.is(item)) {
+            says.add(line("becomes", item.getDescription()));
+        }
+        if (cost > 0) {
+            says.add(line("takes", cost, view.material().getHoverName()));
+        }
+        if (says.isEmpty()) {
             says.add(line("ready.nothing"));
-        } else if (told || cost == 0) {
-            says.add(line("ready.free", name(old.get())));
-        } else {
-            says.add(line("ready", name(old.get()), cost, view.material().getHoverName()));
         }
         List<Component> warnings = unfit(registries, weapon, result, settings);
         says.addAll(warnings);
@@ -278,7 +272,7 @@ public final class Rework {
                 cost,
                 0,
                 old,
-                joined(says, " "),
+                joined(says, "\n"),
                 warnings.isEmpty() ? Optional.empty() : Optional.of(joined(warnings, "\n")));
     }
 

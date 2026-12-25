@@ -158,6 +158,11 @@ public final class KindGameTest implements FabricGameTest {
                 says.contains("workbench.slop_weapons.becomes")
                         && says.contains("item.slop_weapons_test.sickle"),
                 says);
+        // What is lost comes first, because the screen only has room for two lines.
+        String[] lines = change.says().getString().split("\n");
+        helper.assertTrue(
+                lines.length == 4 && lines[0].equals("The old handle breaks."),
+                "" + List.of(lines));
         helper.assertTrue(
                 change.warning().toString().contains("workbench.slop_weapons.falls_asleep"),
                 "" + change.warning());
