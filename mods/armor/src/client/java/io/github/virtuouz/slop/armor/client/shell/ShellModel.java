@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -49,6 +48,9 @@ final class ShellModel {
     /** How many steps a bend has, see {@link Bends}. */
     static final int LEVELS = 5;
 
+    // What a face rides on: one of the levels, or two neighbors, as cloth that bends with the limb.
+    private static final int RIDES = LEVELS + LEVELS - 1;
+
     private static final int PIECES = 4;
     private static final int NUMBERS = 22;
 
@@ -58,6 +60,7 @@ final class ShellModel {
     private static final int FACE = 4 * CORNER + 4;
 
     private static final int HAS_TRIM = 1;
+    private static final int HAS_SOFT = 2;
     private static final int HAS_BACK = 4;
     private static final int HAS_OUTLINE = 8;
 
@@ -90,18 +93,18 @@ final class ShellModel {
      * @param back whether it is what a cape or an elytra would hide
      */
     private static int index(
-            Layer layer, int piece, Limb limb, boolean slim, boolean back, int level) {
+            Layer layer, int piece, Limb limb, boolean slim, boolean back, int ride) {
         int index = layer.ordinal();
         index = index * PIECES + piece;
         index = index * Limb.ALL.size() + limb.ordinal();
         index = index * 2 + (slim ? 1 : 0);
         index = index * 2 + (back ? 1 : 0);
-        return index * LEVELS + level;
+        return index * RIDES + ride;
     }
 
     static ShellModel read(JsonObject file) {
         JsonArray size = file.getAsJsonArray("texture");
-        int count = Layer.values().length * PIECES * Limb.ALL.size() * 2 * 2 * LEVELS;
+        int count = Layer.values().length * PIECES * Limb.ALL.size() * 2 * 2 * RIDES;
         List<List<float[]>> sorted = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             sorted.add(new ArrayList<>());
@@ -144,7 +147,7 @@ final class ShellModel {
             if (((int) n[19] & 1 << side) == 0) {
                 continue;
             }
-            float[] face = face(n, side, turn, wide, high);
+            float[] whole = face(n, side, turn, wide, high);
             List<Layer> layers = new ArrayList<>(List.of(Layer.NEAR));
             if ((has & HAS_OUTLINE) != 0) {
                 layers.add(Layer.FAR);
@@ -152,20 +155,68 @@ final class ShellModel {
             if (((int) n[20] & 1 << side) != 0) {
                 layers.add(Layer.GLOW);
             }
-            for (int slim = 0; slim < 2; slim++) {
-                if (arms != 0 && arms != slim + 1) {
-                    continue;
-                }
-                boolean back = (has & HAS_BACK) != 0;
-                for (Layer layer : layers) {
-                    to.get(index(layer, piece, limb, slim == 1, back, level)).add(face);
-                }
-                if ((has & HAS_TRIM) != 0) {
-                    to.get(index(Layer.TRIM, piece, limb, slim == 1, back, level))
-                            .add(TrimMap.lay(face, limb, piece, slim == 1, FACE, CORNER));
+            for (Slice slice : slices(whole, limb, level, side, (has & HAS_SOFT) != 0)) {
+                for (int slim = 0; slim < 2; slim++) {
+                    if (arms != 0 && arms != slim + 1) {
+                        continue;
+                    }
+                    boolean back = (has & HAS_BACK) != 0;
+                    float[] face = slice.face;
+                    for (Layer layer : layers) {
+                        to.get(index(layer, piece, limb, slim == 1, back, slice.ride)).add(face);
+                    }
+                    if ((has & HAS_TRIM) != 0) {
+                        to.get(index(Layer.TRIM, piece, limb, slim == 1, back, slice.ride))
+                                .add(TrimMap.lay(face, limb, piece, slim == 1, FACE, CORNER));
+                    }
                 }
             }
         }
+    }
+
+    private record Slice(float[] face, int ride) {}
+
+    /**
+     * Cloth lies close on the skin and has to bend as it does, or the skin comes through. So it is
+     * cut at every level of the bend, and each cut goes with its own level.
+     */
+    private static List<Slice> slices(float[] face, Limb limb, int level, int side, boolean soft) {
+        Bends bends = Bends.of(limb);
+        if (!soft || bends == null) {
+            return List.of(new Slice(face, level));
+        }
+        float top = face[1] * 16;
+        float bottom = face[2 * CORNER + 1] * 16;
+        if (side >= 4) {
+            return List.of(new Slice(face, bends.level(top)));
+        }
+        List<Slice> slices = new ArrayList<>();
+        float from = top;
+        for (int i = 0; i <= LEVELS; i++) {
+            float to = i == LEVELS ? bottom : Math.min(bottom, bends.height(i));
+            if (to <= from) {
+                continue;
+            }
+            float[] slice = face.clone();
+            for (int number = 1; number < CORNER; number++) {
+                if (number == 2 || number == 3) {
+                    continue; // Upright: only the height and its place in the picture change.
+                }
+                float first = face[number];
+                float last = face[2 * CORNER + number];
+                float a = first + (last - first) * (from - top) / (bottom - top);
+                float b = first + (last - first) * (to - top) / (bottom - top);
+                slice[number] = a;
+                slice[CORNER + number] = a;
+                slice[2 * CORNER + number] = b;
+                slice[3 * CORNER + number] = b;
+            }
+            int above = bends.level(from);
+            int below = bends.level(to);
+            slices.add(new Slice(slice, above == below ? above : LEVELS + above));
+            from = to;
+        }
+        return slices;
     }
 
     private static float[] face(float[] n, int side, Quaternionf turn, int wide, int high) {
@@ -208,9 +259,10 @@ final class ShellModel {
     }
 
     /**
-     * Draws what is on one limb and rides on one level of its bend.
+     * Draws what is on one limb.
      *
-     * @param fromCamera whether the pose starts at the camera. Then the faces that look away are
+     * @param levels where each level of its bend is
+     * @param fromCamera whether the poses start at the camera. Then the faces that look away are
      *     left out, about half of all: the boxes are closed, so nobody sees them
      */
     void draw(
@@ -219,48 +271,71 @@ final class ShellModel {
             Limb limb,
             boolean slim,
             boolean back,
-            int level,
-            PoseStack.Pose pose,
+            PoseStack.Pose[] levels,
             VertexConsumer out,
             int light,
             boolean fromCamera) {
-        float[] data = faces[index(layer, piece, limb, slim, back, level)];
-        if (data.length == 0) {
-            return;
+        int first = index(layer, piece, limb, slim, back, 0);
+        for (int ride = 0; ride < RIDES; ride++) {
+            float[] data = faces[first + ride];
+            if (data.length > 0) {
+                boolean two = ride >= LEVELS;
+                draw(
+                        data,
+                        levels[two ? ride - LEVELS : ride],
+                        levels[two ? ride - LEVELS + 1 : ride],
+                        out,
+                        light,
+                        fromCamera);
+            }
         }
-        Matrix4f place = pose.pose();
-        Matrix3f turn = pose.normal();
+    }
+
+    private static void draw(
+            float[] data,
+            PoseStack.Pose above,
+            PoseStack.Pose below,
+            VertexConsumer out,
+            int light,
+            boolean fromCamera) {
         int block = LightTexture.block(light);
         int sky = LightTexture.sky(light);
+        // A bent face looks in more than one direction.
+        boolean cull = fromCamera && above == below;
         for (int at = 0; at < data.length; at += FACE) {
             float x = data[at + 4 * CORNER];
             float y = data[at + 4 * CORNER + 1];
             float z = data[at + 4 * CORNER + 2];
-            float nx = turn.m00 * x + turn.m10 * y + turn.m20 * z;
-            float ny = turn.m01 * x + turn.m11 * y + turn.m21 * z;
-            float nz = turn.m02 * x + turn.m12 * y + turn.m22 * z;
-            if (fromCamera) {
-                x = data[at];
-                y = data[at + 1];
-                z = data[at + 2];
-                float away =
-                        nx * (place.m00() * x + place.m10() * y + place.m20() * z + place.m30())
-                                + ny * (place.m01() * x + place.m11() * y + place.m21() * z + place.m31())
-                                + nz * (place.m02() * x + place.m12() * y + place.m22() * z + place.m32());
-                if (away > 0) {
-                    continue;
-                }
-            }
             int own = (int) data[at + 4 * CORNER + 3];
             int lit = own > block ? LightTexture.pack(own, sky) : light;
-            for (int c = at; c < at + 4 * CORNER; c += CORNER) {
-                x = data[c];
-                y = data[c + 1];
-                z = data[c + 2];
+            Matrix4f place = null;
+            float nx = 0;
+            float ny = 0;
+            float nz = 0;
+            for (int corner = 0; corner < 4; corner++) {
+                int c = at + corner * CORNER;
+                float px = data[c];
+                float py = data[c + 1];
+                float pz = data[c + 2];
+                if (corner == 0 || corner == 2 && above != below) {
+                    // The first two corners are the upper ones.
+                    PoseStack.Pose pose = corner == 0 ? above : below;
+                    place = pose.pose();
+                    Matrix3f turn = pose.normal();
+                    nx = turn.m00 * x + turn.m10 * y + turn.m20 * z;
+                    ny = turn.m01 * x + turn.m11 * y + turn.m21 * z;
+                    nz = turn.m02 * x + turn.m12 * y + turn.m22 * z;
+                }
+                float tx = place.m00() * px + place.m10() * py + place.m20() * pz + place.m30();
+                float ty = place.m01() * px + place.m11() * py + place.m21() * pz + place.m31();
+                float tz = place.m02() * px + place.m12() * py + place.m22() * pz + place.m32();
+                if (cull && corner == 0 && nx * tx + ny * ty + nz * tz > 0) {
+                    break;
+                }
                 out.addVertex(
-                        place.m00() * x + place.m10() * y + place.m20() * z + place.m30(),
-                        place.m01() * x + place.m11() * y + place.m21() * z + place.m31(),
-                        place.m02() * x + place.m12() * y + place.m22() * z + place.m32(),
+                        tx,
+                        ty,
+                        tz,
                         -1,
                         data[c + 3],
                         data[c + 4],

@@ -16,8 +16,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -27,14 +27,14 @@ import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -189,8 +189,7 @@ public final class BossShots implements ClientModInitializer {
             float ticks = Float.parseFloat(parts[3]);
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             for (int id : others) {
-                ServerPlayNetworking.send(
-                        player, new ActionMessage(id, kind, part, ticks, 0, 1));
+                ServerPlayNetworking.send(player, new ActionMessage(id, kind, part, ticks, 0, 1));
             }
         } else if (line.startsWith("players ")) {
             showPlayers(game, Integer.parseInt(line.substring(8)));
@@ -224,12 +223,7 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void addPlayer(
-            Minecraft game,
-            double x,
-            double z,
-            float turned,
-            PlayerSkin.Model arms,
-            boolean cape) {
+            Minecraft game, double x, double z, float turned, PlayerSkin.Model arms, boolean cape) {
         RemotePlayer other = new Other(game, profile(others.size(), arms), cape);
         // Far from the numbers the server gives.
         other.setId(-1000 - others.size());

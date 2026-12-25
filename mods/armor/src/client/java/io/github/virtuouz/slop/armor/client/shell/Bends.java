@@ -9,6 +9,7 @@ import java.util.Map;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.core.Direction;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
@@ -55,12 +56,30 @@ final class Bends {
         probe = new ModelPart(squares, Map.of());
     }
 
+    /** How this limb bends, or null if it can't: the head, and cloth that hangs from the belt. */
+    @Nullable
     static Bends of(ShellModel.Limb limb) {
         return switch (limb) {
             case RIGHT_ARM, LEFT_ARM -> LIMB;
             case RIGHT_LEG, LEFT_LEG -> LEG;
-            default -> WAIST;
+            case BODY -> WAIST;
+            default -> null;
         };
+    }
+
+    /** How a belt is moved that sits below the waist. */
+    static Bends waist() {
+        return WAIST;
+    }
+
+    /** How far down from the part's pivot a level is, in pixels. */
+    int height(int level) {
+        return joint - HALF + level;
+    }
+
+    /** The level nearest to a height, for what lies above the bend the first. */
+    int level(float height) {
+        return Math.clamp(Math.round(height - height(0)), 0, ShellModel.LEVELS - 1);
     }
 
     /**
@@ -68,6 +87,7 @@ final class Bends {
      *
      * @param part the player's own, posed for this frame
      */
+    @Nullable
     Matrix4f[] read(ModelPart part) {
         probe.copyFrom(part);
         // Only the bend is asked for, not where the whole part is.
@@ -95,7 +115,7 @@ final class Bends {
             float yx = zy * xz - zz * xy;
             float yy = zz * xx - zx * xz;
             float yz = zx * xy - zy * xx;
-            float height = (joint - HALF + level) / 16F;
+            float height = height(level) / 16F;
             levels[level] =
                     new Matrix4f(
                             xx,

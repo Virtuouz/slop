@@ -39,6 +39,8 @@ export function bone(tier, slim) {
             }
             return;
         }
+        // Between skull and hood it is dark too, not the wearer's hair.
+        for (const s of [1, -1]) m.box(h, [4.1 * s, 28.3, -3.1], [0.8, 7.8, 2.2], B.pit());
         if (!t5) {
             // A skull worn as a face, its sockets empty. Under the long upper teeth it is only dark.
             m.box(h, [0, 32, 0.2], [9.6, 2.6, 9.4], b, { trim: 1 });
@@ -210,7 +212,9 @@ export function bone(tier, slim) {
     function leg(_, __, ___, n, s) {
         const u = 'leg_' + n, f = 'shin_' + n, X = (v) => (2 + v) * s;
         m.piece = 'leggings';
-        m.box(u, [X(0.21), 9, 0], [4.4, 6, 4.6], B.hide, { soft: 1 }).box(f, [X(0.21), 3.9, 0], [4.4, 4.2, 4.6], B.hide, { soft: 1 });
+        // Wide enough to hide the skin on the inside too. The legs overlap there, so one is a little deeper.
+        const deep = s > 0 ? 4.6 : 4.64;
+        m.box(u, [X(0), 9, 0], [4.9, 6, deep], B.hide, { soft: 1 }).box(f, [X(0), 3.9, 0], [4.9, 4.2, deep], B.hide, { soft: 1 });
         // Thigh: a long bone in front, a plate outside. Both end above the knee.
         m.bar(u, [X(0.3), 11.4, -2.7], [X(0.2), 7.6, -2.8], t3 ? 1.7 : 1.4, b, { trim: 1 });
         m.box(u, [X(0.3), 7.5, -2.8], [2.4, 1, 1.2], b);

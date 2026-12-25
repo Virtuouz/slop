@@ -167,7 +167,9 @@ export function rift(tier, slim) {
     function leg(n, s) {
         const u = 'leg_' + n, f = 'shin_' + n, X = (v) => (2 + v) * s, z = -2.7 - off * 0.7, cut = s > 0 ? 1 : 0;
         m.piece = 'leggings';
-        m.box(u, [X(0.21), 9, 0], [4.4, 6, 4.6], under, { soft: 1 }).box(f, [X(0.21), 3.6, 0], [4.4, 4.8, 4.6], ends, { soft: 1 });
+        // Wide enough to hide the skin on the inside too. The legs overlap there, so one is a little deeper.
+        const deep = s > 0 ? 4.6 : 4.64;
+        m.box(u, [X(0), 9, 0], [4.9, 6, deep], under, { soft: 1 }).box(f, [X(0), 3.6, 0], [4.9, 4.8, deep], ends, { soft: 1 });
         shard(u, [X(0.3), 9.5, z], [2.8, 4.8, 0.8], { dir: -1, cut });
         if (t3) shard(u, [X(2.35 + off * 0.45), 9.4, 0], [0.7, t5 ? 7 : 5.6, 3.4], { dir: 0, axis: 1, rot: [0, 0, 4 * s] });
         m.piece = 'boots';
