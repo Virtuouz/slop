@@ -239,8 +239,8 @@ public final class LightningStrikes {
     /** Where the next cue points now, or null if there is nobody to point at. */
     @Nullable
     private Vec3 place(List<ServerPlayer> targets, LightningSettings settings) {
-        if (!asked.isEmpty()) {
-            return asked.getFirst();
+        if (cued == null) {
+            return asked.peekFirst();
         }
         ServerPlayer target =
                 targets.stream()
