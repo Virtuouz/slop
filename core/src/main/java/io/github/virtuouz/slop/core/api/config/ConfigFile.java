@@ -228,6 +228,11 @@ public final class ConfigFile<T> {
         }
     }
 
+    /** Every setting at its default, as a new file has them. The wiki lists them. */
+    JsonElement defaults() {
+        return encode(defaults);
+    }
+
     private JsonElement encode(T toEncode) {
         return codec.encodeStart(JsonOps.INSTANCE, toEncode).getOrThrow(JsonParseException::new);
     }
