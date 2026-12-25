@@ -67,13 +67,13 @@
     "celophane_point_left": {
       "boss": "celophane",
       "time": "night",
-      "start": { "0": ["slop_bosses lightning {ahead 17 left 11}"] },
+      "start": { "0": ["slop_bosses lightning {ahead 26 left 15}"] },
       "ticks": 100
     },
     "celophane_point_right": {
       "boss": "celophane",
       "time": "night",
-      "start": { "0": ["slop_bosses lightning {ahead 17 right 11}"] },
+      "start": { "0": ["slop_bosses lightning {ahead 26 right 15}"] },
       "ticks": 100
     },
     "celophane_conduct": {
@@ -81,12 +81,29 @@
       "time": "night",
       "start": {
         "0": [
-          "slop_bosses lightning {ahead 18 right 10}",
-          "slop_bosses lightning {ahead 18 left 10}",
-          "slop_bosses lightning {ahead 14}"
+          "slop_bosses lightning {ahead 28 right 14}",
+          "slop_bosses lightning {ahead 28 left 14}",
+          "slop_bosses lightning {ahead 22}"
         ]
       },
       "ticks": 150
+    },
+    "celophane_point_far": {
+      "boss": "celophane",
+      "time": "night",
+      "stand": 50,
+      "start": { "0": ["slop_bosses lightning {ahead 48 left 24}"] },
+      "ticks": 100
+    },
+    "celophane_conduct_hit": {
+      "boss": "celophane",
+      "time": "night",
+      "start": {
+        "0": ["slop_bosses lightning {ahead 17} 3"],
+        "44": ["damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"],
+        "74": ["slop_bosses weak"]
+      },
+      "ticks": 132
     },
     "morwenna_dance": {
       "boss": "morwenna",

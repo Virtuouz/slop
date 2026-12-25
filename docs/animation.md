@@ -135,6 +135,7 @@ What to take from it:
 - **The snap comes last.** The wave takes 1.2 s, the way into the point 0.3 s (rule 8).
 - **The hand reads against the sky.** With a stretched arm, whoever she points at saw the hand in front of
   her gown and nothing else. The elbow stays high beside her, and only the forearm points.
+  The wrist drops the finger a little below the line to the place, or whoever is meant would see only its tip.
 - **She really points there.** A clip can't know where a player stands. The bone `aim_*` tells how much of
   the turn towards the true place is made (its height, 0 to 1), and `Aim` in the client turns the forearm.
   Any model with `aim_*` and `aim_*_at` can use it, together with `Boss.aim`.

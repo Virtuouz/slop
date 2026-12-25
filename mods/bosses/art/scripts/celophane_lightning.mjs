@@ -35,9 +35,11 @@ const path=ks=>{const v=ks.map((k,i)=>!i||i==ks.length-1||k[2]===0?k[1].map(()=>
 // out, up, back. fingers: how far the four curl, how far the first does, and how far they spread
 const POINT_AT=[.36,-.56,-.75];
 const POSES={
- point:{arm:[.87,.2,-.45],fore:[.4,-.5,-.77],hand:[.36,-.58,-.73],palm:[-.35,-.74,.57],curl:1,first:0,spread:0,lift:1.1},
+ // the wrist drops the finger below the line to the place: whoever it means looks along that line, and would see only
+ // its tip before the fist
+ point:{arm:[.87,.2,-.45],fore:[.42,-.36,-.83],hand:[.34,-.86,-.38],palm:[-.3,-.48,.83],curl:1,first:0,spread:0,lift:1.1},
  // the wrist has given the strike: a little further down, the finger still out
- struck:{arm:[.87,.12,-.48],fore:[.36,-.64,-.68],hand:[.3,-.86,-.42],palm:[-.35,-.42,.84],curl:1,first:.04,spread:0,lift:.9},
+ struck:{arm:[.87,.12,-.48],fore:[.4,-.5,-.77],hand:[.3,-.95,-.04],palm:[-.3,-.1,.95],curl:1,first:.04,spread:0,lift:.9},
  // on the way: the elbow leads, forearm and hand hang after it
  elbow:{arm:[.94,-.1,-.33],fore:[.42,-.86,-.28],hand:[.1,-.98,.14],palm:[-.4,-.1,-.9],curl:.3,first:.3,spread:.3,lift:1},
  // over the shoulder, the hand bent back like the end of a whip
@@ -50,8 +52,8 @@ const POSES={
  low:{arm:[.55,-.76,-.35],fore:[.12,-.1,-.98],hand:[-.1,.22,-.97],palm:[0,.96,.25],curl:.24,first:.16,spread:.5,lift:.2},
  // drawing the sound up and outward
  draw:{arm:[.82,-.06,-.57],fore:[.38,.66,-.65],hand:[.36,.9,-.1],palm:[-.55,.2,-.8],curl:.34,first:.24,spread:.7,lift:1},
- // across her breast and high: the beat goes over to the other side
- cross:{arm:[.18,.02,-.98],fore:[-.52,.74,-.42],hand:[-.78,.6,.1],palm:[.1,-.1,-.99],curl:.55,first:.3,spread:.1,lift:1.1},
+ // across her breast, below the face: the beat goes over to the other side
+ cross:{arm:[.42,-.55,-.72],fore:[-.86,.12,-.5],hand:[-.9,.3,-.32],palm:[.1,-.75,-.65],curl:.5,first:.3,spread:.1,lift:.9},
  // wide out to the side, the palm up
  wide:{arm:[.93,-.2,-.3],fore:[.86,.36,-.36],hand:[.88,.42,-.1],palm:[-.3,.9,-.3],curl:.26,first:.16,spread:.7,lift:.8},
  // drawn up before the end
@@ -59,7 +61,7 @@ const POSES={
  // and closed: the fingers shut on the last of it
  shut:{arm:[.62,-.42,-.66],fore:[-.12,.66,-.74],hand:[-.36,.76,-.54],palm:[-.2,-.5,-.84],curl:1,first:1,spread:0,lift:.6},
  // the other hand cuts it off: gathered before her, then flat out to the side
- gather:{arm:[.42,-.12,-.9],fore:[-.84,.12,-.53],hand:[-.96,-.1,-.26],palm:[0,-.98,.1],curl:.2,first:.12,spread:.1,lift:.7},
+ gather:{arm:[.46,-.6,-.65],fore:[-.86,-.04,-.5],hand:[-.95,-.16,-.26],palm:[0,-.98,.1],curl:.2,first:.12,spread:.1,lift:.7},
  sever:{arm:[.9,-.02,-.43],fore:[.88,-.16,-.44],hand:[.93,-.3,-.2],palm:[-.2,-.97,.1],curl:.12,first:.05,spread:.4,lift:.9},
  // on the way home: the elbow sinks first, the hand floats after it
  fall:{arm:[.5,-.8,-.34],fore:[.34,-.5,-.8],hand:[.3,-.1,-.95],palm:[-.1,-.98,.1],curl:.25,first:.18,spread:.3,lift:.2}};
@@ -100,8 +102,8 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
     mv_(now,'shoulder_'+n,[0,2.4*lift,-.8*lift]);R(now,'shoulder_'+n,[0,0,s*4*lift]);
     JOINTS.forEach((j,i)=>{const v=A.js[i];set(now,j+'_'+n,frame(side(v.slice(0,3)),side(v.slice(3))))});
     fingers(now,n,(F,i,j)=>{const thumb=F.names.length==2,c=thumb?curl*.8:i?curl*[1,1,.96,.92][i]:first,open=1-home;
-     // straight, and from there closed: a half closed hand is about 65 degrees a joint
-     const bend=thumb?[c*34,0,-s*c*40]:[[58,78,48][j]*c,0,0],fan=thumb?[0,0,s*8*spread]:j?[0,0,0]:[0,0,s*[7,2.5,-2.5,-8][i]*spread];
+     // straight, and from there closed: a folded finger lies in the palm, so that the first one stands alone
+     const bend=thumb?[c*34,0,-s*c*40]:[[86,80,40][j]*c,0,0],fan=thumb?[0,0,s*8*spread]:j?[0,0,0]:[0,0,s*[7,2.5,-2.5,-8][i]*spread];
      return mul(add(sub(F.flat[j],F.rest[j]),add(bend,fan)),open)});
     // the sleeve hangs from the elbow and swings after it
     const before=hands[n](t-.12*late).js[0],swing=(A.js[0][1]-before[1])*1.6,out=(A.js[0][0]-before[0])*1.2,sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);
@@ -112,7 +114,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
     const size=light[n]?.(t)??0;sc(now,'glow_'+n,+(size*(1+.08*Math.sin(t*41))).toFixed(2));
     if(size){m.pose=now;const tip=ARM[n].fingers[0].names[2],b=m.bones.find(q=>q.name==tip),h=m.bones.find(q=>q.name=='hand_'+n),g=m.bones.find(q=>q.name=='glow_'+n),l=ARM[n].fingers[0].tip,
       M=m.matrix(b),H=m.matrix(h),app=(X,v)=>[0,1,2].map(i=>X[i*4]*v[0]+X[i*4+1]*v[1]+X[i*4+2]*v[2]+X[i*4+3]),
-      at=app(M,add(b.pivot,[0,-l-1.2-size*.2,0])),o=app(H,h.pivot),d=sub(at,o),Q=[0,1,2].map(i=>dot([H[i],H[4+i],H[8+i]],d));
+      at=app(M,add(b.pivot,[0,-l-2-size*.2,0])),o=app(H,h.pivot),d=sub(at,o),Q=[0,1,2].map(i=>dot([H[i],H[4+i],H[8+i]],d));
      mv_(now,'glow_'+n,sub(add(h.pivot,Q),g.pivot))}}
    // hair, gown and rings answer last, and hardly
    for(const{b,i,hair,k}of strands){const d=late*(hair?.2+i*.1+(k%3)*.02:.12+i*.08+(k%3)*.02),l=w-lean(t-d),bob=up-tall(t-d);R(now,b,hair?[-(2.5+2.5*i)*bob,0,(3.5+3.5*i)*l]:[0,0,(.8+i)*l])}
@@ -120,7 +122,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
    return now},rate)}
 
  // ---- the light: a glint as the finger arrives, then it grows until the bolt, and goes out in a flash
- const LIT=17,glint=t=>10*S(t,-.12,0)+9*bell(t,-.1,.02,.04,.2),grow=t=>glint(t)+(LIT-10)*S(t,.15,.7)+9*S(t,.72,.8),out=t=>(LIT+9)*(1-S(t,0,.22));
+ const LIT=12,FLASH=12,glint=t=>7*S(t,-.12,0)+7*bell(t,-.08,.02,.03,.14),grow=t=>glint(t)+(LIT-7)*S(t,.2,.7)+FLASH*S(t,.72,.8),out=t=>(LIT+FLASH)*(1-S(t,0,.22));
  const zero=()=>0,flat=v=>()=>v;
  // Her weight, by moment: with a cue she leans a little to the hand that points, and draws herself up before it. At a cue
  // it stands still like the hands do, so the clips join.
@@ -150,7 +152,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
   const beat=(hit,cue,mine,other,to,{peak=1,fresh}={})=>two(BEAT,mine,other,{lean:lean(-to*.8,to*.8,BEAT,.2),tall:draw(UP.cue,BEAT,peak),nod:nods(.7,BEAT),
    aim:{[hit]:flat(1),[cue]:t=>Math.max(fresh?0:1-S(t,0,.3),S(t,BEAT-.42,BEAT))},light:{[hit]:grow,[cue]:t=>Math.max(fresh?0:out(t),glint(t-BEAT))}});
   C['open_'+n]=beat(n,o,strike,[[0,'low'],[.42,'draw'],[BEAT,'point']],-s,{fresh:1});
-  C['cross_'+n]=beat(o,n,[[0,'struck'],[.44,'cross'],[BEAT,'point']],strike,s,{peak:1.35});
+  C['cross_'+n]=beat(o,n,[[0,'struck'],[.34,'cross'],[.58,'over'],[BEAT,'point']],strike,s,{peak:1.35});
   C['sweep_'+n]=beat(n,o,strike,[[0,'struck'],[.42,'wide'],[BEAT,'point']],-s);
   for(const[who,hit,rest,side]of[['beat',n,o,s],['other',o,n,-s]]){
    const last=[[0,'struck'],[BEAT,'high']],hands=(a,b)=>who=='beat'?[a,b]:[b,a],
