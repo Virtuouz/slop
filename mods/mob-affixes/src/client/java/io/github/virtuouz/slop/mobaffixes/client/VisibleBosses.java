@@ -6,10 +6,12 @@ import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
 import io.github.virtuouz.slop.mobaffixes.mob.DetailDistance;
 import io.github.virtuouz.slop.mobaffixes.mob.LookNames;
 import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
@@ -65,6 +67,12 @@ public final class VisibleBosses {
     private static Models models = NONE;
 
     private VisibleBosses() {}
+
+    /** The tier of a mob that has a look, as the server told it. */
+    public static Optional<Tier> tier(Entity entity) {
+        return Optional.ofNullable(LOOKS.get(entity.getId()))
+                .map(look -> LookNames.tier(look.look()));
+    }
 
     static void put(BossPoses.Pose pose, long time) {
         BossPoses.Pose last = POSES.put(pose.entity(), pose);

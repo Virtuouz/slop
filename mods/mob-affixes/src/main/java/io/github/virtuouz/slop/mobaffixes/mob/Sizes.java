@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -69,12 +70,24 @@ public final class Sizes {
         if (pinned != null) {
             return pinned;
         }
-        if (tier == Tier.NONE) {
-            return SizeSettings.VANILLA;
-        }
+        return tier == Tier.NONE ? SizeSettings.VANILLA : configured(AffixedMobs.typeOf(mob), tier);
+    }
+
+    private static SizeSettings configured(ResourceLocation mob, Tier tier) {
         Map<String, Map<Tier, SizeSettings>> sizes = SlopMobAffixes.CONFIG.get().sizes().mobs();
-        Map<Tier, SizeSettings> own = sizes.get(AffixedMobs.typeOf(mob).toString());
+        Map<Tier, SizeSettings> own = sizes.get(mob.toString());
         return (own != null ? own : sizes.get(SizeSettings.OTHERS)).get(tier);
+    }
+
+    /** How tall a grown mob of this kind and tier is, in blocks. */
+    static double tall(EntityType<?> type, Tier tier) {
+        SizeSettings size = configured(EntityType.getKey(type), tier);
+        return size.height() > 0 ? size.height() : type.getDimensions().height() * size.scale();
+    }
+
+    /** Whether a mob that isn't in the world yet has room for its tier's size where it is. */
+    static boolean fits(Mob mob, Tier tier) {
+        return free(mob, box(mob, tier));
     }
 
     /** The hitbox's own width in blocks, or 0 while it has none. */
