@@ -72,7 +72,7 @@ class RoomTest {
                         return failure;
                     }
                 };
-        Planner planner = Planner.standard().replace(RoomStep.NAME, counting);
+        Planner planner = Examples.ROOMS.replace(RoomStep.NAME, counting);
         TreeMap<String, Integer> placed = new TreeMap<>();
         int none = 0;
         long start = System.nanoTime();
@@ -298,7 +298,7 @@ class RoomTest {
                         5);
         Recipe recipe = with(purpose, rooms).recipe("samples:place").orElseThrow();
         for (long seed = 0; seed < 100; seed++) {
-            Planner.Result result = Planner.standard().plan(recipe, Examples.SITE, seed);
+            Planner.Result result = Examples.ROOMS.plan(recipe, Examples.SITE, seed);
             assertTrue(result.plan().isEmpty(), "Something went to the entrance");
             assertTrue(result.reason().startsWith("rooms: "), result.reason());
             assertTrue(result.reason().contains("not_at_entrance"), result.reason());
@@ -326,7 +326,7 @@ class RoomTest {
                         7);
         Recipe recipe = with(purpose, rooms).recipe("samples:place").orElseThrow();
         long start = System.nanoTime();
-        Planner.Result result = Planner.standard().plan(recipe, Examples.SITE, 1);
+        Planner.Result result = Examples.ROOMS.plan(recipe, Examples.SITE, 1);
         assertTrue(System.nanoTime() - start < 10_000_000_000L);
         assertTrue(result.plan().isEmpty());
         assertTrue(result.reason().contains("samples:"), result.reason());
@@ -350,7 +350,7 @@ class RoomTest {
                         .recipe("samples:place")
                         .orElseThrow();
         start = System.nanoTime();
-        Planner.Result none = Planner.standard().plan(hard, Examples.SITE, 1);
+        Planner.Result none = Examples.ROOMS.plan(hard, Examples.SITE, 1);
         assertTrue(System.nanoTime() - start < 20_000_000_000L);
         assertTrue(none.plan().isEmpty());
         assertTrue(none.reason().contains("not_next_to"), none.reason());
@@ -464,7 +464,7 @@ class RoomTest {
             Recipe recipe = Samples.catalog(purposes, rooms).recipe("samples:crypt").orElseThrow();
             int found = 0;
             for (long seed = 0; seed < 300; seed++) {
-                var plan = Planner.standard().plan(recipe, Examples.SITE, seed).plan();
+                var plan = Examples.ROOMS.plan(recipe, Examples.SITE, seed).plan();
                 if (plan.isPresent()) {
                     obeys(recipe, plan.get().map());
                     found +=
@@ -499,11 +499,7 @@ class RoomTest {
                             .orElseThrow();
             for (long seed = 0; seed < 2000; seed++) {
                 RoomMap map =
-                        Planner.standard()
-                                .plan(recipe, Examples.SITE, seed)
-                                .plan()
-                                .orElseThrow()
-                                .map();
+                        Examples.ROOMS.plan(recipe, Examples.SITE, seed).plan().orElseThrow().map();
                 SpotFacts chosen =
                         MapFacts.of(map).stream()
                                 .filter(fact ->
@@ -527,8 +523,7 @@ class RoomTest {
     void examplePictures() {
         for (String name : Samples.names()) {
             Recipe recipe = Samples.recipe(name);
-            RoomMap map =
-                    Planner.standard().plan(recipe, Examples.SITE, 3).plan().orElseThrow().map();
+            RoomMap map = Examples.ROOMS.plan(recipe, Examples.SITE, 3).plan().orElseThrow().map();
             System.out.println(name + ", seed 3\n" + MapText.draw(map));
             String why = RoomText.explain(recipe, map);
             assertTrue(why.contains("rules: "), why);

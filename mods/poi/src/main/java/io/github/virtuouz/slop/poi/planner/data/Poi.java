@@ -7,25 +7,25 @@ import java.util.List;
 /**
  * A {@code poi} file: what a place is for, how it may look and where it may stand.
  *
- * @param site the kind of site, one of {@link #SITE_KINDS}
+ * @param site where it may stand
  * @param rarity 1 is common; a place with 4 is chosen a quarter as often
+ * @param floors how far it goes up and down from the entrance
  */
 public record Poi(
         String purpose,
         List<Weighted> styles,
         List<Weighted> histories,
-        String site,
+        SiteRules site,
         Size size,
-        int rarity) {
+        int rarity,
+        Floors floors) {
+    /** The kinds of site the mod has. Other mods can register more. */
     public static final List<String> SITE_KINDS =
-            List.of("slop_poi:surface", "slop_poi:underground", "slop_poi:nether", "slop_poi:end");
-
-    private static final Codec<String> SITE =
-            Fields.strict(
-                    Fields.required(
-                            Fields.ID.validate(
-                                    kind -> Checks.oneOf(kind, SITE_KINDS, "kind of site")),
-                            "kind"));
+            List.of(
+                    "slop_poi:surface",
+                    "slop_poi:underground",
+                    "slop_poi:below_ceiling",
+                    "slop_poi:floating_island");
 
     public static final Codec<Poi> CODEC =
             Fields.strict(
@@ -37,13 +37,16 @@ public record Poi(
                                                     .forGetter(Poi::styles),
                                             Fields.required(Checks.choices(), "histories")
                                                     .forGetter(Poi::histories),
-                                            Fields.required(SITE, "site").forGetter(Poi::site),
+                                            Fields.required(SiteRules.CODEC, "site")
+                                                    .forGetter(Poi::site),
                                             Fields.required(Size.CODEC, "size")
                                                     .forGetter(Poi::size),
                                             Fields.optional(
                                                             Codec.intRange(1, 1_000_000),
                                                             "rarity",
                                                             1)
-                                                    .forGetter(Poi::rarity))
+                                                    .forGetter(Poi::rarity),
+                                            Fields.optional(Floors.CODEC, "floors", Floors.DEFAULT)
+                                                    .forGetter(Poi::floors))
                                     .apply(instance, Poi::new)));
 }

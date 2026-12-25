@@ -1,0 +1,8 @@
+{
+  "when_empty": "continue",
+  "steps": [
+    {"at": 0.25, "type": "slop_bosses:beam", "beam": "slop_bosses_test:short",
+     "from": [0, 20, -10], "to": [[-6, 1, 6], [6, 1, 6]]},
+    {"at": 8, "type": "slop_bosses:shake", "strength": 0.1, "seconds": 0.1}
+  ]
+}

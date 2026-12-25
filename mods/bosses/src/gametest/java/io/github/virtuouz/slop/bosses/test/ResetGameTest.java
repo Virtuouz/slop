@@ -298,7 +298,10 @@ public final class ResetGameTest implements FabricGameTest {
                 });
     }
 
-    /** Tens of thousands of blocks, at the default time per tick. */
+    /**
+     * Tens of thousands of blocks, at the default time per tick. Every look at the clock takes 10
+     * microseconds here, so a slow or busy machine changes nothing.
+     */
     @GameTest(template = EMPTY_STRUCTURE, batch = "reset_time", timeoutTicks = 2000)
     public void aBigBuildGoesAFewMillisecondsATick(GameTestHelper helper) {
         Scene scene = new Scene(helper, 103);
@@ -315,41 +318,35 @@ public final class ResetGameTest implements FabricGameTest {
             Arena.set(level, pos, kinds[count++ % kinds.length]);
         }
         int built = count;
-        List<ResetReport> last = new ArrayList<>();
-        float[] worstServerTick = new float[1];
+        int step = 10_000;
+        long[] now = new long[1];
+        ArenaReset.useClock(() -> now[0] += step);
+        List<ResetReport> all = new ArrayList<>();
         scene.after(5, () -> Arena.reset(scene, Arena.area(scene), null, preview -> {}));
-        helper.onEachTick(() ->
-                ArenaReset.progress(level)
-                        .ifPresent(progress -> {
-                            last.add(progress);
-                            worstServerTick[0] =
-                                    Math.max(
-                                            worstServerTick[0],
-                                            level.getServer().getCurrentSmoothedTickTime());
-                        }));
+        helper.onEachTick(() -> ArenaReset.progress(level).ifPresent(all::add));
         Arena.whenDone(
                 helper,
                 level,
                 () -> {
-                    ResetReport report = last.get(last.size() - 1);
-                    double longest = report.maxTickNanos() / 1_000_000.0;
-                    double mean = report.totalNanos() / 1_000_000.0 / report.ticks();
-                    SlopBosses.LOGGER.info(
-                            "MEASURED reset of {} blocks: {} ticks, mean share {} ms,"
-                                    + " longest share {} ms,"
-                                    + " smoothed server tick up to {} ms",
-                            built,
-                            report.ticks(),
-                            mean,
-                            longest,
-                            worstServerTick[0]);
+                    ArenaReset.useClock(null);
                     for (BlockPos pos : BlockPos.betweenClosed(from, from.offset(27, 49, 27))) {
                         scene.check(level.getBlockState(pos).isAir(), "Left at " + pos);
                     }
-                    scene.check(report.ticks() > 5, "Spread over ticks: " + report.ticks());
-                    // 3 ms, one piece over it, and room for a busy machine.
-                    scene.check(mean < 8, "A share took " + mean + " ms on average");
-                    scene.check(longest < 50, "A share took " + longest + " ms");
+                    long share = 3_000_000;
+                    long fit = share / step;
+                    int ticks = 0;
+                    long cleared = 0;
+                    for (ResetReport report : all) {
+                        long more = report.blockCount() - cleared;
+                        scene.check(
+                                more <= fit * (report.ticks() - ticks),
+                                more + " blocks in " + (report.ticks() - ticks) + " ticks");
+                        ticks = report.ticks();
+                        cleared = report.blockCount();
+                    }
+                    scene.check(ticks >= built / fit, "Only " + ticks + " ticks");
+                    long longest = all.get(all.size() - 1).maxTickNanos();
+                    scene.check(longest <= share + 3 * step, "A share took " + longest + " ns");
                     scene.end();
                 });
     }

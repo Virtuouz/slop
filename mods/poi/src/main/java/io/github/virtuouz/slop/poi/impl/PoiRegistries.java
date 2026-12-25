@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
+import io.github.virtuouz.slop.poi.site.SiteKinds;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,7 +80,8 @@ public final class PoiRegistries {
                                 id ->
                                         BuiltInRegistries.ENTITY_TYPE.containsKey(
                                                 ResourceLocation.parse(id)),
-                                lootTables::contains));
+                                lootTables::contains,
+                                SiteKinds::check));
         problems.addAll(catalog.problems());
         return new Read(catalog, List.copyOf(problems));
     }
