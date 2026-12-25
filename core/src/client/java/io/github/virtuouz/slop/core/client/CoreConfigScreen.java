@@ -13,13 +13,16 @@ final class CoreConfigScreen {
         CoreConfig current = SlopCore.CONFIG.get();
         boolean[] debugLogging = {current.debugLogging()};
         boolean[] gates = {current.gates()};
+        int[] effectPackets = {current.vanillaEffectPackets()};
 
         ConfigBuilder builder =
                 ConfigBuilder.create()
                         .setParentScreen(parent)
                         .setTitle(Component.translatable("config.slop_core.title"))
                         .setSavingRunnable(() ->
-                                SlopCore.CONFIG.save(new CoreConfig(debugLogging[0], gates[0])));
+                                SlopCore.CONFIG.save(
+                                        new CoreConfig(
+                                                debugLogging[0], gates[0], effectPackets[0])));
         var general =
                 builder.getOrCreateCategory(Component.translatable("config.slop_core.general"));
         general.addEntry(
@@ -36,6 +39,16 @@ final class CoreConfigScreen {
                                 Component.translatable("config.slop_core.gates"), current.gates())
                         .setDefaultValue(CoreConfig.DEFAULT.gates())
                         .setSaveConsumer(value -> gates[0] = value)
+                        .build());
+        general.addEntry(
+                builder.entryBuilder()
+                        .startIntField(
+                                Component.translatable("config.slop_core.vanilla_effect_packets"),
+                                current.vanillaEffectPackets())
+                        .setDefaultValue(CoreConfig.DEFAULT.vanillaEffectPackets())
+                        .setMin(0)
+                        .setMax(512)
+                        .setSaveConsumer(value -> effectPackets[0] = value)
                         .build());
         return builder.build();
     }

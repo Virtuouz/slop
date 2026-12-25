@@ -11,7 +11,8 @@
       "io.github.virtuouz.slop.core.test.GateGameTest",
       "io.github.virtuouz.slop.core.test.DragonMemoryGameTest",
       "io.github.virtuouz.slop.core.test.SharedInterfaceGameTest",
-      "io.github.virtuouz.slop.core.test.PerfGameTest"
+      "io.github.virtuouz.slop.core.test.PerfGameTest",
+      "io.github.virtuouz.slop.core.test.EffectsGameTest"
     ]
   }
 }

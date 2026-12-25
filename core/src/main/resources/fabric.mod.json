@@ -9,6 +9,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.core.SlopCore"],
+    "client": ["io.github.virtuouz.slop.core.client.SlopCoreClient"],
     "modmenu": ["io.github.virtuouz.slop.core.client.SlopCoreModMenu"]
   },
   "mixins": ["slop_core.mixins.json"],
