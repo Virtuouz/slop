@@ -1,13 +1,13 @@
 // Bula as our world has worn him down (#229). He comes from another plane, and what isn't of ours doesn't last here:
-// color and flesh have drained out of him (tarnished), and later he flakes off our reality and the light of his own
-// plane shows through (peeling). To write the model the game draws him with: node bula_worn.mjs
+// color is draining out of him (faded), and later he flakes off our reality and the light of his own plane shows
+// through (peeling). To write the model the game draws him with: node bula_worn.mjs
 //
 // The model holds the boxes of both states and, for his nine instruments, a further set with the color and light they
 // have when they wake. wear/bula_worn.json says of each box when it is drawn; WornParts.java reads it:
 //   {heart: the middle of the change,
 //    instruments: [{name, wakes: its bones, bones: [[bone, r, g, b, radius, x, y, z]]}],    a glow about each of these
 //    bones: {bone: [[kind, from, to, turn...]]}}                           a line for each box, in the model's order
-// kind: 0 tarnished, 1 peeling, 2 a flake that has come off, 3 awake while tarnished, 4 awake while peeling, 5 always.
+// kind: 0 faded, 1 peeling, 2 a flake that has come off, 3 awake while faded, 4 awake while peeling, 5 always.
 // 8 is added for a box with light of its own. from, to: when the change reaches the lower and the upper end of the box,
 // 0..1, or for an awake one when the waking does. turn: dx dy dz qx qy qz qw, where it was before the change (kinds 1
 // and 2) or will be once awake (the others).
@@ -16,9 +16,9 @@ import{png,add,sub,mul,unit,dot,len,hash,tone,cross}from'./bula_lib.mjs';
 import{Wear,noise,cell,blend,clamp,lum,middle,axes,move,turn,resize,crop,spin}from'./bula_wear.mjs';
 import{bula}from'./bula.mjs';
 
-/** How far our world has worn him while he wanders: 0 as he fell, 1 tarnished through and through. Everything below
- *  follows from this one number. A level given on the command line goes before it, as in: node bula_worn.mjs .5 */
-export const WORN=1;
+/** How far our world has worn him while he wanders: 0 as he fell, 1 ash through and through. Everything below follows
+ *  from this one number. To compare another level under a name of its own: node bula_worn.mjs .7 bula_worn_70 */
+export const WORN=.5;
 
 const TEAL=[111,224,176];
 const step=(ramp,s)=>ramp[Math.max(0,Math.min(ramp.length-1,Math.floor(s*ramp.length)))];
@@ -114,7 +114,7 @@ const GHOST=[[7,24,25],[14,52,48],[30,98,84],[66,160,130],[122,226,182],[206,255
 /** A sleeping flower keeps a breath of its own color and lies a little lighter than what is behind it. */
 const pressed=(c,x)=>{const g=lum(x.t)*255,hue=x.t.slice(0,3).map(v=>g+(v-g)*.62);return blend(c.map(v=>Math.min(255,v*1.12+8)),hue.map(v=>v*.86),.42)};
 
-// ---------------------------------------------------------------------------------------------- tarnished
+// ---------------------------------------------------------------------------------------------- faded
 const ASH={skin:[[9,8,11],[17,15,19],[29,26,31],[48,44,48]],cloth:[[12,9,13],[23,17,23],[37,28,34],[58,46,50]],wound:[[20,18,21],[42,38,40],[70,65,64],[102,95,88]],fur:[[40,36,36],[76,70,66],[112,104,95],[146,137,122]],
  hand:[[44,40,40],[84,77,72],[126,117,106],[164,154,138]],bone:[[46,40,36],[90,81,70],[140,129,110],[186,174,150]],feather:[[13,11,14],[26,23,27],[46,41,44],[82,75,72]],gold:[[17,14,13],[36,30,24],[62,52,37],[94,80,54]],
  star:[[30,26,22],[70,60,44],[112,98,70],[146,130,96]],moss:[[13,12,12],[24,22,21],[38,34,31],[58,52,46]],cloud:[[13,12,16],[23,22,28],[37,36,43],[55,53,60]],horse:[[38,34,34],[82,75,68],[128,119,105],[170,159,140]],pit:[[16,13,14],[24,19,20]],
@@ -128,7 +128,7 @@ const HOLD={skin:[[.86,.8,.92],1],cloth:[[.88,.5,.62],.85],wound:[[.8,.72,.62],1
 const below=s=>s<=0?-1:s>=1?2:.5+.15*4.91*(s**.14-(1-s)**.14);
 /** The first color of a texel, as far as it has held out at a level below 1; null where only ash is left. */
 function held(x,g,big,L){const[tint,early]=HOLD[g]||HOLD[{rag:'cloth'}[x.kind]]||HOLD.stone,{p,o,v}=x,own=INSTRUMENTS.findIndex(i=>i.bones.test(x.bone))>=0,a=clamp(L/.6,0,1.25),worn=x.e>0&&o>.45;
- // cloth goes from the hem up, gold tarnishes in its corners and stays bright where hands and wind rub it
+ // cloth goes from the hem up, gold dulls in its corners and stays bright where hands and wind rub it
  const at=.62*big+.38*noise(mul(p,1/3.2),21)+(g=='cloth'?(.45-v)*.3*(x.H>8?1:0):/^(gold|sun|star)$/.test(g)?(worn?.4:(o-.6)*.35):x.e>0?-.05:0);
  if(at<below(L**1.5*early))return null;
  let c=x.c.added?x.kind=='rag'?[118,26,34]:x.t.slice(0,3):x.t.slice(0,3);const grey=lum(c)*255,gild=/^(gold|sun|star)$/.test(g)&&worn,hue=(own?.24:.06)*a+clamp(L-.5)*(own?.7:1.1);
@@ -138,7 +138,7 @@ function held(x,g,big,L){const[tint,early]=HOLD[g]||HOLD[{rag:'cloth'}[x.kind]]|
 /** A few fine cracks that let his own light out, and more that don't. */
 function crackedAt(x,g,L){if(L<.2||x.card||/^(look|head)/.test(x.bone)||!/^(skin|hand|horse|moon|stone|bone|skull)$/.test(g))return 0;const q=cell(x.p,13,31);return q.edge>.34||q.rnd>L**1.5*1.15?0:q.rnd2<.3&&!/^(horse|moon|skull)$/.test(g)?2:1}
 const FLAT=g=>g=='moss'?.1:/^(gold|cloud|fur)$/.test(g)?.2:g=='fish'?.45:g=='horse'||g=='bone'||g=='hand'?.45:.8;
-const tarnished=L=>(m,P)=>{const w=start(m,P,L);
+const faded=L=>(m,P)=>{const w=start(m,P,L);
  w.paint(x=>{const g=group(x.kind,x.bone),{p,n,o,j,f}=x;
   if(g=='spirit')return spirit(x,GHOST);if(g=='glass')return x.s>.9?[...TEAL,1]:[58,84,76];if(g=='eye')return L<.9?openEye(x,L):eye(x,{skin:ASH.skin.slice(1),white:ASH.white,iris:[[14,48,42],[34,96,80],[62,146,116]]});
   const big=noise(mul(p,1/9),3);if(torn(x,g,big,L))return null;
@@ -197,7 +197,7 @@ const awake=state=>(m,P)=>{const old=new Map;for(const b of m.bones)for(const c 
  state(m,P);for(const b of m.bones){const i=instrument(b.name);if(i<0){b.cubes=[];continue}for(const c of b.cubes){const first=old.get(c.src);if(!first||c.plate){c.skip=true;continue}const kind=first.kind||b.name,seed=hash(c.n,b.name.length,71)*9999|0;
   c.mat=(f,W,H,r)=>{const A=axes(c.rotation),q=first(f,W,H,r,c),mid=middle(c);return(a,z)=>{const t=q(a,z);if(!t)return null;const u=(a+.5)/W,v=(z+.5)/H,p=add(mid,add(mul(A[0],(.5-u)*(c.size[0]||c.size[2])),mul(A[1],(.5-v)*c.size[1])));return woken(INSTRUMENTS[i].name,{u,v,f,t,kind,p,seed,H},W,H)}}}
   b.cubes=b.cubes.filter(c=>!c.skip)}};
-export const STATES={tarnished,peeling};
+export const STATES={faded,peeling};
 
 // ---- both states in one model
 /** The turn, as a quaternion, that takes the axes A to B. */
@@ -206,7 +206,7 @@ function quaternion(A,B){const r=(i,j)=>A.reduce((n,a,k)=>n+B[k][i]*a[j],0),w=Ma
  const x=Math.sqrt(Math.max(0,1+r(0,0)-r(1,1)-r(2,2)))/2,y=Math.sqrt(Math.max(0,1-r(0,0)+r(1,1)-r(2,2)))/2,z=Math.sqrt(Math.max(0,1-r(0,0)-r(1,1)+r(2,2)))/2;return x>=y&&x>=z?[x,r(1,0)/2/x,r(2,0)/2/x,0]:y>=z?[r(1,0)/2/y,y,r(2,1)/2/y,0]:[r(2,0)/2/z,r(2,1)/2/z,z,0]}
 const short=(v,n=3)=>+v.toFixed(n)+0;
 export function worn(L=WORN){const build=look=>{let P_;const m=bula({look:(m,P)=>{P_=P;look(m,P)}});m.P=P_;return m};
- const T=build(tarnished(L)),B=build(peeling(L)),TA=build(awake(tarnished(L))),BA=build(awake(peeling(L))),heart=HEART(T.P);
+ const T=build(faded(L)),B=build(peeling(L)),TA=build(awake(faded(L))),BA=build(awake(peeling(L))),heart=HEART(T.P);
  const when=p=>clamp(.04+.86*len(sub(p,heart))/REACH+(noise(mul(p,1/7),77)-.5)*.3);
  const parts={heart:heart.map(v=>short(v,2)),instruments:INSTRUMENTS.map(({name})=>({name,wakes:[],bones:[]})),bones:{}},m=build(()=>{});m.id='bula_worn';m.tw=2048;m.th=4096;m.tex=new Uint8ClampedArray(m.tw*m.th*4);m.glow=new Uint8ClampedArray(m.tw*m.th*4);
  const last=c=>{const A=axes(c.rotation),p=middle(c);return[-1,1].map(e=>add(p,mul(A[1],e*c.size[1]/2)))};
@@ -231,8 +231,11 @@ export function worn(L=WORN){const build=look=>{let P_;const m=bula({look:(m,P)=
 /** A round glow in steps, whole texels. */
 function aura(){const N=48,o=new Uint8ClampedArray(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=x+.5-N/2,Y=y+.5-N/2,r=Math.hypot(X,Y)/(N/2),a=Math.atan2(Y,X),ray=.5+.5*Math.cos(a*8),v=clamp(1-r)**1.7*(.72+.28*ray*(r>.3?1:0)+(r<=.3?.28:0))*(.35+.65*clamp(r/.42)),k=Math.round(v*9)/9*200;o.set([k,k,k,255],(y*N+x)*4)}return[N,N,o]}
 
+/** Coarser steps of color, finer in the dark. Nobody sees them, and the files are a third smaller. */
+const coarse=t=>t.map((v,i)=>i%4==3?v:t[i-i%4+3]?Math.min(255,v<48?Math.round(v/6)*6:Math.round(v/12)*12):0);
+
 if(import.meta.url.endsWith(process.argv[1]?.split('/').pop())){const level=+(process.argv[2]??WORN),name=process.argv[3]||'bula_worn',{m,parts,count,T}=worn(level),dir=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname;
  const geo=m.geo();Object.assign(geo['minecraft:geometry'][0].description,{visible_bounds_width:24,visible_bounds_height:22,visible_bounds_offset:[0,10,0]});for(const b of geo['minecraft:geometry'][0].bones)for(const c of b.cubes)if(c.size[2]==0)delete c.uv.south;
- for(const[d,f,v]of[['geo/entity',name+'.geo.json',JSON.stringify(geo)+'\n'],['wear',name+'.json',JSON.stringify(parts)+'\n'],['textures/entity',name+'.png',png(m.tw,m.th,m.tex)],['textures/entity',name+'_light.png',png(m.tw,m.th,m.glow)],['textures/entity','bula_aura.png',png(...aura())]]){fs.mkdirSync(dir+d,{recursive:true});fs.writeFileSync(dir+d+'/'+f,v)}
- if(name=='bula_worn'){T.pack();T.id=name;fs.writeFileSync(new URL('../bula_worn.bbmodel',import.meta.url),JSON.stringify(T.bbmodel()))}
+ for(const[d,f,v]of[['geo/entity',name+'.geo.json',JSON.stringify(geo)+'\n'],['wear',name+'.json',JSON.stringify(parts)+'\n'],['textures/entity',name+'.png',png(m.tw,m.th,coarse(m.tex))],['textures/entity',name+'_light.png',png(m.tw,m.th,coarse(m.glow))],['textures/entity','bula_aura.png',png(...aura())]]){fs.mkdirSync(dir+d,{recursive:true});fs.writeFileSync(dir+d+'/'+f,v)}
+ if(name=='bula_worn'){T.pack();T.id=name;T.tex=coarse(T.tex);T.glow=coarse(T.glow);fs.writeFileSync(new URL('../bula_worn.bbmodel',import.meta.url),JSON.stringify(T.bbmodel()))}
  console.log('boxes',m.cubes().length,'by kind',count.join(' '),'texture rows',m.used)}

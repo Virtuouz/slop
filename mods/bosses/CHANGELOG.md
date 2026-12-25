@@ -17,8 +17,8 @@ Frater 474 and Bula have their models.
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.
-- Bula wears what this world does to him: tarnished as he wanders, and in his fight his surface
-  breaks and flakes away. His nine instruments are dull until each wakes. He moves more slowly and
+- Bula wears what this world does to him: half faded and frayed as he wanders, and in his fight his
+  surface breaks and flakes away. His nine instruments are dull until each wakes. He moves more slowly and
   heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it; nothing in a
   world does it by itself yet.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.

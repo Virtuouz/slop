@@ -143,8 +143,9 @@ itself; its color and light come back over about a second, and go again more slo
 awake it is a little larger and breathes, and the rest of him goes darker. His fight
 (#231) will wake each one for its attack.
 
-**His two states.** He wanders tarnished: cloth, bone and gold have lost their color, and only the
-globe gives light. In `peel` his surface breaks from the globe outward and flakes away over nine
+**His two states.** He wanders half worn: the red of his robe has gone dark and its hems hang in
+tatters, his gold is dull but for the edges, white has turned to ivory, and his own light shows about
+the globe and in a few cracks. In `peel` his surface breaks from the globe outward and flakes away over nine
 seconds, until the light inside shows through the holes. It goes on after a restart, and heals when
 he gives up a fight.
 
@@ -348,7 +349,7 @@ Bones whose names start with `extra_` (such as damage) are left out until `hideB
 box in which state and at which moment it is drawn, how a flake flies off, and which boxes wake with
 which instrument. `Boss.setWear` moves it between its states. `bula_worn.mjs` in `art/scripts`
 writes the model, its textures and this file. How worn he is is one number in it, `WORN`: 0 is
-pristine, 1 is tarnished through and through. `node bula_worn.mjs .5 bula_worn_50` writes another
+pristine, 1 is ash through and through; it stands at .5. `node bula_worn.mjs .7 bula_worn_70` writes another
 level under another name, for comparing; the peeling state and the awake colors follow by themselves.
 
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
