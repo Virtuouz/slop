@@ -154,6 +154,10 @@ public final class PlayerPoses {
         long equippedAt;
         long holdUntil;
 
+        // Turning the body, posing it and holding each item all ask for it, in every frame.
+        @Nullable Shown shown;
+        double shownAt = Double.NaN;
+
         double partOf(double before, double after, float partialTick) {
             double part = before + (after - before) * partialTick;
             return part * part * (3 - 2 * part);
@@ -549,6 +553,16 @@ public final class PlayerPoses {
             return null;
         }
         double now = ticks + partialTick;
+        // The game tells the part of a tick a little differently from place to place.
+        if (!(Math.abs(now - state.shownAt) < 0.01)) {
+            state.shownAt = now;
+            state.shown = shown(player, state, now, partialTick);
+        }
+        return state.shown;
+    }
+
+    @Nullable
+    private static Shown shown(Player player, State state, double now, float partialTick) {
         double roll = state.rollTicks > 0 ? (now - state.rollStart) / state.rollTicks : -1;
         if (roll >= 1) {
             state.rollTicks = 0;

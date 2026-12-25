@@ -177,7 +177,9 @@ changes what an attack does or when. Swords and hammers are drawn, also as pairs
 `hammer.json` for one that takes both hands.
 
 The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs to the moveset
-`<namespace>:<name>`. So a new kind of weapon needs a moveset and this file, and no code:
+`<namespace>:<name>`. So a new kind of weapon needs a moveset and this file, and no code. The pack in
+[src/gametest/resources](src/gametest/resources) does it with a glaive on the golden shovel: a stance,
+a combo of two and a thrust as heavy attack, in three small files.
 
 | Part | What it is |
 |---|---|
