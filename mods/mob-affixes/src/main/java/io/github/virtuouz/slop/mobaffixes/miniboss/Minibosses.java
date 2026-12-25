@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.miniboss;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Fight;
@@ -68,7 +69,7 @@ public final class Minibosses {
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BARS.clear());
-        ServerTickEvents.END_WORLD_TICK.register(Minibosses::updateBars);
+        ServerTickEvents.END_WORLD_TICK.register(Parts.BOSS_BARS.world(Minibosses::updateBars));
     }
 
     /** Gives a miniboss in the world its boss bar, and announces a new one. */

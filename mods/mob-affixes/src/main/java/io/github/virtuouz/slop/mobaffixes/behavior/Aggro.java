@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.AggroSettings;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -131,7 +132,7 @@ public final class Aggro {
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> FIGHTING.clear());
-        ServerTickEvents.END_WORLD_TICK.register(Aggro::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Parts.TARGETS.world(Aggro::tick));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof Mob mob) {
                 drop(mob);
@@ -151,6 +152,16 @@ public final class Aggro {
 
     /** What the mob's target becomes when this one is asked for. */
     public static @Nullable LivingEntity decide(Mob mob, @Nullable LivingEntity requested) {
+        Parts.TARGETS.enter();
+        try {
+            return decideUnmeasured(mob, requested);
+        } finally {
+            Parts.TARGETS.exit();
+        }
+    }
+
+    private static @Nullable LivingEntity decideUnmeasured(
+            Mob mob, @Nullable LivingEntity requested) {
         State state = mob.getAttached(STATE);
         if (state == null || forcing > 0 || !settings().enabled() || overruled(mob)) {
             return requested;
@@ -222,6 +233,15 @@ public final class Aggro {
      * more than the mob had.
      */
     public static void lost(Mob mob, DamageSource source, float amount) {
+        Parts.TARGETS.enter();
+        try {
+            lostUnmeasured(mob, source, amount);
+        } finally {
+            Parts.TARGETS.exit();
+        }
+    }
+
+    private static void lostUnmeasured(Mob mob, DamageSource source, float amount) {
         if (amount <= 0 || AffixedMobs.get(mob).tier() == Tier.NONE) {
             return;
         }

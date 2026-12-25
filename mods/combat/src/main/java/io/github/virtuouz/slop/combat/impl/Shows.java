@@ -24,7 +24,8 @@ public final class Shows {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(
-                server -> server.getPlayerList().getPlayers().forEach(Shows::tick));
+                Parts.SHOWS.server(
+                        server -> server.getPlayerList().getPlayers().forEach(Shows::tick)));
         ServerPlayConnectionEvents.DISCONNECT.register(
                 (handler, server) -> UP.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> UP.clear());

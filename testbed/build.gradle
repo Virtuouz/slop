@@ -15,6 +15,13 @@ dependencies {
     modLocalRuntime libs.geckolib
 }
 
+// The stress test brings the POI engine's example places with it.
+tasks.named('processResources') {
+    from(rootProject.file('mods/poi/src/gametest/resources/data')) {
+        into 'resourcepacks/stress/data'
+    }
+}
+
 // The balance measurement only runs when asked for. See BalanceGameTest.
 // ./gradlew :testbed:runGameTest -Pbalance=vanilla
 tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
@@ -49,4 +56,57 @@ tasks.register('prodServer', net.fabricmc.loom.task.prod.ServerProductionRunTask
 
 dependencies {
     productionRuntimeMods libs.fabric.api
+}
+
+// The stress test: a real server with the finished jars that fills itself, measures and stops.
+// ./gradlew :testbed:stressServer
+//   -Pperf_mods=<folder>   jars of other mods to run it with
+//   -Pperf_against=<file>  an earlier table to compare with
+//   -Pperf_scale=0.3       shorter, for trying the test itself
+//   -Pperf_jvm="..."       options for the server's Java, such as a flight recording
+// Like the game tests, it accepts Minecraft's EULA for its own throwaway server.
+def stressDir = file('run/stress')
+def perfProperty = { String name -> providers.gradleProperty(name).getOrElse('') }
+tasks.register('prepareStress') {
+    def against = perfProperty('perf_against')
+    doLast {
+        stressDir.mkdirs()
+        // The same new world every time.
+        delete new File(stressDir, 'world')
+        new File(stressDir, 'eula.txt').text = 'eula=true\n'
+        new File(stressDir, 'server.properties').text = """\
+            level-seed=216
+            online-mode=false
+            server-ip=127.0.0.1
+            server-port=0
+            max-players=40
+            view-distance=10
+            simulation-distance=10
+            spawn-protection=0
+            sync-chunk-writes=false
+            max-tick-time=-1
+            network-compression-threshold=256
+            """.stripIndent()
+    }
+}
+
+tasks.register('stressServer', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    dependsOn 'prepareStress'
+    installerVersion = libs.versions.fabric.installer.get()
+    runDir = stressDir
+    mods.from tasks.named('remapJar')
+    mods.from rootProject.project(':core').tasks.named('remapJar')
+    rootProject.subprojects.findAll { it.path.startsWith(':mods:') }.each { mod ->
+        mods.from mod.tasks.named('remapJar')
+    }
+    def extra = perfProperty('perf_mods')
+    if (extra) {
+        mods.from fileTree(extra) { include '*.jar' }
+    }
+    jvmArgs.addAll(
+        '-Xms2G', '-Xmx2G',
+        "-Dslop.stress=${new File(stressDir, 'results')}".toString(),
+        "-Dslop.stress.scale=${perfProperty('perf_scale') ?: '1'}".toString(),
+        "-Dslop.stress.against=${perfProperty('perf_against') ? rootProject.file(perfProperty('perf_against')) : ''}".toString())
+    jvmArgs.addAll(perfProperty('perf_jvm').tokenize(' '))
 }

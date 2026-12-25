@@ -1,0 +1,9 @@
+{
+  "placement": { "type": "slop_poi:spread", "salt": 1548230917 },
+  "structures": [
+    { "structure": "slop_poi:surface", "weight": 3 },
+    { "structure": "slop_poi:underground", "weight": 1 },
+    { "structure": "slop_poi:below_ceiling", "weight": 1 },
+    { "structure": "slop_poi:floating_island", "weight": 1 }
+  ]
+}

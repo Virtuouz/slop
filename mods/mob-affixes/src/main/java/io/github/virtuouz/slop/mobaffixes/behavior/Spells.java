@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -24,7 +25,7 @@ final class Spells {
     private Spells() {}
 
     static void register() {
-        ServerTickEvents.END_WORLD_TICK.register(Spells::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Parts.SPELLS.world(Spells::tick));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ACTIVE.clear());
     }
 
