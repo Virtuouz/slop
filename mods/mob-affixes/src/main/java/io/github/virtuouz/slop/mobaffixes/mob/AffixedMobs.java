@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Breakthrough;
@@ -58,7 +59,7 @@ public final class AffixedMobs {
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> WAITING.clear());
-        ServerTickEvents.END_WORLD_TICK.register(AffixedMobs::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Parts.APPEARING.world(AffixedMobs::tick));
     }
 
     public static MobAffixes get(Mob mob) {
@@ -75,6 +76,15 @@ public final class AffixedMobs {
 
     /** Called for every mob the first time it enters the world, but not when it is loaded. */
     public static void onFirstSpawn(Mob mob) {
+        Parts.APPEARING.enter();
+        try {
+            onFirstSpawnUnmeasured(mob);
+        } finally {
+            Parts.APPEARING.exit();
+        }
+    }
+
+    private static void onFirstSpawnUnmeasured(Mob mob) {
         AffixConfig config = SlopMobAffixes.CONFIG.get();
         if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
             return;

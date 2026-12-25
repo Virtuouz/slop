@@ -23,7 +23,15 @@ public final class FieldMotion {
     private static final double FALL = -0.0784;
 
     /** A field where it was placed. */
-    public record Placed(FieldType type, Vec3 center) {}
+    public record Placed(FieldType type, Vec3 center, double strength) {
+        public Placed(FieldType type, Vec3 center) {
+            this(type, center, 1);
+        }
+
+        public Placed withStrength(double other) {
+            return new Placed(type, center, other);
+        }
+    }
 
     /**
      * What all fields together do to something in one tick.
@@ -144,7 +152,7 @@ public final class FieldMotion {
                 turn = (float) Math.toDegrees(swirl / Math.max(out, 2));
             }
         }
-        drift = drift.scale(cover);
+        drift = drift.scale(cover * field.strength());
         if (drift.lengthSqr() > LIMIT * LIMIT) {
             drift = drift.normalize().scale(LIMIT);
         }

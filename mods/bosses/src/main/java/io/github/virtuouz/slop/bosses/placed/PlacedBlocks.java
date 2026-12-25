@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.placed;
 
 import com.mojang.serialization.Codec;
+import io.github.virtuouz.slop.bosses.Parts;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -57,6 +58,15 @@ public final class PlacedBlocks {
     }
 
     public static void set(LevelChunk chunk, BlockPos pos, boolean placed) {
+        Parts.PLACED.enter();
+        try {
+            setUnmeasured(chunk, pos, placed);
+        } finally {
+            Parts.PLACED.exit();
+        }
+    }
+
+    private static void setUnmeasured(LevelChunk chunk, BlockPos pos, boolean placed) {
         PlacedRecord found = chunk.getAttached(record);
         if (found == null) {
             if (!placed) {
