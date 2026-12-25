@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { changesWiki, judge, reason } from '../check-pr.mjs';
-import { fingerprint } from '../lib/clips.mjs';
+import { contentOf, fetchClips, fingerprint, readClips } from '../lib/clips.mjs';
 import { blocks, escape } from '../lib/html.mjs';
 import { pick, readSample, stateOf, together } from '../lib/issues.mjs';
 import { readJson, readModel, tierLook } from '../lib/models.mjs';
@@ -188,10 +189,10 @@ test('pages ask no other server for anything', () => {
   }
 });
 
-test('a clip is shown, marked when it is outdated, and follows when it is missing', () => {
+test('a clip is shown, marked when it is outdated, and its picture alone when it is missing', () => {
   const clips = path.join(place, 'clips'), from = ['mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance'];
   fs.mkdirSync(path.join(clips, 'morwenna'), { recursive: true });
-  const describe = (name, print) => fs.writeFileSync(path.join(clips, `morwenna/${name}.json`), JSON.stringify({ video: `${name}.mp4`, still: `${name}.jpg`, width: 640, height: 360, filmed: '2026-12-01', from, fingerprint: print }));
+  const describe = (name, print, more = {}) => fs.writeFileSync(path.join(clips, `morwenna/${name}.json`), JSON.stringify({ video: `${name}.mp4`, still: `${name}.jpg`, width: 640, height: 360, filmed: '2026-12-01', from, fingerprint: print, ...more }));
   describe('dance', fingerprint(root, from));
   describe('teleport', 'something else');
   describe('nun_ember', fingerprint(root, from));
@@ -201,10 +202,75 @@ test('a clip is shown, marked when it is outdated, and follows when it is missin
   assert.equal(page.match(/<b class="old">Outdated<\/b>/g).length, 1);
   assert.match(page, /Clip follows/);
   assert.ok(s.warnings.some(w => w.includes('nun_ember.mp4 wasn\'t found')));
+  assert.ok(s.warnings.some(w => w.includes('nun_ember.jpg wasn\'t found')));
+  // Only a picture so far, or a video that couldn't be fetched.
+  describe('nun_chain', fingerprint(root, from), { video: undefined });
+  for (const n of ['nun_chain', 'nun_ember']) fs.writeFileSync(path.join(clips, `morwenna/${n}.jpg`), 'x');
+  const alone = build({ clips }).read('bosses/morwenna/index.html');
+  assert.equal(alone.match(/The clip follows\./g).length, 2);
+  assert.match(alone, /<img src="\/slop\/clips\/morwenna\/nun_chain\.jpg"/);
+  assert.doesNotMatch(alone, /<video src="[^"]*nun_/);
   fs.renameSync(path.join(clips, 'morwenna/dance.json'), path.join(clips, 'morwenna/danse.json'));
   assert.throws(() => build({ clips }), /wiki\/clips\/morwenna\/danse\.json: no ability belongs to this clip/);
   assert.notEqual(fingerprint(root, from), fingerprint(root, [from[0].replace('dance', 'idle')]));
   assert.throws(() => fingerprint(root, ['../secret']), /outside/);
+});
+
+test('a clip of a surprise says nothing before the click, not even by its address', () => {
+  const clips = path.join(place, 'secret-clips');
+  fs.mkdirSync(path.join(clips, 'spider'), { recursive: true });
+  fs.writeFileSync(path.join(clips, 'spider/ambush.json'), JSON.stringify({ still: 'ambush.webp', width: 640, height: 360, filmed: '2026-12-01', from: [], fingerprint: fingerprint(root, []) }));
+  fs.writeFileSync(path.join(clips, 'spider/ambush.webp'), 'x');
+  const s = build({ clips, change: t => edit(t, 'mobs/spider.md', /## ambush\n/, '## ambush\nspoiler: Something from above\n') });
+  const files = fs.readdirSync(path.join(s.out, 'clips'), { recursive: true }).map(String);
+  assert.equal(files.length, 1);
+  assert.match(files[0], /^[0-9a-f]{10}\.webp$/);
+  assert.ok(!s.read('mobs/spider/netherite/index.html').includes(files[0]), 'its address is behind the veil too');
+});
+
+test('a keyword shows its picture if there is one', () => {
+  const clips = path.join(place, 'keyword-clips');
+  fs.mkdirSync(path.join(clips, 'keywords'), { recursive: true });
+  fs.writeFileSync(path.join(clips, 'keywords/storm.json'), JSON.stringify({ still: 'storm.webp', width: 640, height: 360, filmed: '2026-12-01', from: [], fingerprint: fingerprint(root, []) }));
+  fs.writeFileSync(path.join(clips, 'keywords/storm.webp'), 'x');
+  assert.equal(build({ clips }).read('keywords/index.html').match(/<figure class="clip">/g).length, 1);
+});
+
+test('a clip can come from one class of a Java file', () => {
+  const dir = path.join(place, 'code');
+  fs.mkdirSync(dir, { recursive: true });
+  const java = more => fs.writeFileSync(path.join(dir, 'A.java'), `/** class B { */ class A { static class B { char c = '}'; String s = "}\\""; /* } */ int x; } ${more} record C(int i) {} }`);
+  java('int y;');
+  const print = part => fingerprint(dir, [`A.java#${part}`]), [b, a] = [print('B'), print('A')];
+  assert.equal(contentOf(dir, 'A.java#B'), `class B { char c = '}'; String s = "}\\""; /* } */ int x; }`);
+  assert.equal(contentOf(dir, 'A.java#C'), 'record C(int i) {}');
+  assert.equal(contentOf(dir, 'A.java#D'), undefined);
+  java('int z;');
+  assert.equal(print('B'), b);
+  assert.notEqual(print('A'), a);
+});
+
+test('videos are fetched by name and checksum, and a missing one only gets a message', async () => {
+  const clips = path.join(place, 'fetched'), media = path.join(place, 'media'), good = Buffer.from('video');
+  const sha256 = crypto.createHash('sha256').update(good).digest('hex');
+  fs.mkdirSync(path.join(clips, 'morwenna'), { recursive: true });
+  const describe = (name, more) => fs.writeFileSync(path.join(clips, `morwenna/${name}.json`), JSON.stringify({ video: `${name}.mp4`, still: `${name}.webp`, width: 640, height: 360, filmed: '2026-12-01', from: [], fingerprint: '', asset: `${name}-1.mp4`, sha256, ...more }));
+  ['dance', 'teleport', 'nuns'].forEach(n => describe(n));
+  const read = () => { const problems = { list: [], add: (...p) => problems.list.push(p.join(': ')) }; return [readClips(root, clips, media, problems), problems.list]; };
+  const asked = [], get = async url => { asked.push(url); return url.includes('nuns') ? new Response('', { status: 404 }) : new Response(url.includes('teleport') ? 'other' : good); };
+  const first = await fetchClips(read()[0], media, 'https://example.org/r', get);
+  assert.deepEqual([first.had, first.got, first.lost.length], [0, 1, 2]);
+  assert.match(first.lost.join('\n'), /nuns-1\.mp4 for morwenna\/nuns: it isn't in the release/);
+  assert.match(first.lost.join('\n'), /teleport-1\.mp4 for morwenna\/teleport: its checksum is/);
+  assert.ok(!fs.existsSync(path.join(media, 'morwenna/teleport.mp4')));
+  assert.ok(read()[0].get('morwenna/dance').videoFile);
+  assert.ok(asked.includes('https://example.org/r/dance-1.mp4'));
+  // What is there already isn't asked for again, unless it was changed.
+  assert.equal((await fetchClips(read()[0], media, 'https://example.org/r', get)).had, 1);
+  fs.writeFileSync(path.join(media, 'morwenna/dance.mp4'), 'broken');
+  assert.equal((await fetchClips(read()[0], media, 'https://example.org/r', get)).got, 1);
+  describe('dance', { sha256: 'abc' });
+  assert.match(read()[1].join('\n'), /"sha256" its checksum/);
 });
 
 test('text marks: only safe links, everything else escaped', () => {
