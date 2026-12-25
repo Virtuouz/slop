@@ -108,6 +108,7 @@
   "workbench.slop_weapons.gem.no_slot": "It has no such gem slot.",
   "workbench.slop_weapons.gem.missing": "Put a gem in the lowest slot.",
   "workbench.slop_weapons.gem.unknown": "That gem is unknown.",
+  "workbench.slop_weapons.gem.wrong_slot": "That gem doesn't go into a weapon.",
   "workbench.slop_weapons.gem.twice": "It already has this gem.",
   "workbench.slop_weapons.named": "A named weapon keeps its shape.",
   "named.slop_weapons.gravemaker": "Gravemaker",

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.api.gear;
 
+import java.util.List;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
@@ -13,7 +14,7 @@ import net.minecraft.network.chat.TextColor;
  * @param weight how often loot picks it, against the other gems
  * @param model which of the gem item's looks it has, 0 for a plain stone
  */
-public record GemData(GemBehavior behavior, TextColor color, int weight, int model) {
+public record GemData(GemBehavior behavior, TextColor color, int weight, int model, List<GearSlot> slots) {
     public static final Codec<GemData> CODEC =
             DataCodecs.strict(
                     RecordCodecBuilder.create(i ->
@@ -30,10 +31,16 @@ public record GemData(GemBehavior behavior, TextColor color, int weight, int mod
                                                     .forGetter(GemData::weight),
                                             Codec.intRange(0, 99)
                                                     .optionalFieldOf("model", 0)
-                                                    .forGetter(GemData::model))
+                                                    .forGetter(GemData::model),
+                                            GearSlot.CODEC
+                                                    .listOf(1, 8)
+                                                    .optionalFieldOf(
+                                                            "slots", List.of(GearSlot.WEAPON))
+                                                    .forGetter(GemData::slots))
                                     .apply(i, GemData::new)),
                     "behavior",
                     "color",
                     "weight",
-                    "model");
+                    "model",
+                    "slots");
 }

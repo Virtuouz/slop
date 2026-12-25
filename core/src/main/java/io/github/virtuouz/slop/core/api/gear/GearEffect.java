@@ -26,7 +26,10 @@ public record GearEffect(
      *
      * @param engine whether the combat engine is at work, see {@link CombatSignals#isActive}
      */
-    public static Optional<Component> unable(EffectData effect, boolean engine) {
+    public static Optional<Component> unable(EffectData effect, GearSlot slot, boolean engine) {
+        if (!effect.slots().contains(slot)) {
+            return Optional.of(Component.translatable("tooltip.slop_weapons.asleep.wrong_slot"));
+        }
         Optional<String> missing =
                 effect.requires()
                         .filter(mod ->

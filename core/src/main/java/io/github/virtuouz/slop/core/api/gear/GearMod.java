@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.api.gear;
 
+import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -33,6 +34,11 @@ public interface GearMod {
 
     /** The color of the item's name, such as its rarity's, if it is one of this mod's gear. */
     default Optional<TextColor> nameColor(ItemStack stack, HolderLookup.Provider registries) {
+        return Optional.empty();
+    }
+
+    /** The gem this item is, if it is one of this mod's gem items. */
+    default Optional<ResourceLocation> gemOf(ItemStack stack) {
         return Optional.empty();
     }
 

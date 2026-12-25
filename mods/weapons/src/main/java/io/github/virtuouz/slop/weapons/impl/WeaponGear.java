@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -38,6 +39,13 @@ public final class WeaponGear implements GearMod {
     @Override
     public Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
         return Optional.of(WeaponRegistries.GEMS);
+    }
+
+    @Override
+    public Optional<ResourceLocation> gemOf(ItemStack stack) {
+        return stack.is(GemItem.ITEM)
+                ? Optional.ofNullable(stack.get(GemItem.GEM))
+                : Optional.empty();
     }
 
     @Override

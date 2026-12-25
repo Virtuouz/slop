@@ -24,6 +24,7 @@
   "tooltip.slop_weapons.chance": ", %s%% chance",
   "tooltip.slop_weapons.boost": "+%s %s",
   "tooltip.slop_weapons.boost.percent": "+%s%% %s",
+  "tooltip.slop_weapons.asleep.wrong_slot": "asleep: not for this kind of gear",
   "tooltip.slop_weapons.asleep.needs": "asleep: needs %s",
   "tooltip.slop_weapons.asleep.broken": "asleep: the weapon is broken",
   "mod.slop_weapons.slop_combat": "Slop Combat",

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import static io.github.virtuouz.slop.core.api.gear.GearRolls.all;
 import static io.github.virtuouz.slop.core.api.gear.GearRolls.effects;
 import static io.github.virtuouz.slop.core.api.gear.GearRolls.pick;
@@ -58,7 +59,7 @@ public final class WeaponRoller {
                         : Math.min(1, WeaponConfig.file().get().otherWeapons().effectPower());
         return all(registries, WeaponRegistries.EFFECTS).stream()
                 .filter(e -> !e.value().oneHanded() || both)
-                .filter(e -> GearEffect.unable(e.value(), CombatSignals.isActive()).isEmpty())
+                .filter(e -> GearEffect.unable(e.value(), GearSlot.WEAPON, CombatSignals.isActive()).isEmpty())
                 .filter(e ->
                         e.value().typeTag().map(tag -> isIn(registries, type, tag)).orElse(true))
                 .map(e ->

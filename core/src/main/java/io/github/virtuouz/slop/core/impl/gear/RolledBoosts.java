@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.impl.gear;
 
+import io.github.virtuouz.slop.core.api.gear.GearPiece;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -25,12 +26,47 @@ final class RolledBoosts {
 
     private RolledBoosts() {}
 
-    static void tick(ServerPlayer player) {
-        List<GearEffect> effects =
-                Gear.worn(player).stream()
-                        .filter(piece -> !piece.carriesBoosts())
+    /**
+     * What the items don't give by themselves: what all pieces give together, less what the items
+     * that carry their boosts already add.
+     */
+    private static List<GearEffect> owed(List<GearPiece> pieces) {
+        List<GearEffect> missing =
+                GearEffects.combined(
+                        pieces.stream().filter(piece -> !piece.carriesBoosts()).toList());
+        if (missing.isEmpty()) {
+            return missing;
+        }
+        List<GearEffect> carried =
+                pieces.stream()
+                        .filter(GearPiece::carriesBoosts)
                         .flatMap(piece -> piece.effects().stream())
+                        .filter(effect -> effect.asleep().isEmpty())
                         .toList();
+        if (carried.isEmpty()) {
+            return missing;
+        }
+        Map<ResourceLocation, Double> together = new HashMap<>();
+        GearEffects.combined(pieces)
+                .forEach(effect -> together.put(effect.id(), effect.strength()));
+        return missing.stream()
+                .map(effect -> {
+                    double given =
+                            carried.stream()
+                                    .filter(other -> other.id().equals(effect.id()))
+                                    .mapToDouble(GearEffect::strength)
+                                    .sum();
+                    return new GearEffect(
+                            effect.id(),
+                            effect.data(),
+                            together.get(effect.id()) - given,
+                            effect.asleep());
+                })
+                .toList();
+    }
+
+    static void tick(ServerPlayer player) {
+        List<GearEffect> effects = owed(Gear.worn(player));
         Map<ResourceLocation, Holder<Attribute>> before = APPLIED.get(player);
         if (effects.isEmpty() && before == null) {
             return;

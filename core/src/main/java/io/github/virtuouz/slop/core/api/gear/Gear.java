@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.api.gear;
 
+import net.minecraft.world.item.ItemStack;
 import io.github.virtuouz.slop.core.impl.gear.GearMods;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,11 @@ public final class Gear {
     /** Everything the player holds or wears, of all gear mods. */
     public static List<GearPiece> worn(Player player) {
         return GearMods.all().stream().flatMap(mod -> mod.worn(player).stream()).toList();
+    }
+
+    /** The gem this item is, if it is some gear mod's gem item. */
+    public static Optional<ResourceLocation> gemOf(ItemStack stack) {
+        return GearMods.all().stream().flatMap(mod -> mod.gemOf(stack).stream()).findFirst();
     }
 
     /** The effect of this ID, from whichever gear mod has it. */

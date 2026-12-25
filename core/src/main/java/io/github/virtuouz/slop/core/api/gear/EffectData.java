@@ -43,7 +43,8 @@ public record EffectData(
         int weight,
         Optional<String> requires,
         double otherWeapons,
-        boolean oneHanded) {
+        boolean oneHanded,
+        List<GearSlot> slots) {
     /** The part of the budget it takes, rolled between the two. */
     public record Share(double min, double max) {
         static final Codec<Share> CODEC =
@@ -129,7 +130,11 @@ public record EffectData(
                                             .forGetter(EffectData::otherWeapons),
                                     Codec.BOOL
                                             .optionalFieldOf("one_handed", false)
-                                            .forGetter(EffectData::oneHanded))
+                                            .forGetter(EffectData::oneHanded),
+                                    GearSlot.CODEC
+                                            .listOf(1, 8)
+                                            .optionalFieldOf("slots", List.of(GearSlot.WEAPON))
+                                            .forGetter(EffectData::slots))
                             .apply(i, EffectData::new));
 
     public static final Codec<EffectData> CODEC =
@@ -149,7 +154,8 @@ public record EffectData(
                     "weight",
                     "requires",
                     "other_weapons",
-                    "one_handed");
+                    "one_handed",
+                    "slots");
 
     private static DataResult<EffectData> check(EffectData effect) {
         if (effect.oneHanded) {

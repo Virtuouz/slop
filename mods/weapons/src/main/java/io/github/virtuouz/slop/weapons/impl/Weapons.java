@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -173,11 +175,10 @@ public final class Weapons {
         boolean effect =
                 data.effects().stream()
                         .anyMatch(rolled ->
-                                WeaponRegistries.get(
-                                                registries, WeaponRegistries.EFFECTS, rolled.id())
+                                Gear.effect(registries, rolled.id())
                                         .filter(found ->
                                                 found.oneHanded()
-                                                        && GearEffect.unable(found, true).isEmpty())
+                                                        && GearEffect.unable(found, GearSlot.WEAPON, true).isEmpty())
                                         .isPresent());
         if (effect || data.gems().isEmpty()) {
             return effect;
@@ -186,7 +187,7 @@ public final class Weapons {
         return data.gems().stream()
                 .limit(slots)
                 .anyMatch(gem ->
-                        WeaponRegistries.get(registries, WeaponRegistries.GEMS, gem)
+                        Gear.gem(registries, gem)
                                 .filter(found -> found.behavior().oneHanded())
                                 .isPresent());
     }
@@ -275,7 +276,7 @@ public final class Weapons {
         boolean broken = isBroken(stack);
         rolled.forEach((id, share) -> {
             Optional<EffectData> effect =
-                    WeaponRegistries.get(registries, WeaponRegistries.EFFECTS, id);
+                    Gear.effect(registries, id);
             if (effect.isEmpty()) {
                 return;
             }
@@ -284,7 +285,7 @@ public final class Weapons {
                     broken
                             ? Optional.of(
                                     Component.translatable("tooltip.slop_weapons.asleep.broken"))
-                            : GearEffect.unable(effect.get(), shared.engine());
+                            : GearEffect.unable(effect.get(), GearSlot.WEAPON, shared.engine());
             if (reason.isPresent()) {
                 sleeping.put(id, reason.get());
             }
