@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param rerollLevels how many levels a re-roll takes
  * @param foundEnchantLevels found weapons are enchanted as at an enchanting table of this level; 0,
  *     the default, leaves them plain
+ * @param mixedMaterials how often a found weapon's handle is of another material than its blade
  */
 public record WeaponConfig(
         double powerScale,
@@ -30,7 +31,8 @@ public record WeaponConfig(
         int rerollMaterials,
         int rerollLevels,
         OtherWeapons otherWeapons,
-        int foundEnchantLevels) {
+        int foundEnchantLevels,
+        double mixedMaterials) {
     private static final int GEMS_PER_WEAPON = 2;
     private static final int ACTIVE_GEMS = 2;
     private static final List<ResourceLocation> CHESTS =
@@ -41,6 +43,7 @@ public record WeaponConfig(
                     ResourceLocation.withDefaultNamespace("chests/stronghold_library"));
     private static final int REROLL_MATERIALS = 8;
     private static final int REROLL_LEVELS = 10;
+    private static final double MIXED = 0.1;
 
     public static final WeaponConfig DEFAULT =
             new WeaponConfig(ScoreSettings.DEFAULT.powerScale(), ScoreSettings.DEFAULT.maxShare());
@@ -56,7 +59,8 @@ public record WeaponConfig(
                 REROLL_MATERIALS,
                 REROLL_LEVELS,
                 OtherWeapons.DEFAULT,
-                0);
+                0,
+                MIXED);
     }
 
     /** With the usual settings for other weapons. */
@@ -77,7 +81,8 @@ public record WeaponConfig(
                 rerollMaterials,
                 rerollLevels,
                 OtherWeapons.DEFAULT,
-                0);
+                0,
+                MIXED);
     }
 
     /** With the usual gem settings. */
@@ -91,7 +96,8 @@ public record WeaponConfig(
                 rerollMaterials,
                 rerollLevels,
                 OtherWeapons.DEFAULT,
-                0);
+                0,
+                MIXED);
     }
 
     public static final Codec<WeaponConfig> CODEC =
@@ -142,7 +148,12 @@ public record WeaponConfig(
                                                     "found_enchant_levels",
                                                     Codec.intRange(0, 50),
                                                     0)
-                                            .forGetter(WeaponConfig::foundEnchantLevels))
+                                            .forGetter(WeaponConfig::foundEnchantLevels),
+                                    Settings.setting(
+                                                    "mixed_materials",
+                                                    number("mixed_materials", 0, 1),
+                                                    MIXED)
+                                            .forGetter(WeaponConfig::mixedMaterials))
                             .apply(i, WeaponConfig::new));
 
     private static ConfigFile<WeaponConfig> file;

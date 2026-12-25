@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -50,10 +51,22 @@ public final class Sizes {
     }
 
     /**
-     * What the weapon's size makes of its hold, or empty for normal, and for a size that isn't
-     * there.
+     * How large the weapon is held, by its size and its kind, or empty for a kind and size that
+     * leave that to the tier.
      */
     public static OptionalDouble factor(ItemStack stack, HolderLookup.Provider registries) {
+        OptionalDouble size = ofSize(stack, registries);
+        double kind =
+                WeaponRegistries.typeOf(registries, stack.getItem())
+                        .map(WeaponType::heldSize)
+                        .orElse(1.0);
+        return kind == 1
+                ? size
+                : OptionalDouble.of(kind * size.orElseGet(() -> ofTier(tier(stack))));
+    }
+
+    /** Empty for normal, and for a size that isn't there. */
+    private static OptionalDouble ofSize(ItemStack stack, HolderLookup.Provider registries) {
         String wanted = wanted(stack, registries);
         if (wanted.equals(NORMAL.toString())) {
             return OptionalDouble.empty();

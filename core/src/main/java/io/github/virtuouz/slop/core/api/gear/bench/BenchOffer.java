@@ -21,8 +21,9 @@ public sealed interface BenchOffer {
      * @param parts how many it takes from the part slot
      * @param breaks what is lost, such as the gem that was there. The server refuses if that isn't
      *     what the player saw
-     * @param says what will happen, said before the button is pressed
-     * @param warning set if the player should think twice; the button's tooltip
+     * @param says what will happen, said before the button is pressed. Two lines fit on the screen,
+     *     each of about 25 letters, so what is lost goes first; all of it is the button's tooltip
+     * @param warning set if the player should think twice; it is added to that tooltip
      */
     record Change(
             ItemStack result,

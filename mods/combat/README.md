@@ -187,37 +187,49 @@ The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs t
 | `fight` | The pose of standing in a fight, until 5 seconds after the last blow. Without it, `ready` |
 | `sprint` | The pose of carrying it in a sprint. Without it, `ready` |
 | `block`, `perfect` | The pose of blocking, and the jolt of a perfect block |
-| `weight` | How heavy it is, 0 to 1: how far it lags behind the view as that turns, and rocks with the steps. 0.35 without it |
+| `weight` | How heavy it is, 0 to 1. The heavier, the further the body goes ahead of the weapon, the less the weapon slows between two attacks, and the further it lags behind the view as that turns. 0.35 without it |
 | `pair` | The same parts once more, for one in each hand. `light` are then the main hand's attacks, `other_light` the other hand's, and `both_light` those of both at once |
 
-A key is a pose with a time, `at`. The time is told by the attack: `-1` is the attack key pressed,
-`0` wound up, `1` the hit and `2` the swing's end. From wound up to the hit it takes 3 ticks, or
-less if the hit comes sooner, and until `1.3` about 3 more. So a strike is fast with every weapon. A
-slow or heavy one is wound up for longer, which `hit_at` and `hit_ticks` of its attack say, and
-brought back for longer. A held heavy attack stays at `-0.25` until it is let go. In a pose,
-everything is seen from the player and mirrored for left-handed ones: to the weapon's side, up, and
-forward. Places are in the player model's pixels, 32 to a player's height, up from the ground. What
-a pose leaves out stays as in the stance, and what a key leaves out moves on from the key before to
-the one after.
+A combo is one movement. Its attacks go over into each other, so draw the end of each on the way to
+where the next one begins: what follows through after one hit is already what gathers for the next.
+The weapon slows down between two strikes, but never stops. The last attack goes over into the
+first, and if none follows, the rest of the swing runs out into the stance.
+
+A key is a pose with a time, `at`. The time is told by the attack: `0` is where the strike begins,
+`1` the hit and `2` the swing's end. The strike takes 3 ticks, or less if the hit comes sooner, so
+it is fast with every weapon. A slow or heavy one is led around for longer, which `hit_at` and
+`hit_ticks` of its attack say. At `0` the weapon should be furthest from where it hits, or the
+strike begins too early. The hit is exactly at its key. All other times only say in which part and
+in which order the keys come: until `1.3` the weapon flies on, and from there to `0` of the next
+attack it is led around. How far it is from key to key says when it passes them. A held heavy attack
+is drawn back from `-1`, the stance, and waits at `-0.25` until it is let go. In a pose, everything
+is seen from the player and mirrored for left-handed ones: to the weapon's side, up, and forward.
+Places are in the player model's pixels, 32 to a player's height, up from the ground. What a pose
+leaves out stays as in the stance, and what a key leaves out moves on from the key before to the one
+after.
 
 | In a pose | Meaning |
 |---|---|
 | `hips` | How far the hips are moved from standing straight: side, up, forward |
 | `turn` | How far hips and chest are turned to the weapon's side, in degrees |
 | `lean` | How far the chest leans forward and to the weapon's side, in degrees |
-| `hand`, `other_hand` | Where the hands are. Elbows follow by themselves |
+| `hand`, `other_hand` | Where the hands are. Elbows follow by themselves, and rise where the wrist would have to turn too far. An arm reaches about 9 pixels from the shoulder |
 | `front_foot`, `rear_foot` | Where the feet are when standing. The front one is across from the weapon. Knees follow |
 | `blade` | Where the blade points: degrees to the weapon's side, and up. Past 90 it points back over the head |
-| `flat` | The direction in which the picture's front faces. Best left out: in an attack the striking side, which is the lower right one of the weapon's picture, then leads by itself, and the wrist turns the weapon over between two swings |
+| `flat` | The direction in which the picture's front faces. Best left out: in an attack the striking side, which is the lower right one of the weapon's picture, then leads by itself. Between two strikes it turns over spread over the whole way, as the wrist has it easiest |
 | `other_blade`, `other_flat` | The same for the weapon in the other hand, of a pair |
 | `hold` | Where the two hands hold one weapon: the main hand, the other one, and how much the other one holds on, 0 to 1. Places are parts of the way from the grip to the tip, below 0 toward the other end |
 | `view_hand`, `view_blade`, `view_flat` | The main hand and its weapon in the player's own view. `view_hand` is in blocks from the eyes |
 | `view_other`, `view_other_blade`, `view_other_flat` | The same for the other hand |
 | `aim` | How far the upper body follows the look, 0 to 1 |
 
+Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What
+is hit stops the weapon for a moment in the attacker's own game.
+
 Walking, sprinting, sneaking, jumping and landing are added to the pose. Whatever begins goes on
 from the pose and the speed the body has. A long blade stays above the ground, and rolling, the
-weapon lies along the line the body tumbles around. A file with a mistake is reported in the log,
+weapon lies along the line the body tumbles around. How people really fought with such weapons, and
+what follows for drawing them, is in [docs/combat-sources.md](../../docs/combat-sources.md). A file with a mistake is reported in the log,
 saying where, and its weapons use the worked-out poses.
 
 What the hands really do decides, not what a weapon is made for. With both hands on a weapon, the

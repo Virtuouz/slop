@@ -46,32 +46,37 @@ class BodyTest {
         return numbers;
     }
 
+    /** An attack out of the stance, and nothing after it. */
+    private static Flow flow(AnimationSet set, Track track, double hit, double length) {
+        Flow.Part part = new Flow.Part(track, hit, length);
+        return new Flow(null, part, null, set.fight(), 2, set.weight());
+    }
+
+    private static final Track FIRST = SET.light(Hands.MAIN, 0);
+
     @Test
-    void aKeyIsReachedExactlyAtItsTime() {
-        Track first = SET.light(Hands.MAIN, 0);
-        assertArrayEquals(new double[] {3, 17, 11}, numbers(first.at(1), Channel.HAND));
-        assertArrayEquals(new double[] {-110, -30}, numbers(first.at(1.3), Channel.BLADE));
-        // The hand has no key there and is on its way.
-        double hand = numbers(first.at(1.3), Channel.HAND)[0];
-        assertTrue(hand < 3 && hand > -3, "hand " + hand);
+    void aWeaponIsWhereItIsDrawnAsItHits() {
+        double[] hit = flow(SET, FIRST, 5, 12.5).at(5);
+        assertArrayEquals(new double[] {0, 0, 1}, numbers(hit, Channel.BLADE), 1.0E-9);
         // What no key mentions stays as in a fight, and the combo starts over after its end.
         assertArrayEquals(
-                numbers(SET.fight(), Channel.REAR_FOOT), numbers(first.at(1), Channel.REAR_FOOT));
-        assertSame(first, SET.light(Hands.MAIN, 2));
+                numbers(SET.fight(), Channel.REAR_FOOT), numbers(hit, Channel.REAR_FOOT), 1.0E-9);
+        assertSame(FIRST, SET.light(Hands.MAIN, 2));
     }
 
     @Test
-    void aMovementNeverGoesPastItsKeys() {
-        double most = -200;
-        double last = 200;
-        for (double t = -1; t <= 2; t += 0.01) {
-            double at = numbers(SET.light(Hands.MAIN, 0).at(t), Channel.BLADE)[0];
-            assertTrue(at <= last + 1.0E-9, "turned back at " + t);
-            most = Math.max(most, at);
-            last = at;
+    void aMovementHardlySwingsPastItsKeys() {
+        Flow flow = flow(SET, FIRST, 5, 12.5);
+        double right = -200;
+        double left = 200;
+        for (double t = -2; t <= 12.5; t += 0.05) {
+            double[] blade = numbers(flow.at(t), Channel.BLADE);
+            double aside = Math.toDegrees(Math.atan2(blade[0], blade[2]));
+            right = Math.max(right, aside);
+            left = Math.min(left, aside);
         }
-        assertEquals(100, most, 1.0E-9);
-        assertEquals(-120, last, 0.01);
+        assertEquals(100, right, 12);
+        assertEquals(-120, left, 12);
     }
 
     @Test
@@ -110,17 +115,17 @@ class BodyTest {
                 for (int tick = 1; tick < 45; tick++) {
                     body.tick(tick, false);
                     if (tick == 5) {
-                        body.swing(tick, Hands.MAIN, 0, false, 5, 12.5);
+                        body.swing(tick, blow(0, 5, 12.5), blow(1, 5, 12.5));
                     }
                     if (tick == 5 + at) {
                         double[] before = body.at(tick);
                         interrupt(body, tick, what);
-                        assertNear(before, body.at(tick), 1.0E-6, "tick " + tick + " by " + what);
+                        assertNear(before, body.at(tick), 1.0E-4, "tick " + tick + " by " + what);
                     }
                     for (int part = 0; part < 20; part++) {
                         double[] pose = body.at(tick + part / 20.0);
                         if (last != null) {
-                            assertNear(last, pose, 9, "tick " + tick + " by " + what);
+                            assertNear(last, pose, 4, "tick " + tick + " by " + what);
                         }
                         last = pose;
                     }
@@ -133,27 +138,32 @@ class BodyTest {
         }
     }
 
+    private static final BodyMotion.Blow HEAVY = new BodyMotion.Blow(Hands.BOTH, 0, true, 9, 20);
+
+    private static BodyMotion.Blow blow(int step, double hit, double length) {
+        return new BodyMotion.Blow(Hands.MAIN, step, false, hit, length);
+    }
+
     private static void interrupt(BodyMotion body, int tick, int what) {
         switch (what) {
-            case 0 -> body.swing(tick, Hands.MAIN, 1, false, 5, 12.5);
-            case 1 -> body.hold(tick, tick, Hands.MAIN, 1, true, 6, 5);
+            case 0 -> body.swing(tick, blow(1, 5, 12.5), blow(0, 5, 12.5));
+            case 1 -> body.hold(tick, tick, blow(1, 5, 12.5), HEAVY, 6);
             case 2 -> body.stop(tick);
             case 3 -> body.block(tick, true);
-            default -> body.correct(tick, Hands.MAIN, 1, false, 6, 14);
+            default -> body.correct(tick, blow(1, 6, 14), blow(0, 6, 14));
         }
     }
 
-    // Places in pixels, and directions, which are in degrees, a tenth of that.
+    // Places in pixels, and turns a tenth of their degrees.
     private static void assertNear(double[] a, double[] b, double most, String when) {
         for (Channel channel : Channel.values()) {
-            boolean turns =
-                    channel == Channel.BLADE
-                            || channel == Channel.VIEW_BLADE
-                            || channel == Channel.TURN
-                            || channel == Channel.LEAN;
+            boolean turns = channel == Channel.TURN || channel == Channel.LEAN;
+            // Directions are given as a point one away from the middle.
+            boolean points = Weapon.ALL.stream().anyMatch(weapon -> weapon.is(channel));
+            double scale = turns ? 0.1 : points ? Math.toDegrees(1) * 0.1 : 1;
             for (int i = 0; i < channel.size(); i++) {
                 int n = channel.at() + i;
-                double step = Math.abs(a[n] - b[n]) * (turns ? 0.1 : 1);
+                double step = Math.abs(a[n] - b[n]) * scale;
                 assertTrue(step <= most, when + ": " + channel + " by " + step);
             }
         }
@@ -294,8 +304,10 @@ class BodyTest {
         tracks.add(set.heavy());
         for (Track track : tracks) {
             List<double[]> poses = new ArrayList<>();
-            for (double time = -1; time <= 2; time += 0.01) {
-                poses.add(track.at(time));
+            boolean heavy = track == set.heavy();
+            Flow flow = flow(set, track, heavy ? 9 : 5, heavy ? 25 : 16);
+            for (double time = -2; time <= (heavy ? 25 : 16); time += 0.05) {
+                poses.add(flow.at(time));
             }
             all.add(poses);
         }
@@ -317,23 +329,38 @@ class BodyTest {
         assertEquals(2, sword.pair().light().size());
         assertEquals(2, sword.pair().other().size());
         assertEquals(1, sword.pair().both().size());
-        for (Track track : sword.light()) {
-            for (double time = -1; time <= 2; time += 0.05) {
-                double[] pose = track.at(time);
+        for (int step = 0; step < 3; step++) {
+            // As a part of the combo: only the first attack ever comes out of the stance.
+            Flow flow =
+                    new Flow(
+                            step == 0 ? null : part(sword, step - 1),
+                            part(sword, step),
+                            step == 2 ? null : part(sword, step + 1),
+                            sword.fight(),
+                            2,
+                            sword.weight());
+            for (double time = 0; time <= 12.5; time += 0.1) {
+                double[] pose = flow.at(time);
                 Limb arm = Skeleton.of(pose, still, 1, 0, 0, false, 1, Holding.ONE, 15, 0).hand();
                 float off = Skeleton.fist(arm, -1).distance(wanted(pose, Channel.HAND));
-                assertTrue(off < 0.5, "out of reach by " + off + " at " + time);
+                // An arm is never quite straight.
+                assertTrue(off < 1, "attack " + step + " is off by " + off + " at " + time);
             }
         }
-        for (List<double[]> poses : all(sword.pair())) {
-            for (double[] pose : poses) {
+        for (Flow flow : flows(sword.pair(), Holding.PAIR)) {
+            for (double time = 0; time <= 16; time += 0.1) {
+                double[] pose = flow.at(time);
                 Skeleton body = Skeleton.of(pose, still, 1, 0, 0, false, 1, Holding.PAIR, 15, 15);
                 float main = Skeleton.fist(body.hand(), -1).distance(wanted(pose, Channel.HAND));
                 Vector3f other = wanted(pose, Channel.OTHER_HAND);
                 float off = Skeleton.fist(body.other(), 1).distance(other);
-                assertTrue(Math.max(main, off) < 3, "out of reach by " + main + ", " + off);
+                assertTrue(Math.max(main, off) < 2.5, "out of reach by " + main + ", " + off);
             }
         }
+    }
+
+    private static Flow.Part part(AnimationSet set, int step) {
+        return new Flow.Part(set.light(Hands.MAIN, step), 2, 12.5);
     }
 
     /** However one stands, walks, looks and swings, and however large the weapon is. */
@@ -497,22 +524,53 @@ class BodyTest {
         leads(SET, Holding.ONE);
     }
 
+    /** Every attack as a part of its combo, and the heavy one. */
+    private static List<Flow> flows(AnimationSet set, Holding holding) {
+        // As they follow each other: a pair's hands take turns.
+        List<Track> tracks = new ArrayList<>();
+        for (int i = 0; i < set.light().size(); i++) {
+            tracks.add(set.light().get(i));
+            if (holding == Holding.PAIR) {
+                tracks.add(set.light(Hands.OTHER, i));
+            }
+        }
+        if (holding == Holding.PAIR) {
+            tracks.addAll(set.both());
+        }
+        List<Flow> flows = new ArrayList<>();
+        for (int i = 0; i < tracks.size(); i++) {
+            Flow.Part before = i == 0 ? null : new Flow.Part(tracks.get(i - 1), 5, 16);
+            Flow.Part now = new Flow.Part(tracks.get(i), 5, 16);
+            Flow.Part after = new Flow.Part(tracks.get((i + 1) % tracks.size()), 5, 16);
+            flows.add(new Flow(before, now, after, set.fight(), 2, set.weight()));
+        }
+        // Held for a while before.
+        Flow.Part heavy = new Flow.Part(set.heavy(), 5, 16);
+        flows.add(new Flow(null, heavy, null, set.fight(), 7, set.weight()));
+        return flows;
+    }
+
     private static void leads(AnimationSet set, Holding holding) {
-        List<Track> tracks = new ArrayList<>(set.light());
-        tracks.addAll(set.other());
-        tracks.addAll(set.both());
-        tracks.add(set.heavy());
+        List<Flow> flows = flows(set, holding);
         for (int side = -1; side <= 1; side += 2) {
-            for (Track track : tracks) {
-                for (double time = 0.3; time <= 1; time += 0.05) {
-                    List<Vector3f[]> before = weapons(track.at(time - 0.02), side, holding);
-                    List<Vector3f[]> now = weapons(track.at(time), side, holding);
+            for (Flow flow : flows) {
+                for (double time = 3; time <= 5; time += 0.1) {
+                    List<Vector3f[]> before = weapons(flow.at(time - 0.05), side, holding);
+                    List<Vector3f[]> now = weapons(flow.at(time), side, holding);
                     for (int i = 0; i < now.size(); i++) {
                         Vector3f way = new Vector3f(now.get(i)[0]).sub(before.get(i)[0]);
                         // The other hand of a pair only moves along.
                         if (way.length() > 0.02F) {
                             float led = Edge.of(now.get(i)[0], now.get(i)[1]).dot(way.normalize());
-                            assertTrue(led > 0.6F, i + " leads by " + led + " at " + time);
+                            assertTrue(
+                                    led > 0.6F,
+                                    i
+                                            + " leads by "
+                                            + led
+                                            + " at "
+                                            + time
+                                            + " of "
+                                            + flows.indexOf(flow));
                         }
                     }
                 }
@@ -542,15 +600,24 @@ class BodyTest {
 
     @Test
     void theWristTurnsAWeaponOverBetweenTwoSwings() throws Exception {
-        Track first = shipped("hammer").light(Hands.MAIN, 0);
+        AnimationSet hammer = shipped("hammer");
+        List<Track> light = hammer.light();
+        Flow flow =
+                new Flow(
+                        null,
+                        new Flow.Part(light.get(0), 7, 25),
+                        new Flow.Part(light.get(1), 7, 25),
+                        hammer.fight(),
+                        2,
+                        hammer.weight());
         Vector3f last = null;
         double turned = 0;
-        for (double time = 1.3; time <= 2; time += 0.01) {
-            Vector3f[] weapon = weapons(first.at(time), 1, Holding.BOTH).getFirst();
+        for (double time = 7; time <= 29; time += 0.05) {
+            Vector3f[] weapon = weapons(flow.at(time), 1, Holding.BOTH).getFirst();
             Vector3f edge = Edge.of(weapon[0], weapon[1]);
             if (last != null) {
                 double step = Math.toDegrees(edge.angle(last));
-                assertTrue(step < 12, "turns by " + step + " at once at " + time);
+                assertTrue(step < 3, "turns by " + step + " at once at " + time);
                 turned += step;
             }
             last = edge;
@@ -594,9 +661,9 @@ class BodyTest {
         for (int tick = 0; tick < 60; tick++) {
             sway.tick(60, 0, 0, 1);
         }
-        double[] pose = new double[Channel.SIZE];
+        double[] pose = SET.fight().clone();
         sway.apply(pose, still, 1, 1);
-        assertArrayEquals(new double[Channel.SIZE], pose, 1.0E-2);
+        assertArrayEquals(SET.fight(), pose, 1.0E-2);
     }
 
     private static Sway turned(double weight) {
@@ -609,15 +676,16 @@ class BodyTest {
 
     private static double lag(double weight, Gait.Step step) {
         double[] pose = new double[Channel.SIZE];
+        pose[Channel.VIEW_BLADE.at() + 2] = 1;
         turned(weight).apply(pose, step, weight, 1);
-        return pose[Channel.VIEW_BLADE.at()];
+        return Math.toDegrees(pose[Channel.VIEW_BLADE.at()]);
     }
 
     @Test
     void aLeftHandedPlayerIsTheMirrorImage() {
         Gait gait = new Gait();
-        for (double time = 0; time <= 2; time += 0.25) {
-            double[] pose = SET.light(Hands.MAIN, 0).at(time);
+        for (double time = 0; time <= 12; time += 0.5) {
+            double[] pose = flow(SET, FIRST, 5, 12.5).at(time);
             Skeleton right =
                     Skeleton.of(pose, gait.at(0), 1, 0.4F, 0.2F, false, 1, Holding.ONE, 15, 15);
             Skeleton left =

@@ -34,6 +34,41 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+## Celophane's arrival
+
+When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, and her face looks
+through the hole until it has found you. Then, still behind the sky, her face opens along its crack.
+A [great beam](BEAMS.md) gathers in it for 10 seconds, falls through the hole and sweeps the island
+from west to east, 64 blocks wide. **It kills, and it takes everything players built on the End's
+main island with it, chests included** (contents drop). Only when it is over does she come down,
+north of the exit portal, onto the empty island. Then the fight begins (still to come).
+
+**How to live through it.** The ground it will strike is marked from the start, with a gold border.
+It is most of the island, but her light falls slanting from the north, out of the hole: every
+obsidian tower throws a long shadow to the south, a strip without marking, and whoever stands in one
+is safe. So is the ground beyond the border, toward the northern and southern rim. From everywhere
+one of them can be reached on foot in the time of the warning. A wall of obsidian of your own shelters
+too, and goes when the beam is over.
+
+- A world whose dragon had already died when the mod was installed never gets this visit, and no
+  later dragon brings it.
+- All of the island is cleared, also what stands where nobody is: its chunks are loaded while her
+  scene plays.
+- While nobody is on the island, the scene waits. It goes on after a restart; a beam charges anew.
+  A beam that struck down everyone there has had its turn: whoever comes back finds her coming down.
+- A dragon that is being summoned or lives holds her beam back. She watches it from behind the hole.
+- To switch it off: `celophane_after_first_dragon` in `config/slop_bosses_arrival.json`. A first
+  dragon that dies while it is off stays without a visit. It doesn't hold back what calls her later.
+- What the reset removes follows [its settings](#arena-reset); with `mode` `off` she comes and
+  clears nothing.
+- `/slop_bosses scene stop` calls it off for good, before the beam or after.
+
+The scenes are `slop_bosses:celophane_entrance`, and `slop_bosses:celophane_return` for later visits:
+as slow as the first, but she comes down before she strikes, and fires from her place with a beam of
+20 blocks (`slop_bosses:celophane`; the one out of the sky is `slop_bosses:celophane_sky`). The towers
+shelter from that one too, on the side away from her. Played by command the scenes clear nothing, and
+leave a Celophane behind. For developers: `CelophaneArrival.call(end)` summons her again.
+
 ## Spawn eggs
 
 The creative tab "Slop Bosses" has an egg for each boss but the placeholder. It summons the boss as
@@ -45,8 +80,8 @@ like the command, so it never asks a [gate](#the-order-of-our-world).
 ## The order of our world
 
 [Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
-them; nothing brings these bosses into a world by itself yet. `/slop_bosses spawn` and the
-[spawn eggs](#spawn-eggs) are creative tools: they never ask a gate.
+them; only Celophane comes by herself ([her arrival](#celophanes-arrival)). `/slop_bosses spawn` and
+the [spawn eggs](#spawn-eggs) are creative tools: they never ask a gate.
 
 | Boss | Comes after | Hint |
 | --- | --- | --- |
@@ -129,6 +164,11 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
+
+While somebody is in the fight, nothing throws them into the air or takes them through walls, such as an
+armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. It ends with the fight, and
+for whoever dies, leaves `calm_range`, the world or the game. In code this is a rule of the core's
+`MayMove`.
 
 ## Doom
 
@@ -215,8 +255,8 @@ Their spells are under `morwenna.nuns` in the config: `spell_range`, `ember_dama
 
 ## Arena reset
 
-Clears an area of what players built, a little in each tick. **It deletes for good.** Nothing
-starts it by itself yet.
+Clears an area of what players built, a little in each tick. **It deletes for good.** By itself
+only [Celophane's arrival](#celophanes-arrival) starts it.
 
 Its commands need permission level 3, which command blocks don't have.
 

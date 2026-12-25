@@ -25,7 +25,8 @@ import org.jetbrains.annotations.Nullable;
  * @param heavy the heavy attack
  * @param block how it is held to block
  * @param perfect the jolt of a perfect block
- * @param weight how heavy it is in the hand, 0 to 1: how far it lags behind in one's own view
+ * @param weight how heavy it is in the hand, 0 to 1: how far the body goes ahead of it, and how far
+ *     it lags behind in one's own view
  * @param pair how two of them move, or null
  */
 public record AnimationSet(
@@ -70,10 +71,10 @@ public record AnimationSet(
     private static double[] plain() {
         double[] pose = new double[Channel.SIZE];
         put(pose, Channel.HAND, 6.5, 12.5, 2.5);
-        put(pose, Channel.BLADE, 0, 40);
+        put(pose, Channel.BLADE, Channel.BLADE.numbers(0, 40));
         put(pose, Channel.FLAT, 1, 0, 0);
         put(pose, Channel.OTHER_HAND, -6.5, 12.2, 1);
-        put(pose, Channel.OTHER_BLADE, 0, 40);
+        put(pose, Channel.OTHER_BLADE, Channel.OTHER_BLADE.numbers(0, 40));
         put(pose, Channel.OTHER_FLAT, -1, 0, 0);
         put(pose, Channel.HOLD, 0.3, -0.12, 1);
         put(pose, Channel.FRONT_FOOT, -2, 0, 0.5);
@@ -81,10 +82,10 @@ public record AnimationSet(
         // Upright, as the game shows a sword, whose blade points 0 aside and 110 up. A little
         // higher than there, so that the hand is seen.
         put(pose, Channel.VIEW_HAND, 0.61, -0.48, 0.77);
-        put(pose, Channel.VIEW_BLADE, -3, 109);
+        put(pose, Channel.VIEW_BLADE, Channel.VIEW_BLADE.numbers(-3, 109));
         put(pose, Channel.VIEW_FLAT, 1, 0, 0);
         put(pose, Channel.VIEW_OTHER, -0.61, -0.48, 0.77);
-        put(pose, Channel.VIEW_OTHER_BLADE, 3, 109);
+        put(pose, Channel.VIEW_OTHER_BLADE, Channel.VIEW_OTHER_BLADE.numbers(3, 109));
         put(pose, Channel.VIEW_OTHER_FLAT, -1, 0, 0);
         put(pose, Channel.AIM, 0.3);
         return pose;
@@ -130,9 +131,7 @@ public record AnimationSet(
                 json.has("other_light") ? tracks(json, "other_light", in, fight) : light;
         List<Track> both = json.has("both_light") ? tracks(json, "both_light", in, fight) : light;
         Track heavy =
-                json.has("heavy")
-                        ? track(json.get("heavy"), in + "heavy", fight, true)
-                        : both.getLast();
+                json.has("heavy") ? track(json.get("heavy"), in + "heavy", fight) : both.getLast();
         double[] block = pose(json, "block", fight);
         double weight = json.has("weight") ? number(json.get("weight"), in + "\"weight\"") : usual;
         if (!(weight >= 0 && weight <= 1)) {
@@ -162,7 +161,7 @@ public record AnimationSet(
         List<Track> tracks = new ArrayList<>();
         for (JsonElement attack : attacks.getAsJsonArray()) {
             String which = in + name.replace('_', ' ') + " attack " + (tracks.size() + 1);
-            tracks.add(track(attack, which, rest, tracks.isEmpty()));
+            tracks.add(track(attack, which, rest));
         }
         return List.copyOf(tracks);
     }
@@ -177,7 +176,7 @@ public record AnimationSet(
         return pose;
     }
 
-    private static Track track(JsonElement json, String where, double[] rest, boolean first) {
+    private static Track track(JsonElement json, String where, double[] rest) {
         if (!json.isJsonArray() || json.getAsJsonArray().isEmpty()) {
             throw new JsonParseException(where + " must be a list of keys");
         }
@@ -197,7 +196,7 @@ public record AnimationSet(
             }
             keys.add(new Track.Key(at, channels(key, which)));
         }
-        return new Track(Edge.lead(keys, rest, first), rest);
+        return new Track(List.copyOf(keys), rest);
     }
 
     private static Map<Channel, double[]> channels(JsonObject json, String where) {
@@ -205,7 +204,7 @@ public record AnimationSet(
         for (Channel channel : Channel.values()) {
             JsonElement value = json.get(channel.key());
             if (value != null) {
-                channels.put(channel, numbers(value, channel, where));
+                channels.put(channel, channel.numbers(numbers(value, channel, where)));
             }
         }
         if (channels.size() < json.size()) {
@@ -223,11 +222,11 @@ public record AnimationSet(
         if (channel.size() == 1) {
             return new double[] {within(number(json, which), channel, 0, which)};
         }
-        if (!json.isJsonArray() || json.getAsJsonArray().size() != channel.size()) {
-            throw new JsonParseException(which + " needs " + channel.size() + " numbers");
+        if (!json.isJsonArray() || json.getAsJsonArray().size() != channel.given()) {
+            throw new JsonParseException(which + " needs " + channel.given() + " numbers");
         }
         JsonArray array = json.getAsJsonArray();
-        double[] numbers = new double[channel.size()];
+        double[] numbers = new double[channel.given()];
         for (int i = 0; i < numbers.length; i++) {
             numbers[i] = within(number(array.get(i), which), channel, i, which);
         }

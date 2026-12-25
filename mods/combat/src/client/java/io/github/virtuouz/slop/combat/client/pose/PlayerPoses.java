@@ -3,7 +3,9 @@ package io.github.virtuouz.slop.combat.client.pose;
 import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
+import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
 import io.github.virtuouz.slop.combat.impl.pose.BodyMotion;
@@ -92,6 +94,29 @@ public final class PlayerPoses {
             double lowered,
             Holding holding) {}
 
+    /**
+     * An attack that a player shows.
+     *
+     * @param hand the hand that strikes
+     * @param step the attack's place among those of that hand
+     * @param length how long it takes, in ticks
+     */
+    public record Swing(Hand hand, Attack attack, int step, boolean heavy, double length) {
+        private BodyMotion.Blow blow() {
+            return new BodyMotion.Blow(striking(hand), step, heavy, attack.hitTick(length), length);
+        }
+
+        @Nullable
+        private SwingPose pose(boolean twoHanded) {
+            return SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
+        }
+    }
+
+    @Nullable
+    private static BodyMotion.Blow blow(@Nullable Swing swing) {
+        return swing == null ? null : swing.blow();
+    }
+
     private static final class State {
         final HandPose main = new HandPose();
         final HandPose off = new HandPose();
@@ -173,21 +198,41 @@ public final class PlayerPoses {
                     if (heavy && moveset.heavy().isEmpty()) {
                         return;
                     }
-                    int step = message.step();
-                    Attack attack =
-                            heavy
-                                    ? moveset.heavy().get()
-                                    : moveset.light()
-                                            .get(Math.floorMod(step, moveset.light().size()));
+                    Attack attack = heavy ? moveset.heavy().get() : light(moveset, message.step());
+                    // How long an attack takes that lasts as long as the item's speed says.
+                    double whole = message.length() / attack.duration();
                     swing(
                             p,
-                            pair.map(both -> both.hand(step, heavy)).orElse(Hand.MAIN),
-                            attack,
-                            pair.map(both -> both.handStep(step, heavy)).orElse(step),
-                            heavy,
-                            message.length(),
+                            swing(moveset, pair, message.step(), heavy, whole),
+                            heavy ? null : swing(moveset, pair, message.step() + 1, false, whole),
                             moveset.twoHanded());
                 });
+    }
+
+    private static Attack light(Moveset moveset, int step) {
+        return moveset.light().get(Math.floorMod(step, moveset.light().size()));
+    }
+
+    /**
+     * An attack of a moveset or a pair.
+     *
+     * @param step its place in the combo, which starts over after its end
+     * @param whole how long an attack with the duration 1 takes, in ticks
+     */
+    public static Swing swing(
+            Moveset moveset,
+            Optional<DualWielding.Pair> pair,
+            int step,
+            boolean heavy,
+            double whole) {
+        Attack attack = heavy ? moveset.heavy().orElseThrow() : light(moveset, step);
+        int at = Math.floorMod(step, moveset.light().size());
+        return new Swing(
+                pair.map(both -> both.hand(at, heavy)).orElse(Hand.MAIN),
+                attack,
+                pair.map(both -> both.handStep(at, heavy)).orElse(at),
+                heavy,
+                Math.max(SwingTimer.SHORTEST, attack.duration() * whole));
     }
 
     /** Every player who holds a weapon with drawn animations stands and walks with it. */
@@ -304,54 +349,49 @@ public final class PlayerPoses {
     /**
      * A swing begins now.
      *
-     * @param hand the hand that strikes
-     * @param step the attack's place among those of that hand
+     * @param after the one that would follow it, or null
      */
-    public static void swing(
-            Player player,
-            Hand hand,
-            Attack attack,
-            int step,
-            boolean heavy,
-            double length,
-            boolean twoHanded) {
+    public static void swing(Player player, Swing swing, @Nullable Swing after, boolean twoHanded) {
         Shown before = of(player, 0);
         State state = state(player);
         state.twoHanded = twoHanded;
-        SwingPose pose = SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
-        for (HandPose one : hands(state, hand)) {
+        SwingPose pose = swing.pose(twoHanded);
+        for (HandPose one : hands(state, swing.hand())) {
             one.swing(
                     ticks,
                     before == null ? null : one == state.main ? before.frame() : before.off(),
                     pose,
-                    heavy);
+                    swing.heavy());
         }
         state.holdStart = -1;
         for (HandPose one : hands(state, Hand.BOTH)) {
             one.release(ticks);
         }
-        state.body.swing(ticks, striking(hand), step, heavy, attack.hitTick(length), length);
+        BodyMotion.Blow blow = swing.blow();
+        state.body.swing(ticks, blow, blow(after));
         // A light attack swings the game's arm as it begins, a heavy one as it hits.
         state.armUntil =
                 pose == null && state.body.set() == null
                         ? 0
-                        : ticks + (heavy ? attack.hitTick(length) : 0) + ARM;
+                        : ticks + (swing.heavy() ? blow.hit() : 0) + ARM;
+    }
+
+    /** The running swing hits something, which stops the weapon for a moment. */
+    public static void bite(Player player) {
+        State state = PLAYERS.get(player.getId());
+        if (state != null) {
+            state.body.bite(ticks);
+        }
     }
 
     /** The running swing turned out to be another attack of the combo, or to take longer. */
     public static void correct(
-            Player player,
-            Hand hand,
-            Attack attack,
-            int step,
-            boolean heavy,
-            double length,
-            boolean twoHanded) {
+            Player player, Swing swing, @Nullable Swing after, boolean twoHanded) {
         State state = PLAYERS.get(player.getId());
         if (state == null) {
             return;
         }
-        state.body.correct(ticks, striking(hand), step, heavy, attack.hitTick(length), length);
+        state.body.correct(ticks, swing.blow(), blow(after));
         // The one that started last is the one corrected. The server may give it the other hand.
         HandPose running =
                 state.off.swinging(ticks)
@@ -362,9 +402,9 @@ public final class PlayerPoses {
         if (!running.swinging(ticks)) {
             return;
         }
-        SwingPose pose = SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
+        SwingPose pose = swing.pose(twoHanded);
         double start = running.swingStart();
-        List<HandPose> hands = hands(state, hand);
+        List<HandPose> hands = hands(state, swing.hand());
         if (!hands.contains(running)) {
             running.stop(ticks);
         }
@@ -389,18 +429,14 @@ public final class PlayerPoses {
      * tick while it is down, or once for a player whose key has been down longer than for a tap.
      *
      * @param ago how long the key has been down, at the first call
-     * @param step the light attack's place among those of its hand
-     * @param lightHand the hand that would strike the light attack
-     * @param heavyHand the hands that would strike the heavy one
+     * @param light the light attack that letting go would start
+     * @param heavy the heavy one that holding on becomes, or null
      */
     public static void hold(
             Player player,
             int ago,
-            int step,
-            Hand lightHand,
-            @Nullable SwingPose light,
-            Hand heavyHand,
-            @Nullable SwingPose heavy,
+            Swing light,
+            @Nullable Swing heavy,
             double holdTicks,
             boolean both) {
         State state = state(player);
@@ -410,22 +446,17 @@ public final class PlayerPoses {
         // Whoever goes out of sight and comes back may have let go unseen.
         state.holdUntil = ticks + (long) holdTicks + 20;
         state.twoHanded = both;
-        state.body.hold(
-                ticks,
-                state.holdStart,
-                striking(lightHand),
-                step,
-                heavy != null,
-                holdTicks,
-                light == null ? 0 : light.hit());
-        List<HandPose> lights = hands(state, lightHand);
-        List<HandPose> heavies = hands(state, heavyHand);
+        state.body.hold(ticks, state.holdStart, light.blow(), blow(heavy), holdTicks);
+        List<HandPose> lights = hands(state, light.hand());
+        List<HandPose> heavies = heavy == null ? List.of() : hands(state, heavy.hand());
+        SwingPose tapped = light.pose(both);
+        SwingPose held = heavy == null ? null : heavy.pose(both);
         for (HandPose one : hands(state, Hand.BOTH)) {
             one.hold(
                     ticks,
                     state.holdStart,
-                    lights.contains(one) ? light : null,
-                    heavies.contains(one) ? heavy : null,
+                    lights.contains(one) ? tapped : null,
+                    heavies.contains(one) ? held : null,
                     holdTicks);
         }
     }

@@ -30,7 +30,7 @@ public record OwnView(Held main, @Nullable Held other) {
      */
     public static OwnView of(double[] p, int side, float length, Holding holding, boolean slim) {
         Vector3f hand = numbers(p, Channel.VIEW_HAND, side);
-        Vector3f blade = pointing(p, Channel.VIEW_BLADE, side);
+        Vector3f blade = numbers(p, Channel.VIEW_BLADE, side).normalize();
         Vector3f flat = Edge.inHand(numbers(p, Channel.VIEW_FLAT, side), side);
         if (holding != Holding.BOTH) {
             Held main = one(hand, blade, flat, side, slim);
@@ -38,7 +38,7 @@ public record OwnView(Held main, @Nullable Held other) {
                     holding == Holding.PAIR
                             ? one(
                                     numbers(p, Channel.VIEW_OTHER, side),
-                                    pointing(p, Channel.VIEW_OTHER_BLADE, side),
+                                    numbers(p, Channel.VIEW_OTHER_BLADE, side).normalize(),
                                     Edge.inHand(numbers(p, Channel.VIEW_OTHER_FLAT, side), -side),
                                     -side,
                                     slim)
@@ -78,17 +78,16 @@ public record OwnView(Held main, @Nullable Held other) {
         return OwnArm.of(shoulder, hand, blade, side, slim);
     }
 
+    /** Where the arm with a pose's weapon is, which has no elbow and its thumb up. */
+    static Weapon.Arm arm(double[] pose, int hand) {
+        Vector3f fist = numbers(pose, hand > 0 ? Channel.VIEW_HAND : Channel.VIEW_OTHER, 1);
+        Vector3f shoulder = new Vector3f(SHOULDER).mul(hand, 1, 1);
+        Vector3f elbow = new Vector3f(shoulder).lerp(fist, 0.4F);
+        return new Weapon.Arm(new Vector3f(elbow).add(0, 1, 0), elbow, fist, -hand, true);
+    }
+
     private static Vector3f numbers(double[] p, Channel channel, int side) {
         int at = channel.at();
         return new Vector3f((float) p[at] * side, (float) p[at + 1], (float) -p[at + 2]);
-    }
-
-    private static Vector3f pointing(double[] p, Channel channel, int side) {
-        double aside = Math.toRadians(p[channel.at()]);
-        double up = Math.toRadians(p[channel.at() + 1]);
-        return new Vector3f(
-                (float) (side * Math.sin(aside) * Math.cos(up)),
-                (float) Math.sin(up),
-                (float) (-Math.cos(aside) * Math.cos(up)));
     }
 }

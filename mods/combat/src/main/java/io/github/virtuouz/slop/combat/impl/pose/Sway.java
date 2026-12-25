@@ -71,16 +71,15 @@ public final class Sway {
         move(pose, Channel.VIEW_HAND, handSide, handUp);
         move(pose, Channel.VIEW_OTHER, handSide, handUp);
         // The tip has further to go than the hand.
-        turn(pose, Channel.VIEW_BLADE, side + 1.5 * heavy * rock, high + 4 * heavy * bob);
-        turn(pose, Channel.VIEW_OTHER_BLADE, side + 1.5 * heavy * rock, high + 4 * heavy * bob);
+        for (Weapon weapon : Weapon.ALL) {
+            if (weapon.blade() == Channel.VIEW_BLADE
+                    || weapon.blade() == Channel.VIEW_OTHER_BLADE) {
+                weapon.turn(pose, side + 1.5 * heavy * rock, high + 4 * heavy * bob);
+            }
+        }
     }
 
     private static void move(double[] pose, Channel channel, double side, double up) {
-        pose[channel.at()] += side;
-        pose[channel.at() + 1] += up;
-    }
-
-    private static void turn(double[] pose, Channel channel, double side, double up) {
         pose[channel.at()] += side;
         pose[channel.at() + 1] += up;
     }

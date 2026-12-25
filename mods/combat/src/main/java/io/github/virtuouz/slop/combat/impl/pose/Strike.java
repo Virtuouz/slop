@@ -1,17 +1,16 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
 /**
- * How the ticks of a swing become the time of its drawn movement, see {@link Track}. A heavier or
- * slower weapon hits later: it is wound up for longer and caught for longer. The strike itself and
- * what follows through are as fast with every weapon.
+ * When in an attack its keys are, see {@link Track}. A heavier or slower weapon hits later: it is
+ * gathered for longer and led around for longer. The strike itself and what follows through are as
+ * fast with every weapon.
  */
 public final class Strike {
     /** How long the strike lasts at most, from wound up to the hit, in ticks. */
     public static final double TICKS = 3;
 
-    /** Until when the weapon flies on after its hit. From then on it is caught and brought back. */
-    public static final double CAUGHT = 1.3;
-
+    // Until this key the weapon flies on after its hit, for so many ticks.
+    static final double CAUGHT = 1.3;
     private static final double THROUGH = 3.2;
 
     private Strike() {}
@@ -22,26 +21,26 @@ public final class Strike {
     }
 
     /**
-     * @param ticks how long ago the swing began
-     * @param from how far the weapon was wound up when it did, {@link Track#PRESSED} to {@link
-     *     Track#START}
+     * How many ticks after the swing's start a key is.
+     *
+     * @param at the key's time
+     * @param press how long before the swing its first key is
      * @param hit when it hits, in ticks
      * @param length how long it takes, in ticks
      */
-    public static double time(double ticks, double from, double hit, double length) {
+    public static double tick(double at, double press, double hit, double length) {
         double windUp = windUp(hit);
-        if (ticks < windUp) {
-            return from + (Track.START - from) * ticks / windUp;
+        if (at < Track.START) {
+            return windUp + at * (windUp + press);
         }
-        if (ticks < hit) {
-            return (ticks - windUp) / (hit - windUp);
+        if (at < Track.HIT) {
+            return windUp + at * (hit - windUp);
         }
-        double through = Math.max(1.0E-3, Math.min(THROUGH, 0.3 * (length - hit)));
-        double after = ticks - hit;
-        if (after < through) {
-            return Track.HIT + (CAUGHT - Track.HIT) * after / through;
+        double through = Math.min(THROUGH, 0.3 * (length - hit));
+        if (at < CAUGHT) {
+            return hit + through * (at - Track.HIT) / (CAUGHT - Track.HIT);
         }
-        double back = Math.max(1.0E-3, length - hit - through);
-        return Math.min(Track.END, CAUGHT + (Track.END - CAUGHT) * (after - through) / back);
+        double back = length - hit - through;
+        return hit + through + back * (at - CAUGHT) / (Track.END - CAUGHT);
     }
 }

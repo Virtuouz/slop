@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.combat.client;
 
-import io.github.virtuouz.slop.combat.api.Attack;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
 import io.github.virtuouz.slop.combat.api.Moveset;
@@ -17,7 +16,6 @@ import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
-import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -81,9 +79,14 @@ final class ClientSwings {
             return pair.map(both -> both.hand(step, heavy)).orElse(Hand.MAIN);
         }
 
-        // The pose counts the attacks of one hand, so that each hand's sides alternate.
-        int poseStep(int step, boolean heavy) {
-            return pair.map(both -> both.handStep(step, heavy)).orElse(step);
+        PlayerPoses.Swing swing(int step, boolean heavy) {
+            return PlayerPoses.swing(moveset(), pair, step, heavy, 20 / Math.max(speed, 0.01));
+        }
+
+        /** What follows an attack if the player goes on. A heavy one ends the combo. */
+        @Nullable
+        PlayerPoses.Swing after(int step, boolean heavy) {
+            return heavy ? null : swing(step + 1, false);
         }
     }
 
@@ -291,34 +294,13 @@ final class ClientSwings {
     }
 
     private void show(Player player, int ago, Held held, int step, boolean heavy) {
-        Moveset moveset = held.moveset();
-        double speed = held.speed();
-        Attack light = moveset.light().get(step);
         PlayerPoses.hold(
                 player,
                 ago,
-                held.poseStep(step, false),
-                held.hand(step, false),
-                SwingPose.of(
-                                light,
-                                held.poseStep(step, false),
-                                false,
-                                SwingTimer.length(light, speed),
-                                moveset.twoHanded())
-                        .orElse(null),
-                held.pair().isPresent() ? Hand.BOTH : Hand.MAIN,
-                moveset.heavy()
-                        .filter(attack -> heavy)
-                        .flatMap(attack ->
-                                SwingPose.of(
-                                        attack,
-                                        0,
-                                        true,
-                                        SwingTimer.length(attack, speed),
-                                        moveset.twoHanded()))
-                        .orElse(null),
+                held.swing(step, false),
+                heavy && held.moveset().heavy().isPresent() ? held.swing(0, true) : null,
                 stamina.holdTicks(),
-                moveset.twoHanded());
+                held.moveset().twoHanded());
     }
 
     /** Another player draws back for a heavy attack, or stops it. */
@@ -364,11 +346,8 @@ final class ClientSwings {
         Hand hand = weapon.hand(next.swing.step(), heavy);
         PlayerPoses.swing(
                 player,
-                hand,
-                next.swing.attack(),
-                weapon.poseStep(next.swing.step(), heavy),
-                heavy,
-                next.length,
+                weapon.swing(next.swing.step(), heavy),
+                weapon.after(next.swing.step(), heavy),
                 weapon.moveset().twoHanded());
         hitDue = ticks + next.swing.attack().hitTick(next.length);
         // The server has to know which item is held before it hears of the swing.
@@ -409,6 +388,9 @@ final class ClientSwings {
                 break;
             }
             ids.add(target.getId());
+        }
+        if (!ids.isEmpty()) {
+            PlayerPoses.bite(player);
         }
         // Sent for a whiff too: the server holds a roll back until it has heard of the hit.
         ClientPlayNetworking.send(new HitsMessage(swing.number, ids.stream().toList()));
@@ -453,13 +435,12 @@ final class ClientSwings {
                                 : light.get(reply.step() % light.size()),
                         reply.length());
         key.busy(pending.start + pending.length, pending.afterHit());
+        PlayerPoses.Swing shown = pending.weapon.swing(reply.step(), pending.heavy);
         PlayerPoses.correct(
                 Minecraft.getInstance().player,
-                pending.weapon.hand(reply.step(), pending.heavy),
-                pending.swing.attack(),
-                pending.weapon.poseStep(reply.step(), pending.heavy),
-                pending.heavy,
-                reply.length(),
+                new PlayerPoses.Swing(
+                        shown.hand(), shown.attack(), shown.step(), shown.heavy(), reply.length()),
+                pending.weapon.after(reply.step(), pending.heavy),
                 pending.weapon.moveset().twoHanded());
     }
 }

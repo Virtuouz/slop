@@ -5,7 +5,10 @@ import java.util.Locale;
 /**
  * What a drawn pose says about a body, each a few numbers. Everything is seen from the player: to
  * the main hand's side, up, and forward, so that a left-handed player is the mirror image. Places
- * are in the model's pixels, up from the ground, and directions in degrees.
+ * are in the model's pixels, up from the ground.
+ *
+ * <p>Files say where a blade points by two angles. A pose holds it as a direction of three parts
+ * instead: near straight up, angles jump where the blade hardly moves.
  */
 public enum Channel {
     /** Where the hips are, away from where they are when standing straight. */
@@ -63,6 +66,7 @@ public enum Channel {
         SIZE = count;
     }
 
+    // What a file may say.
     private final double[] most;
     private int at;
 
@@ -78,8 +82,32 @@ public enum Channel {
         return at;
     }
 
+    /** How many numbers it has in a pose. */
     public int size() {
+        return points() ? 3 : most.length;
+    }
+
+    /** How many numbers a file gives. */
+    int given() {
         return most.length;
+    }
+
+    /** Whether it is only seen in one's own view. */
+    boolean own() {
+        return ordinal() >= VIEW_HAND.ordinal() && ordinal() <= VIEW_OTHER_FLAT.ordinal();
+    }
+
+    /** Whether it is where a blade points. */
+    private boolean points() {
+        return this == BLADE
+                || this == OTHER_BLADE
+                || this == VIEW_BLADE
+                || this == VIEW_OTHER_BLADE;
+    }
+
+    /** A pose's numbers from a file's. */
+    double[] numbers(double... given) {
+        return points() ? Weapon.pointing(given[0], given[1]) : given;
     }
 
     double most(int number) {

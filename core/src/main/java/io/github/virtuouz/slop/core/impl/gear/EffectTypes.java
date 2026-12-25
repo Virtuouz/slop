@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.core.api.gear.effect.Amount;
 import io.github.virtuouz.slop.core.api.gear.effect.Condition;
 import io.github.virtuouz.slop.core.api.gear.effect.Conditions;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
+import io.github.virtuouz.slop.core.api.gear.effect.Foes;
 import io.github.virtuouz.slop.core.api.gear.effect.PriceType;
 import io.github.virtuouz.slop.core.api.gear.effect.Prices;
 import io.github.virtuouz.slop.core.api.gear.effect.Trigger;
@@ -26,7 +27,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 
 /** The registries behind the API, and the triggers, conditions, actions and prices of this mod. */
 public final class EffectTypes {
@@ -60,8 +63,13 @@ public final class EffectTypes {
 
     private EffectTypes() {}
 
-    static ResourceLocation id(String path) {
+    public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(NAMESPACE, path);
+    }
+
+    /** Those that came from Slop Armor keep their names, which data packs use. */
+    private static ResourceLocation armor(String path) {
+        return ResourceLocation.fromNamespaceAndPath("slop_armor", path);
     }
 
     static void register() {
@@ -87,6 +95,8 @@ public final class EffectTypes {
         Actions.register(id("pin"), Pin.CODEC);
         Actions.register(id("stagger"), AddStagger.CODEC);
         Actions.register(id("if_boss"), IfBoss.CODEC);
+        Actions.register(Around.ID, Around.CODEC);
+        Actions.register(Shove.ID, Shove.CODEC);
 
         Prices.register(id("damage_per_second"), DamagePerSecond.CODEC);
         Prices.register(id("per_unit"), PerUnit.CODEC);
@@ -540,6 +550,75 @@ public final class EffectTypes {
                 text.append(actions.get(i).describe(strength));
             }
             return text;
+        }
+    }
+
+    /** Other actions, on every enemy near the player. */
+    record Around(double radius, List<Action> actions) implements Action {
+        static final ResourceLocation ID = armor("around");
+        static final MapCodec<Around> CODEC =
+                RecordCodecBuilder.mapCodec(i ->
+                        i.group(
+                                        number("radius", 0.5, 32)
+                                                .fieldOf("radius")
+                                                .forGetter(Around::radius),
+                                        Actions.codec()
+                                                .listOf(1, 16)
+                                                .fieldOf("actions")
+                                                .forGetter(Around::actions))
+                                .apply(i, Around::new));
+
+        @Override
+        public ResourceLocation type() {
+            return ID;
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            ServerPlayer owner = context.owner();
+            for (LivingEntity foe :
+                    Foes.near(owner, owner.level(), owner.position(), radius, context.target())) {
+                EffectContext on = context.against(foe);
+                actions.forEach(action -> action.run(on));
+            }
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return line("action.slop_armor.around", number(radius), IfBoss.list(actions, strength));
+        }
+    }
+
+    /** Throws the target away from the player, less if it resists knockback. */
+    record Shove(Amount amount) implements Action {
+        static final ResourceLocation ID = armor("shove");
+        static final MapCodec<Shove> CODEC =
+                Amount.CODEC.fieldOf("amount").xmap(Shove::new, Shove::amount);
+
+        @Override
+        public ResourceLocation type() {
+            return ID;
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            Vec3 owner = context.owner().position();
+            context.target()
+                    // From another world there is no direction, as on a trail left there.
+                    .filter(target -> target.level() == context.owner().level())
+                    .ifPresent(target -> {
+                        target.knockback(
+                                amount.get(context.strength()),
+                                owner.x - target.getX(),
+                                owner.z - target.getZ());
+                        // A player's own game has to hear of it.
+                        target.hurtMarked = true;
+                    });
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return line("action.slop_armor.shove", number(amount.get(strength)));
         }
     }
 

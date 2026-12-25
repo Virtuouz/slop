@@ -5,7 +5,7 @@ label: mod:combat
 Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stagger bar for bosses. Holding a weapon is enough, there is no combat mode.
 
 ### Attacking
-Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
+Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
 
 ### Two weapons
 Put a weapon into each hand and both fight. A two-handed weapon needs both hands, unless a gem or an effect says otherwise.
@@ -15,6 +15,9 @@ A roll keeps every hit off you for a moment. Blocking with a weapon takes away p
 
 ### Stagger
 Heavy attacks and perfect blocks fill a boss's stagger bar. A full bar brings on its weak state.
+
+### More
+[Combat](/combat/) explains all of it with drawings, and here are the [settings](/settings/combat/).
 
 ### What you need
 The server and every player need the mod.

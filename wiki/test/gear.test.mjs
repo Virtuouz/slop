@@ -26,7 +26,7 @@ function build({ data, change, ...options } = {}) {
   if (data) {
     from = path.join(at, 'project');
     for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-      for (const part of ['src/main/resources', 'sample-config.json', 'build.gradle']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(from, mod, part), { recursive: true });
+      for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(from, mod, part), { recursive: true });
     }
     for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(from, 'wiki', part), { recursive: true });
     data(from);
@@ -135,6 +135,19 @@ test('what is planned links to its issue and goes when the issue is closed', () 
   assert.match(site.read('gear/armor/index.html'), /issues\/208"/);
   const s = build({ issues: issues.map(i => (i.number === 208 ? { ...i, state: 'closed' } : i)) });
   assert.ok(!s.read('gear/armor/index.html').includes('Armor trims'));
+});
+
+test('trims show the numbers of their files, and are gone when switched off', () => {
+  const page = site.read('gear/armor/index.html');
+  assert.match(page, /id="trim-ward"/);
+  const s = build({ data: at => {
+    change(at, 'mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/coast.json', f => { f.rule.blocks[3] = 13.5; });
+    change(at, 'mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_material/lapis.json', f => { f.when.least = 41; });
+  } });
+  assert.match(s.read('gear/armor/index.html'), />13\.5 blocks</);
+  assert.match(s.read('gear/armor/index.html'), /With 41 levels/);
+  const off = build({ data: at => change(at, 'wiki/facts/armor.json', f => { f.config.trims.enabled = false; }) });
+  assert.ok(!off.read('gear/armor/index.html').includes('id="trim-ward"'));
 });
 
 test('a material that is gone and a planned text without a page are named', () => {

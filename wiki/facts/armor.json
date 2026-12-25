@@ -1,6 +1,5 @@
 {
   "config": {
-    "reroll_materials": 8,
     "reroll_levels": 10,
     "weight": {
       "enabled": true,
@@ -22,8 +21,27 @@
         "block_leak": 0.75
       }
     },
-    "excluded": [],
+    "trims": {
+      "enabled": true,
+      "disabled": []
+    },
     "gems_per_piece": 2,
+    "reroll_materials": 8,
+    "effects": {
+      "still_seconds": 1.0,
+      "fall_blocks": 4.0,
+      "heavy_hit": 0.2,
+      "armor": 5.0,
+      "max_share": 0.12
+    },
+    "mob_chance": 0.1,
+    "boss_chance": 1.0,
+    "crafted_chance": 0.25,
+    "crafted_max_rarity": "rare",
+    "chest_chance": 0.25,
+    "fishing_chance": 0.25,
+    "trade_chance": 0.25,
+    "excluded": [],
     "enabled": true,
     "tiers": {
       "boss_chance": 0.1,
@@ -42,21 +60,7 @@
         8,
         2
       ]
-    },
-    "effects": {
-      "still_seconds": 1.0,
-      "fall_blocks": 4.0,
-      "heavy_hit": 0.2,
-      "armor": 5.0,
-      "max_share": 0.12
-    },
-    "mob_chance": 0.1,
-    "boss_chance": 1.0,
-    "crafted_chance": 0.25,
-    "crafted_max_rarity": "rare",
-    "chest_chance": 0.25,
-    "fishing_chance": 0.25,
-    "trade_chance": 0.25
+    }
   },
   "effects": {
     "cold_trail": [

@@ -1,0 +1,1179 @@
+[
+  {
+    "name": "affix",
+    "argument": false,
+    "level": 0,
+    "runs": false,
+    "then": [
+      {
+        "name": "inspect",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "log",
+        "argument": false,
+        "level": 0,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "move",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "mob",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "move",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "target",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "reload",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "spawn",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "entity",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "keywords",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "mod": "mob-affixes"
+  },
+  {
+    "name": "slop",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "facts",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "clear",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "fact",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "list",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "player",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "players",
+                "argument": true,
+                "level": 2,
+                "runs": false,
+                "then": [
+                  {
+                    "name": "clear",
+                    "argument": false,
+                    "level": 2,
+                    "runs": false,
+                    "then": [
+                      {
+                        "name": "fact",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  },
+                  {
+                    "name": "list",
+                    "argument": false,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  },
+                  {
+                    "name": "set",
+                    "argument": false,
+                    "level": 2,
+                    "runs": false,
+                    "then": [
+                      {
+                        "name": "fact",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": [
+                          {
+                            "name": "count",
+                            "argument": true,
+                            "level": 2,
+                            "runs": true,
+                            "then": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "set",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "fact",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "count",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "gates",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "close",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "gate",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "list",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "open",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "gate",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "reset",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "gate",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "show",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "gate",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "players",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "perf",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "report",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "earlier",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "start",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "stop",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "reload",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "core"
+  },
+  {
+    "name": "slop_bosses",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "beam",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "beam",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "from",
+                "argument": true,
+                "level": 2,
+                "runs": false,
+                "then": [
+                  {
+                    "name": "follow",
+                    "argument": false,
+                    "level": 2,
+                    "runs": false,
+                    "then": [
+                      {
+                        "name": "target",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": [
+                          {
+                            "name": "speed",
+                            "argument": true,
+                            "level": 2,
+                            "runs": true,
+                            "then": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "to",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "then",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "stop",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "doom",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "beam",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "left",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "right",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "start",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "stop",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "field",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "end",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "place",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "field",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "pos",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "seconds",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "followers",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "defeat",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "number",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "revive",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "number",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "hide",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "bone",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "hole",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "close",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "open",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "pos",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "look",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "look",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "look",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "move",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "move",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "play",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "animation",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "loop",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "possess",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "player",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "seconds",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "alone",
+                    "argument": false,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "prop",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "look",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "reset",
+        "argument": false,
+        "level": 3,
+        "runs": false,
+        "then": [
+          {
+            "name": "cancel",
+            "argument": false,
+            "level": 3,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "confirm",
+            "argument": false,
+            "level": 3,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "preview",
+            "argument": false,
+            "level": 3,
+            "runs": false,
+            "then": [
+              {
+                "name": "area",
+                "argument": true,
+                "level": 3,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "everything",
+                    "argument": false,
+                    "level": 3,
+                    "runs": true,
+                    "then": []
+                  },
+                  {
+                    "name": "recorded",
+                    "argument": false,
+                    "level": 3,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "argument": false,
+            "level": 3,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "scene",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "jump",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "seconds",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "play",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "scene",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "pos",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "stop",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "show",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "bone",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "sky",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "air",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "break",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "clear",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "close",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "seconds",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "crack",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "spawn",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "boss",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "pos",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "stage",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "stage",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "weak",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "bosses"
+  },
+  {
+    "name": "slop_poi",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "cancel",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "check",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "plans",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "confirm",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "explain",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "poi",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "seed",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "style",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "history",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "grid",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "poi",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "style",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "history",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "locate",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "structure",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "place",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "poi",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "seed",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "style",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "history",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "mod": "poi"
+  },
+  {
+    "name": "sloparmor",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "give",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "tiers",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "type",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "mod": "armor"
+  },
+  {
+    "name": "slopweapons",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "give",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "tiers",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "type",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "kinds",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "named",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "id",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "size",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "size",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "weapons"
+  }
+]

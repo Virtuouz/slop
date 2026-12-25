@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.core.api.gear.score.TierRange;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -33,7 +34,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
@@ -53,6 +53,7 @@ public final class WeaponRoller {
      */
     private static List<EffectChoice> effectsFor(
             HolderLookup.Provider registries, ResourceLocation type, ItemStack stack) {
+        Optional<Kinds.Kind> kind = Kinds.of(registries).of(type);
         boolean both =
                 registries instanceof RegistryAccess access && DualWield.twoHanded(access, stack);
         double other =
@@ -65,7 +66,8 @@ public final class WeaponRoller {
                         GearEffect.unable(e.value(), GearSlot.WEAPON, CombatSignals.isActive())
                                 .isEmpty())
                 .filter(e ->
-                        e.value().typeTag().map(tag -> isIn(registries, type, tag)).orElse(true))
+                        kind.map(found -> found.takes(e.value()))
+                                .orElse(e.value().typeTag().isEmpty()))
                 .map(e ->
                         new EffectChoice(
                                 e.id(),
@@ -82,20 +84,6 @@ public final class WeaponRoller {
         }
         double part = other * Math.min(1, effect.otherWeapons());
         return (int) Math.round(effect.weight() * part);
-    }
-
-    private static boolean isIn(
-            HolderLookup.Provider registries, ResourceLocation type, ResourceLocation tag) {
-        return registries
-                .lookup(WeaponRegistries.TYPES)
-                .flatMap(lookup -> lookup.get(TagKey.create(WeaponRegistries.TYPES, tag)))
-                .map(holders ->
-                        holders.stream()
-                                .anyMatch(holder ->
-                                        holder.unwrapKey()
-                                                .map(key -> key.location().equals(type))
-                                                .orElse(false)))
-                .orElse(false);
     }
 
     /**
@@ -153,11 +141,11 @@ public final class WeaponRoller {
 
         List<Entry<Material>> materials =
                 all(registries, WeaponRegistries.MATERIALS).stream()
-                        .filter(entry -> entry.value().hasItems())
+                        .filter(entry -> entry.value().weight() > 0 && entry.value().hasItems())
                         .toList();
         if (materials.isEmpty()) {
             // Without one the weapon could never be repaired.
-            warn("No weapon was made: no material has items to repair with");
+            warn("No weapon was made: no material with a weight has items to repair with");
             return Optional.empty();
         }
 
@@ -174,9 +162,9 @@ public final class WeaponRoller {
                 part(registries, type.get(), Part.Slot.HANDLE, maxShare - share(blade), random);
         double room = maxShare - share(blade) - share(handle);
 
-        Entry<Material> material = materials.get(random.nextInt(materials.size()));
+        Entry<Material> material = pick(materials, e -> e.value().weight(), random).orElseThrow();
 
-        WeaponData data =
+        WeaponData pure =
                 new WeaponData(
                         score,
                         rarity.map(Entry::id),
@@ -193,10 +181,29 @@ public final class WeaponRoller {
                         List.of(),
                         Optional.empty(),
                         WeaponData.VERSION);
+        WeaponData data = mixed(pure, materials, random);
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
         stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
         Weapons.refresh(stack, registries);
         return Optional.of(stack);
+    }
+
+    /** Now and then the handle is of another material than the blade. */
+    private static WeaponData mixed(
+            WeaponData pure, List<Entry<Material>> materials, RandomSource random) {
+        if (pure.handle().isEmpty()
+                || random.nextDouble() >= WeaponConfig.file().get().mixedMaterials()) {
+            return pure;
+        }
+        List<Entry<Material>> others =
+                materials.stream()
+                        .filter(entry -> !pure.material().equals(Optional.of(entry.id())))
+                        .toList();
+        return pick(others, e -> e.value().weight(), random)
+                .map(other ->
+                        pure.withPart(
+                                Part.Slot.HANDLE, pure.handle().get(), Optional.of(other.id())))
+                .orElse(pure);
     }
 
     /**
@@ -208,15 +215,7 @@ public final class WeaponRoller {
         WeaponData data = Weapons.data(stack);
         Optional<ResourceLocation> type =
                 stack.getItem() instanceof WeaponItem
-                        ? all(registries, WeaponRegistries.TYPES).stream()
-                                .filter(e ->
-                                        e.value()
-                                                .item()
-                                                .equals(
-                                                        BuiltInRegistries.ITEM.getKey(
-                                                                stack.getItem())))
-                                .map(Entry::id)
-                                .findFirst()
+                        ? Kinds.of(registries).of(stack.getItem()).map(Kinds.Kind::id)
                         : Optional.of(OtherKinds.kind(registries, stack));
         Optional<Entry<Rarity>> rarity =
                 pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random);
@@ -233,12 +232,8 @@ public final class WeaponRoller {
         }
         List<ResourceLocation> gems = data.gems();
         return Optional.of(
-                new WeaponData(
-                        data.score(),
+                data.rolled(
                         Optional.of(rarity.get().id()),
-                        data.material(),
-                        data.blade(),
-                        data.handle(),
                         effects(
                                 effectsFor(registries, type.get(), stack),
                                 rarity.get().value().effects(),
@@ -246,9 +241,7 @@ public final class WeaponRoller {
                                 random),
                         List.copyOf(
                                 gems.subList(
-                                        0, Math.min(gems.size(), rarity.get().value().gems()))),
-                        data.named(),
-                        data.version()));
+                                        0, Math.min(gems.size(), rarity.get().value().gems())))));
     }
 
     /**
@@ -333,7 +326,8 @@ public final class WeaponRoller {
             double room,
             RandomSource random) {
         List<Entry<Part>> parts =
-                WeaponRegistries.fitting(registries, type.value(), slot).stream()
+                Kinds.of(registries).of(type.id()).stream()
+                        .flatMap(kind -> kind.parts(slot).stream())
                         .filter(fitting -> fitting.part().share() <= room + 1e-9)
                         .map(fitting -> new Entry<>(fitting.id(), fitting.part()))
                         .toList();
@@ -344,12 +338,7 @@ public final class WeaponRoller {
                             + type.id()
                             + " have no "
                             + slot.getSerializedName()
-                            + ": #"
-                            + (slot == Part.Slot.BLADE
-                                            ? type.value().blades()
-                                            : type.value().handles())
-                                    .location()
-                            + " has no part that can be used");
+                            + ": there is no part that can be used");
         }
         return part;
     }

@@ -57,9 +57,9 @@ test('a mob without a text fails the build and says what to do', () => {
 
 test('a new mob fails the build until it has its texts', () => {
   const copy = path.join(place, 'project');
-  // The resources and nothing else, with a cow that looks like a zombie.
+  // What the wiki reads, with a cow that looks like a zombie.
   for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-    for (const part of ['src/main/resources', 'sample-config.json', 'build.gradle']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
+    for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
   }
   for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
   const assets = path.join(copy, 'mods/mob-affixes/src/main/resources/assets/slop_mob_affixes');
@@ -108,8 +108,8 @@ test('nothing gives a surprise away', () => {
     assert.deepEqual(leaks(site.read(f), words), [], f);
     assert.deepEqual(leaks(f, words), []);
   }
-  const hidden = issues.filter(i => [174, 229, 231].includes(i.number));
-  assert.equal(hidden.length, 3);
+  const hidden = issues.filter(i => [173, 174, 229, 231].includes(i.number));
+  assert.equal(hidden.length, 4);
   for (const i of hidden) {
     assert.ok(!site.read('progress/index.html').replace(/data-veil="[^"]*"/g, '').includes(`issues/${i.number}"`), `#${i.number} can be seen`);
     assert.ok(!site.read('search.json').includes(`#${i.number}"`));
@@ -118,7 +118,7 @@ test('nothing gives a surprise away', () => {
   const veils = [...site.read('surprises/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString());
   assert.ok(veils.some(v => v.includes(words[0])));
   const page = fs.readdirSync(path.join(site.out, 'surprise')).map(d => site.read(`surprise/${d}/index.html`));
-  assert.equal(page.length, 2);
+  assert.equal(page.length, 3);
   for (const p of page) {
     assert.match(p, /<title>A surprise · Slop wiki<\/title>/);
     assert.match(p, /property="og:title" content="A surprise"/);

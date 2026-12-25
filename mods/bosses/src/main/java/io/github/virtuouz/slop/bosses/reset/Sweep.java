@@ -1,6 +1,9 @@
 package io.github.virtuouz.slop.bosses.reset;
 
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -9,8 +12,14 @@ import net.minecraft.world.phys.Vec3;
  *
  * @param path at least one point. With one, the reset spreads outward from it
  * @param blocksPerSecond how fast it moves along, or 0 for as fast as the time per tick allows
+ * @param last blocks that stay until all of the way is done, such as those that shelter from the
+ *     beam: whoever stands behind one may rely on it
  */
-public record Sweep(List<Vec3> path, double blocksPerSecond) {
+public record Sweep(List<Vec3> path, double blocksPerSecond, Optional<TagKey<Block>> last) {
+    public Sweep(List<Vec3> path, double blocksPerSecond) {
+        this(path, blocksPerSecond, Optional.empty());
+    }
+
     public Sweep {
         path = List.copyOf(path);
         if (path.isEmpty() || blocksPerSecond < 0) {

@@ -23,18 +23,19 @@ class StrikeTest {
     @Test
     void theHitIsAlwaysInTheMiddleOfTheStrike() {
         for (double hit : new double[] {1, 2, 4, 7, 9, 14}) {
-            for (double from : new double[] {-1, -0.3, 0}) {
+            for (double press : new double[] {0, 2, 6}) {
                 double length = 2.5 * hit;
-                double last = -1;
-                for (double t = 0; t <= length + 1; t += 0.01) {
-                    double time = Strike.time(t, from, hit, length);
-                    assertTrue(time >= last - 1.0E-9, "back at " + t);
-                    last = time;
+                double last = -press - 1;
+                for (double at = -1; at <= 2; at += 0.01) {
+                    double tick = Strike.tick(at, press, hit, length);
+                    assertTrue(tick >= last - 1.0E-9, "back at " + at);
+                    last = tick;
                 }
-                assertEquals(1, Strike.time(hit, from, hit, length), 1.0E-9);
-                assertEquals(2, last, 1.0E-9);
+                assertEquals(-press, Strike.tick(-1, press, hit, length), 1.0E-9);
                 double begin = Math.max(0, hit - Strike.TICKS);
-                assertEquals(0, Strike.time(begin, from, hit, length), 1.0E-9);
+                assertEquals(begin, Strike.tick(0, press, hit, length), 1.0E-9);
+                assertEquals(hit, Strike.tick(1, press, hit, length), 1.0E-9);
+                assertEquals(length, Strike.tick(2, press, hit, length), 1.0E-9);
             }
         }
     }
@@ -70,10 +71,11 @@ class StrikeTest {
                 body.use(0, one);
                 body.tick(1, false);
                 double[] before = body.at(1);
-                body.hold(1, 1, Hands.MAIN, 0, false, 8, hit);
+                BodyMotion.Blow first = new BodyMotion.Blow(Hands.MAIN, 0, false, hit, 3 * hit + 4);
+                body.hold(1, 1, first, null, 8);
                 double[] pressed = body.at(2);
                 assertTrue(moved(before, pressed) > 4, kind + ": " + moved(before, pressed));
-                body.swing(2, Hands.MAIN, 0, false, hit, 3 * hit + 4);
+                body.swing(2, first, null);
                 double[] swung = body.at(3);
                 assertTrue(moved(before, swung) > 10, kind + ": " + moved(before, swung));
             }
@@ -82,9 +84,8 @@ class StrikeTest {
 
     // How far the weapon turned in the own view, in degrees.
     private static double moved(double[] a, double[] b) {
-        int at = Channel.VIEW_BLADE.at();
-        double cosine = Frame.direction(a[at], a[at + 1]).dot(Frame.direction(b[at], b[at + 1]));
-        return Math.toDegrees(Math.acos(Math.clamp(cosine, -1.0, 1.0)));
+        Weapon own = Weapon.ALL.get(2);
+        return Math.toDegrees(own.blade(a).angle(own.blade(b)));
     }
 
     private static void strikes(String kind, double speed, boolean twoHanded) throws IOException {
@@ -129,14 +130,15 @@ class StrikeTest {
             };
         }
         Track track = heavy ? set.heavy() : set.light(Hands.MAIN, step);
-        double hit = attack.hitTick(length);
+        Flow.Part part = new Flow.Part(track, attack.hitTick(length), length);
+        Flow flow = new Flow(null, part, null, set.fight(), 2, set.weight());
         return t -> {
-            double[] pose = track.at(Strike.time(t, Track.PRESSED, hit, length));
+            double[] pose = flow.at(t);
             int at = Channel.BLADE.at();
             int hand = Channel.HAND.at();
             return new Vec3(pose[hand], pose[hand + 1], pose[hand + 2])
                     .scale(1 / 16.0)
-                    .add(Frame.direction(pose[at], pose[at + 1]));
+                    .add(new Vec3(pose[at], pose[at + 1], pose[at + 2]));
         };
     }
 

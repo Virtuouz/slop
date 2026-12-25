@@ -428,7 +428,8 @@ public final class OtherWeaponGameTest implements FabricGameTest {
                                     before.rerollMaterials(),
                                     before.rerollLevels(),
                                     other,
-                                    before.foundEnchantLevels()));
+                                    before.foundEnchantLevels(),
+                                    before.mixedMaterials()));
             test.run();
         } finally {
             WeaponConfig.file().save(before);

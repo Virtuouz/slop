@@ -1,12 +1,15 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
+import java.util.HashMap;
+import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * What one player's body is doing with a weapon that has drawn animations: standing with it,
- * drawing it back, swinging or blocking. Whatever begins goes on from the pose the body is in and
- * from how fast it moves, so nothing jumps and nothing stops short. Times are in ticks.
+ * drawing it back, swinging or blocking. Attacks that follow each other are one movement, see
+ * {@link Flow}. Whatever else begins goes on from the pose the body is in and from how fast it
+ * moves, so nothing jumps and nothing stops short. Times are in ticks.
  */
 public final class BodyMotion {
     /** How long a body stays ready to fight after the last blow. */
@@ -19,9 +22,42 @@ public final class BodyMotion {
     private static final double HELD = -0.25;
 
     private static final double BLEND = 2.5;
-    private static final double RECOVER = 9;
+    private static final double SEAM = 5;
+    private static final double EVEN = 3;
+    // How long the weapon waits, drawn back, for an attack that was asked for.
+    private static final double WAITS = 3;
+    // How long the swing left over from the last attack takes to run out.
+    private static final double RECOVER = 11;
     // A perfect block's jolt is over after this.
     private static final double JOLT = 6;
+    // How a weapon is stopped short by what it hits: how fast, and how long it takes to go on.
+    private static final double BITE = 0.8;
+    private static final double BITTEN = 4;
+    private static final int KEPT = 32;
+    // Two moments this far apart tell a speed.
+    private static final double LITTLE = 0.05;
+
+    /**
+     * One attack that takes its time.
+     *
+     * @param hands which hands strike, if it is a light one
+     * @param step its place among the attacks of the same hands
+     * @param hit when it hits, in ticks from its start
+     * @param length how long it takes
+     */
+    public record Blow(Hands hands, int step, boolean heavy, double hit, double length) {
+        /** Whether it is the same one, however long it takes. */
+        boolean is(@Nullable Blow other) {
+            return other != null
+                    && hands == other.hands
+                    && step == other.step
+                    && heavy == other.heavy;
+        }
+    }
+
+    /** What a {@link Flow} is made of, besides the weapon. */
+    private record Planned(
+            @Nullable Blow before, Blow attack, @Nullable Blow after, double press) {}
 
     private enum Doing {
         STANDING,
@@ -33,12 +69,25 @@ public final class BodyMotion {
 
     @Nullable private AnimationSet set;
     private Doing doing = Doing.STANDING;
-    @Nullable private Track track;
+    // The attack that is drawn back or swung, and the one that follows if the player goes on.
+    private Flow flow;
+    // The combo comes around again, and a movement takes a while to work out.
+    private final Map<Planned, Flow> flows = new HashMap<>();
+    private Blow blow;
+    // The one it goes on from, if it doesn't come out of the stance.
+    @Nullable private Blow last;
+    @Nullable private Blow next;
+    // Whether the player has already asked for that one.
+    private boolean goesOn;
     private double start;
-    private double hit;
-    private double length;
-    // How far the weapon was wound up as the swing began.
-    private double wound;
+    // How long before its start it left the stance.
+    private double press;
+    // How far ahead of its clock the attack was, how much faster it ran, when, and until when.
+    private double ahead;
+    private double faster;
+    private double uneven;
+    private double evened = 1;
+    private double bitten = -1.0E9;
     private double perfectAt = -1.0E9;
 
     // How much the body stands ready to fight, and carries the weapon as in a sprint.
@@ -50,20 +99,18 @@ public final class BodyMotion {
     private double ticked;
 
     // What is left of the pose and the speed that the last change found, still fading.
-    private final double[] offset = new double[Channel.SIZE];
-    private final double[] speed = new double[Channel.SIZE];
-    private double changed = -1.0E9;
-    private double fading = 1;
+    @Nullable private Leftover leftover;
 
     /** Another weapon, or null for one without drawn animations. */
     public void use(double now, @Nullable AnimationSet next) {
         if (next == set) {
             return;
         }
+        flows.clear();
         if (set == null || next == null) {
             set = next;
             doing = Doing.STANDING;
-            changed = -1.0E9;
+            leftover = null;
             return;
         }
         change(
@@ -98,101 +145,220 @@ public final class BodyMotion {
      * The attack key is down: back for the light attack first, and on for the heavy one.
      *
      * @param since when it went down
-     * @param heavy whether holding on becomes a heavy attack
+     * @param light the light attack that letting go would start
+     * @param heavy the heavy one that holding on becomes, or null
      * @param holdTicks after how long it does
-     * @param hitTicks when the light attack would hit
      */
-    public void hold(
-            double now,
-            double since,
-            Hands hands,
-            int step,
-            boolean heavy,
-            double holdTicks,
-            double hitTicks) {
+    public void hold(double now, double since, Blow light, @Nullable Blow heavy, double holdTicks) {
         if (set == null) {
             return;
         }
         fight(now);
-        if (heavy && now - since >= PRESS) {
+        if (heavy != null && now - since >= PRESS) {
             if (doing != Doing.HOLDING) {
+                // The swing starts a tick before holdTicks have passed on this clock.
+                double left = Math.max(1, holdTicks - 1 - (now - since));
                 change(
                         now,
-                        3,
+                        4,
                         () -> {
                             doing = Doing.HOLDING;
-                            track = set.heavy();
-                            start = now;
-                            // The swing starts a tick before holdTicks have passed on this clock.
-                            length = Math.max(1, holdTicks - 1 - (now - since));
+                            begin(now + left, heavy, null, left);
                         });
+            }
+        } else if (doing == Doing.SWINGING && light.is(next) && now <= end() + 1) {
+            if (!goesOn) {
+                double was = time(now);
+                double pace = pace(now);
+                goesOn = true;
+                even(now, was, pace, EVEN);
             }
         } else if (doing != Doing.PRESSING && doing != Doing.HOLDING) {
             change(
                     now,
-                    PRESS,
+                    // Whoever stands still moves at once, and a swing that runs out goes over.
+                    doing == Doing.STANDING && leftover == null
+                            ? PRESS + 1
+                            : PRESS + Math.min(BLEND, light.hit() * 0.8),
                     () -> {
                         doing = Doing.PRESSING;
-                        track = set.light(hands, step);
                         // Some of it shows in the very tick of the press.
-                        start = since - 1;
-                        length = PRESS + Strike.windUp(hitTicks);
+                        begin(since - 1 + PRESS, light, null, PRESS);
                     });
         }
     }
 
+    /** An attack that comes out of the stance. */
+    private void begin(double now, Blow attack, @Nullable Blow after, double before) {
+        flow = flow(null, attack, after, before);
+        last = null;
+        blow = attack;
+        next = after;
+        goesOn = false;
+        start = now;
+        press = before;
+        ahead = 0;
+        faster = 0;
+        bitten = -1.0E9;
+    }
+
+    private Flow flow(@Nullable Blow before, Blow attack, @Nullable Blow after, double press) {
+        if (flows.size() >= KEPT) {
+            flows.clear();
+        }
+        return flows.computeIfAbsent(
+                new Planned(before, attack, after, press),
+                planned -> newFlow(before, attack, after, press));
+    }
+
+    private Flow newFlow(@Nullable Blow before, Blow attack, @Nullable Blow after, double press) {
+        return new Flow(part(before), part(attack), part(after), set.fight(), press, set.weight());
+    }
+
+    @Nullable
+    private Flow.Part part(@Nullable Blow attack) {
+        if (attack == null) {
+            return null;
+        }
+        Track track = attack.heavy() ? set.heavy() : set.light(attack.hands(), attack.step());
+        return new Flow.Part(track, attack.hit(), attack.length());
+    }
+
     /** The key let go without becoming an attack. */
     public void release(double now) {
+        goesOn = false;
         if (doing == Doing.PRESSING || doing == Doing.HOLDING) {
             stand(now, 5);
         }
     }
 
     /**
-     * @param hands which hands strike, if it is a light attack
-     * @param step its place among the attacks of the same hands
+     * An attack begins.
+     *
+     * @param after the one that would follow it, or null
      */
-    public void swing(
-            double now, Hands hands, int step, boolean heavy, double hitTicks, double ticks) {
+    public void swing(double now, Blow attack, @Nullable Blow after) {
         if (set == null) {
             return;
         }
         fight(now);
-        double from =
-                doing == Doing.PRESSING || doing == Doing.HOLDING ? drawn(now) : Track.PRESSED;
-        change(
-                now,
-                Math.min(BLEND, hitTicks * 0.8),
-                () -> {
-                    doing = Doing.SWINGING;
-                    track = heavy ? set.heavy() : set.light(hands, step);
-                    start = now;
-                    hit = hitTicks;
-                    length = ticks;
-                    wound = from;
-                });
+        if (doing == Doing.SWINGING && attack.is(next) && now <= end() + 1) {
+            // The movement goes on. Its clock is off by less than a tick, which evens out, as does
+            // the little that is known better now about what comes later.
+            double was = time(now) - blow.length();
+            double pace = pace(now);
+            change(
+                    now,
+                    SEAM,
+                    () -> {
+                        flow = flow(blow, attack, after, 0);
+                        last = blow;
+                        blow = attack;
+                        next = after;
+                        goesOn = false;
+                        start = now;
+                        bitten = -1.0E9;
+                        even(now, was, pace, toStrike());
+                    });
+        } else if ((doing == Doing.PRESSING || doing == Doing.HOLDING) && attack.is(blow)) {
+            double was = time(now);
+            double pace = pace(now);
+            change(
+                    now,
+                    leftover == null ? SEAM : Math.max(SEAM, leftover.until() - now),
+                    () -> {
+                        begin(now, attack, after, press);
+                        doing = Doing.SWINGING;
+                        even(now, was, pace, toStrike());
+                    });
+        } else {
+            change(
+                    now,
+                    Math.min(BLEND, attack.hit() * 0.8),
+                    () -> {
+                        doing = Doing.SWINGING;
+                        begin(now, attack, after, PRESS);
+                        even(now, -PRESS, 1, toStrike());
+                    });
+        }
+        doing = Doing.SWINGING;
     }
 
-    /** How far the key has wound the weapon up. */
-    private double drawn(double now) {
-        double most = doing == Doing.HOLDING ? HELD : Track.START;
-        double part = Math.clamp((now - start) / length, 0.0, 1.0);
-        return Track.PRESSED + (most - Track.PRESSED) * part;
+    /**
+     * The clock goes on from a time and a pace that it had, and is right again after some ticks.
+     */
+    private void even(double now, double was, double pace, double ticks) {
+        ahead = 0;
+        faster = 0;
+        double right = time(now);
+        double usual = pace(now);
+        ahead = was - right;
+        faster = pace - usual;
+        uneven = now;
+        evened = ticks;
+    }
+
+    /** How long the clock may be wrong as an attack begins: the hit is on time. */
+    private double toStrike() {
+        return Math.max(Strike.windUp(blow.hit()), Math.min(BLEND, blow.hit()));
+    }
+
+    private double pace(double now) {
+        return (time(now + LITTLE) - time(now)) / LITTLE;
+    }
+
+    /** Where in its {@link Flow} the attack is. */
+    private double time(double now) {
+        double t = now - start;
+        if (doing == Doing.SWINGING) {
+            double u = (now - uneven) / evened;
+            // It doesn't strike before the next one really begins. While nobody has asked for that
+            // yet, it only drifts on toward it.
+            double time = atMost(t, blow.length() + (goesOn ? 0.5 : -0.3), 0.6);
+            if (u >= 0 && u < 1) {
+                time += ahead * Leftover.place(u) + faster * Leftover.pace(u) * evened;
+            }
+            double since = now - bitten;
+            if (since > 0 && since < BITTEN) {
+                double deep = 0.35 + 0.35 * set.weight();
+                time -= deep * smooth(Math.min(1, since / BITE)) * Leftover.place(since / BITTEN);
+            }
+            return time;
+        }
+        // Drawn back so far, and waiting there.
+        double most =
+                doing == Doing.HOLDING
+                        ? Strike.tick(HELD, press, blow.hit(), blow.length())
+                        : Strike.windUp(blow.hit()) / 2;
+        return atMost(t, most, 0.3);
+    }
+
+    /** Goes up to {@code most} without ever stopping short. */
+    private static double atMost(double t, double most, double soft) {
+        return most - soft * Math.log1p(Math.exp((most - t) / soft));
+    }
+
+    /** What the weapon hit stops it for a moment. */
+    public void bite(double now) {
+        if (doing == Doing.SWINGING) {
+            bitten = now;
+        }
     }
 
     /** The running swing turned out to be another one. */
-    public void correct(
-            double now, Hands hands, int step, boolean heavy, double hitTicks, double ticks) {
-        if (set == null || doing != Doing.SWINGING) {
+    public void correct(double now, Blow attack, @Nullable Blow after) {
+        if (set == null
+                || doing != Doing.SWINGING
+                || attack.is(blow) && Math.abs(attack.length() - blow.length()) < 0.01) {
             return;
         }
         change(
                 now,
                 BLEND,
                 () -> {
-                    track = heavy ? set.heavy() : set.light(hands, step);
-                    hit = hitTicks;
-                    length = ticks;
+                    flow = flow(last, attack, after, press);
+                    blow = attack;
+                    next = after;
                 });
     }
 
@@ -226,20 +392,24 @@ public final class BodyMotion {
 
     /** All numbers of the pose now. Only with a {@link #set}. */
     public double[] at(double now) {
-        if (doing == Doing.SWINGING && now > start + length + 1.0E-6) {
-            // The weight settles, unless something follows.
-            stand(start + length, RECOVER);
-        }
-        double[] pose = aimed(now);
-        double u = (now - changed) / fading;
-        if (u >= 0 && u < 1) {
-            double u3 = u * u * u;
-            // From the old place and speed to nothing, with nothing left of either at the end.
-            double place = 1 - u3 * (10 - 15 * u + 6 * u * u);
-            double pace = (u - u3 * (6 - 8 * u + 3 * u * u)) * fading;
-            for (int i = 0; i < pose.length; i++) {
-                pose[i] += offset[i] * place + speed[i] * pace;
+        if (doing == Doing.SWINGING) {
+            if (now > end() + 1.0E-6) {
+                // What is left of the swing runs out, unless something follows.
+                stand(end(), RECOVER);
             }
+        }
+        return pose(now);
+    }
+
+    /** Until when the next attack may follow without a pause. */
+    private double end() {
+        return start + blow.length() + (goesOn ? WAITS : 0);
+    }
+
+    private double[] pose(double now) {
+        double[] pose = aimed(now);
+        if (leftover != null) {
+            leftover.add(pose, now);
         }
         return pose;
     }
@@ -248,8 +418,7 @@ public final class BodyMotion {
     private double[] aimed(double now) {
         return switch (doing) {
             case STANDING -> standing(now);
-            case PRESSING, HOLDING -> track.at(drawn(now));
-            case SWINGING -> track.at(Strike.time(now - start, wound, hit, length));
+            case PRESSING, HOLDING, SWINGING -> flow.at(time(now));
             case BLOCKING -> {
                 double t = now - perfectAt;
                 yield t >= 0 && t < JOLT
@@ -272,12 +441,20 @@ public final class BodyMotion {
         double how = Math.sin(Math.PI * Math.sqrt(Math.clamp(swing, 0.0, 1.0)));
         pose[Channel.HAND.at() + 1] += 3 * how;
         pose[Channel.HAND.at() + 2] += 5 * how;
-        pose[Channel.BLADE.at() + 1] -= 60 * how;
         pose[Channel.TURN.at() + 1] -= 14 * how;
         pose[Channel.VIEW_HAND.at()] -= 0.16 * how;
         pose[Channel.VIEW_HAND.at() + 1] += 0.08 * how;
         pose[Channel.VIEW_HAND.at() + 2] += 0.14 * how;
-        pose[Channel.VIEW_BLADE.at() + 1] -= 45 * how;
+        turn(pose, -60 * how, -45 * how);
+    }
+
+    /** Turns the main hand's weapon up, as others see it and in the own view, in degrees. */
+    private static void turn(double[] pose, double up, double viewUp) {
+        for (Weapon weapon : Weapon.ALL) {
+            if (weapon.hand() > 0) {
+                weapon.turn(pose, 0, weapon.blade() == Channel.BLADE ? up : viewUp);
+            }
+        }
     }
 
     private double[] standing(double now) {
@@ -293,9 +470,8 @@ public final class BodyMotion {
         pose[Channel.HIPS.at() + 1] += 0.12 * breath;
         pose[Channel.HAND.at() + 1] += 0.3 * breath;
         pose[Channel.OTHER_HAND.at() + 1] += 0.3 * breath;
-        pose[Channel.BLADE.at() + 1] += 1.2 * breath;
         pose[Channel.VIEW_HAND.at() + 1] += 0.004 * breath;
-        pose[Channel.VIEW_BLADE.at() + 1] += 0.6 * breath;
+        turn(pose, 1.2 * breath, 0.6 * breath);
         return pose;
     }
 
@@ -304,23 +480,10 @@ public final class BodyMotion {
             to.run();
             return;
         }
-        double little = 0.1;
-        double[] was = at(now);
-        double[] before = at(Math.max(changed, now - little));
-        double passed = now - Math.max(changed, now - little);
+        double[][] was = {pose(now), pose(now + LITTLE), pose(now + 2 * LITTLE)};
         to.run();
-        double[] is = aimed(now);
-        double[] next = aimed(now + little);
-        fading = Math.max(0.5, ticks);
-        changed = now;
-        for (int i = 0; i < was.length; i++) {
-            offset[i] = was[i] - is[i];
-            double pace =
-                    (passed <= 0 ? 0 : (was[i] - before[i]) / passed) - (next[i] - is[i]) / little;
-            // Kept within what the way left can take, or it would swing over.
-            double most = 2.5 * Math.abs(offset[i]) / fading;
-            speed[i] = Math.clamp(pace, -most, most);
-        }
+        double[][] is = {aimed(now), aimed(now + LITTLE), aimed(now + 2 * LITTLE)};
+        leftover = new Leftover(was, is, LITTLE, now, Math.max(0.5, ticks));
     }
 
     private static double[] mix(double[] a, double[] b, double part) {

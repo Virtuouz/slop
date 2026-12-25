@@ -10,17 +10,20 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.LongSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -91,7 +94,7 @@ final class ResetJob {
     private final LongLinkedOpenHashSet targets;
     private final List<Tile> tiles = new ArrayList<>();
 
-    // The second pass catches what moved into pieces the first had left.
+    // The second pass catches what moved into pieces the first had left, and what goes last.
     private int pass;
     private int cursor;
     private final IntArrayList deferred = new IntArrayList();
@@ -304,6 +307,9 @@ final class ResetJob {
 
     private boolean goes(LevelChunk chunk, BlockPos pos, BlockState state) {
         if (stays.matches(state)) {
+            return false;
+        }
+        if (pass == 0 && !dry && sweep.last().filter(state::is).isPresent()) {
             return false;
         }
         if (PlacedBlocks.isPlaced(chunk, pos)) {
@@ -638,6 +644,7 @@ final class ResetJob {
         }
         tag.put("path", path);
         tag.putDouble("speed", sweep.blocksPerSecond());
+        sweep.last().ifPresent(last -> tag.putString("last", last.location().toString()));
         tag.putInt("pass", pass);
         // A piece that is half done is done again.
         tag.putInt("cursor", cursor);
@@ -699,7 +706,13 @@ final class ResetJob {
                                 .toList(),
                         new LongLinkedOpenHashSet(tag.getLongArray("chunks")),
                         tag.getInt("not_loaded"),
-                        new Sweep(path, tag.getDouble("speed")),
+                        new Sweep(
+                                path,
+                                tag.getDouble("speed"),
+                                Optional.of(tag.getString("last"))
+                                        .filter(name -> !name.isEmpty())
+                                        .map(ResourceLocation::parse)
+                                        .map(name -> TagKey.create(Registries.BLOCK, name))),
                         false);
         job.pass = tag.getInt("pass");
         job.cursor = tag.getInt("cursor");
