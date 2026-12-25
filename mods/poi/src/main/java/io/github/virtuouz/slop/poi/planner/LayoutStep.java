@@ -69,7 +69,7 @@ public final class LayoutStep implements Step {
 
     @Override
     public Set<Key<?>> outputs() {
-        return Set.of(Key.VOLUMES, Key.ROOMS, Key.DOORS, Key.STAIRS, Key.OPENINGS);
+        return Set.of(Key.VOLUMES, Key.ROOMS, Key.DOORS, Key.STAIRS, Key.OPENINGS, Key.MARKERS);
     }
 
     @Override

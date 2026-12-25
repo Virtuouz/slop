@@ -39,6 +39,8 @@ public final class WeaponItems {
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),
                 (request, level, player, random) ->
                         WeaponRoller.roll(request, level.registryAccess(), random).stream()
+                                .map(weapon ->
+                                        Enchanting.found(weapon, level.registryAccess(), random))
                                 .toList());
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {

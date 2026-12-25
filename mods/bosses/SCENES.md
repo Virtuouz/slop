@@ -61,6 +61,7 @@ someone to come back. With `end` the scene ends at once and cleans up.
 
 | Type | Settings |
 | --- | --- |
+| `slop_bosses:beam` | A [great beam](BEAMS.md#in-a-scene): `beam`; `from`; `to` or `follow`; `target`, `part`; `hold` |
 | `slop_bosses:animation` | `animation`; `target` (the `name` of a placed boss; without it the boss nearest the origin); `seconds` (1); `loop` (false) |
 | `slop_bosses:place_entity` | `entity`; `name`; `offset` ([0,0,0]); `yaw` (0); `keep` (`always`): stays, `finished`: only if the scene runs to its end, `never`: removed with the scene. It waits until the place is loaded |
 | `slop_bosses:sky` | Cracks, breaks or closes the sky: see [SKY.md](SKY.md) |

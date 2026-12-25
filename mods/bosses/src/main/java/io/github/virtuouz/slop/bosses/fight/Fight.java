@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -48,6 +49,11 @@ public final class Fight {
     /** Whether anybody is in the fight, there or not. */
     public boolean engaged() {
         return !dealt.isEmpty();
+    }
+
+    /** Everyone in the fight, there or not. */
+    public Set<UUID> fighters() {
+        return Set.copyOf(dealt.keySet());
     }
 
     public void join(UUID player, long now) {

@@ -35,7 +35,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /** Writes what a weapon does into vanilla's components, from what was rolled and today's data. */
 public final class Weapons {
@@ -121,10 +120,6 @@ public final class Weapons {
         // Nothing of another item is ever rewritten.
         if (!(stack.getItem() instanceof WeaponItem)) {
             return;
-        }
-        // Only commands can put them there.
-        if (!stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty()) {
-            stack.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         }
         WeaponComponent component = stack.get(WeaponComponent.TYPE);
         if (component != null && component.data().isEmpty()) {
@@ -253,6 +248,23 @@ public final class Weapons {
                         Component.translatableWithFallback("mod.slop_weapons." + mod, mod)));
     }
 
+    private static List<Part> parts(WeaponData data, HolderLookup.Provider registries) {
+        return List.of(data.blade(), data.handle()).stream()
+                .flatMap(Optional::stream)
+                .flatMap(
+                        id -> WeaponRegistries.get(registries, WeaponRegistries.PARTS, id).stream())
+                .toList();
+    }
+
+    /** What type and parts give the weapon before its score. */
+    static WeaponBase base(ItemStack stack, HolderLookup.Provider registries, WeaponType type) {
+        double speedFactor = 1;
+        for (Part part : parts(data(stack), registries)) {
+            speedFactor *= part.speedFactor();
+        }
+        return new WeaponBase(type.attackSpeed(), speedFactor, type.damageFactor());
+    }
+
     private static Loadout loadout(
             ItemStack stack,
             HolderLookup.Provider registries,
@@ -260,20 +272,19 @@ public final class Weapons {
             Network.Settings shared) {
         WeaponData data = data(stack);
         List<Double> shares = new ArrayList<>();
-        double speedFactor = 1;
         double reach = 0;
-        for (Optional<ResourceLocation> id : List.of(data.blade(), data.handle())) {
-            Optional<Part> part =
-                    id.flatMap(
-                            key -> WeaponRegistries.get(registries, WeaponRegistries.PARTS, key));
-            if (part.isPresent()) {
-                shares.add(part.get().share());
-                speedFactor *= part.get().speedFactor();
-                reach += part.get().reach();
-            }
+        for (Part part : parts(data, registries)) {
+            shares.add(part.share());
+            reach += part.reach();
         }
-        WeaponBase base = new WeaponBase(type.attackSpeed(), speedFactor, type.damageFactor());
-        Loadout loadout = loadout(stack, registries, base, shares, data.score(), shared);
+        Loadout loadout =
+                loadout(
+                        stack,
+                        registries,
+                        base(stack, registries, type),
+                        shares,
+                        data.score(),
+                        shared);
         return new Loadout(loadout.stats(), reach, loadout.effects());
     }
 

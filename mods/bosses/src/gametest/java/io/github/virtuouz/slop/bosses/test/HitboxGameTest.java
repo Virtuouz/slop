@@ -135,8 +135,42 @@ public final class HitboxGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 300)
+    public void arrowsPassOverABowedCelophane(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 26);
+        ServerPlayer player = scene.player(20, 20);
+        Boss boss = scene.still("celophane", 0, 0);
+        float[] health = new float[1];
+        scene.after(Scene.ARRIVED, () -> scene.check(boss.expose(100), "Not weak"));
+        scene.after(
+                Scene.ARRIVED + 55,
+                () -> {
+                    scene.near(boss.getBbHeight(), 4 * boss.getScale(), 0.01, "Bowed");
+                    health[0] = boss.getHealth();
+                    // Over her head too, which ends 6.5 up.
+                    shootFromFront(scene, player, boss, 11, 12);
+                });
+        scene.after(
+                Scene.ARRIVED + 75,
+                () -> {
+                    scene.check(boss.getHealth() == health[0], "Hit in the air above her");
+                    shootFromFront(scene, player, boss, 2, 12);
+                });
+        scene.after(
+                Scene.ARRIVED + 95,
+                () -> {
+                    scene.check(boss.getHealth() < health[0], "No harm to her face");
+                    scene.end();
+                });
+    }
+
     private static void shootFromFront(Scene scene, ServerPlayer player, Boss boss, double up) {
-        Vec3 from = boss.position().add(0, up * boss.getScale(), 3);
+        shootFromFront(scene, player, boss, up, 3);
+    }
+
+    private static void shootFromFront(
+            Scene scene, ServerPlayer player, Boss boss, double up, double ahead) {
+        Vec3 from = boss.position().add(0, up * boss.getScale(), ahead * boss.getScale());
         Arrow arrow =
                 new Arrow(scene.level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
         arrow.setOwner(player);

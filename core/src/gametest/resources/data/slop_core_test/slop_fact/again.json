@@ -1,0 +1,4 @@
+{
+  "signal": "slop_core_test:thing",
+  "facts": ["slop_core_test:any"]
+}
