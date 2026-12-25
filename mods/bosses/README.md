@@ -29,6 +29,7 @@ For operators.
 The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
+`/slop_bosses sky` breaks [the sky](SKY.md) like glass.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
