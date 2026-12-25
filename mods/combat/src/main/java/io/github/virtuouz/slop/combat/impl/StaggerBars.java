@@ -116,7 +116,7 @@ public final class StaggerBars {
         WeakStates.register(
                 ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "stagger"),
                 StaggerBars::stunned);
-        ServerTickEvents.END_SERVER_TICK.register(StaggerBars::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Parts.STAGGER.server(StaggerBars::tick));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 BARS.values().forEach(bar -> bar.sent.remove(handler.player.getUUID())));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BARS.clear());

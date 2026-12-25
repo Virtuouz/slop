@@ -79,7 +79,8 @@ public final class Blocks {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(
-                server -> server.getPlayerList().getPlayers().forEach(Blocks::tick));
+                Parts.BLOCKS.server(
+                        server -> server.getPlayerList().getPlayers().forEach(Blocks::tick)));
         // The state stays, so that leaving neither mends a broken guard nor allows a perfect block.
         ServerPlayConnectionEvents.DISCONNECT.register(
                 (handler, server) -> drop(handler.player, false));
@@ -98,6 +99,15 @@ public final class Blocks {
 
     /** A player's game asks to raise or lower a weapon's block. */
     public static void request(ServerPlayer player, int number, boolean up) {
+        Parts.BLOCKS.enter();
+        try {
+            requestUnmeasured(player, number, up);
+        } finally {
+            Parts.BLOCKS.exit();
+        }
+    }
+
+    private static void requestUnmeasured(ServerPlayer player, int number, boolean up) {
         State state = state(player);
         long now = now(player);
         if (now - state.messagesSince >= 20) {
