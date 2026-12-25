@@ -30,6 +30,9 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
 
+`/slop_bosses possess <player>` tries [possession](POSSESSION.md): a player's body fights for the
+caster.
+
 ## A fight
 
 - It arrives for 2.5 seconds, in which it can't be hurt.

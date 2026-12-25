@@ -18,3 +18,5 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- Possession, for the fights to come: a player's body attacks the others for a few seconds, with
+  their weapon and their health, while they look on. `/slop_bosses possess` tries it.
