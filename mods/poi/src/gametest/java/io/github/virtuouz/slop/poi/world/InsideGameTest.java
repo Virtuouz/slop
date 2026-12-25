@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -181,7 +182,8 @@ public final class InsideGameTest implements FabricGameTest {
                                                         "minecraft:polished_blackstone_bricks", 1)),
                                 "light", List.of(new Weighted("minecraft:soul_lantern", 1))),
                         List.of(),
-                        List.of());
+                        List.of(),
+                        Optional.empty());
         Prepared place = Prepared.of(saved(at, List.of(), List.of(), style));
         Map<String, String> swapped =
                 Map.of(
@@ -354,7 +356,11 @@ public final class InsideGameTest implements FabricGameTest {
     }
 
     private static SavedPlace saved(BlockPos origin, List<Room> rooms, List<Marker> markers) {
-        return saved(origin, rooms, markers, new Style(Map.of(), List.of(), List.of()));
+        return saved(
+                origin,
+                rooms,
+                markers,
+                new Style(Map.of(), List.of(), List.of(), Optional.empty()));
     }
 
     private static SavedPlace saved(

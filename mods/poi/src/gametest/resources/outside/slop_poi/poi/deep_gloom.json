@@ -1,0 +1,49 @@
+{
+ "purpose": "samples:crypt",
+ "styles": [
+  {
+   "id": "samples:gloom"
+  }
+ ],
+ "histories": [
+  {
+   "id": "samples:quiet",
+   "weight": 2
+  },
+  {
+   "id": "samples:ruin"
+  }
+ ],
+ "site": {
+  "kind": "slop_poi:underground",
+  "settings": {
+   "shaft": true,
+   "min_depth": 8,
+   "max_depth": 16
+  }
+ },
+ "size": {
+  "width": {
+   "min": 25,
+   "max": 35
+  },
+  "length": {
+   "min": 25,
+   "max": 35
+  },
+  "height": {
+   "min": 12,
+   "max": 24
+  }
+ },
+ "floors": {
+  "up": {
+   "min": 0,
+   "max": 0
+  },
+  "down": {
+   "min": 1,
+   "max": 2
+  }
+ }
+}

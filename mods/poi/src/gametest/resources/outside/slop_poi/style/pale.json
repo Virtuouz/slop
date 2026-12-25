@@ -1,0 +1,171 @@
+{
+ "blocks": {
+  "wall": [
+   {
+    "id": "minecraft:calcite",
+    "weight": 8
+   },
+   {
+    "id": "minecraft:diorite",
+    "weight": 2
+   },
+   {
+    "id": "minecraft:tuff",
+    "weight": 1
+   }
+  ],
+  "base": [
+   {
+    "id": "minecraft:tuff_bricks",
+    "weight": 4
+   },
+   {
+    "id": "minecraft:tuff",
+    "weight": 1
+   }
+  ],
+  "trim": [
+   {
+    "id": "minecraft:polished_tuff",
+    "weight": 1
+   }
+  ],
+  "floor": [
+   {
+    "id": "minecraft:dark_oak_planks",
+    "weight": 1
+   }
+  ],
+  "roof": [
+   {
+    "id": "minecraft:polished_blackstone_bricks",
+    "weight": 5
+   },
+   {
+    "id": "minecraft:cracked_polished_blackstone_bricks",
+    "weight": 1
+   }
+  ],
+  "roof_stair": [
+   {
+    "id": "minecraft:polished_blackstone_brick_stairs",
+    "weight": 1
+   }
+  ],
+  "roof_slab": [
+   {
+    "id": "minecraft:polished_blackstone_brick_slab",
+    "weight": 1
+   }
+  ],
+  "support": [
+   {
+    "id": "minecraft:polished_tuff",
+    "weight": 1
+   }
+  ],
+  "accent": [
+   {
+    "id": "minecraft:chiseled_tuff",
+    "weight": 1
+   }
+  ],
+  "wall_stair": [
+   {
+    "id": "minecraft:tuff_brick_stairs",
+    "weight": 1
+   }
+  ],
+  "rail": [
+   {
+    "id": "minecraft:polished_blackstone_wall",
+    "weight": 1
+   }
+  ],
+  "foundation": [
+   {
+    "id": "minecraft:tuff_bricks",
+    "weight": 1
+   }
+  ],
+  "path": [
+   {
+    "id": "minecraft:tuff_bricks",
+    "weight": 2
+   },
+   {
+    "id": "minecraft:gravel",
+    "weight": 1
+   },
+   {
+    "id": "minecraft:tuff",
+    "weight": 1
+   }
+  ],
+  "path_stair": [
+   {
+    "id": "minecraft:tuff_stairs",
+    "weight": 1
+   }
+  ],
+  "chimney": [
+   {
+    "id": "minecraft:tuff_bricks",
+    "weight": 1
+   }
+  ]
+ },
+ "roof_shapes": [
+  {
+   "id": "slop_poi:steep",
+   "weight": 4
+  },
+  {
+   "id": "slop_poi:cone",
+   "weight": 1
+  },
+  {
+   "id": "slop_poi:ruined",
+   "weight": 1
+  }
+ ],
+ "window_shapes": [
+  {
+   "id": "slop_poi:lancet",
+   "weight": 1
+  }
+ ],
+ "outside": {
+  "walls": {
+   "base": 1,
+   "support": "slop_poi:pilaster",
+   "spacing": 4,
+   "cornice": "slop_poi:ledge"
+  },
+  "roof": {
+   "pitch": 2,
+   "overhang": 1,
+   "tower": [
+    {
+     "id": "slop_poi:cone",
+     "weight": 1
+    }
+   ],
+   "turrets": true,
+   "crest": true
+  },
+  "windows": {
+   "defense": "slop_poi:slit"
+  },
+  "features": [
+   {
+    "id": "slop_poi:leaning_spire",
+    "chance": 0.15
+   },
+   {
+    "id": "slop_poi:broken_bridge",
+    "chance": 0.15
+   }
+  ]
+ }
+}

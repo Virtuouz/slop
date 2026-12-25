@@ -23,7 +23,8 @@
     "MobMixin",
     "RepairItemRecipeMixin",
     "ResultSlotAccessor",
-    "ResultSlotMixin"
+    "ResultSlotMixin",
+    "ServerPlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

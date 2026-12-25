@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.impl.FactRules;
 import io.github.virtuouz.slop.core.impl.GateRules;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
 import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
 import io.github.virtuouz.slop.core.impl.perf.Recorder;
 import io.github.virtuouz.slop.core.impl.perf.SharedParts;
@@ -29,6 +30,7 @@ public final class SlopCore implements ModInitializer {
         Recorder.register();
         EffectQueue.register();
         ServerJobs.register();
+        BenchTabs.register();
         // For mods that don't use the core.
         FabricLoader.getInstance().getObjectShare().put(MOD_ID + ":perf", new SharedParts());
         CommandRegistrationCallback.EVENT.register(

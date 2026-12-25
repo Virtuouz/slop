@@ -2,7 +2,7 @@
   "type": "slop_poi:place",
   "site": "slop_poi:floating_island",
   "biomes": "#slop_poi:has_place/floating_island",
-  "step": "surface_structures",
+  "step": "top_layer_modification",
   "terrain_adaptation": "beard_box",
   "spawn_overrides": {}
 }
