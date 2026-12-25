@@ -417,7 +417,7 @@ public final class Weapons {
      */
     private static Optional<Component> unfit(
             EffectData effect, Kinds.Kind kind, ItemStack stack, HolderLookup.Provider registries) {
-        if (!kind.takes(effect)) {
+        if (Kinds.of(registries).isLeftOver(kind, effect)) {
             return Optional.of(
                     Component.translatable(
                             "tooltip.slop_weapons.asleep.kind", stack.getItem().getDescription()));

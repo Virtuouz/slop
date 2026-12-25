@@ -252,19 +252,25 @@ public final class Rework {
                         .swapCost();
         Optional<ResourceLocation> old = fitted(weapon, slot);
         List<Component> says = new ArrayList<>();
-        if (!weapon.is(item)) {
-            says.add(line("becomes", item.getDescription()));
+        // Only two lines fit on the screen, so what it becomes and takes goes first.
+        boolean told = !weapon.is(item);
+        if (told) {
+            says.add(
+                    cost == 0
+                            ? line("becomes", item.getDescription())
+                            : line(
+                                    "becomes.cost",
+                                    item.getDescription(),
+                                    cost,
+                                    view.material().getHoverName()));
         }
-        says.add(
-                old.isEmpty()
-                        ? line("ready.nothing")
-                        : cost == 0
-                                ? line("ready.free", name(old.get()))
-                                : line(
-                                        "ready",
-                                        name(old.get()),
-                                        cost,
-                                        view.material().getHoverName()));
+        if (old.isEmpty()) {
+            says.add(line("ready.nothing"));
+        } else if (told || cost == 0) {
+            says.add(line("ready.free", name(old.get())));
+        } else {
+            says.add(line("ready", name(old.get()), cost, view.material().getHoverName()));
+        }
         List<Component> warnings = unfit(registries, weapon, result, settings);
         says.addAll(warnings);
         return new BenchOffer.Change(
@@ -291,12 +297,20 @@ public final class Rework {
                         .filter(effect -> effect.asleep().isEmpty())
                         .map(GearEffect::id)
                         .collect(Collectors.toSet());
-        List<Component> asleep =
-                Weapons.effects(after, registries, settings).stream()
-                        .filter(effect ->
-                                effect.asleep().isPresent() && awake.contains(effect.id()))
-                        .<Component>map(effect -> WeaponItem.name("effect", effect.id(), true))
-                        .toList();
+        List<Component> asleep = new ArrayList<>();
+        Weapons.effects(after, registries, settings).stream()
+                .filter(effect -> effect.asleep().isPresent() && awake.contains(effect.id()))
+                .<Component>map(effect -> WeaponItem.name("effect", effect.id(), true))
+                .forEach(asleep::add);
+        // For one hand to hold what now needs only one.
+        if (Weapons.twoHanded(registries, before) && !Weapons.twoHanded(registries, after)) {
+            Weapons.data(after).gems().stream()
+                    .filter(id ->
+                            Gear.gem(registries, id)
+                                    .filter(gem -> gem.behavior().oneHanded())
+                                    .isPresent())
+                    .forEach(id -> asleep.add(WeaponItem.name("gem", id, true)));
+        }
         if (!asleep.isEmpty()) {
             lines.add(line("falls_asleep", joined(asleep, ", ")));
         }

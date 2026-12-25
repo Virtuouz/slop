@@ -359,6 +359,15 @@ public final class Kinds {
                 .findFirst();
     }
 
+    /**
+     * Whether an effect came to this kind by a swapped part: it isn't for it, but for another one
+     * that a workbench makes. One that no such kind takes was given on purpose, and works.
+     */
+    public boolean isLeftOver(Kind kind, EffectData effect) {
+        return !kind.takes(effect)
+                && kinds.stream().anyMatch(other -> other.ours() && other.takes(effect));
+    }
+
     /** A part that isn't there, or that no data describes any more, fits everything. */
     private boolean takes(Kind kind, Part.Slot slot, Optional<ResourceLocation> part) {
         return part.filter(id -> isPart(slot, id)).map(id -> kind.takes(slot, id)).orElse(true);

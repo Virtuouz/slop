@@ -61,6 +61,7 @@
   "workbench.slop_weapons.ready.free": "The old %s will break.",
   "workbench.slop_weapons.ready.nothing": "Ready to fit.",
   "workbench.slop_weapons.becomes": "Becomes a %s.",
+  "workbench.slop_weapons.becomes.cost": "Becomes a %s for %s %s.",
   "workbench.slop_weapons.falls_asleep": "Falls asleep on it: %s.",
   "workbench.slop_weapons.keeps_enchantment": "Stays, though not meant for a %2$s: %1$s.",
   "workbench.slop_weapons.too_worn": "Too worn for this part. Repair it first.",
