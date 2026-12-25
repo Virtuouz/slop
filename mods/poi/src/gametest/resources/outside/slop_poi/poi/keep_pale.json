@@ -1,0 +1,40 @@
+{
+ "purpose": "samples:keep",
+ "styles": [
+  {
+   "id": "samples:pale"
+  }
+ ],
+ "histories": [
+  {
+   "id": "samples:quiet",
+   "weight": 2
+  },
+  {
+   "id": "samples:ruin"
+  }
+ ],
+ "site": {
+  "kind": "slop_poi:surface"
+ },
+ "size": {
+  "width": {
+   "min": 13,
+   "max": 21
+  },
+  "length": {
+   "min": 13,
+   "max": 21
+  },
+  "height": {
+   "min": 12,
+   "max": 36
+  }
+ },
+ "floors": {
+  "up": {
+   "min": 2,
+   "max": 5
+  }
+ }
+}

@@ -1,0 +1,3 @@
+{ "category": "service", "count": { "max": 1 },
+  "requires": [{ "near": { "rooms": ["samples:mess_hall"], "max": 2 } }],
+  "prefers": [{ "next_to": ["samples:mess_hall"], "weight": 8 }] }

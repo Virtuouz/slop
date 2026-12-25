@@ -176,7 +176,7 @@ nothing. An effect only for named weapons has `"weight": 0`.
 
 ## Weapon workbench
 
-Crafted from two iron ingots, a bone and five planks (two ingots and the bone in the top row, three
+Crafted from two iron ingots, a piece of leather and five planks (two ingots and the leather in the top row, three
 planks under them, two planks as legs). An axe mines it quickest.
 
 Put a weapon in the upper slot and a material in the lower one, choose Blade or Handle, pick a
