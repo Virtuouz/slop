@@ -2,6 +2,7 @@
 
 - `WeaponGuard` (`api.combat`): a mod about weapons says how much better or worse a weapon blocks, a
   combat engine does it.
+- `ConfigReload`: mods hear of `/slop reload`, for settings that aren't in a config file of the core.
 - A bench tab may turn an item into another one (`BenchTab.makes`). The core still refuses an offer
   that loses anything stored on the item.
 - The bench's button and text show everything that will happen as their tooltip, and no tooltip of the
