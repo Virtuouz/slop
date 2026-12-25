@@ -205,8 +205,7 @@ final class HorsePainter {
     }
 
     /** Long and low, the head stretched out before it, the jaw open. */
-    private static void neck(
-            Paint paint, Boxes.Frame frame, double beat, double seen) {
+    private static void neck(Paint paint, Boxes.Frame frame, double beat, double seen) {
         double nod = 0.12 * Math.sin(beat + 0.8);
         Paint.Brush hide = paint.covering(HIDE);
         Loft.draw(

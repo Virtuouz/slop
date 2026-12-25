@@ -55,7 +55,11 @@ final class BladePainter {
         double flown = Math.max(0, (age - warn) * shape.getDouble("speed"));
         double end = track.length();
         // The line: its edges at once, its middle as time runs out.
-        double full = end * Math.min(1, age / warn);
+        // On its way back it comes from behind them: all of the lane lights up, so that they see it
+        // before them too.
+        boolean back = shape.getBoolean("waits");
+        double full = back ? end : end * Math.min(1, age / warn);
+        double lit = back ? 0.2 + 0.45 * Paint.ease(age, 0, warn) : 0.4;
         Paint.Brush plain = paint.covering("bula_plain");
         double rest = Math.min(end, flown);
         for (int side : new int[] {-1, 1}) {
@@ -79,18 +83,18 @@ final class BladePainter {
                 half,
                 0,
                 0,
-                Paint.alpha(DEEP, 0.4));
+                Paint.alpha(back ? PALE : DEEP, lit));
         if (flown > 0) {
             cut(paint, track, Math.min(end, flown), age, warn, shape.getDouble("speed"));
         }
-        if (age < warn - DROP && !shape.getBoolean("waits") || flown > end + 1) {
+        if (age < warn - DROP && !back || flown > end + 1) {
             return;
         }
         Vec3 way = WaveShapes.way(track);
         Vec3 blade = track.at(Math.min(end, flown));
         double size = 1;
         Boss boss = effect.boss();
-        if (shape.getBoolean("waits") && age < warn) {
+        if (back && age < warn) {
             // It hangs where it came to, and its light grows: from behind, that is the warning.
             double grows = Paint.ease(age, 0, warn);
             blade = blade.add(0, 0.9 * (1 - Paint.ease(age, warn - 4, warn)), 0);
