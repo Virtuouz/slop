@@ -10,5 +10,8 @@ public final class BulaPainters {
     public static void register() {
         AttackEffectRenderer.register(BulaAttacks.GAZE_RAY, GazePainter::paint);
         AttackEffectRenderer.register(BulaAttacks.VORTEX_SPIRAL, VortexPainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.CRESCENT, BladePainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.FIRE_RINGS, RingPainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.HORSES, HorsePainter::paint);
     }
 }

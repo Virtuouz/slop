@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.attack.Terrain;
 import io.github.virtuouz.slop.bosses.attack.Track;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -126,6 +127,16 @@ final class SeveranceAttack extends BulaAttack<SeveranceAttack.Numbers> {
         double length = Math.min(LONGEST, line.length() + settings.beyond());
         track = new Track(level, from, line.lengthSqr() < 1 ? ahead : line, length);
         hit = new Pass();
+        Vec3 flat = track.end().subtract(track.at(0)).multiply(1, 0, 1).normalize();
+        CompoundTag shape = new CompoundTag();
+        shape.putDouble("x", flat.x);
+        shape.putDouble("z", flat.z);
+        shape.putDouble("length", track.length());
+        shape.putDouble("width", settings.width());
+        shape.putDouble("speed", perTick());
+        shape.putInt("warn", flies - tick);
+        shape.putBoolean("waits", way > 0);
+        show(BulaAttacks.CRESCENT, track.at(0), flies - tick + flight() + 8, shape);
     }
 
     private double perTick() {

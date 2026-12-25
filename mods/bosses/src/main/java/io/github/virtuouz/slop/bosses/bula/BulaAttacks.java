@@ -20,6 +20,15 @@ public final class BulaAttacks {
     /** A spiral on the ground that turns faster, and bursts. */
     public static final ResourceLocation VORTEX_SPIRAL = SlopBosses.id("bula/vortex_spiral");
 
+    /** One way of the crescent, at its start: the line that warns, and the blade. */
+    public static final ResourceLocation CRESCENT = SlopBosses.id("bula/crescent");
+
+    /** All rings of the sun, in their middle. */
+    public static final ResourceLocation FIRE_RINGS = SlopBosses.id("bula/fire_rings");
+
+    /** One row of horses with its lanes, at the start of the middle of the row. */
+    public static final ResourceLocation HORSES = SlopBosses.id("bula/horses");
+
     private BulaAttacks() {}
 
     public static void register() {

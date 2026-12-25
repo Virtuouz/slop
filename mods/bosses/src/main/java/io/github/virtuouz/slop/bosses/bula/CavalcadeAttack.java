@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.bosses.attack.Track;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -147,6 +148,16 @@ final class CavalcadeAttack extends BulaAttack<CavalcadeAttack.Numbers> {
             Vec3 start = from.add(side.scale(i - (count - 1) / 2.0));
             row.lanes.add(new Track(level, start, way, settings.length()));
         }
+        CompoundTag shape = new CompoundTag();
+        shape.putDouble("x", way.x);
+        shape.putDouble("z", way.z);
+        shape.putDouble("length", settings.length());
+        shape.putDouble("width", settings.width());
+        shape.putDouble("speed", settings.speed() / 20);
+        shape.putInt("lanes", count);
+        shape.putInt("warn", row.runs - tick);
+        int ticks = row.runs - tick + (int) Math.ceil(settings.length() * 20 / settings.speed());
+        show(BulaAttacks.HORSES, from, ticks + 2, shape);
     }
 
     private void trample(Row row, double start) {
