@@ -1,0 +1,247 @@
+package io.github.virtuouz.slop.bosses.test;
+
+import io.github.virtuouz.slop.bosses.bolt.Bolt;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
+import io.github.virtuouz.slop.bosses.config.DoomSettings;
+import io.github.virtuouz.slop.bosses.config.LightningSettings;
+import io.github.virtuouz.slop.bosses.entity.Boss;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** Celophane's quick lightning. All times are counted in ticks. */
+public class LightningGameTest implements FabricGameTest {
+    /** A strike a second after she is there, then one every second. */
+    private static final LightningSettings SINGLE =
+            new LightningSettings(0.8, 2.5, 9, 1, 3, 9, 1, 0.6, 1);
+
+    /** Rows of three from the start. */
+    private static final LightningSettings ROWS =
+            new LightningSettings(0.8, 2.5, 9, 1, 3, 0, 2, 0.6, 1);
+
+    private static final int FIRST = Scene.ARRIVED + 15;
+    private static final int LAST = Scene.ARRIVED + 160;
+
+    private static Boss celophane(Scene scene, LightningSettings settings) {
+        Boss boss = scene.still("celophane", 0, -12);
+        fight(boss).lightning().setSettings(settings);
+        return boss;
+    }
+
+    private static CelophaneFight fight(Boss boss) {
+        return (CelophaneFight) boss.behavior();
+    }
+
+    private static List<Bolt> bolts(Scene scene) {
+        return scene.level.getEntitiesOfClass(Bolt.class, new AABB(scene.floor).inflate(32));
+    }
+
+    private static void eachTick(Scene scene, int from, int to, Runnable step) {
+        for (int tick = from; tick <= to; tick++) {
+            scene.after(tick, step);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void aRingWarnsBeforeEveryStrikeAndNothingBurns(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 240);
+        ServerPlayer player = scene.player(0, 8);
+        Boss boss = celophane(scene, SINGLE);
+        // For each bolt, the ticks it was seen before it struck.
+        Map<Bolt, Integer> warned = new HashMap<>();
+        Set<Bolt> struck = new HashSet<>();
+        float[] health = {player.getMaxHealth()};
+        eachTick(scene, 2, LAST, () -> {
+            boolean hit = false;
+            for (Bolt bolt : bolts(scene)) {
+                if (!bolt.struck()) {
+                    warned.merge(bolt, 1, Integer::sum);
+                } else if (struck.add(bolt)) {
+                    hit = true;
+                    scene.check(warned.getOrDefault(bolt, 0) >= 14, "a strike with no warning");
+                }
+            }
+            if (hit) {
+                scene.near(health[0] - player.getHealth(), 9, 0.01, "what a strike takes");
+                player.setHealth(player.getMaxHealth());
+                player.invulnerableTime = 0;
+            }
+            health[0] = player.getHealth();
+            scene.check(player.getRemainingFireTicks() <= 0, "set on fire");
+            scene.check(
+                    scene.level
+                            .getEntitiesOfClass(
+                                    LightningBolt.class, new AABB(scene.floor).inflate(32))
+                            .isEmpty(),
+                    "the game's lightning");
+        });
+        scene.after(Scene.ARRIVED, () -> scene.check(bolts(scene).isEmpty(), "while it arrived"));
+        scene.after(LAST + 1, () -> {
+            scene.check(struck.size() >= 3, "only " + struck.size() + " strikes");
+            for (BlockPos pos :
+                    BlockPos.betweenClosed(
+                            scene.floor.offset(-5, 0, 3), scene.floor.offset(5, 2, 13))) {
+                scene.check(!scene.level.getBlockState(pos).is(Blocks.FIRE), "a fire");
+            }
+            scene.check(
+                    scene.level.getBlockState(scene.floor.offset(0, 0, 8)).is(Blocks.BEDROCK),
+                    "a block changed");
+            scene.check(boss.isAlive(), "she was hurt by it");
+            scene.end();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void aFewStepsAreEnoughToAvoidIt(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 241);
+        ServerPlayer player = scene.player(0, 8);
+        celophane(scene, SINGLE);
+        Set<Bolt> seen = new HashSet<>();
+        eachTick(scene, FIRST, LAST, () -> {
+            for (Bolt bolt : bolts(scene)) {
+                if (seen.add(bolt)) {
+                    // Three blocks to the side of the ring, back and forth.
+                    double side = bolt.getX() > scene.spot(0, 0).x + 1 ? 0 : 3;
+                    scene.move(player, scene.spot(side, 8));
+                }
+            }
+            scene.near(player.getHealth(), player.getMaxHealth(), 0.01, "health");
+        });
+        scene.after(LAST + 1, () -> {
+            scene.check(seen.size() >= 3, "only " + seen.size() + " strikes");
+            scene.end();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void aRoofKeepsItOff(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 242);
+        ServerPlayer player = scene.player(0, 8);
+        for (BlockPos pos :
+                BlockPos.betweenClosed(
+                        scene.floor.offset(-2, 5, 6), scene.floor.offset(2, 5, 10))) {
+            scene.level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        celophane(scene, SINGLE);
+        Set<Bolt> seen = new HashSet<>();
+        eachTick(scene, FIRST, LAST, () -> {
+            for (Bolt bolt : bolts(scene)) {
+                seen.add(bolt);
+                scene.near(bolt.getY(), scene.floor.getY() + 6, 0.01, "where it strikes");
+            }
+            scene.near(player.getHealth(), player.getMaxHealth(), 0.01, "health under the roof");
+        });
+        scene.after(LAST + 1, () -> {
+            scene.check(seen.size() >= 3, "only " + seen.size() + " strikes");
+            for (BlockPos pos :
+                    BlockPos.betweenClosed(
+                            scene.floor.offset(-2, 5, 6), scene.floor.offset(2, 5, 10))) {
+                scene.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            scene.end();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void rowsShareThemselvesOutAndNeverStack(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 243);
+        ServerPlayer first = scene.player(-9, 8);
+        ServerPlayer second = scene.player(9, 8);
+        celophane(scene, ROWS);
+        Set<Bolt> atFirst = new HashSet<>();
+        Set<Bolt> atSecond = new HashSet<>();
+        eachTick(scene, FIRST, LAST, () -> {
+            int[] waiting = new int[2];
+            for (Bolt bolt : bolts(scene)) {
+                boolean one = bolt.distanceToSqr(first) < bolt.distanceToSqr(second);
+                (one ? atFirst : atSecond).add(bolt);
+                if (!bolt.struck()) {
+                    waiting[one ? 0 : 1]++;
+                }
+            }
+            scene.check(waiting[0] <= 1 && waiting[1] <= 1, "two bolts for one player");
+            first.setHealth(first.getMaxHealth());
+            second.setHealth(second.getMaxHealth());
+        });
+        scene.after(LAST + 1, () -> {
+            scene.check(atFirst.size() >= 2 && atSecond.size() >= 2, "not shared out");
+            scene.end();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void aRowIsAimedWhereARunnerIsHeading(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 244);
+        ServerPlayer player = scene.player(-18, 8);
+        celophane(scene, ROWS);
+        Set<Bolt> seen = new HashSet<>();
+        int[] step = new int[1];
+        eachTick(scene, Scene.ARRIVED, Scene.ARRIVED + 100, () -> {
+            double x = -18 + 0.25 * step[0]++;
+            scene.move(player, scene.spot(x, 8));
+            for (Bolt bolt : bolts(scene)) {
+                if (seen.add(bolt)) {
+                    // Sixteen ticks ahead, give or take the order in which the two tick.
+                    scene.near(bolt.getX() - player.getX(), 4, 0.3, "how far ahead");
+                }
+            }
+        });
+        scene.after(Scene.ARRIVED + 101, () -> {
+            scene.check(seen.size() >= 3, "only " + seen.size() + " strikes");
+            scene.end();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void noneWhileSheCastsDoom(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 245);
+        ServerPlayer player = scene.player(0, 8);
+        Boss boss = celophane(scene, SINGLE);
+        fight(boss).doom().setSettings(new DoomSettings(5, 2.0 / 3, 1, 2, 30, 24, 0));
+        Bolt[] waiting = new Bolt[1];
+        scene.after(FIRST + 10, () -> {
+            scene.check(bolts(scene).size() == 1, "no bolt to begin with");
+            waiting[0] = bolts(scene).getFirst();
+            scene.check(fight(boss).doom().start(boss), "Doom doesn't start");
+        });
+        eachTick(scene, FIRST + 12, LAST, () -> {
+            scene.check(bolts(scene).isEmpty(), "a bolt during Doom");
+            player.setHealth(player.getMaxHealth());
+        });
+        scene.after(LAST + 1, () -> {
+            scene.check(waiting[0].isRemoved(), "the waiting bolt is still there");
+            fight(boss).doom().cancel(boss);
+            scene.end();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void whatWaitsToStrikeGoesWhenSheDies(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 246);
+        ServerPlayer player = scene.player(0, 8);
+        Boss boss = celophane(scene, SINGLE);
+        Bolt[] waiting = new Bolt[1];
+        scene.after(FIRST + 10, () -> {
+            scene.check(bolts(scene).size() == 1, "no bolt to begin with");
+            waiting[0] = bolts(scene).getFirst();
+            boss.kill();
+        });
+        eachTick(scene, FIRST + 12, LAST, () -> {
+            scene.check(bolts(scene).isEmpty(), "a bolt after her death");
+            scene.near(player.getHealth(), player.getMaxHealth(), 0.01, "health");
+        });
+        scene.after(LAST + 1, scene::end);
+    }
+}

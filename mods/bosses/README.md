@@ -181,6 +181,25 @@ Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_s
 `max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage`, `decoys`,
 `answer_radius` and `answer_pause_seconds`.
 
+## Lightning
+
+Celophane's quick attack (#184), between the large ones. One hand rises with light between the
+fingers, a ring shows on the ground, and 0.8 seconds later she snaps the hand down and a bolt strikes
+there. A few steps are enough to get out.
+
+- One strike every 4 seconds at first. From her second phase on, three in a row, each aimed where the
+  player is heading: go on as you are and you are hit.
+- With several players she takes turns, and no one ever has two rings waiting for them.
+- 9 damage, less with armor. It isn't the game's lightning: no fire, no block changes, rods don't
+  draw it.
+- It comes from the sky, so a block over your head keeps it off.
+- Never during [Doom](#doom), her arrival or her weak state.
+
+The numbers are under `lightning` in `config/slop_bosses.json`: `warning_seconds`, `width`,
+`damage`, `pause_seconds` (0 turns it off), `volley`, `volley_phase`, `volley_pause_seconds`,
+`gap_seconds` and `lead`. For operators, at the nearest Celophane:
+`/slop_bosses lightning <position>`. Other bosses can call the same bolts (package `bolt`).
+
 ## Arena reset
 
 Clears an area of what players built, a little in each tick. **It deletes for good.** Nothing

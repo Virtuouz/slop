@@ -11,6 +11,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
+- Celophane casts quick lightning: a ring warns, then a bolt strikes. No fire, no block damage.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
 - `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main

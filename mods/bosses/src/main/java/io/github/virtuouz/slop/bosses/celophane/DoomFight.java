@@ -93,7 +93,7 @@ public class DoomFight extends BossBehavior {
 
     public static void register() {
         DoomDeath.register();
-        DoomCommand.register();
+        CelophaneCommand.register();
     }
 
     public DoomSettings settings() {

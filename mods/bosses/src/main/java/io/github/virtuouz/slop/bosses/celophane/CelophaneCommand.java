@@ -7,12 +7,14 @@ import java.util.function.BiPredicate;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
-/** {@code /slop_bosses doom}, for operators: to try and to picture Doom. */
-final class DoomCommand {
-    private DoomCommand() {}
+/** {@code /slop_bosses doom} and {@code lightning}, for operators: to try and to picture her. */
+final class CelophaneCommand {
+    private CelophaneCommand() {}
 
     static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
@@ -28,7 +30,7 @@ final class DoomCommand {
                                                                         run(
                                                                                 context,
                                                                                 (fight, boss) ->
-                                                                                        fight.start(
+                                                                                        fight.doom().start(
                                                                                                 boss))))
                                                 .then(
                                                         Commands.literal("stop")
@@ -36,7 +38,7 @@ final class DoomCommand {
                                                                         run(
                                                                                 context,
                                                                                 (fight, boss) -> {
-                                                                                    fight.cancel(
+                                                                                    fight.doom().cancel(
                                                                                             boss);
                                                                                     return true;
                                                                                 })))
@@ -46,10 +48,31 @@ final class DoomCommand {
                                                                         run(
                                                                                 context,
                                                                                 (fight, boss) ->
-                                                                                        fight.fire(
+                                                                                        fight.doom().fire(
                                                                                                 boss))))
                                                 .then(hit("left", DoomHands.LEFT))
-                                                .then(hit("right", DoomHands.RIGHT)))));
+                                                .then(hit("right", DoomHands.RIGHT)))
+                                .then(
+                                        Commands.literal("lightning")
+                                                .then(
+                                                        Commands.argument(
+                                                                        "position",
+                                                                        Vec3Argument.vec3())
+                                                                .executes(context -> {
+                                                                    Vec3 at =
+                                                                            Vec3Argument.getVec3(
+                                                                                    context,
+                                                                                    "position");
+                                                                    return run(
+                                                                            context,
+                                                                            (fight, boss) -> {
+                                                                                fight.lightning()
+                                                                                        .cast(
+                                                                                                boss,
+                                                                                                at);
+                                                                                return true;
+                                                                            });
+                                                                })))));
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> hit(
@@ -59,13 +82,13 @@ final class DoomCommand {
                         run(
                                 context,
                                 (fight, boss) -> {
-                                    fight.strike(boss, side);
+                                    fight.doom().strike(boss, side);
                                     return true;
                                 }));
     }
 
     private static int run(
-            CommandContext<CommandSourceStack> context, BiPredicate<DoomFight, Boss> what) {
+            CommandContext<CommandSourceStack> context, BiPredicate<CelophaneFight, Boss> what) {
         CommandSourceStack source = context.getSource();
         Boss boss =
                 source
@@ -73,13 +96,13 @@ final class DoomCommand {
                         .getEntitiesOfClass(
                                 Boss.class,
                                 AABB.ofSize(source.getPosition(), 320, 320, 320),
-                                found -> found.behavior() instanceof DoomFight)
+                                found -> found.behavior() instanceof CelophaneFight)
                         .stream()
                         .min(
                                 Comparator.comparingDouble(
                                         found -> found.distanceToSqr(source.getPosition())))
                         .orElse(null);
-        if (boss == null || !what.test((DoomFight) boss.behavior(), boss)) {
+        if (boss == null || !what.test((CelophaneFight) boss.behavior(), boss)) {
             source.sendFailure(Component.translatable("commands.slop_bosses.doom.none"));
             return 0;
         }

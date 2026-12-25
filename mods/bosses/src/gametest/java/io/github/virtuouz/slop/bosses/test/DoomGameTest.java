@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.beam.BeamHandle;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.config.DoomSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
@@ -41,7 +42,7 @@ public class DoomGameTest implements FabricGameTest {
     private static final DoomSettings QUICK = new DoomSettings(5, 2.0 / 3, 1, 2, 30, 24, 0);
 
     private static DoomFight fight(Boss boss) {
-        return (DoomFight) boss.behavior();
+        return ((CelophaneFight) boss.behavior()).doom();
     }
 
     private static Boss celophane(Scene scene, DoomSettings settings) {
