@@ -3,7 +3,18 @@
   "package": "io.github.virtuouz.slop.core.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "EndDragonFightMixin"
+    "PerfChunkSourceMixin",
+    "PerfEntityTickMixin",
+    "PerfLevelMixin",
+    "PerfPacketEncoderMixin",
+    "PerfPathFinderMixin",
+    "EndDragonFightMixin",
+    "LivingEntityAccessor",
+    "NameColorMixin",
+    "PlayerAttackMixin",
+    "PlayerDamageMixin",
+    "AnvilRerollMixin",
+    "AnvilQuickMoveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

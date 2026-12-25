@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.api.score;
 
+import io.github.virtuouz.slop.core.api.gear.score.Checks;
 import java.util.Objects;
 
 /**

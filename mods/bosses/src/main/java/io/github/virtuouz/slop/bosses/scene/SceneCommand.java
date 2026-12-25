@@ -67,7 +67,8 @@ final class SceneCommand {
         if (Scenes.play(source.getLevel(), id, at).isEmpty()) {
             source.sendFailure(
                     Component.translatableWithFallback(
-                            "commands.slop_bosses.scene.busy", "Another scene plays there"));
+                            "commands.slop_bosses.scene.busy",
+                            "It can't play there: another scene has the place, or a gate is closed"));
             return 0;
         }
         source.sendSuccess(

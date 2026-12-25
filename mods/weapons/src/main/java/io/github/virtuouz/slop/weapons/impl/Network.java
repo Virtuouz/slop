@@ -1,9 +1,9 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.effect.Effects;
+import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.api.effect.Effects;
-import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Map;
@@ -153,16 +153,17 @@ public final class Network {
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> send(handler.player, Settings.own()));
         // There is no event for /slop reload.
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % 40 != 0) {
-                return;
-            }
-            Settings now = Settings.own();
-            if (!now.equals(sent)) {
-                sent = now;
-                server.getPlayerList().getPlayers().forEach(player -> send(player, now));
-            }
-        });
+        ServerTickEvents.END_SERVER_TICK.register(
+                Parts.SETTINGS.server(server -> {
+                    if (server.getTickCount() % 40 != 0) {
+                        return;
+                    }
+                    Settings now = Settings.own();
+                    if (!now.equals(sent)) {
+                        sent = now;
+                        server.getPlayerList().getPlayers().forEach(player -> send(player, now));
+                    }
+                }));
     }
 
     private static void skill(ServerPlayer player) {
@@ -172,7 +173,7 @@ public final class Network {
             PRESSED.put(player, now);
             Effects.fire(
                     ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "use"), player, null);
-            Gems.skill(player);
+            ActiveGems.skill(player);
         }
     }
 

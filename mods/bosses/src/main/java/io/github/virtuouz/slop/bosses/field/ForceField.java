@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 public final class ForceField {
     final int id;
     final ServerLevel level;
-    final FieldMotion.Placed placed;
+    FieldMotion.Placed placed;
     @Nullable final Entity source;
     int ticksLeft;
     boolean ended;
@@ -38,6 +38,18 @@ public final class ForceField {
 
     public boolean isActive() {
         return !ended;
+    }
+
+    /** Makes it weaker or stronger: how far it carries, not where it kills. */
+    public void setStrength(double strength) {
+        if (!ended && strength != placed.strength()) {
+            placed = placed.withStrength(strength);
+            ForceFields.changed(this);
+        }
+    }
+
+    public double strength() {
+        return placed.strength();
     }
 
     /** Whether it has taken the ground from this player. */

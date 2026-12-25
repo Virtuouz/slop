@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -20,7 +21,11 @@ abstract class ProjectileMixin {
         if (hit instanceof EntityHitResult result
                 && result.getEntity() instanceof BossPart part
                 && part.boss() != null) {
-            return new EntityHitResult(part.boss(), hit.getLocation());
+            Boss boss = part.boss();
+            if (!boss.level().isClientSide) {
+                boss.behavior().projectileHit(boss, part.partName(), (Projectile) (Object) this);
+            }
+            return new EntityHitResult(boss, hit.getLocation());
         }
         return hit;
     }

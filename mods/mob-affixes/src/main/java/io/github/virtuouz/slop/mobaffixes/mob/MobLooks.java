@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mixin.CreeperAccessor;
 import java.util.ArrayList;
@@ -84,6 +85,15 @@ public final class MobLooks {
     }
 
     private static void send(Mob mob, Iterable<ServerPlayer> players) {
+        Parts.NETWORK.enter();
+        try {
+            sendUnmeasured(mob, players);
+        } finally {
+            Parts.NETWORK.exit();
+        }
+    }
+
+    private static void sendUnmeasured(Mob mob, Iterable<ServerPlayer> players) {
         String type = AffixedMobs.typeOf(mob).toString();
         LookNames.of(type, AffixedMobs.get(mob).tier())
                 .ifPresent(name -> {

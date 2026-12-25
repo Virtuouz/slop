@@ -278,7 +278,9 @@ for(const[x,z,h]of[[-1.8,.5,9],[1.8,.5,8],[-6.5,1.5,4],[6.5,1.5,5]])S('city_fine
 
 // ---- orbits: wide of her face and body
 ORBIT.forEach(([n,[cx,cy,cz],,r,seg],k)=>{const P=a=>[cx+Math.cos(a)*r,cy+Math.sin(a)*r,cz];for(let i=0;i<seg;i++)S(n,P(i/seg*2*Math.PI),P((i+1)/seg*2*Math.PI),1,gold(.6),'orbit',undefined,1.5);
- for(const[j,a]of[[0,35],[1,160],[2,275]]){const size=[3,5,2][(j+k)%3];C(n,P(a*Math.PI/180),[size,size,size],(j+k)%2?star:night({plate:3,base:VIOLET,stars:8}),{rot:[20,30,a],name:'world'})}});
+ for(const[j,a]of[[0,35],[1,160],[2,275]]){const size=[3,5,2][(j+k)%3];
+  // one star is a bone of its own: it goes out when Doom is about to open
+  const on=n=='ring2'&&j==0?'doom_star':n;if(on!=n)B(on,n,P(a*Math.PI/180));C(on,P(a*Math.PI/180),[size,size,size],(j+k)%2?star:night({plate:3,base:VIOLET,stars:8}),{rot:[20,30,a],name:'world'})}});
 
 // ---- arms. Built hanging straight down from shoulder, elbow and wrist, and turned into place by the bones, so that
 // every joint can be posed. The left hand mirrors the right one, its fingers spread.

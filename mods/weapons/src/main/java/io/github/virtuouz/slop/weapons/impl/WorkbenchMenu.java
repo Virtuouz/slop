@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
-import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
@@ -74,7 +74,7 @@ public final class WorkbenchMenu extends AbstractContainerMenu {
                 new Slot(inputs, GEM, 15, 60) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
-                        return stack.is(GemItem.ITEM);
+                        return Gear.gemOf(stack).isPresent();
                     }
                 });
         for (int row = 0; row < 3; row++) {
