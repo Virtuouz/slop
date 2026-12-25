@@ -13,6 +13,8 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.client.sky.SkyLayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
@@ -36,6 +38,9 @@ import software.bernie.geckolib.util.RenderUtil;
 public final class CelophaneFace {
     private static final ResourceLocation MODEL = SlopBosses.id("geo/entity/celophane.geo.json");
     private static final ResourceLocation TEXTURE = SlopBosses.id("textures/entity/celophane.png");
+    // Her texture once more, for the sky alone: once she has been seen herself, GeckoLib has cut
+    // what glows out of the one her model wears, her face with it.
+    private static final ResourceLocation WHOLE = SlopBosses.id("celophane_face_texture");
 
     // In blocks of her model: the head's pivot, the middle of her face and how far it reaches
     // ahead of the pivot.
@@ -126,11 +131,18 @@ public final class CelophaneFace {
         MeshData mesh = buffer.build();
         if (mesh != null) {
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-            RenderSystem.setShaderTexture(
-                    0, Minecraft.getInstance().getTextureManager().getTexture(TEXTURE).getId());
+            RenderSystem.setShaderTexture(0, texture());
             BufferUploader.drawWithShader(mesh);
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    private static int texture() {
+        TextureManager textures = Minecraft.getInstance().getTextureManager();
+        if (textures.getTexture(WHOLE, null) == null) {
+            textures.register(WHOLE, new SimpleTexture(TEXTURE));
+        }
+        return textures.getTexture(WHOLE).getId();
     }
 
     /** Where the head is turned: from one look to the next, and at last to whom it has found. */
