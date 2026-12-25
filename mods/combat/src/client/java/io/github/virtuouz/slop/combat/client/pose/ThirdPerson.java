@@ -52,10 +52,11 @@ public final class ThirdPerson {
         if (shown == null) {
             return;
         }
+        if (!player.isFallFlying() && !player.isVisuallySwimming()) {
+            arms(model, player, shown, partialTick);
+        }
         if (shown.roll() >= 0) {
             tuck(model, (float) RollPose.tuck(shown.roll()));
-        } else if (!player.isFallFlying() && !player.isVisuallySwimming()) {
-            arms(model, player, shown, partialTick);
         }
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
@@ -178,6 +179,7 @@ public final class ThirdPerson {
         return (float) Math.IEEEremainder(angle, Math.PI * 2);
     }
 
+    /** Draws the limbs in, from whatever pose the body is in and back into it. */
     private static void tuck(PlayerModel<?> model, float tuck) {
         bend(model.head, Part.HEAD, tuck);
         bend(model.body, Part.BODY, tuck);
@@ -189,14 +191,14 @@ public final class ThirdPerson {
     }
 
     private static void bend(ModelPart part, Part which, float how) {
-        RollPose.Limb limb = RollPose.limb(which, how);
-        // Nothing of vanilla's walking is left: at a roll's speed the legs would race.
-        part.x = limb.x();
-        part.y = limb.y();
-        part.z = limb.z();
-        part.xRot = limb.xRot();
-        part.yRot = 0;
-        part.zRot = limb.zRot();
+        RollPose.Limb limb = RollPose.limb(which, 1);
+        // Tucked, nothing of vanilla's walking is left: at a roll's speed the legs would race.
+        part.x += (limb.x() - part.x) * how;
+        part.y += (limb.y() - part.y) * how;
+        part.z += (limb.z() - part.z) * how;
+        part.xRot += wrap(limb.xRot() - part.xRot) * how;
+        part.yRot -= wrap(part.yRot) * how;
+        part.zRot += wrap(limb.zRot() - part.zRot) * how;
     }
 
     /**
@@ -241,7 +243,7 @@ public final class ThirdPerson {
             return;
         }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
-        if (shown == null || shown.roll() >= 0) {
+        if (shown == null) {
             return;
         }
         Frame frame = arm == player.getMainArm() ? shown.frame() : shown.off();
