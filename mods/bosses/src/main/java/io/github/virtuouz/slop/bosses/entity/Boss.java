@@ -120,8 +120,8 @@ public class Boss extends Monster implements Animated {
     private final Fight fight = new Fight();
     private final Followers followers;
     @Nullable private Attacks attacks;
-    // The part that a hit goes through at this moment.
     private final HitPauses pauses = new HitPauses();
+    // The part that a hit goes through at this moment.
     @Nullable private String struckPart;
     private final List<BossPart> parts = new ArrayList<>();
     private final List<BossProp> props = new ArrayList<>();

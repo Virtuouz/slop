@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.config;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 
@@ -25,8 +26,7 @@ public record WanderSettings(double hoursBetween, double nearest, double daysHeS
                                             .forGetter(WanderSettings::daysHeStays))
                             .apply(i, WanderSettings::new));
 
-    private static com.mojang.serialization.MapCodec<Double> number(
-            String name, double min, double max, double usual) {
+    private static MapCodec<Double> number(String name, double min, double max, double usual) {
         return Settings.setting(name, Codec.doubleRange(min, max), usual);
     }
 }
