@@ -49,6 +49,8 @@ public final class AttackEffect extends Entity {
             SynchedEntityData.defineId(AttackEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<CompoundTag> SHAPE =
             SynchedEntityData.defineId(AttackEffect.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Integer> STAGE =
+            SynchedEntityData.defineId(AttackEffect.class, EntityDataSerializers.INT);
     // Of its hitbox; 0 for none.
     private static final EntityDataAccessor<Float> WIDTH =
             SynchedEntityData.defineId(AttackEffect.class, EntityDataSerializers.FLOAT);
@@ -62,6 +64,7 @@ public final class AttackEffect extends Entity {
     @Nullable private Boss owner;
     private int age;
     private int life;
+    private int stageSince;
     @Nullable private Struck struck;
 
     /** Whatever drawing it has worked out once, such as the heights of the land. */
@@ -141,6 +144,41 @@ public final class AttackEffect extends Entity {
         return level().getEntity(entityData.get(BOSS)) instanceof Boss boss ? boss : null;
     }
 
+    /** Changes the numbers it is drawn by. */
+    public void reshape(CompoundTag shape) {
+        // A changed one would look like the same to the game, and not be sent.
+        entityData.set(SHAPE, shape.copy());
+    }
+
+    /**
+     * Something happened to it: a flower closes, a skull breaks. What each stage is, the attack and
+     * its painter agree on; it begins with 0.
+     */
+    public void stage(int next) {
+        entityData.set(STAGE, next);
+        stageSince = age;
+    }
+
+    public int stage() {
+        return entityData.get(STAGE);
+    }
+
+    /** Ticks since its stage began, in a player's game too. */
+    public int stageAge() {
+        return age - stageSince;
+    }
+
+    /**
+     * It is broken: nothing strikes it any more, its painter shows this stage, and it is gone after
+     * so many ticks.
+     */
+    public void breakUp(int last, int ticks) {
+        struck = null;
+        entityData.set(WIDTH, 0F);
+        stage(last);
+        endIn(ticks);
+    }
+
     /** Ticks since it was made. */
     public int age() {
         return age;
@@ -176,6 +214,9 @@ public final class AttackEffect extends Entity {
         if (AGE.equals(key) && level().isClientSide && Math.abs(age - entityData.get(AGE)) > 2) {
             age = entityData.get(AGE);
         }
+        if (STAGE.equals(key) && level().isClientSide) {
+            stageSince = age;
+        }
         if (WIDTH.equals(key) || HEIGHT.equals(key)) {
             refreshDimensions();
         }
@@ -187,6 +228,7 @@ public final class AttackEffect extends Entity {
         builder.define(AGE, 0);
         builder.define(BOSS, 0);
         builder.define(SHAPE, new CompoundTag());
+        builder.define(STAGE, 0);
         builder.define(WIDTH, 0F);
         builder.define(HEIGHT, 0F);
     }

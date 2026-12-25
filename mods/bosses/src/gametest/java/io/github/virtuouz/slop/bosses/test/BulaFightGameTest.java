@@ -1,8 +1,9 @@
 package io.github.virtuouz.slop.bosses.test;
 
-import io.github.virtuouz.slop.bosses.bula.BulaConfig;
-import io.github.virtuouz.slop.bosses.bula.Spell;
-import io.github.virtuouz.slop.bosses.bula.Terrain;
+import io.github.virtuouz.slop.bosses.attack.AttackEffect;
+import io.github.virtuouz.slop.bosses.attack.Terrain;
+import io.github.virtuouz.slop.bosses.bula.GazeAttack;
+import io.github.virtuouz.slop.bosses.bula.VortexAttack;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.entity.Bula;
@@ -23,8 +24,8 @@ import net.minecraft.world.phys.Vec3;
 /** Bula's attacks: that they warn, hit whoever ignores that, and can be beaten. */
 public final class BulaFightGameTest implements FabricGameTest {
     private static final int READY = 90;
-    private static final BulaConfig.Gaze GAZE = BulaConfig.DEFAULT.gaze();
-    private static final BulaConfig.Vortex VORTEX = BulaConfig.DEFAULT.vortex();
+    private static final GazeAttack.Numbers GAZE = GazeAttack.Numbers.USUAL;
+    private static final VortexAttack.Numbers VORTEX = VortexAttack.Numbers.USUAL;
 
     private static int ticks(double seconds) {
         return (int) Math.round(seconds * 20);
@@ -36,11 +37,13 @@ public final class BulaFightGameTest implements FabricGameTest {
     }
 
     private static void cast(Scene scene, Boss boss, String attack) {
-        scene.check(boss.behavior().perform(boss, attack), "He begins " + attack);
+        String problem = boss.attacks().cast(attack);
+        scene.check(problem == null, "He begins " + attack + ": " + problem);
     }
 
-    private static List<Spell> spells(Scene scene) {
-        return scene.level.getEntitiesOfClass(Spell.class, new AABB(scene.floor).inflate(60));
+    private static List<AttackEffect> spells(Scene scene) {
+        return scene.level.getEntitiesOfClass(
+                AttackEffect.class, new AABB(scene.floor).inflate(60));
     }
 
     private static int pulls(Scene scene) {
@@ -223,7 +226,7 @@ public final class BulaFightGameTest implements FabricGameTest {
                     boss.expose(20);
                     scene.near(pulls(scene), 0, 0, "Nothing pulls any more");
                     scene.check(boss.awake() == 0, "Nothing is awake");
-                    scene.check(!boss.behavior().perform(boss, "gaze"), "Weak, he can't attack");
+                    scene.check(boss.attacks().cast("gaze") != null, "Weak, he can't attack");
                 });
         scene.after(
                 READY + pulling + 2,

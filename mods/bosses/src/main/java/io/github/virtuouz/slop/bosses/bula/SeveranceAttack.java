@@ -1,11 +1,16 @@
 package io.github.virtuouz.slop.bosses.bula;
 
-import io.github.virtuouz.slop.bosses.entity.Boss;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.attack.Clip;
+import io.github.virtuouz.slop.bosses.attack.Cue;
+import io.github.virtuouz.slop.bosses.attack.Pass;
+import io.github.virtuouz.slop.bosses.attack.Terrain;
+import io.github.virtuouz.slop.bosses.attack.Track;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -16,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  * hangs still at the end while the way back is aimed anew and shown, and returns. Each way hits
  * anyone at most once.
  */
-final class SeveranceAttack extends Attack {
+final class SeveranceAttack extends BulaAttack<SeveranceAttack.Numbers> {
     /**
      * @param warnSeconds the first line is shown before it flies
      * @param turnSeconds it hangs at the far end, and the line back is shown
@@ -32,19 +37,38 @@ final class SeveranceAttack extends Attack {
             double width,
             double beyond,
             double damage,
-            int returns) {}
+            int returns) {
+        static final Numbers USUAL = new Numbers(1.5, 0.7, 24, 5.5, 9, 26, 1);
 
-    static final Numbers NUMBERS = new Numbers(1.5, 0.7, 24, 5.5, 9, 26, 1);
+        static final Codec<Numbers> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        number("warn_seconds", 0.2, 2.15, USUAL.warnSeconds)
+                                                .forGetter(Numbers::warnSeconds),
+                                        number("turn_seconds", 0.2, 10, USUAL.turnSeconds)
+                                                .forGetter(Numbers::turnSeconds),
+                                        number("speed", 1, 100, USUAL.speed)
+                                                .forGetter(Numbers::speed),
+                                        number("width", 0.5, 20, USUAL.width)
+                                                .forGetter(Numbers::width),
+                                        number("beyond", 0, 30, USUAL.beyond)
+                                                .forGetter(Numbers::beyond),
+                                        number("damage", 0, 1000, USUAL.damage)
+                                                .forGetter(Numbers::damage),
+                                        count("returns", 1, 5, USUAL.returns)
+                                                .forGetter(Numbers::returns))
+                                .apply(i, Numbers::new));
+    }
 
-    /** Clip {@code severance}: when the crescent leaves the hand. */
-    private static final int THROWN = 38;
+    static final ResourceLocation DAMAGE = SlopBosses.id("lunar_severance");
 
-    private static final int THROW_CLIP = 52;
+    /** Its moment is when the crescent leaves the hand. */
+    private static final Clip THROW = Clip.of("bula", "severance");
 
-    /** Clip {@code severance_catch}: when it is back in the hand. */
-    private static final int CAUGHT = 8;
+    /** Its moment is when it is back in the hand. */
+    private static final Clip CATCH = Clip.of("bula", "severance_catch").stretching(1, 1);
 
-    private static final int CATCH_CLIP = 48;
+    private static final String WAIT = "severance_wait";
     // From the hand down to the ground's line, and up again.
     private static final int DROP = 6;
     private static final double START = 4;
@@ -52,42 +76,44 @@ final class SeveranceAttack extends Attack {
     private static final double LOW = 0.7;
     private static final double HIGH = 1.8;
 
-    private final Set<UUID> hit = new HashSet<>();
-    private final int ways = 2 * (NUMBERS.returns() + (boss.phase() >= 2 ? 1 : 0));
+    private Pass hit = new Pass();
+    private final int ways = 2 * (settings.returns() + (phase >= 3 ? 1 : 0));
     private Track track;
     private int way;
     // Ticks: when the way now is shown, and when the crescent is at its start.
     private int shown;
     private int flies;
-    // When the last way ends in his hand; 0 until that is known.
-    private int caught;
 
-    SeveranceAttack(BulaFight fight, Boss boss) {
-        super(fight, boss);
+    SeveranceAttack(Start<Numbers> start) {
+        super(start);
     }
 
     @Override
-    Instrument instrument() {
-        return Instrument.MOON;
-    }
-
-    @Override
-    void begin() {
-        boss.play("severance", THROW_CLIP);
-        boss.loop("severance_wait");
-        flies = THROWN + DROP;
-        shown = Math.max(1, flies - ticks(NUMBERS.warnSeconds()));
+    protected boolean begin() {
+        wake(Instrument.MOON);
+        cue(THROW.moment())
+                .clip(THROW)
+                .hit(() ->
+                        sound(
+                                part("hand_right_2"),
+                                SoundEvents.TRIDENT_RIPTIDE_3.value(),
+                                3,
+                                0.6F));
+        loop(WAIT);
+        flies = THROW.moment() + DROP;
+        shown = Math.max(1, flies - ticks(settings.warnSeconds()));
         sound(boss.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 4, 0.5F);
+        return true;
     }
 
     @Override
-    boolean turns() {
+    protected boolean turns() {
         // The line is laid, and he has turned to it.
         return track == null;
     }
 
     private void aim() {
-        List<LivingEntity> prey = fight.prey(boss);
+        List<LivingEntity> prey = everyone();
         Vec3 ground = Terrain.on(level, boss.position());
         Vec3 ahead = Vec3.directionFromRotation(0, boss.yBodyRot);
         Vec3 from = track == null ? ground.add(ahead.scale(START)) : track.end();
@@ -97,13 +123,13 @@ final class SeveranceAttack extends Attack {
                         ? track == null ? from.add(ahead.scale(14)) : ground
                         : prey.get(way % prey.size()).position();
         Vec3 line = to.subtract(from).multiply(1, 0, 1);
-        double length = Math.min(LONGEST, line.length() + NUMBERS.beyond());
+        double length = Math.min(LONGEST, line.length() + settings.beyond());
         track = new Track(level, from, line.lengthSqr() < 1 ? ahead : line, length);
-        hit.clear();
+        hit = new Pass();
     }
 
     private double perTick() {
-        return NUMBERS.speed() / 20;
+        return settings.speed() / 20;
     }
 
     private int flight() {
@@ -111,25 +137,12 @@ final class SeveranceAttack extends Attack {
     }
 
     @Override
-    void act() {
+    protected void act() {
         if (tick == shown) {
             aim();
         }
-        if (tick == THROWN && way == 0) {
-            sound(part("hand_right_2"), SoundEvents.TRIDENT_RIPTIDE_3.value(), 3, 0.6F);
-        }
         if (track != null && tick >= flies && way < ways) {
             fly();
-        }
-        if (caught == 0) {
-            return;
-        }
-        if (tick == caught - CAUGHT) {
-            boss.loop("");
-            boss.play("severance_catch", CATCH_CLIP);
-        }
-        if (tick >= caught - CAUGHT + CATCH_CLIP) {
-            finish();
         }
     }
 
@@ -145,20 +158,23 @@ final class SeveranceAttack extends Attack {
         }
         way++;
         if (way == ways) {
-            caught = tick + Math.max(DROP, CAUGHT + 1);
+            // The last way ends in his hand.
+            Cue caught = cue(tick + Math.max(DROP, CATCH.moment() + 1)).clip(CATCH);
+            at(caught.hitTick() - CATCH.moment(), () -> endLoop(WAIT));
+            at(caught.clipEnd(), this::finish);
         } else {
             shown = tick + 1;
-            flies = shown + ticks(NUMBERS.turnSeconds());
+            flies = shown + ticks(settings.turnSeconds());
         }
     }
 
     private void cut(double start, double stop) {
-        double half = NUMBERS.width() / 2;
+        double half = settings.width() / 2;
         AABB near = new AABB(track.at(start), track.at(stop)).inflate(half + 1, 4, half + 1);
         for (LivingEntity one : victims(near)) {
             if (track.touches(one.getBoundingBox(), start, stop, half, LOW, HIGH)
-                    && hit.add(one.getUUID())) {
-                hurt(one, "lunar_severance", NUMBERS.damage(), null);
+                    && hit.hits(one, tick)) {
+                hurt(one, DAMAGE, settings.damage(), null);
             }
         }
     }

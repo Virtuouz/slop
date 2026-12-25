@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.bosses.bula;
+package io.github.virtuouz.slop.bosses.attack;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -9,8 +9,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The land as Bula's attacks run over it. The server hits and a player's game draws by the same
- * answer. Trees don't count, so that a wave goes on under them, and water is ground.
+ * The land as attacks run over it. The server hits and a player's game draws by the same answer.
+ * Trees don't count, so that a wave goes on under them, and water is ground.
  */
 public final class Terrain {
     public static final int UP = 10;

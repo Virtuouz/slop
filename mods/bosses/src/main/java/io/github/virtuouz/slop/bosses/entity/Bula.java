@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
-import io.github.virtuouz.slop.bosses.bula.BulaFight;
+import io.github.virtuouz.slop.bosses.attack.Attacks;
+import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
@@ -91,8 +92,6 @@ public class Bula extends BossBehavior {
     private static final Vec3 LOOK = new Vec3(0, 14.6, 1.9);
     private static final double EYE_AHEAD = 3.5;
 
-    private final BulaFight fight = new BulaFight();
-
     /** Where he drifts to while nobody is there, and for how much longer. */
     private Vec3 goal;
 
@@ -141,11 +140,6 @@ public class Bula extends BossBehavior {
         return (boss.awake() & instrument.bit()) != 0;
     }
 
-    /** His attacks, and which comes when. */
-    public BulaFight fight() {
-        return fight;
-    }
-
     /** Where his eye is, as his head is turned. The same for the server and in players' games. */
     public static Vec3 eye(Boss boss, float partialTick) {
         float yaw = Mth.rotLerp(partialTick, boss.yHeadRotO, boss.yHeadRot);
@@ -160,18 +154,14 @@ public class Bula extends BossBehavior {
     }
 
     @Override
-    public boolean perform(Boss boss, String move) {
-        return fight.cast(boss, move);
+    public boolean hasFightFile() {
+        return true;
     }
 
     @Override
-    public void weakStarted(Boss boss) {
-        fight.stop(boss);
-    }
-
-    @Override
-    public void removed(Boss boss) {
-        fight.stop(boss);
+    public void tidy(Boss boss) {
+        super.tidy(boss);
+        sleepAll(boss);
     }
 
     @Override
@@ -191,7 +181,7 @@ public class Bula extends BossBehavior {
     @Override
     public void reset(Boss boss) {
         peel(boss, 0, HEAL_TICKS);
-        fight.reset(boss);
+        sleepAll(boss);
     }
 
     @Override
@@ -220,7 +210,12 @@ public class Bula extends BossBehavior {
             boss.setDeltaMovement(Vec3.ZERO);
             return;
         }
-        fight.tick(boss);
+        if (boss.getTarget() == null && boss.attacks().isBusy()) {
+            // An operator tries an attack: he looks at whom it is for.
+            boss.attacks().prey(Fight.Pick.ALL).stream()
+                    .findFirst()
+                    .ifPresent(one -> boss.getLookControl().setLookAt(one, 10, 40));
+        }
         if (boss.isNoAi()) {
             return;
         }
@@ -230,20 +225,23 @@ public class Bula extends BossBehavior {
             return;
         }
         Vec3 way = Vec3.ZERO;
+        Attacks attacks = boss.attacks();
         LivingEntity target = boss.getTarget();
         if (target != null) {
             Vec3 across = target.position().subtract(boss.position()).multiply(1, 0, 1);
-            if (across.length() > APART && !fight.still()) {
+            if (across.length() > APART && !attacks.still()) {
                 way = across.normalize().scale(CLOSE_IN);
             }
-            if (fight.turns()) {
+            if (attacks.turns()) {
                 face(boss, across);
             }
-        } else if (fight.still()) {
+        } else if (attacks.still()) {
             // Someone who only watches, as an operator who tries an attack.
-            Vec3 watched = fight.watched(boss);
-            if (watched != null && fight.turns()) {
-                face(boss, watched.subtract(boss.position()).multiply(1, 0, 1));
+            if (attacks.turns()) {
+                attacks.prey(Fight.Pick.ALL).stream()
+                        .findFirst()
+                        .map(one -> one.position().subtract(boss.position()).multiply(1, 0, 1))
+                        .ifPresent(across -> face(boss, across));
             }
         } else {
             if (--goalTicks <= 0 || goal == null) {
@@ -265,7 +263,6 @@ public class Bula extends BossBehavior {
     @Override
     public void died(Boss boss) {
         boss.setDeltaMovement(Vec3.ZERO);
-        fight.stop(boss);
         sleepAll(boss);
     }
 

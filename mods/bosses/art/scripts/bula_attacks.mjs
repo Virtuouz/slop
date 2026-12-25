@@ -1,7 +1,7 @@
 // The clips of Bula's attacks (#231), used by bula_anims.mjs. He is a book hung with stolen things: to attack he turns a
 // page. The other arms fold away one after another round the wheel, the arm with the instrument is what is left, and
 // lifts it slowly. The blow is quick, its echo is held, and the arms come back in the order in which they went.
-// The server strikes at the moments named here; they are written in both places.
+// The moment of a clip, in seconds, is when its blow falls. The attacks read it from assets/slop_bosses/clips/bula.json.
 //  gaze_open, gaze, gaze_close   the arms draw apart before the eye like a curtain, and he bends to look (GazeAttack)
 //  severance, severance_wait, severance_catch   1.9 s: the crescent leaves the hand; 0.4 s: it is back in it (SeveranceAttack)
 //  judgment, judgment_wait, judgment_pulse, judgment_end   the sun is held up; 0.4 s of each pulse: a ring goes out (JudgmentAttack)
@@ -89,4 +89,7 @@ export function attacks({m,clip,bone,world,face,goTo,ground,R,Pm,Sc,at,ease,idle
    else{Pm(now,n,0,-14*(1-home),6*(1-home));R(now,n,12*(1-home));Sc(now,n,Math.max(.001,at(home,[0,0],[.35,.75],[1,1])))}}
   for(const q of clouds){const P=bone(q).pivot,c=.1*rein-.1*go;Pm(now,q,P[0]*c,3*rein-3*go,-8*go)}},24);
  function aimStaff(now,tip,w){const o=world(now,'staff'),P=bone('staff').pivot,v=unit(sub(world(now,'staff',add(P,[0,10,0])),o)),axis=cross(v,tip),l=Math.hypot(...axis);if(l<1e-5)return;const a=Math.atan2(l,dot(v,tip))*w,u=mul(axis,1/l),ax=k=>unit(sub(world(now,'staff',add(P,k)),o));face(now,'staff',spin(ax([1,0,0]),u,a),spin(ax([0,1,0]),u,a))}
- return Object.assign(out,late({bone,R,Pm,Sc,at,arm,page,trail,act,S,TAU,side,names,ARMS,ribbons,flowers,clouds,dangles,world,face,ground,aimStaff}))}
+ Object.assign(out,late({bone,R,Pm,Sc,at,arm,page,trail,act,S,TAU,side,names,ARMS,ribbons,flowers,clouds,dangles,world,face,ground,aimStaff}));
+ // when each blow falls, in seconds
+ for(const[n,at]of Object.entries({gaze_open:2,severance:1.9,severance_catch:.4,judgment_pulse:.4,cavalcade:1.9,vortex:4,procession:1.6,garden:1.9,firmament:1.9,hand_raise:2,hand_sweep:1.9})){if(!out[n])throw Error('no clip '+n);out[n].moment=at}
+ return out}

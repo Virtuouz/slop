@@ -388,7 +388,7 @@ public final class AttackGameTest implements FabricGameTest {
                             3,
                             (effect, source, amount) -> {
                                 struck[0]++;
-                                effect.discard();
+                                effect.breakUp(1, 3);
                                 return true;
                             });
                     mark.moveTo(scene.spot(8, 0));
@@ -414,7 +414,13 @@ public final class AttackGameTest implements FabricGameTest {
                             "Its boss doesn't hit it");
                     player.attack(mark);
                     scene.near(struck[0], 1, 0, "A blow does");
-                    scene.check(mark.isRemoved(), "And it falls");
+                    scene.check(mark.stage() == 1, "Its painter shows it breaking");
+                    scene.check(!mark.isPickable(), "Nothing more to strike");
+                });
+        scene.after(
+                READY + 5,
+                () -> {
+                    scene.near(marks(scene), 0, 0, "And it is gone");
                     scene.end();
                 });
     }

@@ -162,20 +162,21 @@ public abstract class Attack<S> {
     }
 
     /**
-     * Repeats a clip from one tick to another, whatever length the settings give it. One that plays
+     * Repeats a clip from now on, until {@link #endLoop} or the end of the attack. One that plays
      * once goes before it, so an opening clip can still be on its way.
      */
+    protected final void loop(String name) {
+        boss.loop(name);
+        own(() -> endLoop(name));
+    }
+
+    /** The same from one tick to another, whatever length the settings give it. */
     protected final void loop(String name, int from, int to) {
-        at(
-                from,
-                () -> {
-                    boss.loop(name);
-                    own(() -> endLoop(name));
-                });
+        at(from, () -> loop(name));
         at(Math.max(from, to), () -> endLoop(name));
     }
 
-    private void endLoop(String name) {
+    protected final void endLoop(String name) {
         if (boss.loop().equals(name)) {
             boss.loop("");
         }
@@ -278,6 +279,11 @@ public abstract class Attack<S> {
         level.playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
     }
 
+    /** It has let go of the boss. */
+    protected final boolean isFree() {
+        return free;
+    }
+
     // For the engine
 
     final AttackEntry entry() {
@@ -286,10 +292,6 @@ public abstract class Attack<S> {
 
     final Set<String> reserved() {
         return reserved;
-    }
-
-    final boolean isFree() {
-        return free;
     }
 
     final boolean isOver() {

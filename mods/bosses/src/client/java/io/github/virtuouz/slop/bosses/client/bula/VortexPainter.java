@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.client.bula;
 
-import io.github.virtuouz.slop.bosses.bula.Spell;
+import io.github.virtuouz.slop.bosses.attack.AttackEffect;
+import io.github.virtuouz.slop.bosses.client.attack.Paint;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,22 +20,22 @@ final class VortexPainter {
 
     private VortexPainter() {}
 
-    static void paint(Paint paint, Spell spell, Vec3 at, float age, float partialTick) {
-        int warn = spell.shape().getInt("warn");
-        int burst = spell.shape().getInt("burst");
-        double radius = spell.shape().getFloat("radius");
-        double reach = spell.shape().getFloat("reach");
+    static void paint(Paint paint, AttackEffect effect, Vec3 at, float age, float partialTick) {
+        int warn = effect.shape().getInt("warn");
+        int burst = effect.shape().getInt("burst");
+        double radius = effect.shape().getFloat("radius");
+        double reach = effect.shape().getFloat("reach");
         double share = Math.min(1, age / burst);
         if (age < burst) {
             double turn = age * 0.04 + age * age * 0.0032;
             double grown = radius * Paint.ease(age, 0, Math.min(12, warn));
-            paint.covering("spiral")
+            paint.covering("bula_spiral")
                     .decal(at, Math.max(grown, 1.7), turn, 0, Paint.alpha(-1, 0.55 + 0.45 * share));
-            Paint.Brush plain = paint.glowing("plain");
-            wisps(paint, plain, spell, at, age, warn, reach);
+            Paint.Brush plain = paint.glowing("bula_plain");
+            wisps(paint, plain, effect, at, age, warn, reach);
             threads(plain, at, age, share * (0.25 + 0.75 * paint.clear(at)), turn);
-            thread(paint, spell, at, partialTick, share);
-            paint.glowing("glow")
+            thread(paint, effect, at, partialTick, share);
+            paint.glowing("bula_glow")
                     .sprite(
                             at.add(0, 0.6 + share, 0),
                             0.8 + 2.4 * share * share,
@@ -48,7 +49,7 @@ final class VortexPainter {
     private static void wisps(
             Paint paint,
             Paint.Brush plain,
-            Spell spell,
+            AttackEffect effect,
             Vec3 at,
             float age,
             int warn,
@@ -58,7 +59,7 @@ final class VortexPainter {
             return;
         }
         for (int i = 0; i < WISPS; i++) {
-            float seed = Paint.random(spell.getId(), i);
+            float seed = Paint.random(effect.getId(), i);
             double way = (age / (16 + 10 * seed) + seed * 7) % 1;
             double angle = seed * 40 + way * way * 2.4;
             double far = reach * (1 - way);
@@ -93,8 +94,9 @@ final class VortexPainter {
     }
 
     /** From the staff to the ground, so that it is plain whose it is. */
-    private static void thread(Paint paint, Spell spell, Vec3 at, float partialTick, double share) {
-        Boss boss = spell.boss();
+    private static void thread(
+            Paint paint, AttackEffect effect, Vec3 at, float partialTick, double share) {
+        Boss boss = effect.boss();
         if (boss == null) {
             return;
         }
@@ -108,7 +110,7 @@ final class VortexPainter {
                                         .add(0, 19.5, 0)
                                         .scale(boss.getScale()));
         // It ends well over their heads: it says whose it is, and mustn't hang before their eyes.
-        paint.covering("plain")
+        paint.covering("bula_plain")
                 .band(
                         star,
                         star.lerp(at, 0.6),
@@ -122,9 +124,9 @@ final class VortexPainter {
         double out = 1 - Math.pow(1 - Math.min(1, since / 7), 3);
         double left = 1 - Paint.ease(since, 5, 22);
         double light = left * (0.15 + 0.85 * paint.clear(at));
-        paint.covering("spiral")
+        paint.covering("bula_spiral")
                 .decal(at, Math.max(1.7, radius * out), since * 0.5, 0, Paint.alpha(-1, left));
-        Paint.Brush streaks = paint.glowing("streaks");
+        Paint.Brush streaks = paint.glowing("bula_streaks");
         for (int i = 0; i < RAYS; i++) {
             float seed = Paint.random(i, 77);
             double angle = (i + seed * 0.6) * Math.PI * 2 / RAYS;
@@ -144,7 +146,7 @@ final class VortexPainter {
                 since * 0.3,
                 Paint.light(PALE, light),
                 0xFF000000);
-        paint.glowing("glow")
+        paint.glowing("bula_glow")
                 .sprite(
                         at.add(0, 1, 0),
                         radius * (0.6 + 0.5 * out),

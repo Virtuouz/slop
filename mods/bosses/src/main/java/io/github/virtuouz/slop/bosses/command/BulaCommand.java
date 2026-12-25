@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import io.github.virtuouz.slop.bosses.bula.BulaFight;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bula;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
@@ -49,23 +48,8 @@ final class BulaCommand {
                                                                                         .getFloat(
                                                                                                 context,
                                                                                                 "seconds"))))))
-                .then(cast())
                 .then(instrument("wake", Bula::wake))
                 .then(instrument("sleep", Bula::sleep));
-    }
-
-    private static LiteralArgumentBuilder<CommandSourceStack> cast() {
-        return Commands.literal("cast")
-                .then(
-                        Commands.argument("attack", StringArgumentType.word())
-                                .suggests((context, builder) ->
-                                        SharedSuggestionProvider.suggest(
-                                                BulaFight.names(), builder))
-                                .executes(context -> {
-                                    String name = StringArgumentType.getString(context, "attack");
-                                    return with(
-                                            context, (boss, bula) -> bula.fight().cast(boss, name));
-                                }));
     }
 
     private static int peel(CommandContext<CommandSourceStack> context, float seconds) {

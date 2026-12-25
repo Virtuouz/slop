@@ -142,7 +142,8 @@ moon, the sun, the horses, the skulls, the flowers, the stars and the raised han
 itself; its color and light come back over about a second, and go again more slowly. His fight
 (#231) wakes each one for its attack.
 
-**His attacks so far.** They come in a shuffled order while someone fights him.
+**His attacks so far.** Which comes when, and every number, is in
+`data/slop_bosses/boss_fight/bula.json` ([how](#attacks)). `/slop_bosses move <attack>` starts one now.
 
 - **The All-Seeing Gaze** (eye): a ray stands beside its prey for 2 seconds, then hunts it for 6,
   faster than a sprint but slow to turn. Running through it is free, staying in it hurts more and
@@ -162,7 +163,6 @@ For operators, at the nearest Bula:
 | `/slop_bosses bula peel` | Plays the change from the first state to the second |
 | `/slop_bosses bula peel <share> [seconds]` | Sets how far it has gone, 0 to 1, at once or over a time |
 | `/slop_bosses bula wake\|sleep <instrument>` | One instrument, or `all` |
-| `/slop_bosses bula cast <attack>` | Starts an attack now: `gaze` or `vortex` |
 | `/slop_bosses look pristine` | As he was before he fell; he never looks so by himself |
 
 From code: `Bula.wake(boss, Instrument.MOON)`, `sleep`, `sleepAll`, and `peel` on his behavior.
@@ -397,8 +397,12 @@ at(116, this::finish);
   `loop(clip, from, to)` holds a pose for as long as the settings say.
 - Whatever it changes needs its way back: `own(undo)`, `summon(entity, at)`, `show(...)`. They are
   undone if the boss falls weak, changes its phase, dies, leaves or gives up.
-- `show(kind, at, ticks, shape)` lets players see something. Its kind is a name, for which a painter
-  is registered in the players' games. With `.hittable(width, height, then)` it can be struck.
+- `show(kind, at, ticks, shape)` lets players see something. Its kind is a name, and in the players'
+  games `AttackEffectRenderer.register(kind, painter)` draws it with a `Paint`. With
+  `.hittable(width, height, then)` it can be struck. `stage(n)` tells its painter that something
+  happened to it, and `breakUp(n, ticks)` that it is broken.
+- `Terrain` finds the land, `Track` follows it along a straight way, and `Pass` remembers whom a wave
+  has hit.
 - `hurt` takes a damage type of the attack's own, with its own death message.
 
 **The file:**
