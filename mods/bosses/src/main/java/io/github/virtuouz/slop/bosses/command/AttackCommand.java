@@ -43,7 +43,10 @@ final class AttackCommand {
                                                 .executes(AttackCommand::show)));
     }
 
-    /** The names the nearest boss knows, and one word more. No boss is no mistake while someone is typing. */
+    /**
+     * The names the nearest boss knows, and one word more. No boss is no mistake while someone is
+     * typing.
+     */
     static CompletableFuture<Suggestions> names(
             CommandSourceStack source, SuggestionsBuilder builder, String more) {
         List<String> names = new ArrayList<>();
