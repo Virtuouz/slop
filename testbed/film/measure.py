@@ -19,8 +19,8 @@ STEP = 0.05
 # looks of Netherite and Nether Star have replaced.
 SKIPPED = {"placeholder", "placeholder_mirror", "morwenna_hand", "morwenna_pool", "archsummoner", "bone_sovereign", "gravelord",
            "hexmother", "silk_tyrant", "void_herald", "walking_cataclysm"}
-# Bones that carry light, sparks or damage: they may jump, and say nothing about how the body moves.
-LOOSE = ("glow", "spark", "extra_", "light", "mote", "orb", "flame", "ripple", "ring", "particle", "star", "shard", "crack")
+# Bones that carry light, sparks or damage, or only tell the game something: they may jump, and say nothing about the body.
+LOOSE = ("glow", "aim_", "spark", "extra_", "light", "mote", "orb", "flame", "ripple", "ring", "particle", "star", "shard", "crack")
 
 
 def turn(x, y, z):

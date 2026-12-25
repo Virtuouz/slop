@@ -231,4 +231,7 @@ export function animate(m,{ARM,CHAINS}){
  const all={...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...lightning,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death};
  // what comes after her lightning lets go of what she pointed at, and blends out of it. Flinches play on top of it
  for(const[k,c]of Object.entries(all))if(!/^(lightning|always)|hurt/.test(k))c.keys={...c.keys,aim_left:{p:[[0,[0,0,0]]]},aim_right:{p:[[0,[0,0,0]]]}};
+ // the arm that rests during her lightning still has to be told so, or it would jump out of standing. Her head stays free
+ for(const[k,c]of Object.entries(all))if(/^lightning/.test(k)&&k!='lightning_hurt')for(const[b,ch]of Object.entries(idle))if(!/^(head|eye)/.test(b))for(const x of Object.keys(ch)){
+  if(!c.keys[b]?.[x])c.keys={...c.keys,[b]:{...c.keys[b],[x]:[[0,ch[x][0][1]]]}}}
  return all}
