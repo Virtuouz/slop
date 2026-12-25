@@ -60,12 +60,15 @@ For developers, in `hole`: `BlackHoles.open(level, at, HoleLook.DOOM, ticks)` gi
 move or `collapse()`, and `HoleLook.aimedAt(viewer, lean, roll)` turns the disk for whoever should
 see it from its side. A disk seen from straight below or above looks like a plain ring.
 
+`/slop_bosses possess <player>` tries [possession](POSSESSION.md): a player's body fights for the
+caster.
+
 ## A fight
 
 - It arrives for 2.5 seconds, in which it can't be hurt.
 - A player who comes within 32 blocks in its sight, or hurts it, is in the fight. It turns to
   whoever did the most damage lately.
-- At 66% and 33% of its health a new phase starts.
+- At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%).
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
 - Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
@@ -79,6 +82,33 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
+
+## Doom
+
+Celophane's attack (#178). From her last phase on, at 30 % health, she raises both hands and holds a
+black hole open about 30 blocks above the ground, on the side of the arena away from her. It has no
+time limit.
+
+- A star on one of her rings goes out, light runs to one point in the sky, and after 3 seconds the
+  hole opens.
+- It pulls (see [Force fields](#force-fields), `slop_bosses:doom`). Whoever comes within 8 blocks to
+  the side is lifted, and only an ender pearl frees them. The center kills.
+- Five ranged hits bring one hand down: arrows, bolts, tridents and thrown things, however strong.
+  The arrows of one shot count once, blades don't count.
+- One hand down: the pull is a third weaker and the disk turns unevenly. Both down: the hole
+  collapses and she falls into her weak state. After a pause of 60 seconds she casts it again.
+- Every 12 seconds she also fires her face beam (`slop_bosses:doom`), never at someone in the grasp.
+- While she casts, a full stagger bar doesn't bring her down.
+
+It also ends when she dies or gives up the fight. It isn't kept across a restart as it was: she gives
+the warning again, and her hands are as they were.
+
+The numbers are under `doom` in `config/slop_bosses.json`: `hits_per_hand`, `one_hand_strength`,
+`warning_seconds`, `pause_seconds`, `height`, `distance` (of the hole from the island's middle) and
+`beam_seconds`. The health it starts at is her last `phase_health`.
+
+For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|right|beam`. `left` and
+`right` hit that hand once.
 
 ## Morwenna
 
@@ -331,6 +361,7 @@ A boss places one like this, in `io.github.virtuouz.slop.bosses.field`:
 ForceField doom =
         ForceFields.start(level, center, FieldTypes.get(id).orElseThrow(), boss, 300);
 doom.holdsAnyone(); // hold back attacks
+doom.setStrength(0.5); // carries half as far; where it kills stays
 doom.end();
 ```
 

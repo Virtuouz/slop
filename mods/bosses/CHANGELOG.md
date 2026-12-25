@@ -20,6 +20,9 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - The world remembers which of these bosses were slain, and each player which fights they were in.
+- A data pack can gate a boss: a scene that would place one doesn't start while
+  `<namespace>:spawn/<boss>` is closed, and players near learn why. The command is never gated. No
+  gate comes with the mod.
 - Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
 - A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
   shaders: `/slop_bosses hole`.
@@ -29,3 +32,5 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.
 - Morwenna leaves those who crowd her: she sinks into her pool and rises from another, and the pool
   she left stays dangerous for a while.
+- Possession, for the fights to come: a player's body attacks the others for a few seconds, with
+  their weapon and their health, while they look on. `/slop_bosses possess` tries it.
