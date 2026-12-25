@@ -3,6 +3,7 @@
 The base for five bosses of their own. None has its fight yet. Aveline, Morwenna, Celophane,
 Ondine and Frater 474 have their models.
 
+- A creative tab with a spawn egg for each boss.
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way

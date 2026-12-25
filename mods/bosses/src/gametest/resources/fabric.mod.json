@@ -22,7 +22,8 @@
       "io.github.virtuouz.slop.bosses.test.FollowerGameTest",
       "io.github.virtuouz.slop.bosses.test.SceneGameTest",
       "io.github.virtuouz.slop.bosses.test.BeamGameTest",
-      "io.github.virtuouz.slop.bosses.test.SkyGameTest"
+      "io.github.virtuouz.slop.bosses.test.SkyGameTest",
+      "io.github.virtuouz.slop.bosses.test.SpawnEggGameTest"
     ]
   }
 }

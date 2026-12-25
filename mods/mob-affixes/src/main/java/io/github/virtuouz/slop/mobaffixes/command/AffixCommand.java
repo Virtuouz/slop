@@ -16,7 +16,6 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixRequest.InvalidRequestException;
-import io.github.virtuouz.slop.mobaffixes.mob.AffixRoller;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -214,11 +213,6 @@ public final class AffixCommand {
         } catch (InvalidRequestException e) {
             throw new SimpleCommandExceptionType(Component.literal(e.getMessage())).create();
         }
-        List<Keyword> keywords =
-                request.keywords().isEmpty()
-                        ? new AffixRoller(SlopMobAffixes.CONFIG.get(), level.getRandom())
-                                .rollKeywords(request.tier(), id, false)
-                        : request.keywords();
 
         Vec3 pos = source.getPosition();
         mob.moveTo(pos.x, pos.y, pos.z, source.getRotation().y, 0);
@@ -227,10 +221,8 @@ public final class AffixCommand {
                 level.getCurrentDifficultyAt(mob.blockPosition()),
                 MobSpawnType.COMMAND,
                 null);
-        AffixedMobs.assign(mob, request.tier(), keywords, false);
-        Behaviors.arrive(mob);
-        level.addFreshEntityWithPassengers(mob);
-        AffixedMobs.breakOut(level, mob);
+        AffixedMobs.give(mob, request.tier(), request.keywords());
+        AffixedMobs.release(level, mob);
         source.sendSuccess(() -> text("spawn.success", "Spawned %s", mob.getDisplayName()), true);
         return 1;
     }

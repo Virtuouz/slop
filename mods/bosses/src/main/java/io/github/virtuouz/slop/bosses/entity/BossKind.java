@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.world.BossEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Everything that tells one boss from another. Numbers to tune are in the config.
@@ -22,6 +23,7 @@ import net.minecraft.world.BossEvent;
  * @param farewellTicks how long its {@code farewell} animation takes, shown before {@code death}
  *     once it is defeated; 0 for none
  * @param ownDeath its {@code death} animation is all there is to see: no puff of smoke as it goes
+ * @param egg the colors of its spawn egg, or null for a boss without one
  */
 public record BossKind(
         String name,
@@ -41,7 +43,11 @@ public record BossKind(
         int farewellTicks,
         Function<BossConfig.Numbers, BossSettings> numbers,
         Supplier<BossBehavior> behavior,
-        boolean ownDeath) {
+        boolean ownDeath,
+        @Nullable Egg egg) {
+
+    /** The two colors of a spawn egg: its shell and its spots. */
+    public record Egg(int shell, int spots) {}
 
     /** With the puff of smoke at the end of its death, as any mob has. */
     public BossKind(
@@ -80,7 +86,8 @@ public record BossKind(
                 farewellTicks,
                 numbers,
                 behavior,
-                false);
+                false,
+                null);
     }
 
     /** The same kind, whose death goes without the puff. */
@@ -103,7 +110,32 @@ public record BossKind(
                 farewellTicks,
                 numbers,
                 behavior,
-                true);
+                true,
+                egg);
+    }
+
+    /** The same kind, with a spawn egg of these colors in the creative tab. */
+    public BossKind withEgg(int shell, int spots) {
+        return new BossKind(
+                name,
+                width,
+                height,
+                eyeHeight,
+                rooted,
+                turnDegrees,
+                fireImmune,
+                barColor,
+                drawnWidth,
+                drawnHeight,
+                parts,
+                looks,
+                footing,
+                weak,
+                farewellTicks,
+                numbers,
+                behavior,
+                ownDeath,
+                new Egg(shell, spots));
     }
 
     public BossSettings settings() {
