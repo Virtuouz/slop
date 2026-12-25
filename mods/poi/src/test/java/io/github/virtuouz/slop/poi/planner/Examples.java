@@ -79,12 +79,31 @@ final class Examples {
                         id("storeroom"), read(RoomType.CODEC, "room", "storeroom"),
                         id("kennel"), read(RoomType.CODEC, "room", "kennel")),
                 Map.of(id("stone"), read(Style.CODEC, "style", "stone")),
-                Map.of(id("abandoned"), read(History.CODEC, "history", "abandoned")),
+                Map.of(
+                        id("abandoned"), read(History.CODEC, "history", "abandoned"),
+                        id("watched"), read(History.CODEC, "history", "watched")),
                 Map.of("slop_poi:line", shape("line")),
                 Map.of(id("high"), Set.of(id("lookout"))));
     }
 
     static Recipe recipe() {
-        return Catalog.of(files(), EVERYTHING).recipe(id("watchtower")).orElseThrow();
+        return recipe("watchtower");
+    }
+
+    /** Any of the example places. */
+    static Recipe recipe(String place) {
+        Catalog.Files files = files();
+        Catalog catalog =
+                Catalog.of(
+                        new Catalog.Files(
+                                Map.of(id(place), read(Poi.CODEC, "poi", place)),
+                                files.purposes(),
+                                files.rooms(),
+                                files.styles(),
+                                files.histories(),
+                                files.shapes(),
+                                files.roomTags()),
+                        EVERYTHING);
+        return catalog.recipe(id(place)).orElseThrow();
     }
 }
