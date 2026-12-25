@@ -5,7 +5,9 @@
   "name": "Slop Weapons tests",
   "environment": "*",
   "entrypoints": {
+    "main": ["io.github.virtuouz.slop.weapons.test.ArmorGemGameTest"],
     "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
+      "io.github.virtuouz.slop.weapons.test.SavedWeaponsGameTest",
       "io.github.virtuouz.slop.weapons.test.WeaponItemGameTest",
       "io.github.virtuouz.slop.weapons.test.WeaponRollGameTest",
       "io.github.virtuouz.slop.weapons.test.EffectGameTest",
@@ -16,6 +18,7 @@
       "io.github.virtuouz.slop.weapons.test.NamedWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OtherWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OneHandedAloneGameTest",
-      "io.github.virtuouz.slop.weapons.test.TooltipViewsGameTest"]
+      "io.github.virtuouz.slop.weapons.test.TooltipViewsGameTest",
+      "io.github.virtuouz.slop.weapons.test.ArmorGemGameTest"]
   }
 }

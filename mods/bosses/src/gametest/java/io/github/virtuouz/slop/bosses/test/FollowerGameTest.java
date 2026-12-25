@@ -205,7 +205,11 @@ public final class FollowerGameTest implements FabricGameTest {
                         new FollowerConfig(
                                 usual.placeholder(),
                                 new FollowerSettings(3, 30, 25, 0.5, 10),
-                                usual.placeholderShade()));
+                                usual.placeholderShade(),
+                                usual.morwenna(),
+                                usual.nunEmber(),
+                                usual.nunChain(),
+                                usual.nunVeil()));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)

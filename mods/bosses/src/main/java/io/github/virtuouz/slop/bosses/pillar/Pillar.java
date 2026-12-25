@@ -59,6 +59,7 @@ public class Pillar extends Entity {
     // The server's.
     @Nullable private LivingEntity owner;
     @Nullable private PillarSpec spec;
+    @Nullable private Runnable onBurn;
     private final Map<UUID, Integer> hitAgain = new HashMap<>();
 
     @SuppressWarnings("this-escape") // as every entity of the game does
@@ -79,6 +80,11 @@ public class Pillar extends Entity {
         entityData.set(WIDTH, (float) pillar.width());
         entityData.set(HEIGHT, (float) pillar.height());
         refreshDimensions();
+    }
+
+    /** Run once, when it starts to burn. */
+    public void onBurn(Runnable then) {
+        onBurn = then;
     }
 
     private static int ticks(double seconds) {
@@ -157,7 +163,14 @@ public class Pillar extends Entity {
                     0.5F);
         }
         if (isBurning()) {
-            burn(level);
+            if (onBurn != null) {
+                onBurn.run();
+                onBurn = null;
+            }
+            // One that only marks a place hurts nobody.
+            if (spec.damage() > 0) {
+                burn(level);
+            }
         }
         if (age >= warnTicks() + riseTicks() + burnTicks() + fadeTicks()) {
             discard();

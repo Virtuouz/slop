@@ -8,7 +8,13 @@
     "PerfLevelMixin",
     "PerfPacketEncoderMixin",
     "PerfPathFinderMixin",
-    "EndDragonFightMixin"
+    "EndDragonFightMixin",
+    "LivingEntityAccessor",
+    "NameColorMixin",
+    "PlayerAttackMixin",
+    "PlayerDamageMixin",
+    "AnvilRerollMixin",
+    "AnvilQuickMoveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

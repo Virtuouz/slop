@@ -12,9 +12,15 @@ The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md
 
 Holding a weapon is enough, there is no combat mode. Each tap of the attack key plays the next
 attack of the weapon's combo and, at its hit moment, hits up to 16 enemies in its shape that you can
-see (see below). Holding the key for 0.3 seconds does the heavy attack instead. One click made
-during a swing follows it. Holding the key longer doesn't repeat. It is the attack key as you have
-set it, and the use button is left alone.
+see (see below). Holding the key for 0.3 seconds does the heavy attack instead. Holding the key
+longer doesn't repeat. It is the attack key as you have set it, and the use button is left alone.
+
+A click **during a swing or a roll does nothing**, and isn't remembered. It counts again in the last
+0.2 seconds, when the strike is over, so clicking in the rhythm of the swings plays the whole combo
+and clicking faster gains nothing. A key pressed too early and kept down stays without effect until
+you let go: it starts no heavy attack and doesn't mine. Where the movement ends before the weapon is
+ready again (a roll after the hit, another item in the hand), a click counts, draws the weapon back
+and swings as soon as it is ready.
 
 - **Light attacks** cost nothing. A weapon with a heavy attack swings them when you let go of the
   key, one without swings at once.
@@ -117,9 +123,9 @@ you stand still. It costs 25 stamina.
   damage for those ticks.
 - The roll takes 0.4 seconds and goes 3.5 blocks, faster than a sprint. Another can start 0.4 seconds
   after it. You can't attack or steer until it ends.
-- **A swing** is called off by a roll up to 2 ticks before its hit. Pressed later, the roll waits for
-  the hit and then starts. Light hits come so early that this means a roll pressed in the same
-  tick; a heavy swing has longer.
+- **A swing** is called off by a roll up to 2 ticks before its hit. Pressed later, the roll waits
+  for the hit and then starts. The body goes into the roll from whatever pose it is in. Light hits
+  come so early that this means a roll pressed in the same tick; a heavy swing has longer.
 - **Where:** from the ground, water or lava, also just after stepping off. Not while a screen is
   open, riding, sleeping, gliding, flying or using an item. It lowers a raised shield.
 - **Terrain:** walls and steps count as when walking. Over an edge you fall, with normal fall damage.

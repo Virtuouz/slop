@@ -1,0 +1,7 @@
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:surface",
+  "biomes": ["minecraft:end_highlands", "minecraft:end_midlands"],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}
