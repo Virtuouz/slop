@@ -1,0 +1,8 @@
+{
+  "at": "ceiling",
+  "structures": [
+    "slop_poi:furniture/chandelier",
+    "slop_poi:furniture/chandelier_2"
+  ],
+  "light": true
+}

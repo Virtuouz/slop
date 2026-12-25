@@ -1,0 +1,44 @@
+{
+  "category": "ceremonial",
+  "size": {
+    "width": {
+      "min": 5,
+      "max": 7
+    },
+    "length": {
+      "min": 5,
+      "max": 7
+    },
+    "height": {
+      "min": 4,
+      "max": 5
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:throne",
+      "slop_poi:chest",
+      "slop_poi:blood_trail",
+      "slop_poi:pillar",
+      "slop_poi:banner",
+      "slop_poi:candle_stand",
+      "slop_poi:remains"
+    ]
+  },
+  "inside": {
+    "loot": [
+      {
+        "id": "slop_poi:chests/valuables"
+      },
+      {
+        "id": "slop_poi:chests/hoard",
+        "min_depth": 1
+      }
+    ],
+    "guards": {
+      "min": 1,
+      "max": 2
+    },
+    "carpet": "minecraft:red_carpet"
+  }
+}

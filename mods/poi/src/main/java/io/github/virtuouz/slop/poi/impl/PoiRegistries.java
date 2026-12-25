@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.impl;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Catalog;
 import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
@@ -19,6 +20,7 @@ import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -36,6 +38,8 @@ public final class PoiRegistries {
 
     public static final ResourceKey<Registry<Loaded<Shape>>> SHAPES = key(Catalog.SHAPE);
 
+    public static final ResourceKey<Registry<Loaded<Piece.File>>> PIECES = key(Catalog.PIECE);
+
     private PoiRegistries() {}
 
     public static void register() {
@@ -45,6 +49,7 @@ public final class PoiRegistries {
         DynamicRegistries.register(STYLES, Loaded.codec(Style.CODEC));
         DynamicRegistries.register(HISTORIES, Loaded.codec(History.CODEC));
         DynamicRegistries.register(SHAPES, Loaded.codec(Shape.CODEC));
+        DynamicRegistries.register(PIECES, Loaded.codec(Piece.File.CODEC));
     }
 
     private static <T> ResourceKey<Registry<T>> key(String name) {
@@ -65,7 +70,8 @@ public final class PoiRegistries {
                         entries(server, STYLES, problems),
                         entries(server, HISTORIES, problems),
                         entries(server, SHAPES, problems),
-                        roomTags(server));
+                        roomTags(server),
+                        pieces(server, problems));
         Set<String> lootTables = new TreeSet<>();
         server.reloadableRegistries()
                 .getKeys(Registries.LOOT_TABLE)
@@ -110,6 +116,40 @@ public final class PoiRegistries {
                                                             true)));
                 });
         return entries;
+    }
+
+    /** The piece files with their structures, which may also be ones saved in this world. */
+    public static Map<String, Piece> pieces(
+            MinecraftServer server, List<Catalog.Problem> problems) {
+        Map<String, Piece> pieces = new LinkedHashMap<>();
+        entries(server, PIECES, problems)
+                .forEach((id, file) -> {
+                    List<Piece.Variant> variants = new ArrayList<>();
+                    for (String structure : file.structures()) {
+                        try {
+                            variants.add(variant(server, structure));
+                        } catch (RuntimeException e) {
+                            problems.add(
+                                    new Catalog.Problem(
+                                            Catalog.PIECE,
+                                            id,
+                                            "structures: " + structure + ": " + e.getMessage(),
+                                            false));
+                        }
+                    }
+                    if (!variants.isEmpty()) {
+                        pieces.put(id, new Piece(file.at(), file.count(), file.light(), variants));
+                    }
+                });
+        return pieces;
+    }
+
+    private static Piece.Variant variant(MinecraftServer server, String structure) {
+        return PieceLoader.read(
+                server.getStructureManager()
+                        .get(ResourceLocation.parse(structure))
+                        .orElseThrow(() -> new IllegalArgumentException("there is no such file"))
+                        .save(new CompoundTag()));
     }
 
     private static Map<String, Set<String>> roomTags(MinecraftServer server) {

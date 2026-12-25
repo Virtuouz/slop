@@ -89,7 +89,8 @@ public final class PictureTool {
         Map<String, Style> styles = folder(pack, Catalog.STYLE, Style.CODEC);
         Map<String, History> histories = folder(pack, Catalog.HISTORY, History.CODEC);
         return Catalog.of(
-                new Catalog.Files(pois, purposes, rooms, styles, histories, shapes, tags(pack)),
+                new Catalog.Files(
+                        pois, purposes, rooms, styles, histories, shapes, tags(pack), Map.of()),
                 Examples.EVERYTHING);
     }
 

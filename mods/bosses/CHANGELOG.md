@@ -4,6 +4,7 @@ The base for six bosses of their own. Morwenna has the first of her fight; the o
 yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- A creative tab with a spawn egg for each boss.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - An order between the bosses: scenes can't bring Aveline or Ondine before three great horrors of
   different families have fallen, Morwenna before both of those, or Celophane before the Ender

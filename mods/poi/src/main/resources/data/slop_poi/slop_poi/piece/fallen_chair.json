@@ -1,0 +1,11 @@
+{
+  "at": "floor",
+  "structures": [
+    "slop_poi:furniture/fallen_chair",
+    "slop_poi:furniture/fallen_chair_2"
+  ],
+  "count": {
+    "min": 1,
+    "max": 2
+  }
+}

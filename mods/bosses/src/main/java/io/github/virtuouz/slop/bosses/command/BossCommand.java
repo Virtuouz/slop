@@ -10,8 +10,8 @@ import io.github.virtuouz.slop.bosses.beam.BeamCommand;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.BossProp;
+import io.github.virtuouz.slop.bosses.entity.BossSummoning;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
-import io.github.virtuouz.slop.bosses.entity.Footing;
 import java.util.Comparator;
 import java.util.stream.StreamSupport;
 import net.minecraft.commands.CommandSourceStack;
@@ -22,7 +22,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.Vec3;
 
 /** {@code /slop_bosses}, for operators: to summon a boss and to look at what it can do. */
@@ -182,7 +181,7 @@ public final class BossCommand {
         }
         Boss boss =
                 source.getLevel().isLoaded(BlockPos.containing(at))
-                        ? type.create(source.getLevel())
+                        ? BossSummoning.prepare(source.getLevel(), type, at, source.getRotation().y)
                         : null;
         if (boss == null) {
             source.sendFailure(
@@ -190,24 +189,9 @@ public final class BossCommand {
                             "commands.slop_bosses.failed", "Could not summon it there"));
             return 0;
         }
-        // Facing whoever summons it.
-        boss.moveTo(at.x, at.y, at.z, source.getRotation().y + 180, 0);
-        boss.setYBodyRot(boss.getYRot());
-        boss.setYHeadRot(boss.getYRot());
-        boss.finalizeSpawn(
-                source.getLevel(),
-                source.getLevel().getCurrentDifficultyAt(boss.blockPosition()),
-                MobSpawnType.COMMAND,
-                null);
-        source.getLevel().addFreshEntity(boss);
-        if (!Footing.firm(source.getLevel(), at, boss.kind().footing() * boss.getScale())) {
-            source.sendSuccess(
-                    () ->
-                            Component.translatableWithFallback(
-                                    "commands.slop_bosses.footing",
-                                    "The ground there isn't solid all round, so what reaches"
-                                            + " under its feet will show"),
-                    false);
+        Component warning = BossSummoning.release(source.getLevel(), boss);
+        if (warning != null) {
+            source.sendSuccess(() -> warning, false);
         }
         source.sendSuccess(
                 () ->

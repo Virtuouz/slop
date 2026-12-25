@@ -1,0 +1,11 @@
+{
+  "at": "floor",
+  "structures": [
+    "slop_poi:furniture/splinters",
+    "slop_poi:furniture/splinters_2"
+  ],
+  "count": {
+    "min": 1,
+    "max": 2
+  }
+}

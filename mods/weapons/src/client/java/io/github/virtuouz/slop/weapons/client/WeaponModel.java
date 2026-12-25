@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.weapons.impl.look.Picture;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalDouble;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransform;
@@ -46,9 +47,17 @@ public final class WeaponModel implements BakedModel {
         this.icon = icon;
     }
 
-    /** {@code base} is the item's model file, which says how it sits in a hand and elsewhere. */
+    /**
+     * {@code base} is the item's model file, which says how it sits in a hand and elsewhere.
+     *
+     * @param size what the weapon's size makes of its third-person hold, or empty for normal
+     */
     static WeaponModel of(
-            WeaponLook.Result look, int tier, BakedModel base, TextureAtlasSprite sprite) {
+            WeaponLook.Result look,
+            int tier,
+            OptionalDouble size,
+            BakedModel base,
+            TextureAtlasSprite sprite) {
         ItemTransforms from = base.getTransforms();
         float scale = HELD[tier - 1];
         // How far the drawn grip is from where hands hold.
@@ -57,10 +66,12 @@ public final class WeaponModel implements BakedModel {
                         GRIP - (float) (look.gripX() / WeaponLook.SIZE - 0.5),
                         GRIP - (float) (0.5 - look.gripY() / WeaponLook.SIZE),
                         0);
+        // A size takes the place of the tier's extra, in the third person only.
+        float third = (float) size.orElse(scale);
         ItemTransforms held =
                 new ItemTransforms(
-                        held(from.thirdPersonLeftHand, delta, scale, true),
-                        held(from.thirdPersonRightHand, delta, scale, false),
+                        held(from.thirdPersonLeftHand, delta, third, true),
+                        held(from.thirdPersonRightHand, delta, third, false),
                         held(from.firstPersonLeftHand, delta, scale, true),
                         held(from.firstPersonRightHand, delta, scale, false),
                         from.head,
