@@ -1,5 +1,10 @@
 # Unreleased
 
+- A bench tab may turn an item into another one (`BenchTab.makes`). The core still refuses an offer
+  that loses anything stored on the item.
+- The bench's button and text show everything that will happen as their tooltip, and no tooltip of the
+  list lies on that text any more. This goes for armor too.
+- `MaterialFamily`: metal, bone and arcane, the same for weapons and armor.
 - Effects without `price` and `share` (free effects), for passives and spells that come with
   something else. Of the same one on several pieces only the strongest counts. `Triggers.codec()` and
   `Conditions.codec()` let mods use triggers and conditions in their own data.

@@ -36,14 +36,21 @@ export function readGear(root, problems) {
 
   const weapons = readJson(path.join(root, 'wiki/facts/weapons.json')), armor = readJson(path.join(root, 'wiki/facts/armor.json'));
   const parts = registry('slop_weapons/part', 'part'), materials = registry('slop_weapons/material', 'material');
+  const lengths = registry('slop_weapons/handle_length');
   const movesets = registry('slop_combat/moveset'), fights = [...registry('slop_combat/weapon').values()];
   const named = registry('slop_weapons/named', 'named');
 
   const types = new Map([...registry('slop_weapons/weapon_type')].map(([id, t]) => {
-    const fitting = of => tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`));
+    // As in Kinds.java: the parts of its class or length, and those that its tags name.
+    const fitting = (slot, of, key, wanted) => [...new Set([
+      ...(of ? tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`)) : []),
+      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).map(p => p.id),
+    ])];
+    const hands = t.data.two_handed ?? lengths.get(plainId(t.data.handle || ''))?.data.two_handed ?? false;
     const fight = fights.filter(f => f.data.items === t.data.item).sort((a, b) => (b.data.priority || 0) - (a.data.priority || 0))[0];
     const type = {
-      ...t, name: name(`item.${t.data.item.replace(':', '.')}`), blades: fitting(t.data.blades), handles: fitting(t.data.handles),
+      ...t, data: { ...t.data, two_handed: hands }, name: name(`item.${t.data.item.replace(':', '.')}`),
+      blades: fitting('blade', t.data.blades, 'class', t.data.head), handles: fitting('handle', t.data.handles, 'length', t.data.handle),
       damage: weapons.damage[id], moves: fight && movesets.get(plainId(fight.data.moveset))?.data,
       named: [...named.values()].filter(n => plainId(n.data.type) === id),
     };
@@ -56,8 +63,10 @@ export function readGear(root, problems) {
   function kit(type) {
     const [ns, item] = type.data.item.split(':'), size = 32;
     const looks = (space, file) => under('assets', `weapon_looks/${file}`).find(x => x.ns === space)?.at;
-    const layer = (space, file, column = 0, row = 0) => {
-      const at = looks(space, `${item}/${file}.png`), thick = looks(space, `${item}/${file}_depth.png`);
+    // A part's pictures for this weapon, else those it has for all.
+    const folder = (space, file, family) => [item, 'part'].flatMap(f => (family ? [`${f}/${family}`, f] : [f])).find(f => looks(space, `${f}/${file}.png`)) || item;
+    const layer = (space, file, dir, column = 0, row = 0) => {
+      const at = looks(space, `${dir}/${file}.png`), thick = looks(space, `${dir}/${file}_depth.png`);
       if (!at) return null;
       const image = png(at), depth = thick && png(thick), out = [];
       for (let y = 0; y < size; y++) {
@@ -70,16 +79,26 @@ export function readGear(root, problems) {
       return out;
     };
     // As in the game: what nobody has drawn shows as a blank.
-    const drawn = (id, blank) => (looks(parts.get(id).ns, `${item}/${id}.png`) ? [parts.get(id).ns, id] : [ns, blank]);
-    const blades = Object.fromEntries(type.blades.map(id => {
-      const [space, file] = drawn(id, 'missing_blade');
-      const grown = looks(space, `${item}/growth/${file}.png`) ? [space, file] : [ns, 'missing_blade'];
-      return [id, { layer: layer(space, file), growth: [0, 1, 2, 3, 4].map(c => [0, 1].map(r => layer(grown[0], `growth/${grown[1]}`, c, r) || [])) }];
+    const drawn = (id, blank, family) => {
+      const own = parts.get(id).ns, dir = folder(own, id, family);
+      return looks(own, `${dir}/${id}.png`) ? [own, id, dir] : [ns, blank, folder(ns, blank)];
+    };
+    const growth = (space, file, dir) => [0, 1, 2, 3, 4].map(c => [0, 1].map(r => layer(space, `growth/${file}`, dir, c, r) || []));
+    const blade = (id, family) => {
+      const [space, file, dir] = drawn(id, 'missing_blade', family), grown = looks(space, `${dir}/growth/${file}.png`) ? [space, file, dir] : [ns, 'missing_blade', folder(ns, 'missing_blade')];
+      return { layer: layer(space, file, dir), growth: growth(...grown) };
+    };
+    const handle = (id, family) => {
+      const [space, file, dir] = drawn(id, 'missing_handle', family), at = looks(space, `${dir}/${file}.json`);
+      return { layer: layer(space, file, dir), at: (at && readJson(at).blade_offset) || [0, 0], ...(looks(space, `${dir}/growth/${file}.png`) ? { growth: growth(space, file, dir) } : {}) };
+    };
+    // Pictures of their own for some families of materials, by the family's name.
+    const families = [...new Set([...materials.values()].map(m => plainId(m.data.family || 'metal')))];
+    const all = (ids, make, blank) => Object.fromEntries(ids.map(id => {
+      const usual = drawn(id, blank)[2], own = families.filter(f => drawn(id, blank, f)[2] !== usual);
+      return [id, { ...make(id), ...(own.length ? { families: Object.fromEntries(own.map(f => [f, make(id, f)])) } : {}) }];
     }));
-    const handles = Object.fromEntries(type.handles.map(id => {
-      const [space, file] = drawn(id, 'missing_handle'), at = looks(space, `${item}/${file}.json`);
-      return [id, { layer: layer(space, file), at: (at && readJson(at).blade_offset) || [0, 0] }];
-    }));
+    const blades = all(type.blades, blade, 'missing_blade'), handles = all(type.handles, handle, 'missing_handle');
     if (![...Object.values(blades), ...Object.values(handles)].every(p => p.layer)) problems.add(`weapon_looks/${item}`, `the weapon type "${type.id}" has no pictures, not even missing_blade.png and missing_handle.png`);
     const model = under('assets', 'models/item/held_weapon.json')[0];
     const third = model ? readJson(model.at).display.thirdperson_righthand.scale[0] : 1;
@@ -87,9 +106,9 @@ export function readGear(root, problems) {
       size, blades, handles,
       materials: Object.fromEntries([...materials.values()].map(m => {
         const own = looks(m.ns, `material/${m.id}.json`), look = own ? readJson(own) : {};
-        return [m.id, { color: look.color || m.data.color, ...(look.fleck ? { fleck: look.fleck } : {}) }];
+        return [m.id, { color: look.color || m.data.color, family: plainId(m.data.family || 'metal'), ...(look.fleck ? { fleck: look.fleck } : {}) }];
       })),
-      named: Object.fromEntries(type.named.map(n => [n.id, { layer: layer(n.ns, `named/${n.id}`) || [] }])),
+      named: Object.fromEntries(type.named.map(n => [n.id, { layer: layer(n.ns, `named/${n.id}`, folder(n.ns, `named/${n.id}`)) || [] }])),
       // How large it is in a player's hand, in blocks, by tier.
       held: (weapons.held[type.id] || [1, 1, 1, 1, 1]).map(f => +(f * third).toFixed(4)),
     };

@@ -1,5 +1,6 @@
 {
   "items": "#c:bones",
+  "family": "slop_core:bone",
   "durability": 900,
   "color": "#D8CDB0",
   "swap_cost": 4

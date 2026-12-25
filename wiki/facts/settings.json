@@ -2244,6 +2244,7 @@
     ],
     "gems_per_weapon": 2,
     "max_share": 0.4,
+    "mixed_materials": 0.1,
     "other_weapons": {
       "boss_chance": 1.0,
       "chest_chance": 0.25,

@@ -1,0 +1,8 @@
+{
+  "item": "slop_weapons_test:old_sabre",
+  "attack_speed": 1.4,
+  "damage_factor": 1.0,
+  "weight": 0,
+  "blades": "#slop_weapons_test:old_blades",
+  "handles": "#slop_weapons_test:old_grips"
+}
