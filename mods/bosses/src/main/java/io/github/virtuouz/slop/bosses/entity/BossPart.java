@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,6 +90,14 @@ public class BossPart extends Entity {
             player.attack(boss);
         }
         return true;
+    }
+
+    /** The middle button picks what it picks on the boss itself. */
+    @Override
+    @Nullable
+    public ItemStack getPickResult() {
+        Boss boss = boss();
+        return boss == null ? null : boss.getPickResult();
     }
 
     @Override

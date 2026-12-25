@@ -110,5 +110,16 @@
   "form.slop_mob_affixes.evoker.leather": "Chained Evoker",
   "form.slop_mob_affixes.evoker.gold": "Bloodmarked Evoker",
   "form.slop_mob_affixes.evoker.iron": "Silent Zealot",
-  "form.slop_mob_affixes.evoker.diamond": "Flesh Hierophant"
+  "form.slop_mob_affixes.evoker.diamond": "Flesh Hierophant",
+  "itemGroup.slop_mob_affixes": "Mob Affixes",
+  "tooltip.slop_mob_affixes.tier.leather": "Leather tier",
+  "tooltip.slop_mob_affixes.tier.gold": "Gold tier",
+  "tooltip.slop_mob_affixes.tier.iron": "Iron tier",
+  "tooltip.slop_mob_affixes.tier.diamond": "Diamond tier",
+  "tooltip.slop_mob_affixes.tier.netherite": "Netherite tier",
+  "tooltip.slop_mob_affixes.tier.nether_star": "Nether Star tier",
+  "tooltip.slop_mob_affixes.height": "%s blocks tall",
+  "spawn_egg.slop_mob_affixes.not_eligible": "That mob can't have keywords here",
+  "spawn_egg.slop_mob_affixes.no_room": "There is not enough room here",
+  "spawn_egg.slop_mob_affixes.spawner": "A spawner can't hold a miniboss"
 }
