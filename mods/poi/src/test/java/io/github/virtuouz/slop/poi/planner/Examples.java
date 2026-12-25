@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+
 import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
@@ -11,6 +12,7 @@ import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
+
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
@@ -81,7 +83,15 @@ final class Examples {
                 Map.of(id("stone"), read(Style.CODEC, "style", "stone")),
                 Map.of(id("abandoned"), read(History.CODEC, "history", "abandoned")),
                 Map.of("slop_poi:line", shape("line")),
-                Map.of(id("high"), Set.of(id("lookout"))));
+                Map.of(id("high"), Set.of(id("lookout"))),
+                // The lookout's piece; what it is built of only matters in the game.
+                Map.of(
+                        id("spyglass_table"),
+                        new io.github.virtuouz.slop.poi.planner.data.Piece(
+                                io.github.virtuouz.slop.poi.planner.data.Piece.At.WALL,
+                                new io.github.virtuouz.slop.poi.planner.data.IntRange(1, 1),
+                                false,
+                                List.of())));
     }
 
     static Recipe recipe() {

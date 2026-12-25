@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.planner;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Theme;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -51,6 +52,7 @@ public final class Planner {
                         new MapStep(),
                         new RoomStep(),
                         new LayoutStep(),
+                        new FurnishStep(),
                         new WalkStep()));
     }
 

@@ -9,11 +9,16 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * @param id what goes there: a piece, a loot table, a mob or what a boss slot asks for
  */
 public record Marker(Kind kind, String id, Pos pos, Facing facing, int spot) {
+    /** A fire against a wall, above which the outside may put a chimney. */
+    public static final String FIREPLACE = "slop_poi:fireplace";
+
     public enum Kind {
         FURNITURE,
         LOOT,
         MOB,
-        BOSS;
+        BOSS,
+        /** Carpets, hanging lamps and the like, which are in nobody's way. */
+        DECOR;
 
         static final Codec<Kind> CODEC = Names.of(Kind.class);
     }

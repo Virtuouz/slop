@@ -4,7 +4,28 @@ The library the Slop mods share. The jar of every mod that uses it contains it. 
 nothing a player notices.
 
 It has config files with `/slop reload`, the interfaces through which mods meet without knowing each
-other (`api.combat`, `api.loot`), and the world's memory (`api.memory`).
+other (`api.combat`, `api.loot`, `api.poi`), and the world's memory (`api.memory`).
+
+## Boss slots
+
+A generated place (Slop POI) can keep room for a boss and name it by ID. The mod with that boss
+registers a provider while the game starts, and neither mod depends on the other:
+
+```java
+BossSlots.register(
+        ResourceLocation.fromNamespaceAndPath("slop_bosses", "morwenna"),
+        slot -> {
+            if (!Gates.check(slot.level().getServer(), gate).open()) {
+                return BossSlots.Answer.NOT_NOW;
+            }
+            // spawn at slot.pos(), facing slot.facing(), and make it persistent
+            return BossSlots.Answer.FILLED;
+        });
+```
+
+The provider is asked on the server thread when a player is near. `FILLED` means never again;
+`NOT_NOW` means later; `DECLINED` means never. A provider that throws is logged once per slot and
+asked again with growing pauses. Gates and telling players a hint are the provider's part.
 
 ## The world's memory
 

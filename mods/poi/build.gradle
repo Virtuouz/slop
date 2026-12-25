@@ -1,5 +1,14 @@
 plugins { id 'slop.publish' }
 
+// The mod runs without the core. It only uses it for boss slots if a mod brought it along, so it
+// compiles against it and doesn't contain it; the in-game tests have it.
+evaluationDependsOn(':core')
+
+dependencies {
+    compileOnly project(path: ':core', configuration: 'namedElements')
+    gametestImplementation project(path: ':core', configuration: 'namedElements')
+}
+
 // The unit tests read the example files that the in-game tests load.
 tasks.named('test') {
     systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath

@@ -2,8 +2,10 @@ package io.github.virtuouz.slop.poi.planner;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
+
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
@@ -80,7 +82,8 @@ final class Samples {
                                 "slop_poi:line", Examples.shape("line"),
                                 "slop_poi:hub", Examples.shape("hub"),
                                 "slop_poi:net", Examples.shape("net")),
-                        TAGS),
+                        TAGS,
+                        Map.of()),
                 Examples.EVERYTHING);
     }
 

@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.poi.world;
 
 import com.mojang.serialization.DataResult;
+
 import io.github.virtuouz.slop.poi.SlopPoi;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+
 import org.jetbrains.annotations.Nullable;
 
 /** A part of a place's outline. The first piece also keeps the {@link SavedPlace}. */
@@ -62,6 +65,12 @@ public final class PlanPiece extends StructurePiece {
                 boundingBox.getCenter(),
                 why);
         return null;
+    }
+
+    /** Null in every piece but the first, and if the saved place can't be read. */
+    @Nullable
+    Prepared place() {
+        return place;
     }
 
     @Override

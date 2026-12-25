@@ -1,0 +1,10 @@
+{
+  "at": "floor",
+  "structures": [
+    "slop_poi:furniture/fallen_blade"
+  ],
+  "count": {
+    "min": 1,
+    "max": 2
+  }
+}

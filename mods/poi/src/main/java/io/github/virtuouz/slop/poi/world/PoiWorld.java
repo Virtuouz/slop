@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.world;
 
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Planner;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -38,6 +39,7 @@ public final class PoiWorld {
     }
 
     public static void register() {
+        BossSlotTicker.register();
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id("place"), STRUCTURE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("place"), PIECE);
         Registry.register(BuiltInRegistries.STRUCTURE_PLACEMENT, id("spread"), PLACEMENT);

@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
+
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,7 +34,7 @@ public final class Fields {
         return named(codec, name).optionalFieldOf(name, fallback);
     }
 
-    private static <A> Codec<A> named(Codec<A> codec, String name) {
+    static <A> Codec<A> named(Codec<A> codec, String name) {
         return new Codec<>() {
             @Override
             public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {

@@ -1,0 +1,42 @@
+{
+  "category": "treasure",
+  "size": {
+    "width": {
+      "min": 3,
+      "max": 6
+    },
+    "length": {
+      "min": 3,
+      "max": 6
+    },
+    "height": {
+      "min": 4,
+      "max": 5
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:hoard_dais",
+      "slop_poi:remains",
+      "slop_poi:blood_trail",
+      "slop_poi:coin_table",
+      "slop_poi:urns",
+      "slop_poi:chest"
+    ]
+  },
+  "inside": {
+    "loot": [
+      {
+        "id": "slop_poi:chests/valuables"
+      },
+      {
+        "id": "slop_poi:chests/hoard",
+        "min_depth": 1
+      }
+    ],
+    "guards": {
+      "min": 0,
+      "max": 2
+    }
+  }
+}

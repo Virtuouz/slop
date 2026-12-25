@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -561,7 +562,7 @@ public final class Walkthrough {
                 if (!beside(reached, pos)) {
                     add("a chest can't be reached", pos);
                 }
-            } else if (marker.kind() != Marker.Kind.FURNITURE
+            } else if ((marker.kind() == Marker.Kind.MOB || marker.kind() == Marker.Kind.BOSS)
                     && !grid.fits(pos.x(), pos.y(), pos.z())) {
                 add("no room for " + marker.id(), pos);
             }

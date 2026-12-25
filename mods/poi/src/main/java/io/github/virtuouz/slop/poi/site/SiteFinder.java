@@ -4,12 +4,7 @@ import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Random;
-import java.util.WeakHashMap;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -25,6 +20,13 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.WeakHashMap;
 
 /**
  * Finds where one place can stand near a chunk. It only asks the chunk generator, so it can run
@@ -206,7 +208,8 @@ public final class SiteFinder {
                                 area.length(),
                                 spot.height(),
                                 spot.entrance(),
-                                spot.ground());
+                                spot.ground(),
+                                dimension.map(e -> e.getKey().toString()).orElse(""));
                 return new Result(Optional.of(new Found(site, origin)), "", terrain.asked());
             }
         } catch (Terrain.OutOfColumns e) {

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
+
 import java.util.List;
 
 /**
@@ -11,9 +12,21 @@ import java.util.List;
  * @param entrance the side the way in should face
  * @param ground the ground's height for every column, row by row along x, or empty for flat ground
  *     at 0
+ * @param dimension the id of the dimension, or empty if it isn't known
  */
 public record Site(
-        String kind, int width, int length, int height, Facing entrance, List<Integer> ground) {
+        String kind,
+        int width,
+        int length,
+        int height,
+        Facing entrance,
+        List<Integer> ground,
+        String dimension) {
+    public Site(
+            String kind, int width, int length, int height, Facing entrance, List<Integer> ground) {
+        this(kind, width, length, height, entrance, ground, "");
+    }
+
     public Site {
         ground = List.copyOf(ground);
         if (!ground.isEmpty() && ground.size() != width * length) {

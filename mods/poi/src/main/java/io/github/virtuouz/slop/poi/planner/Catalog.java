@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.data.Check;
 import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.Inside;
+import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
@@ -10,6 +12,7 @@ import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -39,6 +42,10 @@ public final class Catalog {
     public static final String STYLE = "style";
     public static final String HISTORY = "history";
     public static final String SHAPE = "shape";
+    public static final String PIECE = "piece";
+
+    /** The piece that gives a goal room without one its chest. */
+    static final String CHEST_PIECE = "slop_poi:chest";
 
     /** Everything that could be read, by id. */
     public record Files(
@@ -48,7 +55,8 @@ public final class Catalog {
             Map<String, Style> styles,
             Map<String, History> histories,
             Map<String, Shape> shapes,
-            Map<String, Set<String>> roomTags) {}
+            Map<String, Set<String>> roomTags,
+            Map<String, Piece> pieces) {}
 
     /**
      * What the game has.
@@ -123,7 +131,7 @@ public final class Catalog {
         List<Problem> problems = new ArrayList<>();
         SortedMap<String, Style> styles = styles(files, known, problems);
         SortedMap<String, History> histories = histories(files, known, problems);
-        SortedMap<String, RoomType> rooms = new TreeMap<>(files.rooms());
+        SortedMap<String, RoomType> rooms = rooms(files, known, problems);
         SortedMap<String, Purpose> purposes = purposes(files, rooms, problems);
         SortedMap<String, Recipe> recipes = new TreeMap<>();
         new TreeMap<>(files.pois())
@@ -166,13 +174,15 @@ public final class Catalog {
                                             poi.site(),
                                             poi.size(),
                                             poi.rarity(),
-                                            poi.floors()),
+                                            poi.floors(),
+                                            poi.maxMobs()),
                                     purpose,
                                     rooms,
                                     files.roomTags(),
                                     files.shapes().get(purpose.shape()),
                                     styles,
-                                    histories));
+                                    histories,
+                                    files.pieces()));
                 });
         return new Catalog(recipes, problems);
     }
@@ -483,7 +493,8 @@ public final class Catalog {
             Map<String, Set<String>> roomTags,
             Shape shape,
             SortedMap<String, Style> styles,
-            SortedMap<String, History> histories) {
+            SortedMap<String, History> histories,
+            Map<String, Piece> pieces) {
         Set<String> used = new TreeSet<>();
         purpose.rooms().required().forEach(room -> used.add(room.id()));
         purpose.rooms().optional().forEach(room -> used.add(room.id()));
@@ -511,6 +522,60 @@ public final class Catalog {
                 Collections.unmodifiableMap(ofPlace),
                 Collections.unmodifiableMap(tags),
                 Collections.unmodifiableMap(ofStyle),
-                Collections.unmodifiableMap(ofHistory));
+                Collections.unmodifiableMap(ofHistory),
+                ofRooms(ofPlace, pieces));
+    }
+
+    private static Map<String, Piece> ofRooms(
+            Map<String, RoomType> rooms, Map<String, Piece> pieces) {
+        Set<String> used = new TreeSet<>();
+        used.add(CHEST_PIECE);
+        rooms.values().forEach(room -> room.pieces().values().forEach(used::addAll));
+        Map<String, Piece> here = new TreeMap<>();
+        used.stream()
+                .filter(pieces::containsKey)
+                .forEach(piece -> here.put(piece, pieces.get(piece)));
+        return Collections.unmodifiableMap(here);
+    }
+
+    /** The rooms that name only what exists. A missing piece is just missing from them. */
+    private static SortedMap<String, RoomType> rooms(
+            Files files, Known known, List<Problem> problems) {
+        SortedMap<String, RoomType> rooms = new TreeMap<>();
+        new TreeMap<>(files.rooms())
+                .forEach((id, room) -> {
+                    List<String> missing = new ArrayList<>();
+                    Inside inside = room.inside();
+                    inside.mobs().stream()
+                            .filter(mob -> !known.mob().test(mob.id()))
+                            .forEach(
+                                    mob -> missing.add("inside.mobs: there is no mob " + mob.id()));
+                    inside.loot().stream()
+                            .filter(loot -> !known.lootTable().test(loot.id()))
+                            .forEach(loot ->
+                                    missing.add(
+                                            "inside.loot: there is no loot table " + loot.id()));
+                    inside.carpet()
+                            .filter(block -> !known.block().test(block))
+                            .ifPresent(block ->
+                                    missing.add("inside.carpet: there is no block " + block));
+                    if (!missing.isEmpty()) {
+                        problems.add(new Problem(ROOM, id, String.join("; ", missing), true));
+                        return;
+                    }
+                    room.pieces().values().stream()
+                            .flatMap(List::stream)
+                            .distinct()
+                            .filter(piece -> !files.pieces().containsKey(piece))
+                            .forEach(piece ->
+                                    problems.add(
+                                            new Problem(
+                                                    ROOM,
+                                                    id,
+                                                    "pieces: there is no " + piece,
+                                                    false)));
+                    rooms.put(id, room);
+                });
+        return rooms;
     }
 }
