@@ -188,6 +188,28 @@ public final class AffixedMobs {
         }
     }
 
+    /**
+     * Gives a new mob exactly this tier, as the spawn command and the spawn eggs both do. Without
+     * keywords they are rolled.
+     */
+    public static void give(Mob mob, Tier tier, List<Keyword> keywords) {
+        assign(
+                mob,
+                tier,
+                keywords.isEmpty()
+                        ? new AffixRoller(SlopMobAffixes.CONFIG.get(), mob.level().getRandom())
+                                .rollKeywords(tier, typeOf(mob), false)
+                        : keywords,
+                false);
+    }
+
+    /** Puts a mob from {@link #give} into the world. */
+    public static void release(ServerLevel level, Mob mob) {
+        Behaviors.arrive(mob);
+        level.addFreshEntityWithPassengers(mob);
+        breakOut(level, mob);
+    }
+
     /** Gives a mob that isn't in the world yet exactly these keywords. */
     public static void assign(Mob mob, Tier tier, List<Keyword> keywords, boolean summoned) {
         Optional<Component> givenName = Optional.ofNullable(mob.getCustomName());

@@ -18,6 +18,7 @@ public final class SlopMobAffixesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
+        SpawnEggLooks.register();
         // The Diamond skeleton's bone shard is a snowball to the game.
         EntityRendererRegistry.register(EntityType.SNOWBALL, BoneShardRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(

@@ -1,0 +1,32 @@
+{
+  "category": "living",
+  "size": {
+    "width": {
+      "min": 4,
+      "max": 7
+    },
+    "length": {
+      "min": 4,
+      "max": 7
+    },
+    "height": {
+      "min": 3,
+      "max": 5
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:great_hearth",
+      "slop_poi:mess_table",
+      "slop_poi:fallen_chair",
+      "slop_poi:blood_trail",
+      "slop_poi:waiting_bench"
+    ]
+  },
+  "inside": {
+    "guards": {
+      "min": 0,
+      "max": 2
+    }
+  }
+}

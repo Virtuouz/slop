@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobLooks;
+import io.github.virtuouz.slop.mobaffixes.mob.SpawnEggs;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +31,7 @@ public final class SlopMobAffixes implements ModInitializer {
         Minibosses.register();
         BossPoses.register(Behaviors.titlesWithMoves());
         MobLooks.register();
+        SpawnEggs.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> AffixCommand.register(dispatcher, access));
     }

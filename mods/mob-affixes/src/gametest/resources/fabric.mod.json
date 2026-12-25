@@ -53,7 +53,8 @@
       "io.github.virtuouz.slop.mobaffixes.test.GiantsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.BodyGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.BreakthroughGameTest",
-      "io.github.virtuouz.slop.mobaffixes.test.AvoidanceGameTest"
+      "io.github.virtuouz.slop.mobaffixes.test.AvoidanceGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.SpawnEggGameTest"
     ]
   }
 }

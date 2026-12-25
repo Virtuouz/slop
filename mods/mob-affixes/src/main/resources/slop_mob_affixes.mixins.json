@@ -11,8 +11,10 @@
     "AggroTargetMixin",
     "CreeperAccessor",
     "CreeperMixin",
+    "DispenserBlockMixin",
     "EnderManMixin",
     "EntityMixin",
+    "EntityTypeMixin",
     "GroundPathNavigationMixin",
     "InteractionMixin",
     "LivingEntityMixin",
@@ -29,6 +31,7 @@
 
     "RangedAttackMixin",
     "SlimeMixin",
+    "SpawnEggItemMixin",
     "SpellGoalMixin",
     "SwellGoalMixin",
     "ThrownPotionMixin",

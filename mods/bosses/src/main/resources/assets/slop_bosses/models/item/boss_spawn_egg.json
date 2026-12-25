@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/template_spawn_egg",
+  "textures": {
+    "layer2": "slop_bosses:item/egg_mark_boss"
+  }
+}

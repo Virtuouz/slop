@@ -1,0 +1,11 @@
+{
+  "at": "corner",
+  "structures": [
+    "slop_poi:furniture/sacks",
+    "slop_poi:furniture/sacks_2"
+  ],
+  "count": {
+    "min": 1,
+    "max": 2
+  }
+}

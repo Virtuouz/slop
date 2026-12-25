@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +53,7 @@ public final class GearLootFunction extends LootItemConditionalFunction {
     private final TierRange tiers;
     private final Optional<ResourceLocation> type;
     private final Optional<ResourceLocation> named;
+    private final Optional<String> size;
     private final Registration registration;
 
     private GearLootFunction(
@@ -59,26 +61,33 @@ public final class GearLootFunction extends LootItemConditionalFunction {
             List<LootItemCondition> conditions,
             TierRange tiers,
             Optional<ResourceLocation> type,
-            Optional<ResourceLocation> named) {
+            Optional<ResourceLocation> named,
+            Optional<String> size) {
         super(conditions);
         this.registration = registration;
         this.tiers = tiers;
         this.type = type;
         this.named = named;
+        this.size = size;
     }
 
     /** Each mod's function is a type of its own, so that it is written under its own ID. */
     private static final class Registration {
         private final GearLoot.Roller roller;
+        private final Optional<DataComponentType<String>> size;
         private LootItemFunctionType<GearLootFunction> type;
 
-        private Registration(GearLoot.Roller roller) {
+        private Registration(GearLoot.Roller roller, Optional<DataComponentType<String>> size) {
             this.roller = roller;
+            this.size = size;
         }
     }
 
-    public static void register(ResourceLocation id, GearLoot.Roller roller) {
-        Registration registration = new Registration(roller);
+    public static void register(
+            ResourceLocation id,
+            GearLoot.Roller roller,
+            Optional<DataComponentType<String>> component) {
+        Registration registration = new Registration(roller, component);
         MapCodec<GearLootFunction> codec =
                 RecordCodecBuilder.mapCodec(i ->
                         commonFields(i)
@@ -90,16 +99,20 @@ public final class GearLootFunction extends LootItemConditionalFunction {
                                                         .forGetter(f -> f.type),
                                                 ResourceLocation.CODEC
                                                         .optionalFieldOf("named")
-                                                        .forGetter(f -> f.named)))
+                                                        .forGetter(f -> f.named),
+                                                Codec.STRING
+                                                        .optionalFieldOf("size")
+                                                        .forGetter(f -> f.size)))
                                 .apply(
                                         i,
-                                        (conditions, tiers, type, named) ->
+                                        (conditions, tiers, type, named, size) ->
                                                 new GearLootFunction(
                                                         registration,
                                                         conditions,
                                                         tiers,
                                                         type,
-                                                        named)));
+                                                        named,
+                                                        size)));
         registration.type = new LootItemFunctionType<>(codec);
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, id, registration.type);
     }
@@ -117,6 +130,11 @@ public final class GearLootFunction extends LootItemConditionalFunction {
                         new LootRequest(tiers.min(), tiers.max(), type, Optional.empty(), named),
                         context.getLevel(),
                         context.getRandom())
+                .map(gear -> {
+                    registration.size.ifPresent(
+                            component -> size.ifPresent(name -> gear.set(component, name)));
+                    return gear;
+                })
                 .orElse(ItemStack.EMPTY);
     }
 }

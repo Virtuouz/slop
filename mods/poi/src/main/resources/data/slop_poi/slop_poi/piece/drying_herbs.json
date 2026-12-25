@@ -1,0 +1,10 @@
+{
+  "at": "ceiling",
+  "structures": [
+    "slop_poi:furniture/drying_herbs"
+  ],
+  "count": {
+    "min": 1,
+    "max": 4
+  }
+}

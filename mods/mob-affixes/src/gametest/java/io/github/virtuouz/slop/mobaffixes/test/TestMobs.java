@@ -68,7 +68,7 @@ final class TestMobs {
      * Keeps the chunks around the test ticking. Only its own does by itself, and a mob or a bolt a
      * few blocks further may be in the next one, where it isn't found.
      */
-    private static void loadAround(GameTestHelper helper) {
+    static void loadAround(GameTestHelper helper) {
         keepTicking(
                 helper.getLevel(),
                 ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(POS)), 1).toList());
