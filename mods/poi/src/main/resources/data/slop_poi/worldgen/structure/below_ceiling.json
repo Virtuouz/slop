@@ -1,0 +1,8 @@
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:below_ceiling",
+  "biomes": "#slop_poi:has_place/below_ceiling",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "beard_box",
+  "spawn_overrides": {}
+}
