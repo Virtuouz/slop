@@ -11,6 +11,8 @@ import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleFunction;
@@ -46,6 +48,8 @@ class StrikeTest {
         strikes("dagger", 2.0, false);
         strikes("axe", 1.0, false);
         strikes("hammer", 0.8, true);
+        // Added by files only, by the pack of the game tests.
+        strikes("glaive", 1.0, true);
     }
 
     /** Its longer wind-up is taken from the way back, at every speed and damage a tier gives. */
@@ -161,9 +165,17 @@ class StrikeTest {
     private static JsonElement json(String root, String path) throws IOException {
         try (var in =
                 StrikeTest.class.getResourceAsStream(root + "slop_combat/" + path + ".json")) {
-            return in == null
-                    ? null
-                    : JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            if (in != null) {
+                return JsonParser.parseString(
+                        new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
+            Path added =
+                    Path.of(
+                            "src/gametest/resources",
+                            root.replace("slop_combat", "slop_combat_test"),
+                            "slop_combat",
+                            path + ".json");
+            return Files.exists(added) ? JsonParser.parseString(Files.readString(added)) : null;
         }
     }
 }

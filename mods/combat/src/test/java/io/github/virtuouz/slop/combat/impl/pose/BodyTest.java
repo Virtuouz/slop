@@ -475,6 +475,20 @@ class BodyTest {
         }
     }
 
+    /** Seen by its owner, a shaft in both hands is beside the arms and doesn't come out of them. */
+    @Test
+    void aShaftStaysClearOfTheForearms() throws Exception {
+        for (List<double[]> poses : all(shipped("hammer"))) {
+            for (double[] pose : poses) {
+                OwnView view = OwnView.of(pose, 1, 1.4F, Holding.BOTH, false);
+                for (OwnView.Held held : List.of(view.main(), view.other())) {
+                    double angle = Math.toDegrees(held.blade().angle(held.arm().forearm()));
+                    assertTrue(angle > 24.9, "only " + angle);
+                }
+            }
+        }
+    }
+
     private static void through(OwnView.Held held, double[] hand) {
         Vector3f at = new Vector3f((float) hand[0], (float) hand[1], (float) -hand[2]);
         // The weapon's line goes through the hand's middle.

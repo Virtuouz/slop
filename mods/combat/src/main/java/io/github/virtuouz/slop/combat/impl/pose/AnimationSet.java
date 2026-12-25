@@ -95,6 +95,17 @@ public record AnimationSet(
         System.arraycopy(numbers, 0, pose, channel.at(), numbers.length);
     }
 
+    /** Each file is read once, and what is kept for it is looked up often. */
+    @Override
+    public boolean equals(Object other) {
+        return this == other;
+    }
+
+    @Override
+    public int hashCode() {
+        return System.identityHashCode(this);
+    }
+
     /**
      * The light attack at this place of the combo.
      *

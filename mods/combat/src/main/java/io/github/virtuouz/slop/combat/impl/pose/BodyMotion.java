@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +33,16 @@ public final class BodyMotion {
     // How a weapon is stopped short by what it hits: how fast, and how long it takes to go on.
     private static final double BITE = 0.8;
     private static final double BITTEN = 4;
-    private static final int KEPT = 32;
+    // A combo comes around again, for everybody with such a weapon, and a movement takes a while to
+    // work out. Those that nobody used for longest are forgotten.
+    private static final int KEPT = 256;
+    private static final Map<Planned, Flow> FLOWS =
+            new LinkedHashMap<>(KEPT, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<Planned, Flow> eldest) {
+                    return size() > KEPT;
+                }
+            };
     // Two moments this far apart tell a speed.
     private static final double LITTLE = 0.05;
 
@@ -55,8 +64,9 @@ public final class BodyMotion {
         }
     }
 
-    /** What a {@link Flow} is made of, besides the weapon. */
+    /** What a {@link Flow} is made of. */
     private record Planned(
+            AnimationSet set,
             @Nullable Blow before, Blow attack, @Nullable Blow after, double press) {}
 
     private enum Doing {
@@ -71,8 +81,6 @@ public final class BodyMotion {
     private Doing doing = Doing.STANDING;
     // The attack that is drawn back or swung, and the one that follows if the player goes on.
     private Flow flow;
-    // The combo comes around again, and a movement takes a while to work out.
-    private final Map<Planned, Flow> flows = new HashMap<>();
     private Blow blow;
     // The one it goes on from, if it doesn't come out of the stance.
     @Nullable private Blow last;
@@ -106,7 +114,6 @@ public final class BodyMotion {
         if (next == set) {
             return;
         }
-        flows.clear();
         if (set == null || next == null) {
             set = next;
             doing = Doing.STANDING;
@@ -203,11 +210,8 @@ public final class BodyMotion {
     }
 
     private Flow flow(@Nullable Blow before, Blow attack, @Nullable Blow after, double press) {
-        if (flows.size() >= KEPT) {
-            flows.clear();
-        }
-        return flows.computeIfAbsent(
-                new Planned(before, attack, after, press),
+        return FLOWS.computeIfAbsent(
+                new Planned(set, before, attack, after, press),
                 planned -> newFlow(before, attack, after, press));
     }
 

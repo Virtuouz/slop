@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Quaternionf;
@@ -47,6 +49,13 @@ class FlowTest {
         }
     }
 
+    /** A kind of weapon that only files add, which the game tests' pack does. */
+    private static AnimationSet added(String name) throws Exception {
+        Path at = Path.of("src/gametest/resources/assets/slop_combat_test/slop_combat/animation");
+        String json = Files.readString(at.resolve(name + ".json"));
+        return AnimationSet.read(JsonParser.parseString(json).getAsJsonObject());
+    }
+
     private static List<Combo> combos() throws Exception {
         Hands main = Hands.MAIN;
         return List.of(
@@ -73,7 +82,15 @@ class FlowTest {
                         2,
                         new double[] {12.5, 12.5, 12.5, 12.5, 15},
                         new Hands[] {main, Hands.OTHER, main, Hands.OTHER, Hands.BOTH},
-                        new int[] {0, 0, 1, 1, 0}));
+                        new int[] {0, 0, 1, 1, 0}),
+                new Combo(
+                        "glaive",
+                        added("glaive"),
+                        Holding.BOTH,
+                        6,
+                        new double[] {24, 24},
+                        new Hands[] {main, main},
+                        new int[] {0, 1}));
     }
 
     /** What moves, at one moment. */
