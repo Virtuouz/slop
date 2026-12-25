@@ -47,6 +47,7 @@
       "io.github.virtuouz.slop.mobaffixes.test.WitchAbilityGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.EvokerAbilityGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.LoadGameTest",
+      "io.github.virtuouz.slop.mobaffixes.test.WorkGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.GiantsGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.BodyGameTest",
       "io.github.virtuouz.slop.mobaffixes.test.BreakthroughGameTest",
