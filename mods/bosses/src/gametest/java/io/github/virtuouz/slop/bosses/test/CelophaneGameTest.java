@@ -371,6 +371,8 @@ public final class CelophaneGameTest implements FabricGameTest {
                                         && run.orElseThrow().clock() == clock[0],
                                 "She waits behind the hole");
                         island.scene.check(island.celophanes().isEmpty(), "Not yet down");
+                        island.scene.check(
+                                CelophaneArrival.heldChunks() == 0, "Nothing held meanwhile");
                         island.join(player, 8.5, 40.5);
                         stage[0]++;
                     }
@@ -410,7 +412,48 @@ public final class CelophaneGameTest implements FabricGameTest {
             island.scene.check(island.celophanes().isEmpty(), "She is gone again");
             island.scene.check(island.beam().isEmpty(), "And her beam");
             island.scene.check(island.stands(built), "Nothing cleared");
+            island.scene.check(CelophaneArrival.heldChunks() == 0, "And its chunks let go");
             island.finish();
+        });
+    }
+
+    /** Built where nobody has been for long: it goes too, and the chunk is let go afterwards. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_far", timeoutTicks = 100_000)
+    public void whatStandsInAChunkThatWasNotLoadedGoesToo(GameTestHelper helper) {
+        Island island = new Island(helper, 194);
+        ServerLevel end = island.end;
+        BlockPos far = new BlockPos(-165, 70, 60);
+        ChunkPos there = new ChunkPos(far);
+        end.getChunk(there.x, there.z);
+        Arena.set(end, far, Blocks.COBBLESTONE.defaultBlockState());
+        island.player(8.5, 40.5, GameType.CREATIVE);
+        int[] stage = new int[1];
+        boolean[] held = new boolean[1];
+        helper.onEachTick(() -> {
+            end.getDragons().forEach(EnderDragon::discard);
+            held[0] |= CelophaneArrival.heldChunks() > 0;
+            boolean loaded = end.getChunkSource().getChunkNow(there.x, there.z) != null;
+            if (stage[0] == 0 && !loaded) {
+                CelophaneArrival.call(end);
+                stage[0]++;
+            } else if (stage[0] == 1
+                    && CelophaneArrival.state(end) == State.DONE
+                    && !ArenaReset.isRunning(end)
+                    && CelophaneArrival.heldChunks() == 0) {
+                stage[0]++;
+            } else if (stage[0] == 2 && !loaded) {
+                // Let go: it has unloaded again.
+                end.getChunk(there.x, there.z);
+                island.scene.check(end.getBlockState(far).isAir(), "Gone: it was far away");
+                island.finish();
+                stage[0]++;
+            }
+        });
+        helper.succeedWhen(() -> {
+            island.scene.check(stage[0] == 3, "Not there yet: stage " + stage[0]);
+            island.scene.check(held[0], "The island was held");
+            island.scene.check(
+                    end.getChunkSource().getChunkNow(0, 10) == null, "Unloading for who follows");
         });
     }
 

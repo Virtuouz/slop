@@ -4,7 +4,9 @@ import static io.github.virtuouz.slop.bosses.client.beam.Mesh.blend;
 import static io.github.virtuouz.slop.bosses.client.beam.Mesh.color;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import io.github.virtuouz.slop.bosses.beam.BeamFootprint;
 import java.util.Collection;
+import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.ClipContext;
@@ -25,6 +27,8 @@ final class BeamRenderer {
     private static final float[] DARK = {0.16F, 0.0F, 0.22F};
     private static final float[] WARN = {1F, 0.16F, 0.62F};
     private static final float[] VIOLET = {0.55F, 0.22F, 0.95F};
+
+    private static final float[] GOLD = {1F, 0.8F, 0.3F};
 
     private static final int SIDES = 16;
     private static final double PIECE = 4;
@@ -74,15 +78,19 @@ final class BeamRenderer {
                         : beam.shape.aimAt(tick - 1).lerp(beam.shape.aimAt(tick), column - tick);
         Vec3 end = beam.shape.end(aim);
         double radius = beam.definition.radius();
+        // Out of an opening it starts narrow, with a light no larger than lets the opening be seen.
+        double mouth = beam.definition.sourceRadius().orElse(0.0);
+        neck = mouth > 0 ? Math.min(1, mouth / radius) : Double.NaN;
+        boolean narrow = mouth > 0;
         switch (beam.phase(age - beam.age)) {
-            case CHARGE -> gathering(mesh, start, radius, age / clock.silence(), age, soft);
-            case SILENCE -> held(mesh, start, radius, age, soft);
+            case CHARGE -> gathering(mesh, start, radius, mouth, age / clock.silence(), age, soft);
+            case SILENCE -> held(mesh, start, narrow ? mouth : radius * 0.55, age, soft);
             case LINE -> {
                 float share = (age - clock.line()) / 4;
                 Vec3 reach = start.lerp(end, Math.min(1, share));
                 tube(mesh, start, reach, 0.34, PINK, soft ? 0.5 : 0.75, age, true, 0);
                 tube(mesh, start, reach, 0.14, WHITE, soft ? 0.8 : 1, age, false, 0);
-                orb(mesh, start, radius * 0.45, WHITE, PINK, age, soft);
+                orb(mesh, start, narrow ? mouth * 0.6 : radius * 0.45, WHITE, PINK, age, soft);
             }
             case COLUMN -> {
                 double open = radius * Math.min(1, (column + 1) / 4);
@@ -93,7 +101,7 @@ final class BeamRenderer {
                 orb(
                         mesh,
                         start,
-                        radius * 1.25 * Math.min(1, 0.5 + column / 8),
+                        (narrow ? mouth * 1.1 : radius * 1.25) * Math.min(1, 0.5 + column / 8),
                         WHITE,
                         PINK,
                         age,
@@ -102,7 +110,7 @@ final class BeamRenderer {
             case FADE -> {
                 double left = 1 - (age - clock.fade()) / Math.max(1, clock.fire() - clock.fade());
                 column(mesh, start, end, radius * left * left, left * 0.8, age, soft);
-                orb(mesh, start, radius * 1.25 * left, PALE, VIOLET, age, soft);
+                orb(mesh, start, (narrow ? mouth : radius * 1.25) * left, PALE, VIOLET, age, soft);
             }
             default -> {}
         }
@@ -135,6 +143,19 @@ final class BeamRenderer {
         mesh.begin(BeamTextures.plain, false);
         sides(mesh, start, end, radius, rgb, alpha, age * 0.05F, 0, 0);
         mesh.end();
+    }
+
+    // The beam being drawn: its width at the start as a share of the full, or NaN. All drawing is
+    // on one thread.
+    private static double neck = Double.NaN;
+
+    /** How wide a part of the column is this far along, as a share of its radius. */
+    private static double width(double along, double radius) {
+        if (Double.isNaN(neck)) {
+            return Math.min(1, 0.45 + along / 10);
+        }
+        double share = Math.min(1, along / Math.max(1, radius * 2.4));
+        return neck + (1 - neck) * share;
     }
 
     /** Two directions across the line. */
@@ -214,8 +235,8 @@ final class BeamRenderer {
                 double s = length * piece / pieces;
                 double t = length * (piece + 1) / pieces;
                 // It starts narrow at the source and ends in thin air.
-                double atS = radius * Math.min(1, 0.45 + s / 10);
-                double atT = radius * Math.min(1, 0.45 + t / 10);
+                double atS = radius * width(s, radius);
+                double atT = radius * width(t, radius);
                 int colorS = color(rgb, alpha * Math.min(1, (length - s) / 24));
                 int colorT = color(rgb, alpha * Math.min(1, (length - t) / 24));
                 Vec3 p = start.add(axes[0].scale(s));
@@ -247,7 +268,7 @@ final class BeamRenderer {
                 for (int end2 = 0; end2 < 2; end2++) {
                     double s = length * (piece + end2) / pieces;
                     double turn = s * 0.16 - age * 0.14 + strand * Math.PI * 2 / 3;
-                    double wide = radius * Math.min(1, 0.45 + s / 10);
+                    double wide = radius * width(s, radius);
                     Vec3 at = start.add(axes[0].scale(s));
                     for (int lip = 0; lip < 2; lip++) {
                         double angle = turn + lip * 0.13;
@@ -280,7 +301,7 @@ final class BeamRenderer {
         Vec3[] axes = across(way);
         mesh.begin(BeamTextures.plain, true);
         for (double s = (age * 1.1) % 22; s < length - 4; s += 22) {
-            double wide = radius * Math.min(1, 0.45 + s / 10);
+            double wide = radius * width(s, radius);
             double fade = light * Math.min(1, (length - s) / 24) * Math.min(1, s / 8);
             for (int side = 0; side < SIDES; side++) {
                 double a = Math.PI * 2 * side / SIDES;
@@ -349,30 +370,40 @@ final class BeamRenderer {
 
     /** Blue, then pink, then white: motes fall into a light that grows. */
     private static void gathering(
-            Mesh mesh, Vec3 start, double radius, double share, float age, boolean soft) {
+            Mesh mesh,
+            Vec3 start,
+            double radius,
+            double mouth,
+            double share,
+            float age,
+            boolean soft) {
         float[] rgb =
                 share < 0.5
                         ? blend(BLUE, PINK, share * 2 - 0.2)
                         : blend(PINK, WHITE, share * 2 - 1.1);
         double grown = 0.25 + 0.75 * share;
-        orb(mesh, start, radius * 1.25 * grown, blend(rgb, WHITE, 0.45), rgb, age, soft);
+        double size = mouth > 0 ? mouth * (0.1 + 0.75 * share * share) : radius * 1.25 * grown;
+        orb(mesh, start, size, blend(rgb, WHITE, 0.45), rgb, age, soft);
+        // Motes fall in from as far as the light asks for.
+        double reach = mouth > 0 ? mouth * 3 : radius;
         mesh.begin(BeamTextures.plain, true);
         int motes = (int) (90 + 170 * share);
         for (int i = 0; i < motes; i++) {
             double speed = 0.016 + 0.014 * random(i, 1);
             double life = (age * speed + random(i, 2)) % 1;
             Vec3 way = direction(i);
-            double away = radius * (1.1 + 3.6 * (1 - life * life));
+            double away = reach * (1.1 + 3.6 * (1 - life * life));
             Vec3 head = start.add(way.scale(away));
             Vec3 tail = start.add(way.scale(away + 0.6 + 2.2 * life));
-            streak(mesh, head, tail, 0.2 + 0.2 * random(i, 3), color(rgb, life * 1.6));
+            double thick = (0.2 + 0.2 * random(i, 3)) * (mouth > 0 ? 0.6 : 1);
+            streak(mesh, head, tail, thick, color(rgb, life * 1.6));
         }
         mesh.end();
     }
 
     /** The silence: nothing moves any more but one small, hard point. */
-    private static void held(Mesh mesh, Vec3 start, double radius, float age, boolean soft) {
-        orb(mesh, start, radius * 0.55, WHITE, PALE, age, soft);
+    private static void held(Mesh mesh, Vec3 start, double size, float age, boolean soft) {
+        orb(mesh, start, size, WHITE, PALE, age, soft);
     }
 
     private static void orb(
@@ -424,8 +455,23 @@ final class BeamRenderer {
         double strength = shown * (0.75 + 0.25 * near) * (1 + 0.08 * Math.sin(age * 0.15));
         float scroll = age * 0.012F;
 
+        // Light runs through the marked ground toward where the sweep begins, or toward the source
+        // for a beam that doesn't sweep. It stands still for who asked for no flashes.
+        Vec3 source = beam.shape.start();
+        ToDoubleFunction<BeamFootprint.Cell> band = cell -> {
+            if (soft) {
+                return 0.3;
+            }
+            double along =
+                    cell.first()
+                            + Math.hypot(cell.x() + 0.5 - source.x, cell.z() + 0.5 - source.z)
+                                    * 0.6;
+            double wave = 0.5 + 0.5 * Math.sin((along + age * 0.8) * Math.PI * 2 / 18);
+            return wave * wave * wave;
+        };
+
         mesh.begin(BeamTextures.plain, false);
-        int dark = color(DARK, 0.5 * strength);
+        int dark = color(DARK, 0.68 * strength);
         for (GroundPiece piece : beam.warning) {
             if (piece.cell().last() >= column - 1) {
                 fill(mesh, piece, 0.02, 0, dark);
@@ -439,17 +485,17 @@ final class BeamRenderer {
             if (cell.last() < column - 1) {
                 continue;
             }
-            // A slow swell runs over the ground the way the beam will go.
-            double swell =
-                    soft ? 0 : Math.max(0, Math.sin((cell.first() * 0.5 - age) * 0.2)) * 0.45;
-            fill(mesh, piece, 0.03, scroll, color(blend(WARN, PALE, swell), 0.8 * strength));
+            double lit = band.applyAsDouble(cell);
+            float[] rgb = blend(blend(VIOLET, WARN, Math.min(1, lit * 2)), PALE, lit * lit);
+            fill(mesh, piece, 0.03, scroll, color(rgb, (0.85 + 0.15 * lit) * strength));
         }
         mesh.end();
 
         mesh.begin(BeamTextures.plain, false);
-        int rim = color(PALE, shown);
-        int low = color(WARN, 0.75 * strength);
-        int high = color(WARN, 0);
+        int gold = color(GOLD, shown);
+        int white = color(WHITE, shown);
+        int low = color(WARN, 0.85 * strength);
+        int high = color(VIOLET, 0);
         for (GroundPiece piece : beam.warning) {
             var cell = piece.cell();
             if (cell.last() < column - 1) {
@@ -461,19 +507,49 @@ final class BeamRenderer {
                 double az = cell.z() + e[i + 1];
                 double bx = cell.x() + e[i + 2];
                 double bz = cell.z() + e[i + 3];
-                double wx = e[i + 4] * 0.2;
-                double wz = e[i + 5] * 0.2;
+                double wx = e[i + 4];
+                double wz = e[i + 5];
                 double y = cell.y() + 0.045;
-                mesh.vertex(ax, y, az, 0, 0, rim);
-                mesh.vertex(bx, y, bz, 0, 0, rim);
-                mesh.vertex(bx + wx, y, bz + wz, 0, 0, rim);
-                mesh.vertex(ax + wx, y, az + wz, 0, 0, rim);
-                // A low curtain along the border, to be seen from the side and from within.
-                mesh.vertex(ax, y, az, 0, 0, low);
-                mesh.vertex(bx, y, bz, 0, 0, low);
-                mesh.vertex(bx, y + 1.4, bz, 0, 0, high);
-                mesh.vertex(ax, y + 1.4, az, 0, 0, high);
+                // A broad gold border with a white line outermost.
+                strip(mesh, ax, az, bx, bz, y, wx * 0.36, wz * 0.36, gold);
+                strip(mesh, ax, az, bx, bz, y + 0.005, wx * 0.12, wz * 0.12, white);
+                // A curtain along the border, to be seen from the side and from within.
+                mesh.vertex(ax, y, az, 0, 0, gold);
+                mesh.vertex(bx, y, bz, 0, 0, gold);
+                mesh.vertex(bx, y + 0.45, bz, 0, 0, low);
+                mesh.vertex(ax, y + 0.45, az, 0, 0, low);
+                mesh.vertex(ax, y + 0.45, az, 0, 0, low);
+                mesh.vertex(bx, y + 0.45, bz, 0, 0, low);
+                mesh.vertex(bx, y + 2.4, bz, 0, 0, high);
+                mesh.vertex(ax, y + 2.4, az, 0, 0, high);
             }
+        }
+        mesh.end();
+
+        // Posts of light stand all over the marked ground, so that who stands in it sees them
+        // around at the height of the eyes.
+        mesh.begin(BeamTextures.plain, false);
+        for (GroundPiece piece : beam.warning) {
+            var cell = piece.cell();
+            if (cell.last() < column - 1
+                    || Math.floorMod(cell.x(), 3) != 0
+                    || Math.floorMod(cell.z(), 3) != 0
+                    || !cell.marks(cell.x() + 0.5, cell.z() + 0.5)) {
+                continue;
+            }
+            double lit = band.applyAsDouble(cell);
+            Vec3 foot = new Vec3(cell.x() + 0.5, cell.y(), cell.z() + 0.5);
+            Vec3 side =
+                    foot.subtract(mesh.camera())
+                            .cross(new Vec3(0, 1, 0))
+                            .normalize()
+                            .scale(0.07 + 0.05 * lit);
+            Vec3 top = foot.add(0, 1.7 + 1.1 * lit, 0);
+            int bottom = color(blend(WARN, WHITE, lit), (0.75 + 0.25 * lit) * strength);
+            mesh.vertex(foot.subtract(side), 0, 0, bottom);
+            mesh.vertex(foot.add(side), 0, 0, bottom);
+            mesh.vertex(top.add(side), 0, 0, high);
+            mesh.vertex(top.subtract(side), 0, 0, high);
         }
         mesh.end();
 
@@ -499,6 +575,23 @@ final class BeamRenderer {
             }
         }
         mesh.end();
+    }
+
+    /** A flat strip inward from a border. */
+    private static void strip(
+            Mesh mesh,
+            double ax,
+            double az,
+            double bx,
+            double bz,
+            double y,
+            double wx,
+            double wz,
+            int color) {
+        mesh.vertex(ax, y, az, 0, 0, color);
+        mesh.vertex(bx, y, bz, 0, 0, color);
+        mesh.vertex(bx + wx, y, bz + wz, 0, 0, color);
+        mesh.vertex(ax + wx, y, az + wz, 0, 0, color);
     }
 
     private static void fill(Mesh mesh, GroundPiece piece, double lift, float scroll, int color) {

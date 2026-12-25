@@ -36,14 +36,18 @@ The boss `placeholder` is a plain figure for trying these out.
 
 ## Celophane's arrival
 
-When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, her eye looks
-through the hole and she comes down north of the exit portal. Her face opens and a
-[great beam](BEAMS.md) charges for 8 seconds. **It kills, and it takes everything players built on
+When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, her face looks
+through the hole until it has found you, and she comes down north of the exit portal. Her face
+opens along its crack and a [great beam](BEAMS.md) gathers in it for 8 seconds. **It kills, and it takes everything players built on
 the End's main island with it, chests included** (contents drop). The obsidian towers stay, and
 whoever stands right behind one is safe. Then the fight begins (still to come).
 
 - A world whose dragon had already died when the mod was installed never gets this visit, and no
   later dragon brings it.
+- The ground the beam will strike is marked all the while it charges, with a gold border. Behind
+  a tower is a gap in the marking.
+- All of the island is cleared, also what stands where nobody is: its chunks are loaded while her
+  scene plays.
 - While nobody is on the island, the scene waits. It goes on after a restart; a beam charges anew.
 - A dragon that is being summoned or lives holds her beam back.
 - To switch it off: `celophane_after_first_dragon` in `config/slop_bosses_arrival.json`. A first

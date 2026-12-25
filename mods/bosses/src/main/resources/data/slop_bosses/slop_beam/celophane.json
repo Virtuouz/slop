@@ -1,5 +1,6 @@
 {
   "radius": 10,
+  "source_radius": 1.1,
   "length": 128,
   "charge_seconds": 8,
   "silence_seconds": 1,

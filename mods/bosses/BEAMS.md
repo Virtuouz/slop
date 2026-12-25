@@ -27,6 +27,7 @@ For operators.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `radius` | 6 | Of the column: what is hit and what is drawn |
+| `source_radius` | none | For a beam out of a face or hand: how wide it is drawn there. It widens to `radius` on its way |
 | `length` | 128 | From its start |
 | `charge_seconds` | 7 | Light gathers, from blue over pink to white |
 | `silence_seconds` | 1 | All sounds stop |

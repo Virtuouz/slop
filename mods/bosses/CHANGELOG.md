@@ -23,11 +23,13 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - A data pack can gate a boss: a scene that would place one doesn't start while
   `<namespace>:spawn/<boss>` is closed, and players near learn why. The command is never gated. No
   gate comes with the mod.
+- A great beam's marking on the ground has a gold border, light that runs through it and posts
+  of light to be seen from within.
 - Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step.
 - A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
   shaders: `/slop_bosses hole`.
-- Celophane arrives when the first Ender Dragon dies: the sky breaks, and her beam clears what
-  players built on the End's main island, chests included. `config/slop_bosses_arrival.json`
+- Celophane arrives when the first Ender Dragon dies: the sky breaks, her face looks through it,
+  and her beam clears what players built on the End's main island, chests included. `config/slop_bosses_arrival.json`
   switches it off.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.client.beam;
 
 import io.github.virtuouz.slop.bosses.beam.BeamFootprint;
 import java.util.Arrays;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 
 /**
@@ -13,6 +14,37 @@ import net.minecraft.core.BlockPos;
 record GroundPiece(BeamFootprint.Cell cell, float[] quads, float[] edges) {
     long key() {
         return BlockPos.asLong(cell.x(), (int) Math.floor(cell.y() * 2), cell.z());
+    }
+
+    /** With a border also along the sides beside ground that is wholly sheltered. */
+    GroundPiece beside(Set<Long> sheltered) {
+        int[][] sides = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        Floats more = null;
+        for (int[] side : sides) {
+            boolean shelter = false;
+            // Also a step up or down.
+            for (int up = -1; up <= 1; up++) {
+                shelter |=
+                        sheltered.contains(
+                                BeamFootprint.key(
+                                        cell.x() + side[0], cell.y() + up, cell.z() + side[1]));
+            }
+            if (!shelter) {
+                continue;
+            }
+            if (more == null) {
+                more = new Floats();
+                more.add(edges);
+            }
+            float at = side[0] + side[1] < 0 ? 0 : 1;
+            float inward = at == 0 ? 1 : -1;
+            if (side[0] != 0) {
+                more.add(at, 0, at, 1, inward, 0);
+            } else {
+                more.add(0, at, 1, at, 0, inward);
+            }
+        }
+        return more == null ? this : new GroundPiece(cell, quads, more.array());
     }
 
     static GroundPiece of(BeamFootprint.Cell cell) {

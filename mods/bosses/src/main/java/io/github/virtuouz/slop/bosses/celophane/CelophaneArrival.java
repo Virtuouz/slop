@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.EndReason;
 import io.github.virtuouz.slop.bosses.scene.SceneRun;
 import io.github.virtuouz.slop.bosses.scene.SceneSteps;
@@ -41,6 +42,9 @@ public final class CelophaneArrival {
     public static final ResourceLocation ENTRANCE = SlopBosses.id("celophane_entrance");
     public static final ResourceLocation RETURN = SlopBosses.id("celophane_return");
 
+    /** What her beam clears. */
+    static final ResourceLocation ISLAND = SlopBosses.id("end_island");
+
     /** The middle of the End's main island, where the scenes play. */
     static final Vec3 MIDDLE = new Vec3(0.5, 64, 0.5);
 
@@ -53,6 +57,7 @@ public final class CelophaneArrival {
         SceneSteps.register(BeamClearStep.TYPE, BeamClearStep.CODEC);
         SceneSteps.register(ArrivedStep.TYPE, ArrivedStep.CODEC);
         BeamClearStep.register();
+        IslandChunks.register();
         ServerTickEvents.END_WORLD_TICK.register(CelophaneArrival::tick);
     }
 
@@ -97,6 +102,7 @@ public final class CelophaneArrival {
     public static void forget(ServerLevel end) {
         ArrivalSaved saved = ArrivalSaved.get(end);
         saved.cleared = false;
+        saved.clearing = false;
         saved.seen = false;
         set(saved, State.NONE, null);
     }
@@ -140,11 +146,37 @@ public final class CelophaneArrival {
         saved.setDirty();
     }
 
+    /** How many chunks of the island are held loaded for the clearing. For tests. */
+    public static int heldChunks() {
+        return IslandChunks.held();
+    }
+
+    /**
+     * The island's chunks are held from when her scene plays until what was built is gone, so that
+     * the reset reaches all of it. Not while nobody is there: the scene and the reset wait then.
+     */
+    private static void chunks(ServerLevel level, ArrivalSaved saved) {
+        if (saved.clearing && !ArenaReset.isRunning(level)) {
+            saved.clearing = false;
+            saved.setDirty();
+        }
+        boolean coming =
+                saved.state == State.PLAYING
+                        && !saved.cleared
+                        && Scenes.running(level).stream()
+                                .anyMatch(run -> run.uuid().equals(saved.run) && !run.isPaused());
+        IslandChunks.tick(level, !level.players().isEmpty() && (coming || saved.clearing));
+    }
+
     private static void tick(ServerLevel level) {
-        if (level.dimension() != Level.END || level.getGameTime() % 20 != 0) {
+        if (level.dimension() != Level.END) {
             return;
         }
         ArrivalSaved saved = ArrivalSaved.get(level);
+        chunks(level, saved);
+        if (level.getGameTime() % 20 != 0) {
+            return;
+        }
         if (saved.state == State.PLAYING) {
             SceneRun run =
                     Scenes.running(level).stream()

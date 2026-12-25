@@ -9,7 +9,7 @@
     {"at": 0, "type": "slop_bosses:celophane_arrival"},
     {"at": 4, "type": "slop_bosses:sound", "sound": "minecraft:block.glass.break", "pitch": 0.5, "volume": 4, "everywhere": true},
     {"at": 4, "type": "slop_bosses:shake", "strength": 0.4, "seconds": 1},
-    {"at": 4, "safe": true, "type": "slop_bosses:sky", "effect": "crack", "yaw": 180, "elevation": 40, "seed": 7, "layer": "slop_bosses:celophane_eye"},
+    {"at": 4, "safe": true, "type": "slop_bosses:sky", "effect": "crack", "yaw": 180, "elevation": 40, "seed": 7, "layer": "slop_bosses:celophane_face"},
     {"at": 7, "type": "slop_bosses:sound", "sound": "minecraft:block.glass.break", "pitch": 0.5, "volume": 1, "everywhere": true},
     {"at": 7, "type": "slop_bosses:sound", "sound": "minecraft:entity.lightning_bolt.thunder", "pitch": 0.6, "volume": 0.6, "everywhere": true},
     {"at": 7, "type": "slop_bosses:shake", "strength": 1, "seconds": 2.5},

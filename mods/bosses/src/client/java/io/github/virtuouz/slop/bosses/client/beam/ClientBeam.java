@@ -88,6 +88,8 @@ final class ClientBeam {
             warning = built;
         }
         if (building.done()) {
+            var sheltered = building.sheltered();
+            built.replaceAll(piece -> piece.beside(sheltered));
             warning = built;
             first = false;
             building = null;

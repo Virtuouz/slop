@@ -55,6 +55,9 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
                                             .forGetter(BeamClearStep::area))
                             .apply(i, BeamClearStep::new));
 
+    // From the middle of her head's hitbox to the opening of her face.
+    private static final Vec3 FACE = new Vec3(0, -0.9, 0.3);
+
     // The beams of running scenes. They are not saved: after a restart one is fired again.
     private static final Map<UUID, BeamHandle> FIRED = new ConcurrentHashMap<>();
 
@@ -99,6 +102,9 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
             if (dragonAbout(level)) {
                 return false;
             }
+            if (waitsForIsland(context)) {
+                return false;
+            }
             Vec3 origin = context.origin();
             BeamPath path =
                     BeamPath.sweep(
@@ -107,7 +113,7 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
                                     .toList());
             Optional<BeamHandle> handle =
                     GreatBeams.fire(
-                            level, beam, BeamSource.of(boss, "head", Vec3.ZERO), path, boss);
+                            level, beam, BeamSource.of(boss, "head", FACE), path, boss);
             if (handle.isEmpty()) {
                 SlopBosses.LOGGER.warn("Her scene can't fire the beam {}", beam);
                 return true;
@@ -141,7 +147,7 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
         if (saved.cleared) {
             return true;
         }
-        if (ArenaReset.isRunning(level)) {
+        if (ArenaReset.isRunning(level) || waitsForIsland(context)) {
             return false;
         }
         Vec3 origin = context.origin();
@@ -154,8 +160,17 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
         ArenaReset.start(level, area, new Sweep(way, length / column))
                 .ifPresent(reason -> SlopBosses.LOGGER.warn("Her beam clears nothing: {}", reason));
         saved.cleared = true;
+        saved.clearing = ArenaReset.isRunning(level);
         saved.setDirty();
         return true;
+    }
+
+    /** Whether the island that is to be cleared isn't all there yet. */
+    private boolean waitsForIsland(StepContext context) {
+        ServerLevel level = context.level();
+        return CelophaneArrival.isArrivalRun(level, context.run())
+                && !ArrivalSaved.get(level).cleared
+                && !IslandChunks.ready(level);
     }
 
     /** A dragon lives or is being summoned: her beam stays out of that. */

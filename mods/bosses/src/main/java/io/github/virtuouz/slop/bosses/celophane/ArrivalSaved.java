@@ -16,6 +16,8 @@ final class ArrivalSaved extends SavedData {
     UUID run;
     // The island has been cleared for this arrival.
     boolean cleared;
+    // Her reset of the island is under way.
+    boolean clearing;
     // The whole scene has been shown in this world: later ones are short.
     boolean seen;
 
@@ -39,6 +41,7 @@ final class ArrivalSaved extends SavedData {
             saved.run = tag.getUUID("run");
         }
         saved.cleared = tag.getBoolean("cleared");
+        saved.clearing = tag.getBoolean("clearing");
         saved.seen = tag.getBoolean("seen");
         return saved;
     }
@@ -56,6 +59,7 @@ final class ArrivalSaved extends SavedData {
             tag.putUUID("run", run);
         }
         tag.putBoolean("cleared", cleared);
+        tag.putBoolean("clearing", clearing);
         tag.putBoolean("seen", seen);
         return tag;
     }

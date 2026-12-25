@@ -74,6 +74,7 @@ public final class BeamFootprint {
     private final List<Capsule> capsules;
     private final ArrayDeque<Column> left = new ArrayDeque<>();
     private final List<Cell> cells = new ArrayList<>();
+    private final Set<Long> sheltered = new HashSet<>();
 
     /**
      * @param near what is closest to this is worked out first
@@ -144,6 +145,18 @@ public final class BeamFootprint {
                 return;
             }
         }
+    }
+
+    /**
+     * The block tops that the beam would strike but for something in its way, each as {@link #key}
+     * of its column and the whole height of its surface.
+     */
+    public Set<Long> sheltered() {
+        return sheltered;
+    }
+
+    public static long key(int x, double y, int z) {
+        return BlockPos.asLong(x, (int) Math.round(y), z);
     }
 
     public BeamFootprint finish() {
@@ -317,6 +330,8 @@ public final class BeamFootprint {
         }
         if (covered != (1 << FINE * FINE) - 1) {
             cells.add(new Cell(column.x, y, column.z, field, covered, first, last));
+        } else {
+            sheltered.add(key(column.x, y, column.z));
         }
     }
 }

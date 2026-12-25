@@ -19,9 +19,22 @@ import net.minecraft.world.level.block.Block;
  *
  * @param radius of the full column: what is hit and what is drawn
  * @param length from its start, in blocks
+ * @param sourceRadius for a beam that comes out of an opening, such as a face: how wide it and its
+ *     light are there, only as they are drawn. It widens to the full radius over two radii of its way.
+ *     Without it the light at the start is as large as the column asks for.
  */
 public record BeamDefinition(
-        double radius, double length, Timing timing, Effect effect, Sounds sounds) {
+        double radius,
+        double length,
+        Timing timing,
+        Effect effect,
+        Sounds sounds,
+        Optional<Double> sourceRadius) {
+
+    public BeamDefinition(
+            double radius, double length, Timing timing, Effect effect, Sounds sounds) {
+        this(radius, length, timing, effect, sounds, Optional.empty());
+    }
 
     /** How long each phase lasts, in seconds. */
     public record Timing(
@@ -135,6 +148,9 @@ public record BeamDefinition(
                                             .forGetter(BeamDefinition::length),
                                     Timing.CODEC.forGetter(BeamDefinition::timing),
                                     Effect.CODEC.forGetter(BeamDefinition::effect),
-                                    Sounds.CODEC.forGetter(BeamDefinition::sounds))
+                                    Sounds.CODEC.forGetter(BeamDefinition::sounds),
+                                    Codec.doubleRange(0.1, 16)
+                                            .optionalFieldOf("source_radius")
+                                            .forGetter(BeamDefinition::sourceRadius))
                             .apply(i, BeamDefinition::new));
 }
