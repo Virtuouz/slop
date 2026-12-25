@@ -11,7 +11,7 @@ const OWNERS = { doom: 'celophane', lightning: 'celophane' };
 // this small, so a small number has to be in one of the two lists.
 const MELEE = new Set(['cleave', 'swipe', 'veil', 'rift_step', 'slash', 'snare_leap', 'ceiling_drop', 'lunge', 'headbutt', 'grave_slam']);
 const POINTS = new Set(['silk_strand', 'rusted_halo', 'smoke_step', 'lantern_thread']);
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 
 export const words = id => id.replace(/^.*:/, '').split(/[_/]/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 const capital = s => s[0].toUpperCase() + s.slice(1);

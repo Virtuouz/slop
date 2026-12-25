@@ -150,14 +150,18 @@ nothing. An effect only for named weapons has `"weight": 0`.
 
 ## Weapon workbench
 
-Crafted from two iron ingots, a bone and five planks (two ingots and the bone in the top row, three
+Crafted from two iron ingots, a piece of leather and five planks (two ingots and the leather in the top row, three
 planks under them, two planks as legs). An axe mines it quickest.
 
 Put a weapon in the upper slot and its material in the lower one, choose Blade or Handle, pick a
 part and press Swap. The old part breaks, and the swap takes 4 of the weapon's material. Score,
 rarity, effects and gems stay; damage, speed, reach and the effects' numbers are worked out again.
 The line under the slots says why something can't be done. A weapon without a material, such as one
-from a plain `/give`, can't be reworked.
+from a plain `/give`, can't be reworked. Next to it lies the weapon as it will be; point at it for
+its tooltip.
+
+With [Slop Armor](../armor/README.md) the workbench takes rolled armor too, and the armor workbench
+takes weapons. What an item keeps is written in the [core's README](../../core/README.md#benches).
 
 ## Vanilla's and other mods' weapons
 

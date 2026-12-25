@@ -1,0 +1,95 @@
+{
+  "config": {
+    "reroll_materials": 8,
+    "reroll_levels": 10,
+    "weight": {
+      "enabled": true,
+      "pieces": 3,
+      "light": {
+        "block_cost": 1.0,
+        "armor": 0.9,
+        "knockback_resistance": 0.0,
+        "roll_cost": 0.8,
+        "stamina_delay": 0.7,
+        "block_leak": 1.0
+      },
+      "heavy": {
+        "block_cost": 0.8,
+        "armor": 1.0,
+        "knockback_resistance": 0.3,
+        "roll_cost": 1.3,
+        "stamina_delay": 1.0,
+        "block_leak": 0.75
+      }
+    },
+    "excluded": [],
+    "gems_per_piece": 2,
+    "enabled": true,
+    "tiers": {
+      "boss_chance": 0.1,
+      "deep_chests": [
+        "minecraft:chests/ancient_city",
+        "minecraft:chests/bastion_treasure",
+        "minecraft:chests/end_city_treasure"
+      ],
+      "deep_chest_chance": 0.01,
+      "tier_4_armor": 0.5,
+      "tier_5_armor": 1.0,
+      "weights": [
+        40,
+        30,
+        20,
+        8,
+        2
+      ]
+    },
+    "effects": {
+      "still_seconds": 1.0,
+      "fall_blocks": 4.0,
+      "heavy_hit": 0.2,
+      "armor": 5.0,
+      "max_share": 0.12
+    },
+    "mob_chance": 0.1,
+    "boss_chance": 1.0,
+    "crafted_chance": 0.25,
+    "crafted_max_rarity": "rare",
+    "chest_chance": 0.25,
+    "fishing_chance": 0.25,
+    "trade_chance": 0.25
+  },
+  "effects": {
+    "cold_trail": [
+      0.2,
+      0.4
+    ],
+    "fresh_blood": [
+      0.154,
+      0.308
+    ],
+    "gravefall": [
+      0.303,
+      0.6
+    ],
+    "held_breath": [
+      0.357,
+      0.714
+    ],
+    "long_shanks": [
+      0.4,
+      0.6
+    ],
+    "nape_eyes": [
+      4.0,
+      8.0
+    ],
+    "rib_burst": [
+      0.8,
+      1.6
+    ],
+    "rooted": [
+      0.5,
+      1.0
+    ]
+  }
+}

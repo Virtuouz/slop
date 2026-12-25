@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.client;
 
+import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.look.Picture;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.util.ArrayList;
@@ -25,8 +26,6 @@ import org.joml.Vector3f;
 public final class WeaponModel implements BakedModel {
     // Where vanilla's tools are held, from the item's middle. Slop Combat turns weapons about it.
     private static final float GRIP = -0.28F;
-    // Tiers I to V: the top two are held a little larger. Hit ranges don't change.
-    private static final float[] HELD = {1, 1, 1, 1.1F, 1.15F};
 
     private final List<BakedQuad> quads;
     private final ItemTransforms transforms;
@@ -59,7 +58,7 @@ public final class WeaponModel implements BakedModel {
             BakedModel base,
             TextureAtlasSprite sprite) {
         ItemTransforms from = base.getTransforms();
-        float scale = HELD[tier - 1];
+        float scale = Sizes.ofTier(tier);
         // How far the drawn grip is from where hands hold.
         Vector3f delta =
                 new Vector3f(

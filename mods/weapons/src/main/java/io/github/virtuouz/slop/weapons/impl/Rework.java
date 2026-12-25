@@ -2,13 +2,14 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
-import io.github.virtuouz.slop.core.api.gear.GemData;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.api.gear.bench.GemRules;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
@@ -18,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Swapping a weapon's blade or handle and setting its gems: what can be done, why not, and doing
- * it. The server and the screen ask the same questions, and only the server acts on the answers.
+ * it. Benches ask through {@link PartTab} and {@link WeaponGemTab}.
  *
  * <p>Only the part changes. The old one breaks, the weapon's material pays, and {@link
  * Weapons#refresh} works out the new numbers. A gem costs nothing but itself.
@@ -28,18 +29,6 @@ public final class Rework {
     private static final double ROUNDING = 1e-9;
 
     private Rework() {}
-
-    /**
-     * Every part there is, in the same order for the server and the player. A part's place in this
-     * list is what the screen sends.
-     */
-    public static List<ResourceLocation> parts(HolderLookup.Provider registries) {
-        return registries.lookup(WeaponRegistries.PARTS).stream()
-                .flatMap(lookup -> lookup.listElementIds())
-                .map(key -> key.location())
-                .sorted()
-                .toList();
-    }
 
     /** The parts to offer for one end of this weapon, with the one it has. */
     public static List<WeaponRegistries.Fitting> offered(
@@ -55,26 +44,29 @@ public final class Rework {
         return slot == Part.Slot.BLADE ? data.blade() : data.handle();
     }
 
-    /** How many items of its material a swap takes, if the weapon has a known material. */
-    public static Optional<Integer> cost(HolderLookup.Provider registries, ItemStack weapon) {
-        return Weapons.material(registries, weapon).map(Material::swapCost);
+    /** The settings that count: the server's own, and in a player's game those it sent. */
+    static Network.Settings settings(BenchView view) {
+        return view.client() ? Network.shown() : Network.Settings.own();
     }
 
-    /** Why this weapon can't get this part, whatever is paid, with the server's settings. */
-    public static Optional<Component> shownPartRefusal(
-            HolderLookup.Provider registries, ItemStack weapon, ResourceLocation part) {
-        return partRefusal(registries, weapon, part, Network.shown().maxShare());
+    /** Why nothing can be done to a weapon whose data can't be read. */
+    static Optional<Component> damaged(ItemStack weapon) {
+        WeaponComponent component = weapon.get(WeaponComponent.TYPE);
+        // Its data is kept as it was, to be repaired by whoever broke it, so it isn't replaced.
+        return component != null && component.data().isEmpty()
+                ? refuse("damaged")
+                : Optional.empty();
     }
 
-    private static Optional<Component> partRefusal(
+    /** Why this weapon can't get this part, whatever is paid. */
+    static Optional<Component> partRefusal(
             HolderLookup.Provider registries,
             ItemStack weapon,
             ResourceLocation id,
             double maxShare) {
-        WeaponComponent component = weapon.get(WeaponComponent.TYPE);
-        // Its data is kept as it was, to be repaired by whoever broke it, so it isn't replaced.
-        if (component != null && component.data().isEmpty()) {
-            return refuse("damaged");
+        Optional<Component> damaged = damaged(weapon);
+        if (damaged.isPresent()) {
+            return damaged;
         }
         Optional<WeaponType> type = WeaponRegistries.typeOf(registries, weapon.getItem());
         if (type.isEmpty()) {
@@ -132,6 +124,67 @@ public final class Rework {
         return Optional.empty();
     }
 
+    private static Optional<Component> refusal(
+            HolderLookup.Provider registries,
+            ItemStack weapon,
+            ItemStack payment,
+            ResourceLocation id,
+            Network.Settings settings) {
+        return partRefusal(registries, weapon, id, settings.maxShare())
+                .or(() -> payRefusal(registries, weapon, payment));
+    }
+
+    /** Puts in a part that isn't refused, and says what it costs. */
+    private static int fit(
+            HolderLookup.Provider registries,
+            ItemStack weapon,
+            ResourceLocation id,
+            Network.Settings settings) {
+        Part.Slot slot =
+                WeaponRegistries.get(registries, WeaponRegistries.PARTS, id).orElseThrow().slot();
+        int cost = Weapons.material(registries, weapon).orElseThrow().swapCost();
+        weapon.set(
+                WeaponComponent.TYPE, WeaponComponent.of(Weapons.data(weapon).withPart(slot, id)));
+        Weapons.refresh(weapon, registries, settings);
+        return cost;
+    }
+
+    /**
+     * What a bench offers for this part.
+     *
+     * @param row the part's ID, as a player's game sent it
+     */
+    static BenchOffer offer(BenchView view, Part.Slot slot, String row) {
+        HolderLookup.Provider registries = view.registries();
+        Network.Settings settings = settings(view);
+        ResourceLocation id = ResourceLocation.tryParse(row);
+        if (id == null
+                || WeaponRegistries.get(registries, WeaponRegistries.PARTS, id)
+                        .filter(part -> part.slot() == slot)
+                        .isEmpty()) {
+            return new BenchOffer.Refused(line("unknown_part"));
+        }
+        Optional<Component> refusal =
+                refusal(registries, view.item(), view.material(), id, settings);
+        if (refusal.isPresent()) {
+            return new BenchOffer.Refused(refusal.get());
+        }
+        Optional<ResourceLocation> old = fitted(view.item(), slot);
+        ItemStack result = view.item().copy();
+        int cost = fit(registries, result, id, settings);
+        Component says =
+                old.isEmpty()
+                        ? line("ready.nothing")
+                        : cost == 0
+                                ? line("ready.free", name(old.get()))
+                                : line(
+                                        "ready",
+                                        name(old.get()),
+                                        cost,
+                                        view.material().getHoverName());
+        return new BenchOffer.Change(result, cost, 0, old, says, Optional.empty());
+    }
+
     /**
      * Swaps the part and takes the payment, or does nothing and says why. Only for the server.
      *
@@ -143,75 +196,12 @@ public final class Rework {
             ItemStack weapon,
             ItemStack payment,
             ResourceLocation id) {
-        Optional<Component> refusal =
-                partRefusal(registries, weapon, id, WeaponConfig.file().get().maxShare())
-                        .or(() -> payRefusal(registries, weapon, payment));
-        if (refusal.isPresent()) {
-            return refusal;
+        Network.Settings settings = Network.Settings.own();
+        Optional<Component> refusal = refusal(registries, weapon, payment, id, settings);
+        if (refusal.isEmpty()) {
+            payment.shrink(fit(registries, weapon, id, settings));
         }
-        Part.Slot slot =
-                WeaponRegistries.get(registries, WeaponRegistries.PARTS, id).orElseThrow().slot();
-        int cost = cost(registries, weapon).orElseThrow();
-        weapon.set(
-                WeaponComponent.TYPE, WeaponComponent.of(Weapons.data(weapon).withPart(slot, id)));
-        Weapons.refresh(weapon, registries);
-        payment.shrink(cost);
-        return Optional.empty();
-    }
-
-    /** How many gem rows the workbench shows: the slots, and any gem beyond them. */
-    public static int gemRows(HolderLookup.Provider registries, ItemStack weapon, int perWeapon) {
-        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()
-                && !Weapons.isRolled(weapon)) {
-            return 0;
-        }
-        return Math.max(
-                Gems.slots(registries, weapon, perWeapon), Weapons.data(weapon).gems().size());
-    }
-
-    /** Why this gem can't go into this slot, with the server's settings. */
-    public static Optional<Component> shownGemRefusal(
-            HolderLookup.Provider registries, ItemStack weapon, ItemStack gem, int slot) {
-        return gemRefusal(registries, weapon, gem, slot, Network.shown().gemsPerWeapon());
-    }
-
-    private static Optional<Component> gemRefusal(
-            HolderLookup.Provider registries,
-            ItemStack weapon,
-            ItemStack gem,
-            int slot,
-            int perWeapon) {
-        WeaponComponent component = weapon.get(WeaponComponent.TYPE);
-        if (component != null && component.data().isEmpty()) {
-            return refuse("damaged");
-        }
-        if (WeaponRegistries.typeOf(registries, weapon.getItem()).isEmpty()
-                && !Weapons.isRolled(weapon)) {
-            return refuse("no_weapon");
-        }
-        int slots = Gems.slots(registries, weapon, perWeapon);
-        if (slots == 0) {
-            return refuse("gem.no_gem_slot");
-        }
-        if (slot < 0 || slot >= slots) {
-            return refuse("gem.no_slot");
-        }
-        // Another mod's gem item goes in as well, if its gem is for weapons.
-        Optional<ResourceLocation> id = Gear.gemOf(gem);
-        if (id.isEmpty()) {
-            return refuse("gem.missing");
-        }
-        Optional<GemData> data = Gear.gem(registries, id.get());
-        if (data.isEmpty()) {
-            return refuse("gem.unknown");
-        }
-        if (!data.get().slots().contains(GearSlot.WEAPON)) {
-            return refuse("gem.wrong_slot");
-        }
-        if (Weapons.data(weapon).gems().contains(id.get())) {
-            return refuse("gem.twice");
-        }
-        return Optional.empty();
+        return refusal;
     }
 
     /**
@@ -224,23 +214,26 @@ public final class Rework {
      */
     public static Optional<Component> setGem(
             HolderLookup.Provider registries, ItemStack weapon, ItemStack gem, int slot) {
-        Optional<Component> refusal =
-                gemRefusal(
-                        registries, weapon, gem, slot, WeaponConfig.file().get().gemsPerWeapon());
-        if (refusal.isPresent()) {
-            return refusal;
-        }
         WeaponData data = Weapons.data(weapon);
-        List<ResourceLocation> gems = new ArrayList<>(data.gems());
-        ResourceLocation id = Gear.gemOf(gem).orElseThrow();
-        if (slot < gems.size()) {
-            gems.set(slot, id);
-        } else {
-            gems.add(id);
+        Optional<Component> refusal =
+                damaged(weapon)
+                        .or(() ->
+                                GemRules.refusal(
+                                        registries,
+                                        data.gems(),
+                                        Gems.slots(
+                                                registries,
+                                                weapon,
+                                                WeaponConfig.file().get().gemsPerWeapon()),
+                                        GearSlot.WEAPON,
+                                        gem,
+                                        slot));
+        if (refusal.isEmpty()) {
+            ResourceLocation id = Gear.gemOf(gem).orElseThrow();
+            Weapons.write(weapon, data.withGems(GemRules.set(data.gems(), id, slot)));
+            gem.shrink(1);
         }
-        Weapons.write(weapon, data.withGems(gems));
-        gem.shrink(1);
-        return Optional.empty();
+        return refusal;
     }
 
     /** A part's name. */
@@ -249,6 +242,10 @@ public final class Rework {
     }
 
     private static Optional<Component> refuse(String why, Object... values) {
-        return Optional.of(Component.translatable("workbench.slop_weapons." + why, values));
+        return Optional.of(line(why, values));
+    }
+
+    static Component line(String key, Object... values) {
+        return Component.translatable("workbench.slop_weapons." + key, values);
     }
 }

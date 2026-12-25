@@ -190,6 +190,7 @@ public final class CommandGameTest implements FabricGameTest {
                     SavedPlace a = built(first).get(0);
                     SavedPlace b = built(second).get(0);
                     helper.assertTrue(a.plan().equals(b.plan()), "Two plans of one seed");
+                    helper.assertTrue(a.setting().isPresent(), "The land was not measured");
                     BoundingBox area = Outline.of(a);
                     int solid = 0;
                     for (BlockPos pos :
