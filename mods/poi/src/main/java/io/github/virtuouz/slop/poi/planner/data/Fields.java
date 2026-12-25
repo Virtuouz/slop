@@ -33,7 +33,7 @@ public final class Fields {
         return named(codec, name).optionalFieldOf(name, fallback);
     }
 
-    private static <A> Codec<A> named(Codec<A> codec, String name) {
+    static <A> Codec<A> named(Codec<A> codec, String name) {
         return new Codec<>() {
             @Override
             public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {

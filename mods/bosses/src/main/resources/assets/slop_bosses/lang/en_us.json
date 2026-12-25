@@ -68,5 +68,10 @@
   "commands.slop_bosses.doom.done": "Done",
   "death.attack.slop_bosses.force_field": "%1$s was dragged in and had no way out",
   "death.attack.slop_bosses.force_field.player": "%1$s was dragged in while fighting %2$s",
-  "disconnect.slop_bosses.missing": "This server needs Slop Bosses. Install Slop Bosses, GeckoLib and Fabric API, in the server's version, then join again."
+  "disconnect.slop_bosses.missing": "This server needs Slop Bosses. Install Slop Bosses, GeckoLib and Fabric API, in the server's version, then join again.",
+  "itemGroup.slop_bosses": "Slop Bosses",
+  "tooltip.slop_bosses.boss": "Boss",
+  "tooltip.slop_bosses.height": "%s blocks tall",
+  "spawn_egg.slop_bosses.no_room": "There is not enough room here",
+  "spawn_egg.slop_bosses.spawner": "A spawner can't hold a boss"
 }

@@ -64,6 +64,12 @@ public final class PlanPiece extends StructurePiece {
         return null;
     }
 
+    /** Null in every piece but the first, and if the saved place can't be read. */
+    @Nullable
+    Prepared place() {
+        return place;
+    }
+
     /** The saved place, in the first piece; null in the others and if it can't be read. */
     @Nullable
     public SavedPlace saved() {

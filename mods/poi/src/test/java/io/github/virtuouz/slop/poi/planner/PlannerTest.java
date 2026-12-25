@@ -199,6 +199,6 @@ class PlannerTest {
         JsonObject newer = saved.getAsJsonObject().deepCopy();
         newer.addProperty("version", Plan.VERSION + 1);
         var error = Plan.CODEC.parse(JsonOps.INSTANCE, newer).error().orElseThrow();
-        assertTrue(error.message().contains("plan version 2"), error.message());
+        assertTrue(error.message().contains("plan version " + (Plan.VERSION + 1)), error.message());
     }
 }

@@ -55,6 +55,7 @@ public final class Planner {
                         new MapStep(),
                         new RoomStep(),
                         new LayoutStep(),
+                        new FurnishStep(),
                         new WalkStep()));
     }
 

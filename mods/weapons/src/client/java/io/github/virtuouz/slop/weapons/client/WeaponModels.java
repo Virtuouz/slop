@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
@@ -18,6 +19,7 @@ import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -40,7 +42,10 @@ public final class WeaponModels {
     private static final Map<Key, WeaponModel> MODELS = new HashMap<>();
 
     private record Key(
-            WeaponLook.Request request, Integer color, Optional<ResourceLocation> material) {}
+            WeaponLook.Request request,
+            Integer color,
+            Optional<ResourceLocation> material,
+            OptionalDouble size) {}
 
     private WeaponModels() {}
 
@@ -82,8 +87,12 @@ public final class WeaponModels {
                         data.named(),
                         Tiers.of(data.score()));
         Integer color = material.map(found -> found.color().getValue()).orElse(null);
+        OptionalDouble size =
+                level == null
+                        ? OptionalDouble.empty()
+                        : Sizes.factor(stack, level.registryAccess());
         return MODELS.computeIfAbsent(
-                new Key(request, color, data.material()), key -> build(key, base));
+                new Key(request, color, data.material(), size), key -> build(key, base));
     }
 
     private static WeaponModel build(Key key, BakedModel base) {
@@ -93,6 +102,7 @@ public final class WeaponModels {
         return WeaponModel.of(
                 look,
                 key.request().tier(),
+                key.size(),
                 base,
                 Minecraft.getInstance()
                         .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)

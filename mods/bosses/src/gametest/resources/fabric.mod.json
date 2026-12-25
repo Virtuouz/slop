@@ -30,7 +30,8 @@
       "io.github.virtuouz.slop.bosses.test.DoomGameTest",
       "io.github.virtuouz.slop.bosses.test.LightningGameTest",
       "io.github.virtuouz.slop.bosses.test.SkyGameTest",
-      "io.github.virtuouz.slop.bosses.test.PossessionGameTest"
+      "io.github.virtuouz.slop.bosses.test.PossessionGameTest",
+      "io.github.virtuouz.slop.bosses.test.SpawnEggGameTest"
     ]
   }
 }

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.api.gear;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.impl.gear.GearLootFunction;
 import java.util.Optional;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -18,7 +19,16 @@ public final class GearLoot {
      * the entry's item with what the roller makes, or with nothing.
      */
     public static void register(ResourceLocation id, Roller roller) {
-        GearLootFunction.register(id, roller);
+        GearLootFunction.register(id, roller, Optional.empty());
+    }
+
+    /**
+     * The same, and the function also takes an optional {@code size}, a text it puts on the item as
+     * this component.
+     */
+    public static void register(
+            ResourceLocation id, Roller roller, DataComponentType<String> size) {
+        GearLootFunction.register(id, roller, Optional.of(size));
     }
 
     @FunctionalInterface
