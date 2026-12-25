@@ -112,7 +112,8 @@ A gate keeps something closed until its conditions hold. It is a data file,
 ```
 
 The `hint` is what a player sees above the hotbar when they try too early. It is a text component,
-so it can be translated and coloured. No gate comes with the mods yet.
+so it can be translated and coloured. The core has no gate of its own; Slop Bosses comes with
+[those for its bosses](../mods/bosses/README.md#the-order-of-our-world).
 
 Code asks one question, on the server thread. It only looks facts up, so it can be asked for every
 spawn attempt:
@@ -153,7 +154,12 @@ Code can use them in its own data files: `Condition.CODEC`, then `test(server, p
   true without the mod.
 
 A data pack must not ask for something that can no longer happen for another reason, such as a
-miniboss that the config has switched off. `/slop gates open` helps then.
+miniboss that the config has switched off. `/slop gates open` helps then. A mod can say what its
+config has switched off with `Gates.neverHappens(fact -> ...)`: a gate that can't open for that
+reason is named in one warning when the server starts.
+
+`"gates": false` in `config/slop_core.json` switches every gate off, also one held closed by command:
+all are open and nobody sees a hint. Facts are still recorded. `/slop reload` applies it.
 
 ### Commands for gates
 

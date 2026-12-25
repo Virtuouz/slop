@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSource;
@@ -63,7 +65,7 @@ public final class ResetCommandGameTest implements FabricGameTest {
         }
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "reset_command", timeoutTicks = 1600)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "reset_command", timeoutTicks = 6000)
     public void onlyAConfirmedPreviewStartsAReset(GameTestHelper helper) throws IOException {
         ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
         Operator operator = new Operator(helper.getLevel(), 3);
@@ -94,24 +96,28 @@ public final class ResetCommandGameTest implements FabricGameTest {
         String early = operator.run("confirm");
         helper.assertTrue(early.startsWith("Refused"), "Not before the count is in: " + early);
         operator.heard.clear();
-        helper.runAtTickTime(
-                100,
-                () -> {
-                    String report = String.join("\n", operator.heard);
-                    helper.assertTrue(report.contains("Nothing was removed yet"), report);
+        // A count gets a few milliseconds of each tick, so how many ticks it takes depends on the
+        // machine. The steps wait for its answer and not for a tick.
+        var server = helper.getLevel().getServer();
+        int[] countedAt = new int[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> counted(helper, operator))
+                .thenExecute(() -> {
                     helper.assertTrue(!ArenaReset.isRunning(end), "A preview starts nothing");
-                });
-        // A minute later it is too late.
-        helper.runAtTickTime(
-                1400,
-                () -> {
+                    countedAt[0] = server.getTickCount();
+                })
+                // A minute after the count it is too late.
+                .thenWaitUntil(() ->
+                        helper.assertTrue(
+                                server.getTickCount() > countedAt[0] + 20 * 60, "Not yet"))
+                .thenExecute(() -> {
                     String late = operator.run("confirm");
                     helper.assertTrue(late.startsWith("Refused"), late);
                     operator.run("preview slop_bosses:end_island");
-                });
-        helper.runAtTickTime(
-                1500,
-                () -> {
+                    operator.heard.clear();
+                })
+                .thenWaitUntil(() -> counted(helper, operator))
+                .thenExecute(() -> {
                     String started = operator.run("confirm");
                     helper.assertTrue(started.contains("started"), started);
                     String status = operator.run("status");
@@ -120,7 +126,16 @@ public final class ResetCommandGameTest implements FabricGameTest {
                         helper.assertTrue(operator.run("cancel").contains("stopped"), "Cancel");
                     }
                     helper.assertTrue(!ArenaReset.isRunning(end), "Stopped or done");
-                    helper.succeed();
-                });
+                })
+                .thenSucceed();
+    }
+
+    private static void counted(GameTestHelper helper, Operator operator) {
+        boolean answered = String.join("\n", operator.heard).contains("Nothing was removed yet");
+        if (!answered) {
+            // Test ticks don't wait, so they must not run out while the count goes on.
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(5));
+        }
+        helper.assertTrue(answered, "No count yet");
     }
 }

@@ -25,6 +25,7 @@ For operators.
 | `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
 | `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
+| `/slop_bosses move <name>` | Starts one of its moves: `dance` or `teleport` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
 
@@ -32,6 +33,44 @@ The boss `placeholder` is a plain figure for trying these out.
 `/slop_bosses sky` breaks [the sky](SKY.md) like glass.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
+
+## The order of our world
+
+[Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
+them; nothing brings these bosses into a world by itself yet, and `/slop_bosses spawn` ignores them.
+
+| Boss | Comes after | Hint |
+| --- | --- | --- |
+| Aveline | Three great horrors | The throne stays empty until three great horrors lie dead |
+| Ondine | Three great horrors | Her dream holds until three great nightmares lie dead |
+| Morwenna | Aveline and Ondine, both | The black sun waits for the ash and the dream to die |
+| Celophane | The first death of the Ender Dragon, whatever was skipped before | No star will fall while the dragon still flies |
+
+A **great horror** is a Netherite or Nether Star boss of Slop Mob Affixes. Three of different
+families count: the Charnel Titan, the Marrow King, the Bloodfire Behemoth, the Crimson Matriarch,
+the Rift Colossus, the Blight Matron and the Crimson Pontiff are the seven. Killing one of them again
+adds nothing. Without Slop Mob Affixes, Aveline and Ondine are open from the start. The Ender Dragon,
+the Nether, the End and Frater 474 have no gate.
+
+**A world that was already played.** Bosses that fell before the world kept count aren't known,
+apart from the dragon. Fight them again, or as an operator open a gate for good:
+
+```
+/slop gates open slop_bosses:spawn/aveline
+/slop gates open slop_bosses:spawn/ondine
+/slop gates open slop_bosses:spawn/morwenna
+```
+
+`/slop gates reset <gate>` undoes it. `"gates": false` in `config/slop_core.json` switches all gates
+off.
+
+**Fewer than three titles.** If the config of Slop Mob Affixes leaves fewer than three of those
+bosses (their titles switched off, or their mobs excluded), Aveline and Ondine can't be earned. The
+log warns at the server's start. Switch titles on again, open the two gates as above, or replace them
+in a data pack. The same helps if the config never lets Netherite bosses spawn, which is not noticed.
+
+**For pack makers.** The gates are `data/slop_bosses/slop_gate/spawn/<boss>.json`; a data pack
+replaces them, with their number and hint. Aveline and Ondine each have their own copy of the list.
 
 ## Black hole
 
@@ -67,7 +106,7 @@ caster.
 - It arrives for 2.5 seconds, in which it can't be hurt.
 - A player who comes within 32 blocks in its sight, or hurts it, is in the fight. It turns to
   whoever did the most damage lately.
-- At 66% and 33% of its health a new phase starts.
+- At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%).
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
 - Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
@@ -81,6 +120,66 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
+
+## Doom
+
+Celophane's attack (#178). From her last phase on, at 30 % health, she raises both hands and holds a
+black hole open about 30 blocks above the ground, on the side of the arena away from her. It has no
+time limit.
+
+- A star on one of her rings goes out, light runs to one point in the sky, and after 3 seconds the
+  hole opens.
+- It pulls (see [Force fields](#force-fields), `slop_bosses:doom`). Whoever comes within 8 blocks to
+  the side is lifted, and only an ender pearl frees them. The center kills.
+- Five ranged hits bring one hand down: arrows, bolts, tridents and thrown things, however strong.
+  The arrows of one shot count once, blades don't count.
+- One hand down: the pull is a third weaker and the disk turns unevenly. Both down: the hole
+  collapses and she falls into her weak state. After a pause of 60 seconds she casts it again.
+- Every 12 seconds she also fires her face beam (`slop_bosses:doom`), never at someone in the grasp.
+- While she casts, a full stagger bar doesn't bring her down.
+
+It also ends when she dies or gives up the fight. It isn't kept across a restart as it was: she gives
+the warning again, and her hands are as they were.
+
+The numbers are under `doom` in `config/slop_bosses.json`: `hits_per_hand`, `one_hand_strength`,
+`warning_seconds`, `pause_seconds`, `height`, `distance` (of the hole from the island's middle) and
+`beam_seconds`. The health it starts at is her last `phase_health`.
+
+For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|right|beam`. `left` and
+`right` hit that hand once.
+
+## Morwenna
+
+She is slow and solemn and never walks after anyone.
+
+**The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves
+one hand after the other, one wave every 0.8 seconds for about 10 seconds, turning a little so that
+her target is on the side of the waving hand. Each wave marks a circle on the ground, and one beat
+later a pillar of black flame with a red-orange rim stands there. The waves go around among the players, in turn at their
+place and where they are heading. A last wave of both hands makes a ring around her, and she stands
+spent for a moment. Below a third of her health the beat quickens toward the end and each wave calls
+two. The pillars hurt and set on fire but leave the blocks alone; fire resistance takes most of the
+harm and not all. A weak state or her death breaks the dance off.
+
+Its numbers are in the config under `morwenna.dance`: `beat_seconds`, `fast_beat_seconds`,
+`seconds`, `first_seconds`, `pause_seconds`, `recovery_seconds`, `range`, `sway_degrees`,
+`ring_radius`, `ring_pillars` and `pillar` with its `width`, `height`, `rise_seconds`,
+`burn_seconds`, `fade_seconds`, `damage`, `hit_seconds`, `fire_seconds` and
+`fire_resistant_share`.
+
+**Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
+health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
+nearest player, in sight and in her arena. She can be hit while she sinks and while she rises, not in
+between. The pool she left holds and drowns whoever stands in it for 4 seconds, and shrinks. Below a
+third of her health, further pools open with the true one: she is the one that comes up with her sun.
+She looks for flat, dry ground 9 blocks wide; failing that, 7 wide with one block of difference, then
+5 wide with two, where her pool is drawn smaller. Never over lava or a drop. With nowhere to go she
+stays, and pillars close around her instead.
+
+Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_seconds`,
+`pause_seconds`, `close_range`, `close_seconds`, `close_damage_share`, `min_distance`,
+`max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage`, `decoys`,
+`answer_radius` and `answer_pause_seconds`.
 
 ## Arena reset
 
@@ -193,6 +292,13 @@ A kind's `WeakPose` moves and resizes hitboxes while it is weak, such as to a fa
 down, says how long `weak_start` and `weak_end` take, and can keep the head from turning. With
 `withHeight` the boss's own box is lower while it kneels; it gets up only into free room.
 
+### Pillars
+
+A ground attack for any boss: `Pillars.call(boss, place, spec)` marks a circle on the ground under
+the place and raises a pillar after the spec's warning. A `PillarSpec` has its size, times, damage
+and fire, and a `look`: the textures `textures/effect/<look>_ring.png`, `_fill`, `_core`, `_flame`
+and `_tip`, and the damage type `slop_bosses:<look>`, which needs its death message.
+
 ### Followers
 
 Followers are creatures of a boss: with their own health, hitbox and attacks, no boss bar, no
@@ -293,6 +399,7 @@ A boss places one like this, in `io.github.virtuouz.slop.bosses.field`:
 ForceField doom =
         ForceFields.start(level, center, FieldTypes.get(id).orElseThrow(), boss, 300);
 doom.holdsAnyone(); // hold back attacks
+doom.setStrength(0.5); // carries half as far; where it kills stays
 doom.end();
 ```
 
