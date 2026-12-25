@@ -39,6 +39,20 @@ public final class Bosses {
 
     private static final Look ONDINE = Look.of("ondine").gaits(List.of(1.64), List.of());
 
+    // As our world has worn him down. How he once was is only for the command.
+    private static final Look BULA =
+            new Look(
+                    "bula_worn",
+                    "bula_worn",
+                    "bula",
+                    false,
+                    null,
+                    2,
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of());
+
     // The placeholder has a little of everything a model can ask for, to try it out.
     private static final Look PLACEHOLDER =
             Look.of("placeholder")
@@ -205,6 +219,78 @@ public final class Bosses {
                                     Frater::new)
                             .withOwnDeath()
                             .withEgg(0x101014, 0x9ce4fc),
+                    new BossKind(
+                                    "bula",
+                                    3,
+                                    17,
+                                    15.6F,
+                                    false,
+                                    0,
+                                    true,
+                                    BossBarColor.GREEN,
+                                    22,
+                                    22,
+                                    // From the ground up: where he hovers, only arrows reach them.
+                                    List.of(
+                                            new PartSpec("globe", 0, 7, 3, 2.4F, 2.4F),
+                                            new PartSpec("torso", 0, 9.5, 0, 4, 5.5F),
+                                            new PartSpec("head", 0, 14.8, 2.2, 3.2F, 3.8F),
+                                            new PartSpec("seat", 0, 3, 1, 6, 4.5F),
+                                            new PartSpec("foot_right", 4.2, 0.8, 4, 1.8F, 2.4F),
+                                            new PartSpec("foot_left", -3.8, 0.8, 4.7, 1.8F, 2.4F),
+                                            new PartSpec("hand_right", 4.4, 16, -1.2, 2, 3),
+                                            new PartSpec("hand_left", -4.6, 14, 3, 2, 3)),
+                                    Map.of("", BULA, "pristine", Look.of("bula").drawn(2)),
+                                    0,
+                                    // He sinks to the ground and bows: the globe, the feet, the
+                                    // lap and a lower hand are within a sword's reach.
+                                    new WeakPose(
+                                                    List.of(
+                                                            new PartSpec(
+                                                                    "globe", 0, 0, -0.3, 2.5F,
+                                                                    2.5F),
+                                                            new PartSpec("torso", 0, 3, 1.5, 4, 4),
+                                                            new PartSpec(
+                                                                    "head", 0, 4.3, 6, 3.2F, 4),
+                                                            new PartSpec(
+                                                                    "seat", 0, 0.4, -3.4, 5, 3),
+                                                            new PartSpec(
+                                                                    "foot_right",
+                                                                    8.4,
+                                                                    0,
+                                                                    5.5,
+                                                                    1.8F,
+                                                                    2.4F),
+                                                            new PartSpec(
+                                                                    "foot_left",
+                                                                    -7.5,
+                                                                    0.3,
+                                                                    5,
+                                                                    1.8F,
+                                                                    2.2F),
+                                                            new PartSpec(
+                                                                    "hand_right",
+                                                                    1.4,
+                                                                    0.1,
+                                                                    1.6,
+                                                                    2.2F,
+                                                                    1.5F),
+                                                            new PartSpec(
+                                                                    "hand_left",
+                                                                    -1.4,
+                                                                    0.1,
+                                                                    1.6,
+                                                                    2.2F,
+                                                                    1.5F)),
+                                                    false,
+                                                    50,
+                                                    44)
+                                            .withHeight(5),
+                                    0,
+                                    BossConfig.Numbers::bula,
+                                    Bula::new)
+                            .withOwnDeath()
+                            .withEgg(0x1c1720, 0x2fa583),
                     // For tests, and for trying out what the bosses share.
                     new BossKind(
                             "placeholder",

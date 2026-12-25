@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.bosses.beam.BeamSource;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival.State;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -292,7 +293,7 @@ public final class CelophaneGameTest implements FabricGameTest {
                                                 || beam.isPresent()
                                                         && beam.get() != BeamPhase.FIRE);
                         if (island.celophanes().stream().anyMatch(Boss::isArriving)) {
-                            DoomFight doom = (DoomFight) island.celophanes().getFirst().behavior();
+                            DoomFight doom = ((CelophaneFight) island.celophanes().getFirst().behavior()).doom();
                             doomed[0] |=
                                     doom.start(island.celophanes().getFirst()) || doom.casting();
                         }

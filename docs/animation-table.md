@@ -16,9 +16,9 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 63 | 416 |
-| Touch up | 34 | 160 |
-| Make anew | 6 | 10 |
+| Fine | 63 | 424 |
+| Touch up | 34 | 166 |
+| Make anew | 6 | 11 |
 
 ## Aveline
 
@@ -59,6 +59,28 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `weak_2` | 2.6 s | loop | 22 of 148 | 0.22 | 0.1 s |  | Fine | numbers |  |
 | `hurt_3` | 0.55 s | 0.05, 0.5 | 38 of 148 | 5.37 | 0.05 s |  | Touch up | numbers | not filmed, made like `hurt_0` |
 | `weak_3` | 2.6 s | loop | 27 of 148 | 0.23 | 0.8 s |  | Fine | numbers |  |
+
+## Bula
+
+10 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 12 s | loop | 115 of 148 | 0.05 | 4 s |  | Touch up | numbers | jumps where the loop begins again |
+| `walk` | 8 s | loop | 115 of 148 | 0.07 | 2.7 s |  | Touch up | numbers | jumps where the loop begins again |
+| `staff_strike` | 1.8 s | 0.85, 0.8 | 20 of 148 | 8.12 | 0.8 s | 15 | Fine | numbers |  |
+| `throw` | 2.2 s | 0.85, 0.1 | 21 of 148 | 24.01 | 0.77 s | 13 | Touch up | numbers | no echo |
+| `binding` | 2 s | 0.7, 1.15 | 14 of 148 | 0.99 | 0.5 s | 15 | Fine | numbers |  |
+| `possess` | 3.2 s | 0.35, 2.85 | 12 of 148 | 1.19 | 0.1 s | 14 | Touch up | numbers | all bones set off at once |
+| `hurt` | 0.5 s | 0.05, 0.45 | 27 of 148 | 0.36 | 0 s | 14 | Fine | numbers |  |
+| `phase` | 1.5 s | 0.6, 0.9 | 52 of 148 | 1.4 | 0 s | 14 | Make anew | numbers | short for 10 blocks, all bones set off at once, doesn't come home |
+| `peel` | 8.7 s | 3, 5.05 | 87 of 148 | 0.47 | 2.45 s | 10 | Touch up | numbers | doesn't come home |
+| `spawn` | 4.2 s | 1.6, 2.5 | 81 of 148 | 0.48 | 0.45 s | 12 | Fine | numbers |  |
+| `weak_start` | 2.5 s | 2.45, 0.05 | 82 of 148 | 1.4 | 1 s | 11 | Fine | numbers |  |
+| `weak` | 4 s | loop | 50 of 148 | 0.04 | 0 s | 11 | Fine | numbers |  |
+| `weak_end` | 2.2 s | 0, 2.1 | 82 of 148 | 1.43 | 0.41 s | 11 | Fine | numbers |  |
+| `weak_hurt` | 0.4 s | 0, 0.4 | 5 of 148 | 0.63 | 0 s | 74 | Touch up | numbers | a jerk of 0.4 s for 10 blocks |
+| `death` | 3.4 s | 0.1, 3.3 | 51 of 148 | 0.7 | 0.5 s | 12 | Fine | numbers |  |
 
 ## Celophane
 

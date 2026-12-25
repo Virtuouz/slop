@@ -211,6 +211,8 @@ public record Look(
         }
         return switch (animation) {
             case "hurt", "weak_hurt", "sink", "rise", "dance" -> 0;
+            // So large a body doesn't snap into it.
+            case "peel" -> 6;
             default -> 4;
         };
     }
