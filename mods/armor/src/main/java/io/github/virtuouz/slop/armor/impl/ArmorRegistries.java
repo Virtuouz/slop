@@ -1,0 +1,57 @@
+package io.github.virtuouz.slop.armor.impl;
+
+import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+
+/** The mod's data pack registries, synced so that players get the server's values. */
+public final class ArmorRegistries {
+    public static final ResourceKey<Registry<Loaded<Rarity>>> RARITIES =
+            ResourceKey.createRegistryKey(SlopArmor.id("rarity"));
+    public static final ResourceKey<Registry<Loaded<EffectData>>> EFFECTS =
+            ResourceKey.createRegistryKey(SlopArmor.id("effect"));
+
+    // An item is asked what it gives its wearer without any world at hand.
+    private static volatile HolderLookup.Provider server;
+    private static Supplier<HolderLookup.Provider> client = () -> null;
+
+    private ArmorRegistries() {}
+
+    static void register() {
+        DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
+        DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
+        ServerLifecycleEvents.SERVER_STARTING.register(started -> {
+            server = started.registryAccess();
+            problems(server).forEach(SlopArmor.LOGGER::warn);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(stopped -> server = null);
+    }
+
+    /** The player's game says which world it is in. */
+    public static void client(Supplier<HolderLookup.Provider> registries) {
+        client = registries;
+    }
+
+    /** Those of the running world, or null between worlds. */
+    static HolderLookup.Provider current() {
+        HolderLookup.Provider running = server;
+        return running == null ? client.get() : running;
+    }
+
+    /** What a pack's author should hear about: each line names the file. */
+    public static List<String> problems(HolderLookup.Provider registries) {
+        List<String> problems = new ArrayList<>();
+        Loaded.report(registries, RARITIES, problems);
+        Loaded.report(registries, EFFECTS, problems);
+        return problems;
+    }
+}

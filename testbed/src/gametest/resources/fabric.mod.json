@@ -18,6 +18,7 @@
       "io.github.virtuouz.slop.testbed.DualWieldBothGameTest",
       "io.github.virtuouz.slop.testbed.EnchantedSwingGameTest",
       "io.github.virtuouz.slop.testbed.TwoHandedPairGameTest",
-      "io.github.virtuouz.slop.testbed.WorldOrderGameTest"]
+      "io.github.virtuouz.slop.testbed.WorldOrderGameTest",
+      "io.github.virtuouz.slop.testbed.ArmorTogetherGameTest"]
   }
 }

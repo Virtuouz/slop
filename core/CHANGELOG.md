@@ -1,5 +1,9 @@
 # Unreleased
 
+- For gear mods: the places where vanilla items get their one roll (chests, fishing, trades,
+  crafting, mobs), rolls stored in an item's custom data, settings sent to players, and a way to add
+  items to other mods' loot requests moved here from Slop Weapons or are new. Mods can say that
+  something else holds a player's body. On its own this adds nothing to the game.
 - Rarity, effects, gems, rolling and re-rolling, their loot function and tooltip lines moved here
   from Slop Weapons, so that other gear can use them. Effects and gems say which slots they are for,
   an effect on a second piece counts half, and gems on worn gear have their own limit,
