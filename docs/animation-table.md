@@ -107,31 +107,31 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `arm_held_right` | 2 s | loop | 2 of 254 | 0.02 | 0 s | 64 | Fine | numbers |  |
 | `arm_out_right` | 1.2 s | 0, 1 | 24 of 254 | 4.99 | 0.7 s | 64 | Make anew | numbers | not filmed, made like `arm_out_left` |
 | `lightning_wave_left` | 1.5 s | 1.2, 0.15 | 74 of 254 | 2.44 | 0.83 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_reach_left` | 1.5 s | 1.25, 0.15 | 74 of 254 | 2.19 | 0.42 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_reach_left` | 1.5 s | 1.25, 0.15 | 74 of 254 | 2.21 | 0.4 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_hold_left` | 0.8 s | 0.15, 0.15 | 11 of 254 | 0.34 | 0.05 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_again_left` | 0.8 s | 0.55, 0.15 | 69 of 254 | 2.44 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_down_left` | 2.1 s | 0.4, 1.55 | 48 of 254 | 0.36 | 0.2 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_upbeat_left` | 1.5 s | 1.2, 0.15 | 123 of 254 | 2.41 | 0.55 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_open_left` | 0.8 s | 0.55, 0.2 | 178 of 254 | 1.55 | 0.17 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cross_left` | 0.8 s | 0.65, 0.15 | 178 of 254 | 3.11 | 0.4 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
+| `lightning_cross_left` | 0.8 s | 0.4, 0.4 | 178 of 254 | 3.58 | 0.4 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_sweep_left` | 0.8 s | 0.6, 0.15 | 178 of 254 | 1.6 | 0.4 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_last_left_beat` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.69 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cut_left_beat` | 2.8 s | 0.45, 2 | 92 of 254 | 2.49 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
+| `lightning_cut_left_beat` | 2.8 s | 0.4, 2.15 | 92 of 254 | 1.98 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_last_left_other` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.68 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cut_left_other` | 2.8 s | 0.45, 1.95 | 92 of 254 | 2.51 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
+| `lightning_cut_left_other` | 2.8 s | 0.45, 2.1 | 92 of 254 | 2 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_wave_right` | 1.5 s | 1.2, 0.15 | 74 of 254 | 2.44 | 0.65 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_reach_right` | 1.5 s | 1.25, 0.15 | 74 of 254 | 2.2 | 0.52 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_reach_right` | 1.5 s | 1.25, 0.15 | 74 of 254 | 2.22 | 0.5 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_hold_right` | 0.8 s | 0.15, 0.15 | 11 of 254 | 0.33 | 0.05 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_again_right` | 0.8 s | 0.55, 0.15 | 69 of 254 | 2.46 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_down_right` | 2.1 s | 0.35, 1.65 | 48 of 254 | 0.37 | 0.2 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_upbeat_right` | 1.5 s | 1.25, 0.15 | 123 of 254 | 2.43 | 0.58 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_open_right` | 0.8 s | 0.55, 0.2 | 178 of 254 | 1.55 | 0.17 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_cross_right` | 0.8 s | 0.65, 0.15 | 178 of 254 | 3.12 | 0.4 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_cross_right` | 0.8 s | 0.4, 0.4 | 178 of 254 | 3.6 | 0.4 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_sweep_right` | 0.8 s | 0.6, 0.15 | 178 of 254 | 1.59 | 0.4 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_last_right_beat` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.68 | 0.3 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_cut_right_beat` | 2.8 s | 0.45, 1.95 | 92 of 254 | 2.51 | 0.32 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_cut_right_beat` | 2.8 s | 0.45, 2.1 | 92 of 254 | 2 | 0.32 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
 | `lightning_last_right_other` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.69 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cut_right_other` | 2.8 s | 0.45, 2 | 92 of 254 | 2.49 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
+| `lightning_cut_right_other` | 2.8 s | 0.4, 2.15 | 92 of 254 | 1.98 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
 | `lightning_hurt` | 0.4 s | 0, 0.4 | 1 of 254 | 0.5 | 0 s | 82 | Fine | numbers | only her head, over the raised hands |
 | `spawn` | 2.5 s | 1.8, 0.65 | 212 of 254 | 2.65 | 0.2 s |  | Fine | film | grand: she comes down out of the sky, the castle rises to meet her |
 | `face_open` | 2.5 s | 0.95, 1.55 | 4 of 254 | 0.03 | 0 s | 83 | Fine | numbers |  |

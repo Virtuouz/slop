@@ -45,15 +45,15 @@ const POSES={
  // over the shoulder, the hand bent back like the end of a whip
  over:{arm:[.82,.36,-.44],fore:[.36,.9,-.24],hand:[.6,.66,.46],palm:[.1,.6,-.8],curl:.42,first:.3,spread:.5,lift:1.4},
  // before her at the waist, on the other side
- across:{arm:[.22,-.78,-.58],fore:[-.9,-.02,-.44],hand:[-.92,-.36,-.12],palm:[.2,-.3,.93],curl:.35,first:.3,spread:.2,lift:.4},
+ across:{arm:[.42,-.9,-.12],fore:[-.72,-.5,-.48],hand:[-.8,-.55,-.24],palm:[.2,-.5,.85],curl:.35,first:.3,spread:.2,lift:.4},
  // coming round out of it, the back of the hand ahead
- round:{arm:[.78,.1,-.62],fore:[-.2,.7,-.68],hand:[-.55,.8,-.2],palm:[-.5,-.2,.84],curl:.5,first:.4,spread:.3,lift:1.1},
+ round:{arm:[.88,.06,-.46],fore:[.02,.74,-.67],hand:[-.55,.8,-.2],palm:[-.5,-.2,.84],curl:.5,first:.4,spread:.3,lift:1.1},
  // an open palm held low before her: it waits, and shapes
  low:{arm:[.55,-.76,-.35],fore:[.12,-.1,-.98],hand:[-.1,.22,-.97],palm:[0,.96,.25],curl:.24,first:.16,spread:.5,lift:.2},
  // drawing the sound up and outward
  draw:{arm:[.82,-.06,-.57],fore:[.38,.66,-.65],hand:[.36,.9,-.1],palm:[-.55,.2,-.8],curl:.34,first:.24,spread:.7,lift:1},
- // across her breast, below the face: the beat goes over to the other side
- cross:{arm:[.42,-.55,-.72],fore:[-.86,.12,-.5],hand:[-.9,.3,-.32],palm:[.1,-.75,-.65],curl:.5,first:.3,spread:.1,lift:.9},
+ // gathered at her breast. Not farther: from where players stand, an arm before her would hide her face. The beat goes over to the other side
+ cross:{arm:[.62,-.76,-.18],fore:[-.7,-.42,-.58],hand:[-.8,-.3,-.5],palm:[.1,-.9,.4],curl:.5,first:.3,spread:.1,lift:.9},
  // wide out to the side, the palm up
  wide:{arm:[.93,-.2,-.3],fore:[.86,.36,-.36],hand:[.88,.42,-.1],palm:[-.3,.9,-.3],curl:.26,first:.16,spread:.7,lift:.8},
  // drawn up before the end
@@ -61,7 +61,7 @@ const POSES={
  // and closed: the fingers shut on the last of it
  shut:{arm:[.62,-.42,-.66],fore:[-.12,.66,-.74],hand:[-.36,.76,-.54],palm:[-.2,-.5,-.84],curl:1,first:1,spread:0,lift:.6},
  // the other hand cuts it off: gathered before her, then flat out to the side
- gather:{arm:[.46,-.6,-.65],fore:[-.86,-.04,-.5],hand:[-.95,-.16,-.26],palm:[0,-.98,.1],curl:.2,first:.12,spread:.1,lift:.7},
+ gather:{arm:[.62,-.76,-.18],fore:[-.72,-.36,-.58],hand:[-.84,-.3,-.44],palm:[0,-.98,.1],curl:.2,first:.12,spread:.1,lift:.7},
  sever:{arm:[.9,-.02,-.43],fore:[.88,-.16,-.44],hand:[.93,-.3,-.2],palm:[-.2,-.97,.1],curl:.12,first:.05,spread:.4,lift:.9},
  // on the way home: the elbow sinks first, the hand floats after it
  fall:{arm:[.5,-.8,-.34],fore:[.34,-.5,-.8],hand:[.3,-.1,-.95],palm:[-.1,-.98,.1],curl:.25,first:.18,spread:.3,lift:.2}};
@@ -150,7 +150,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
   const strike=[[0,'point'],[.5,'point',0],[BEAT,'struck']];
   /** From a cue to the next: hit strikes, cue points next. fresh: it comes out of waiting and not out of a strike. */
   const beat=(hit,cue,mine,other,to,{peak=1,fresh}={})=>two(BEAT,mine,other,{lean:lean(-to*.8,to*.8,BEAT,.2),tall:draw(UP.cue,BEAT,peak),nod:nods(.7,BEAT),
-   aim:{[hit]:flat(1),[cue]:t=>Math.max(fresh?0:1-S(t,0,.3),S(t,BEAT-.42,BEAT))},light:{[hit]:grow,[cue]:t=>Math.max(fresh?0:out(t),glint(t-BEAT))}});
+   aim:{[hit]:flat(1),[cue]:t=>Math.max(fresh?0:1-S(t,0,.16),S(t,BEAT-.42,BEAT))},light:{[hit]:grow,[cue]:t=>Math.max(fresh?0:out(t),glint(t-BEAT))}});
   C['open_'+n]=beat(n,o,strike,[[0,'low'],[.42,'draw'],[BEAT,'point']],-s,{fresh:1});
   C['cross_'+n]=beat(o,n,[[0,'struck'],[.34,'cross'],[.58,'over'],[BEAT,'point']],strike,s,{peak:1.35});
   C['sweep_'+n]=beat(n,o,strike,[[0,'struck'],[.42,'wide'],[BEAT,'point']],-s);
@@ -160,7 +160,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
    C[`last_${n}_${who}`]=two(BEAT,...hands(strike,last),{lean:lean(side*.8,0,BEAT),tall:t=>UP.cue+.75*S(t,.1,BEAT),nod:t=>.7-1.2*S(t,.1,BEAT),
     aim:{[hit]:flat(1),[rest]:t=>1-S(t,0,.4)},light:{[hit]:grow,[rest]:t=>t<.22?out(t):0}});
    C[`cut_${n}_${who}`]=two(CUT,...hands(cuts,shuts),{lean:zero,tall:t=>t<.62?1.3-1.6*S(t,.3,.62):-.3+.3*S(t,1,2.4),nod:t=>t<.62?-.5+1.7*S(t,.34,.62):1.2*(1-S(t,1,2.3)),
-    aim:{[hit]:t=>1-S(t,0,.34)},light:{[hit]:out}})}}
+    aim:{[hit]:t=>1-S(t,0,.16)},light:{[hit]:out}})}}
  const clips=Object.fromEntries(Object.entries(C).map(([k,v])=>['lightning_'+k,v]));
  // the other clips leave her head alone, so that this one can go on top
  clips.lightning_hurt=clip(m,.4,'once',t=>{const k=t<.08?t/.08:1-ease((t-.08)/.32);return{head:{r:[-4*k,7*k,-5*k]}}},40);
