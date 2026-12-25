@@ -23,7 +23,7 @@
   "commands.slop_bosses.hole.open": "Opened a black hole",
   "commands.slop_bosses.hole.close": "Black holes collapsing: %s",
   "commands.slop_bosses.scene.unknown": "There is no scene %s",
-  "commands.slop_bosses.scene.busy": "Another scene plays there",
+  "commands.slop_bosses.scene.busy": "It can't play there: another scene has the place, or a gate is closed",
   "commands.slop_bosses.scene.playing": "Playing %s",
   "commands.slop_bosses.scene.stopped": "Stopped %s",
   "commands.slop_bosses.scene.jumped": "%s is at second %s",
