@@ -50,6 +50,8 @@ final class ShellItemRenderer implements BuiltinItemRendererRegistry.DynamicItem
                             Minecraft.getInstance()
                                     .getEntityModels()
                                     .bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR));
+            // Else it counts as a child, which is drawn smaller and lower.
+            stand.young = false;
         }
         Fit fit = fit(piece);
         pose.pushPose();
