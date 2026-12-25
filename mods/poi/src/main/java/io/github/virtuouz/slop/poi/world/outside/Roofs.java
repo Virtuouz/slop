@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * One roof for each volume. Where two meet, the taller volume's walls win: a lower roof is not
@@ -30,7 +31,7 @@ final class Roofs {
     private static final int BAY = 12;
 
     /** A volume on the land with its ceiling no higher than this is a low one. */
-    private static final int LOW = 9;
+    private static final int LOW = 12;
 
     /**
      * @param ridgeAlongX whether a gable's ridge runs along x
@@ -129,7 +130,7 @@ final class Roofs {
             // A low hall gets a low roof, never more of it than of wall.
             boolean low = low(box);
             int pitch = lean != null ? Math.max(2, look.pitch()) : low ? 1 : look.pitch();
-            int most = low ? Math.max(2, Math.min(MOST, Job.top(box) - 1)) : MOST;
+            int most = low ? Math.max(2, Math.min(MOST, Job.top(box) * 2 / 3)) : MOST;
             int bay = low ? Math.min(BAY, Math.max(8, 2 * most)) : BAY;
             roofs.add(new Roof(volume, shape, Job.top(box), pitch, over, alongX, lean, most, bay));
         }
@@ -293,7 +294,17 @@ final class Roofs {
             pen.set(cx, floor + 1, cz, paint.lantern(cx, floor + 1, cz, false));
             pen.set(cx, high - 1, cz, paint.lantern(cx, high - 1, cz, true));
         }
+        for (int y = floor + 1; y <= floor + 2; y++) {
+            glow(cx, y, cz);
+        }
         spire(cx, high + 1, cz);
+    }
+
+    private void glow(int x, int y, int z) {
+        BlockState state = job.paint().state(x, y, z, Palette.GLOW);
+        if (!state.isAir() && job.paint().glows(x, 0, z)) {
+            job.pen().set(x, y, z, state);
+        }
     }
 
     private static int clamp(int value, int low, int high) {
@@ -361,7 +372,7 @@ final class Roofs {
                 boolean outside = !Job.covers(box, x, z);
                 for (int y = low; y <= high; y++) {
                     // A dark slot in each face, high up.
-                    boolean slot = y == high - 1 && above > 3 && (i == 0) != (j == 0);
+                    boolean slot = y >= high - 2 && y < high && above > 2 && (i == 0) != (j == 0);
                     if (outside || y > eave) {
                         Palette.Role role = slot ? Palette.WINDOW : Palette.WALL;
                         pen.set(x, y, z, paint.state(x, y, z, y == high ? Palette.TRIM : role));
@@ -376,6 +387,11 @@ final class Roofs {
                     pen.set(x, low - 1, z, paint.stair(x, low - 1, z, Palette.STAIR, in, true));
                 }
             }
+        }
+        if (above > 2) {
+            // Behind the slots, so that they look lit from far away.
+            glow(cx, high - 2, cz);
+            glow(cx, high - 1, cz);
         }
         int lampX = cx + dx;
         int lampZ = cz + dz;

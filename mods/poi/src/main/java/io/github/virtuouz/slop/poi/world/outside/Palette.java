@@ -47,6 +47,9 @@ record Palette(Prepared place) {
     static final Role CHAIN = Role.of(Blocks.CHAIN, "chain");
     static final Role LIGHT = Role.of(Blocks.LANTERN, "light");
 
+    /** A block that shines behind the bars of turrets, only where the style names one. */
+    static final Role GLOW = Role.of(Blocks.AIR, "glow");
+
     BlockState state(int x, int y, int z, Role role) {
         for (String name : role.names()) {
             List<Prepared.Choice> choices = place.blocks().get(name);

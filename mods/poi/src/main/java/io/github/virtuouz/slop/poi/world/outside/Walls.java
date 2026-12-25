@@ -85,7 +85,8 @@ final class Walls {
                     continue;
                 }
                 if (!gallery) {
-                    pen.set(x, y, z, paint.stair(x, y, z, Palette.STAIR, face.in(), true));
+                    // A skirt of roof, which stands out from the wall in every style.
+                    pen.set(x, y, z, paint.stair(x, y, z, Palette.ROOF_STAIR, face.in(), false));
                     continue;
                 }
                 pen.set(x, y, z, paint.state(x, y, z, Palette.FLOOR));

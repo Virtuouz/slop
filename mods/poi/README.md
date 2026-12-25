@@ -224,7 +224,8 @@ Everything in it is optional.
 | `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge` or `gibbet`. A place has at most one |
 
 Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, `accent`,
-`foundation`, `path`, `wall_stair`, `path_stair`, `rail`, `window`, `shutter`, `chimney`, `smoke`,
+`foundation`, `path`, `wall_stair`, `path_stair`, `rail`, `window`, `shutter`, `glow` (a block behind the
+slots of turrets and bell towers; without it they stay dark), `chimney`, `smoke`,
 `chain` and `light`. Each has a default.
 
 Two roofs that meet: the taller part's walls win, and a lower roof stops against them. A side
@@ -234,8 +235,8 @@ building's ridge runs towards the wall it leans on. A chimney rises above every 
 Surface places and floating islands are drawn after trees and the like, with a strip of two blocks
 cut clear around their walls.
 
-A hall of one storey gets a low roof, never higher than its wall. A tall narrow part has a course of
-stone at every storey and a gallery around the highest.
+A hall of one storey gets a low roof, never higher than its wall. A tall narrow part has a skirt of
+roof at every storey and a gallery around the highest.
 
 ### `history/<name>.json`: what happened since
 
