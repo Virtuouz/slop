@@ -100,7 +100,7 @@ public final class FightFiles implements SimpleSynchronousResourceReloadListener
                         ? Bosses.kind(fight.getPath())
                         : null;
         int phases = kind == null ? USUAL_PHASES : kind.settings().phaseHealth().size() + 1;
-        return new FightReader(fight, phases, AttackKinds::get);
+        return new FightReader(fight, phases, AttackKinds::get, BossNumbers.of(fight));
     }
 
     // Reading

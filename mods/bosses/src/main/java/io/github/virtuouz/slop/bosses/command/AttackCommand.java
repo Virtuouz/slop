@@ -35,7 +35,9 @@ final class AttackCommand {
                                 .then(
                                         Commands.argument("attack", StringArgumentType.word())
                                                 .suggests((context, builder) ->
-                                                        names(context.getSource(), builder))
+                                                        names(
+                                                                context.getSource(),
+                                                                builder.suggest(FightRules.BOSS)))
                                                 .executes(AttackCommand::show)));
     }
 

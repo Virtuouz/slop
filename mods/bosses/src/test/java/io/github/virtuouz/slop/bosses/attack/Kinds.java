@@ -60,11 +60,19 @@ final class Kinds {
     }
 
     static FightLayers.Stack read(int phases, FightLayers.Layer... layers) {
+        return read(phases, null, layers);
+    }
+
+    /**
+     * @param numbers of the boss itself, or null
+     */
+    static FightLayers.Stack read(int phases, Codec<?> numbers, FightLayers.Layer... layers) {
         FightReader reader =
                 new FightReader(
                         ResourceLocation.fromNamespaceAndPath("slop_bosses", "test"),
                         phases,
-                        Kinds::get);
+                        Kinds::get,
+                        numbers);
         return FightLayers.read(List.of(layers), reader);
     }
 

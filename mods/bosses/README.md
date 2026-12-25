@@ -487,6 +487,9 @@ someone after nobody was there. An attack has:
 0.5, "weight": 3}`. The second begins when the first lets go. `difficulty` holds changes for `easy`
 and `hard`, in the same form.
 
+A boss can have numbers of its own too, under `"boss": {…}`. Its code registers a codec for them with
+`BossNumbers.register(id, codec)` and reads them with `boss.attacks().numbers(Numbers.class)`.
+
 **Changing it.** A data pack with a file of the same name only needs what it changes. The server
 owner's `config/slop_bosses/fights/<boss>.json` lies over all of them. `"replace": true` starts from
 nothing. A file with a mistake is left out whole, and operators are told in the game which and why.
@@ -498,7 +501,7 @@ nothing. A file with a mistake is left out whole, and operators are told in the 
 | `/slop_bosses move <attack>` | Starts one now, also with nobody in the fight. `stop` breaks all off |
 | `/slop_bosses attacks` | What could come now, and what keeps the others back |
 | `/slop_bosses attacks why` | Why the last one was chosen |
-| `/slop_bosses attacks show <attack>` | Its settings, each with the file it comes from |
+| `/slop_bosses attacks show <attack>` | Its settings, each with the file it comes from. `boss` shows the boss's own |
 
 In tests, `boss.attacks().setRules(FightFiles.with(id, json))` gives one boss other settings, and
 `setChance` takes the chance out.

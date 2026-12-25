@@ -180,6 +180,30 @@ class FightFileTest {
                 "in phase 1 with 1 player " + none);
     }
 
+    @Test
+    void aBossHasNumbersOfItsOwn() {
+        FightLayers.Layer base = layer("ours", BASE);
+        FightLayers.Layer owner =
+                layer(
+                        "owner",
+                        "{\"boss\": {\"damage\": 7},"
+                                + " \"difficulty\": {\"hard\": {\"boss\": {\"damage\": 9}}}}");
+        FightLayers.Layer wrong = layer("wrong", "{\"boss\": {\"damge\": 1}}");
+        FightLayers.Stack stack = read(3, Kinds.Numbers.CODEC, base, owner, wrong);
+        assertEquals(List.of("wrong: boss.damge is not a setting"), stack.mistakes());
+        FightRules rules = stack.rules();
+        assertEquals(7, ((Kinds.Numbers) rules.table(Difficulty.NORMAL, 1).boss()).damage());
+        assertEquals(9, ((Kinds.Numbers) rules.table(Difficulty.HARD, 3).boss()).damage());
+        assertEquals(
+                List.of("boss.damage = 7 (owner)", "difficulty.hard.boss.damage = 9 (owner)"),
+                rules.describe(FightRules.BOSS));
+
+        // One without numbers doesn't silently ignore them.
+        FightLayers.Stack none = read(3, base, owner);
+        assertEquals(1, none.mistakes().size());
+        assertTrue(none.mistakes().getFirst().contains("boss"), none.mistakes().getFirst());
+    }
+
     /** The files that the wiki shows to makers. */
     @Test
     void theExamplesAreRight() throws IOException {

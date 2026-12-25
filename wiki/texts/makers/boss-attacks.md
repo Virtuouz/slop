@@ -46,6 +46,7 @@ The whole boss has these:
 | `first_pause_seconds` | How long it waits whenever a fight begins, so that nobody is hit on arrival |
 | `phases` | From which phase on what changes: `pause_seconds`, `at_once` for how many attacks may go on together, and `attacks` |
 | `pairs` | Two attacks used together: `first`, `then`, `gap_seconds`, `weight` |
+| `boss` | Numbers of the boss itself, if it has any |
 | `difficulty` | Changes for `easy` and `hard`, in the same form |
 
 A file after which a boss could have nothing to do in some phase, or for some number of players, is refused.
