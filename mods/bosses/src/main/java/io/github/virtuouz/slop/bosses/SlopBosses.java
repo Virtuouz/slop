@@ -1,7 +1,10 @@
 package io.github.virtuouz.slop.bosses;
 
+import io.github.virtuouz.slop.bosses.attack.AttackEffects;
+import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.bolt.Bolts;
+import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
@@ -50,6 +53,8 @@ public final class SlopBosses implements ModInitializer {
         FollowerKinds.register();
         Pillars.register();
         Spells.register();
+        BulaAttacks.register();
+        AttackEffects.register();
         JoinCheck.register();
         ShakeMessage.register();
         ForceFields.register();
@@ -59,6 +64,7 @@ public final class SlopBosses implements ModInitializer {
         Scenes.register();
         GreatBeams.register();
         BossMemory.register();
+        FightFiles.register();
         HoldGround.register();
         BlackHoles.register();
         Bolts.register();

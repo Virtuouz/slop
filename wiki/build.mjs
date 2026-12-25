@@ -18,7 +18,8 @@ const sample = path.join(root, 'wiki/sample/issues.json');
 const { values: args } = parseArgs({
   options: {
     out: { type: 'string', default: path.join(root, 'build/wiki') },
-    media: { type: 'string' },
+    // Where `node wiki/clips.mjs fetch` puts them.
+    media: { type: 'string', default: path.join(root, 'build/wiki-clips') },
     port: { type: 'string', default: '4173' },
     serve: { type: 'boolean' },
     'refresh-issues': { type: 'boolean' },

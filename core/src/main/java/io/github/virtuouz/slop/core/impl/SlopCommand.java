@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.impl;
 
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.config.ConfigReload;
 import io.github.virtuouz.slop.core.impl.perf.PerfCommand;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +53,7 @@ public final class SlopCommand {
                             "Could not read: %s. See the server log.",
                             String.join(", ", failed)));
         }
+        ConfigReload.EVENT.invoker().reloaded(source);
         return loaded;
     }
 }

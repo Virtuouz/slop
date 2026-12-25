@@ -2,7 +2,7 @@
 """Films moves in the real game: from the front, from the side and through a player's eyes, at full and at a quarter
 of the speed, and beside how they were in another commit. docs/animation.md explains it.
 
-  film.py celophane_lightning --old origin/main     a move of moves.json, old above new
+  film.py celophane_conduct --old   origin/main     a move of moves.json, old above new
   film.py celophane:beam_charge morwenna:phase      single animations of a boss
   film.py zombie_nether_star:cleave                 a move of a mob's boss, as a fight starts it
 """

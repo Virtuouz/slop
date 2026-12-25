@@ -16,8 +16,8 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 63 | 424 |
-| Touch up | 34 | 166 |
+| Fine | 63 | 440 |
+| Touch up | 34 | 169 |
 | Make anew | 6 | 11 |
 
 ## Aveline
@@ -81,6 +81,25 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `weak_end` | 2.2 s | 0, 2.1 | 82 of 148 | 1.43 | 0.41 s | 11 | Fine | numbers |  |
 | `weak_hurt` | 0.4 s | 0, 0.4 | 5 of 148 | 0.63 | 0 s | 74 | Touch up | numbers | a jerk of 0.4 s for 10 blocks |
 | `death` | 3.4 s | 0.1, 3.3 | 51 of 148 | 0.7 | 0.5 s | 12 | Fine | numbers |  |
+| `gaze_open` | 2 s | 0.9, 0.85 | 49 of 148 | 0.35 | 0.4 s | 10 | Fine | numbers |  |
+| `gaze` | 3 s | loop | 31 of 148 | 0.03 | 0.5 s | 12 | Fine | numbers |  |
+| `gaze_close` | 1.7 s | 0.6, 0.95 | 49 of 148 | 0.33 | 0.4 s | 10 | Fine | numbers |  |
+| `vortex` | 5.8 s | 3.35, 1.85 | 91 of 148 | 4.12 | 3.11 s | 10 | Fine | numbers |  |
+| `severance` | 2.6 s | 1.4, 0.1 | 60 of 148 | 3.92 | 1.44 s | 11 | Touch up | numbers | no echo |
+| `severance_wait` | 3 s | loop | 13 of 148 | 0.01 | 0 s | 16 | Fine | numbers |  |
+| `severance_catch` | 2.4 s | 0.15, 1.8 | 56 of 148 | 1.88 | 1.28 s | 12 | Fine | numbers |  |
+| `judgment` | 1.5 s | 0.3, 0.95 | 27 of 148 | 0.71 | 0.65 s | 10 | Touch up | numbers | short for 10 blocks |
+| `judgment_wait` | 2 s | loop | 13 of 148 | 0.01 | 0 s | 14 | Fine | numbers |  |
+| `judgment_pulse` | 1 s | 0.25, 0.65 | 63 of 148 | 1.63 | 0.25 s | 10 | Touch up | numbers | short for 10 blocks, doesn't come home |
+| `judgment_end` | 2 s | 1, 0.4 | 27 of 148 | 0.59 | 0.75 s | 10 | Fine | numbers |  |
+| `cavalcade` | 6.2 s | 2.75, 0.9 | 87 of 148 | 6.11 | 1.46 s | 12 | Fine | numbers |  |
+| `procession` | 4 s | 1, 2 | 68 of 148 | 2.17 | 1.25 s | 12 | Fine | numbers |  |
+| `garden` | 4.4 s | 1.5, 2.45 | 57 of 148 | 2.09 | 1.45 s | 11 | Fine | numbers |  |
+| `firmament` | 4.8 s | 1.4, 2.25 | 58 of 148 | 6.21 | 1.49 s | 10 | Fine | numbers |  |
+| `hand_raise` | 3 s | 0.05, 0.15 | 92 of 148 | 11.09 | 1.5 s | 10 | Fine | numbers |  |
+| `hand_lie` | 4 s | loop | 13 of 148 | 0.01 | 0.58 s | 13 | Fine | numbers |  |
+| `hand_home` | 3 s | 0.8, 1.15 | 92 of 148 | 2.15 | 0.4 s | 10 | Fine | numbers |  |
+| `hand_sweep` | 5.2 s | 1.75, 2.8 | 77 of 148 | 2.49 | 0.25 s | 13 | Fine | numbers |  |
 
 ## Celophane
 
