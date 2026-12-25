@@ -6,7 +6,8 @@ are rolled already, but there is no gem for armor yet.**
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
 mods. Fabric API is required, and the Slop core is included.
 
-It adds no items. Armor that never rolled stays exactly as it was, and rolled armor keeps its look,
+It adds one block, the [armor workbench](#armor-workbench), and no armor. Armor that never rolled stays
+as it was, except that [trims](#trims) do something, and rolled armor keeps its look,
 durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
 custom data, so without this mod the armor is still there.
 
@@ -71,6 +72,22 @@ instead. Gems without a slot in the new rarity break, and the tooltip warns firs
 
 Grid repair and the grindstone refuse combinations that would lose a roll.
 
+## Armor workbench
+
+Crafted from two iron ingots, a piece of leather and five cobblestone, blackstone or cobbled
+deepslate (ingot, leather, ingot in the top row, three stones under them, two as legs). A pickaxe
+mines it quickest.
+
+A leather-topped table on a stone foot, with an armor stand, a plate stake and a jeweler's lamp.
+
+It sets gems: put rolled armor in the upper slot and a gem in the lowest one, pick a gem slot and
+press Set. The piece as it will be lies next to the text; point at it for its tooltip. A gem that is
+already in that slot breaks, and the screen says so first. A piece can't hold the same gem twice,
+and a gem goes only into the kinds of gear it is for. A gem costs nothing but itself, and everything
+else about the piece stays, as written in the [core's README](../../core/README.md#benches).
+
+With [Slop Weapons](../weapons/README.md) it takes weapons too, and the weapon workbench takes armor.
+
 ## Effects
 
 Effects change how you move and fight; none of them prevents death. Each costs a little protection,
@@ -95,6 +112,43 @@ piece counts half.
 - A trail lasts its time, also when you die or change worlds, and goes when you leave the game.
 - Mobs and armor stands can wear rolled armor. They get its armor points, less what the effects
   cost, but not the effects.
+
+## Trims
+
+Every armor trim does something, on any armor, rolled or not. The more pieces share a pattern, the
+stronger it is. Patterns can be mixed: each counts its own pieces. None adds damage, armor or health.
+
+| Pattern | 1 | 2 | 3 | 4 | 4 with material | What it does |
+|---|---|---|---|---|---|---|
+| Shaper | 1 | 1.75 | 2.5 | 3 | 3.5 | You build and mine from this many blocks farther away. Not for hits |
+| Coast | 5 | 7 | 9 | 12 | 14 | Items within this many blocks come to you, unless you sneak. Not what a player threw, what you have no room for, and what is behind a wall |
+| Sentry | 50% | 60% | 70% | 80% | 90% | You walk at this part of your speed while eating, drinking or drawing a bow or crossbow, instead of 20%. You can't sprint, and shields slow you as always |
+| Ward | 35% | 45% | 55% | 70% | 75% | Negative effects end this much sooner; those of bosses half as much. Not omens, instant effects and those without an end |
+| Host | 40% | 60% | 80% | 100% | 120% | Good effects of potions you drink last this much longer. Players within 8 blocks get half of that time, except those of another team |
+| Eye | 40% | 55% | 70% | 85% | 100% | You see in the dark, this much of Night Vision, but not in Darkness or Blindness. Endermen don't mind your look |
+| Snout | every 4th | every 3rd | every 2nd | all | all, every 4th triple | Piglins stay calm, also when you open chests or mine gold, and these barters pay double. With four pieces brutes leave you alone until you strike |
+
+The other patterns still only look good.
+
+**The material** counts as one piece more while its condition holds, and up to 3 s longer. A few sparks
+in its color show when that begins. Several materials on one pattern help only once.
+
+| Material | Helps |
+|---|---|
+| Iron | While it is the only piece with its pattern |
+| Netherite | While all four pieces have its pattern |
+| Copper | Under open sky |
+| Diamond | Below height 0 |
+| Quartz | In the Nether and the End |
+| Amethyst | At full health |
+| Lapis | With 30 levels or more |
+| Gold | For 10 minutes after eating something golden |
+| Redstone | For 10 s after hitting an enemy |
+| Emerald | With another player or a pet of yours within 16 blocks |
+
+The tooltip of a trimmed piece names the numbers and says whether the material helps just now, and that of a
+smithing template says what its pattern would do. What rests or is counted, such as Snout's barters,
+belongs to you and not to the armor: changing armor resets nothing.
 
 ## Weight
 
@@ -153,6 +207,7 @@ again.
 | `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
 | `crafted_max_rarity` | `rare` | |
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
+| `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`). Applies to worn armor within a second |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
 | `reroll_materials`, `reroll_levels` | 8, 10 | |
@@ -194,11 +249,51 @@ actions work. Armor adds:
 | Part | Choices (`slop_armor:`) |
 |---|---|
 | `trigger` | `hurt_from_behind`, `heavily_hurt`, `stand_still` and `sneak_still` (again every half second), `land`, `sprint` (every half second) |
+| `conditions` | `open_sky`, `full_health`, `below` (`height`), `in_dimension` (`dimensions`), `levels` (`least`), `ate_golden` (`seconds`), `struck` (`seconds`), `companion` (`blocks`), and for trims `pieces_alike` (`pieces`) |
 | `actions` on a target | `reveal` (`amount` in seconds), `shove` (`amount`) |
 | `actions` on the wearer | `root` (`amount`), `hide` (`amount`), `quicken` (`amount`, `seconds`) |
 | `actions` that hold others | `around` (`radius`, `actions`), `trail` (`seconds`, `actions`) |
 
 A trail in a trail's own actions does nothing, as it would never end.
+
+**Trims** are `data/<pack>/slop_armor/trim_pattern/<name>.json` and `trim_material/<name>.json`, also for
+patterns and materials of other mods. A pattern has five numbers wherever it says "steps": for one to four
+pieces, and for four with the help of the material. It names either a rule:
+
+```json
+{ "pattern": "minecraft:ward",
+  "rule": { "type": "slop_armor:shorten_harmful", "part": [0.35, 0.45, 0.55, 0.7, 0.75], "bosses": 0.5 } }
+```
+
+| Rule (`slop_armor:`) | Fields |
+|---|---|
+| `pull_items` | `blocks` (steps) |
+| `walk_while_using` | `speed` (steps; part of the usual speed) |
+| `shorten_harmful` | `part` (steps), `bosses` (how much of it counts against bosses) |
+| `share_potions` | `more` (steps), `share` (part that others get), `blocks` |
+| `night_eyes` | `sight` (steps) |
+| `piglin_friend` | `double_every`, `triple_every` (steps; 0 for never), `brutes_from` (step) |
+
+or an effect like those above, without `price` and `share`, with its strength in steps:
+
+```json
+{ "pattern": "minecraft:shaper", "strength": [1, 1.75, 2.5, 3, 3.5],
+  "effect": { "attribute": "minecraft:player.block_interaction_range", "operation": "add_value" } }
+```
+
+Its tooltip is the translation `trim.<namespace>.<pattern>` with the strength, or the usual text of effects
+without one. A material has a condition, which may be any that effects have:
+
+```json
+{ "material": "minecraft:copper", "when": { "type": "slop_armor:open_sky" }, "lingers": 3 }
+```
+
+`lingers` is how many seconds it goes on helping. If two files are about the same pattern or material, the
+first by name counts. The tag `slop_armor:golden_food` is what Gold means by golden, and mob effects in
+`slop_armor:not_shortened` are left alone by Ward.
+
+**In code** (`api.trim`): `TrimRules.register` adds a kind of rule, and `Trims.rule(player, MyRule.class)`
+says whether it acts and at which step, on the server and in the player's own game.
 
 A roll is stored as `slop_armor:roll` in the item's custom data:
 

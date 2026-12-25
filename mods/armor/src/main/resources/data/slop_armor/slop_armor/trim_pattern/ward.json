@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:ward",
+  "rule": {"type": "slop_armor:shorten_harmful", "part": [0.35, 0.45, 0.55, 0.7, 0.75], "bosses": 0.5}
+}

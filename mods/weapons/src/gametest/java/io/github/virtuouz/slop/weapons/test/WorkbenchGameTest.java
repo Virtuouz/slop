@@ -1,14 +1,15 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
-import io.github.virtuouz.slop.weapons.impl.Rework;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
+import io.github.virtuouz.slop.core.impl.gear.ReworkPayload;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
-import io.github.virtuouz.slop.weapons.impl.WorkbenchMenu;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -22,7 +23,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,10 +43,10 @@ import net.minecraft.world.phys.Vec3;
 public final class WorkbenchGameTest implements FabricGameTest {
     private static final double CLOSE = 1e-6;
     private static final BlockPos AT = new BlockPos(1, 2, 1);
-    private static final int WEAPON = WorkbenchMenu.WEAPON;
-    private static final int MATERIAL = WorkbenchMenu.MATERIAL;
+    private static final int WEAPON = BenchMenu.ITEM;
+    private static final int MATERIAL = BenchMenu.MATERIAL;
     // The first slot of the inventory's main rows, and of the hotbar.
-    private static final int MAIN = WorkbenchMenu.OWN_SLOTS;
+    private static final int MAIN = BenchMenu.OWN_SLOTS;
     private static final int HOTBAR = MAIN + 27;
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -106,7 +106,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
                             helper,
                             player,
                             hammer,
-                            new ItemStack(Items.IRON_INGOT, 10),
+                            new ItemStack(Items.DIRT, 10),
                             "short_haft",
                             "wrong_material");
                     refused(
@@ -149,18 +149,35 @@ public final class WorkbenchGameTest implements FabricGameTest {
                         WeaponConfig.file().save(before);
                     }
 
-                    // Numbers no screen would send.
+                    // What no screen would send.
                     menu.getSlot(WEAPON).set(sword);
                     menu.getSlot(MATERIAL).set(bones);
-                    for (int button : new int[] {-1, 100_000, Integer.MIN_VALUE}) {
-                        helper.assertFalse(menu.clickMenuButton(player, button), "" + button);
+                    for (String row : new String[] {"-1", "100000", "", "A b", "x".repeat(256)}) {
+                        for (String tab : new String[] {"blade", "handle", "gems", "gone"}) {
+                            helper.assertFalse(
+                                    menu.rework(id(tab), row, Optional.empty()), tab + row);
+                        }
                     }
+                    // A handle on the tab of blades, and another old part than there is.
+                    helper.assertFalse(
+                            menu.rework(id("blade"), id("long_grip").toString(), Optional.empty()),
+                            "Wrong tab");
+                    helper.assertFalse(
+                            menu.rework(
+                                    id("handle"),
+                                    id("long_grip").toString(),
+                                    Optional.of(id("long_grip"))),
+                            "Not what the player saw");
                     helper.assertTrue(bones.getCount() == 10, "Paid for nothing");
 
                     // The slots take only what belongs there.
                     helper.assertFalse(
                             menu.getSlot(WEAPON).mayPlace(new ItemStack(Items.IRON_SWORD)),
                             "Vanilla sword");
+                    helper.assertFalse(
+                            menu.getSlot(WEAPON)
+                                    .mayPlace(new ItemStack(Items.NETHERITE_CHESTPLATE)),
+                            "Armor without Slop Armor");
                     helper.assertFalse(
                             menu.getSlot(MATERIAL).mayPlace(new ItemStack(Items.DIRT)), "Dirt");
                 });
@@ -272,7 +289,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
 
                     // Into a full inventory: onto the ground, once.
                     player.getInventory().clearContent();
-                    WorkbenchMenu second = open(helper, player);
+                    BenchMenu second = open(helper, player);
                     lay(second);
                     fill(player);
                     player.doCloseContainer();
@@ -301,7 +318,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void leavingPutsEverythingInTheInventory(GameTestHelper helper) {
         ServerPlayer player = join(helper);
-        WorkbenchMenu menu = open(helper, player);
+        BenchMenu menu = open(helper, player);
         lay(menu);
         player.connection.onDisconnect(new DisconnectionDetails(Component.literal("gone")));
         helper.assertTrue(
@@ -325,9 +342,13 @@ public final class WorkbenchGameTest implements FabricGameTest {
                     helper.getLevel().destroyBlock(helper.absolutePos(AT), true);
                     // A click that was already on its way does nothing.
                     helper.assertFalse(menu.stillValid(player), "Valid without a block");
-                    player.connection.handleContainerButtonClick(
-                            new ServerboundContainerButtonClickPacket(
-                                    menu.containerId, button(helper, "short_haft")));
+                    BenchTabs.receive(
+                            player,
+                            new ReworkPayload(
+                                    menu.containerId,
+                                    id("handle"),
+                                    id("short_haft").toString(),
+                                    Optional.of(id("long_handle"))));
                     helper.assertTrue(
                             menu.getSlot(MATERIAL).getItem().getCount() == 9, "It still worked");
                     player.tick();
@@ -344,14 +365,14 @@ public final class WorkbenchGameTest implements FabricGameTest {
                 (first, menu) -> {
                     ServerPlayer second = join(helper);
                     try {
-                        WorkbenchMenu other = open(helper, second);
+                        BenchMenu other = open(helper, second);
                         lay(menu);
                         helper.assertFalse(
                                 other.getSlot(WEAPON).hasItem()
                                         || other.getSlot(MATERIAL).hasItem(),
                                 "Sees the other's items");
                         helper.assertFalse(
-                                other.clickMenuButton(second, button(helper, "short_haft")),
+                                BenchPresses.swap(other, id("short_haft")),
                                 "Reworked the other's weapon");
                         shift(other, second, WEAPON);
                         other.clicked(WEAPON, 0, ClickType.PICKUP, second);
@@ -404,7 +425,8 @@ public final class WorkbenchGameTest implements FabricGameTest {
             String reason) {
         ItemStack weaponBefore = weapon.copy();
         ItemStack paymentBefore = payment.copy();
-        Optional<Component> said = Rework.swap(player.registryAccess(), weapon, payment, id(part));
+        Optional<Component> said =
+                BenchPresses.swap(player.registryAccess(), weapon, payment, id(part));
         helper.assertTrue(said.isPresent(), part + " was accepted, not " + reason);
         String key = ((TranslatableContents) said.get().getContents()).getKey();
         helper.assertTrue(
@@ -416,8 +438,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
     }
 
     /** A player with the workbench open, who is removed again. */
-    private static void withBench(
-            GameTestHelper helper, BiConsumer<ServerPlayer, WorkbenchMenu> test) {
+    private static void withBench(GameTestHelper helper, BiConsumer<ServerPlayer, BenchMenu> test) {
         ServerPlayer player = join(helper);
         try {
             test.accept(player, open(helper, player));
@@ -439,7 +460,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
     }
 
     /** Right-clicks the workbench, placing it first. */
-    private static WorkbenchMenu open(GameTestHelper helper, ServerPlayer player) {
+    private static BenchMenu open(GameTestHelper helper, ServerPlayer player) {
         helper.setBlock(AT, Workbench.BLOCK);
         BlockPos pos = helper.absolutePos(AT);
         helper.getBlockState(AT)
@@ -448,12 +469,12 @@ public final class WorkbenchGameTest implements FabricGameTest {
                         player,
                         new BlockHitResult(
                                 Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
-        helper.assertTrue(player.containerMenu instanceof WorkbenchMenu, "No screen opened");
+        helper.assertTrue(player.containerMenu instanceof BenchMenu, "No screen opened");
         helper.assertTrue(player.containerMenu.stillValid(player), "Too far away");
-        return (WorkbenchMenu) player.containerMenu;
+        return (BenchMenu) player.containerMenu;
     }
 
-    private static void lay(WorkbenchMenu menu) {
+    private static void lay(BenchMenu menu) {
         menu.getSlot(WEAPON).set(weapon(WeaponItems.HAMMER, hammer()));
         menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 9));
     }
@@ -470,12 +491,8 @@ public final class WorkbenchGameTest implements FabricGameTest {
         menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
     }
 
-    private static int button(GameTestHelper helper, String part) {
-        return Rework.parts(helper.getLevel().registryAccess()).indexOf(id(part));
-    }
-
     private static boolean press(GameTestHelper helper, ServerPlayer player, String part) {
-        return player.containerMenu.clickMenuButton(player, button(helper, part));
+        return BenchPresses.swap((BenchMenu) player.containerMenu, id(part));
     }
 
     private static List<ItemEntity> dropped(ServerPlayer player) {
@@ -495,7 +512,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
             ItemStack stack = player.getInventory().getItem(i);
             found += stack.is(item) ? stack.getCount() : 0;
         }
-        for (int i = 0; i < WorkbenchMenu.OWN_SLOTS; i++) {
+        for (int i = 0; i < BenchMenu.OWN_SLOTS; i++) {
             ItemStack stack = menu.getSlot(i).getItem();
             found += stack.is(item) ? stack.getCount() : 0;
         }

@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import com.google.common.collect.MapMaker;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -11,6 +13,7 @@ import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
@@ -23,9 +26,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -100,10 +105,31 @@ public final class Weapons {
         return stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage();
     }
 
+    /** What repairs the weapon: the blade's material. */
     public static Optional<Material> material(HolderLookup.Provider registries, ItemStack stack) {
+        return material(registries, stack, Part.Slot.BLADE);
+    }
+
+    static Optional<Material> material(
+            HolderLookup.Provider registries, ItemStack stack, Part.Slot slot) {
         return data(stack)
-                .material()
+                .material(slot)
                 .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, id));
+    }
+
+    /** Two thirds of the blade's and one third of the handle's, or empty without a material. */
+    public static OptionalInt durability(HolderLookup.Provider registries, ItemStack stack) {
+        Optional<Material> blade = material(registries, stack);
+        if (blade.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        int handle = material(registries, stack, Part.Slot.HANDLE).orElse(blade.get()).durability();
+        return OptionalInt.of((int) Math.round((blade.get().durability() * 2.0 + handle) / 3));
+    }
+
+    /** Whether this kind of weapon takes both hands, before what is on this one. */
+    public static boolean twoHanded(HolderLookup.Provider registries, ItemStack stack) {
+        return Kinds.of(registries).of(stack.getItem()).map(Kinds.Kind::twoHanded).orElse(false);
     }
 
     static Optional<Named> named(HolderLookup.Provider registries, ItemStack stack) {
@@ -117,6 +143,12 @@ public final class Weapons {
      * and a weapon whose type has no data keeps what it has.
      */
     public static void refresh(ItemStack stack, HolderLookup.Provider registries) {
+        refresh(stack, registries, Network.Settings.own());
+    }
+
+    /** The same with these settings, for a preview in the player's game. */
+    static void refresh(
+            ItemStack stack, HolderLookup.Provider registries, Network.Settings settings) {
         // Nothing of another item is ever rewritten.
         if (!(stack.getItem() instanceof WeaponItem)) {
             return;
@@ -129,24 +161,58 @@ public final class Weapons {
         named(registries, stack)
                 .filter(named -> !named.name().equals(stack.get(DataComponents.ITEM_NAME)))
                 .ifPresent(named -> stack.set(DataComponents.ITEM_NAME, named.name()));
-        Optional<WeaponType> type = WeaponRegistries.typeOf(registries, stack.getItem());
-        if (type.isEmpty()) {
+        Kinds kinds = Kinds.of(registries);
+        Optional<Kinds.Kind> kind = kinds.of(stack.getItem());
+        if (kind.isEmpty()) {
             return;
         }
 
-        material(registries, stack)
-                .ifPresent(material -> {
-                    if (stack.getMaxDamage() != material.durability()) {
-                        stack.set(DataComponents.MAX_DAMAGE, material.durability());
-                        stack.setDamageValue(stack.getDamageValue());
-                    }
-                });
+        OptionalInt durability = durability(registries, stack);
+        if (durability.isPresent() && stack.getMaxDamage() != durability.getAsInt()) {
+            stack.set(DataComponents.MAX_DAMAGE, durability.getAsInt());
+            stack.setDamageValue(stack.getDamageValue());
+        }
 
-        ItemAttributeModifiers modifiers = modifiers(stack, registries, type.get());
+        boolean broken = isBroken(stack);
+        Numbers known = component == null ? null : NUMBERS.get(component);
+        ItemAttributeModifiers modifiers;
+        if (known != null && known.isFor(kinds, kind.get(), settings, broken)) {
+            modifiers = known.modifiers();
+        } else {
+            Loadout loadout = loadout(stack, registries, kind.get(), settings);
+            modifiers = modifiers(loadout, broken);
+            // Whether one such effect works is up to the combat engine's settings.
+            if (component != null
+                    && loadout.effects().stream()
+                            .flatMap(effect -> effect.data().stream())
+                            .noneMatch(EffectData::oneHanded)) {
+                NUMBERS.put(component, new Numbers(kinds, kind.get(), settings, broken, modifiers));
+            }
+        }
         if (!modifiers.equals(stack.get(DataComponents.ATTRIBUTE_MODIFIERS))) {
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers);
         }
     }
+
+    /** What a weapon does, worked out once for as long as nothing it goes by changes. */
+    private record Numbers(
+            Kinds kinds,
+            Kinds.Kind kind,
+            Network.Settings settings,
+            boolean broken,
+            ItemAttributeModifiers modifiers) {
+        private boolean isFor(
+                Kinds nowKinds, Kinds.Kind nowKind, Network.Settings now, boolean nowBroken) {
+            return kinds == nowKinds
+                    && kind == nowKind
+                    && broken == nowBroken
+                    && settings.equals(now);
+        }
+    }
+
+    // By the component object, which never changes: another roll is another object.
+    private static final Map<WeaponComponent, Numbers> NUMBERS =
+            new MapMaker().weakKeys().makeMap();
 
     private record Loadout(WeaponStats stats, double reach, List<GearEffect> effects) {}
 
@@ -196,13 +262,15 @@ public final class Weapons {
                                 .isPresent());
     }
 
-    private static List<GearEffect> effects(
+    static List<GearEffect> effects(
             ItemStack stack, HolderLookup.Provider registries, Network.Settings shared) {
         if (isRolled(stack)) {
             // Its damage stays what it is, so its effects work at a part of their strength.
             WeaponBase base = new WeaponBase(Math.max(0.01, OtherKinds.hand(stack).speed()), 1, 1);
             double score = OtherKinds.score(stack, settings(registries, shared));
-            return loadout(stack, registries, base, List.of(), score, shared).effects().stream()
+            return loadout(stack, registries, Optional.empty(), base, List.of(), score, shared)
+                    .effects()
+                    .stream()
                     .map(effect ->
                             new GearEffect(
                                     effect.id(),
@@ -215,8 +283,9 @@ public final class Weapons {
                                     effect.asleep()))
                     .toList();
         }
-        return WeaponRegistries.typeOf(registries, stack.getItem())
-                .map(type -> loadout(stack, registries, type, shared).effects())
+        return Kinds.of(registries)
+                .of(stack.getItem())
+                .map(kind -> loadout(stack, registries, kind, shared).effects())
                 .orElse(List.of());
     }
 
@@ -240,7 +309,7 @@ public final class Weapons {
     private static Loadout loadout(
             ItemStack stack,
             HolderLookup.Provider registries,
-            WeaponType type,
+            Kinds.Kind kind,
             Network.Settings shared) {
         WeaponData data = data(stack);
         List<Double> shares = new ArrayList<>();
@@ -253,7 +322,8 @@ public final class Weapons {
                 loadout(
                         stack,
                         registries,
-                        base(stack, registries, type),
+                        Optional.of(kind),
+                        base(stack, registries, kind.type()),
                         shares,
                         data.score(),
                         shared);
@@ -263,6 +333,7 @@ public final class Weapons {
     private static Loadout loadout(
             ItemStack stack,
             HolderLookup.Provider registries,
+            Optional<Kinds.Kind> kind,
             WeaponBase base,
             List<Double> shares,
             double score,
@@ -288,7 +359,14 @@ public final class Weapons {
                     broken
                             ? Optional.of(
                                     Component.translatable("tooltip.slop_weapons.asleep.broken"))
-                            : GearEffect.unable(effect.get(), GearSlot.WEAPON, shared.engine());
+                            : GearEffect.unable(effect.get(), GearSlot.WEAPON, shared.engine())
+                                    .or(() ->
+                                            kind.flatMap(ofKind ->
+                                                    unfit(
+                                                            effect.get(),
+                                                            ofKind,
+                                                            stack,
+                                                            registries)));
             if (reason.isPresent()) {
                 sleeping.put(id, reason.get());
             }
@@ -333,13 +411,28 @@ public final class Weapons {
         return new Loadout(stats, 0, effects);
     }
 
-    private static ItemAttributeModifiers modifiers(
-            ItemStack stack, HolderLookup.Provider registries, WeaponType type) {
-        Loadout loadout = loadout(stack, registries, type, Network.Settings.own());
+    /**
+     * Why an effect does nothing on this kind of weapon, if so. Only a swapped part can bring it
+     * there, and another one wakes it again.
+     */
+    private static Optional<Component> unfit(
+            EffectData effect, Kinds.Kind kind, ItemStack stack, HolderLookup.Provider registries) {
+        if (Kinds.of(registries).isLeftOver(kind, effect)) {
+            return Optional.of(
+                    Component.translatable(
+                            "tooltip.slop_weapons.asleep.kind", stack.getItem().getDescription()));
+        }
+        return effect.oneHanded()
+                        && registries instanceof RegistryAccess access
+                        && !DualWield.twoHanded(access, stack)
+                ? Optional.of(Component.translatable("tooltip.slop_weapons.asleep.one_handed"))
+                : Optional.empty();
+    }
+
+    private static ItemAttributeModifiers modifiers(Loadout loadout, boolean broken) {
         WeaponStats stats = loadout.stats();
         double reach = loadout.reach();
 
-        boolean broken = isBroken(stack);
         ItemAttributeModifiers.Builder builder =
                 ItemAttributeModifiers.builder()
                         .add(

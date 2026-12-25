@@ -8,10 +8,16 @@ The library that the other mods share. Every mod that needs it contains it, and 
 The core keeps a record of what has happened, such as which boss fell and how often, for the whole world and for each player. Gates open once something has happened. That is how one boss can come after another; see [the order of the bosses](/order/).
 
 ### Gear
-Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armor follow the same rules.
+Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armor follow the same rules. The workbenches share one part too, which is why each of them takes the gear of all our mods.
+
+### Moving players
+Whatever throws a player into the air or takes them through a wall asks the core first. So one mod can say no for all of them: during a boss fight, nobody is moved that way.
 
 ### Heavy work beside the game
 Long calculations run beside the server instead of holding it up: what is needed is copied, worked out elsewhere, and the result is put into the world at once. `/slop perf report` shows what each mod costs.
 
 ### Effects
 The dots and lines that warn of an attack are sent as one message and drawn by the player's own game. Warnings are never left out, even for players without the mod.
+
+### More
+[For makers](/makers/) shows each part with examples. [Performance](/performance/) shows what the mods cost.

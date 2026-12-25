@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,9 +20,17 @@ public final class Sizes {
     /** The hold without a size. It has no file. */
     public static final ResourceLocation NORMAL = id("normal");
 
+    // Tiers I to V: the top two are held a little larger. Hit ranges don't change.
+    private static final float[] TIERS = {1, 1, 1, 1.1F, 1.15F};
+
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
     private Sizes() {}
+
+    /** How large a tier is held when nothing else gives a size. */
+    public static float ofTier(int tier) {
+        return TIERS[tier - 1];
+    }
 
     /** A size's name; without a namespace it is one of ours. */
     static String full(String name) {
@@ -42,10 +51,22 @@ public final class Sizes {
     }
 
     /**
-     * What the weapon's size makes of its hold, or empty for normal, and for a size that isn't
-     * there.
+     * How large the weapon is held, by its size and its kind, or empty for a kind and size that
+     * leave that to the tier.
      */
     public static OptionalDouble factor(ItemStack stack, HolderLookup.Provider registries) {
+        OptionalDouble size = ofSize(stack, registries);
+        double kind =
+                WeaponRegistries.typeOf(registries, stack.getItem())
+                        .map(WeaponType::heldSize)
+                        .orElse(1.0);
+        return kind == 1
+                ? size
+                : OptionalDouble.of(kind * size.orElseGet(() -> ofTier(tier(stack))));
+    }
+
+    /** Empty for normal, and for a size that isn't there. */
+    private static OptionalDouble ofSize(ItemStack stack, HolderLookup.Provider registries) {
         String wanted = wanted(stack, registries);
         if (wanted.equals(NORMAL.toString())) {
             return OptionalDouble.empty();

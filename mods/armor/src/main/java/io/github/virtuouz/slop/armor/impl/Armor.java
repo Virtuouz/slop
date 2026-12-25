@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.Price;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -186,10 +187,16 @@ public final class Armor {
 
     /** What the protection it costs pays for. */
     private static double strength(EffectData effect, double share, ArmorConfig config) {
+        return strength(
+                share,
+                effect.price().price(),
+                effect.maximum().orElse(Double.POSITIVE_INFINITY),
+                config);
+    }
+
+    static double strength(double share, Price price, double maximum, ArmorConfig config) {
         double points = share * config.effects().armor();
-        return Math.min(
-                points / effect.price().price().pointsPerUnit(1),
-                effect.maximum().orElse(Double.POSITIVE_INFINITY));
+        return Math.min(points / price.pointsPerUnit(1), maximum);
     }
 
     /** The armor points the tier adds. */

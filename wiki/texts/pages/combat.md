@@ -1,0 +1,70 @@
+title: Combat
+state: done
+label: mod:combat
+
+With [Slop Combat](/mods/combat/), fights have a rhythm: strike, roll, block, and strike again when it counts. Any weapon in your hand is enough.
+
+### Light attacks
+Tap the attack key. Each tap plays the next attack of the weapon's combo and hits every enemy in its path. A tap in the middle of a swing does nothing, so the rhythm wins and not the fastest finger. Light attacks cost nothing.
+
+{{clip combat/light Light attacks}}
+
+### Heavy attacks
+Hold the key for {slop_combat.heavy_hold_seconds} s and let the weapon go. It costs {slop_combat.heavy_cost} stamina, takes longer, hits harder and ends the combo. Only heavy attacks and perfect blocks stagger a boss.
+
+{{clip combat/heavy A heavy attack}}
+
+### What each weapon reaches
+{{diagram swings}}
+
+### Rolling
+Press R to roll the way you move, or backward if you stand still. It costs {slop_combat.roll_cost} stamina and goes {slop_combat.roll_distance} blocks. For the first {slop_combat.roll_protection_seconds} s nothing can hurt you, no matter how large it is.
+
+{{diagram roll}}
+
+{{clip combat/roll A roll}}
+
+### Blocking
+Hold the use key. A weapon stops most of a hit, a shield all of it. Each block costs stamina, more for a harder hit. If you have too little, your guard breaks and the hit lands in full.
+
+Raise a weapon at most {slop_combat.block.perfect_seconds} s before the hit, or a shield {slop_combat.block.shield_perfect_seconds} s, and it is a **perfect block**. It lets nothing through, costs nothing, and staggers the attacker.
+
+{{diagram block}}
+
+{{clip combat/perfect_block A perfect block}}
+
+### Stamina
+It comes back at {slop_combat.stamina_per_second} a second, starting {slop_combat.stamina_delay_seconds} s after you last used some.
+
+{{diagram stamina}}
+
+### Stagger
+Bosses have a second bar under their health. Fill it and they are weak for a while. It falls again if you wait for more than {slop_combat.stagger.fall_delay_seconds} s, and it is larger against a group. One of the game's own bosses, such as the Wither, stops for {slop_combat.stagger.stun_seconds} s and takes more damage.
+
+{{diagram stagger}}
+
+This is the bar of the game's own bosses, against one player.
+
+{{clip combat/stagger A full stagger bar}}
+
+### Two weapons
+Put a weapon into each hand, and the combo goes back and forth between them. Two weapons do {slop_combat.dual.damage_bonus%} of the damage of one over time, but their block stops only {slop_combat.dual.block_reduction%} of a hit. A two-handed weapon can't be one of a pair, unless a gem or an effect allows it.
+
+{{clip combat/two_weapons Two weapons}}
+
+### The weight of armor
+With [Slop Armor](/mods/armor/), what you wear changes how you fight. {slop_armor.weight.pieces} more light pieces than heavy ones make you light, and the other way round.
+
+| | Light | Heavy |
+|---|---|---|
+| Such as | Leather, chainmail | Iron |
+| A roll costs | {slop_armor.weight.light.roll_cost%} | {slop_armor.weight.heavy.roll_cost%} |
+| Stamina starts to come back after | {slop_armor.weight.light.stamina_delay%} of the time | {slop_armor.weight.heavy.stamina_delay%} |
+| A block costs | {slop_armor.weight.light.block_cost%} | {slop_armor.weight.heavy.block_cost%} |
+| A weapon's block lets through | {slop_armor.weight.light.block_leak%} of the usual | {slop_armor.weight.heavy.block_leak%} |
+| Armor points | {slop_armor.weight.light.armor%} | {slop_armor.weight.heavy.armor%} |
+
+Everything else, such as netherite, is medium and changes nothing.
+
+### Changing it
+Every number here is a [setting](/settings/combat/), and a data pack can give a weapon [attacks of its own](/makers/movesets/).

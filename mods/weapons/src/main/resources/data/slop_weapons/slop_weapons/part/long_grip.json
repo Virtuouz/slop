@@ -1,5 +1,6 @@
 {
   "slot": "handle",
+  "length": "slop_weapons:short",
   "reach": 0.25,
   "share": 0.04,
   "weight": 10

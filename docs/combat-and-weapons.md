@@ -121,21 +121,25 @@ Entries are data pack registries, registered with `DynamicRegistries.registerSyn
 `weapon_type/hammer.json`
 
 ```json
-{ "item": "slop_weapons:hammer", "attack_speed": 0.8, "damage_factor": 1.1, "two_handed": true,
-  "blades": "#slop_weapons:hammer_heads", "handles": "#slop_weapons:long_handles", "weight": 10 }
+{ "item": "slop_weapons:hammer", "head": "slop_weapons:hammer", "handle": "slop_weapons:long",
+  "attack_speed": 0.8, "damage_factor": 1.1, "weight": 10 }
 ```
 
-`part/long_handle.json` (blades and handles have the same format)
+🟦 A kind is one class of heads and one length of handles (`head_class/hammer.json`, `handle_length/long.json`). The length says whether both hands hold it. The item says what a weapon is, and loading never changes it; only the workbench makes another kind, when a swapped part asks for it. Pairs without a kind are named in the log and by `/slopweapons kinds`.
+
+`part/long_handle.json` (a blade has a `class` instead of the `length`)
 
 ```json
-{ "slot": "handle", "speed_factor": 1.0, "reach": 0.5, "share": 0.06, "weight": 10 }
+{ "slot": "handle", "length": "slop_weapons:long", "speed_factor": 1.0, "reach": 0.5, "share": 0.06, "weight": 10 }
 ```
 
 `material/bone.json`: 🟦 accepts items by tag
 
 ```json
-{ "items": "#c:bones", "durability": 900, "color": "#D8CDB0" }
+{ "items": "#c:bones", "family": "slop_core:bone", "durability": 900, "color": "#D8CDB0" }
 ```
+
+🟦 Head and handle each have their own material. The families metal, bone and arcane are the core's and mean the same on armor.
 
 Materials set durability and looks, never power, because power comes only from the score. [own]
 
@@ -258,13 +262,15 @@ So fast weapons don't win by it, and an enchanted tier V weapon is about 1.36 ti
   "gems": [], "named": null, "version": 1 }
 ```
 
+- `material` is the head's. `handle_material` is there only if the handle's is another, so weapons from before are saved as they were.
+
 - It holds what was rolled, never the results. Damage, speed, health and durability are written to vanilla's attribute and durability components, so other mods and vanilla see a normal weapon.
 - If balance data or `power_scale` changes, the server rebuilds those vanilla components when it next sees the item in an inventory. Old weapons are never left behind or too strong.
 - `version` allows later changes to the format.
 - 🟦 Weapons take enchantments (enchantability 15, as netherite): enchanting table, books at the anvil, two weapons of one kind at the anvil, `/enchant`. They are vanilla's own component, apart from ours, so repair, workbench, re-roll and rebuilding the numbers keep them. The grindstone removes them and nothing else; it won't grind two weapons into one, as one roll would be lost. Curses stay, as in vanilla.
-- What fits is vanilla's item tags (`enchantable/sword`, `sharp_weapon`, `durability`), less the enchantment tag `slop_weapons:unfit/<item>`: Sweeping Edge, as nothing sweeps. The mace's don't fit.
+- What fits is vanilla's item tags (`enchantable/sword`, `sharp_weapon`, `durability`), less the enchantment tags `slop_weapons:unfit/any` and `unfit/<item>`: Sweeping Edge, as nothing sweeps. The mace's don't fit.
 - [own] Found weapons are plain. `found_enchant_levels` (config, 0) enchants those from loot tables and rewards as an enchanting table of that level would.
-- [own] A weapon at 0 durability is broken but not lost: it does 1 damage and has no effects until repaired. Repair with its material in an anvil.
+- [own] A weapon at 0 durability is broken but not lost: it does 1 damage and has no effects until repaired. Repair with its head's material in an anvil.
 
 ## 7. Effects and gems
 
@@ -314,7 +320,7 @@ The two first gems [own] work without the engine:
 
 **Named item** [own]: *Gravemaker*, a hammer from the zombie bosses. Every fifth hit on the same enemy buries it to the knees: normal mobs are pinned for 2 s, bosses take 30% more from that hit and 20 stagger. 🟦 It can't be re-rolled.
 
-**Workbench:** 🟦 swaps blade or handle. The score, rarity and effects stay, and the numbers are recalculated. The old part breaks. [own]
+**Workbench:** 🟦 swaps blade or handle. The score, rarity and effects stay, and the numbers are recalculated. The old part breaks. The slots, screen and checks are the core's, so each gear mod has its own bench and either takes the gear of both (#298). [own]
 
 **Anvil re-roll:** 🟦 keeps tier, type and parts, re-rolls rarity and effects, at a flat cost. [own] The exact score stays too. Cost: 8 amethyst shards and 10 levels. The result slot shows question marks, and the server rolls only when the item is taken, so nobody can look first. If the new rarity has fewer gem slots, the extra gems break, with a warning.
 
@@ -443,7 +449,7 @@ A zombie boss's weapon is Gravemaker in 10% (Netherite) or 25% (Nether Star) of 
 
 ## 12. Extension
 
-**With data only:** movesets, which weapon uses which, weapon types for existing items, parts, materials, effects from existing triggers and actions, rarities, named items, loot pools, the curve.
+**With data only:** movesets, which weapon uses which, kinds of weapons with their items (in a jar without code), heads, handles, parts, materials, effects from existing triggers and actions, rarities, named items, loot pools, the curve.
 
 **With code:** `api` packages are stable, `impl` packages aren't, as in the core.
 

@@ -1,5 +1,10 @@
 # Unreleased
 
+- Armor trims do something. The more pieces share a pattern, the stronger it is, and under a condition
+  the material counts as one piece more. Seven patterns so far: Shaper, Coast, Sentry, Ward, Host, Eye
+  and Snout. Data packs can change them and add their own, and `trims` in the config switches them off.
+- The armor workbench sets and replaces gems in rolled armor. With Slop Weapons it also takes
+  weapons, and the weapon workbench takes armor.
 - Armor is light, medium or heavy, which with Slop Combat changes rolls, stamina and blocks. Leather
   and chainmail are light, iron is heavy, everything else is medium and plays as before.
 - Vanilla's and other mods' armor rolls a rarity, effects and gem slots: found, traded, crafted,

@@ -1,0 +1,179 @@
+{
+ "blocks": {
+  "wall": [
+   {
+    "id": "minecraft:white_terracotta",
+    "weight": 8
+   },
+   {
+    "id": "minecraft:packed_mud",
+    "weight": 2
+   },
+   {
+    "id": "minecraft:mud_bricks",
+    "weight": 1
+   }
+  ],
+  "base": [
+   {
+    "id": "minecraft:cobblestone",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:mossy_cobblestone",
+    "weight": 1
+   },
+   {
+    "id": "minecraft:andesite",
+    "weight": 1
+   }
+  ],
+  "trim": [
+   {
+    "id": "minecraft:stripped_dark_oak_log",
+    "weight": 1
+   }
+  ],
+  "floor": [
+   {
+    "id": "minecraft:spruce_planks",
+    "weight": 1
+   }
+  ],
+  "roof": [
+   {
+    "id": "minecraft:dark_oak_planks",
+    "weight": 1
+   }
+  ],
+  "roof_stair": [
+   {
+    "id": "minecraft:dark_oak_stairs",
+    "weight": 1
+   }
+  ],
+  "roof_slab": [
+   {
+    "id": "minecraft:dark_oak_slab",
+    "weight": 1
+   }
+  ],
+  "support": [
+   {
+    "id": "minecraft:dark_oak_log",
+    "weight": 1
+   }
+  ],
+  "accent": [
+   {
+    "id": "minecraft:dark_oak_log",
+    "weight": 1
+   }
+  ],
+  "wall_stair": [
+   {
+    "id": "minecraft:cobblestone_stairs",
+    "weight": 1
+   }
+  ],
+  "rail": [
+   {
+    "id": "minecraft:dark_oak_fence",
+    "weight": 1
+   }
+  ],
+  "foundation": [
+   {
+    "id": "minecraft:cobblestone",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:mossy_cobblestone",
+    "weight": 1
+   }
+  ],
+  "path": [
+   {
+    "id": "minecraft:gravel",
+    "weight": 2
+   },
+   {
+    "id": "minecraft:cobblestone",
+    "weight": 1
+   }
+  ],
+  "window": [
+   {
+    "id": "minecraft:iron_bars",
+    "weight": 1
+   }
+  ],
+  "shutter": [
+   {
+    "id": "minecraft:spruce_trapdoor",
+    "weight": 1
+   }
+  ],
+  "chimney": [
+   {
+    "id": "minecraft:bricks",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:cobblestone",
+    "weight": 1
+   }
+  ]
+ },
+ "roof_shapes": [
+  {
+   "id": "slop_poi:steep",
+   "weight": 5
+  },
+  {
+   "id": "slop_poi:ruined",
+   "weight": 1
+  }
+ ],
+ "window_shapes": [
+  {
+   "id": "slop_poi:shutter",
+   "weight": 1
+  }
+ ],
+ "outside": {
+  "walls": {
+   "base": 3,
+   "support": "slop_poi:timber",
+   "spacing": 3,
+   "cornice": "slop_poi:none"
+  },
+  "roof": {
+   "pitch": 2,
+   "tower": [
+    {
+     "id": "slop_poi:steep",
+     "weight": 2
+    },
+    {
+     "id": "slop_poi:cone",
+     "weight": 2
+    }
+   ]
+  },
+  "windows": {
+   "defense": "slop_poi:slit",
+   "living": "slop_poi:shutter"
+  },
+  "features": [
+   {
+    "id": "slop_poi:gibbet",
+    "chance": 0.25
+   },
+   {
+    "id": "slop_poi:leaning_spire",
+    "chance": 0.15
+   }
+  ]
+ }
+}

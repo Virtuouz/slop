@@ -1,0 +1,157 @@
+// The pages about weapons, gems and armor. Builds the real site with small changes, like wiki.test.mjs.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { readGear } from '../lib/gearfacts.mjs';
+import { readSample } from '../lib/issues.mjs';
+import { readJson } from '../lib/models.mjs';
+import { readPng } from '../lib/png.mjs';
+import { buildSite } from '../lib/site.mjs';
+import { compose, forge } from '../site/weapon.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const { issues } = readSample(path.join(root, 'wiki/sample/issues.json'));
+const place = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-gear-'));
+after(() => fs.rmSync(place, { recursive: true, force: true }));
+
+let count = 0;
+/** @param data changes a copy of the project's data, `change` one of the texts */
+function build({ data, change, ...options } = {}) {
+  const at = path.join(place, String(count++)), texts = path.join(at, 'texts');
+  let from = root;
+  fs.cpSync(path.join(root, 'wiki/texts'), texts, { recursive: true });
+  if (data) {
+    from = path.join(at, 'project');
+    for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
+      for (const part of ['src', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(from, mod, part), { recursive: true });
+    }
+    for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(from, 'wiki', part), { recursive: true });
+    data(from);
+  }
+  if (change) change(texts);
+  const out = path.join(at, 'site');
+  const result = buildSite({ root: from, texts, out, url: 'https://example.org/slop/', repository: 'some/where', issues, issuesFrom: 'today', date: 'today', cache: path.join(root, 'build/wiki-pictures'), ...options });
+  return { ...result, out, read: file => fs.readFileSync(path.join(out, file), 'utf8') };
+}
+const DATA = 'mods/weapons/src/main/resources/data/slop_weapons', LANG = 'mods/weapons/src/main/resources/assets/slop_weapons/lang/en_us.json';
+const change = (at, file, how) => { const whole = path.join(at, file), json = readJson(whole); fs.writeFileSync(whole, JSON.stringify(how(json) ?? json)); };
+const add = (texts, file, text) => fs.appendFileSync(path.join(texts, file), `\n${text}\n`);
+/** Copies a data file under a new name. */
+function another(at, kind, old, id, title) {
+  fs.copyFileSync(path.join(at, DATA, `slop_weapons/${kind}/${old}.json`), path.join(at, DATA, `slop_weapons/${kind}/${id}.json`));
+  change(at, LANG, l => { l[`${title}.slop_weapons.${id}`] = `New ${id}`; });
+}
+const tagged = (at, type, slot, id) => {
+  const of = readJson(path.join(at, DATA, `slop_weapons/weapon_type/${type}.json`))[slot].replace('#slop_weapons:', '');
+  change(at, `${DATA}/tags/slop_weapons/part/${of}.json`, t => { t.values.push(`slop_weapons:${id}`); });
+};
+
+let site, gear;
+before(() => { site = build(); gear = readGear(root, { add: (where, what) => assert.fail(`${where}: ${what}`) }); });
+
+test('every kind of weapon has a page with one 3D view', () => {
+  for (const id of gear.types.keys()) {
+    const page = site.read(`gear/weapons/${id}/index.html`);
+    assert.equal(page.split('data-viewer').length, 2, id);
+    for (const p of [...gear.types.get(id).blades, ...gear.types.get(id).handles]) assert.ok(page.includes(`id="${p}"`), p);
+  }
+  for (const f of ['', 'weapons/', 'gems/', 'armor/', 'finding/']) assert.ok(!site.read(`gear/${f}index.html`).includes('data-viewer'), f);
+});
+
+test('a weapon put together here is the one in the item texture', () => {
+  for (const { id, kit, blades, handles, data } of gear.types.values()) {
+    const file = path.join(root, `mods/weapons/src/main/resources/assets/slop_weapons/textures/item/${data.item.split(':')[1]}.png`), real = readPng(fs.readFileSync(file), file);
+    const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', tier: 1 });
+    assert.equal(real.width, size[0] ?? size);
+    let shape = 0, all = 0;
+    for (let i = 3; i < colors.length; i += 4) if (colors[i] || real.data[i]) { all++; if (!!colors[i] !== real.data[i] >= 128) shape++; }
+    assert.ok(all > 50 && shape === 0, `${id}: ${shape} of ${all} pixels are elsewhere`);
+  }
+});
+
+test('every choice in the 3D view can be put together', () => {
+  for (const { kit, blades, handles } of gear.types.values()) {
+    for (const blade of blades) for (const handle of handles) for (const material of gear.materials.keys()) for (const tier of [1, 5]) assert.ok(forge(kit, { blade, handle, material, tier }).model);
+  }
+});
+
+test('a new gem, part or effect asks for its text and then shows up', () => {
+  const data = at => {
+    another(at, 'gem', 'blood_debt', 'new_gem', 'gem');
+    another(at, 'effect', 'vitality', 'new_effect', 'effect');
+    another(at, 'part', 'long_grip', 'new_grip', 'part');
+    tagged(at, 'sword', 'handles', 'new_grip');
+    change(at, 'wiki/facts/weapons.json', f => { f.effects.new_effect = f.effects.vitality; });
+  };
+  assert.throws(() => build({ data }), e => {
+    for (const s of [/gear\/gems\.md: .*new_gem/i, /gear\/weapon_effects\.md: .*new_effect/i, /gear\/parts\.md: .*new_grip/i]) assert.match(e.message, s);
+    return true;
+  });
+  const s = build({ data, change: t => {
+    add(t, 'gear/gems.md', '## new_gem\nWithin {seconds} s.');
+    add(t, 'gear/weapon_effects.md', '## new_effect\nFrom {low_3}.');
+    add(t, 'gear/parts.md', '## new_grip\nA grip.');
+  } });
+  assert.match(s.read('gear/gems/index.html'), /id="new_gem"/);
+  assert.match(s.read('gear/weapons/index.html'), /id="new_effect"/);
+  assert.match(s.read('gear/weapons/sword/index.html'), /<option value="new_grip">New new_grip/);
+});
+
+test('dozens of parts, kinds and materials still make readable pages', () => {
+  const kinds = Array.from({ length: 24 }, (_, i) => `kind_${i}`), parts = Array.from({ length: 30 }, (_, i) => `part_${i}`);
+  const s = build({
+    data: at => {
+      for (const p of parts) { another(at, 'part', 'straight_blade', p, 'part'); tagged(at, 'sword', 'blades', p); }
+      for (let i = 0; i < 12; i++) another(at, 'material', 'iron', `material_${i}`, 'material');
+      for (const k of kinds) fs.copyFileSync(path.join(at, DATA, 'slop_weapons/weapon_type/sword.json'), path.join(at, DATA, `slop_weapons/weapon_type/${k}.json`));
+      change(at, 'wiki/facts/weapons.json', f => {
+        for (const k of kinds) { f.damage[k] = f.damage.sword; f.held[k] = f.held.sword; for (const e of Object.values(f.effects)) e[k] = e.sword; }
+      });
+    },
+    change: t => {
+      for (const p of parts) add(t, 'gear/parts.md', `## ${p}\nA blade.`);
+      for (const k of kinds) fs.copyFileSync(path.join(t, 'weapons/sword.md'), path.join(t, `weapons/${k}.md`));
+    },
+  });
+  const page = s.read('gear/weapons/kind_3/index.html');
+  assert.equal(page.split('data-viewer').length, 2);
+  assert.match(page, /class="entries many"/);
+  assert.match(s.read('gear/weapons/index.html'), /<th[^>]*>Damage per hit/);
+  // One result for a part, however many kinds share it.
+  assert.equal(s.read('search.json').split('New part_7"').length, 2);
+  if (process.env.WIKI_KEEP) fs.cpSync(s.out, process.env.WIKI_KEEP, { recursive: true });
+});
+
+test('chances are those of the settings', () => {
+  const s = build({ data: at => change(at, 'wiki/facts/weapons.json', f => { f.config.other_weapons.fishing_chance = 0.37; f.config.reroll_levels = 77; }) });
+  assert.match(s.read('gear/finding/index.html'), /Fishing<\/t[hd]>\s*<td>37%/);
+  assert.match(s.read('gear/finding/index.html'), /<td>77</);
+});
+
+test('what is planned links to its issue and goes when the issue is closed', () => {
+  assert.match(site.read('gear/armor/index.html'), /issues\/208"/);
+  const s = build({ issues: issues.map(i => (i.number === 208 ? { ...i, state: 'closed' } : i)) });
+  assert.ok(!s.read('gear/armor/index.html').includes('Armor trims'));
+});
+
+test('trims show the numbers of their files, and are gone when switched off', () => {
+  const page = site.read('gear/armor/index.html');
+  assert.match(page, /id="trim-ward"/);
+  const s = build({ data: at => {
+    change(at, 'mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/coast.json', f => { f.rule.blocks[3] = 13.5; });
+    change(at, 'mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_material/lapis.json', f => { f.when.least = 41; });
+  } });
+  assert.match(s.read('gear/armor/index.html'), />13\.5 blocks</);
+  assert.match(s.read('gear/armor/index.html'), /With 41 levels/);
+  const off = build({ data: at => change(at, 'wiki/facts/armor.json', f => { f.config.trims.enabled = false; }) });
+  assert.ok(!off.read('gear/armor/index.html').includes('id="trim-ward"'));
+});
+
+test('a material that is gone and a planned text without a page are named', () => {
+  assert.throws(() => build({ change: t => {
+    for (const [f, a, b] of [['gear/weapons.md', 'material: iron', 'material: cheese'], ['gear/planned.md', 'page: gems', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
+  } }), /needs "page:"[\s\S]*gear\/weapons\.md: needs "material:"/);
+});

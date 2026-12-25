@@ -11,13 +11,16 @@
     "main": ["io.github.virtuouz.slop.armor.SlopArmor"],
     "client": ["io.github.virtuouz.slop.armor.client.SlopArmorClient"]
   },
-  "mixins": ["slop_armor.mixins.json"],
+  "mixins": [
+    "slop_armor.mixins.json",
+    { "config": "slop_armor.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.10.0"
+    "slop_core": ">=0.16.0"
   },
   "suggests": {
     "slop_tooltips": "*"

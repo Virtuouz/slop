@@ -1,0 +1,8 @@
+{
+  "item": "slop_weapons_test:sickle",
+  "head": "slop_weapons_test:curved",
+  "handle": "slop_weapons:short",
+  "attack_speed": 1.4,
+  "damage_factor": 1.0,
+  "weight": 0
+}

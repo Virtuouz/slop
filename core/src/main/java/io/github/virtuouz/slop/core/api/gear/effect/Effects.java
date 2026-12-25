@@ -44,6 +44,11 @@ public final class Effects {
         return Harm.allowed(owner, target);
     }
 
+    /** Whether this is a boss: a vanilla one, or a mob that a mod gave a stagger bar. */
+    public static boolean isBoss(LivingEntity target) {
+        return Harm.isBoss(target);
+    }
+
     /**
      * Damage of an effect. It counts as the owner's, ignores armor and hit protection, doesn't push
      * and sets off no effect. Does nothing to targets that may not be harmed.

@@ -1,0 +1,4 @@
+{ "category": "treasure", "count": { "max": 1 },
+  "requires": [{ "passed_through": false }, { "depth": { "min": 0.5 } },
+    { "after": ["samples:guard_room"] }],
+  "prefers": [{ "dead_end": true, "weight": 5 }, { "behind_lock": true, "weight": 3 }] }
