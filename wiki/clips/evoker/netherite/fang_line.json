@@ -1,0 +1,13 @@
+{
+  "still": "fang_line.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_netherite.animation.json#animations/fang_line",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#FangLine"
+  ],
+  "fingerprint": "4ffdb23963c637c8"
+}

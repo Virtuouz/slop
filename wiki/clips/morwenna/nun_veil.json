@@ -10,5 +10,8 @@
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java",
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/VeilThread.java"
   ],
-  "fingerprint": "16def6a0e65e6647"
+  "fingerprint": "16def6a0e65e6647",
+  "video": "nun_veil.mp4",
+  "asset": "morwenna-nun_veil-266d5fbf.mp4",
+  "sha256": "266d5fbff25993542a0730473afbf265a2b1ae02f4162e3d9f6d14821f45f4b3"
 }

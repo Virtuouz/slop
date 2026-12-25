@@ -11,5 +11,8 @@
     "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png",
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/MorwennaBehavior.java"
   ],
-  "fingerprint": "f42246d5fd18b65e"
+  "fingerprint": "f42246d5fd18b65e",
+  "video": "dance.mp4",
+  "asset": "morwenna-dance-9b76e305.mp4",
+  "sha256": "9b76e305858ec92d56d704ee083aef7bbc1ebc36c043e9e23877fa3962b5b7f9"
 }
