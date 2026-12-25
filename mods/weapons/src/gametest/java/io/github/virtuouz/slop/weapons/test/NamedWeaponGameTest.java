@@ -1,9 +1,10 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
-import io.github.virtuouz.slop.weapons.api.score.Tiers;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
@@ -48,7 +49,7 @@ public final class NamedWeaponGameTest implements FabricGameTest {
                 "Score " + data.score());
         helper.assertTrue(data.named().equals(Optional.of(GRAVEMAKER)), "Named");
         helper.assertTrue(
-                data.effects().equals(List.of(new WeaponData.Effect(GRAVEMAKER, 0.15))),
+                data.effects().equals(List.of(new RolledEffect(GRAVEMAKER, 0.15))),
                 "Effects " + data.effects());
         helper.assertTrue(
                 hammer.getHoverName()

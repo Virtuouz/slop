@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.weapons.api.score;
 
+import io.github.virtuouz.slop.core.api.gear.score.Checks;
+import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
+import io.github.virtuouz.slop.core.api.gear.score.Price;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
