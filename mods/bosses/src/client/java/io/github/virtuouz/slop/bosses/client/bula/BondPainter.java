@@ -13,7 +13,7 @@ final class BondPainter {
     private static final int DARK = 0xFF8A5418;
     private static final int STRING = 0xFFE9E2CC;
     private static final int GREEN = 0xFF6FE0B0;
-    private static final int SEGMENTS = 28;
+    private static final int SEGMENTS = 48;
     private static final int LOOPS = 3;
     private static final int HOLDS = 1;
     private static final int EMPTY = 2;
@@ -49,8 +49,8 @@ final class BondPainter {
                         paint,
                         at,
                         wide,
-                        0.1 + 0.8 * risen * i,
-                        0.24,
+                        0.1 + 0.5 * risen * i,
+                        0.09,
                         age * 0.12 * (i % 2 == 0 ? 1 : -1),
                         0.12,
                         i % 2 == 0 ? GOLD : DARK,

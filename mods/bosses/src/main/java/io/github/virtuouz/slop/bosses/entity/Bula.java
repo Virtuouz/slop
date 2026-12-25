@@ -115,6 +115,10 @@ public class Bula extends BossBehavior {
 
     private static final float TURN = 3;
 
+    // From his middle to his surface, to the front and to the side.
+    private static final double DEEP = 5;
+    private static final double WIDE = 6;
+
     /** Nobody sees him leave. */
     private static final double OUT_OF_SIGHT = 160;
 
@@ -231,7 +235,15 @@ public class Bula extends BossBehavior {
             ServerLevel level, Boss boss, DamageSource source, boolean glances) {
         Entity shot = source.getDirectEntity();
         boolean flew = shot != null && shot != source.getEntity();
-        Vec3 at = flew ? shot.position() : boss.getBoundingBox().getCenter();
+        Entity from = source.getEntity();
+        Vec3 hit = flew ? shot.position() : boss.getBoundingBox().getCenter();
+        Vec3 back = Vec3.ZERO;
+        if (flew) {
+            back = shot.getDeltaMovement().scale(-1);
+        } else if (from != null) {
+            back = from.getEyePosition().subtract(hit);
+        }
+        Vec3 at = surface(boss, hit, back.normalize());
         SoundSource hostile = SoundSource.HOSTILE;
         if (!glances) {
             spray(level, ParticleTypes.CRIT, at, 16, 0.4, 0.5);
@@ -255,6 +267,23 @@ public class Bula extends BossBehavior {
                         bit, at.x, at.y, at.z, 0, off.x + side, off.y + 0.5, off.z - side, 0.35);
             }
         }
+    }
+
+    /** His hitboxes are deep inside him: from there back to where one sees him. */
+    private static Vec3 surface(Boss boss, Vec3 hit, Vec3 back) {
+        Vec3 ahead = Vec3.directionFromRotation(0, boss.yBodyRot);
+        double scale = boss.getScale();
+        Vec3 at = hit;
+        for (int i = 0; i < 20; i++) {
+            Vec3 off = at.subtract(boss.position());
+            double along = Math.abs(off.x * ahead.x + off.z * ahead.z);
+            double across = Math.abs(off.x * ahead.z - off.z * ahead.x);
+            if (along > DEEP * scale || across > WIDE * scale) {
+                break;
+            }
+            at = at.add(back.scale(0.5));
+        }
+        return at;
     }
 
     /** Also for those who shoot from farther off than the game shows such things. */
