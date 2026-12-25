@@ -15,6 +15,8 @@ public record OwnView(Held main, @Nullable Held other) {
 
     // From this angle on, a shaft and the forearm are out of each other's way, in radians.
     private static final float CLEAR = (float) Math.toRadians(50);
+    // How far the arm is then under the shaft's middle, in pixels.
+    private static final float UNDER = 3;
 
     /**
      * One hand.
@@ -83,8 +85,9 @@ public record OwnView(Held main, @Nullable Held other) {
 
     /**
      * An arm whose hand is on a shaft that goes on behind it. Where the two would lie nearly in one
-     * line, the shaft would come out of the arm. The arm then leans further to the side it is on
-     * already; the weapon stays where it is.
+     * line, the shaft would come out of the arm here and there. The arm then leans further to the
+     * side it is on already, and goes down until the shaft lies on it. The weapon stays where it
+     * is.
      */
     private static OwnArm beside(Vector3f hand, Vector3f blade, int side, boolean slim) {
         Vector3f shoulder = new Vector3f(SHOULDER).mul(side, 1, 1);
@@ -101,6 +104,11 @@ public record OwnView(Held main, @Nullable Held other) {
             float wide = (CLEAR + angle * angle / CLEAR) / 2;
             aside.normalize((float) Math.sin(wide)).fma((float) Math.cos(wide), blade);
             shoulder.set(hand).fma(-length, aside);
+            float how = 1 - angle / CLEAR;
+            float down = UNDER * OwnArm.PIXEL * (1 - (1 - how) * (1 - how) * (1 + 2 * how));
+            Vector3f under = new Vector3f(0, -1, 0).fma(aside.y, aside).normalize(down);
+            shoulder.add(under);
+            return OwnArm.of(shoulder, under.add(hand), blade, side, slim);
         }
         return OwnArm.of(shoulder, hand, blade, side, slim);
     }
