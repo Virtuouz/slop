@@ -361,11 +361,11 @@ class WalkTest {
                 LayoutTest.place("palace", "slop_poi:surface", 48, 24, range(0, 0), range(0, 0));
         Planner planner = Planner.standard().replace("walk", shut);
         // A seed with which no layout fails on its own.
-        for (long seed = 0; seed < 100 && drawn.size() != 8; seed++) {
+        for (long seed = 0; seed < 1000 && drawn.size() != Planner.ATTEMPTS; seed++) {
             drawn.clear();
             planner.plan(place.recipe(), place.site(seed), seed);
         }
-        assertEquals(8, drawn.size());
+        assertEquals(Planner.ATTEMPTS, drawn.size());
         for (int i = 0; i < drawn.size(); i += 2) {
             String[] first = drawn.get(i).split("\n");
             String[] second = drawn.get(i + 1).split("\n");
@@ -531,7 +531,7 @@ class WalkTest {
         Attempts attempts = new Attempts();
         Timed walking = new Timed();
         Planner planner = Planner.standard().replace("layout", attempts).replace("walk", walking);
-        AtomicInteger[] needed = new AtomicInteger[9];
+        AtomicInteger[] needed = new AtomicInteger[Planner.ATTEMPTS + 1];
         for (int i = 0; i < needed.length; i++) {
             needed[i] = new AtomicInteger();
         }
@@ -572,7 +572,7 @@ class WalkTest {
         }
         // Only told, never asserted: how long it takes depends on the machine.
         System.out.printf(
-                "walk %s: %d plans; plans needing 1 to 8 attempts:%s; ms per plan: mean %.2f,"
+                "walk %s: %d plans; plans needing 1, 2, 3 and so on attempts:%s; ms per plan: mean %.2f,"
                         + " median %.2f, 99th in 100 %.2f, slowest %.2f; the slowest planned again alone %.2f; walking is %.0f%% of"
                         + " the time%n",
                 name,

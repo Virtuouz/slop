@@ -6,8 +6,6 @@ import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -122,18 +120,6 @@ public final class AnvilReroll {
 
     /** The unknown part of a preview's tooltip, with a warning for gems that may not fit. */
     static void describe(List<Component> lines, WeaponData data, HolderLookup.Provider registries) {
-        lines.add(
-                Component.translatable("tooltip.slop_weapons.reroll")
-                        .withStyle(ChatFormatting.GOLD));
-        OptionalInt slots = WeaponRoller.fewestGemSlots(registries);
-        if (slots.isPresent() && data.gems().size() > slots.getAsInt()) {
-            lines.add(
-                    Component.translatable("tooltip.slop_weapons.reroll.gems")
-                            .withStyle(ChatFormatting.RED));
-            data.gems()
-                    .subList(slots.getAsInt(), data.gems().size())
-                    .forEach(gem ->
-                            lines.add(GearTooltip.gemName(gem).withStyle(ChatFormatting.RED)));
-        }
+        GearTooltip.reroll(lines, data.gems(), WeaponRoller.fewestGemSlots(registries));
     }
 }

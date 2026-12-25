@@ -1,0 +1,30 @@
+{
+  "trigger": "slop_armor:heavily_hurt",
+  "actions": [
+    {
+      "type": "slop_armor:around",
+      "radius": 3.5,
+      "actions": [
+        {
+          "type": "slop_armor:shove",
+          "amount": "$strength"
+        }
+      ]
+    }
+  ],
+  "price": {
+    "type": "slop_weapons:per_unit",
+    "points": 0.125
+  },
+  "share": [
+    0.02,
+    0.04
+  ],
+  "slots": [
+    "head",
+    "chest"
+  ],
+  "weight": 10,
+  "maximum": 2,
+  "cooldown": 8
+}

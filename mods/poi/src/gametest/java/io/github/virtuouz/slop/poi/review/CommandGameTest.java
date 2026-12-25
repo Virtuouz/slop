@@ -1,11 +1,17 @@
 package io.github.virtuouz.slop.poi.review;
 
+import io.github.virtuouz.slop.poi.SlopPoi;
+import io.github.virtuouz.slop.poi.planner.Recipe;
+import io.github.virtuouz.slop.poi.planner.Review;
 import io.github.virtuouz.slop.poi.world.PlanPiece;
+import io.github.virtuouz.slop.poi.world.PoiWorld;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.IntSupplier;
+import java.util.stream.LongStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
@@ -51,13 +57,17 @@ public final class CommandGameTest implements FabricGameTest {
         final BlockPos feet;
 
         Sender(GameTestHelper helper, int x) {
+            this(helper, x, 100);
+        }
+
+        Sender(GameTestHelper helper, int x, int y) {
             // What a failed test left behind must not hold up this one.
             Jobs.stop();
             this.level = helper.getLevel();
             // Counted from the test's own spot, which is somewhere else in every run: a world that
             // is kept between runs still has what the last one built.
             BlockPos here = helper.absolutePos(BlockPos.ZERO);
-            this.feet = new BlockPos(here.getX() + x, 100, here.getZ() + 20_000);
+            this.feet = new BlockPos(here.getX() + x, y, here.getZ() + 20_000);
         }
 
         CommandSourceStack stack(int permission) {
@@ -73,6 +83,17 @@ public final class CommandGameTest implements FabricGameTest {
 
         void run(String command) {
             level.getServer().getCommands().performPrefixedCommand(stack(2), command);
+        }
+
+        /** A command that draws a seed, which is this one. */
+        void run(String command, int seed) {
+            IntSupplier before = PoiCommands.drawnSeeds;
+            PoiCommands.drawnSeeds = () -> seed;
+            try {
+                run(command);
+            } finally {
+                PoiCommands.drawnSeeds = before;
+            }
         }
 
         boolean told(String part) {
@@ -218,8 +239,10 @@ public final class CommandGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiGrid", timeoutTicks = TIMEOUT)
     public void aGridIsBuiltOverManyTicksInTheNamedTheme(GameTestHelper helper) {
         Sender sender = new Sender(helper, 50_000);
+        // The first seed is one that the planner once gave up on too early.
         sender.run(
-                "slop_poi grid slop_poi_test:cellar slop_poi_test:stone slop_poi_test:abandoned");
+                "slop_poi grid slop_poi_test:cellar slop_poi_test:stone slop_poi_test:abandoned",
+                242084);
         helper.assertTrue(built(sender).isEmpty(), "Built at once");
         int[] seen = {0};
         // At most one more place in any tick.
@@ -243,12 +266,72 @@ public final class CommandGameTest implements FabricGameTest {
                     helper.assertTrue(
                             places.stream().map(p -> p.plan().seed()).distinct().count() == 25,
                             "The same seed twice");
+                    helper.assertTrue(
+                            places.stream().anyMatch(p -> p.plan().seed() == 242084),
+                            "Not the seeds that were drawn");
                     for (int i = 0; i < 25; i++) {
                         for (int j = 0; j < i; j++) {
                             helper.assertFalse(
                                     Outline.of(places.get(i)).intersects(Outline.of(places.get(j))),
                                     "Two places touch");
                         }
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * With height for two floors only, the smallest sites have no space for the three rooms a
+     * watchtower needs.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiGridFails", timeoutTicks = TIMEOUT)
+    public void aGridIsBuiltWithoutTheSeedsThatGiveNoPlan(GameTestHelper helper) {
+        int height = 10;
+        Sender sender = new Sender(helper, 110_000, helper.getLevel().getMaxBuildHeight() - height);
+        sender.run("slop_poi grid slop_poi_test:watchtower", 0);
+        helper.startSequence()
+                .thenWaitUntil(() -> done(helper))
+                .thenExecute(() -> {
+                    List<Long> without = List.of(20L, 44L, 68L);
+                    Recipe recipe =
+                            SlopPoi.catalog().recipe("slop_poi_test:watchtower").orElseThrow();
+                    for (long seed : without) {
+                        String reason =
+                                PoiWorld.planner()
+                                        .plan(recipe, Review.site(recipe, seed, height), seed)
+                                        .reason();
+                        helper.assertTrue(
+                                !reason.isEmpty()
+                                        && sender.heard.contains(
+                                                "No plan for seed " + seed + ": " + reason),
+                                "Seed " + seed + " (" + reason + "): " + sender.heard);
+                    }
+                    helper.assertTrue(
+                            sender.told("Built 22 of 25 places, seeds 0 to 96 in steps of 4"),
+                            "Report: " + sender.heard);
+                    helper.assertTrue(
+                            sender.heard.stream().filter(s -> s.startsWith("No plan")).count() == 3,
+                            "Other seeds: " + sender.heard);
+                    List<Long> expected =
+                            LongStream.range(0, 25)
+                                    .map(i -> i * 4)
+                                    .boxed()
+                                    .filter(seed -> !without.contains(seed))
+                                    .toList();
+                    List<SavedPlace> places = built(sender);
+                    helper.assertTrue(
+                            places.stream()
+                                    .map(p -> p.plan().seed())
+                                    .sorted()
+                                    .toList()
+                                    .equals(expected),
+                            "Built: " + places.stream().map(p -> p.plan().seed()).toList());
+                    for (SavedPlace place : places) {
+                        BoundingBox area = Outline.of(place);
+                        helper.assertTrue(
+                                BlockPos.betweenClosedStream(area)
+                                        .anyMatch(pos -> !sender.level.isEmptyBlock(pos)),
+                                "Nothing stands at " + place.origin());
                     }
                 })
                 .thenSucceed();

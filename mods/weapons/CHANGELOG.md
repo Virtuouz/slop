@@ -1,5 +1,7 @@
 # Unreleased
 
+- What armor shares with weapons moved to the core: drawing rolls, stored rolls, some tooltip lines
+  and the pictures of the frames. Weapons are as before.
 - Rarity, effects, gems, rolling and re-rolling are the core's now. Weapons, data packs, configs and
   commands are as before. Effect and gem files may name `slots`; without it they are for weapons.
   For code: the packages `api.effect` and `api.gem` are now the core's `api.gear.effect` and

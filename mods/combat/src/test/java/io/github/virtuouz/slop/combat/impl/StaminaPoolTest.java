@@ -11,7 +11,7 @@ class StaminaPoolTest {
     private final StaminaPool pool = new StaminaPool();
 
     private boolean spend(long now, double cost) {
-        return pool.spend(now, cost, 100, 1, 20);
+        return pool.spend(now, cost, 100, 1, 20, 1);
     }
 
     private double get(long now) {
@@ -44,6 +44,21 @@ class StaminaPoolTest {
         assertTrue(spend(0, 100));
         assertFalse(spend(25, 20));
         assertEquals(20, get(40));
+    }
+
+    @Test
+    void theDelayOfTheLastUseStays() {
+        assertTrue(pool.spend(0, 60, 100, 1, 20, 0.5));
+        assertEquals(40, get(10));
+        assertEquals(45, get(15));
+        // The next use, with the usual delay, takes what is there and gives nothing back.
+        assertTrue(spend(15, 5));
+        assertEquals(40, get(15));
+        assertEquals(40, get(35));
+        assertEquals(41, get(36));
+        assertTrue(pool.spend(36, 1, 100, 1, 20, 0.5));
+        assertEquals(40, get(46));
+        assertEquals(41, get(47));
     }
 
     @Test

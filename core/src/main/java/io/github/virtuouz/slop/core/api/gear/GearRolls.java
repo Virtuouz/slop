@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -54,6 +55,39 @@ public final class GearRolls {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * The rarities a roll may get.
+     *
+     * @param best if there is one, none that has more effects or gem slots than this rarity; if
+     *     nothing describes that one, none at all
+     */
+    public static List<Entry<Rarity>> rarities(
+            HolderLookup.Provider registries,
+            ResourceKey<Registry<Loaded<Rarity>>> registry,
+            Optional<ResourceLocation> best) {
+        List<Entry<Rarity>> rarities = all(registries, registry);
+        if (best.isEmpty()) {
+            return rarities;
+        }
+        Optional<Rarity> limit = Loaded.get(registries, registry, best.get());
+        return rarities.stream()
+                .filter(entry ->
+                        limit.map(most ->
+                                        entry.value().effects() <= most.effects()
+                                                && entry.value().gems() <= most.gems())
+                                .orElse(false))
+                .toList();
+    }
+
+    /** The fewest gem slots a new roll can end with, or empty if no rarity can be rolled. */
+    public static OptionalInt fewestGemSlots(
+            HolderLookup.Provider registries, ResourceKey<Registry<Loaded<Rarity>>> registry) {
+        return all(registries, registry).stream()
+                .filter(entry -> entry.value().weight() > 0)
+                .mapToInt(entry -> entry.value().gems())
+                .min();
     }
 
     /**

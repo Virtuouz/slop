@@ -131,10 +131,10 @@ class ReviewTest {
                                     map[0] = reached;
                                 });
         assertTrue(result.plan().isEmpty());
-        assertEquals(8, reasons.size());
-        assertEquals(result.reason(), reasons.get(7));
+        assertEquals(Planner.ATTEMPTS, reasons.size());
+        assertEquals(result.reason(), reasons.get(Planner.ATTEMPTS - 1));
         String told = all(Explain.failure(recipe, reasons, map[0]));
-        assertTrue(told.contains("of 8 attempts: rooms: "), told);
+        assertTrue(told.contains("of " + Planner.ATTEMPTS + " attempts: rooms: "), told);
         assertTrue(told.contains("samples:throne_room: "), told);
         assertTrue(told.contains("in the core zone"), told);
     }

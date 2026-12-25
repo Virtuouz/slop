@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -42,6 +43,9 @@ public final class PoiCommands {
     private static final int CHECKED = 200;
 
     private static final int MOST_CHECKED = 5000;
+
+    /** Draws the seeds nobody typed. Tests put their own here, to know what they get. */
+    static IntSupplier drawnSeeds = () -> ThreadLocalRandom.current().nextInt(1_000_000);
 
     private PoiCommands() {}
 
@@ -161,8 +165,7 @@ public final class PoiCommands {
 
     /** Short enough to be read and typed again, and with the way in facing the sender. */
     private static long randomSeed(CommandSourceStack source) {
-        return Review.facing(
-                ThreadLocalRandom.current().nextInt(1_000_000), towards(ahead(source)));
+        return Review.facing(drawnSeeds.getAsInt(), towards(ahead(source)));
     }
 
     /** The place named in the command, or null after saying what there is instead. */
