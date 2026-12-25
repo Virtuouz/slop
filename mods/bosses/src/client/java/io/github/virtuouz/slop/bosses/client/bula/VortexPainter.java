@@ -31,15 +31,14 @@ final class VortexPainter {
             double grown = radius * Paint.ease(age, 0, Math.min(12, warn));
             paint.covering("bula_spiral")
                     .decal(at, Math.max(grown, 1.7), turn, 0, Paint.alpha(-1, 0.55 + 0.45 * share));
-            Paint.Brush plain = paint.glowing("bula_plain");
-            wisps(paint, plain, effect, at, age, warn, reach);
-            threads(plain, at, age, share * (0.25 + 0.75 * paint.clear(at)), turn);
+            wisps(paint, paint.glowing("bula_plain"), effect, at, age, warn, reach);
+            threads(paint.covering("bula_plain"), at, age, share * (0.25 + 0.75 * paint.clear(at)), turn);
             thread(paint, effect, at, partialTick, share);
             paint.glowing("bula_glow")
                     .sprite(
                             at.add(0, 0.6 + share, 0),
-                            0.8 + 2.4 * share * share,
-                            Paint.light(GOLD, (0.35 + 0.65 * share) * paint.clear(at)));
+                            0.6 + 1.2 * share * share,
+                            Paint.light(GOLD, 0.35 * share * paint.clear(at)));
         } else {
             burst(paint, at, age - burst, radius);
         }
@@ -85,7 +84,7 @@ final class VortexPainter {
                 double wide = (1 - up) * (1.6 - 0.7 * share) + 0.12;
                 Vec3 now = at.add(Math.cos(angle) * wide, 0.1 + high * up, Math.sin(angle) * wide);
                 if (before != null) {
-                    int color = Paint.light(piece % 2 == 0 ? GOLD : PALE, (1 - up) * share);
+                    int color = Paint.alpha(piece % 2 == 0 ? GOLD : PALE, (1 - up) * share);
                     plain.band(before, now, 0.16, 0.16, color, color);
                 }
                 before = now;
@@ -126,7 +125,8 @@ final class VortexPainter {
         double light = left * (0.15 + 0.85 * paint.clear(at));
         paint.covering("bula_spiral")
                 .decal(at, Math.max(1.7, radius * out), since * 0.5, 0, Paint.alpha(-1, left));
-        Paint.Brush streaks = paint.glowing("bula_streaks");
+        // Gold that covers, not light that adds up: that would be a white flash by day.
+        Paint.Brush streaks = paint.covering("bula_streaks");
         for (int i = 0; i < RAYS; i++) {
             float seed = Paint.random(i, 77);
             double angle = (i + seed * 0.6) * Math.PI * 2 / RAYS;
@@ -135,7 +135,7 @@ final class VortexPainter {
             Vec3 foot = at.add(way.scale(far * 0.35)).add(0, 0.1, 0);
             Vec3 tip = at.add(way.scale(far)).add(0, (1.2 + 3.6 * seed) * out, 0);
             streaks.band(
-                    foot, tip, 0.9, 0.1, Paint.light(GOLD, light), Paint.light(PALE, light / 2));
+                    foot, tip, 0.9, 0.1, Paint.alpha(GOLD, 0.8 * light), Paint.alpha(PALE, 0.3 * light));
         }
         streaks.tube(
                 at,
@@ -144,12 +144,12 @@ final class VortexPainter {
                 0.4 * left,
                 8,
                 since * 0.3,
-                Paint.light(PALE, light),
-                0xFF000000);
+                Paint.alpha(GOLD, 0.7 * light),
+                Paint.alpha(PALE, 0));
         paint.glowing("bula_glow")
                 .sprite(
                         at.add(0, 1, 0),
-                        radius * (0.6 + 0.5 * out),
-                        Paint.light(GOLD, light * light));
+                        radius * 0.4 * (1 + out),
+                        Paint.light(GOLD, 0.25 * light * out));
     }
 }

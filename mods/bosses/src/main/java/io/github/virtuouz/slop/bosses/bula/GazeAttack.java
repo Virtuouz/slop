@@ -91,7 +91,9 @@ public final class GazeAttack extends BulaAttack<GazeAttack.Numbers> {
     private static final Clip CLOSE = Clip.of("bula", "gaze_close");
     // The eye is half open when the ray comes out.
     private static final int RAY_TICK = 14;
-    private static final double ASIDE = 9;
+    private static final double ASIDE = 7.5;
+    // And so much nearer to him, where whoever watches him sees it.
+    private static final double BEFORE = 6;
 
     private final int warn = ticks(settings.warnSeconds());
     private final int end = warn + ticks(settings.seconds());
@@ -144,7 +146,7 @@ public final class GazeAttack extends BulaAttack<GazeAttack.Numbers> {
                         : prey.position();
         Vec3 way = at.subtract(boss.position()).multiply(1, 0, 1).normalize();
         double side = boss.getRandom().nextBoolean() ? ASIDE : -ASIDE;
-        spot = Terrain.on(level, at.add(way.z * side, 0, -way.x * side));
+        spot = Terrain.on(level, at.add(way.z * side, 0, -way.x * side).subtract(way.scale(BEFORE)));
         CompoundTag shape = new CompoundTag();
         shape.putInt("warn", warn - tick);
         shape.putInt("end", end - tick);

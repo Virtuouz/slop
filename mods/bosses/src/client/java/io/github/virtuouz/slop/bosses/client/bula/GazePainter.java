@@ -39,7 +39,7 @@ final class GazePainter {
 
         // Its color has to hold against a bright sky, where light alone turns white. Whoever stands
         // in it sees through it.
-        double clear = 0.3 + 0.7 * paint.clear(eye, to);
+        double clear = 0.1 + 0.9 * paint.clear(eye, to);
         if (open > 0.01) {
             paint.covering("bula_streaks")
                     .tube(
@@ -99,7 +99,7 @@ final class GazePainter {
         glow.sprite(eye, 0.5 + 0.7 * open, Paint.light(PALE, there));
         glow.sprite(
                 at.add(0, 0.4, 0),
-                radius * (0.6 + 1.6 * open),
-                Paint.light(GREEN, 0.6 * open * clear));
+                radius * (0.6 + open),
+                Paint.light(GREEN, 0.35 * open * paint.clear(at)));
     }
 }
