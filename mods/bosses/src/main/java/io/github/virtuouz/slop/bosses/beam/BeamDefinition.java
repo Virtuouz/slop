@@ -20,8 +20,8 @@ import net.minecraft.world.level.block.Block;
  * @param radius of the full column: what is hit and what is drawn
  * @param length from its start, in blocks
  * @param sourceRadius for a beam that comes out of an opening, such as a face: how wide it and its
- *     light are there, only as they are drawn. It widens to the full radius over two radii of its way.
- *     Without it the light at the start is as large as the column asks for.
+ *     light are there, only as they are drawn. It widens to the full radius over two radii of its
+ *     way. Without it the light at the start is as large as the column asks for.
  */
 public record BeamDefinition(
         double radius,

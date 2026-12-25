@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,6 +112,7 @@ public class Boss extends Monster implements Animated {
     private final Map<String, Vec3> partAt = new LinkedHashMap<>();
     private final Map<String, Move> partMoves = new LinkedHashMap<>();
     @Nullable private ServerBossEvent bar;
+    private final Map<String, Vec3> partSizes = new HashMap<>();
     @Nullable private Component barName;
     @Nullable private GroupRules testRules;
     @Nullable private Vec3 home;
@@ -738,6 +740,7 @@ public class Boss extends Monster implements Animated {
         noWeakBefore = 0;
         barName = null;
         partMoves.clear();
+        partSizes.clear();
         partAt.clear();
         bent = 0;
         loop("");
@@ -849,6 +852,15 @@ public class Boss extends Monster implements Animated {
         partMoves.put(name, new Move(to, blocksPerTick));
     }
 
+    /** Another size for a part, or its own again with a width of 0. */
+    public void sizePart(String name, float width, float height) {
+        if (width > 0) {
+            partSizes.put(name, new Vec3(width, height, 0));
+        } else {
+            partSizes.remove(name);
+        }
+    }
+
     /** Sends a part back to where it belongs. */
     public void resetPart(String name, double blocksPerTick) {
         kind.parts().stream()
@@ -880,8 +892,9 @@ public class Boss extends Monster implements Animated {
             }
             // The weak pose goes over wherever the part is otherwise.
             PartSpec weak = weakSpec(spec.name());
-            float width = spec.width();
-            float height = spec.height();
+            Vec3 size = partSizes.get(spec.name());
+            float width = size == null ? spec.width() : (float) size.x;
+            float height = size == null ? spec.height() : (float) size.y;
             if (weak != null) {
                 at = at.lerp(offset(weak), bent);
                 width = (float) Mth.lerp(bent, width, weak.width());
@@ -1084,6 +1097,7 @@ public class Boss extends Monster implements Animated {
     @Override
     public void remove(RemovalReason reason) {
         if (!level().isClientSide) {
+            behavior.removed(this);
             removeParts();
             removeBar();
             followers.dismiss();
@@ -1094,6 +1108,9 @@ public class Boss extends Monster implements Animated {
     /** Its chunk was unloaded, or the server stops. Its parts go by themselves. */
     public void unloaded() {
         removeBar();
+        if (!level().isClientSide) {
+            behavior.removed(this);
+        }
         if (isWeak() && !level().isClientSide) {
             // The state is saved and goes on when it is back; whoever reacted to it lets go.
             WeakStates.ENDED.invoker().onChange(this);

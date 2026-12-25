@@ -26,8 +26,8 @@ import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.util.RenderUtil;
 
 /**
- * Her face behind the hole in the sky: the head of her own model, very large and close behind it, so
- * that the edges of the hole cut it off. It comes near, turns and looks about, finds who stands
+ * Her face behind the hole in the sky: the head of her own model, very large and close behind it,
+ * so that the edges of the hole cut it off. It comes near, turns and looks about, finds who stands
  * under it, and draws back into the dark before she comes down. Calm all the while, its crack
  * closed.
  *
@@ -86,11 +86,9 @@ public final class CelophaneFace {
         float alpha = 1 - smooth((away - 0.5F) * 2);
 
         // To whom it looks at: the camera, seen from the middle of the face.
-        Vector3f viewer =
-                new Matrix4f(frame.matrix()).invert().transformPosition(new Vector3f());
+        Vector3f viewer = new Matrix4f(frame.matrix()).invert().transformPosition(new Vector3f());
         viewer.sub(0, 0, depth);
-        float toYaw =
-                Mth.clamp((float) Math.toDegrees(Math.atan2(viewer.x, viewer.z)), -25, 25);
+        float toYaw = Mth.clamp((float) Math.toDegrees(Math.atan2(viewer.x, viewer.z)), -25, 25);
         float toPitch =
                 Mth.clamp(
                         (float)

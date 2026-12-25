@@ -458,17 +458,20 @@ final class BeamRenderer {
         // Light runs through the marked ground toward where the sweep begins, or toward the source
         // for a beam that doesn't sweep. It stands still for who asked for no flashes.
         Vec3 source = beam.shape.start();
-        ToDoubleFunction<BeamFootprint.Cell> band = cell -> {
-            if (soft) {
-                return 0.3;
-            }
-            double along =
-                    cell.first()
-                            + Math.hypot(cell.x() + 0.5 - source.x, cell.z() + 0.5 - source.z)
-                                    * 0.6;
-            double wave = 0.5 + 0.5 * Math.sin((along + age * 0.8) * Math.PI * 2 / 18);
-            return wave * wave * wave;
-        };
+        ToDoubleFunction<BeamFootprint.Cell> band =
+                cell -> {
+                    if (soft) {
+                        return 0.3;
+                    }
+                    double along =
+                            cell.first()
+                                    + Math.hypot(
+                                                    cell.x() + 0.5 - source.x,
+                                                    cell.z() + 0.5 - source.z)
+                                            * 0.6;
+                    double wave = 0.5 + 0.5 * Math.sin((along + age * 0.8) * Math.PI * 2 / 18);
+                    return wave * wave * wave;
+                };
 
         mesh.begin(BeamTextures.plain, false);
         int dark = color(DARK, 0.68 * strength);

@@ -17,6 +17,8 @@ import net.minecraft.world.phys.Vec3;
 final class ClientBeam {
     // A following beam's warning is worked out anew at most this often.
     private static final int AGAIN_AFTER = 4;
+    // While it charges also now and then: ground that has loaded since is then marked too.
+    private static final int LOOK_AGAIN_AFTER = 20;
 
     final ClientLevel level;
     final BeamDefinition definition;
@@ -60,7 +62,8 @@ final class ClientBeam {
     void ground(Vec3 near, long nanos) {
         waited++;
         if (building == null
-                && shape.changes() != builtFor
+                && (shape.changes() != builtFor
+                        || waited >= LOOK_AGAIN_AFTER && age < clock.column())
                 && age < clock.fade()
                 && (builtFor < 0 || waited >= AGAIN_AFTER)) {
             builtFor = shape.changes();

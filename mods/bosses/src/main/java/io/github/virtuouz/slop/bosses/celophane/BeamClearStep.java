@@ -112,8 +112,7 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
                                     .map(p -> new Vec3(origin.x + p.x, boss.getY(), origin.z + p.z))
                                     .toList());
             Optional<BeamHandle> handle =
-                    GreatBeams.fire(
-                            level, beam, BeamSource.of(boss, "head", FACE), path, boss);
+                    GreatBeams.fire(level, beam, BeamSource.of(boss, "head", FACE), path, boss);
             if (handle.isEmpty()) {
                 SlopBosses.LOGGER.warn("Her scene can't fire the beam {}", beam);
                 return true;

@@ -35,5 +35,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.
 - Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.
+- Morwenna leaves those who crowd her: she sinks into her pool and rises from another, and the pool
+  she left stays dangerous for a while.
 - Possession, for the fights to come: a player's body attacks the others for a few seconds, with
   their weapon and their health, while they look on. `/slop_bosses possess` tries it.

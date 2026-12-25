@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /**
  * What a boss does that the others don't: its fight. A kind names the class, and each boss in the
@@ -56,6 +57,16 @@ public class BossBehavior {
 
     /** Nobody was left, and it gave up. Undo what the fight changed. */
     public void reset(Boss boss) {}
+
+    /**
+     * A projectile hit one of its parts.
+     *
+     * @param part the part's name in the boss's layout
+     */
+    public void projectileHit(Boss boss, String part, Projectile projectile) {}
+
+    /** It leaves the world without dying, such as when its chunk unloads. */
+    public void removed(Boss boss) {}
 
     /** For what has to survive a restart. */
     public void save(CompoundTag tag) {}

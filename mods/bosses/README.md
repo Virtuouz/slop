@@ -25,7 +25,7 @@ For operators.
 | `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
 | `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
-| `/slop_bosses move <name>` | Starts one of its moves: `dance` for Morwenna |
+| `/slop_bosses move <name>` | Starts one of its moves: `dance` or `teleport` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
 
@@ -94,7 +94,7 @@ caster.
 - It arrives for 2.5 seconds, in which it can't be hurt.
 - A player who comes within 32 blocks in its sight, or hurts it, is in the fight. It turns to
   whoever did the most damage lately.
-- At 66% and 33% of its health a new phase starts.
+- At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%).
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
 - Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
@@ -108,6 +108,33 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
+
+## Doom
+
+Celophane's attack (#178). From her last phase on, at 30 % health, she raises both hands and holds a
+black hole open about 30 blocks above the ground, on the side of the arena away from her. It has no
+time limit.
+
+- A star on one of her rings goes out, light runs to one point in the sky, and after 3 seconds the
+  hole opens.
+- It pulls (see [Force fields](#force-fields), `slop_bosses:doom`). Whoever comes within 8 blocks to
+  the side is lifted, and only an ender pearl frees them. The center kills.
+- Five ranged hits bring one hand down: arrows, bolts, tridents and thrown things, however strong.
+  The arrows of one shot count once, blades don't count.
+- One hand down: the pull is a third weaker and the disk turns unevenly. Both down: the hole
+  collapses and she falls into her weak state. After a pause of 60 seconds she casts it again.
+- Every 12 seconds she also fires her face beam (`slop_bosses:doom`), never at someone in the grasp.
+- While she casts, a full stagger bar doesn't bring her down.
+
+It also ends when she dies or gives up the fight. It isn't kept across a restart as it was: she gives
+the warning again, and her hands are as they were.
+
+The numbers are under `doom` in `config/slop_bosses.json`: `hits_per_hand`, `one_hand_strength`,
+`warning_seconds`, `pause_seconds`, `height`, `distance` (of the hole from the island's middle) and
+`beam_seconds`. The health it starts at is her last `phase_health`.
+
+For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|right|beam`. `left` and
+`right` hit that hand once.
 
 ## Morwenna
 
@@ -127,6 +154,20 @@ Its numbers are in the config under `morwenna.dance`: `beat_seconds`, `fast_beat
 `ring_radius`, `ring_pillars` and `pillar` with its `width`, `height`, `rise_seconds`,
 `burn_seconds`, `fade_seconds`, `damage`, `hit_seconds`, `fire_seconds` and
 `fire_resistant_share`.
+
+**Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
+health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
+nearest player, in sight and in her arena. She can be hit while she sinks and while she rises, not in
+between. The pool she left holds and drowns whoever stands in it for 4 seconds, and shrinks. Below a
+third of her health, further pools open with the true one: she is the one that comes up with her sun.
+She looks for flat, dry ground 9 blocks wide; failing that, 7 wide with one block of difference, then
+5 wide with two, where her pool is drawn smaller. Never over lava or a drop. With nowhere to go she
+stays, and pillars close around her instead.
+
+Its numbers are under `morwenna.teleport`: `down_seconds`, `gone_seconds`, `up_seconds`,
+`pause_seconds`, `close_range`, `close_seconds`, `close_damage_share`, `min_distance`,
+`max_distance`, `arena_radius`, `pool_seconds`, `pool_radius`, `pool_damage`, `decoys`,
+`answer_radius` and `answer_pause_seconds`.
 
 ## Arena reset
 
@@ -346,6 +387,7 @@ A boss places one like this, in `io.github.virtuouz.slop.bosses.field`:
 ForceField doom =
         ForceFields.start(level, center, FieldTypes.get(id).orElseThrow(), boss, 300);
 doom.holdsAnyone(); // hold back attacks
+doom.setStrength(0.5); // carries half as far; where it kills stays
 doom.end();
 ```
 

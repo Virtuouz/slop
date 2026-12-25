@@ -1,11 +1,13 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.EndReason;
 import io.github.virtuouz.slop.bosses.scene.SceneRun;
 import io.github.virtuouz.slop.bosses.scene.SceneSteps;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.resources.ResourceLocation;
@@ -192,6 +194,10 @@ public final class CelophaneArrival {
         } else if (saved.state == State.DUE) {
             if (!ArrivalSettings.arrives()) {
                 set(saved, State.DONE, null);
+                return;
+            }
+            // While a gate holds her back, she waits without telling every second why.
+            if (!Gates.check(level.getServer(), Gates.spawnGate(Bosses.type("celophane"))).open()) {
                 return;
             }
             Scenes.play(level, saved.seen ? RETURN : ENTRANCE, MIDDLE)

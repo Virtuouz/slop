@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
-import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,8 +15,7 @@ import net.minecraft.world.level.ChunkPos;
  */
 final class IslandChunks {
     private static final TicketType<ChunkPos> TICKET =
-            TicketType.create(
-                    "slop_bosses_arrival", Comparator.comparingLong(ChunkPos::toLong));
+            TicketType.create("slop_bosses_arrival", Comparator.comparingLong(ChunkPos::toLong));
     private static final int PER_TICK = 4;
     // Entities too: the reset removes some.
     private static final int DISTANCE = 2;

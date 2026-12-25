@@ -10,8 +10,8 @@ import net.minecraft.world.level.Level;
 
 /**
  * In the End she is never a shadow against its dark: she is lit at least as by the starlight from
- * the hole in its sky, fully while her beam's light is on her, and the fog leaves her be, which at a
- * short render distance would paint her black from a little over fifty blocks.
+ * the hole in its sky, fully while her beam's light is on her, and the fog leaves her be, which at
+ * a short render distance would paint her black from a little over fifty blocks.
  */
 final class CelophaneLight {
     private static final int STARLIGHT = 13;

@@ -7,12 +7,14 @@ import io.github.virtuouz.slop.bosses.beam.BeamPhase;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival.State;
+import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.SceneRun;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.memory.Facts;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -27,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -46,6 +49,8 @@ import net.minecraft.world.phys.Vec3;
  * what the End remembers.
  */
 public final class CelophaneGameTest implements FabricGameTest {
+    private static final ResourceLocation DRAGON_SLAIN =
+            ResourceLocation.withDefaultNamespace("slain/ender_dragon");
     private static final AABB ISLAND = new AABB(-96, 0, -96, 96, 256, 96);
     private static final BlockPos HOUSE = new BlockPos(20, 0, 16);
     private static final BlockPos ISLAND_HOUSE_MIN = new BlockPos(20, 0, 16);
@@ -73,6 +78,8 @@ public final class CelophaneGameTest implements FabricGameTest {
                 }
             }
             clean();
+            // She comes after the dragon: a gate of hers asks for it.
+            Facts.world(end.getServer()).record(DRAGON_SLAIN);
         }
 
         private static List<ChunkPos> chunks() {
@@ -239,13 +246,18 @@ public final class CelophaneGameTest implements FabricGameTest {
         EnderDragon second = EntityType.ENDER_DRAGON.create(end);
         second.moveTo(0, 128, 0, 0, 0);
         second.setNoAi(true);
+        Facts.world(end.getServer()).clear(DRAGON_SLAIN);
         killDragon(end, false);
+        island.scene.check(
+                Facts.world(end.getServer()).happened(DRAGON_SLAIN),
+                "The dragon is remembered before her scene asks");
 
         int[] tick = new int[1];
         int[] restarts = new int[1];
         int[] wait = new int[1];
         int[] stage = new int[1];
         boolean[] stood = {true};
+        boolean[] doomed = {false};
         helper.onEachTick(() -> {
             tick[0]++;
             // The island's own fight may summon one, as no dragon was ever slain here.
@@ -255,6 +267,11 @@ public final class CelophaneGameTest implements FabricGameTest {
                         Optional<BeamPhase> beam = island.beam();
                         if (beam.isPresent() && beam.get() != BeamPhase.COLUMN && stage[0] < 6) {
                             stood[0] &= island.stands(built);
+                        }
+                        if (island.celophanes().stream().anyMatch(Boss::isArriving)) {
+                            DoomFight doom = (DoomFight) island.celophanes().getFirst().behavior();
+                            doomed[0] |=
+                                    doom.start(island.celophanes().getFirst()) || doom.casting();
                         }
                         boolean now =
                                 switch (stage[0]) {
@@ -305,6 +322,7 @@ public final class CelophaneGameTest implements FabricGameTest {
             island.scene.check(!ArenaReset.isRunning(end), "Still clearing");
             island.scene.check(restarts[0] == 6, "Restarts " + restarts[0]);
             island.scene.check(stood[0], "Nothing went before the column");
+            island.scene.check(!doomed[0], "No Doom before her arrival is over");
             island.scene.check(!island.stands(built), "What was built is gone");
             island.scene.check(late[0] != null && late[0].isAlive(), "The late one");
             island.scene.check(victim.isDeadOrDying(), "Her beam kills");
@@ -454,6 +472,35 @@ public final class CelophaneGameTest implements FabricGameTest {
             island.scene.check(held[0], "The island was held");
             island.scene.check(
                     end.getChunkSource().getChunkNow(0, 10) == null, "Unloading for who follows");
+        });
+    }
+
+    /** As a data pack or an operator may close it. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_gate", timeoutTicks = 4000)
+    public void sheWaitsWhileHerGateIsClosed(GameTestHelper helper) {
+        Island island = new Island(helper, 195);
+        ServerLevel end = island.end;
+        island.player(8.5, 40.5, GameType.CREATIVE);
+        var commands = end.getServer().getCommands();
+        var source = end.getServer().createCommandSourceStack().withSuppressedOutput();
+        commands.performPrefixedCommand(source, "slop gates close slop_bosses:spawn/celophane");
+        CelophaneArrival.call(end);
+        int[] tick = new int[1];
+        boolean[] waited = new boolean[1];
+        helper.onEachTick(() -> {
+            end.getDragons().forEach(EnderDragon::discard);
+            if (++tick[0] == 60) {
+                waited[0] = CelophaneArrival.state(end) == State.DUE && island.run().isEmpty();
+                commands.performPrefixedCommand(
+                        source, "slop gates reset slop_bosses:spawn/celophane");
+            }
+        });
+        helper.succeedWhen(() -> {
+            island.scene.check(
+                    CelophaneArrival.state(end) == State.PLAYING && island.run().isPresent(),
+                    "Waiting");
+            island.scene.check(waited[0], "Not while the gate was closed");
+            island.finish();
         });
     }
 

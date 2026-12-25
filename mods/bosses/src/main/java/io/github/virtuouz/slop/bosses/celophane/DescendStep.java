@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import io.github.virtuouz.slop.bosses.scene.SceneStep;
 import io.github.virtuouz.slop.bosses.scene.StepContext;
+import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -48,6 +49,12 @@ record DescendStep(String name, Vec3 spot, double height, double seconds) implem
     @Override
     public boolean mayHold() {
         return true;
+    }
+
+    /** A closed gate keeps the whole scene from starting, as for any entrance. */
+    @Override
+    public Optional<ResourceLocation> gate() {
+        return Optional.of(Gates.spawnGate(Bosses.type("celophane")));
     }
 
     @Override
