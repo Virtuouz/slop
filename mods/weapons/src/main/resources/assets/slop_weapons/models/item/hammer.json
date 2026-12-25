@@ -4,6 +4,8 @@
     "layer0": "slop_weapons:item/hammer"
   },
   "display": {
+    "thirdperson_righthand": { "rotation": [27.8, -29.6, 33.2], "translation": [1.29, 4.66, 5.41], "scale": [1.15, 1.15, 1.15] },
+    "thirdperson_lefthand": { "rotation": [-152.2, 29.6, 146.8], "translation": [1.29, 4.66, 5.41], "scale": [1.15, 1.15, 1.15] },
     "firstperson_righthand": { "rotation": [0, -72, 22], "translation": [0.0, 4.4, 0.4], "scale": [0.46, 0.46, 0.46] },
     "firstperson_lefthand": { "rotation": [0, 72, -22], "translation": [0.0, 4.4, 0.4], "scale": [0.46, 0.46, 0.46] }
   }
