@@ -70,7 +70,7 @@ public record MarrowShell(double seconds, double plates, double part) implements
         if (state.plates > 0) {
             state.plates = 0;
             GemSigns.around(player, player, COLOR, 14);
-            GemSigns.sound(player, SoundEvents.BONE_BLOCK_BREAK, 0.8F, 0.7F);
+            GemSigns.sound(player, SoundEvents.AMETHYST_BLOCK_BREAK, 0.8F, 0.7F);
             GemSigns.message(player, ID, "shed");
         }
     }
@@ -85,7 +85,7 @@ public record MarrowShell(double seconds, double plates, double part) implements
         state.plates--;
         state.calm = 0;
         GemSigns.around(player, player, COLOR, 8);
-        GemSigns.sound(player, SoundEvents.BONE_BLOCK_BREAK, 1, 1);
+        GemSigns.sound(player, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 1);
         show(player, state.plates);
         return (float) (amount * (1 - part));
     }
@@ -106,7 +106,7 @@ public record MarrowShell(double seconds, double plates, double part) implements
                     0.55,
                     0,
                     12);
-            GemSigns.sound(player, SoundEvents.BONE_BLOCK_PLACE, 0.6F, 0.7F + state.plates * 0.15F);
+            GemSigns.sound(player, SoundEvents.AMETHYST_BLOCK_PLACE, 0.6F, 0.7F + state.plates * 0.15F);
             show(player, state.plates);
         }
     }

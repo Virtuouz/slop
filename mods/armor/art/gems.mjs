@@ -26,14 +26,10 @@ for (let y = 0; y < 16; y++) {
         set(x, y, roll < 0.05 ? [96, 94, 104] : roll < 0.1 ? [74, 48, 38] : pick(metal));
     }
 }
-// 16, 0: old bone, 16 by 16, with cracks that run along it.
-const bone = [[206, 194, 160], [192, 178, 142], [216, 206, 176], [178, 162, 126]];
-const cracks = [3, 8, 13];
+// 16, 0: the steel of the claws, 16 by 16.
+const steel = [[118, 118, 128], [132, 132, 142], [106, 106, 116], [146, 146, 156]];
 for (let y = 0; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
-        const crack = cracks.includes(x) && random() < 0.55;
-        set(16 + x, y, crack ? [116, 94, 66] : random() < 0.06 ? [138, 116, 84] : pick(bone));
-    }
+    for (let x = 0; x < 16; x++) set(16 + x, y, pick(steel));
 }
 // 32, 0: a slanted side of the stone, 8 by 8, brighter towards the top. The game gives the color.
 for (let y = 0; y < 8; y++) {
@@ -55,27 +51,27 @@ const top = [
 ];
 const tones = { 1: 150, 2: 186, 3: 214, 4: 238, 5: 255 };
 top.forEach((row, y) => [...row].forEach((c, x) => set(40 + x, y, Array(3).fill(tones[c]))));
-// 32, 16: the tops of the mod's own gems, two rows of four. The gem's color tints them, so what is
-// caught in a stone is pale or dark.
-const caught = [
-    // Dead Man's Leap: a knuckle bone in cloudy glass.
-    ['33233323', '35523553', '35555553', '23555532', '22355322', '23555532', '35533553', '33233233'],
-    // Marrow Shell: pores of hardened marrow.
-    ['44544454', '41145114', '41154114', '54445544', '45114445', '44114114', '54545114', '44454444'],
-    // Old Grudge: a scab, cracked where it dried.
-    ['33412333', '34413344', '11134431', '43311114', '44331443', '34413344', '34431134', '33443313'],
-    // Coffin Sleep: a nail.
-    ['22111122', '21555512', '21155112', '22155122', '22155122', '22155122', '23211232', '22322322'],
-    // Spider's Patience: a spider in resin.
-    ['15344351', '41511514', '44111144', '51111115', '34111143', '41511514', '14311341', '43444434'],
-    // Swallowed Arrow: an arrowhead.
-    ['22255222', '22555522', '25555552', '55155155', '21155112', '22155122', '22155122', '21222212'],
-    // Gallows Thread: a knot.
-    ['22455122', '24551552', '45515542', '15155415', '51455151', '24551554', '25515542', '22155422'],
-    // Shared Vein: two veins grown together.
-    ['51222215', '45122154', '14511541', '21455412', '22145122', '21455412', '14511541', '45122154'],
+// 32, 16: the tops of the mod's own gems, two rows of four. The gem's color tints them. What shows
+// inside a stone hints at what it does.
+const inside = [
+    // Dead Man's Leap: two strokes upwards.
+    ['22255222', '22555522', '25522552', '55255255', '22555522', '25522552', '55222255', '32222223'],
+    // Marrow Shell: plates in one another.
+    ['32444423', '24111142', '41333314', '41355314', '41355314', '41333314', '24111142', '32444423'],
+    // Old Grudge: an ember that never went out.
+    ['31133113', '11311311', '13155131', '31555513', '31555513', '13155131', '11311311', '31133113'],
+    // Coffin Sleep: a thin moon.
+    ['22255122', '22551222', '25512222', '25512222', '25512222', '25551225', '22555552', '22255522'],
+    // Spider's Patience: a web.
+    ['51144115', '15455451', '14511541', '45155154', '45155154', '14511541', '15455451', '51144115'],
+    // Swallowed Arrow: an arrow, on its way back out.
+    ['22255222', '22555522', '25555552', '52255225', '22255222', '22255222', '22155122', '22111122'],
+    // Gallows Thread: a thread with a noose.
+    ['22255222', '22215222', '22155122', '21511512', '21511512', '22155122', '22215222', '22255222'],
+    // Shared Vein: two rings that hold each other.
+    ['25552222', '51115222', '51155552', '51515115', '25555115', '21151115', '22215552', '22221122'],
 ];
-caught.forEach((rows, n) => rows.forEach((row, y) => [...row].forEach((c, x) => {
+inside.forEach((rows, n) => rows.forEach((row, y) => [...row].forEach((c, x) => {
     const tone = { 1: 88, 2: 150, 3: 184, 4: 214, 5: 255 }[c];
     set(32 + n % 4 * 8 + x, 16 + Math.floor(n / 4) * 8 + y, [tone, tone, tone]);
 })));
@@ -129,219 +125,68 @@ function save(name, size, colors) {
 }
 save('entity/gem_setting.png', SIZE, pixels);
 
-// The items, 16 by 16: one letter a pixel, a dot is clear.
-const outline = [14, 10, 12];
-const item = (name, palette, rows) => {
-    const colors = Buffer.alloc(16 * 16 * 4);
-    if (rows.length !== 16 || rows.some((row) => row.length !== 16)) throw new Error(`${name} isn't 16 by 16`);
-    rows.forEach((row, y) => [...row].forEach((letter, x) => {
-        const color = letter === 'o' ? outline : palette[letter];
-        if (color) colors.set([...color, 255], (y * 16 + x) * 4);
-        else if (letter !== '.') throw new Error(`${name}: no color ${letter}`);
-    }));
-    save(`item/${name}.png`, 16, colors);
+// The items, 16 by 16: the same stones in the same metal. The outlines are those of GemCut.java, the
+// right half from the top down.
+const cuts = {
+    gem: [[0.65, -1], [1, -0.7], [1, 0.7], [0.65, 1]],
+    gem_dead_mans_leap: [[0.18, -1], [0.72, -0.2], [0.88, 0.4], [0.45, 1]],
+    gem_marrow_shell: [[0.55, -0.92], [1, -0.08], [1, 0.08], [0.55, 0.92]],
+    gem_old_grudge: [[0.12, -1], [1, -0.12], [1, 0.12], [0.12, 1]],
+    gem_coffin_sleep: [[0.45, -1], [0.85, -0.4], [0.68, 0.35], [0.48, 1]],
+    gem_spiders_patience: [[0.41, -1], [1, -0.41], [1, 0.41], [0.41, 1]],
+    gem_swallowed_arrow: [[0.15, -1], [0.72, -0.05], [1, 0.65], [0.8, 0.92]],
+    gem_gallows_thread: [[0.42, -1], [0.7, -0.74], [0.7, 0.74], [0.42, 1]],
+    gem_shared_vein: [[0.5, -0.8], [1, -0.32], [1, 0.32], [0.5, 0.8]],
 };
-
-// A dull stone in bone: a gem from a data pack without a look of its own.
-item('gem', {
-    d: [62, 60, 68], m: [98, 96, 106], l: [146, 144, 154], w: [204, 202, 210],
-    b: [206, 194, 160], s: [138, 116, 84],
-}, [
-    '................',
-    '..o..........o..',
-    '.obo..oooo..obo.',
-    '.obboollmmoobbo.',
-    '..obswllmmmsbo..',
-    '..oslwlmmmmdso..',
-    '..ollllmmmmddo..',
-    '..olllmmmmmddo..',
-    '..ommmmmmmdddo..',
-    '..ommmmmmddddo..',
-    '..osmmmmddddso..',
-    '..obsmmddddsbo..',
-    '..obbosddsobbo..',
-    '...oo.osso.oo...',
-    '.......oo.......',
-    '................',
-]);
-
-// A knuckle bone, seen through cloudy glass of a pale grave green.
-item('gem_dead_mans_leap', {
-    d: [52, 82, 66], m: [96, 138, 108], l: [143, 191, 154], w: [220, 244, 222],
-    b: [226, 216, 184], s: [160, 146, 112],
-}, [
-    '................',
-    '......oooo......',
-    '....oollmmoo....',
-    '...olwllmmmmo...',
-    '..olwbbmmbbmmo..',
-    '..olbbbbbbbsmo..',
-    '.ollbbbbbbssmmo.',
-    '.olmmsbbbsmmmdo.',
-    '.ommmmbbsmmmddo.',
-    '.ommmbbbbsmmddo.',
-    '..ombbbbbbsddo..',
-    '..ombbssbbsddo..',
-    '...ommdmssddo...',
-    '....oodddddo....',
-    '......oooo......',
-    '................',
-]);
-
-// A cut bone, its marrow gone hard.
-item('gem_marrow_shell', {
-    b: [214, 204, 170], s: [150, 134, 98], w: [250, 242, 206],
-    y: [230, 212, 138], m: [190, 160, 84], d: [122, 92, 44],
-}, [
-    '................',
-    '.....oooooo.....',
-    '...oowbbbbboo...',
-    '..owbbbbbbbbso..',
-    '..obbsyyyysbso..',
-    '.owbsyymyyysbso.',
-    '.obbyywyyydybso.',
-    '.obbymyydyyybso.',
-    '.obbyyyyyymybso.',
-    '.obbydyymyyybso.',
-    '.obbsyyyyydsbso.',
-    '..obbsymyysbso..',
-    '..osbbssssbbso..',
-    '...oosbbbbsoo...',
-    '.....oooooo.....',
-    '................',
-]);
-
-// A scab turned to stone, with what is under it showing through the cracks.
-item('gem_old_grudge', {
-    d: [70, 26, 16], m: [126, 50, 28], l: [194, 81, 42], w: [238, 148, 86], r: [255, 96, 40],
-}, [
-    '................',
-    '......ooo.......',
-    '....oollloo.....',
-    '...olwlmmmmoo...',
-    '..olwlmrmmmmmo..',
-    '..ollmmrdmmmdo..',
-    '.olmmmrrdmmrddo.',
-    '.ommrrdmmrrdddo.',
-    '.omrdmmmrdmmmdo.',
-    '.ommmmlmrdmmddo.',
-    '..ommlmmmrdmdo..',
-    '..odmmmmmrrddo..',
-    '...oddmmmddoo...',
-    '....oodddoo.....',
-    '......ooo.......',
-    '................',
-]);
-
-// A crooked nail in cloudy lead.
-item('gem_coffin_sleep', {
-    d: [70, 72, 82], m: [116, 120, 132], l: [169, 174, 184], w: [226, 230, 236],
-    k: [44, 34, 34], r: [120, 62, 40],
-}, [
-    '.....oooooo.....',
-    '....olwllmmo....',
-    '...olwllmmmmo...',
-    '..olkkkkkkkmmo..',
-    '..olkrkkkrkmdo..',
-    '..ollmkkrmmmdo..',
-    '..ollmkrkmmmdo..',
-    '..ollmkkkmmddo..',
-    '..olmmkkrmmddo..',
-    '..olmmmkkmmddo..',
-    '..ommmmkkmdddo..',
-    '..ommmmrkmdddo..',
-    '...ommmmkdddo...',
-    '....ommmdddo....',
-    '.....oooooo.....',
-    '................',
-]);
-
-// A spider that waits in a drop of dark resin.
-item('gem_spiders_patience', {
-    d: [70, 36, 8], m: [120, 68, 12], l: [168, 102, 15], w: [246, 190, 84],
-    k: [24, 12, 8], e: [230, 40, 24],
-}, [
-    '.......oo.......',
-    '......olmo......',
-    '.....olwlmo.....',
-    '....olwllmmo....',
-    '...olklllmkmo...',
-    '..olkllkklmkmo..',
-    '..olmkkkkkkmdo..',
-    '.olllmkekemmmdo.',
-    '.olkkkkkkkkkkdo.',
-    '.olmmmkkkkmmmdo.',
-    '.ommkkkkkkkkddo.',
-    '.omkmmkkkkmdkdo.',
-    '..omkmmkkmdkdo..',
-    '...ommdddddoo...',
-    '....oooooooo....',
-    '................',
-]);
-
-// An arrowhead that flesh has closed around.
-item('gem_swallowed_arrow', {
-    d: [40, 66, 92], m: [74, 114, 146], l: [111, 163, 200], w: [214, 236, 248],
-    f: [150, 72, 72], g: [96, 38, 44], h: [196, 116, 108],
-}, [
-    '.......oo.......',
-    '......owlo......',
-    '......owlo......',
-    '.....owlmdo.....',
-    '.....owlmdo.....',
-    '....owllmmdo....',
-    '....owllmmdo....',
-    '...owlllmmmdo...',
-    '..oohllmmmdhoo..',
-    '.ohhfhlmmdhffgo.',
-    '.ohfffhmdhfffgo.',
-    '.offgffhhffgfgo.',
-    '.ogffggffggffgo.',
-    '..ogffffffffgo..',
-    '...ooggggggoo...',
-    '.....oooooo.....',
-]);
-
-// The knot of a hanged man's rope.
-item('gem_gallows_thread', {
-    d: [46, 26, 66], m: [84, 50, 116], l: [126, 79, 168], w: [194, 158, 224],
-}, [
-    '......oooo......',
-    '.....olwmdo.....',
-    '.....owmdlo.....',
-    '...ooomdlmooo...',
-    '..olwmoolwmdlo..',
-    '.olwmdlwmdlwmdo.',
-    '.owmdlwmdlwmdlo.',
-    '.oodlwoooowmdoo.',
-    '.olwmdlwmdlwmdo.',
-    '.owmdlwmdlwmdlo.',
-    '..odlwmdlwmdlo..',
-    '...ooomdlmooo...',
-    '....olwoowmo....',
-    '....owmoomdo....',
-    '....omdo.odo....',
-    '.....oo...o.....',
-]);
-
-// Two veins that grew into one.
-item('gem_shared_vein', {
-    d: [70, 6, 20], m: [116, 12, 32], l: [163, 20, 43], w: [246, 112, 116],
-}, [
-    '..ooo......ooo..',
-    '.olwlo....olmmo.',
-    '.owlmo....owlmo.',
-    '.olmmdo..olwmdo.',
-    '..olmmdoolwmdo..',
-    '...olmmllwmdo...',
-    '....olwwlmmo....',
-    '....owllmmdo....',
-    '....olwlmmdo....',
-    '....ollwmmdo....',
-    '...olwmmlmmdo...',
-    '..olwmdoolmmdo..',
-    '.olwmdo..olmmdo.',
-    '.owlmo....olmmo.',
-    '.olmdo....olmdo.',
-    '..ooo......ooo..',
-]);
+const gems = path.join(textures, '../../../data/slop_armor/slop_armor/gem');
+const bright = [1.3, 1.1, 0.8, 0.55, 0.5, 0.6, 0.95, 1.45];
+const claws = [1, 3, 5, 7];
+// Light on a warm stone is warm.
+const light = ([r, , b]) => r > b ? [255, 232, 176] : [255, 255, 255];
+const shade = (color, by) => color.map((c, i) => Math.round(Math.min(255, by <= 1 ? c * by : c + (light(color)[i] - c) * (by - 1))));
+Object.entries(cuts).forEach(([name, right], number) => {
+    const file = path.join(gems, `${name.slice(4)}.json`);
+    const hex = number ? JSON.parse(fs.readFileSync(file, 'utf8')).color : '#8E8C96';
+    const color = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    const left = right.map(([x, y]) => [-x, y]);
+    const ring = [left[0], ...right, ...left.slice(1).reverse()];
+    // How far out a point is, 1 on the edge, and the side it belongs to.
+    const where = (x, y) => {
+        let far = 0, side = 0;
+        for (let i = 0; i < 8; i++) {
+            const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % 8];
+            const nx = by - ay, ny = ax - bx;
+            const at = (x * nx + y * ny) / (ax * nx + ay * ny);
+            if (at > far) [far, side] = [at, i];
+        }
+        return { far, side };
+    };
+    const colors = Buffer.alloc(16 * 16 * 4);
+    for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+            const at = (dx, dy) => where((x + dx - 7.5) / 7.9, (y + dy - 7.5) / 7.9);
+            const { far, side } = at(0, 0);
+            if (far > 1) continue;
+            const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => at(dx, dy).far > 1);
+            let c;
+            if (edge) {
+                c = side === 0 || side === 7 ? [84, 82, 94] : [40, 38, 46];
+            } else if (far > 0.56) {
+                c = shade(color, bright[side] + ((side + (far > 0.76)) % 2 ? 0.1 : -0.06));
+            } else {
+                const tone = number ? inside[number - 1][y - 4]?.[x - 4] : top[y - 4]?.[x - 4];
+                c = shade(color, { 1: 0.42, 2: 0.72, 3: 0.9, 4: 1.2, 5: 1.65 }[tone || 2]);
+            }
+            colors.set([...c, 255], (y * 16 + x) * 4);
+        }
+    }
+    // The claws, one on every other side.
+    for (const i of claws) {
+        const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % 8];
+        for (const part of [0.94, 0.8]) {
+            const x = Math.round(7.5 + (ax + bx) / 2 * part * 7.9), y = Math.round(7.5 + (ay + by) / 2 * part * 7.9);
+            colors.set([...(part > 0.9 ? [118, 118, 128] : [176, 176, 188]), 255], (y * 16 + x) * 4);
+        }
+    }
+    save(`item/${name}.png`, 16, colors);
+});

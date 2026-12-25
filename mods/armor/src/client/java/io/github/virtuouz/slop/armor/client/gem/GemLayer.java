@@ -27,7 +27,7 @@ public final class GemLayer {
     private static final RenderType SOLID = RenderType.entityCutoutNoCull(TEXTURE);
     // It adds light and hides nothing, so it can come after everything solid.
     private static final RenderType SHINE_LIGHT = RenderType.eyes(TEXTURE);
-    // Beyond this many blocks the bends of a claw are too small to miss.
+    // Beyond this many blocks the claws are too small to miss.
     private static final double NEAR = 10;
     // A stone at work is about as bright as a torch's edge: it shows at night, but lights nothing.
     private static final int GLOW = 13;
@@ -99,8 +99,7 @@ public final class GemLayer {
             if (place.band()) {
                 setting.band.draw(pose.last(), solid, light, 0xFFFFFF, inWorld);
             }
-            (near ? setting.holder : setting.farHolder)
-                    .draw(pose.last(), solid, light, 0xFFFFFF, inWorld);
+            setting.holder(gem.look(), near).draw(pose.last(), solid, light, 0xFFFFFF, inWorld);
             setting.stone(gem.look())
                     .draw(
                             pose.last(),

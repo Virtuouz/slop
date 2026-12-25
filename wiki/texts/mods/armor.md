@@ -8,9 +8,9 @@ Tiers, rarity and effects for any armor, the game's own and that of other mods. 
 They change how you move and fight, and none of them prevents death. Some examples: a hit from behind makes enemies glow, a hard landing slows everyone around you, and standing still makes you hard to push.
 
 ### Gems
-Epic armor holds one gem and legendary armor two, and two work at once on everything you wear. Everyone sees them on you, held by bone; a gem that sleeps is dark. There are eight, and each changes how you fight rather than how much you can take: jump again in the air, cling to a wall, sleep like the dead, or bleed for a friend. See [all of them](/items/#coffin_sleep). The workbench below sets them.
+Epic armor holds one gem and legendary armor two, and two work at once on everything you wear. Everyone sees them on you, each with its own cut and color in a plain metal setting; a gem that sleeps is dark. There are eight, and each changes how you fight rather than how much you can take: jump again in the air, cling to a wall, sleep like the dead, or bleed for a friend. See [all of them](/items/#coffin_sleep). The workbench below sets them.
 
-They lie in chests where their material does. All eight are in ancient cities, bastion treasure rooms, end cities and stronghold libraries.
+They lie in chests, and most places have only some of them. All eight are in ancient cities, bastion treasure rooms, end cities and stronghold libraries.
 
 ### Weight
 With Slop Combat, armor is light, medium or heavy. Light armor makes rolls cheaper, and heavy armor makes blocks better.

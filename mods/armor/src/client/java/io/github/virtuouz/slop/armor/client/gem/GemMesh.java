@@ -9,7 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Ready corners around the middle of a gem, so that drawing is one matrix for all of them. Bones of
+ * Ready corners around the middle of a gem, so that drawing is one matrix for all of them. Parts of
  * a model would cost a matrix each.
  */
 final class GemMesh {
@@ -85,13 +85,6 @@ final class GemMesh {
         private final List<float[]> sides = new ArrayList<>();
         private final List<Float> shades = new ArrayList<>();
         private int boxes;
-        private boolean simple;
-
-        /** Limbs get fewer bends. */
-        Builder simple() {
-            simple = true;
-            return this;
-        }
 
         /** A side with its corners around it, and the texture's corners in pixels. */
         Builder side(Vector3f[] at, float[] texture, float shade) {
@@ -127,14 +120,6 @@ final class GemMesh {
          * @param thick how far it reaches out of the armor
          */
         Builder bar(Stuff stuff, Vector3f from, Vector3f to, float width, float thick) {
-            return bar(stuff, from, to, width, thick, true);
-        }
-
-        /**
-         * @param closed whether it has ends; those inside a limb are never seen
-         */
-        private Builder bar(
-                Stuff stuff, Vector3f from, Vector3f to, float width, float thick, boolean closed) {
             Vector3f along = new Vector3f(to).sub(from);
             float length = along.length();
             along.normalize();
@@ -158,26 +143,8 @@ final class GemMesh {
             face(stuff, box, corners, 1, 0, 4, 5, width, length);
             face(stuff, box, corners, 3, 1, 5, 7, thick, length);
             face(stuff, box, corners, 0, 2, 6, 4, thick, length);
-            if (closed) {
-                face(stuff, box, corners, 0, 1, 3, 2, width, thick);
-                face(stuff, box, corners, 6, 7, 5, 4, width, thick);
-            }
-            return this;
-        }
-
-        /** Bars through all points, each as thick as its number says: a claw, a horn, a rib. */
-        Builder limb(Stuff stuff, float[] widths, Vector3f... points) {
-            int last = points.length - 1;
-            int step = simple ? 2 : 1;
-            for (int i = 0; i < last; i += step) {
-                int next = Math.min(i + step, last);
-                // A little longer, or the bends would gape.
-                Vector3f more = new Vector3f(points[next]).sub(points[i]).normalize();
-                more.mul(widths[i] * 0.3F);
-                boolean end = i == 0 || next == last;
-                Vector3f to = new Vector3f(points[next]).add(more);
-                bar(stuff, points[i], to, widths[i], widths[i], end && !simple);
-            }
+            face(stuff, box, corners, 0, 1, 3, 2, width, thick);
+            face(stuff, box, corners, 6, 7, 5, 4, width, thick);
             return this;
         }
 
@@ -218,7 +185,7 @@ final class GemMesh {
     /** What a part of the setting is made of: a square of the texture. */
     enum Stuff {
         METAL(0, 0),
-        BONE(16, 0);
+        STEEL(16, 0);
 
         static final float SIZE = 16;
 

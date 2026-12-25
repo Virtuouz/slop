@@ -3,14 +3,13 @@ package io.github.virtuouz.slop.armor.client.gem;
 import io.github.virtuouz.slop.armor.client.gem.GemMesh.Builder;
 import io.github.virtuouz.slop.armor.client.gem.GemMesh.Stuff;
 import io.github.virtuouz.slop.armor.client.gem.GemPlace.Part;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.joml.Vector3f;
 
 /**
- * What holds a gem on each kind of piece, and where: horns on the helmet, ribs on the chest, a jaw
- * on the thigh and talons on the boot. The metal starts inside the armor, so it looks grown into
- * it, and stands out far enough to show on thicker armor of other mods.
+ * What holds a gem on each kind of piece, and where: plain dark metal in the shape of the stone,
+ * with four claws of steel, and a band around the brow, the belt and the boot. The metal starts
+ * inside the armor and stands out far enough to show on thicker armor of other mods.
  */
 enum GemSetting {
     BROW(GemPlace.usual(Part.HEAD, -6.9F, -5, 0), 1.25F, 1.4F, 3, 2.1F),
@@ -25,18 +24,13 @@ enum GemSetting {
     RIGHT_FOOT(GemPlace.usual(Part.RIGHT_LEG, 9, -2.9F, 0), 1.15F, 1.15F, 2.9F, 2.9F),
     LEFT_FOOT(GemPlace.usual(Part.LEFT_LEG, 9, -2.9F, 0), 1.15F, 1.15F, 2.9F, 2.9F);
 
-    private static final int LOOKS = 8;
-
     /** Where it is on armor of vanilla's shape. */
     final GemPlace usual;
 
-    final GemMesh holder;
-
-    /** The same with fewer sides, for far away. */
-    final GemMesh farHolder;
-
-    // One for each look, the plain one first.
-    private final GemMesh[] stones = new GemMesh[LOOKS + 1];
+    // One of each for each look, the plain one first.
+    private final GemMesh[] holders = new GemMesh[GemCut.COUNT];
+    private final GemMesh[] farHolders = new GemMesh[GemCut.COUNT];
+    private final GemMesh[] stones = new GemMesh[GemCut.COUNT];
 
     /** The metal around the head, body or leg, if it has any. */
     final GemMesh band;
@@ -52,8 +46,6 @@ enum GemSetting {
      */
     GemSetting(GemPlace usual, float wide, float high, float lightWide, float lightHigh) {
         this.usual = usual;
-        holder = holder(new Builder(), wide, high).build();
-        farHolder = holder(new Builder().simple(), wide, high).build();
         Builder around = new Builder();
         switch (name()) {
             case "BROW" ->
@@ -64,28 +56,23 @@ enum GemSetting {
             default -> {}
         }
         band = around.build();
-        for (int look = 0; look <= LOOKS; look++) {
-            stones[look] = stone(new Builder(), wide, high, look);
+        for (int look = 0; look < GemCut.COUNT; look++) {
+            GemCut cut = GemCut.of(look);
+            holders[look] = holder(cut, wide, high, false);
+            farHolders[look] = holder(cut, wide, high, true);
+            stones[look] = stone(cut, wide, high, look);
         }
         shine = shine(new Builder(), Math.max(wide, high) + 1.9F, lightWide, lightHigh);
     }
 
-    /** The stone with what is caught in it, by the gem file's {@code model}. */
+    /** The cut stone, by the gem file's {@code model}. */
     GemMesh stone(int look) {
-        return stones[look <= LOOKS ? look : 0];
+        return stones[look < GemCut.COUNT ? look : 0];
     }
 
-    private Builder holder(Builder to, float wide, float high) {
-        plate(to, wide, high);
-        switch (name()) {
-            case "BROW" -> horns(to);
-            case "CREST" -> crown(to);
-            case "BREAST" -> ribs(to);
-            case "BELLY" -> lowRibs(to);
-            case "RIGHT_HIP", "LEFT_HIP" -> jaw(to);
-            default -> talons(to);
-        }
-        return to;
+    /** The metal around it; with less detail for far away. */
+    GemMesh holder(int look, boolean near) {
+        return (near ? holders : farHolders)[look < GemCut.COUNT ? look : 0];
     }
 
     static GemSetting at(EquipmentSlot slot, int place) {
@@ -101,71 +88,86 @@ enum GemSetting {
         return new Vector3f(x, y, z);
     }
 
-    /** Dark metal under the stone, with the corners cut off. */
-    private static void plate(Builder to, float wide, float high) {
-        float edge = 0.45F;
-        to.bar(Stuff.METAL, at(0, -high - edge, 0.05F), at(0, high + edge, 0.05F), 2 * wide, 0.9F);
-        to.bar(
-                Stuff.METAL,
-                at(0, -high + edge * 0.6F, 0),
-                at(0, high - edge * 0.6F, 0),
-                2 * (wide + edge),
-                0.9F);
-    }
-
-    /** A cut stone: eight slanted sides around a flat top. */
-    private static GemMesh stone(Builder to, float wide, float high, int look) {
-        float cut = 0.5F;
-        float[][] ring = {
-            {-wide + cut, -high},
-            {wide - cut, -high},
-            {wide, -high + cut},
-            {wide, high - cut},
-            {wide - cut, high},
-            {-wide + cut, high},
-            {-wide, high - cut},
-            {-wide, -high + cut},
-        };
-        // The light comes from above, as on the game's own pictures.
-        float[] bright = {1.3F, 1.1F, 0.8F, 0.55F, 0.5F, 0.6F, 0.95F, 1.45F};
-        float low = 0.45F;
-        float top = 1.25F;
-        float in = 0.55F;
+    /** A flat frame in the shape of the stone, with claws that hold it. */
+    private static GemMesh holder(GemCut cut, float wide, float high, boolean far) {
+        Builder to = new Builder();
+        float edge = 0.42F;
+        float top = 0.6F;
+        Vector3f[] ring = new Vector3f[8];
         for (int i = 0; i < 8; i++) {
-            float[] a = ring[i];
-            float[] b = ring[(i + 1) % 8];
-            to.side(
-                    new Vector3f[] {
-                        at(a[0], a[1], low),
-                        at(b[0], b[1], low),
-                        at(b[0] * in, b[1] * in, top),
-                        at(a[0] * in, a[1] * in, top)
-                    },
-                    new float[] {32, 0, 40, 0, 40, 8, 32, 8},
-                    bright[i]);
+            ring[i] = cut.corner(i, wide, high, 1, edge, top);
         }
-        // Four pieces make the flat top: left, middle and right would leave the corners open.
-        top(to, ring, in, top, look, 7, 0, 1, 2);
-        top(to, ring, in, top, look, 7, 2, 3, 6);
-        top(to, ring, in, top, look, 6, 3, 4, 5);
+        for (int i = 0; i < 8; i++) {
+            Vector3f a = ring[i];
+            Vector3f b = ring[(i + 1) % 8];
+            float length = Math.min(a.distance(b) * 2, 16);
+            to.side(
+                    new Vector3f[] {at(a.x, a.y, -0.6F), at(b.x, b.y, -0.6F), b, a},
+                    new float[] {0, 0, length, 0, length, 2.4F, 0, 2.4F},
+                    i == 0 || i == 7 ? 1.15F : 0.8F);
+        }
+        for (int[] four : GemCut.TOP) {
+            Vector3f[] corners = new Vector3f[4];
+            float[] texture = new float[8];
+            for (int i = 0; i < 4; i++) {
+                corners[i] = ring[four[i]];
+                texture[i * 2] = 8 + corners[i].x * 2;
+                texture[i * 2 + 1] = 8 + corners[i].y * 2;
+            }
+            to.side(corners, texture, 1);
+        }
+        if (far) {
+            return to.build();
+        }
+        for (int i = 1; i < 8; i += 2) {
+            Vector3f from = between(cut, i, wide, high, 1, 0.3F, 0.4F);
+            to.bar(Stuff.STEEL, from, between(cut, i, wide, high, 0.8F, 0, 1.2F), 0.42F);
+        }
         return to.build();
     }
 
-    private static void top(
-            Builder to, float[][] ring, float in, float z, int look, int a, int b, int c, int d) {
-        Vector3f[] corners = new Vector3f[4];
-        float[] texture = new float[8];
-        int[] picked = {a, b, c, d};
+    /** The middle of the edge that begins at this corner. */
+    private static Vector3f between(
+            GemCut cut, int corner, float wide, float high, float part, float out, float z) {
+        return cut.corner(corner, wide, high, part, out, z)
+                .add(cut.corner(corner + 1, wide, high, part, out, z))
+                .mul(0.5F);
+    }
+
+    /** Two rows of slanted sides around a flat top. */
+    private static GemMesh stone(GemCut cut, float wide, float high, int look) {
+        Builder to = new Builder();
+        float[] parts = {1, 0.84F, 0.6F};
+        float[] heights = {0.5F, 1.05F, 1.35F};
+        for (int row = 0; row < 2; row++) {
+            for (int i = 0; i < 8; i++) {
+                // Neighbors differ, as the sides of a cut stone do.
+                float bright = GemCut.BRIGHT[i] + ((i + row) % 2 == 0 ? 0.12F : -0.08F);
+                to.side(
+                        new Vector3f[] {
+                            cut.corner(i, wide, high, parts[row], 0, heights[row]),
+                            cut.corner(i + 1, wide, high, parts[row], 0, heights[row]),
+                            cut.corner(i + 1, wide, high, parts[row + 1], 0, heights[row + 1]),
+                            cut.corner(i, wide, high, parts[row + 1], 0, heights[row + 1])
+                        },
+                        new float[] {32, 0, 40, 0, 40, 8, 32, 8},
+                        bright);
+            }
+        }
         // The middle of its picture: the plain one, and below it two rows of four.
         float u = look == 0 ? 44 : 36 + (look - 1) % 4 * 8;
         float v = look == 0 ? 4 : 20 + (look - 1) / 4 * 8;
-        for (int i = 0; i < 4; i++) {
-            float[] point = ring[picked[i]];
-            corners[i] = at(point[0] * in, point[1] * in, z);
-            texture[i * 2] = u + point[0] / ring[2][0] * 4;
-            texture[i * 2 + 1] = v + point[1] / ring[4][1] * 4;
+        for (int[] four : GemCut.TOP) {
+            Vector3f[] corners = new Vector3f[4];
+            float[] texture = new float[8];
+            for (int i = 0; i < 4; i++) {
+                corners[i] = cut.corner(four[i], wide, high, parts[2], 0, heights[2]);
+                texture[i * 2] = u + cut.x(four[i]) * 4;
+                texture[i * 2 + 1] = v + cut.y(four[i]) * 4;
+            }
+            to.side(corners, texture, 1);
         }
-        to.side(corners, texture, 1);
+        return to.build();
     }
 
     private static GemMesh shine(Builder to, float size, float wide, float high) {
@@ -186,110 +188,6 @@ enum GemSetting {
                 .build();
     }
 
-    /** Both sides alike. */
-    private static void pair(Builder to, Stuff stuff, float[] widths, Vector3f... points) {
-        to.limb(stuff, widths, points);
-        Vector3f[] other = new Vector3f[points.length];
-        for (int i = 0; i < points.length; i++) {
-            other[i] = at(-points[i].x, points[i].y, points[i].z);
-        }
-        to.limb(stuff, widths, other);
-    }
-
-    private static void horns(Builder to) {
-        pair(
-                to,
-                Stuff.BONE,
-                new float[] {0.95F, 0.75F, 0.55F, 0.35F},
-                at(1.4F, 0.9F, 0.4F),
-                at(2.6F, 0.7F, 0.8F),
-                at(3.5F, -0.3F, 0.8F),
-                at(3.7F, -1.6F, 0.6F),
-                at(3.3F, -2.6F, 0.5F));
-        // Teeth from below.
-        pair(
-                to,
-                Stuff.BONE,
-                new float[] {0.6F, 0.4F},
-                at(0.6F, 2.1F, 0.4F),
-                at(0.55F, 1.4F, 1.1F),
-                at(0.45F, 0.8F, 1.35F));
-    }
-
-    private static void crown(Builder to) {
-        pair(
-                to,
-                Stuff.BONE,
-                new float[] {0.6F, 0.4F},
-                at(1.4F, 0.8F, 0.2F),
-                at(1.2F, 0.2F, 1.1F),
-                at(0.7F, -0.2F, 1.4F));
-        to.limb(
-                Stuff.BONE,
-                new float[] {0.6F, 0.4F},
-                at(0, -1.6F, 0.2F),
-                at(0, -1.1F, 1.2F),
-                at(0, -0.5F, 1.5F));
-    }
-
-    private static void ribs(Builder to) {
-        for (int i = -1; i <= 1; i++) {
-            float y = i * 1.15F;
-            pair(
-                    to,
-                    Stuff.BONE,
-                    new float[] {0.6F, 0.6F, 0.45F},
-                    at(3.2F - Math.abs(i) * 0.3F, y - 0.9F, -0.2F),
-                    at(2.6F, y - 0.4F, 0.9F),
-                    at(1.6F, y, 1.35F),
-                    at(0.85F, y + 0.25F, 1.4F));
-        }
-        vertebra(to, -2.7F, 1);
-        vertebra(to, 2.5F, 0.9F);
-    }
-
-    private static void lowRibs(Builder to) {
-        for (int i = 0; i <= 1; i++) {
-            float y = i * 1.2F - 0.5F;
-            pair(
-                    to,
-                    Stuff.BONE,
-                    new float[] {0.5F, 0.45F, 0.4F},
-                    at(2.5F, y - 0.8F, -0.2F),
-                    at(1.9F, y - 0.3F, 0.8F),
-                    at(1.2F, y, 1.3F),
-                    at(0.65F, y + 0.2F, 1.35F));
-        }
-        vertebra(to, -2, 0.8F);
-        vertebra(to, 2, 0.7F);
-    }
-
-    private static void vertebra(Builder to, float y, float size) {
-        to.bar(Stuff.BONE, at(0, y - 0.4F * size, 0.3F), at(0, y + 0.4F * size, 0.3F), size, 1);
-        to.bar(Stuff.BONE, at(-size, y, 0.1F), at(size, y, 0.1F), 0.4F * size, 0.6F);
-    }
-
-    private static void jaw(Builder to) {
-        for (int side = -1; side <= 1; side += 2) {
-            // A bar of bone with three teeth above and below.
-            to.bar(
-                    Stuff.BONE,
-                    at(-1.5F, side * 1.9F, 0.3F),
-                    at(1.5F, side * 1.9F, 0.3F),
-                    0.5F,
-                    0.7F);
-            for (int tooth = -1; tooth <= 1; tooth++) {
-                float x = tooth * 0.85F;
-                to.limb(
-                        Stuff.BONE,
-                        new float[] {0.45F, 0.3F},
-                        at(x, side * 1.75F, 0.6F),
-                        at(x, side * 1.4F, 1.15F),
-                        at(x * 0.9F, side * (tooth == 0 ? 0.75F : 0.95F), 1.3F));
-            }
-        }
-    }
-
     /**
      * A metal band around a body part.
      *
@@ -307,20 +205,5 @@ enum GemSetting {
         to.bar(Stuff.METAL, at(right - 0.1F, 0, back), at(left + 0.1F, 0, back), 0.9F, 0.4F);
         to.bar(Stuff.METAL, at(right, 0, front), at(right, 0, back), 0.4F, 0.9F);
         to.bar(Stuff.METAL, at(left, 0, front), at(left, 0, back), 0.4F, 0.9F);
-    }
-
-    private static void talons(Builder to) {
-        // Low, as boots are mostly seen from above.
-        for (int toe = -1; toe <= 1; toe++) {
-            float x = toe * 1.5F;
-            float turn = Mth.abs(toe) * 0.5F;
-            to.limb(
-                    Stuff.BONE,
-                    new float[] {0.9F, 0.7F, 0.45F},
-                    at(x * 1.15F, 3.1F - turn, 0.1F),
-                    at(x * 1.1F, 2.3F - turn, 0.8F),
-                    at(x * 0.9F, 1.5F - turn, 1.1F),
-                    at(x * 0.7F, 1 - turn, 1.15F));
-        }
     }
 }

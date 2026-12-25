@@ -62,12 +62,12 @@ import org.slf4j.LoggerFactory;
  * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
- * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off} hides
- * the hud and the hand, {@code flashes off} turns off the game's flashes. {@code players <n>} shows
- * that many other players in rows of five around 0, 0, who wear what the player wears, every other
- * one with slim arms; {@code inventory} opens the player's inventory. {@code friend <name> <x> <y>
- * <z>} lets a second player join the server, who stands still. {@code key <key> <ticks>} holds a
- * key down, such as {@code key.jump}, and {@code view <first_person|third_person_back|
+ * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
+ * hides the hud and the hand, {@code flashes off} turns off the game's flashes. {@code players <n>}
+ * shows that many other players in rows of five around 0, 0, who wear what the player wears, every
+ * other one with slim arms; {@code inventory} opens the player's inventory. {@code friend <name>
+ * <x> <y> <z>} lets a second player join the server, who stands still. {@code key <key> <ticks>}
+ * holds a key down, such as {@code key.jump}, and {@code view <first_person|third_person_back|
  * third_person_front>} moves the camera.
  */
 public final class BossShots implements ClientModInitializer {

@@ -70,7 +70,7 @@ public record Leap(double speed, double moreDamage) implements GemBehavior {
                 0.6,
                 0,
                 14);
-        GemSigns.sound(player, SoundEvents.SKELETON_AMBIENT, 0.6F, 0.6F);
+        GemSigns.sound(player, SoundEvents.BREEZE_JUMP, 0.6F, 0.9F);
         GemSigns.message(player, ID, "open");
         return true;
     }

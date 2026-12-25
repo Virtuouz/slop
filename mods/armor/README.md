@@ -120,7 +120,7 @@ you fight and never prevents death. At most two work at once on everything you w
 | Gem | What it does |
 |---|---|
 | Dead Man's Leap | You can jump once more in the air. Until you stand again, every hit on you does 25% more. It doesn't break a fall: the way down before the leap still counts |
-| Marrow Shell | For every 3 s without attacking you grow a plate of bone, up to three. Each takes a third off one hit. Your own attack breaks them all, also a miss or a shot |
+| Marrow Shell | For every 3 s without attacking a plate grows around you, up to three. Each takes a third off one hit. Your own attack breaks them all, also a miss or a shot |
 | Old Grudge | Whoever hit you last does 30% less to you for 6 s, and meanwhile everyone else 15% more |
 | Coffin Sleep | Sneak twice quickly: you stand stiff for 2 s, can't move, strike or use anything, and hits do 60% less. Then it rests 12 s. Whatever grabs or possesses you wakes you |
 | Spider's Patience | Sneak against a wall in the air to cling to it, and jump to leap off. You have 3 s until you stand again, and each hold costs at least one |
@@ -134,9 +134,10 @@ you fight and never prevents death. At most two work at once on everything you w
 - Sneaking and the skill key reach only Gallows Thread while it works, and nothing on your weapon.
   Slop Weapons brings the key; without it Slop Armor has one of its own.
 - Rests belong to you, not to the piece. Changing armor or leaving the game doesn't end them.
-- Everyone sees the gems on your armor. One that sleeps is dark.
+- Everyone sees the gems on your armor. One that sleeps is dark. Each has its own color and cut,
+  in a setting of plain dark metal.
 
-**Where they are found:** each place has gems made of what lies there.
+**Where they are found:** most places have only some of the gems.
 
 | Chests | Chance | Gems |
 |---|---|---|
@@ -273,8 +274,8 @@ actions work. Armor adds:
 | `gallows_thread` | `range`, `seconds`, `rest` |
 | `shared_vein` | `range`, `part`, `kept` (the part of the health that is never touched) |
 
-`color` is the gem's on armor and of its name. `model` (1 to 8, 0 for a plain stone) is its item and
-what is caught in the worn stone; a resource pack gives other numbers an item in
+`color` is the gem's on armor and of its name. `model` (1 to 8, 0 for a plain stone) is its item,
+its cut and what shows inside it; a resource pack gives other numbers an item in
 `slop_armor:item/gem`. The item is `slop_armor:gem[slop_armor:gem="<pack>:<name>"]`.
 
 A trail in a trail's own actions does nothing, as it would never end.
