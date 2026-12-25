@@ -65,7 +65,8 @@ public final class Rolls {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(
-                server -> server.getPlayerList().getPlayers().forEach(Rolls::tick));
+                Parts.ROLLS.server(
+                        server -> server.getPlayerList().getPlayers().forEach(Rolls::tick)));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             PLAYERS.remove(handler.player.getUUID());
             SENT.remove(handler.player.getUUID());
@@ -117,6 +118,15 @@ public final class Rolls {
      * from this moment.
      */
     public static boolean roll(ServerPlayer player, int number, float x, float z) {
+        Parts.ROLLS.enter();
+        try {
+            return rollUnmeasured(player, number, x, z);
+        } finally {
+            Parts.ROLLS.exit();
+        }
+    }
+
+    private static boolean rollUnmeasured(ServerPlayer player, int number, float x, float z) {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         Vec3 direction = new Vec3(x, 0, z);
         long now = player.server.getTickCount();
