@@ -1,0 +1,175 @@
+package io.github.virtuouz.slop.weapons.impl;
+
+import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.GearMod;
+import io.github.virtuouz.slop.core.api.gear.GearPiece;
+import io.github.virtuouz.slop.core.api.gear.GearReroll;
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.GemData;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
+import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
+import io.github.virtuouz.slop.weapons.impl.gem.Gems;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Weapons as the core sees them. A player's effects are on the one in the main hand, their gems may
+ * be in both hands.
+ */
+public final class WeaponGear implements GearMod {
+    @Override
+    public ResourceKey<Registry<Loaded<EffectData>>> effects() {
+        return WeaponRegistries.EFFECTS;
+    }
+
+    @Override
+    public Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
+        return Optional.of(WeaponRegistries.GEMS);
+    }
+
+    @Override
+    public Optional<ResourceLocation> gemOf(ItemStack stack) {
+        return stack.is(GemItem.ITEM)
+                ? Optional.ofNullable(stack.get(GemItem.GEM))
+                : Optional.empty();
+    }
+
+    @Override
+    public Optional<TextColor> nameColor(ItemStack stack, HolderLookup.Provider registries) {
+        if (!(stack.getItem() instanceof WeaponItem)) {
+            return Optional.empty();
+        }
+        return Weapons.data(stack)
+                .rarity()
+                .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id))
+                .map(Rarity::color);
+    }
+
+    @Override
+    public Optional<GearReroll> reroll() {
+        return Optional.of(AnvilReroll.REROLL);
+    }
+
+    @Override
+    public OptionalInt weaponGemLimit() {
+        return OptionalInt.of(WeaponConfig.file().get().activeGems());
+    }
+
+    @Override
+    public List<GearPiece> worn(Player player) {
+        return pieces(
+                player,
+                player.registryAccess(),
+                Gems.places(player),
+                WeaponConfig.file().get().gemsPerWeapon(),
+                DualWield.paired(player));
+    }
+
+    /**
+     * The weapons in these places, the main hand first.
+     *
+     * @param paired whether the off hand's weapon fights too, so that a two-handed one doesn't take
+     *     that hand
+     */
+    public static List<GearPiece> pieces(
+            HolderLookup.Provider registries,
+            List<ItemStack> places,
+            int perWeapon,
+            boolean paired) {
+        return pieces(null, registries, places, perWeapon, paired);
+    }
+
+    private static List<GearPiece> pieces(
+            Player player,
+            HolderLookup.Provider registries,
+            List<ItemStack> places,
+            int perWeapon,
+            boolean paired) {
+        List<GearPiece> pieces = new ArrayList<>();
+        for (int place = 0; place < places.size(); place++) {
+            pieces.add(
+                    new Held(
+                            // Effects act from the main hand only.
+                            place == 0 ? player : null,
+                            registries,
+                            places.get(place),
+                            place == 1 && !paired ? places.getFirst() : ItemStack.EMPTY,
+                            perWeapon));
+        }
+        return pieces;
+    }
+
+    /**
+     * @param holder whose effects these are, or null if it isn't the hand they act from
+     * @param other the main hand's weapon, if this is the off hand it may take
+     */
+    private record Held(
+            Player holder,
+            HolderLookup.Provider registries,
+            ItemStack stack,
+            ItemStack other,
+            int perWeapon)
+            implements GearPiece {
+        @Override
+        public GearSlot slot() {
+            return GearSlot.WEAPON;
+        }
+
+        @Override
+        public List<GearEffect> effects() {
+            return holder == null ? List.of() : Weapons.effects(stack, holder.registryAccess());
+        }
+
+        @Override
+        public boolean carriesBoosts() {
+            return stack.getItem() instanceof WeaponItem;
+        }
+
+        @Override
+        public List<ResourceLocation> gems() {
+            List<ResourceLocation> gems = Weapons.data(stack).gems();
+            boolean weapon =
+                    !gems.isEmpty()
+                            && (Weapons.isRolled(stack)
+                                    || !stack.isEmpty()
+                                            && WeaponRegistries.typeOf(registries, stack.getItem())
+                                                    .isPresent());
+            return weapon ? gems : List.of();
+        }
+
+        @Override
+        public int gemSlots() {
+            return Gems.slots(registries, stack, perWeapon);
+        }
+
+        @Override
+        public boolean broken() {
+            return Weapons.isBroken(stack);
+        }
+
+        @Override
+        public Optional<String> gemsBlocked() {
+            boolean taken =
+                    !other.isEmpty()
+                            && WeaponRegistries.typeOf(registries, other.getItem())
+                                    .map(WeaponType::twoHanded)
+                                    .orElse(false)
+                            && !Weapons.oneHanded(registries, other);
+            return taken ? Optional.of("two_handed") : Optional.empty();
+        }
+    }
+}
