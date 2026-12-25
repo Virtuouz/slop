@@ -440,11 +440,21 @@ public class LightningGameTest implements FabricGameTest {
                             scene.check(
                                     boss.animation().equals("lightning_lift_left"),
                                     "with the ring: " + boss.animation());
+                            // As far as the direction goes: she doesn't reach down to her feet.
+                            Vec3 ring = bolt.position().subtract(boss.position());
+                            Vec3 points = boss.aim(false).subtract(boss.position());
                             scene.near(
-                                    boss.aim(false).distanceTo(bolt.position()),
+                                    ring.multiply(1, 0, 1)
+                                            .normalize()
+                                            .distanceTo(points.multiply(1, 0, 1).normalize()),
                                     0,
                                     0.01,
                                     "from where she points to the ring");
+                            scene.near(
+                                    points.horizontalDistance(),
+                                    34 * boss.getScale(),
+                                    0.01,
+                                    "how far off");
                         }
                     }
                     before[0] = boss.animation();

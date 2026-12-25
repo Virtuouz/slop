@@ -131,7 +131,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
    return now},rate)}
 
  // ---- the light: a glint with the ring, carried up, and a flash as it strikes. t from the strike
- const LIT=12,FLASH=12,aimIn=t=>S(t,-.62,0),aimOut=t=>1-S(t,0,.6);
+ const LIT=12,FLASH=12,aimIn=t=>S(t,-.45,0),aimOut=t=>1-S(t,0,.45);
  const lit=t=>t<=0?6*S(t,-BEAT,-BEAT+.18)+(LIT-6)*S(t,-.5,-.1)+FLASH*S(t,-.08,0):(LIT+FLASH)*(1-S(t,0,.24));
 
  const C={},FROM=-RAISE-BEAT,B2=2*BEAT;

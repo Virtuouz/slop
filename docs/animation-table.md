@@ -16,8 +16,8 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 69 | 416 |
-| Touch up | 30 | 160 |
+| Fine | 63 | 416 |
+| Touch up | 34 | 160 |
 | Make anew | 6 | 10 |
 
 ## Aveline
@@ -66,7 +66,7 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `doom_start` | 3 s | 0.9, 1.45 | 238 of 254 | 0.45 | 0.45 s | 1 | Fine | film | slow and symmetrical, reads well from far away |
+| `doom_start` | 3 s | 0.9, 1.45 | 238 of 254 | 0.45 | 0.45 s | 1 | Touch up | film | slow, from below, reads well from far away; for her rule of elegance the two hands are too much alike |
 | `doom` | 4 s | loop | 93 of 254 | 0.53 | 0.3 s | 1 | Fine | numbers |  |
 | `doom_limp_left` | 4 s | loop | 75 of 254 | 0.53 | 0 s | 4 | Fine | numbers |  |
 | `doom_limp_right` | 4 s | loop | 77 of 254 | 0.53 | 0 s | 3 | Fine | numbers |  |
@@ -106,38 +106,36 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 | `arm_in_right` | 1.4 s | 1.1, 0.05 | 24 of 254 | 5.08 | 0.3 s | 64 | Make anew | numbers | not filmed, made like `arm_in_left` |
 | `arm_held_right` | 2 s | loop | 2 of 254 | 0.02 | 0 s | 64 | Fine | numbers |  |
 | `arm_out_right` | 1.2 s | 0, 1 | 24 of 254 | 4.99 | 0.7 s | 64 | Make anew | numbers | not filmed, made like `arm_out_left` |
-| `lightning_wave_left` | 1.5 s | 1.2, 0.15 | 74 of 254 | 2.44 | 0.83 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_reach_left` | 1.5 s | 1.25, 0.15 | 74 of 254 | 2.21 | 0.4 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_hold_left` | 0.8 s | 0.15, 0.15 | 11 of 254 | 0.34 | 0.05 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_again_left` | 0.8 s | 0.55, 0.15 | 69 of 254 | 2.44 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_down_left` | 2.1 s | 0.4, 1.55 | 48 of 254 | 0.36 | 0.2 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_upbeat_left` | 1.5 s | 1.2, 0.15 | 123 of 254 | 2.41 | 0.55 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_open_left` | 0.8 s | 0.55, 0.2 | 178 of 254 | 1.55 | 0.17 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cross_left` | 0.8 s | 0.4, 0.4 | 178 of 254 | 3.58 | 0.4 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_sweep_left` | 0.8 s | 0.6, 0.15 | 178 of 254 | 1.6 | 0.4 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_last_left_beat` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.69 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cut_left_beat` | 2.8 s | 0.4, 2.15 | 92 of 254 | 1.98 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_last_left_other` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.68 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cut_left_other` | 2.8 s | 0.45, 2.1 | 92 of 254 | 2 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_wave_right` | 1.5 s | 1.2, 0.15 | 74 of 254 | 2.44 | 0.65 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_reach_right` | 1.5 s | 1.25, 0.15 | 74 of 254 | 2.22 | 0.5 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_hold_right` | 0.8 s | 0.15, 0.15 | 11 of 254 | 0.33 | 0.05 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_again_right` | 0.8 s | 0.55, 0.15 | 69 of 254 | 2.46 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_down_right` | 2.1 s | 0.35, 1.65 | 48 of 254 | 0.37 | 0.2 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_upbeat_right` | 1.5 s | 1.25, 0.15 | 123 of 254 | 2.43 | 0.58 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_open_right` | 0.8 s | 0.55, 0.2 | 178 of 254 | 1.55 | 0.17 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_cross_right` | 0.8 s | 0.4, 0.4 | 178 of 254 | 3.6 | 0.4 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_sweep_right` | 0.8 s | 0.6, 0.15 | 178 of 254 | 1.59 | 0.4 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_last_right_beat` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.68 | 0.3 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_cut_right_beat` | 2.8 s | 0.45, 2.1 | 92 of 254 | 2 | 0.32 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
-| `lightning_last_right_other` | 0.8 s | 0.3, 0.3 | 143 of 254 | 1.69 | 0.3 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
-| `lightning_cut_right_other` | 2.8 s | 0.4, 2.15 | 92 of 254 | 1.98 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_wave_left` |
+| `lightning_wave_left` | 1.5 s | 1.15, 0.35 | 96 of 254 | 0.27 | 0.55 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_reach_left` | 1.5 s | 0.7, 0.7 | 96 of 254 | 0.49 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_lift_left` | 0.8 s | 0.75, 0.05 | 93 of 254 | 0.44 | 0.38 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_down_left` | 2.1 s | 1.1, 0.8 | 138 of 254 | 0.42 | 0.27 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_again_left` | 0.8 s | 0.4, 0.4 | 173 of 254 | 0.85 | 0.12 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_upbeat_left` | 1.5 s | 1.15, 0.35 | 111 of 254 | 0.27 | 0.57 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_rise_left` | 0.8 s | 0.25, 0.55 | 108 of 254 | 0.47 | 0.25 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_inward_left` | 0.8 s | 0.25, 0.55 | 174 of 254 | 0.61 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_outward_left` | 0.8 s | 0.65, 0.15 | 171 of 254 | 0.51 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_left_out` | 0.8 s | 0.45, 0.35 | 199 of 254 | 0.96 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_left_in` | 0.8 s | 0.3, 0.5 | 186 of 254 | 0.9 | 0.18 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_fade_left` | 3.6 s | 1.75, 1.65 | 188 of 254 | 0.34 | 0.3 s | 1 | Fine | numbers | not filmed, drawn from the same curves as the other hand's |
+| `lightning_wave_right` | 1.5 s | 0.95, 0.4 | 96 of 254 | 0.28 | 0.37 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_reach_right` | 1.5 s | 0.65, 0.7 | 96 of 254 | 0.52 | 0.33 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_lift_right` | 0.8 s | 0.75, 0.05 | 93 of 254 | 0.44 | 0.38 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_down_right` | 2.1 s | 1.1, 0.8 | 138 of 254 | 0.41 | 0.27 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_again_right` | 0.8 s | 0.4, 0.4 | 173 of 254 | 0.85 | 0.12 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_upbeat_right` | 1.5 s | 0.85, 0.5 | 111 of 254 | 0.32 | 0.55 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_rise_right` | 0.8 s | 0.2, 0.6 | 108 of 254 | 0.46 | 0.25 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_inward_right` | 0.8 s | 0.25, 0.55 | 174 of 254 | 0.62 | 0.1 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_outward_right` | 0.8 s | 0.65, 0.15 | 171 of 254 | 0.51 | 0.2 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_right_out` | 0.8 s | 0.45, 0.35 | 199 of 254 | 0.96 | 0.1 s | 1 | Fine | numbers | not filmed, drawn from the same curves as its neighbours |
+| `lightning_last_right_in` | 0.8 s | 0.3, 0.5 | 186 of 254 | 0.91 | 0.18 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
+| `lightning_fade_right` | 3.6 s | 1.9, 1.45 | 188 of 254 | 0.33 | 0.3 s | 1 | Fine | film | the sample of docs/animation.md, third version, for the owner to judge |
 | `lightning_hurt` | 0.4 s | 0, 0.4 | 1 of 254 | 0.5 | 0 s | 82 | Fine | numbers | only her head, over the raised hands |
-| `spawn` | 2.5 s | 1.8, 0.65 | 212 of 254 | 2.65 | 0.2 s |  | Fine | film | grand: she comes down out of the sky, the castle rises to meet her |
+| `spawn` | 2.5 s | 1.8, 0.65 | 212 of 254 | 2.65 | 0.2 s |  | Touch up | film | grand: she comes down out of the sky, the castle rises to meet her. But she falls fastest in the first instant, her arms are mirror images and are home within 0.4 s |
 | `face_open` | 2.5 s | 0.95, 1.55 | 4 of 254 | 0.03 | 0 s | 83 | Fine | numbers |  |
-| `beam_charge` | 3 s | 0, 3 | 228 of 254 | 1.42 | 0.55 s |  | Fine | film | calm, and the pose is unmistakable |
+| `beam_charge` | 3 s | 0, 3 | 228 of 254 | 1.42 | 0.55 s |  | Touch up | film | calm and unmistakable, but both arms are mirror images and then stand still for 1.4 s; let one lead and both breathe |
 | `beam_fire` | 1 s | loop | 103 of 254 | 2.1 | 0 s |  | Fine | numbers |  |
-| `beam_end` | 1.5 s | 1.1, 0.05 | 225 of 254 | 1.42 | 0.6 s |  | Fine | film |  |
+| `beam_end` | 1.5 s | 1.1, 0.05 | 225 of 254 | 1.42 | 0.6 s |  | Touch up | film | waits 0.4 s, then both arms are home in 1 s, quickest just before the end; they should float down |
 | `hurt` | 0.5 s | 0, 0.5 | 128 of 254 | 1.12 | 0.05 s | 30 | Make anew | film | her whole body jerks in 0.1 s, like something small; `lightning_hurt` shows how |
 | `phase` | 2.8 s | 1.05, 1.6 | 226 of 254 | 9.22 | 0.2 s |  | Make anew | film | 40 blocks burst open within two pictures and hold; the best pose she has deserves a way there |
 | `farewell` | 5 s | 0.9, 3 | 49 of 254 | 1.74 | 0.6 s | 48 | Fine | film | the crossed arms are hers alone |

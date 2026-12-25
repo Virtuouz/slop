@@ -48,6 +48,10 @@ public final class LightningStrikes {
     private static final float TURN_GAIN = 0.25F;
     // Closer to straight ahead than this, either hand will do, and they take turns.
     private static final float AHEAD = 25;
+    // So far over to her other side a hand points.
+    private static final float ACROSS = 8;
+    // Her hand points at nothing nearer than this, in blocks: it would hang down.
+    private static final double NEAREST = 34;
     // A step this long in one tick is not running, so nobody is led by it.
     private static final double JUMP = 1.5;
 
@@ -98,6 +102,8 @@ public final class LightningStrikes {
     private boolean risen;
     private boolean outside;
     private boolean lastLift;
+    // When the hand, having struck, turns to the next place.
+    private int turns;
     @Nullable private Vec3 facing;
     private float yaw;
     private float turning;
@@ -176,6 +182,7 @@ public final class LightningStrikes {
             return;
         }
         rings.clear();
+        turns = 0;
         risen = false;
         outside = true;
         lastLift = false;
@@ -282,14 +289,36 @@ public final class LightningStrikes {
             boss.stopAnimation();
             return;
         }
-        if (rings.isEmpty()) {
-            boss.aim(rightHand, at);
+        if (rings.isEmpty() && now >= turns) {
+            point(boss, at);
         }
         facing = both ? middle(targets, at) : at;
         boolean waits = cued == null ? !pending.isEmpty() : pending.containsKey(cued);
         if (now >= cue && !waits) {
             strike(boss, targets, settings, at);
         }
+    }
+
+    /**
+     * Has the hand point at a place, as far as that looks well. One that is on her other side it
+     * only points towards, for an arm across her would hide her face, and to one at her feet it
+     * doesn't reach down: she offers the strike with an open hand.
+     */
+    private void point(Boss boss, Vec3 at) {
+        Vec3 way = at.subtract(boss.position());
+        if (way.horizontalDistance() < 1) {
+            way = Vec3.directionFromRotation(0, boss.getYRot()).add(0, way.y, 0);
+        }
+        float aside = Mth.wrapDegrees(yawTo(boss, boss.position().add(way)) - boss.getYRot());
+        float over = (rightHand ? -aside : aside) - ACROSS;
+        if (over > 0) {
+            way = way.yRot((rightHand ? -over : over) * Mth.DEG_TO_RAD);
+        }
+        double near = NEAREST * boss.getScale() / way.horizontalDistance();
+        if (near > 1) {
+            way = way.multiply(near, 1, near);
+        }
+        boss.aim(rightHand, boss.position().add(way));
     }
 
     private Vec3 middle(List<ServerPlayer> targets, Vec3 at) {
@@ -329,8 +358,8 @@ public final class LightningStrikes {
             at = bolt.position();
         }
         rings.add(new Ring(at, now + warning));
-        if (rings.size() == 1) {
-            boss.aim(rightHand, at);
+        if (rings.size() == 1 && now >= turns) {
+            point(boss, at);
         }
         if (!risen) {
             risen = both;
@@ -346,6 +375,9 @@ public final class LightningStrikes {
 
     /** With a strike in a row, her hands go on to the next one. */
     private void conduct(Boss boss, LightningSettings settings) {
+        if (!rings.isEmpty() && now == turns) {
+            point(boss, rings.getFirst().at());
+        }
         if (rings.isEmpty() || now < rings.getFirst().falls()) {
             return;
         }
@@ -357,9 +389,7 @@ public final class LightningStrikes {
         rings.removeFirst();
         Ring next = rings.peekFirst();
         int falls = next == null ? cue + ticks(settings.warningSeconds()) : next.falls();
-        if (next != null) {
-            boss.aim(rightHand, next.at());
-        }
+        turns = now + (falls - now) / 2;
         lastLift = rings.size() + coming == 1;
         String clip =
                 lastLift

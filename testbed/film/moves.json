@@ -88,6 +88,13 @@
       },
       "ticks": 170
     },
+    "celophane_point_near": {
+      "boss": "celophane",
+      "time": "night",
+      "stand": 17,
+      "start": { "0": ["slop_bosses lightning {ahead 14 left 7}"] },
+      "ticks": 100
+    },
     "celophane_point_far": {
       "boss": "celophane",
       "time": "night",
