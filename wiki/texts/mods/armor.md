@@ -2,7 +2,7 @@ title: Slop Armor
 state: work
 label: mod:armor
 
-Tiers, rarity and effects for any armor, the game's own and that of other mods, and two families of [armor of its own](/armor/). Other armor that never rolled stays as it was, and rolled armor keeps its look and only gains.
+Tiers, rarity and effects for any armor, the game's own and that of other mods, and [named sets](/armor/) of its own. Other armor that never rolled stays as it was, and rolled armor keeps its look and only gains.
 
 ### Effects
 They change how you move and fight, and none of them prevents death. Some examples: a hit from behind makes enemies glow, a hard landing slows everyone around you, and standing still makes you hard to push.

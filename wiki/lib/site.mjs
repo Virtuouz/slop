@@ -526,10 +526,10 @@ ${coming(b.open, b.secret)}`,
       return fill(s.text, name => values[name], `${at.file}, "${id}"`, problems, true);
     };
     const bonusName = b => facts.lang[`bonus.slop_armor.${b.type.replace(/^.*:/, '')}`] || words(b.type);
-    const COLORS = { bone: '#4d3a2c', rift: '#2b2350' };
+    const COLORS = { bone_set: '#4d3a2c', rift_set: '#2b2350' };
     const made = shells.map(s => {
-      const tiers = ROMAN.map((r, i) => creature(`armor-${s.id}-${i + 1}`, null, readShell(ARMOR_ASSETS, s.look, i + 1), `${s.name}, tier ${r}`, () => ({ scale: 1 })));
-      const to = `armor/${s.id}/`, text = say(s.id, s), color = COLORS[s.id] || '#33333c';
+      const tiers = ROMAN.map((r, i) => creature(`armor-${s.id.replaceAll('_', '-')}-${i + 1}`, null, readShell(ARMOR_ASSETS, s.look, i + 1), `${s.name}, tier ${r}`, () => ({ scale: 1 })));
+      const to = `armor/${s.id.replaceAll('_', '-')}/`, text = say(s.id, s), color = COLORS[s.id] || '#33333c';
       const bonus = (id, pieces, b) => {
         if (!b) return '';
         const about = say(id, b);
@@ -552,7 +552,7 @@ ${coming(b.open, b.secret)}`,
       return `<article class="entry" id="${l.id}"><h3>${escape(l.name)}</h3><p class="soft">${number(l.cost)} ${escape(words(l.material.item || l.material.tag))}</p>${blocks(text, link)}</article>`;
     });
     page({
-      to: 'armor/', title: 'Armor', about: at.intro, state: 'done', image: `pictures/armor-${shells[0].id}-5.png`,
+      to: 'armor/', title: 'Armor', about: at.intro, state: 'done', image: `pictures/armor-${shells[0].id.replaceAll('_', '-')}-5.png`,
       body: `<div class="plain"><h1>Armor</h1>${headLine('done', `<a href="${link('mods/armor/')}">Slop Armor</a>`)}${blocks(fill(at.intro, () => undefined, at.file, problems), link)}</div>${made.join('')}
 <section class="part" id="linings"><h2>Linings</h2><p>A lining fits any of these pieces and costs what is written under its name. The same one on a second piece adds half as much, on a third a quarter.</p><div class="entries">${sewn.join('')}</div></section>`,
     });

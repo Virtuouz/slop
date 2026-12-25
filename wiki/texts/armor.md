@@ -1,4 +1,4 @@
-Armor of our own comes in two families, Bone and Rift, and in five tiers. It rolls effects, takes gems, trims and enchantments, and wears out like any other armor. Two parts of it can be changed at a workbench.
+Bone and Rift are named sets: wear two or four pieces of one and you gain something no other armor has. Both come in five tiers. Their pieces roll effects, take gems, trims and enchantments, and wear out like any other armor. Two parts of a piece can be changed at a workbench.
 
 - **The shell** is what you see. It decides the weight, and which pieces belong together.
 - **The lining** is inside and does one thing of its own. Any lining fits any shell.
@@ -9,22 +9,22 @@ Craft the first tier: Bone from bone blocks and leather, Rift from obsidian, end
 ### Changing it
 At a workbench, the tab Shell takes a second piece for the same part of the body. Its shell goes over, and the rest of that piece is gone. The tab Lining takes only the material. The old shell or lining is lost, but tier, effects, gems, trim, enchantments and name stay.
 
-## bone
+## bone_set
 Heavy armor, dug up rather than forged. At first it is hide with ribs tied over it. Later a skull closes over your face, an eye opens in your chest, and the arms on your back begin to move. Heavy armor makes blocks better and rolls dearer.
 
-## bone_two
+## bone_set_two
 A hit that takes {hit%} of your health knocks a rib off you, and it lands a few steps away. Reach it within {lies} s and step on it: your next blow pins what it hits to the ground for {pins} s. A boss is only slowed.
 
-## bone_four
+## bone_set_four
 After {ribs} ribs the arms on your back wake up. The next enemy that hits you from close by is seized and held for {holds} s, and you can hit it freely. A boss is only slowed.
 
-## rift
+## rift_set
 Light armor of black cloth and glass from a place that isn't quite here. A mask grows over your face with the tiers, until it splits and shows that nothing is behind it. Light armor makes rolls cheaper and brings stamina back sooner.
 
-## rift_two
+## rift_set_two
 Sneak and jump, and you come out up to {blocks} blocks further in the direction you were moving. It doesn't lead through walls, and rests for {rests} s. With two pieces of Bone as well, it takes you to a rib of yours that lies within reach.
 
-## rift_four
+## rift_set_four
 The place you stepped out of stays open for {open} s. Arrows and other shots that fly into it come out again at whoever fired them, so step aside while someone aims at you.
 
 ## anchor_cloth
