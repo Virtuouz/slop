@@ -9,6 +9,7 @@
     "ForceFieldFlightMixin",
     "ForceFieldLeaveMixin",
     "ForceFieldPearlMixin",
+    "EndDragonFightAccessor",
     "EndDragonFightMixin",
     "LevelMixin",
     "ProjectileMixin",

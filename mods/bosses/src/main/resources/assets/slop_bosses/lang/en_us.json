@@ -2,6 +2,8 @@
   "entity.slop_bosses.aveline": "Aveline, Champion of the Ashen Throne",
   "entity.slop_bosses.morwenna": "Morwenna, Bride of the Black Sun",
   "entity.slop_bosses.celophane": "Celophane, She Who Outlived the Stars",
+  "slop_bosses.celophane.name": "Celophane",
+  "slop_bosses.celophane.epithet": "She Who Outlived the Stars",
   "entity.slop_bosses.ondine": "Ondine, Our Lady of Delirium",
   "entity.slop_bosses.frater": "Frater 474",
   "entity.slop_bosses.placeholder": "Placeholder Boss",

@@ -11,7 +11,7 @@ Ondine and Frater 474 have their models.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
 - `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main
-  island, after a preview and a confirmation. Nothing does it by itself.
+  island, after a preview and a confirmation. Only Celophane's arrival does it by itself.
 - From now on the mod remembers which blocks players placed.
 - Celophane has her model: she bows in her weak state until her face is in reach, takes her
   farewell before she dies, and has the animations for her Doom, which the fight will use.
@@ -20,9 +20,12 @@ Ondine and Frater 474 have their models.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - The world remembers which of these bosses were slain, and each player which fights they were in.
-- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
+- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step.
 - A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
   shaders: `/slop_bosses hole`.
-- Scenes, for entrances: `/slop_bosses scene` and data pack files. Nothing plays one by itself yet.
+- Celophane arrives when the first Ender Dragon dies: the sky breaks, and her beam clears what
+  players built on the End's main island, chests included. `config/slop_bosses_arrival.json`
+  switches it off.
+- Scenes, for entrances: `/slop_bosses scene` and data pack files.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.

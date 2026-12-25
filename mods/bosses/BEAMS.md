@@ -4,7 +4,8 @@ A beam large enough to change an arena. It gathers light, goes silent, draws a t
 stands as a column, which may sweep. Fire follows along its path. The ground shows from the start
 exactly what will be hit.
 
-Nothing fires one by itself: only the command, a scene or a boss's fight does.
+One fires by itself only in [Celophane's arrival](README.md#celophanes-arrival); otherwise the
+command, a scene or a boss's fight does it.
 
 ## Commands
 

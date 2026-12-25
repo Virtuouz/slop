@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses;
 
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
@@ -49,6 +50,7 @@ public final class SlopBosses implements ModInitializer {
         BossMemory.register();
         BlackHoles.register();
         SkyBreaks.register();
+        CelophaneArrival.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));

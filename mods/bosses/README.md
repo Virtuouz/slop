@@ -33,6 +33,28 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+## Celophane's arrival
+
+When the first Ender Dragon of a world dies, the End grows quiet, its sky breaks, her eye looks
+through the hole and she comes down north of the exit portal. Her face opens and a
+[great beam](BEAMS.md) charges for 8 seconds. **It kills, and it takes everything players built on
+the End's main island with it, chests included** (contents drop). The obsidian towers stay, and
+whoever stands right behind one is safe. Then the fight begins (still to come).
+
+- A world whose dragon had already died when the mod was installed never gets this visit, and no
+  later dragon brings it.
+- While nobody is on the island, the scene waits. It goes on after a restart; a beam charges anew.
+- A dragon that is being summoned or lives holds her beam back.
+- To switch it off: `celophane_after_first_dragon` in `config/slop_bosses_arrival.json`. A first
+  dragon that dies while it is off stays without a visit.
+- What the reset removes follows [its settings](#arena-reset); with `mode` `off` she comes and
+  clears nothing.
+- `/slop_bosses scene stop` calls it off for good, before the beam or after.
+
+The scenes are `slop_bosses:celophane_entrance` and the shorter `slop_bosses:celophane_return` for
+later visits. Played by command they clear nothing, and leave a Celophane behind. For developers:
+`CelophaneArrival.call(end)` summons her again, as the first time but shorter, island and all.
+
 ## Black hole
 
 A drawing of one, for fights to come: a black sphere, a thin ring round it and a turning disk whose
@@ -81,8 +103,8 @@ body, head and hands.
 
 ## Arena reset
 
-Clears an area of what players built, a little in each tick. **It deletes for good.** Nothing
-starts it by itself yet.
+Clears an area of what players built, a little in each tick. **It deletes for good.** By itself
+only [Celophane's arrival](#celophanes-arrival) starts it.
 
 Its commands need permission level 3, which command blocks don't have.
 

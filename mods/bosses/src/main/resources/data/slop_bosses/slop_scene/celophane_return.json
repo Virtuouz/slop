@@ -1,0 +1,24 @@
+{
+  "radius": 160,
+  "area": 64,
+  "when_empty": "pause",
+  "when_removed": "end",
+  "restart": "resume",
+  "length": 14,
+  "steps": [
+    {"at": 0, "type": "slop_bosses:celophane_arrival"},
+    {"at": 1, "type": "slop_bosses:sound", "sound": "minecraft:block.glass.break", "pitch": 0.5, "volume": 4, "everywhere": true},
+    {"at": 1, "type": "slop_bosses:shake", "strength": 0.4, "seconds": 1},
+    {"at": 1, "safe": true, "type": "slop_bosses:sky", "effect": "crack", "yaw": 180, "elevation": 40, "seed": 7, "layer": "slop_bosses:celophane_eye"},
+    {"at": 3, "type": "slop_bosses:sound", "sound": "minecraft:block.glass.break", "pitch": 0.5, "volume": 1, "everywhere": true},
+    {"at": 3, "type": "slop_bosses:sound", "sound": "minecraft:entity.lightning_bolt.thunder", "pitch": 0.6, "volume": 0.6, "everywhere": true},
+    {"at": 3, "type": "slop_bosses:shake", "strength": 1, "seconds": 2.5},
+    {"at": 3, "safe": true, "type": "slop_bosses:sky", "effect": "break"},
+    {"at": 6, "type": "slop_bosses:sound", "sound": "minecraft:block.beacon.ambient", "pitch": 0.5, "volume": 1, "everywhere": true},
+    {"at": 6, "safe": true, "type": "slop_bosses:celophane_descend", "name": "celophane", "spot": [0, 0, -28], "height": 48, "seconds": 3},
+    {"at": 7, "safe": true, "type": "slop_bosses:celophane_beam", "target": "celophane", "beam": "slop_bosses:celophane", "to": [[-56, 0, 8], [56, 0, 8]], "area": "slop_bosses:end_island"},
+    {"at": 8, "type": "slop_bosses:sound", "sound": "minecraft:block.beacon.deactivate", "pitch": 0.5, "volume": 1, "everywhere": true},
+    {"at": 8, "safe": true, "type": "slop_bosses:sky", "effect": "close", "seconds": 6},
+    {"at": 8, "safe": true, "type": "slop_bosses:celophane_arrived", "target": "celophane"}
+  ]
+}
