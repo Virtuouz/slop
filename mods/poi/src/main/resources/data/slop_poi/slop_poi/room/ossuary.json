@@ -1,0 +1,49 @@
+{
+  "category": "storage",
+  "size": {
+    "width": {
+      "min": 4,
+      "max": 7
+    },
+    "length": {
+      "min": 4,
+      "max": 7
+    },
+    "height": {
+      "min": 4,
+      "max": 5
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:skull_shrine",
+      "slop_poi:bone_wall",
+      "slop_poi:bone_heap",
+      "slop_poi:remains",
+      "slop_poi:warding_candles",
+      "slop_poi:bone_pile"
+    ]
+  },
+  "max_doors": 4,
+  "inside": {
+    "guards": {
+      "min": 0,
+      "max": 3
+    },
+    "mobs": [
+      {
+        "id": "minecraft:skeleton",
+        "dimensions": [
+          "minecraft:overworld",
+          "minecraft:the_end"
+        ]
+      },
+      {
+        "id": "minecraft:wither_skeleton",
+        "dimensions": [
+          "minecraft:the_nether"
+        ]
+      }
+    ]
+  }
+}

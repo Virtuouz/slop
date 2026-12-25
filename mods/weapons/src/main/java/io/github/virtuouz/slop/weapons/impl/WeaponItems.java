@@ -41,7 +41,8 @@ public final class WeaponItems {
                 (request, level, random) ->
                         WeaponRoller.roll(request, level.registryAccess(), random)
                                 .map(weapon ->
-                                        Enchanting.found(weapon, level.registryAccess(), random)));
+                                        Enchanting.found(weapon, level.registryAccess(), random)),
+                WeaponComponent.SIZE);
         WeaponCommand.register();
         LootRequests.register(
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),

@@ -1,0 +1,7 @@
+{
+  "at": "corner",
+  "structures": [
+    "slop_poi:furniture/candle_stand"
+  ],
+  "light": true
+}

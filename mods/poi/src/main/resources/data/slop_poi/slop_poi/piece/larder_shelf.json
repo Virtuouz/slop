@@ -1,0 +1,12 @@
+{
+  "at": "wall",
+  "structures": [
+    "slop_poi:furniture/larder_shelf",
+    "slop_poi:furniture/larder_shelf_2",
+    "slop_poi:furniture/larder_shelf_3"
+  ],
+  "count": {
+    "min": 1,
+    "max": 2
+  }
+}

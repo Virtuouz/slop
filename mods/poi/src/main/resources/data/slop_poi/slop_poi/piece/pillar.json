@@ -1,0 +1,10 @@
+{
+  "at": "corner",
+  "structures": [
+    "slop_poi:furniture/pillar"
+  ],
+  "count": {
+    "min": 2,
+    "max": 4
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "at": "middle",
+  "structures": [
+    "slop_poi:furniture/mess_table",
+    "slop_poi:furniture/mess_table_2"
+  ],
+  "count": {
+    "min": 1,
+    "max": 2
+  }
+}

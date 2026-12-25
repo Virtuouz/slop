@@ -1,0 +1,10 @@
+{
+  "type": "slop_weapons:dagger",
+  "score": [0.1, 0.2],
+  "rarity": "slop_weapons:common",
+  "blade": "slop_weapons:shiv_blade",
+  "handle": "slop_weapons:short_grip",
+  "material": "slop_weapons:bone",
+  "name": { "text": "Sized" },
+  "size": "huge"
+}

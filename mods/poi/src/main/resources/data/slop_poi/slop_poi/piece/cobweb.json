@@ -1,0 +1,10 @@
+{
+  "at": "ceiling",
+  "structures": [
+    "slop_poi:furniture/cobweb"
+  ],
+  "count": {
+    "min": 0,
+    "max": 1
+  }
+}

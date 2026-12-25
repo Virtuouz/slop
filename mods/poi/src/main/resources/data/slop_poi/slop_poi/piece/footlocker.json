@@ -1,0 +1,10 @@
+{
+  "at": "wall",
+  "structures": [
+    "slop_poi:furniture/footlocker"
+  ],
+  "count": {
+    "min": 0,
+    "max": 1
+  }
+}

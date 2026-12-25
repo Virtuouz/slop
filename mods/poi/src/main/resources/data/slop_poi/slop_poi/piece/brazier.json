@@ -1,0 +1,10 @@
+{
+  "at": "corner",
+  "structures": [
+    "slop_poi:furniture/brazier"
+  ],
+  "count": {
+    "min": 1,
+    "max": 2
+  }
+}
