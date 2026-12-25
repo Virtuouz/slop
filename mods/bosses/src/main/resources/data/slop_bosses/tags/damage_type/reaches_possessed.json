@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:starve",
+    "minecraft:wither",
+    "minecraft:magic",
+    "minecraft:generic",
+    "minecraft:generic_kill",
+    "minecraft:outside_border",
+    "minecraft:fall"
+  ]
+}

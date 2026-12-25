@@ -18,6 +18,7 @@
       "io.github.virtuouz.slop.bosses.test.PlacedBlocksGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetUnloadGameTest",
       "io.github.virtuouz.slop.bosses.test.FollowerGameTest",
+      "io.github.virtuouz.slop.bosses.test.PossessionGameTest",
       "io.github.virtuouz.slop.bosses.test.SceneGameTest"
     ]
   }
