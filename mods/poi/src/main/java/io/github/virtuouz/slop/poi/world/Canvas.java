@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.world;
 
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -19,6 +20,14 @@ public interface Canvas {
 
     /** Blocks that connect to their neighbors are connected later. */
     void set(int x, int y, int z, BlockState state);
+
+    /**
+     * Cuts away what stands here, such as a hillside or a tree. A canvas over a world leaves what
+     * holds water or lava back.
+     */
+    default void clear(int x, int y, int z) {
+        set(x, y, z, Blocks.AIR.defaultBlockState());
+    }
 
     /** A chest that is filled from the loot table when it is first opened. */
     void chest(int x, int y, int z, Direction facing, String lootTable);

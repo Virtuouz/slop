@@ -1,13 +1,16 @@
-Bone and Rift are named sets: wear two or four pieces of one and you gain something no other armor has. Both come in five tiers. Their pieces roll effects, take gems, trims and enchantments, and wear out like any other armor. Two parts of a piece can be changed at a workbench.
+title: Named armor sets
+state: done
 
-- **The shell** is what you see. It decides the weight, and which pieces belong together.
-- **The lining** is inside and does one thing of its own. Any lining fits any shell.
+Bone and Rift are named sets: wear two or four pieces of one and you gain something no other armor has. Both come in five tiers. Their pieces roll effects, take gems, trims and enchantments, and wear out like any other armor. A piece has two parts.
+
+- **The shell** is what you see, and it stays. It decides the weight, and which pieces belong together.
+- **The lining** is inside and does one thing of its own. Any lining fits any shell, and a workbench swaps it.
 
 ### Where it comes from
 Craft the first tier: Bone from bone blocks and leather, Rift from obsidian, ender pearls and black wool. The second takes diamonds with bone blocks or ender pearls. The three higher tiers are only found, in the same places as other armor of that worth, and come with a lining.
 
 ### Changing it
-At a workbench, the tab Shell takes a second piece for the same part of the body. Its shell goes over, and the rest of that piece is gone. The tab Lining takes only the material. The old shell or lining is lost, but tier, effects, gems, trim, enchantments and name stay.
+At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Tier, effects, gems, trim, enchantments and name stay.
 
 ## bone_set
 Heavy armor, dug up rather than forged. At first it is hide with ribs tied over it. Later a skull closes over your face, an eye opens in your chest, and the arms on your back begin to move. Heavy armor makes blocks better and rolls dearer.

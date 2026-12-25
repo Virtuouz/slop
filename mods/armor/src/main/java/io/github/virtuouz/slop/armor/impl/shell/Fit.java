@@ -42,10 +42,6 @@ public record Fit(ResourceLocation shell, Optional<ResourceLocation> lining) {
                 NbtOps.INSTANCE, STRICT.encodeStart(NbtOps.INSTANCE, fit).getOrThrow());
     }
 
-    public Fit withShell(ResourceLocation id) {
-        return new Fit(id, lining);
-    }
-
     public Fit withLining(Optional<ResourceLocation> id) {
         return new Fit(shell, id);
     }

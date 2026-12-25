@@ -19,8 +19,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * For operators: {@code /sloparmor wear <shell> <tier> [lining]} puts a full set on, and {@code
- * /sloparmor refit shell} and {@code refit lining <lining>} change the piece in the main hand and
- * take the payment from the other.
+ * /sloparmor refit lining <lining>} changes the piece in the main hand and takes the payment from the
+ * other.
  */
 final class ShellCommand {
     private static final String SHELL = "shell";
@@ -60,7 +60,6 @@ final class ShellCommand {
                                                                                         LINING)))))));
         var refit =
                 Commands.literal("refit")
-                        .then(Commands.literal(SHELL).executes(ShellCommand::shell))
                         .then(
                                 Commands.literal(LINING)
                                         .then(
@@ -106,17 +105,6 @@ final class ShellCommand {
             player.setItemSlot(piece.getEquipmentSlot(), stack);
         }
         return 1;
-    }
-
-    private static int shell(CommandContext<CommandSourceStack> context)
-            throws CommandSyntaxException {
-        ServerPlayer player = context.getSource().getPlayerOrException();
-        return pay(
-                context,
-                Refit.shell(
-                        player.registryAccess(),
-                        player.getMainHandItem(),
-                        player.getOffhandItem()));
     }
 
     private static int lining(CommandContext<CommandSourceStack> context)

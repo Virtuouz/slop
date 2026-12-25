@@ -8,8 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Changing the shell or the lining of a piece: what would come of it, what it costs, or why it
- * can't be done. Nothing here changes a stack or depends on chance, so a preview is the result.
+ * Changing the lining of a piece: what would come of it, what it costs, or why it can't be done. A
+ * shell stays for good, as it makes the piece part of a named set. Nothing here changes a stack or depends on chance, so a preview is the result.
  *
  * <p>Only {@link Fit#TYPE} differs in the result: tier, rarity, effects, gems, trim, enchantments,
  * name and wear stay.
@@ -23,16 +23,14 @@ public final class Refit {
     /**
      * @param item a changed copy
      * @param cost how many items of the payment it takes
-     * @param breaks the shell or lining that is lost, if there was one
+     * @param breaks the lining that is lost, if there was one
      * @param says what will happen
-     * @param warning set if something is lost that is hard to get back
      */
     public record Change(
             ItemStack item,
             int cost,
             Optional<ResourceLocation> breaks,
-            Component says,
-            Optional<Component> warning)
+            Component says)
             implements Result {}
 
     public record Refused(Component why) implements Result {}
@@ -42,7 +40,7 @@ public final class Refit {
         return Shells.ids(registries, Shells.LININGS);
     }
 
-    /** Whether this is a piece whose shell and lining can be changed. */
+    /** Whether this is a piece whose lining can be changed. */
     public static boolean isFor(ItemStack stack) {
         return stack.getItem() instanceof ShellArmor;
     }
@@ -52,43 +50,6 @@ public final class Refit {
         return linings(registries).stream()
                 .flatMap(id -> Shells.lining(registries, id).stream())
                 .anyMatch(lining -> lining.material().test(stack));
-    }
-
-    /**
-     * Puts the shell of another piece on this one. The other piece is used up.
-     *
-     * @param armor the piece to change
-     * @param other a piece for the same part of the body
-     */
-    public static Result shell(HolderLookup.Provider registries, ItemStack armor, ItemStack other) {
-        if (!(armor.getItem() instanceof ShellArmor piece)) {
-            return refuse("not_ours");
-        }
-        if (other.isEmpty()) {
-            return refuse("shell.missing", kind(piece));
-        }
-        if (!(other.getItem() instanceof ShellArmor)) {
-            return refuse("shell.none", other.getHoverName());
-        }
-        if (!other.is(piece)) {
-            return refuse("shell.wrong_slot", kind(piece));
-        }
-        ResourceLocation now = ShellArmor.fit(armor).shell();
-        ResourceLocation next = ShellArmor.fit(other).shell();
-        if (Shells.shell(registries, next).isEmpty()) {
-            return refuse("shell.unknown");
-        }
-        if (next.equals(now)) {
-            return refuse("shell.same", name(next));
-        }
-        ItemStack result = one(armor);
-        result.set(Fit.TYPE, ShellArmor.fit(armor).withShell(next));
-        return new Change(
-                result,
-                1,
-                Optional.of(now),
-                text("shell.says", name(next), name(now)),
-                Optional.of(text("shell.warning", name(now), other.getHoverName())));
     }
 
     /** Why this lining can't go into this piece, whatever is paid. */
@@ -136,7 +97,7 @@ public final class Refit {
                                         wanted,
                                         lining(was)))
                         .orElseGet(() -> text("lining.says", lining(id), next.cost(), wanted));
-        return new Change(result, next.cost(), old, says, Optional.empty());
+        return new Change(result, next.cost(), old, says);
     }
 
     private static ItemStack one(ItemStack armor) {
@@ -161,10 +122,6 @@ public final class Refit {
         return Shells.lining(registries, id)
                 .map(lining -> lining.about(lining.amount()))
                 .orElse(Component.empty());
-    }
-
-    private static Component kind(ShellArmor piece) {
-        return Component.translatable("piece.slop_armor." + piece.getType().getName());
     }
 
     static Component text(String key, Object... values) {

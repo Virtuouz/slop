@@ -1,0 +1,2 @@
+{ "category": "storage", "count": { "max": 2 },
+  "requires": [{ "next_to": ["samples:kitchen"] }] }

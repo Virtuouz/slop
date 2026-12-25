@@ -77,7 +77,10 @@ Crafted from two iron ingots, a piece of leather and five cobblestone, blackston
 deepslate (ingot, leather, ingot in the top row, three stones under them, two as legs). A pickaxe
 mines it quickest.
 
-It swaps the shell and lining of [our own armor](#bone-and-rift), and sets gems: put rolled armor in the upper slot and a gem in the lowest one, pick a gem slot and
+A leather-topped table on a stone foot, with an armor stand, a plate stake and a jeweler's lamp.
+
+It lines pieces of [named sets](#bone-and-rift), and sets gems: put rolled armor in the upper slot and
+a gem in the lowest one, pick a gem slot and
 press Set. The piece as it will be lies next to the text; point at it for its tooltip. A gem that is
 already in that slot breaks, and the screen says so first. A piece can't hold the same gem twice,
 and a gem goes only into the kinds of gear it is for. A gem costs nothing but itself, and everything
@@ -113,12 +116,12 @@ piece counts half.
 ## Bone and Rift
 
 Two **named sets**: wear two or four pieces of one for its bonus. A piece is an item of tier I to V like
-any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts that can be
-swapped:
+any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts:
 
-- **The shell** is the outside: the look, which grows with every tier, the weight, and the set. A data
-  pack can add shells without a bonus, which belong to no set.
-- **The lining** is the inside and does one small thing. Any lining fits any shell.
+- **The shell** is the outside: the look, which grows with every tier, the weight, and the set. It
+  stays as it is. A data pack can add shells without a bonus, which belong to no set.
+- **The lining** is the inside and does one small thing. Any lining fits any shell,
+  and a [workbench](#armor-workbench) swaps it.
 
 | | Bone | Rift |
 |---|---|---|
@@ -146,14 +149,11 @@ The same lining on a second piece adds half as much, on a third a quarter.
 **Where it comes from:** tiers I and II are crafted, and protect and last like iron and diamond. Loot
 holds all tiers, dressed with a random shell and lining; III is like netherite.
 
-**Swapping**, at any [workbench](#armor-workbench): the tab Shell takes another piece for the same part
-of the body, whose shell goes over; that piece is used up with everything on it. The tab Lining takes
-the lining's material. The old shell or lining is lost, and everything else about the piece stays: tier,
-roll, gems, trim, enchantments, name and wear.
+**Swapping the lining:** the workbench's tab Lining takes the lining's material. The old lining is lost,
+and everything else about the piece stays: shell, tier, roll, gems, trim, enchantments, name and wear.
 
-For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on. `/sloparmor refit shell` and
-`/sloparmor refit lining <lining>` swap without a bench, for the piece in the main hand and the payment
-in the other.
+For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on, and `/sloparmor refit lining
+<lining>` lines the piece in the main hand without a bench, paid from the other hand.
 
 Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back. Beyond 20
 blocks, and for all but the 8 nearest wearers in a crowd, only the larger parts are drawn.

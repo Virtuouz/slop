@@ -3,10 +3,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Creature } from '../site/model.js';
-import { readShell } from './armor.mjs';
 import { readClips } from './clips.mjs';
 import { draw } from './draw.mjs';
 import { abilityNumbers, isBoss, numbersOf, numbersOfBoss, readFacts, rewards, weaponTiers, words } from './facts.mjs';
+import { gearPages } from './gear.mjs';
 import { blocks, escape, inline, plain, table } from './html.mjs';
 import { stateOf, together } from './issues.mjs';
 import { bossLook, readModel, tierLook } from './models.mjs';
@@ -17,7 +17,7 @@ import { checkFields, checkSections, fill, number, readFolder } from './texts.mj
 
 const STATES = { done: 'Done', work: 'In work', planned: 'Planned', ready: 'Next', waiting: 'Waiting', dropped: 'Dropped' };
 // The code that draws the pictures: when it changes, all are drawn again.
-const DRAWING = ['draw.mjs', 'png.mjs', '../site/model.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join();
+const DRAWING = ['draw.mjs', 'png.mjs', '../site/model.js', '../site/weapon.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join();
 const COMMON = ['state', 'issues', 'label', 'spoiler', 'color'];
 
 /**
@@ -91,6 +91,19 @@ export function buildSite(options) {
     return `<figure class="clip"><video src="${link(files[0])}" poster="${link(files[1])}" width="${+c.width}" height="${+c.height}" muted loop playsinline controls preload="none" aria-label="${escape(name)}, filmed in the game"></video>${c.outdated ? `<figcaption><b class="old">Outdated</b> Filmed on ${escape(c.filmed)}. The ability has changed since.</figcaption>` : ''}</figure>`;
   }
 
+  /** Drawing takes a moment, so a picture is kept until something it is made of changes. */
+  function keep(seed, make) {
+    if (!options.cache) return make();
+    const hash = crypto.createHash('sha256');
+    [...seed, DRAWING].forEach(x => hash.update(x));
+    const kept = path.join(options.cache, `${hash.digest('hex').slice(0, 32)}.png`);
+    if (!fs.existsSync(kept)) {
+      fs.mkdirSync(options.cache, { recursive: true });
+      fs.writeFileSync(kept, make());
+    }
+    return fs.readFileSync(kept);
+  }
+
   // Creatures: their models, pictures and the viewer
 
   /**
@@ -118,18 +131,9 @@ export function buildSite(options) {
       picture: `pictures/${key}.png`, front: `pictures/${key}-front.png`,
     };
     const textures = [readPng(bytes(map), `${map}`), glow && readPng(bytes(glow), `${glow}`)];
-    // Drawing takes a moment, so a picture is kept until something it is made of changes.
-    const seed = options.cache && [JSON.stringify([model, look]), bytes(map), glow ? bytes(glow) : '', DRAWING];
+    const seed = [JSON.stringify([model, look]), bytes(map), glow ? bytes(glow) : ''];
     const drawn = view => {
-      if (!options.cache) return writePng(draw(c, ...textures, view));
-      const hash = crypto.createHash('sha256');
-      [...seed, JSON.stringify(view)].forEach(x => hash.update(x));
-      const kept = path.join(options.cache, `${hash.digest('hex').slice(0, 32)}.png`);
-      if (!fs.existsSync(kept)) {
-        fs.mkdirSync(options.cache, { recursive: true });
-        fs.writeFileSync(kept, writePng(draw(c, ...textures, view)));
-      }
-      return fs.readFileSync(kept);
+      return keep([...seed, JSON.stringify(view)], () => writePng(draw(c, ...textures, view)));
     };
     write(made.picture, drawn({ yaw: 0.5, lift: 6.3, size: 260 }));
     made.drawFront = () => {
@@ -143,28 +147,32 @@ export function buildSite(options) {
   const height = c => `${c.tall >= 10 ? Math.round(c.tall) : Math.round(c.tall * 2) / 2} blocks tall`;
   const picture = (c, extra = '') => `<img src="${link(c.picture)}" alt="" loading="lazy" width="260" height="260"${extra}>`;
 
-  /** @param models the creatures to choose from; `under` is drawn together with the first */
-  function viewer(heading, about, models, { under = null, level = 1 } = {}) {
-    const data = { models: models.map(m => m.data), under: under && under.data };
+  /** The 3D view. @param data what viewer.js needs, `controls` the choices below it */
+  function stage({ heading, about, name, still, data, controls, level = 1 }) {
     return `<section class="stage" data-viewer aria-label="3D model">
-  <canvas tabindex="0" aria-label="${escape(models[0].name)} in 3D. Drag to turn, or use the arrow keys, + and −."></canvas>
-  ${picture(models[0], ' class="still"').replace(' loading="lazy"', '')}
+  <canvas tabindex="0" aria-label="${escape(name)} in 3D. Drag to turn, or use the arrow keys, + and −."></canvas>
+  <img src="${link(still)}" alt="" width="260" height="260" class="still">
   <div class="who"><h${level}>${escape(heading)}</h${level}><p>${about}</p></div>
   <p class="status" role="status"></p>
   <div class="zoom"><button type="button" data-do="closer" aria-label="Zoom in">+</button><button type="button" data-do="farther" aria-label="Zoom out">−</button><button type="button" data-do="reset">Reset view</button></div>
   <script type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </section>
 <section class="controls" aria-label="Controls of the 3D model">
-  <button type="button" data-do="play" class="main">Pause</button>
+  ${controls}
+</section>`;
+  }
+  /** @param models the creatures to choose from; `under` is drawn together with the first */
+  const viewer = (heading, about, models, { under = null, level = 1 } = {}) => stage({
+    heading, about, level, name: models[0].name, still: models[0].picture, data: { models: models.map(m => m.data), under: under && under.data },
+    controls: `<button type="button" data-do="play" class="main">Pause</button>
   ${models.length > 1 ? `<label>Model <select data-set="model">${models.map((m, i) => `<option value="${i}">${escape(m.name)}</option>`).join('')}</select></label>` : ''}
   <label>Animation <select data-set="animation"></select></label>
   <label hidden>Form <select data-set="stage"></select></label>
   <label>Speed <select data-set="speed"><option value="0.25">Quarter</option><option value="0.5">Half</option><option value="1" selected>Normal</option></select></label>
   <label class="check"><input type="checkbox" data-set="turn"> Turn slowly</label>
   <label class="check"><input type="checkbox" data-set="person" checked> Player for scale</label>
-  <label class="check"><input type="checkbox" data-set="night"> Night</label>
-</section>`;
-  }
+  <label class="check"><input type="checkbox" data-set="night"> Night</label>`,
+  });
 
   /**
    * One ability with its text, numbers and clip.
@@ -181,7 +189,7 @@ export function buildSite(options) {
 
   // The frame round every page
 
-  const NAV = [['mobs/', 'Mobs'], ['bosses/', 'Bosses'], ['keywords/', 'Keywords'], ['items/', 'Items'], ['armor/', 'Armor'], ['mods/', 'Mods'], ['progress/', 'Progress']];
+  const NAV = [['mobs/', 'Mobs'], ['bosses/', 'Bosses'], ['keywords/', 'Keywords'], ['gear/', 'Gear'], ['items/', 'Items'], ['mods/', 'Mods'], ['progress/', 'Progress']];
   /** @param page `to` is its address, `secret` hides what it is about */
   function page({ to, title, about, body, color, image, state, secret = false, index = true }) {
     const heading = secret ? 'A surprise' : title, text = secret ? 'Something that isn’t told yet.' : plain(about);
@@ -347,7 +355,7 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     if (k.kind === 'suffix') return `of ${k.name}`;
     return k.name;
   }
-  for (const id of keywordTexts.keys()) if (!['keywords', 'items', 'armor'].includes(id)) problems.add(`wiki/texts/${id}.md`, 'belongs into one of the folders');
+  for (const id of keywordTexts.keys()) if (!['keywords', 'items'].includes(id)) problems.add(`wiki/texts/${id}.md`, 'belongs into one of the folders');
   const named = (id, wanted) => {
     const text = keywordTexts.get(id);
     if (!text) { problems.add(`wiki/texts/${id}.md`, 'the file is missing'); return null; }
@@ -490,6 +498,12 @@ ${coming(b.open, b.secret)}`,
 <section class="part"><h2>The great horrors</h2><p>Each family of mobs ends in two bosses. These are met in the world.</p><div class="cards">${families.flatMap(f => f.forms.filter(x => isBoss(x.tier)).map(x => `<a href="${link(x.to)}" class="card" style="--c:${escape(f.color)}">${picture(x.creature)}<b>${escape(x.name)}</b><span>${escape(f.name)}, ${tierOf(x.tier).name}</span></a>`)).join('')}</div></section>${sizes}`,
   });
 
+  // Weapons, gems and armor
+
+  const gear = gearPages({
+    root, texts, facts, problems, warnings, byNumber, bosses, write, keep, veil, repository: options.repository, link, page, found, list, headLine, badge, stage, ability, creature, picture, viewer, itemTexts: keywordTexts.get('items'),
+  });
+
   // Items
 
   const it = named('items', new Map([...facts.items].map(([id, i]) => [id, `${i.kind.toLowerCase()} ${i.name}`])));
@@ -499,7 +513,7 @@ ${coming(b.open, b.secret)}`,
       const s = it.sections.get(id);
       if (!s) return '';
       checkFields(s.fields, ['spoiler'], `${it.file}, "${id}"`, problems);
-      const html = `<h3>${escape(i.name)}</h3>${i.quote ? `<p class="soft"><q>${escape(i.quote)}</q></p>` : ''}${blocks(s.text, link)}`;
+      const html = `<h3>${escape(i.name)}</h3>${i.quote ? `<p class="soft"><q>${escape(i.quote)}</q></p>` : ''}${blocks(s.text, link)}${gear.more(id)}`;
       if (s.fields.spoiler != null) { secrets.push(i.name); return veil(html, { teaser: s.fields.spoiler || undefined, kind: 'entry' }); }
       found(i.name, `items/#${id}`, i.kind, s.text);
       return `<article class="entry" id="${id}">${html}</article>`;
@@ -507,54 +521,6 @@ ${coming(b.open, b.secret)}`,
     page({
       to: 'items/', title: 'Items', about: 'Things to find and to win.', state: 'work',
       body: `<div class="plain"><h1>Items</h1>${headLine('work')}${blocks(it.intro, link)}</div>${kinds.map(k => `<section class="part"><h2>${k === 'Trophy' ? 'Trophies' : `${k}s`}</h2><div class="entries">${[...facts.items].filter(([, i]) => i.kind === k).map(one).join('')}</div></section>`).join('')}`,
-    });
-  }
-
-  // Armor of our own
-
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-  const { shells, linings, assets: ARMOR_ASSETS } = facts.armor;
-  const at = named('armor', new Map([
-    ...shells.flatMap(s => [[s.id, `the armor ${s.name}`], [`${s.id}_two`, `two pieces of ${s.name}`], [`${s.id}_four`, `four pieces of ${s.name}`]]),
-    ...linings.map(l => [l.id, `the lining ${l.name}`]),
-  ]));
-  if (at) {
-    const say = (id, values) => {
-      const s = at.sections.get(id);
-      if (!s) return '';
-      checkFields(s.fields, [], `${at.file}, "${id}"`, problems);
-      return fill(s.text, name => values[name], `${at.file}, "${id}"`, problems, true);
-    };
-    const bonusName = b => facts.lang[`bonus.slop_armor.${b.type.replace(/^.*:/, '')}`] || words(b.type);
-    const COLORS = { bone_set: '#4d3a2c', rift_set: '#2b2350' };
-    const made = shells.map(s => {
-      const tiers = ROMAN.map((r, i) => creature(`armor-${s.id.replaceAll('_', '-')}-${i + 1}`, null, readShell(ARMOR_ASSETS, s.look, i + 1), `${s.name}, tier ${r}`, () => ({ scale: 1 })));
-      const to = `armor/${s.id.replaceAll('_', '-')}/`, text = say(s.id, s), color = COLORS[s.id] || '#33333c';
-      const bonus = (id, pieces, b) => {
-        if (!b) return '';
-        const about = say(id, b);
-        found(`${bonusName(b)}, ${s.name}`, `${to}#${id}`, 'Set bonus', about);
-        return ability({ id, name: bonusName(b), text: about, chips: [['Needs', `${pieces} pieces`]], clip: [`armor/${id}`] });
-      };
-      const bonuses = bonus(`${s.id}_two`, 2, s.two_pieces) + bonus(`${s.id}_four`, 4, s.four_pieces);
-      page({
-        to, title: `${s.name} armor`, about: text, color, image: tiers[4].picture, state: 'done',
-        body: `${viewer(`${s.name} armor`, 'Pick a tier under “Model”.', [...tiers].reverse())}
-<nav class="tiers" aria-label="${escape(s.name)} by tier">${tiers.map((t, i) => `<span>${picture(t)}Tier ${ROMAN[i]}</span>`).join('')}</nav>
-<div class="plain">${headLine('done', `<a href="${link('armor/')}">Armor</a>`)}${blocks(text, link)}${list([['Weight', words(s.weight)], ['Repaired with', words(s.repair.item)]])}</div>
-<section class="part"><h2>Wearing it together</h2>${bonuses}</section>`,
-      });
-      return `<section class="family" id="${s.id}" style="--c:${color}"><h2><a href="${link(to)}">${escape(s.name)}</a></h2>${blocks(text, link)}<div class="steps">${tiers.map((t, i) => `<a href="${link(to)}">${picture(t, ` style="width:${70 + i * 7}%"`)}<b>Tier ${ROMAN[i]}</b></a>`).join('')}</div></section>`;
-    });
-    const sewn = linings.map(l => {
-      const text = say(l.id, l);
-      found(l.name, `armor/#${l.id}`, 'Lining', text);
-      return `<article class="entry" id="${l.id}"><h3>${escape(l.name)}</h3><p class="soft">${number(l.cost)} ${escape(words(l.material.item || l.material.tag))}</p>${blocks(text, link)}</article>`;
-    });
-    page({
-      to: 'armor/', title: 'Armor', about: at.intro, state: 'done', image: `pictures/armor-${shells[0].id.replaceAll('_', '-')}-5.png`,
-      body: `<div class="plain"><h1>Armor</h1>${headLine('done', `<a href="${link('mods/armor/')}">Slop Armor</a>`)}${blocks(fill(at.intro, () => undefined, at.file, problems), link)}</div>${made.join('')}
-<section class="part" id="linings"><h2>Linings</h2><p>A lining fits any of these pieces and costs what is written under its name. The same one on a second piece adds half as much, on a third a quarter.</p><div class="entries">${sewn.join('')}</div></section>`,
     });
   }
 

@@ -65,7 +65,6 @@ public final class Shells {
     public static final ShellArmor BOOTS = new ShellArmor(MATERIAL, ArmorItem.Type.BOOTS);
     public static final List<ShellArmor> PIECES = List.of(HELMET, CHESTPLATE, LEGGINGS, BOOTS);
 
-    public static final ResourceLocation SHELL_TAB = SlopArmor.id("shell");
     public static final ResourceLocation LINING_TAB = SlopArmor.id("lining");
 
     private Shells() {}
@@ -84,7 +83,6 @@ public final class Shells {
         Families.register();
         Linings.register();
         ShellCommand.register();
-        Benches.register(SHELL_TAB, new ShellTab());
         Benches.register(LINING_TAB, new LiningTab());
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {

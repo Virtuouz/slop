@@ -2,7 +2,7 @@
   "type": "slop_poi:place",
   "site": "slop_poi:surface",
   "biomes": "#slop_poi:has_place/surface",
-  "step": "surface_structures",
+  "step": "top_layer_modification",
   "terrain_adaptation": "beard_thin",
   "spawn_overrides": {}
 }

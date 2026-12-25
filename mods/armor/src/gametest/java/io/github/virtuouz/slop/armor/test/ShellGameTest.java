@@ -404,31 +404,6 @@ public final class ShellGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void aShellGoesOverAndNothingElseChanges(GameTestHelper helper) {
-        var registries = helper.getLevel().registryAccess();
-        ItemStack armor = treasured(helper);
-        ItemStack before = armor.copy();
-        ItemStack other = Shells.create(Shells.CHESTPLATE, RIFT, Optional.of(PELT), 1);
-        if (!(Refit.shell(registries, armor, other) instanceof Refit.Change change)) {
-            helper.fail("Refused");
-            return;
-        }
-        helper.assertTrue(ItemStack.matches(armor, before), "The stack itself was changed");
-        helper.assertTrue(ShellArmor.fit(change.item()).shell().equals(RIFT), "The old shell");
-        helper.assertTrue(
-                ShellArmor.fit(change.item()).lining().equals(Optional.of(MARROW)),
-                "Another lining");
-        helper.assertTrue(Armor.tier(change.item()) == 5, "Another tier");
-        helper.assertTrue(
-                change.cost() == 1
-                        && change.breaks().equals(Optional.of(BONE))
-                        && change.warning().isPresent(),
-                "What it costs");
-        sameElse(helper, before, change.item());
-        helper.succeed();
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE)
     public void aLiningGoesInAndNothingElseChanges(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         ItemStack armor = treasured(helper);
@@ -449,7 +424,7 @@ public final class ShellGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     @SuppressWarnings("removal")
-    public void theWorkbenchSwapsShellAndLining(GameTestHelper helper) {
+    public void theWorkbenchSwapsOnlyTheLining(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         try {
             BlockPos at = new BlockPos(1, 2, 1);
@@ -462,20 +437,11 @@ public final class ShellGameTest implements FabricGameTest {
                             ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(at)));
             ItemStack before = treasured(helper);
             menu.getSlot(BenchMenu.ITEM).set(before.copy());
-            ItemStack other = Shells.create(Shells.CHESTPLATE, RIFT, Optional.of(PELT), 1);
-            helper.assertTrue(menu.getSlot(BenchMenu.PART).mayPlace(other), "No room for a shell");
-            menu.getSlot(BenchMenu.PART).set(other);
-            String rift = RIFT.toString();
+            // A named set keeps its shell.
             helper.assertFalse(
-                    menu.rework(Shells.SHELL_TAB, BONE.toString(), Optional.of(BONE)),
-                    "The wrong row");
-            helper.assertFalse(
-                    menu.rework(Shells.SHELL_TAB, rift, Optional.empty()), "A loss not seen");
-            helper.assertTrue(menu.getSlot(BenchMenu.PART).hasItem(), "Taken for nothing");
-            helper.assertTrue(
-                    menu.rework(Shells.SHELL_TAB, rift, Optional.of(BONE)), "The shell stays");
-            helper.assertFalse(menu.getSlot(BenchMenu.PART).hasItem(), "The other piece is left");
-
+                    menu.getSlot(BenchMenu.PART)
+                            .mayPlace(Shells.create(Shells.CHESTPLATE, RIFT, Optional.empty(), 1)),
+                    "Another piece fits in");
             ItemStack hides = new ItemStack(Items.RABBIT_HIDE, 9);
             helper.assertTrue(menu.getSlot(BenchMenu.MATERIAL).mayPlace(hides), "No room to pay");
             menu.getSlot(BenchMenu.MATERIAL).set(hides);
@@ -486,7 +452,7 @@ public final class ShellGameTest implements FabricGameTest {
                     menu.getSlot(BenchMenu.MATERIAL).getItem().getCount() == 1, "The price");
             ItemStack after = menu.getSlot(BenchMenu.ITEM).getItem();
             helper.assertTrue(
-                    ShellArmor.fit(after).equals(new Fit(RIFT, Optional.of(PELT))),
+                    ShellArmor.fit(after).equals(new Fit(BONE, Optional.of(PELT))),
                     "Fit " + ShellArmor.fit(after));
             sameElse(helper, before, after);
         } finally {
@@ -496,21 +462,15 @@ public final class ShellGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void whatCantBeSwappedSaysWhy(GameTestHelper helper) {
+    public void whatCantBeLinedSaysWhy(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         ItemStack armor = treasured(helper);
-        ItemStack rift = Shells.create(Shells.CHESTPLATE, RIFT, Optional.empty(), 1);
-        ItemStack helmet = Shells.create(Shells.HELMET, RIFT, Optional.empty(), 1);
         ItemStack hides = new ItemStack(Items.RABBIT_HIDE, 7);
         List<String> reasons =
                 List.of(
                         refused(
-                                Refit.shell(
-                                        registries, new ItemStack(Items.IRON_CHESTPLATE), rift)),
-                        refused(Refit.shell(registries, armor, ItemStack.EMPTY)),
-                        refused(Refit.shell(registries, armor, new ItemStack(Items.BONE))),
-                        refused(Refit.shell(registries, armor, helmet)),
-                        refused(Refit.shell(registries, armor, armor.copy())),
+                                Refit.lining(
+                                        registries, new ItemStack(Items.IRON_CHESTPLATE), hides, PELT)),
                         refused(Refit.lining(registries, armor, hides, PELT)),
                         refused(
                                 Refit.lining(

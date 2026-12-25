@@ -83,7 +83,7 @@ final class LiningTab implements BenchTab {
                             0,
                             change.breaks(),
                             change.says(),
-                            change.warning());
+                            Optional.empty());
         };
     }
 }

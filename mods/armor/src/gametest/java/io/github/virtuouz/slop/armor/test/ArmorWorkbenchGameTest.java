@@ -302,7 +302,7 @@ public final class ArmorWorkbenchGameTest implements FabricGameTest {
         HolderLookup.Provider registries = helper.getLevel().registryAccess();
         ItemStack stack = rolled("legendary");
         stack.setDamageValue(37);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Old Ribs"));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Old Plate"));
         stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("It hums"))));
         stack.set(DataComponents.REPAIR_COST, 7);
         stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));

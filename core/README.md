@@ -325,18 +325,18 @@ BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's ga
 
 What an item keeps (each of these is a test, for weapons and for armor):
 
-| | New blade or handle | New gem in a weapon | New gem in armor | New shell | New lining |
-|---|---|---|---|---|---|
-| Tier or power score, rarity, effects | stays | stays | stays | stays | stays |
-| Blade, handle | the chosen one is new, the old one breaks | stays | | | |
-| Shell, lining | | | stay | the shell is new, the old one and the rest of the other piece are lost; the lining stays | the lining is new, the old one is lost; the shell stays |
-| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks | stay | stay |
-| Damage, speed, reach, what effects do | worked out again | stays | stays | stays | stays |
-| Enchantments, trim, name, lore | stay | stay | stay | stay | stay |
-| Size in the hand | stays | stays | | | |
-| Damage taken, repair cost, unbreakable | stays | stays | stays | stays | stays |
-| What other mods put on it | stays | stays | stays | stays | stays |
-| Costs | 4 of the weapon's material | the gem | the gem | another piece of our own armor, for the same part of the body | what the lining is made of |
+| | New blade or handle | New gem in a weapon | New gem in armor | New lining |
+|---|---|---|---|---|
+| Tier or power score, rarity, effects | stays | stays | stays | stays |
+| Blade, handle | the chosen one is new, the old one breaks | stays | | |
+| Shell, lining | | | stay | the lining is new, the old one is lost; the shell stays |
+| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks | stay |
+| Damage, speed, reach, what effects do | worked out again | stays | stays | stays |
+| Enchantments, trim, name, lore | stay | stay | stay | stay |
+| Size in the hand | stays | stays | | |
+| Damage taken, repair cost, unbreakable | stays | stays | stays | stays |
+| What other mods put on it | stays | stays | stays | stays |
+| Costs | 4 of the weapon's material | the gem | the gem | what the lining is made of |
 
 ### Names that start with `slop_weapons`
 
