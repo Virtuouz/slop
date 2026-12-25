@@ -22,6 +22,42 @@ final class Ground {
 
     private Ground() {}
 
+    /** How far around a place the land and what grows on it are cut back. */
+    private static final int MARGIN = 2;
+
+    /**
+     * A strip around every volume on the land, so that no sliver of a hillside or tree is left
+     * against its walls. Drawn first: everything else goes over it.
+     */
+    static void clearing(Job job) {
+        if (job.setting().up().isPresent()) {
+            return;
+        }
+        for (Volume volume : job.volumes()) {
+            Box box = volume.box();
+            if (box.from().y() != 0) {
+                continue;
+            }
+            for (int i = -MARGIN; i < box.width() + MARGIN; i++) {
+                for (int j = -MARGIN; j < box.length() + MARGIN; j++) {
+                    int x = box.from().x() + i;
+                    int z = box.from().z() + j;
+                    int ground = job.setting().groundAt(x, z);
+                    // Far above the floor the place lies under the land, and stays covered.
+                    if (!job.pen().reaches(x, z) || ground > 12) {
+                        continue;
+                    }
+                    int high = Math.max(Math.min(Job.top(box), 14), ground + 3);
+                    for (int y = 1; y <= high; y++) {
+                        if (!job.taken(x, y, z, null)) {
+                            job.pen().cut(x, y, z);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /** Solid from the floor down into the land under every volume, on stilts over deep drops. */
     static void foundation(Job job) {
         Palette paint = job.paint();
@@ -257,8 +293,10 @@ final class Ground {
                 int z = cz + dz;
                 boolean lining = Math.abs(dx) == 2 || Math.abs(dz) == 2;
                 boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
-                int high = !lining ? -1 : corner ? 3 : (int) (paint.share(x, up, z, 61) * 2.6);
-                for (int y = up; y <= up + 4; y++) {
+                // Two posts stand tall, to be seen from a distance.
+                int post = dx == dz ? 5 : 3;
+                int high = !lining ? -1 : corner ? post : (int) (paint.share(x, up, z, 61) * 2.6);
+                for (int y = up; y <= up + 6; y++) {
                     if (y - up < high) {
                         Palette.Role role = corner ? Palette.SUPPORT : Palette.WALL;
                         pen.set(x, y, z, paint.state(x, y, z, role));
@@ -266,8 +304,8 @@ final class Ground {
                         pen.air(x, y, z);
                     }
                 }
-                if (corner && paint.lit(x, up + 3, z)) {
-                    pen.set(x, up + 3, z, paint.lantern(x, up + 3, z, false));
+                if (corner && paint.glows(x, up + post, z)) {
+                    pen.set(x, up + post, z, paint.lantern(x, up + post, z, false));
                 }
             }
         }

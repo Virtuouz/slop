@@ -231,6 +231,9 @@ Two roofs that meet: the taller part's walls win, and a lower roof stops against
 building's ridge runs towards the wall it leans on. A chimney rises above every furniture marker
 `slop_poi:fireplace`, and some upper living and ceremonial rooms get a balcony.
 
+Surface places and floating islands are drawn after trees and the like, with a strip of two blocks
+cut clear around their walls.
+
 A hall of one storey gets a low roof, never higher than its wall. A tall narrow part has a course of
 stone at every storey and a gallery around the highest.
 
@@ -314,6 +317,9 @@ the side of the way in too.
 | `/slop_poi check [plans]` | Every place with 200 seeds, or as many as said: broken files, rules that can't be met, rooms that never appear, places without a plan for more than one seed in ten |
 | `/slop_poi confirm` | Builds over ground that looks built up |
 | `/slop_poi cancel` | Stops placing; what was built stays |
+
+A preview measures the land as the world does, so it has the same foundation, path and way down,
+foretold by the generator: what was since built or dug isn't seen.
 
 The space above the floor of each site is cleared first, hills and trees too. If anything there
 looks built up, nothing is changed until `confirm`, which waits a minute. Built up means any block

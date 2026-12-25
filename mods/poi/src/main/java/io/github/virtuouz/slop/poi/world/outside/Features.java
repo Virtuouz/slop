@@ -69,7 +69,9 @@ final class Features {
     /** A beam with a cage on a chain. */
     private static boolean gibbet(Job job, Openings openings, Job.Face face, int along) {
         int y = Job.top(face.box()) - 1;
-        if (!clear(job, face, along, y, 3)
+        if (!clear(job, face, along - 1, y, 4)
+                || !clear(job, face, along, y, 4)
+                || !clear(job, face, along + 1, y, 4)
                 || openings.glazed(face.x(along, 0), y, face.z(along, 0))) {
             return false;
         }
@@ -84,12 +86,24 @@ final class Features {
         int x = face.x(along, 3);
         int z = face.z(along, 3);
         pen.set(x, y - 1, z, paint.beam(x, y - 1, z, Palette.CHAIN, Direction.Axis.Y));
-        pen.set(x, y - 2, z, paint.beam(x, y - 2, z, Palette.CHAIN, Direction.Axis.Y));
-        pen.set(x, y - 3, z, paint.slab(x, y - 3, z, Palette.ROOF_SLAB, true));
-        for (int down = 4; down <= 5; down++) {
-            pen.set(x, y - down, z, paint.state(x, y - down, z, Palette.WINDOW));
+        // A ring of bars between two plates: bars only join with what stands beside them.
+        for (int beside = -1; beside <= 1; beside++) {
+            for (int out = 2; out <= 4; out++) {
+                int atX = face.x(along + beside, out);
+                int atZ = face.z(along + beside, out);
+                pen.set(atX, y - 2, atZ, paint.slab(atX, y - 2, atZ, Palette.ROOF_SLAB, false));
+                pen.set(atX, y - 5, atZ, paint.slab(atX, y - 5, atZ, Palette.ROOF_SLAB, true));
+                if (beside != 0 || out != 3) {
+                    for (int down = 3; down <= 4; down++) {
+                        pen.set(
+                                atX,
+                                y - down,
+                                atZ,
+                                paint.state(atX, y - down, atZ, Palette.WINDOW));
+                    }
+                }
+            }
         }
-        pen.set(x, y - 6, z, paint.slab(x, y - 6, z, Palette.ROOF_SLAB, true));
         return true;
     }
 

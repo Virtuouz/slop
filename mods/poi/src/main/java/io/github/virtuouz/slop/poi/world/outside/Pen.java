@@ -41,15 +41,25 @@ final class Pen {
     }
 
     void set(int x, int y, int z, BlockState state) {
-        if (!reaches(x, z)) {
-            return;
+        if (reaches(x, z) && !walked(x, y, z)) {
+            canvas.set(x, y, z, state);
         }
+    }
+
+    /** Cuts away the land or a tree, see {@link Canvas#clear}. */
+    void cut(int x, int y, int z) {
+        if (reaches(x, z) && !walked(x, y, z)) {
+            canvas.clear(x, y, z);
+        }
+    }
+
+    private boolean walked(int x, int y, int z) {
         for (Box box : inside) {
             if (contains(box, x, y, z)) {
-                return;
+                return true;
             }
         }
-        canvas.set(x, y, z, state);
+        return false;
     }
 
     void air(int x, int y, int z) {

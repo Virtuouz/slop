@@ -84,6 +84,19 @@ final class WorldCanvas implements Canvas {
     }
 
     @Override
+    public void clear(int x, int y, int z) {
+        if (!at(x, y, z) || !level.getFluidState(pos).isEmpty()) {
+            return;
+        }
+        for (Direction side : Direction.values()) {
+            if (!level.getFluidState(pos.relative(side)).isEmpty()) {
+                return;
+            }
+        }
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+    }
+
+    @Override
     public void chest(int x, int y, int z, Direction facing, String lootTable) {
         if (!at(x, y, z)) {
             return;

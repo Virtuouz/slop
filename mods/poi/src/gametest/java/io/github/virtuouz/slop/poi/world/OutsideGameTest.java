@@ -808,6 +808,20 @@ public final class OutsideGameTest implements FabricGameTest {
             return 128;
         }
 
+        /** As a world does: what holds water back stays. */
+        @Override
+        public void clear(int x, int y, int z) {
+            BlockPos at = new BlockPos(x, y, z);
+            for (Direction side : Direction.values()) {
+                if (water(at.relative(side))) {
+                    return;
+                }
+            }
+            if (!water(at)) {
+                set(x, y, z, Blocks.AIR.defaultBlockState());
+            }
+        }
+
         @Override
         public void set(int x, int y, int z, BlockState state) {
             blocks.put(new BlockPos(x, y, z), state);

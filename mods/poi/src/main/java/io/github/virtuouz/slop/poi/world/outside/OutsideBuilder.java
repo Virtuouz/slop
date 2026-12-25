@@ -63,7 +63,6 @@ public final class OutsideBuilder implements Builder {
 
     @Override
     public void build(Prepared place, Canvas canvas) {
-        inside.build(place, canvas);
         Style style = place.saved().style();
         boolean measured = place.saved().setting().isPresent();
         Job job =
@@ -74,6 +73,10 @@ public final class OutsideBuilder implements Builder {
                         new Palette(place),
                         new Pen(canvas, place.saved().plan()),
                         Way.of(place.saved().plan()));
+        if (measured) {
+            Ground.clearing(job);
+        }
+        inside.build(place, canvas);
         if (measured) {
             Ground.foundation(job);
         }

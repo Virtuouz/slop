@@ -617,6 +617,10 @@ final class Roofs {
                             z,
                             paint.state(x, roof.eave() + i, z, Palette.WALL));
                 }
+                int tip = roof.eave() + merlon + 1;
+                if (!corner && along % 4 == 2 && paint.glows(x, tip, z)) {
+                    pen.set(x, tip, z, paint.lantern(x, tip, z, false));
+                }
                 if (corner) {
                     pen.set(
                             x,
