@@ -110,7 +110,8 @@ final class Examples {
                                 files.styles(),
                                 files.histories(),
                                 files.shapes(),
-                                files.roomTags()),
+                                files.roomTags(),
+                                files.pieces()),
                         EVERYTHING);
         return catalog.recipe(id(place)).orElseThrow();
     }
