@@ -16,7 +16,10 @@
       "io.github.virtuouz.slop.armor.test.ArmorTooltipGameTest",
       "io.github.virtuouz.slop.armor.test.WornGemsGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorGemsGameTest",
+      "io.github.virtuouz.slop.armor.test.TrimGameTest",
       "io.github.virtuouz.slop.armor.test.WeightAloneGameTest",
+      "io.github.virtuouz.slop.armor.test.ShellGameTest",
+      "io.github.virtuouz.slop.armor.test.LiningGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorWorkbenchGameTest"
     ]
   }

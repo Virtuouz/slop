@@ -1,0 +1,12 @@
+{
+  "item": "slop_weapons_test:war_sickle",
+  "head": "slop_weapons_test:curved",
+  "handle": "slop_weapons_test:pole",
+  "attack_speed": 1.4,
+  "damage_factor": 1.0,
+  "weight": 0,
+  "held_size": 1.5,
+  "sizes": {
+    "5": "slop_weapons:large"
+  }
+}

@@ -10,6 +10,9 @@ The core keeps a record of what has happened, such as which boss fell and how of
 ### Gear
 Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armor follow the same rules. A gem can listen to its owner's attacks, to the damage of friends nearby, and to the skill key together with sneaking. The workbenches share one part too, which is why each of them takes the gear of all our mods.
 
+### Moving players
+Whatever throws a player into the air or takes them through a wall asks the core first. So one mod can say no for all of them: during a boss fight, nobody is moved that way.
+
 ### Heavy work beside the game
 Long calculations run beside the server instead of holding it up: what is needed is copied, worked out elsewhere, and the result is put into the world at once. `/slop perf report` shows what each mod costs.
 

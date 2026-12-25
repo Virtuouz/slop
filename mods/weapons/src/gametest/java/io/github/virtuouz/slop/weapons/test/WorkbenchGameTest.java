@@ -4,7 +4,6 @@ import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.core.impl.gear.ReworkPayload;
-import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -107,7 +106,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
                             helper,
                             player,
                             hammer,
-                            new ItemStack(Items.IRON_INGOT, 10),
+                            new ItemStack(Items.DIRT, 10),
                             "short_haft",
                             "wrong_material");
                     refused(
@@ -426,7 +425,8 @@ public final class WorkbenchGameTest implements FabricGameTest {
             String reason) {
         ItemStack weaponBefore = weapon.copy();
         ItemStack paymentBefore = payment.copy();
-        Optional<Component> said = Rework.swap(player.registryAccess(), weapon, payment, id(part));
+        Optional<Component> said =
+                BenchPresses.swap(player.registryAccess(), weapon, payment, id(part));
         helper.assertTrue(said.isPresent(), part + " was accepted, not " + reason);
         String key = ((TranslatableContents) said.get().getContents()).getKey();
         helper.assertTrue(

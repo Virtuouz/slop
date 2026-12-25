@@ -159,6 +159,7 @@ public final class SkyClient {
             return;
         }
         ticks++;
+        VIEWS.values().forEach(SkyView::tick);
         VIEWS.values()
                 .removeIf(view -> {
                     boolean over =

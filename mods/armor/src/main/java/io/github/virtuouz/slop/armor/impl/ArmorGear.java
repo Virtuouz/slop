@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.impl.gem.GemItem;
+import io.github.virtuouz.slop.armor.impl.trim.WornTrims;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearDraw;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -26,7 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Armor as the core sees it: the rolled pieces a player wears. */
+/** Armor as the core sees it: the rolled pieces a player wears, and the trims that are effects. */
 final class ArmorGear implements GearMod {
     static final List<EquipmentSlot> SLOTS =
             List.of(
@@ -73,7 +74,9 @@ final class ArmorGear implements GearMod {
 
     @Override
     public List<GearPiece> worn(Player player) {
-        return pieces(player);
+        List<GearPiece> pieces = pieces(player);
+        pieces.addAll(WornTrims.gear(player));
+        return pieces;
     }
 
     /** The rolled pieces anyone wears, mobs and armor stands too. */

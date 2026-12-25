@@ -4,6 +4,18 @@
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
   alone). Combat engines tell of each swing with `CombatSignals.SWING`.
 - The server's `armor_gems` reaches players, so their game shows the right gems as asleep.
+- A bench tab may turn an item into another one (`BenchTab.makes`). The core still refuses an offer
+  that loses anything stored on the item.
+- The bench's button and text show everything that will happen as their tooltip, and no tooltip of the
+  list lies on that text any more. This goes for armor too.
+- `MaterialFamily`: metal, bone and arcane, the same for weapons and armor.
+- Effects without `price` and `share` (free effects), for passives and spells that come with
+  something else. Of the same one on several pieces only the strongest counts. `Triggers.codec()` and
+  `Conditions.codec()` let mods use triggers and conditions in their own data.
+- `MayMove` (`api.combat`): whether a player may be thrown or taken through a wall just now. Mods
+  register rules; Slop Bosses says no during a fight.
+- The actions `slop_armor:around` and `slop_armor:shove`, and `Foes`, moved here from Slop Armor under
+  their old names.
 - Benches (`api.gear.bench`): the shared part of a workbench for gear, moved here from Slop Weapons:
   slots, screen, gem rules and the server's checks. Mods register what can be changed about their
   items, and benches of their own look; every bench takes the gear of all mods. On its own this adds

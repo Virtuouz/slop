@@ -4,6 +4,12 @@
   Swallowed Arrow, Gallows Thread and Shared Vein. Each is a stone with its own cut and color. They
   are found in chests, and everyone sees them on your armor. `/sloparmor gem` sets one without a
   bench.
+- Two named sets, Dead King's Embrace (heavy) and The Absent (light), with a look for each of the five
+  tiers and bonuses for two and four pieces.
+- Eight linings, and swapping them at a workbench.
+- Armor trims do something. The more pieces share a pattern, the stronger it is, and under a condition
+  the material counts as one piece more. Seven patterns so far: Shaper, Coast, Sentry, Ward, Host, Eye
+  and Snout. Data packs can change them and add their own, and `trims` in the config switches them off.
 - The armor workbench sets and replaces gems in rolled armor. With Slop Weapons it also takes
   weapons, and the weapon workbench takes armor.
 - Armor is light, medium or heavy, which with Slop Combat changes rolls, stamina and blocks. Leather

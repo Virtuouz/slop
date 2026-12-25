@@ -21,20 +21,9 @@
         "block_leak": 0.75
       }
     },
-    "gem_chests": {
-      "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
-      "minecraft:chests/ancient_city": "slop_armor:gems/deep",
-      "minecraft:chests/bastion_other": "slop_armor:gems/blood",
-      "minecraft:chests/bastion_treasure": "slop_armor:gems/deep",
-      "minecraft:chests/desert_pyramid": "slop_armor:gems/tombs",
-      "minecraft:chests/end_city_treasure": "slop_armor:gems/deep",
-      "minecraft:chests/jungle_temple": "slop_armor:gems/raiders",
-      "minecraft:chests/nether_bridge": "slop_armor:gems/bones",
-      "minecraft:chests/pillager_outpost": "slop_armor:gems/raiders",
-      "minecraft:chests/shipwreck_treasure": "slop_armor:gems/gallows",
-      "minecraft:chests/simple_dungeon": "slop_armor:gems/bones",
-      "minecraft:chests/stronghold_library": "slop_armor:gems/deep",
-      "minecraft:chests/woodland_mansion": "slop_armor:gems/gallows"
+    "trims": {
+      "enabled": true,
+      "disabled": []
     },
     "gems_per_piece": 2,
     "reroll_materials": 8,
@@ -71,6 +60,21 @@
         8,
         2
       ]
+    },
+    "gem_chests": {
+      "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
+      "minecraft:chests/ancient_city": "slop_armor:gems/deep",
+      "minecraft:chests/bastion_other": "slop_armor:gems/blood",
+      "minecraft:chests/bastion_treasure": "slop_armor:gems/deep",
+      "minecraft:chests/desert_pyramid": "slop_armor:gems/tombs",
+      "minecraft:chests/end_city_treasure": "slop_armor:gems/deep",
+      "minecraft:chests/jungle_temple": "slop_armor:gems/raiders",
+      "minecraft:chests/nether_bridge": "slop_armor:gems/bones",
+      "minecraft:chests/pillager_outpost": "slop_armor:gems/raiders",
+      "minecraft:chests/shipwreck_treasure": "slop_armor:gems/gallows",
+      "minecraft:chests/simple_dungeon": "slop_armor:gems/bones",
+      "minecraft:chests/stronghold_library": "slop_armor:gems/deep",
+      "minecraft:chests/woodland_mansion": "slop_armor:gems/gallows"
     }
   },
   "effects": {

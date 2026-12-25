@@ -301,6 +301,44 @@ limited by `active_gems` in `config/slop_weapons.json`, those on worn gear by `a
 `sneakSkill` hears the skill key only while its owner sneaks, and then nothing else does. Friends are
 in one team, or both in none and haven't hurt each other for a minute.
 
+### Free effects
+
+An effect file without `price` and `share` is a **free** effect: a passive or a spell that comes with
+something else, such as an armor trim. It is never rolled and costs nothing. Whoever reports it in a
+`GearPiece` also says how strong it is, in `GearEffect.strength`.
+
+**Of a free effect only the strongest counts.** On several pieces, or on two weapons, it doesn't add
+up as rolled effects do. Two that should add up need two IDs. Its `cooldown` belongs to the player and
+not to the piece, as with every effect: putting on another piece doesn't end it.
+
+`price` and `share` are left out together. One without the other is a mistake, which the log names.
+
+### Actions around the player
+
+`slop_armor:around` (`radius`, `actions`) runs its actions on every enemy near the player, and
+`slop_armor:shove` (`amount`) throws a target away from them. They came from Slop Armor and keep their
+names. In code, `Foes.near` finds the same enemies. For data of your own that holds parts of effects,
+use `Triggers.codec()`, `Conditions.codec()` and `Actions.codec()`.
+
+### Moving a player
+
+Whoever throws a player into the air or takes them through a wall asks first:
+
+```java
+if (MayMove.ask(new MayMove.Request(player, MY_ID, Optional.of(target)))) { ... }
+```
+
+If the answer is no, the player reads why, at most once a second. A mod that has a reason to say no
+registers a rule while it starts:
+
+```java
+MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : Optional.empty());
+```
+
+`by` says what wants to move them and `to` where to, if that is known, so a rule can allow some and
+refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
+ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
+
 ### Benches
 
 At a bench players change their gear: a new blade, another gem. The core has the slots, the screen,
@@ -323,7 +361,9 @@ BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's ga
   for its preview and the server when the button is pressed, so both get the same answer. Go by
   `view.client()` to choose between your own settings and those the server sent.
 - `changes()` names every item component and every key in the custom data that an offer may change.
-  An offer that changes more, makes another item, costs more than there is or fails is refused, and
+  A tab that turns one item into another, such as a hammer into a mace, says so in `makes(item,
+  other)`; everything stored on the item still has to come along (`ItemStack.transmuteCopy`).
+  An offer that changes more, makes any other item, costs more than there is or fails is refused, and
   the log names the tab once.
 - The player's game sends only the tab, the row and what it showed as breaking. The server works the
   offer out again from what lies in the slots, and does nothing if something else would break.
@@ -333,17 +373,19 @@ BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's ga
 
 What an item keeps (each of these is a test, for weapons and for armor):
 
-| | New blade or handle | New gem in a weapon | New gem in armor |
-|---|---|---|---|
-| Tier or power score, rarity, effects | stays | stays | stays |
-| Blade, handle | the chosen one is new, the old one breaks | stays | |
-| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks |
-| Damage, speed, reach, what effects do | worked out again | stays | stays |
-| Enchantments, trim, name, lore | stay | stay | stay |
-| Size in the hand | stays | stays | |
-| Damage taken, repair cost, unbreakable | stays | stays | stays |
-| What other mods put on it | stays | stays | stays |
-| Costs | 4 of the weapon's material | the gem | the gem |
+| | New blade or handle | New gem in a weapon | New gem in armor | New lining |
+|---|---|---|---|---|
+| Tier or power score, rarity, effects | stays | stays | stays | stays |
+| Blade, handle | the chosen one is new, the old one breaks | stays | | |
+| Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | | |
+| Shell, lining | | | stay | the lining is new, the old one is lost; the shell stays |
+| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks | stay |
+| Damage, speed, reach, what effects do | worked out again | stays | stays | stays |
+| Enchantments, trim, name, lore | stay | stay | stay | stay |
+| Size in the hand | stays | stays | | |
+| Damage taken, repair cost, unbreakable | stays | stays | stays | stays |
+| What other mods put on it | stays | stays | stays | stays |
+| Costs | 4 of the material for the new part | the gem | the gem | what the lining is made of |
 
 ### Names that start with `slop_weapons`
 

@@ -5,6 +5,8 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 
 - A creative tab with a spawn egg for each boss.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
+- Nothing throws players about or takes them through walls while they are in a boss's fight, such as
+  Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.
 - An order between the bosses: scenes can't bring Aveline or Ondine before three great horrors of
   different families have fallen, Morwenna before both of those, or Celophane before the Ender
   Dragon. A player who is near learns why. Data packs can change it.
@@ -17,7 +19,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
 - `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main
-  island, after a preview and a confirmation. Nothing does it by itself.
+  island, after a preview and a confirmation. Only Celophane's arrival does it by itself.
 - From now on the mod remembers which blocks players placed.
 - Celophane has her model: she bows in her weak state until her face is in reach, takes her
   farewell before she dies, and has the animations for her Doom, which the fight will use.
@@ -29,10 +31,16 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - A data pack can gate a boss: a scene that would place one doesn't start while
   `<namespace>:spawn/<boss>` is closed, and players near learn why. The command is never gated. No
   gate comes with the mod.
-- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
+- A great beam's marking on the ground has a gold border, light that runs through it and posts
+  of light to be seen from within.
+- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step.
 - A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
   shaders: `/slop_bosses hole`.
-- Scenes, for entrances: `/slop_bosses scene` and data pack files. Nothing plays one by itself yet.
+- Celophane arrives when the first Ender Dragon dies: the sky breaks, her face looks through the
+  hole and opens, and a beam 64 blocks wide falls out of it over most of the End's main island. It
+  clears what players built there, chests included. The shadows of the obsidian towers and the
+  island's rim are safe. Then she comes down. `config/slop_bosses_arrival.json` switches it off.
+- Scenes, for entrances: `/slop_bosses scene` and data pack files.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.
 - Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.

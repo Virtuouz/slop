@@ -38,6 +38,11 @@ final class SkyTextures implements AutoCloseable {
     final DynamicTexture glass;
     final DynamicTexture pane;
 
+    /** The cracks and the edge of the hole as light from behind shows in them, or null. */
+    private DynamicTexture leak;
+
+    private boolean leakPainted;
+
     SkyTextures(SkyPattern pattern, long seed, Optional<Integer> color) {
         this.pattern = pattern;
         n = pattern.size();
@@ -76,6 +81,9 @@ final class SkyTextures implements AutoCloseable {
         night.close();
         glass.close();
         pane.close();
+        if (leak != null) {
+            leak.close();
+        }
     }
 
     private int[] flat(int color) {
@@ -150,6 +158,7 @@ final class SkyTextures implements AutoCloseable {
      */
     void paint(BitSet open, float grown, boolean soft, boolean plain) {
         this.plain = plain;
+        leakPainted = false;
         NativeImage image = pane.getPixels();
         float bright = soft ? 0.7F : 1;
         for (int y = 0; y < n; y++) {
@@ -159,6 +168,57 @@ final class SkyTextures implements AutoCloseable {
             }
         }
         pane.upload();
+    }
+
+    /** White, with the light as its alpha: strongest at the hole, fainter along the cracks. */
+    DynamicTexture leak(BitSet open, float grown) {
+        if (leak == null) {
+            leak = texture();
+        }
+        if (leakPainted) {
+            return leak;
+        }
+        leakPainted = true;
+        float[] light = new float[n * n];
+        int reach = 5;
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                if (gone(x, y, open)) {
+                    continue;
+                }
+                boolean edge =
+                        gone(x - 1, y, open)
+                                || gone(x + 1, y, open)
+                                || gone(x, y - 1, open)
+                                || gone(x, y + 1, open);
+                float own = edge ? 1 : cracked(x, y, grown) ? 0.75F * pattern.crackLight(x, y) : 0;
+                if (own <= 0) {
+                    continue;
+                }
+                float u = (x + 0.5F) / n * 2 - 1;
+                float v = (y + 0.5F) / n * 2 - 1;
+                own *= Mth.clamp(1.35F - (float) Math.hypot(u, v), 0, 1);
+                for (int dy = -reach; dy <= reach; dy++) {
+                    for (int dx = -reach; dx <= reach; dx++) {
+                        int i = (y + dy) * n + x + dx;
+                        if (x + dx < 0 || x + dx >= n || y + dy < 0 || y + dy >= n) {
+                            continue;
+                        }
+                        float near = 1 - (float) Math.hypot(dx, dy) / (reach + 1);
+                        light[i] = Math.max(light[i], own * near * near);
+                    }
+                }
+            }
+        }
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                // In steps, and none over the hole itself.
+                float step = gone(x, y, open) ? 0 : Mth.ceil(light[y * n + x] * 8) / 8F;
+                leak.getPixels().setPixelRGBA(x, y, abgr((int) (255 * step), 0xffffff));
+            }
+        }
+        leak.upload();
+        return leak;
     }
 
     private boolean gone(int x, int y, BitSet open) {

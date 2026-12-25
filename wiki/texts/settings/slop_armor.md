@@ -35,3 +35,5 @@ for: server
 - `weight.*.block_cost`: What a block costs, where 1 changes nothing.
 - `weight.*.knockback_resistance`: Added knockback resistance.
 - `weight.*.armor`: What its armor points are worth, where 1 changes nothing.
+- `trims.enabled`: Whether armor trims do anything. Off, they only look good. Armor that is worn follows within a second.
+- `trims.disabled`: Patterns that do nothing, by ID, such as `minecraft:ward`.

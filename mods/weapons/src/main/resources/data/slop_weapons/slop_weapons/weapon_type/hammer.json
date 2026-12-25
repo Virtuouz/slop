@@ -1,8 +1,9 @@
 {
   "item": "slop_weapons:hammer",
+  "head": "slop_weapons:hammer",
+  "handle": "slop_weapons:long",
   "attack_speed": 0.8,
   "damage_factor": 1.1,
-  "two_handed": true,
   "blades": "#slop_weapons:hammer_heads",
   "handles": "#slop_weapons:long_handles",
   "weight": 10,

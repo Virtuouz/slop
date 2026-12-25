@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:netherite",
+  "when": {"type": "slop_armor:pieces_alike", "pieces": 4},
+  "lingers": 0
+}

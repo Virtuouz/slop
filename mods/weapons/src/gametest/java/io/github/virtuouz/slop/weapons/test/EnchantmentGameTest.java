@@ -207,7 +207,7 @@ public final class EnchantmentGameTest implements FabricGameTest {
                     helper.assertTrue(level(repaired, sharpness) == 4, "Repair");
 
                     Optional<?> refused =
-                            Rework.swap(
+                            BenchPresses.swap(
                                     registries,
                                     hammer,
                                     new ItemStack(Items.BONE, 4),
@@ -341,7 +341,8 @@ public final class EnchantmentGameTest implements FabricGameTest {
                                     before.rerollMaterials(),
                                     before.rerollLevels(),
                                     before.otherWeapons(),
-                                    30));
+                                    30,
+                                    before.mixedMaterials()));
             helper.assertTrue(
                     LootRequests.create(request, helper.getLevel(), null, random)
                             .getFirst()

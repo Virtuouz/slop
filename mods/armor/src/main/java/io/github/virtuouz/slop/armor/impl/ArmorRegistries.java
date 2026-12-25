@@ -1,6 +1,9 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.trim.MaterialData;
+import io.github.virtuouz.slop.armor.impl.trim.PatternData;
+import io.github.virtuouz.slop.armor.impl.trim.TrimData;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
@@ -23,6 +26,11 @@ public final class ArmorRegistries {
     public static final ResourceKey<Registry<Loaded<GemData>>> GEMS =
             ResourceKey.createRegistryKey(SlopArmor.id("gem"));
 
+    public static final ResourceKey<Registry<Loaded<PatternData>>> TRIM_PATTERNS =
+            ResourceKey.createRegistryKey(SlopArmor.id("trim_pattern"));
+    public static final ResourceKey<Registry<Loaded<MaterialData>>> TRIM_MATERIALS =
+            ResourceKey.createRegistryKey(SlopArmor.id("trim_material"));
+
     // An item is asked what it gives its wearer without any world at hand.
     private static volatile HolderLookup.Provider server;
     private static Supplier<HolderLookup.Provider> client = () -> null;
@@ -33,6 +41,8 @@ public final class ArmorRegistries {
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
+        DynamicRegistries.registerSynced(TRIM_PATTERNS, Loaded.codec(PatternData.CODEC));
+        DynamicRegistries.registerSynced(TRIM_MATERIALS, Loaded.codec(MaterialData.CODEC));
         ServerLifecycleEvents.SERVER_STARTING.register(started -> {
             server = started.registryAccess();
             problems(server).forEach(SlopArmor.LOGGER::warn);
@@ -46,7 +56,7 @@ public final class ArmorRegistries {
     }
 
     /** Those of the running world, or null between worlds. */
-    static HolderLookup.Provider current() {
+    public static HolderLookup.Provider current() {
         HolderLookup.Provider running = server;
         return running == null ? client.get() : running;
     }
@@ -57,6 +67,9 @@ public final class ArmorRegistries {
         Loaded.report(registries, RARITIES, problems);
         Loaded.report(registries, EFFECTS, problems);
         Loaded.report(registries, GEMS, problems);
+        Loaded.report(registries, TRIM_PATTERNS, problems);
+        Loaded.report(registries, TRIM_MATERIALS, problems);
+        problems.addAll(TrimData.problems(registries));
         return problems;
     }
 }

@@ -4,8 +4,11 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BufferSourceAccessor",
+    "FogRendererMixin",
+    "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelMixin",
+    "LightTextureMixin",
     "LocalPlayerMixin"
   ],
   "injectors": {

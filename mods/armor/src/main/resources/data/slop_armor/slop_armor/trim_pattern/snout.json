@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:snout",
+  "rule": {"type": "slop_armor:piglin_friend", "double_every": [4, 3, 2, 1, 1], "triple_every": [0, 0, 0, 0, 4], "brutes_from": 4}
+}

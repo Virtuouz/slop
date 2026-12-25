@@ -93,7 +93,7 @@ public final class NamedWeaponGameTest implements FabricGameTest {
         var registries = helper.getLevel().registryAccess();
         ItemStack hammer = request(helper, Optional.empty(), GRAVEMAKER).getFirst();
         ItemStack bones = new ItemStack(Items.BONE, 16);
-        var refusal = Rework.swap(registries, hammer, bones, id("maul_head"));
+        var refusal = BenchPresses.swap(registries, hammer, bones, id("maul_head"));
         helper.assertTrue(
                 refusal.toString().contains("workbench.slop_weapons.named"), "" + refusal);
         helper.assertTrue(bones.getCount() == 16, "Paid anyway");

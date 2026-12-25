@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:gold",
+  "when": {"type": "slop_armor:ate_golden", "seconds": 600},
+  "lingers": 0
+}

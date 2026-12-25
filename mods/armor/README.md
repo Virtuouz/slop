@@ -6,10 +6,10 @@ gems. **It is in development.**
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
 mods. Fabric API is required, and the Slop core is included.
 
-It adds the [gems](#gems) and the [armor workbench](#armor-workbench), but no armor. Armor that never
-rolled stays exactly as it was, and rolled armor keeps its look, durability, enchantments, trim and
-abilities; the roll only adds. It is kept in the item's vanilla custom data, so without this mod the
-armor is still there.
+It adds [two named sets](#named-sets), [gems](#gems) and one block, the [armor workbench](#armor-workbench).
+Other armor that never rolled stays as it was, except that [trims](#trims) do something, and rolled
+armor keeps its look, durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
+custom data, so without this mod vanilla's armor is still there.
 
 With Slop Combat, armor also has a [weight](#weight), rolled or not.
 
@@ -80,7 +80,8 @@ mines it quickest.
 
 A leather-topped table on a stone foot, with an armor stand, a plate stake and a jeweler's lamp.
 
-It sets gems: put rolled armor in the upper slot and a gem in the lowest one, pick a gem slot and
+It lines pieces of [named sets](#named-sets), and sets gems: put rolled armor in the upper slot and
+a gem in the lowest one, pick a gem slot and
 press Set. The piece as it will be lies next to the text; point at it for its tooltip. A gem that is
 already in that slot breaks, and the screen says so first. A piece can't hold the same gem twice,
 and a gem goes only into the kinds of gear it is for. A gem costs nothing but itself, and everything
@@ -153,13 +154,95 @@ you fight and never prevents death. At most two work at once on everything you w
 
 `/sloparmor gem <gem> [place]` (operators) sets one in the armor you hold.
 
+## Named sets
+
+**Dead King's Embrace** and **The Absent**: wear two or four pieces of one for its bonus. A piece is an item of tier I to V like
+any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts:
+
+- **The shell** is the outside: the look, which grows with every tier, the weight, and the set. It
+  stays as it is. A data pack can add shells without a bonus, which belong to no set.
+- **The lining** is the inside and does one small thing. Any lining fits any shell,
+  and a [workbench](#armor-workbench) swaps it.
+
+| | Dead King's Embrace | The Absent |
+|---|---|---|
+| Weight | Heavy | Light |
+| 2 pieces | **Loose Rib:** a hit that takes 15% of your health knocks a rib off you, about 3 blocks away. Step on it within 5 s, and your next blow pins what it hits for 1 s | **Thin Place:** sneak and jump, and you come out up to 4 blocks further the way you move. Not through walls; rests 10 s |
+| 4 pieces | **The Embrace:** after three ribs, the arms on your back seize the next enemy that hits you up close, and hold it for 1.5 s | **Open Rift:** the place you stepped out of stays open for 4 s, and shots that fly into it come back out at whoever fired them |
+| Repaired with | Bones | Ender pearls |
+
+With two pieces of each, Thin Place takes you to a rib that lies within reach. Bosses are never held,
+only slowed.
+
+| Lining | What it does | Costs |
+|---|---|---|
+| Quiver Hide | Half of the arrows you shoot, and of those that hit you, end up in your inventory | 6 leather |
+| Marrow Fat | You can always eat, and up to 10 hunger beyond full is kept for later | 16 bone meal |
+| Winter Pelt | Soul sand, honey, cobwebs, powder snow and thorns slow you 60% less | 8 rabbit hide |
+| Burial Cloth | When you die, this piece stays on you. The lining burns up | 1 ghast tear |
+| Pearl Silk | Ender pearls don't hurt you, and 40% come back to your hand | 12 string |
+| Sleepless Cloth | No phantoms, and at night you mine 25% faster | 4 phantom membranes |
+| Hanging Thread | Hold sneak while you fall to hang in the air for 1.5 s, once until you land | 8 chorus fruit |
+| Anchor Cloth | Hold sneak while gliding to stop in the air and come down gently. Flying into a wall doesn't hurt | 1 shulker shell |
+
+The same lining on a second piece adds half as much, on a third a quarter.
+
+**Where it comes from:** tiers I and II are crafted, and protect and last like iron and diamond. Loot
+holds all tiers, dressed with a random shell and lining; III is like netherite.
+
+**Swapping the lining:** the workbench's tab Lining takes the lining's material. The old lining is lost,
+and everything else about the piece stays: shell, tier, roll, gems, trim, enchantments, name and wear.
+
+For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on, and `/sloparmor refit lining
+<lining>` lines the piece in the main hand without a bench, paid from the other hand.
+
+Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back. Beyond 20
+blocks, and for all but the 8 nearest wearers in a crowd, only the larger parts are drawn.
+
+## Trims
+
+Every armor trim does something, on any armor, rolled or not. The more pieces share a pattern, the
+stronger it is. Patterns can be mixed: each counts its own pieces. None adds damage, armor or health.
+
+| Pattern | 1 | 2 | 3 | 4 | 4 with material | What it does |
+|---|---|---|---|---|---|---|
+| Shaper | 1 | 1.75 | 2.5 | 3 | 3.5 | You build and mine from this many blocks farther away. Not for hits |
+| Coast | 5 | 7 | 9 | 12 | 14 | Items within this many blocks come to you, unless you sneak. Not what a player threw, what you have no room for, and what is behind a wall |
+| Sentry | 50% | 60% | 70% | 80% | 90% | You walk at this part of your speed while eating, drinking or drawing a bow or crossbow, instead of 20%. You can't sprint, and shields slow you as always |
+| Ward | 35% | 45% | 55% | 70% | 75% | Negative effects end this much sooner; those of bosses half as much. Not omens, instant effects and those without an end |
+| Host | 40% | 60% | 80% | 100% | 120% | Good effects of potions you drink last this much longer. Players within 8 blocks get half of that time, except those of another team |
+| Eye | 40% | 55% | 70% | 85% | 100% | You see in the dark, this much of Night Vision, but not in Darkness or Blindness. Endermen don't mind your look |
+| Snout | every 4th | every 3rd | every 2nd | all | all, every 4th triple | Piglins stay calm, also when you open chests or mine gold, and these barters pay double. With four pieces brutes leave you alone until you strike |
+
+The other patterns still only look good.
+
+**The material** counts as one piece more while its condition holds, and up to 3 s longer. A few sparks
+in its color show when that begins. Several materials on one pattern help only once.
+
+| Material | Helps |
+|---|---|
+| Iron | While it is the only piece with its pattern |
+| Netherite | While all four pieces have its pattern |
+| Copper | Under open sky |
+| Diamond | Below height 0 |
+| Quartz | In the Nether and the End |
+| Amethyst | At full health |
+| Lapis | With 30 levels or more |
+| Gold | For 10 minutes after eating something golden |
+| Redstone | For 10 s after hitting an enemy |
+| Emerald | With another player or a pet of yours within 16 blocks |
+
+The tooltip of a trimmed piece names the numbers and says whether the material helps just now, and that of a
+smithing template says what its pattern would do. What rests or is counted, such as Snout's barters,
+belongs to you and not to the armor: changing armor resets nothing.
+
 ## Weight
 
 Only with [Slop Combat](../combat/README.md). Without it, weight does nothing and isn't shown.
 
 | | Light | Medium | Heavy |
 |---|---|---|---|
-| Armor | Leather, chainmail | Netherite and everything not listed | Iron |
+| Armor | Leather, chainmail, The Absent | Netherite and everything not listed | Iron, Dead King's Embrace |
 | A roll costs | 20% less stamina | | 30% more |
 | Stamina starts to come back | 30% sooner | | |
 | A weapon's block lets through | | | 25% less, so 30% of a hit instead of 40% |
@@ -210,6 +293,7 @@ again.
 | `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
 | `crafted_max_rarity` | `rare` | |
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
+| `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`). Applies to worn armor within a second |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
 | `gem_chests` | see [gems](#gems) | Loot tables, and the table with gems that each also rolls. Applied by `/reload` |
@@ -254,6 +338,7 @@ actions work. Armor adds:
 | Part | Choices (`slop_armor:`) |
 |---|---|
 | `trigger` | `hurt_from_behind`, `heavily_hurt`, `stand_still` and `sneak_still` (again every half second), `land`, `sprint` (every half second) |
+| `conditions` | `open_sky`, `full_health`, `below` (`height`), `in_dimension` (`dimensions`), `levels` (`least`), `ate_golden` (`seconds`), `struck` (`seconds`), `companion` (`blocks`), and for trims `pieces_alike` (`pieces`) |
 | `actions` on a target | `reveal` (`amount` in seconds), `shove` (`amount`) |
 | `actions` on the wearer | `root` (`amount`), `hide` (`amount`), `quicken` (`amount`, `seconds`) |
 | `actions` that hold others | `around` (`radius`, `actions`), `trail` (`seconds`, `actions`) |
@@ -281,6 +366,79 @@ its cut and what shows inside it; a resource pack gives other numbers an item in
 `slop_armor:item/gem`. The item is `slop_armor:gem[slop_armor:gem="<pack>:<name>"]`.
 
 A trail in a trail's own actions does nothing, as it would never end.
+
+**Shells** are `data/<pack>/slop_armor/shell/<name>.json`:
+
+```json
+{ "look": "slop_armor:rift_set", "weight": "light", "repair": { "item": "minecraft:ender_pearl" }, "found": 10,
+  "two_pieces": { "type": "slop_armor:thin_place", "blocks": 4, "rests": 10 },
+  "four_pieces": { "type": "slop_armor:open_rift", "open": 4, "radius": 1.25 } }
+```
+
+`weight` is `light`, `medium` or `heavy`, and `found` says how often loot picks it. The bonuses are
+`loose_rib` (`hit`, `lies`, `pins`), `embrace` (`ribs`, `holds`), `thin_place` and `open_rift`, and may be
+left out. Shots of types in the tag `slop_armor:not_returned` fly through a rift. The name is the text
+`shell.<pack>.<name>`, and `shell.<pack>.<name>.of` in the names of its pieces, as in "Helmet of the Absent".
+
+**Linings** are `data/<pack>/slop_armor/lining/<name>.json`:
+
+```json
+{ "does": "night_work", "amount": 0.25, "material": { "item": "minecraft:phantom_membrane" }, "cost": 4 }
+```
+
+`does` is `spare_arrows`, `store_food`, `free_feet`, `stay_in_death`, `spare_pearls`, `night_work`, `hang`
+or `brake`.
+
+**Looks** are for resource packs: for each tier, `assets/<pack>/shell_models/<look>_<tier>.json` with
+`textures/entity/shell/<look>_<tier>.png` and `..._glow.png`. `mods/armor/art/export.mjs` writes ours.
+Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
+pieces of different shells can be worn together.
+
+A piece's shell and lining are its component `slop_armor:fit`:
+
+```
+/give @s slop_armor:shell_helmet[slop_armor:fit={shell:"slop_armor:rift_set",lining:"slop_armor:pearl_silk"}]
+```
+
+
+**Trims** are `data/<pack>/slop_armor/trim_pattern/<name>.json` and `trim_material/<name>.json`, also for
+patterns and materials of other mods. A pattern has five numbers wherever it says "steps": for one to four
+pieces, and for four with the help of the material. It names either a rule:
+
+```json
+{ "pattern": "minecraft:ward",
+  "rule": { "type": "slop_armor:shorten_harmful", "part": [0.35, 0.45, 0.55, 0.7, 0.75], "bosses": 0.5 } }
+```
+
+| Rule (`slop_armor:`) | Fields |
+|---|---|
+| `pull_items` | `blocks` (steps) |
+| `walk_while_using` | `speed` (steps; part of the usual speed) |
+| `shorten_harmful` | `part` (steps), `bosses` (how much of it counts against bosses) |
+| `share_potions` | `more` (steps), `share` (part that others get), `blocks` |
+| `night_eyes` | `sight` (steps) |
+| `piglin_friend` | `double_every`, `triple_every` (steps; 0 for never), `brutes_from` (step) |
+
+or an effect like those above, without `price` and `share`, with its strength in steps:
+
+```json
+{ "pattern": "minecraft:shaper", "strength": [1, 1.75, 2.5, 3, 3.5],
+  "effect": { "attribute": "minecraft:player.block_interaction_range", "operation": "add_value" } }
+```
+
+Its tooltip is the translation `trim.<namespace>.<pattern>` with the strength, or the usual text of effects
+without one. A material has a condition, which may be any that effects have:
+
+```json
+{ "material": "minecraft:copper", "when": { "type": "slop_armor:open_sky" }, "lingers": 3 }
+```
+
+`lingers` is how many seconds it goes on helping. If two files are about the same pattern or material, the
+first by name counts. The tag `slop_armor:golden_food` is what Gold means by golden, and mob effects in
+`slop_armor:not_shortened` are left alone by Ward.
+
+**In code** (`api.trim`): `TrimRules.register` adds a kind of rule, and `Trims.rule(player, MyRule.class)`
+says whether it acts and at which step, on the server and in the player's own game.
 
 A roll is stored as `slop_armor:roll` in the item's custom data:
 
