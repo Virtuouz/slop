@@ -1,11 +1,25 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.attack.Attacks;
+import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.Locale;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -122,6 +136,9 @@ public class Bula extends BossBehavior {
     // Not saved: the attack that needs it is gone after a restart.
     private boolean kneels;
 
+    // Not saved either: the last time he used his hands, he swept.
+    private boolean swept;
+
     /**
      * Changes how far he is in his second state.
      *
@@ -152,6 +169,66 @@ public class Bula extends BossBehavior {
     /** Takes him down to the ground for an attack with his hands, or lets him rise again. */
     public void kneel(boolean down) {
         kneels = down;
+    }
+
+    /** Whether his last attack with his hands was a sweep, which leaves no hand on the ground. */
+    public boolean swept() {
+        return swept;
+    }
+
+    public void swept(boolean sweep) {
+        swept = sweep;
+    }
+
+    /** Up there his crust is hard: what comes from afar is worth all of it only when he is down. */
+    @Override
+    public float damageTaken(Boss boss, DamageSource source, float amount) {
+        if (!fromAfar(source)) {
+            return amount;
+        }
+        boolean glances = !kneels && !boss.isWeak();
+        if (boss.level() instanceof ServerLevel level) {
+            showShot(level, boss, source, glances);
+        }
+        return glances ? (float) (amount * BulaAttacks.shotWorth(boss)) : amount;
+    }
+
+    /** Arrows, tridents, potions, blasts and spells: all but a blow by hand. */
+    private static boolean fromAfar(DamageSource source) {
+        return source.getEntity() != null
+                && (!source.isDirect()
+                        || source.is(DamageTypeTags.IS_PROJECTILE)
+                        || source.is(DamageTypeTags.IS_EXPLOSION)
+                        || source.is(DamageTypeTags.WITCH_RESISTANT_TO));
+    }
+
+    /** So that nobody has to guess: it glances off with a dull sound, or it bites. */
+    private static void showShot(
+            ServerLevel level, Boss boss, DamageSource source, boolean glances) {
+        Entity shot = source.getDirectEntity();
+        boolean flew = shot != null && shot != source.getEntity();
+        Vec3 at = flew ? shot.position() : boss.getBoundingBox().getCenter();
+        SoundSource hostile = SoundSource.HOSTILE;
+        if (!glances) {
+            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.3);
+            level.playSound(
+                    null, at.x, at.y, at.z, SoundEvents.TURTLE_EGG_CRACK, hostile, 2.5F, 0.6F);
+            return;
+        }
+        var crust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState());
+        level.sendParticles(crust, at.x, at.y, at.z, 8, 0.15, 0.15, 0.15, 0.1);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0.4);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, hostile, 2, 0.55F);
+        if (shot instanceof AbstractArrow arrow) {
+            // What is left of it flies off to where it came from.
+            Vec3 off = arrow.position().subtract(boss.getBoundingBox().getCenter()).normalize();
+            var bit = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.ARROW));
+            for (int i = 0; i < 3; i++) {
+                double side = 0.15 * (i - 1);
+                level.sendParticles(
+                        bit, at.x, at.y, at.z, 0, off.x + side, off.y + 0.5, off.z - side, 0.35);
+            }
+        }
     }
 
     @Override
@@ -222,6 +299,7 @@ public class Bula extends BossBehavior {
     @Override
     public void reset(Boss boss) {
         fallsIn = 0;
+        swept = false;
         peel(boss, 0, HEAL_TICKS);
         sleepAll(boss);
     }

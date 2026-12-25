@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.entity;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.projectile.Projectile;
 
 /**
@@ -99,6 +100,11 @@ public class BossBehavior {
     /** What a hit takes from it, given what it would take. */
     public float damageTaken(Boss boss, float amount) {
         return amount;
+    }
+
+    /** The same, for one to whom it matters what hit it. */
+    public float damageTaken(Boss boss, DamageSource source, float amount) {
+        return damageTaken(boss, amount);
     }
 
     /** It was defeated, and only its death is left to show. Stop whatever still attacks. */

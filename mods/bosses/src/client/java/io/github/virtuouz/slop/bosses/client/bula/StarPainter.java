@@ -18,6 +18,7 @@ final class StarPainter {
     private static final int SETTLES = 12;
     private static final Vec3 SLANT = new Vec3(0.28, 1, 0.16).normalize();
     private static final int CLODS = 9;
+    private static final int SHARDS = 10;
 
     private StarPainter() {}
 
@@ -73,10 +74,36 @@ final class StarPainter {
 
     static void fallen(Paint paint, AttackEffect effect, Vec3 at, float age, float partialTick) {
         int stays = effect.shape().getInt("stays");
+        if (effect.stage() > 0) {
+            shards(paint, effect, at, effect.stageAge() + partialTick);
+            return;
+        }
         double left = 1 - Paint.ease(age, stays - 14, stays);
         double seen = left * (0.35 + 0.65 * paint.clear(at.add(0, 1.4, 0)));
         // It sinks a little as it settles, and goes under at last.
         crystal(paint, at.add(0, -0.15 * Paint.ease(age, 0, 6) - 2.2 * (1 - left), 0), 1, seen);
+    }
+
+    /** Broken: its pieces fall outward and are gone. */
+    private static void shards(Paint paint, AttackEffect effect, Vec3 at, float since) {
+        Paint.Brush brush = paint.covering("bula_star");
+        int color = Paint.alpha(-1, 1 - Paint.ease(since, 6, 14));
+        for (int i = 0; i < SHARDS; i++) {
+            double turn = i * 2.4 + effect.getId();
+            double out = 0.3 + since * (0.05 + 0.09 * Paint.random(effect.getId(), i));
+            double up = 0.3 + 2.4 * i / SHARDS + 0.12 * since - 0.022 * since * since;
+            double size = 0.3 + 0.35 * Paint.random(effect.getId(), i + SHARDS);
+            Vec3 piece = at.add(Math.cos(turn) * out, Math.max(0.1, up), Math.sin(turn) * out);
+            Boxes.box(
+                    brush,
+                    Boxes.upright(piece, SLANT),
+                    Vec3.ZERO,
+                    size,
+                    size * 1.7,
+                    size,
+                    since * 0.25 + i,
+                    color);
+        }
     }
 
     /** A long slanted crystal with smaller ones at its foot. */

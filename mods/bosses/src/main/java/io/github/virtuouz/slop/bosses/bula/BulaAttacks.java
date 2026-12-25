@@ -58,6 +58,11 @@ public final class BulaAttacks {
 
     private BulaAttacks() {}
 
+    /** What a shot from afar is worth while he hovers, from his fight file. */
+    public static double shotWorth(Boss boss) {
+        return HandAttack.shotWorth(boss);
+    }
+
     /** Where he holds the cross of the possession. */
     public static Vec3 cross(Boss boss, float partialTick) {
         float yaw = Mth.rotLerp(partialTick, boss.yBodyRotO, boss.yBodyRot);

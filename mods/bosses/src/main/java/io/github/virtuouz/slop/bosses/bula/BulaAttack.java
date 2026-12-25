@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -27,6 +28,13 @@ abstract class BulaAttack<S> extends Attack<S> {
     final void wake(Instrument instrument) {
         Bula.wake(boss, instrument);
         own(() -> Bula.sleep(boss, instrument));
+    }
+
+    /** What he threw or grew is still a part of him: a blow against it goes through to him. */
+    final void wound(DamageSource source, float amount) {
+        if (boss.isAlive() && !boss.isDying()) {
+            boss.hurt(source, amount);
+        }
     }
 
     static MapCodec<Double> number(String name, double min, double max, double usual) {

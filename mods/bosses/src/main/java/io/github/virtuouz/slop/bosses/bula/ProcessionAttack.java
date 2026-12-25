@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Procession of the Dead. The skulls leave him, two for each player, and follow them slower than
  * anyone sprints. One stops and glows before it dives, and only the dive hurts. A single blow or
- * arrow breaks one.
+ * arrow breaks one, and hurts him.
  */
 final class ProcessionAttack extends BulaAttack<ProcessionAttack.Numbers> {
     /**
@@ -128,7 +128,13 @@ final class ProcessionAttack extends BulaAttack<ProcessionAttack.Numbers> {
                     new Skull(
                             show(BulaAttacks.SKULL, from, end - tick + 2 * BREAK_TICKS, shape),
                             one);
-            skull.effect.hittable(SIZE, SIZE, (effect, source, amount) -> shatter(skull));
+            skull.effect.hittable(SIZE, SIZE, (effect, source, amount) -> {
+                boolean broke = shatter(skull);
+                if (broke) {
+                    wound(source, amount);
+                }
+                return broke;
+            });
             skulls.add(skull);
         }
         sound(boss.position(), SoundEvents.WITHER_SHOOT, 3, 0.6F);

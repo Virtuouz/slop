@@ -16,6 +16,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -124,10 +127,12 @@ public final class BulaHandsGameTest implements FabricGameTest {
                 () -> {
                     List<AttackEffect> skulls = shown(scene, BulaAttacks.SKULL);
                     scene.near(skulls.size(), 2, 0, "Skulls");
+                    float before = boss.getHealth();
                     for (AttackEffect skull : skulls) {
                         scene.check(strike(scene, skull, player, 1), "A weak blow counts");
                         scene.check(!strike(scene, skull, player, 1), "It is broken now");
                     }
+                    scene.check(boss.getHealth() < before, "It goes through to him");
                 });
         scene.after(
                 READY + 120,
@@ -237,13 +242,12 @@ public final class BulaHandsGameTest implements FabricGameTest {
                     // Every other of nine falls where they stand, the rest at least 4 blocks away.
                     scene.near(lost(player), 5 * STAR, 0.01, "Hit by those on them alone");
                     scene.near(shown(scene, BulaAttacks.FALLEN_STAR).size(), 9, 0, "Stuck");
-                    scene.check(
-                            !strike(
-                                    scene,
-                                    shown(scene, BulaAttacks.FALLEN_STAR).get(0),
-                                    player,
-                                    100),
-                            "A blow does nothing to one");
+                    float before = boss.getHealth();
+                    boss.invulnerableTime = 0;
+                    AttackEffect star = shown(scene, BulaAttacks.FALLEN_STAR).get(0);
+                    scene.check(strike(scene, star, player, 10), "A blow against one counts");
+                    scene.check(boss.getHealth() < before, "It goes through to him");
+                    scene.check(star.isPickable(), "One doesn't break it");
                 });
         // Behind the stars, as seen from him.
         hold(scene, player, 0, 0, 7.5, 127, 270);
@@ -261,6 +265,24 @@ public final class BulaHandsGameTest implements FabricGameTest {
                 READY + 271,
                 () -> {
                     scene.check(stopped[0], "A star stopped the ray");
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 500)
+    public void aFallenStarBreaksAtTheFourthBlow(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 465);
+        ServerPlayer player = sturdy(scene, 0, 6);
+        cast(scene, "firmament");
+        scene.after(
+                READY + 126,
+                () -> {
+                    AttackEffect star = shown(scene, BulaAttacks.FALLEN_STAR).get(0);
+                    for (int i = 0; i < 4; i++) {
+                        scene.check(star.isPickable(), "It still stands after " + i);
+                        strike(scene, star, player, 1);
+                    }
+                    scene.check(!star.isPickable(), "Broken, it is no shelter any more");
                     scene.end();
                 });
     }
@@ -311,7 +333,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
                     }
                     scene.check(boss.isWeak(), "Enough blows break him");
                     scene.check(
-                            before - boss.getHealth() >= boss.getMaxHealth() * 0.06 - 0.01,
+                            before - boss.getHealth() >= boss.getMaxHealth() * 0.08 - 0.01,
                             "And they hurt him");
                 });
         scene.after(
@@ -348,6 +370,70 @@ public final class BulaHandsGameTest implements FabricGameTest {
                     scene.check(boss.awake() == 0, "It is over");
                     scene.end();
                 });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 500)
+    public void heNeverSweepsTwiceInARow(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 463);
+        ServerPlayer close = sturdy(scene, 3, -8);
+        Boss boss = cast(scene, "hand");
+        for (int i = 1; i < READY; i += 10) {
+            scene.after(i, () -> scene.hit(boss, close, 1));
+        }
+        hold(scene, close, 3, 0, -8, 1, 160);
+        scene.after(
+                READY + 20,
+                () -> scene.check(boss.animation().equals("hand_sweep"), "First he sweeps"));
+        scene.after(READY + 130, () -> begin(scene, boss, "hand"));
+        scene.after(
+                READY + 150,
+                () -> {
+                    scene.check(boss.animation().equals("hand_raise"), "Then he slams");
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void aShotIsWorthHalfUntilHeIsDown(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 464);
+        ServerPlayer archer = sturdy(scene, 0, 6);
+        Boss boss = scene.still("bula", 0, -14);
+        double[] took = new double[3];
+        scene.after(
+                READY,
+                () -> {
+                    took[0] = shot(scene, boss, archer);
+                    took[1] = blow(scene, boss, archer);
+                    boss.expose(60);
+                });
+        scene.after(
+                READY + 5,
+                () -> {
+                    scene.check(boss.isWeak(), "He is down");
+                    scene.check(took[0] > 0, "It hurts him in the air too");
+                    scene.near(took[0], took[1] / 2, 0.05, "In the air it is worth half a blow");
+                    scene.near(
+                            shot(scene, boss, archer),
+                            blow(scene, boss, archer),
+                            0.05,
+                            "Down, a shot is worth as much as a blow");
+                    scene.end();
+                });
+    }
+
+    private static double shot(Scene scene, Boss boss, ServerPlayer by) {
+        Arrow arrow = new Arrow(scene.level, by, new ItemStack(Items.ARROW), null);
+        boss.invulnerableTime = 0;
+        float before = boss.getHealth();
+        boss.hurt(scene.level.damageSources().arrow(arrow, by), 20);
+        return before - boss.getHealth();
+    }
+
+    private static double blow(Scene scene, Boss boss, ServerPlayer by) {
+        boss.invulnerableTime = 0;
+        float before = boss.getHealth();
+        boss.hurt(scene.level.damageSources().playerAttack(by), 20);
+        return before - boss.getHealth();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)

@@ -115,24 +115,26 @@
         "between": 0.35,
         "radius": 2,
         "damage": 24,
-        "stay_seconds": 10
+        "stay_seconds": 10,
+        "blows": 4
       }
     },
     "hand": {
       "weight": 6,
-      "at_latest_after": 3,
+      "at_latest_after": 2,
       "alone": true,
       "settings": {
         "radius": 4.5,
         "damage": 40,
         "dust_radius": 9,
         "dust_damage": 14,
-        "lie_seconds": 4,
-        "break_share": 0.06,
+        "lie_seconds": 5,
+        "break_share": 0.08,
         "weak_seconds": 8,
         "sweep_reach": 9,
         "sweep_damage": 30,
-        "sweep_throw": 1.6
+        "sweep_throw": 1.6,
+        "shot_worth": 0.5
       }
     },
     "binding": {

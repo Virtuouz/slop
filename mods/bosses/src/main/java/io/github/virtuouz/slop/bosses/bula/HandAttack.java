@@ -4,9 +4,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
+import io.github.virtuouz.slop.bosses.attack.AttackEntry;
 import io.github.virtuouz.slop.bosses.attack.Clip;
+import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.attack.Pass;
 import io.github.virtuouz.slop.bosses.attack.Terrain;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bula;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import java.util.List;
@@ -22,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Hand of Authority. He kneels, the shadow of a hand lies where it will come down, and it stays
  * there after the slam: that is when swords reach him. Enough blows against the hand break him. If
- * everyone stands close, he sweeps the hand over the ground instead.
+ * everyone stands close, he sweeps the hand over the ground instead, but never twice in a row.
  */
 final class HandAttack extends BulaAttack<HandAttack.Numbers> {
     /**
@@ -31,6 +34,7 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
      * @param lieSeconds the hand stays on the ground
      * @param breakShare of his health that the lying hand takes before he breaks
      * @param weakSeconds he is weak then
+     * @param shotWorth what a shot or a spell from afar is worth until his hands bring him down
      * @param sweepReach he sweeps if all are this close, and as far as this
      */
     record Numbers(
@@ -43,8 +47,9 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
             double weakSeconds,
             double sweepReach,
             double sweepDamage,
-            double sweepThrow) {
-        static final Numbers USUAL = new Numbers(4.5, 40, 9, 14, 4, 0.06, 8, 9, 30, 1.6);
+            double sweepThrow,
+            double shotWorth) {
+        static final Numbers USUAL = new Numbers(4.5, 40, 9, 14, 5, 0.08, 8, 9, 30, 1.6, 0.5);
 
         static final Codec<Numbers> CODEC =
                 RecordCodecBuilder.create(i ->
@@ -68,7 +73,9 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
                                         number("sweep_damage", 0, 1000, USUAL.sweepDamage)
                                                 .forGetter(Numbers::sweepDamage),
                                         number("sweep_throw", 0, 5, USUAL.sweepThrow)
-                                                .forGetter(Numbers::sweepThrow))
+                                                .forGetter(Numbers::sweepThrow),
+                                        number("shot_worth", 0, 1, USUAL.shotWorth)
+                                                .forGetter(Numbers::shotWorth))
                                 .apply(i, Numbers::new));
     }
 
@@ -90,6 +97,18 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
     private static final int SWEEPS = 7;
     private static final int SWEEPS_BEFORE = 2;
     private static final float BLUR = 8;
+    private static final double USUAL_WORTH = Numbers.USUAL.shotWorth;
+
+    /** From his fight file, for all the time that he isn't on his knees. */
+    static double shotWorth(Boss boss) {
+        AttackEntry hand =
+                FightFiles.get(SlopBosses.id("bula"))
+                        .table(boss.level().getDifficulty(), boss.phase())
+                        .attack("hand");
+        return hand != null && hand.settings() instanceof Numbers numbers
+                ? numbers.shotWorth()
+                : USUAL_WORTH;
+    }
 
     private float yaw;
     private double lost;
@@ -101,17 +120,24 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
     @Override
     protected boolean begin() {
         wake(Instrument.HANDS);
-        if (boss.behavior() instanceof Bula bula) {
+        Bula bula = boss.behavior() instanceof Bula his ? his : null;
+        if (bula != null) {
             bula.kneel(true);
             own(() -> bula.kneel(false));
         }
         List<LivingEntity> prey = everyone();
         Vec3 middle = boss.position();
-        if (!prey.isEmpty()
-                && prey.stream()
+        boolean sweeps =
+                (bula == null || !bula.swept())
+                        && !prey.isEmpty()
+                        && prey.stream()
                         .allMatch(one ->
                                 one.position().subtract(middle).horizontalDistance()
-                                        < settings.sweepReach())) {
+                                        < settings.sweepReach());
+        if (bula != null) {
+            bula.swept(sweeps);
+        }
+        if (sweeps) {
             sweep();
         } else {
             slam();

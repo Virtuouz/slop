@@ -128,7 +128,13 @@ final class GardenAttack extends BulaAttack<GardenAttack.Numbers> {
             shape.putFloat("notices", (float) settings.notices());
             AttackEffect flower =
                     show(BulaAttacks.FLOWER, place, end - tick + 2 * WITHER_TICKS, shape);
-            flower.hittable(1, 1.2F, (effect, source, amount) -> wither(effect));
+            flower.hittable(1, 1.2F, (effect, source, amount) -> {
+                boolean cut = wither(effect);
+                if (cut) {
+                    wound(source, amount);
+                }
+                return cut;
+            });
             flowers.add(flower);
         }
         sound(prey.get(0).position(), SoundEvents.SWEET_BERRY_BUSH_PLACE, 3, 0.5F);

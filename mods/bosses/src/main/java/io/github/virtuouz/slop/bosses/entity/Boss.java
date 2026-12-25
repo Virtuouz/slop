@@ -1117,7 +1117,7 @@ public class Boss extends Monster implements Animated {
         float before = getHealth();
         // What gets past everything gets past this too.
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            amount = behavior.damageTaken(this, amount);
+            amount = behavior.damageTaken(this, source, amount);
         }
         super.actuallyHurt(source, amount);
         ServerPlayer player = attacker(source);

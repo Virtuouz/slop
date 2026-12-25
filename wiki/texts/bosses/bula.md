@@ -27,16 +27,16 @@ He lifts the sun over his head. Light runs inward over the ground, and then thre
 Lanes of mist thicken on the ground, and pale horses gallop down them. Between two lanes nothing touches you.
 
 ### Procession of the Dead
-The skulls leave him, two for each of you, and follow you more slowly than you run. One that stops and glows is about to dive. A single blow or arrow breaks it.
+The skulls leave him, two for each of you, and follow you more slowly than you run. One that stops and glows is about to dive. A single blow or arrow breaks it, and hurts him too.
 
 ### The Garden of Ruin
-Dark red flowers open around you. Come too close and one snaps shut, bites and holds you fast. Walk between them, or cut them down.
+Dark red flowers open around you. Come too close and one snaps shut, bites and holds you fast. Walk between them, or cut them down: that hurts him.
 
 ### Falling Firmament
-Golden marks fill on the ground, and a star falls on each. They stay stuck in the earth for a while. Remember where: they are shelter from his gaze.
+Golden marks fill on the ground, and a star falls on each. They stay stuck in the earth for a while. Remember where: they are shelter from his gaze. A blow against one hurts him, but a few break it, and your shelter is gone.
 
 ### The Hand of Authority
-He kneels, and the shadow of a hand lies on the ground. Get out of it, jump the dust, and come back: the hand lies there for four seconds, and enough blows against it bring him down. If all of you stand close to him, he sweeps the hand across the ground before him instead.
+He kneels, and the shadow of a hand lies on the ground. Get out of it, jump the dust, and come back: the hand lies there for five seconds, and enough blows against it bring him down. If all of you stand close to him, he sweeps the hand across the ground before him instead, but never twice in a row.
 
 ### The binding
 From his second phase on, a ring of golden ribbons draws together around you. Stay in it and you can't walk for a moment. It doesn't hurt. What he does next does.
@@ -45,7 +45,7 @@ From his second phase on, a ring of golden ribbons draws together around you. St
 Near his end he closes his eye and draws in about the globe. Then his surface breaks from there outward and flakes away, until the light inside shows through.
 
 ### When he is weak
-Where he hovers, a sword doesn't reach him. Each time he has lost a third of his health he falls weak. Then he sinks to the ground and bows, and the globe, his feet and his lower hands are in reach.
+Where he hovers, a sword doesn't reach him, and arrows, tridents and spells glance off his crust with a dull sound and do half their harm. Kneeling or weak, he feels all of it. Each time he has lost a third of his health he falls weak. Then he sinks to the ground and bows, and the globe, his feet and his lower hands are in reach.
 
 ### Possession
 From his second phase on he holds out a wooden cross, and its strings show from the first moment whom he is after. Get something solid between you and the cross. If you don't, for a few seconds your body fights for him, while you can only watch. The others hold out or kill it, and killed means dead. Nobody who fights alone is taken.

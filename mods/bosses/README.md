@@ -159,17 +159,24 @@ each one for its attack.
 - `judgment` (sun): three knee-high rings of fire, to be jumped.
 - `cavalcade` (horses): five lanes of mist, then horses. Between the lanes it is safe.
 - `procession` (skulls): two for each player. One stops and glows before it dives. A single blow or
-  arrow breaks it.
+  arrow breaks it, and goes through to him.
 - `garden` (flowers): they feel whoever comes within 1.3 blocks, close, bite and hold.
+  Blows cut them down, and go through to him.
 - `firmament` (stars): nine marks, nine stars. They stay stuck for 10 seconds and block the gaze.
+  Blows against one go through to him, and four break it.
 - `hand` (hands): he kneels, and the hand comes down on its shadow, with a ring of dust to be
-  jumped. It lies there for 4 seconds. What hits it hits him, and 6 % of his health in one slam
-  makes him weak. If everyone is close to him, he sweeps the ground before him instead.
+  jumped. It lies there for 5 seconds. What hits it hits him, and 8 % of his health in one slam
+  makes him weak. If everyone is close to him, he sweeps the ground before him instead,
+  but never twice in a row.
 - `binding`, from the second phase: a ring around each player. Whoever is still in it can't walk for
   1.5 seconds, or 3 if they are alone. It doesn't hurt.
 - `possession`, from the second phase and never for one alone: the strings show whom he is after. If
   nothing solid is between them and the cross after 2.2 seconds, their body [fights for
   him](POSSESSION.md).
+
+While he hovers, arrows, tridents, potions and spells glance off his crust, with sparks and a dull
+sound, and are worth half (`shot_worth` in the settings of `hand`). While he kneels or is weak they
+are worth all of it, and sound different.
 
 At 66 and 33 % of his health he cries out and falls weak. From then on attacks come in pairs, at most
 two at once. In the last phase his surface breaks first. The hand comes at the latest after three
