@@ -60,7 +60,7 @@ public final class CelophaneFace {
                     9.8F,
                     11.6F);
     private static final Timing LATER =
-            new Timing(0.7F, new float[][] {{0.5F, -24, 2}, {1.4F, 20, -6}}, 2.2F, 2.9F, 3.9F);
+            new Timing(1.2F, new float[][] {{2, -24, 2}, {3.2F, 20, -6}}, 4.4F, 5, 5.9F);
 
     private CelophaneFace() {}
 
