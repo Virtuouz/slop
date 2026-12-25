@@ -5,7 +5,6 @@ import io.github.virtuouz.slop.armor.SlopArmor;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -42,8 +41,11 @@ public final class Linings {
             AttachmentRegistry.create(
                     SlopArmor.id("stored_food"), builder -> builder.persistent(Codec.FLOAT));
 
-    // How long each player hangs already since they last stood, in ticks.
-    private static final Map<Player, Integer> HUNG = new WeakHashMap<>();
+    // How long a player hangs already since they last stood, in ticks. It is kept on the player, as
+    // in
+    // singleplayer the server and the player's own game each move theirs at the same time.
+    private static final AttachmentType<Integer> HUNG =
+            AttachmentRegistry.create(SlopArmor.id("hung"));
 
     private Linings() {}
 
@@ -131,7 +133,7 @@ public final class Linings {
     /** Before a player moves, on both sides. */
     public static void move(Player player) {
         if (player.onGround() || player.isInWater() || player.onClimbable()) {
-            HUNG.remove(player);
+            player.removeAttached(HUNG);
             return;
         }
         if (!player.isShiftKeyDown() || player.getAbilities().flying || player.isPassenger()) {
@@ -151,9 +153,9 @@ public final class Linings {
             return;
         }
         double seconds = amount(player, Lining.Does.HANG);
-        int hung = HUNG.getOrDefault(player, 0);
+        int hung = player.getAttachedOrElse(HUNG, 0);
         if (hung < seconds * 20) {
-            HUNG.put(player, hung + 1);
+            player.setAttached(HUNG, hung + 1);
             player.setDeltaMovement(moves.x * 0.8, 0, moves.z * 0.8);
             if (hung % 4 == 0) {
                 player.level()
