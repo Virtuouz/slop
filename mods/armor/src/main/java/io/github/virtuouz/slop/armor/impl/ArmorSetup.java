@@ -13,6 +13,7 @@ public final class ArmorSetup {
         ArmorRegistries.register();
         ArmorReroll.register();
         Gear.register(SlopArmor.id("armor"), new ArmorGear());
+        ArmorWorkbench.register();
         ArmorEffects.register();
         ArmorSettings.register();
         Weight.register();

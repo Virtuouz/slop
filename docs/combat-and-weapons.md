@@ -314,7 +314,7 @@ The two first gems [own] work without the engine:
 
 **Named item** [own]: *Gravemaker*, a hammer from the zombie bosses. Every fifth hit on the same enemy buries it to the knees: normal mobs are pinned for 2 s, bosses take 30% more from that hit and 20 stagger. 🟦 It can't be re-rolled.
 
-**Workbench:** 🟦 swaps blade or handle. The score, rarity and effects stay, and the numbers are recalculated. The old part breaks. [own]
+**Workbench:** 🟦 swaps blade or handle. The score, rarity and effects stay, and the numbers are recalculated. The old part breaks. The slots, screen and checks are the core's, so each gear mod has its own bench and either takes the gear of both (#298). [own]
 
 **Anvil re-roll:** 🟦 keeps tier, type and parts, re-rolls rarity and effects, at a flat cost. [own] The exact score stays too. Cost: 8 amethyst shards and 10 levels. The result slot shows question marks, and the server rolls only when the item is taken, so nobody can look first. If the new rarity has fewer gem slots, the extra gems break, with a warning.
 

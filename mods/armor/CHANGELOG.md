@@ -1,5 +1,7 @@
 # Unreleased
 
+- The armor workbench sets and replaces gems in rolled armor. With Slop Weapons it also takes
+  weapons, and the weapon workbench takes armor.
 - Armor is light, medium or heavy, which with Slop Combat changes rolls, stamina and blocks. Leather
   and chainmail are light, iron is heavy, everything else is medium and plays as before.
 - Vanilla's and other mods' armor rolls a rarity, effects and gem slots: found, traded, crafted,
