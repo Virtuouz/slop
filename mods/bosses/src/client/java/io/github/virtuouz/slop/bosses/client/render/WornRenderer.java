@@ -37,6 +37,11 @@ final class WornRenderer {
     // The way everything goes that comes off him, and how far, in blocks at the model's own size.
     private static final Vector3f AWAY = new Vector3f(-0.79F, 0.61F, 0.1F);
     private static final float AWAY_FAR = 4.5F;
+    // While an instrument is awake it is drawn this much larger, and breathes, and all the rest of
+    // him is this much darker: it has to be told at a glance on a body full of color.
+    private static final float LARGER = 0.09F;
+    private static final float BREATH = 0.025F;
+    private static final float DIMMED = 0.42F;
 
     /** How far each instrument of one boss is awake, which goes up and down over a moment. */
     private static final class Levels {
@@ -56,6 +61,8 @@ final class WornRenderer {
     private float scattered;
     private float time;
     private float[] awake = new float[Instrument.values().length];
+    // How far the instrument that is most awake is.
+    private float mostAwake;
     private boolean lightPass;
 
     // Of the box that is drawn now, if its light comes up along it.
@@ -90,6 +97,10 @@ final class WornRenderer {
             own.at[i] = first ? wakes ? 1 : 0 : Math.clamp(own.at[i] + step, 0, 1);
         }
         awake = own.at;
+        mostAwake = 0;
+        for (float level : awake) {
+            mostAwake = Math.max(mostAwake, level);
+        }
     }
 
     void light(boolean pass) {
@@ -119,6 +130,12 @@ final class WornRenderer {
         float woken = instrument < 0 ? 0 : awake[instrument];
         // The one who is freed doesn't come apart with him.
         boolean stays = bone.getName().startsWith("spirit");
+        int shade = lightPass ? color : darker(color, DIMMED * (mostAwake - woken));
+        Aura aura = instrument < 0 ? null : parts.aura(bone.getName());
+        pose.pushPose();
+        if (aura != null && woken > 0) {
+            grow(pose, aura.middle(), instrument, woken);
+        }
         for (Part each : parts.parts(bone)) {
             if (lightPass && !each.lit()) {
                 continue;
@@ -133,18 +150,40 @@ final class WornRenderer {
                 scatter(pose, each, gone);
             }
             part = each;
-            renderer.renderCube(pose, each.cube(), buffer, light, overlay, color);
+            renderer.renderCube(pose, each.cube(), buffer, light, overlay, shade);
             pose.popPose();
             fades = false;
         }
-        if (lightPass && woken > 0 && scattered <= 0) {
-            Aura aura = parts.aura(bone.getName());
-            if (aura != null) {
-                Vector3f at = pose.last().pose().transformPosition(aura.middle(), new Vector3f());
-                float pulse = 0.9F + 0.1F * Mth.sin(time * 0.22F + instrument);
-                shines.add(new Shine(at, aura, Mth.sqrt(woken) * pulse));
-            }
+        if (lightPass && woken > 0 && scattered <= 0 && aura != null) {
+            Vector3f at = pose.last().pose().transformPosition(aura.middle(), new Vector3f());
+            float pulse = 0.88F + 0.12F * breath(instrument);
+            // It flares up as it wakes, and settles.
+            float flare = 0.8F * Mth.sin(Mth.PI * woken);
+            shines.add(new Shine(at, aura, Math.min(1.7F, Mth.sqrt(woken) * pulse + flare)));
         }
+        pose.popPose();
+    }
+
+    private float breath(int instrument) {
+        return Mth.sin(time * 0.22F + instrument);
+    }
+
+    private void grow(PoseStack pose, Vector3f middle, int instrument, float woken) {
+        float size =
+                1
+                        + LARGER * woken * (1 + 0.7F * Mth.sin(Mth.PI * woken))
+                        + BREATH * woken * breath(instrument);
+        pose.translate(middle.x, middle.y, middle.z);
+        pose.scale(size, size, size);
+        pose.translate(-middle.x, -middle.y, -middle.z);
+    }
+
+    private static int darker(int color, float by) {
+        if (by <= 0) {
+            return color;
+        }
+        int left = Math.round(255 * (1 - by));
+        return FastColor.ARGB32.multiply(color, FastColor.ARGB32.color(255, left, left, left));
     }
 
     /** How far the box has broken: 0 whole, 1 done. */
