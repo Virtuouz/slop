@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.bosses.test;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.morwenna.DanceSettings;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaBehavior;
@@ -135,6 +138,32 @@ public final class MorwennaGameTest implements FabricGameTest {
                                     .getContents()
                                     .toString();
                     scene.check(message.contains("slop_bosses.black_flame"), message);
+                    scene.end();
+                });
+    }
+
+    /** A mistype in the config must not throw while the pillar ticks, which stops the server. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 100)
+    public void aMistypedLookBurnsAsBlackFlame(GameTestHelper helper) {
+        Codec<PillarSpec> codec = PillarSpec.codec(SPEC);
+        helper.assertTrue(
+                codec.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"look\": \"Black Flame\"}"))
+                        .isError(),
+                "A look that can't be part of an id is refused");
+        PillarSpec mistyped =
+                codec.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"look\": \"blak_flame\"}"))
+                        .getOrThrow();
+        Scene scene = new Scene(helper, 147);
+        ServerPlayer player = scene.player(0, 8);
+        Boss boss = scene.still("placeholder", 0, 0);
+        scene.after(Scene.ARRIVED, () -> Pillars.call(boss, player.position(), mistyped));
+        scene.after(
+                Scene.ARRIVED + 25,
+                () -> {
+                    scene.check(player.getHealth() < 20, "Burnt: " + player.getHealth());
+                    scene.check(
+                            player.getLastDamageSource().getMsgId().endsWith("black_flame"),
+                            player.getLastDamageSource().getMsgId());
                     scene.end();
                 });
     }
