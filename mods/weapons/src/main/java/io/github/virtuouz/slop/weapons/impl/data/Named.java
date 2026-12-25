@@ -18,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param type a weapon type's ID
  * @param effects each with its share of the budget, which never shrinks
  * @param lore a line under the name in the tooltip
+ * @param size the size it is held at, over its type's
  */
 public record Named(
         ResourceLocation type,
@@ -28,7 +29,8 @@ public record Named(
         ResourceLocation material,
         List<RolledEffect> effects,
         Component name,
-        Optional<Component> lore) {
+        Optional<Component> lore,
+        Optional<String> size) {
     /** Rolled evenly between the two. */
     public record Score(double min, double max) {
         static final Codec<Score> CODEC =
@@ -77,7 +79,10 @@ public record Named(
                                                     .forGetter(Named::name),
                                             ComponentSerialization.CODEC
                                                     .optionalFieldOf("lore")
-                                                    .forGetter(Named::lore))
+                                                    .forGetter(Named::lore),
+                                            Codec.STRING
+                                                    .optionalFieldOf("size")
+                                                    .forGetter(Named::size))
                                     .apply(i, Named::new)),
                     "type",
                     "score",
@@ -87,5 +92,6 @@ public record Named(
                     "material",
                     "effects",
                     "name",
-                    "lore");
+                    "lore",
+                    "size");
 }
