@@ -43,7 +43,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** What several pieces of one family do. Nothing of it is saved. */
+/** What several pieces of one set do. Nothing of it is saved. */
 public final class Families {
     /** Shots that a rift lets through. */
     private static final TagKey<EntityType<?>> NOT_RETURNED =
@@ -52,7 +52,7 @@ public final class Families {
     // How far a rib flies, in blocks.
     private static final double RIB_FLIES = 3;
     private static final double RIB_REACH = 1;
-    private static final Perf.Part TICK = Perf.part(SlopArmor.MOD_ID, "armor families");
+    private static final Perf.Part TICK = Perf.part(SlopArmor.MOD_ID, "armor sets");
     private static final BlockParticleOption SPLINTERS =
             new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
 
@@ -344,7 +344,7 @@ public final class Families {
         player.connection.teleport(
                 to.get().x, to.get().y, to.get().z, player.getYRot(), player.getXRot());
         state.at = player.position();
-        glass(player, to.get());
+        shards(player, to.get().add(0, 0.2, 0), 10, 0.1);
         sound(player, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 0.5F);
         sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.4F);
         bonus(player, Bonus.OpenRift.class)
@@ -388,29 +388,26 @@ public final class Families {
     }
 
     private static void glass(ServerPlayer player, Vec3 at) {
+        shards(player, at.add(0, 1, 0), 24, 0.6);
+        player.serverLevel()
+                .sendParticles(
+                        ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 30, 0.2, 0.6, 0.2, 0.03);
+    }
+
+    /** Where the player comes out there are only these, low down, or they would hide the view. */
+    private static void shards(ServerPlayer player, Vec3 at, int count, double high) {
         player.serverLevel()
                 .sendParticles(
                         new BlockParticleOption(
                                 ParticleTypes.BLOCK, Blocks.CRYING_OBSIDIAN.defaultBlockState()),
                         at.x,
-                        at.y + 1,
+                        at.y,
                         at.z,
-                        24,
+                        count,
                         0.2,
-                        0.6,
+                        high,
                         0.2,
                         0.05);
-        player.serverLevel()
-                .sendParticles(
-                        ParticleTypes.REVERSE_PORTAL,
-                        at.x,
-                        at.y + 1,
-                        at.z,
-                        30,
-                        0.2,
-                        0.6,
-                        0.2,
-                        0.03);
     }
 
     private static void catchShots(Rift rift) {

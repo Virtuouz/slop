@@ -12,7 +12,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 
 /**
  * The outside of a piece: how it looks, what it weighs, what repairs it, and what a set of it can
- * do. All pieces with the same shell are a family.
+ * do. With bonuses, the pieces that share it are a named set.
  *
  * @param look the model, a file in {@code assets/<namespace>/shell_models} for each tier
  * @param found how often it comes up in loot, compared with other shells
