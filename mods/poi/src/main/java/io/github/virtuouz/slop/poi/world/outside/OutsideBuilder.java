@@ -6,9 +6,9 @@ import io.github.virtuouz.slop.poi.world.Canvas;
 import io.github.virtuouz.slop.poi.world.Prepared;
 
 /**
- * Draws the inside with another builder and then the outside around it: what the place stands on and
- * the way to its door for every style, and walls, windows and roofs for a style that says how they
- * look.
+ * Draws the inside with another builder and then the outside around it: what the place stands on
+ * and the way to its door for every style, and walls, windows and roofs for a style that says how
+ * they look.
  */
 public final class OutsideBuilder implements Builder {
     private final Builder inside;
@@ -36,10 +36,7 @@ public final class OutsideBuilder implements Builder {
         if (job.look() != null && !job.volumes().isEmpty()) {
             String feature = Features.choose(job);
             Roofs roofs =
-                    new Roofs(
-                            job,
-                            style,
-                            feature.equals(Features.LEANING_SPIRE) ? feature : null);
+                    new Roofs(job, style, feature.equals(Features.LEANING_SPIRE) ? feature : null);
             Openings openings = new Openings(job, roofs, style);
             Walls.draw(job);
             Walls.depth(job, roofs);

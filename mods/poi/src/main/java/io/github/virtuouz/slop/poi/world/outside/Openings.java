@@ -72,8 +72,8 @@ final class Openings {
                     && from > 0
                     && from + length < face.length()
                     && box.from().y() > volume.box().from().y()
-                    && box.from().y() + box.height() <= volume.box().from().y()
-                            + volume.box().height()) {
+                    && box.from().y() + box.height()
+                            <= volume.box().from().y() + volume.box().height()) {
                 sides.add(new Side(room, face, from, length));
                 return;
             }

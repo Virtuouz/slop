@@ -37,8 +37,8 @@ final class OutsideSamples {
     private OutsideSamples() {}
 
     static Recipe recipe(String poi) {
-        return CATALOG.recipe("samples:" + poi).orElseThrow(() ->
-                new AssertionError(CATALOG.problems()));
+        return CATALOG.recipe("samples:" + poi)
+                .orElseThrow(() -> new AssertionError(CATALOG.problems()));
     }
 
     /**
@@ -91,8 +91,7 @@ final class OutsideSamples {
                         codec.parse(
                                         JsonOps.INSTANCE,
                                         JsonParser.parseString(Files.readString(file)))
-                                .getOrThrow(error ->
-                                        new AssertionError(file + ": " + error)));
+                                .getOrThrow(error -> new AssertionError(file + ": " + error)));
             }
             return read;
         } catch (IOException e) {
@@ -117,8 +116,7 @@ final class OutsideSamples {
                                 "samples:precious", Set.of("samples:treasury"),
                                 "samples:cells", Set.of("samples:prison"),
                                 "samples:grand", Set.of("samples:great_hall"),
-                                "samples:service",
-                                        Set.of("samples:kitchen", "samples:pantry"))),
+                                "samples:service", Set.of("samples:kitchen", "samples:pantry"))),
                 new Catalog.Known(id -> true, id -> true, id -> true));
     }
 }

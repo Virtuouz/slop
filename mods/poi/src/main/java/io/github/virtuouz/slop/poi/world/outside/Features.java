@@ -27,8 +27,7 @@ final class Features {
     }
 
     static void draw(Job job, String feature) {
-        if (job.volumes().isEmpty()
-                || !feature.equals(BROKEN_BRIDGE) && !feature.equals(GIBBET)) {
+        if (job.volumes().isEmpty() || !feature.equals(BROKEN_BRIDGE) && !feature.equals(GIBBET)) {
             return;
         }
         // On the tallest volume, on a side away from the door.
@@ -46,9 +45,7 @@ final class Features {
             }
             Job.Face face = new Job.Face(box, side);
             int along = face.length() / 2;
-            if (feature.equals(GIBBET)
-                    ? gibbet(job, face, along)
-                    : bridge(job, face, along)) {
+            if (feature.equals(GIBBET) ? gibbet(job, face, along) : bridge(job, face, along)) {
                 return;
             }
         }
@@ -115,11 +112,7 @@ final class Features {
                                     : paint.state(x, y - 1, z, Palette.SUPPORT));
                 }
                 if (out == 1) {
-                    pen.set(
-                            x,
-                            y - 2,
-                            z,
-                            paint.stair(x, y - 2, z, Palette.STAIR, face.in(), true));
+                    pen.set(x, y - 2, z, paint.stair(x, y - 2, z, Palette.STAIR, face.in(), true));
                 }
                 if (beside != 0 && out < length && paint.share(x, y + 1, z, 54) < 0.8) {
                     pen.set(x, y + 1, z, paint.state(x, y + 1, z, Palette.RAIL));

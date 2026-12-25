@@ -108,8 +108,7 @@ public record Exterior(
                                                                     "gibbet"),
                                                             "id")
                                                     .forGetter(Feature::id),
-                                            Fields.optional(
-                                                            Codec.doubleRange(0, 1), "chance", 0.1)
+                                            Fields.optional(Codec.doubleRange(0, 1), "chance", 0.1)
                                                     .forGetter(Feature::chance),
                                             Fields.optional(
                                                             Fields.ID.listOf(),

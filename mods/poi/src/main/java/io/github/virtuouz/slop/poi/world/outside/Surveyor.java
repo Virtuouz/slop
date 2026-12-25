@@ -107,9 +107,8 @@ public final class Surveyor {
                         categories.add(
                                 spot.room()
                                         .map(id -> recipe.rooms().get(id))
-                                        .map(room -> room.category()
-                                                .name()
-                                                .toLowerCase(Locale.ROOT))
+                                        .map(room ->
+                                                room.category().name().toLowerCase(Locale.ROOT))
                                         .orElse("")));
         // The site counts from the floor, the plan from the floor's block below it.
         List<Integer> ground = site.ground().stream().map(y -> y + 1).toList();
@@ -169,8 +168,9 @@ public final class Surveyor {
             boolean wet = wet(x, z, feet);
             // Water and lava lie beside a path, not only on it, where the land is low.
             if (!wet && (ceiling || feet <= sea + 2)) {
-                wet = wet(way.x(away, -2), way.z(away, -2), feet)
-                        || wet(way.x(away, 2), way.z(away, 2), feet);
+                wet =
+                        wet(way.x(away, -2), way.z(away, -2), feet)
+                                || wet(way.x(away, 2), way.z(away, 2), feet);
             }
             if (wet) {
                 lined.add(away - 1);
@@ -186,8 +186,7 @@ public final class Surveyor {
             return Optional.empty();
         }
         // Dry land well above the door.
-        return surface(x, z)
-                .filter(top -> top - way.y() >= 4 && !fluid(x, top - 1, z));
+        return surface(x, z).filter(top -> top - way.y() >= 4 && !fluid(x, top - 1, z));
     }
 
     private boolean fluid(int x, int y, int z) {

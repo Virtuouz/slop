@@ -37,10 +37,7 @@ final class Pen {
 
     /** Whether the column is in the chunk, to leave out work early. */
     boolean reaches(int x, int z) {
-        return x >= canvas.minX()
-                && x <= canvas.maxX()
-                && z >= canvas.minZ()
-                && z <= canvas.maxZ();
+        return x >= canvas.minX() && x <= canvas.maxX() && z >= canvas.minZ() && z <= canvas.maxZ();
     }
 
     void set(int x, int y, int z, BlockState state) {

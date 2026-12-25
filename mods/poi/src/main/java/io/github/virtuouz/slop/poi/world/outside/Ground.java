@@ -40,8 +40,7 @@ final class Ground {
                     }
                     boolean edgeX = i == 0 || i == box.width() - 1;
                     boolean edgeZ = j == 0 || j == box.length() - 1;
-                    boolean post =
-                            (edgeX || i % 4 == 0) && (edgeZ || j % 4 == 0);
+                    boolean post = (edgeX || i % 4 == 0) && (edgeZ || j % 4 == 0);
                     boolean stilted = 1 - job.setting().groundAt(x, z) >= STILTS;
                     for (int y = job.foot(x, z); y < 0; y++) {
                         // Arches: the two courses under the floor stay.
@@ -120,8 +119,7 @@ final class Ground {
                     x,
                     solid,
                     z,
-                    paint.stair(
-                            x, solid, z, Palette.PATH_STAIR, way.front().getOpposite(), false));
+                    paint.stair(x, solid, z, Palette.PATH_STAIR, way.front().getOpposite(), false));
             free = feet + 1;
         } else {
             solid = feet - 1;
@@ -259,12 +257,7 @@ final class Ground {
                 int z = cz + dz;
                 boolean lining = Math.abs(dx) == 2 || Math.abs(dz) == 2;
                 boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
-                int high =
-                        !lining
-                                ? -1
-                                : corner
-                                        ? 3
-                                        : (int) (paint.share(x, up, z, 61) * 2.6);
+                int high = !lining ? -1 : corner ? 3 : (int) (paint.share(x, up, z, 61) * 2.6);
                 for (int y = up; y <= up + 4; y++) {
                     if (y - up < high) {
                         Palette.Role role = corner ? Palette.SUPPORT : Palette.WALL;

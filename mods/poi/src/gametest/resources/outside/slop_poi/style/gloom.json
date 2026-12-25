@@ -1,0 +1,200 @@
+{
+ "blocks": {
+  "wall": [
+   {
+    "id": "minecraft:stone_bricks",
+    "weight": 10
+   },
+   {
+    "id": "minecraft:cracked_stone_bricks",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:andesite",
+    "weight": 2
+   },
+   {
+    "id": "minecraft:mossy_stone_bricks",
+    "weight": 1
+   }
+  ],
+  "base": [
+   {
+    "id": "minecraft:deepslate_bricks",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:cracked_deepslate_bricks",
+    "weight": 1
+   },
+   {
+    "id": "minecraft:cobbled_deepslate",
+    "weight": 1
+   }
+  ],
+  "trim": [
+   {
+    "id": "minecraft:polished_deepslate",
+    "weight": 1
+   }
+  ],
+  "floor": [
+   {
+    "id": "minecraft:spruce_planks",
+    "weight": 1
+   }
+  ],
+  "roof": [
+   {
+    "id": "minecraft:deepslate_tiles",
+    "weight": 6
+   },
+   {
+    "id": "minecraft:cracked_deepslate_tiles",
+    "weight": 1
+   }
+  ],
+  "roof_stair": [
+   {
+    "id": "minecraft:deepslate_tile_stairs",
+    "weight": 1
+   }
+  ],
+  "roof_slab": [
+   {
+    "id": "minecraft:deepslate_tile_slab",
+    "weight": 1
+   }
+  ],
+  "support": [
+   {
+    "id": "minecraft:deepslate_bricks",
+    "weight": 1
+   }
+  ],
+  "accent": [
+   {
+    "id": "minecraft:chiseled_deepslate",
+    "weight": 1
+   }
+  ],
+  "wall_stair": [
+   {
+    "id": "minecraft:deepslate_brick_stairs",
+    "weight": 1
+   }
+  ],
+  "rail": [
+   {
+    "id": "minecraft:deepslate_brick_wall",
+    "weight": 1
+   }
+  ],
+  "foundation": [
+   {
+    "id": "minecraft:cobbled_deepslate",
+    "weight": 2
+   },
+   {
+    "id": "minecraft:cobblestone",
+    "weight": 1
+   }
+  ],
+  "path": [
+   {
+    "id": "minecraft:cobblestone",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:gravel",
+    "weight": 1
+   },
+   {
+    "id": "minecraft:cobbled_deepslate",
+    "weight": 1
+   }
+  ],
+  "path_stair": [
+   {
+    "id": "minecraft:cobblestone_stairs",
+    "weight": 1
+   }
+  ],
+  "chimney": [
+   {
+    "id": "minecraft:deepslate_bricks",
+    "weight": 3
+   },
+   {
+    "id": "minecraft:bricks",
+    "weight": 1
+   }
+  ],
+  "light": [
+   {
+    "id": "minecraft:soul_lantern",
+    "weight": 1
+   }
+  ]
+ },
+ "roof_shapes": [
+  {
+   "id": "slop_poi:steep",
+   "weight": 3
+  },
+  {
+   "id": "slop_poi:parapet",
+   "weight": 2
+  },
+  {
+   "id": "slop_poi:ruined",
+   "weight": 1
+  }
+ ],
+ "window_shapes": [
+  {
+   "id": "slop_poi:slit",
+   "weight": 1
+  }
+ ],
+ "outside": {
+  "walls": {
+   "base": 2,
+   "support": "slop_poi:buttress",
+   "spacing": 5,
+   "cornice": "slop_poi:corbels"
+  },
+  "roof": {
+   "pitch": 2,
+   "tower": [
+    {
+     "id": "slop_poi:cone",
+     "weight": 3
+    },
+    {
+     "id": "slop_poi:parapet",
+     "weight": 2
+    }
+   ]
+  },
+  "windows": {
+   "sacred": "slop_poi:lancet",
+   "ceremonial": "slop_poi:lancet",
+   "living": "slop_poi:slit"
+  },
+  "features": [
+   {
+    "id": "slop_poi:leaning_spire",
+    "chance": 0.15
+   },
+   {
+    "id": "slop_poi:broken_bridge",
+    "chance": 0.15
+   },
+   {
+    "id": "slop_poi:gibbet",
+    "chance": 0.25
+   }
+  ]
+ }
+}

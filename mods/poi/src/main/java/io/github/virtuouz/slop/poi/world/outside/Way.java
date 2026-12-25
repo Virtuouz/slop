@@ -35,8 +35,7 @@ record Way(int x, int y, int z, Direction front, int width, int height) {
                 alongX
                         ? front == Direction.SOUTH ? from.z() + box.length() - 1 : from.z()
                         : from.z() + box.length() / 2;
-        return new Way(
-                x, from.y(), z, front, alongX ? box.width() : box.length(), box.height());
+        return new Way(x, from.y(), z, front, alongX ? box.width() : box.length(), box.height());
     }
 
     int x(int away, int side) {

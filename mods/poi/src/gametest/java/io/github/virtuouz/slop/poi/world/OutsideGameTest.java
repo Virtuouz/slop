@@ -15,10 +15,9 @@ import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import io.github.virtuouz.slop.poi.world.outside.Setting;
 import io.github.virtuouz.slop.poi.world.outside.Surveyor;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import net.minecraft.world.phys.Vec3;
-import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,19 +29,20 @@ import java.util.function.IntBinaryOperator;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The outside of many plans, drawn into memory on made-up land: no holes in roofs, no windows into
@@ -234,12 +234,13 @@ public final class OutsideGameTest implements FabricGameTest {
             boolean under = places % 2 == 0;
             Recipe recipe = OutsideSamples.recipe(under ? "deep_gloom" : "keep_gloom");
             int up = 14 + (int) (seed % 7) * 3;
+            int slope = seed % 2 == 0 ? 1 : -1;
             IntBinaryOperator land =
                     under
                             ? (x, z) -> up
                             : (x, z) -> {
                                 int out = Math.max(Math.max(-x, x - 18), Math.max(-z, z - 18));
-                                return 1 + (seed % 2 == 0 ? 1 : -1) * Math.max(0, out - 1);
+                                return 1 + slope * Math.max(0, out - 1);
                             };
             Drawn drawn = Drawn.of(recipe, seed, land, land, false);
             if (drawn == null) {
@@ -298,7 +299,9 @@ public final class OutsideGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    /** Moves as a client would, stepping up half blocks and falling; the end's height is checked. */
+    /**
+     * Moves as a client would, stepping up half blocks and falling; the end's height is checked.
+     */
     private static void walk(
             GameTestHelper helper,
             ServerLevel level,
@@ -343,7 +346,10 @@ public final class OutsideGameTest implements FabricGameTest {
         int meant = origin.getY() + way.get(way.size() - 1).getY();
         helper.assertTrue(
                 Math.abs(player.getY() - meant) <= 0.6,
-                "At height " + (player.getY() - origin.getY()) + ", not " + way.get(way.size() - 1));
+                "At height "
+                        + (player.getY() - origin.getY())
+                        + ", not "
+                        + way.get(way.size() - 1));
     }
 
     private static void enough(GameTestHelper helper, int plans) {
@@ -379,7 +385,13 @@ public final class OutsideGameTest implements FabricGameTest {
                         }
                         helper.assertTrue(
                                 !sky.contains(new BlockPos(x, y, z)),
-                                "The sky gets under the roof at " + x + " " + y + " " + z + " of "
+                                "The sky gets under the roof at "
+                                        + x
+                                        + " "
+                                        + y
+                                        + " "
+                                        + z
+                                        + " of "
                                         + what);
                     }
                 }
@@ -399,7 +411,8 @@ public final class OutsideGameTest implements FabricGameTest {
         while (!next.isEmpty()) {
             BlockPos at = next.pop();
             // Edges count, as stairs hold on to each other by them.
-            for (BlockPos near : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
+            for (BlockPos near :
+                    BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
                 if (drawn.built(near) && held.add(near.immutable())) {
                     next.add(near.immutable());
                 }
@@ -446,8 +459,7 @@ public final class OutsideGameTest implements FabricGameTest {
                     }
                     found++;
                     BlockState beyond = drawn.blocks.get(out);
-                    if (beyond != null
-                            && beyond.isSolidRender(EmptyBlockGetter.INSTANCE, out)) {
+                    if (beyond != null && beyond.isSolidRender(EmptyBlockGetter.INSTANCE, out)) {
                         SlopPoi.LOGGER.info("DBG window {} {}", pos, drawn.plan.volumes());
                         drawn.dump(pos, Set.of());
                     }
@@ -515,7 +527,12 @@ public final class OutsideGameTest implements FabricGameTest {
                 }
             }
         }
-        SlopPoi.LOGGER.info("DBG {} door {} path {} up {}", what, door.box(), drawn.setting.path(), drawn.setting.up());
+        SlopPoi.LOGGER.info(
+                "DBG {} door {} path {} up {}",
+                what,
+                door.box(),
+                drawn.setting.path(),
+                drawn.setting.up());
         drawn.dump(goals.iterator().next(), seen);
         helper.fail("The door can't be reached: " + what);
     }
@@ -561,12 +578,7 @@ public final class OutsideGameTest implements FabricGameTest {
             drawn.real = real;
             drawn.sea = sea;
             drawn.setting =
-                    Surveyor.survey(
-                            drawn.columns(land, under),
-                            recipe,
-                            site,
-                            plan,
-                            (x, z) -> true);
+                    Surveyor.survey(drawn.columns(land, under), recipe, site, plan, (x, z) -> true);
             Style style = recipe.styles().get(plan.theme().style());
             History history = recipe.histories().get(plan.theme().history());
             if (whole) {

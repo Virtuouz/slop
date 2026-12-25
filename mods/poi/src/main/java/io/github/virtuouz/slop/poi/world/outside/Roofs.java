@@ -10,9 +10,9 @@ import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
- * One roof for each volume. Where two meet, the taller volume's walls win: a lower roof is not drawn
- * over its ground plan, so it stops against the wall. Everywhere else each roof is drawn whole, and
- * where two cross the higher surface is the one that is seen, which makes the valleys.
+ * One roof for each volume. Where two meet, the taller volume's walls win: a lower roof is not
+ * drawn over its ground plan, so it stops against the wall. Everywhere else each roof is drawn
+ * whole, and where two cross the higher surface is the one that is seen, which makes the valleys.
  */
 final class Roofs {
     static final String STEEP = "slop_poi:steep";
@@ -103,9 +103,7 @@ final class Roofs {
             Direction lean = null;
             if (leaning != null && i == highest() && !shape.equals(PARAPET)) {
                 shape = CONE;
-                lean =
-                        Direction.from2DDataValue(
-                                (int) (job.paint().share(0, 0, 0, 22) * 4));
+                lean = Direction.from2DDataValue((int) (job.paint().share(0, 0, 0, 22) * 4));
             }
             int over = shape.equals(PARAPET) ? 0 : look.overhang();
             int pitch = lean != null ? Math.max(2, look.pitch()) : look.pitch();
@@ -275,9 +273,7 @@ final class Roofs {
                 } else {
                     pen.set(x, y, z, paint.stair(x, y, z, Palette.ROOF_STAIR, up, false));
                 }
-                for (int below = y - 1;
-                        below > y - roof.pitch() && below > roof.eave();
-                        below--) {
+                for (int below = y - 1; below > y - roof.pitch() && below > roof.eave(); below--) {
                     pen.set(x, below, z, paint.state(x, below, z, Palette.ROOF));
                 }
             }
@@ -355,11 +351,17 @@ final class Roofs {
                 boolean corner = along == 0 || along == face.length() - 1;
                 pen.set(x, roof.eave() + 1, z, paint.state(x, roof.eave() + 1, z, Palette.TRIM));
                 int merlon =
-                        corner ? 3 : along % 2 == 0 && paint.share(x, 0, z, 33) >= paint.damage()
-                                ? 2
-                                : 1;
+                        corner
+                                ? 3
+                                : along % 2 == 0 && paint.share(x, 0, z, 33) >= paint.damage()
+                                        ? 2
+                                        : 1;
                 for (int i = 2; i <= merlon; i++) {
-                    pen.set(x, roof.eave() + i, z, paint.state(x, roof.eave() + i, z, Palette.WALL));
+                    pen.set(
+                            x,
+                            roof.eave() + i,
+                            z,
+                            paint.state(x, roof.eave() + i, z, Palette.WALL));
                 }
                 if (corner) {
                     pen.set(
@@ -375,8 +377,7 @@ final class Roofs {
                             outX,
                             roof.eave(),
                             outZ,
-                            paint.stair(
-                                    outX, roof.eave(), outZ, Palette.STAIR, face.in(), true));
+                            paint.stair(outX, roof.eave(), outZ, Palette.STAIR, face.in(), true));
                 }
             }
         }
@@ -417,8 +418,7 @@ final class Roofs {
 
     private static boolean leans(Roof roof, int x, int k, int z) {
         int slid = k / 3;
-        return roof.rise(x - roof.lean().getStepX() * slid, z - roof.lean().getStepZ() * slid)
-                >= k;
+        return roof.rise(x - roof.lean().getStepX() * slid, z - roof.lean().getStepZ() * slid) >= k;
     }
 
     /** A course of trim on a taller wall, right above where a lower roof meets it. */
