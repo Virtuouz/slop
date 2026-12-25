@@ -3,6 +3,8 @@
   "item.slop_weapons.sword": "Sword",
   "item.slop_weapons.dagger": "Dagger",
   "item.slop_weapons.hammer": "Hammer",
+  "tooltip.slop_weapons.enchanted_damage": "With enchantments: %s damage",
+  "tooltip.slop_weapons.enchanted_damage.some": "%s: %s damage against its targets",
   "tooltip.slop_weapons.tier": "Tier %s",
   "tooltip.slop_weapons.two_handed": "Two-handed",
   "tooltip.slop_weapons.broken": "Broken: repair it at an anvil",

@@ -1,0 +1,5 @@
+{
+  "signal": "slop_core:boss_died",
+  "where": { "source": "slop_bosses" },
+  "facts": ["slop_bosses:slain/{boss.path}"]
+}

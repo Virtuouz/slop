@@ -26,8 +26,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Repair with the weapon's material, the re-roll, and none of vanilla's enchantments or rising
- * repair costs, not even in creative mode.
+ * Repair with the weapon's material, the re-roll, and none of vanilla's rising repair costs.
+ * Enchanting with books and combining two weapons stay vanilla's.
  */
 @Mixin(AnvilMenu.class)
 public abstract class AnvilMenuMixin extends ItemCombinerMenu {
@@ -81,11 +81,6 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         ItemStack weapon = getSlot(0).getItem();
         ItemStack addition = getSlot(1).getItem();
         boolean own = weapon.getItem() instanceof WeaponItem;
-        if (own && (addition.has(DataComponents.STORED_ENCHANTMENTS) || addition.isEnchanted())) {
-            getSlot(2).set(ItemStack.EMPTY);
-            cost.set(0);
-            return;
-        }
         AnvilReroll.offer(player, weapon, addition, itemName)
                 .ifPresent(offer -> {
                     repairItemCountCost = offer.materials();
@@ -93,7 +88,7 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
                     getSlot(2).set(offer.preview());
                     broadcastChanges();
                 });
-        // Other items keep vanilla's repair costs and enchanting.
+        // Other items keep vanilla's repair costs.
         if (!own) {
             return;
         }

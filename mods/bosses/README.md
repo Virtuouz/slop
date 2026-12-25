@@ -29,8 +29,35 @@ For operators.
 The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
+`/slop_bosses sky` breaks [the sky](SKY.md) like glass.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
+
+## Black hole
+
+A drawing of one, for fights to come: a black sphere, a thin ring round it and a turning disk whose
+far side shows bent over the sphere. It pulls and hurts nobody, is not saved, and needs no shader.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses hole open <position> [settings]` | Opens one, its disk turned towards you |
+| `/slop_bosses hole close` | Lets all of them collapse |
+
+The usual one is Doom's: violet with dust of lavender and white, gold sparks and a gold lip on the
+disk like her jewelry, its sphere 6 blocks in radius.
+
+Settings are written like `{preset:"doom_plain",speed:2.0f,seconds:15}`. `preset` is the look to start
+from: `doom`, `doom_plain` (without the gold) or
+`orange`. The rest changes it: `radius` of the sphere in blocks, `disk` (its reach in radii), `tilt`
+and `heading` of the disk in degrees, `speed`, the colors `hot`, `mid` and `cool`, `lift` (how bright
+the faintest parts of the disk are), the dust's `dust_far` and `dust_mid`, `accent` and
+`accent_amount` (the gold, from 0 to 1), `dust` (how many streaks), `reach` (how far out they start),
+`open_ticks`, `close_ticks`, and `seconds` until it collapses by itself. The glow at the end is
+weaker with the game's "Hide Lightning Flashes".
+
+For developers, in `hole`: `BlackHoles.open(level, at, HoleLook.DOOM, ticks)` gives a `BlackHole` to
+move or `collapse()`, and `HoleLook.aimedAt(viewer, lean, roll)` turns the disk for whoever should
+see it from its side. A disk seen from straight below or above looks like a plain ring.
 
 ## A fight
 

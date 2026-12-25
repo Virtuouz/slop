@@ -1,7 +1,7 @@
 # Unreleased
 
-The base for five bosses of their own. None has its fight yet. Morwenna, Celophane, Ondine and
-Frater 474 have their models.
+The base for five bosses of their own. None has its fight yet. Aveline, Morwenna, Celophane,
+Ondine and Frater 474 have their models.
 
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
@@ -19,5 +19,10 @@ Frater 474 have their models.
 - Force fields, places that pull, push or lift, for the fights to come. `/slop_bosses field place slop_bosses:doom` tries one.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
-- Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- The world remembers which of these bosses were slain, and each player which fights they were in.
 - Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
+- A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
+  shaders: `/slop_bosses hole`.
+- Scenes, for entrances: `/slop_bosses scene` and data pack files. Nothing plays one by itself yet.
+- A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
+  fade away while it is broken. The scene `slop_bosses:sky_break` shows it.
