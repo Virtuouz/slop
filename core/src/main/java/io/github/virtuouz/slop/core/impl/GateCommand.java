@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.Collection;
 import java.util.Set;
@@ -72,6 +73,9 @@ final class GateCommand {
         CommandSourceStack source = context.getSource();
         Set<ResourceLocation> known = known(source);
         send(source, "list", "%s gates", known.size());
+        if (!SlopCore.CONFIG.get().gates()) {
+            send(source, "off", "All gates are switched off in config/slop_core.json");
+        }
         for (ResourceLocation id : known) {
             boolean open = Gates.check(source.getServer(), id).open();
             boolean held = GateStore.of(source.getServer()).get(id) != null;

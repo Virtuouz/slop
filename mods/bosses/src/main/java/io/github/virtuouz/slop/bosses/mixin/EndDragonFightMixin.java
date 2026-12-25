@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Tells scenes that the dragon fight has ended. */
-@Mixin(EndDragonFight.class)
+// Applied after the core's, so that the dragon is remembered before scenes ask their gates.
+@Mixin(value = EndDragonFight.class, priority = 1100)
 abstract class EndDragonFightMixin {
     @Shadow @Final private ServerLevel level;
     @Shadow @Final private BlockPos origin;
