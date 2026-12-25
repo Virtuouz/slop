@@ -5,6 +5,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
+import io.github.virtuouz.slop.poi.planner.data.Exterior;
 import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
@@ -18,6 +19,7 @@ import io.github.virtuouz.slop.poi.world.outside.Surveyor;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -83,6 +85,36 @@ public final class OutsideGameTest implements FabricGameTest {
             }
         }
         enough(helper, plans);
+    }
+
+    /**
+     * A leaning spire overhangs itself on one side, so it is only checked for a way in: the loft in
+     * the middle of the tallest part stays dark.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "slopPoiOutside")
+    public void aLeaningSpireIsClosed(GameTestHelper helper) {
+        Recipe recipe = OutsideSamples.recipe("keep_pale");
+        int plans = 0;
+        for (long seed = 0; seed < 12; seed++) {
+            Drawn drawn = Drawn.of(recipe, seed, LAND.get(0), LAND.get(0), true, true);
+            if (drawn == null) {
+                continue;
+            }
+            plans++;
+            Box box =
+                    drawn.plan.volumes().stream()
+                            .map(Volume::box)
+                            .max(Comparator.comparingInt(b -> b.from().y() + b.height()))
+                            .orElseThrow();
+            BlockPos loft =
+                    new BlockPos(
+                            box.from().x() + box.width() / 2,
+                            box.from().y() + box.height(),
+                            box.from().z() + box.length() / 2);
+            helper.assertTrue(!drawn.sky().contains(loft), "An open spire, keep_pale " + seed);
+        }
+        helper.assertTrue(plans >= 6, "Only " + plans + " plans");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "slopPoiOutside")
@@ -383,6 +415,10 @@ public final class OutsideGameTest implements FabricGameTest {
                     helper.assertTrue(
                             drawn.built(new BlockPos(x, top, z)) || roof > top,
                             "A hole over " + x + " " + z + " of " + what);
+                    // A turret's spire overhangs the roof beside it: open air under it is no hole.
+                    if (underSpire(drawn, x, z)) {
+                        continue;
+                    }
                     for (int y = top + 1; y < roof; y++) {
                         helper.assertTrue(
                                 !sky.contains(new BlockPos(x, y, z)),
@@ -398,6 +434,19 @@ public final class OutsideGameTest implements FabricGameTest {
                 }
             }
         }
+    }
+
+    /** Whether the column is within the two blocks a turret on some corner reaches out. */
+    private static boolean underSpire(Drawn drawn, int x, int z) {
+        return drawn.plan.volumes().stream()
+                .map(Volume::box)
+                .anyMatch(box -> {
+                    int fromX = x - box.from().x();
+                    int fromZ = z - box.from().z();
+                    boolean atX = Math.abs(fromX) <= 2 || Math.abs(fromX - box.width() + 1) <= 2;
+                    boolean atZ = Math.abs(fromZ) <= 2 || Math.abs(fromZ - box.length() + 1) <= 2;
+                    return atX && atZ;
+                });
     }
 
     private static void nothingFloats(GameTestHelper helper, Drawn drawn, String what) {
@@ -553,6 +602,27 @@ public final class OutsideGameTest implements FabricGameTest {
                 IntBinaryOperator land,
                 IntBinaryOperator real,
                 boolean whole,
+                boolean leaning) {
+            return of(recipe, seed, land, real, whole, leaning, Integer.MIN_VALUE);
+        }
+
+        static Drawn of(
+                Recipe recipe,
+                long seed,
+                IntBinaryOperator land,
+                IntBinaryOperator real,
+                boolean whole,
+                int sea) {
+            return of(recipe, seed, land, real, whole, false, sea);
+        }
+
+        static Drawn of(
+                Recipe recipe,
+                long seed,
+                IntBinaryOperator land,
+                IntBinaryOperator real,
+                boolean whole,
+                boolean leaning,
                 int sea) {
             int side = recipe.poi().size().width().max();
             boolean under = recipe.poi().site().kind().equals("slop_poi:underground");
@@ -579,7 +649,20 @@ public final class OutsideGameTest implements FabricGameTest {
                                         .map(s -> new Weighted(s.id(), s.weight()))
                                         .toList(),
                                 style.windowShapes(),
-                                style.outside());
+                                // No features either, or else a leaning spire on every place.
+                                style.outside()
+                                        .map(o ->
+                                                new Exterior(
+                                                        o.walls(),
+                                                        o.roof(),
+                                                        o.windows(),
+                                                        leaning
+                                                                ? List.of(
+                                                                        new Exterior.Feature(
+                                                                                "slop_poi:leaning_spire",
+                                                                                1,
+                                                                                List.of()))
+                                                                : List.of())));
                 history = new History(0, history.mobs(), history.loot(), history.light());
             }
             PoiWorld.BUILDER.build(

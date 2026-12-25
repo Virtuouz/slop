@@ -287,12 +287,9 @@ final class Roofs {
                 // Corbels under it, narrowing to the corner.
                 if (outside && (i != -dx && j != -dz)) {
                     Direction in =
-                            i == dx ? Direction.EAST : j == dz ? Direction.SOUTH : Direction.EAST;
-                    if (i == dx) {
-                        in = dx > 0 ? Direction.WEST : Direction.EAST;
-                    } else if (j == dz) {
-                        in = dz > 0 ? Direction.NORTH : Direction.SOUTH;
-                    }
+                            i == dx
+                                    ? (dx > 0 ? Direction.WEST : Direction.EAST)
+                                    : (dz > 0 ? Direction.NORTH : Direction.SOUTH);
                     pen.set(x, low - 1, z, paint.stair(x, low - 1, z, Palette.STAIR, in, true));
                 }
             }
