@@ -1,10 +1,12 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.Gear;
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
-import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
 import java.util.List;
@@ -194,13 +196,19 @@ public final class Rework {
         if (slot < 0 || slot >= slots) {
             return refuse("gem.no_slot");
         }
-        if (!gem.is(GemItem.ITEM)) {
+        // Another mod's gem item goes in as well, if its gem is for weapons.
+        Optional<ResourceLocation> id = Gear.gemOf(gem);
+        if (id.isEmpty()) {
             return refuse("gem.missing");
         }
-        if (GemItem.data(registries, gem).isEmpty()) {
+        Optional<GemData> data = Gear.gem(registries, id.get());
+        if (data.isEmpty()) {
             return refuse("gem.unknown");
         }
-        if (Weapons.data(weapon).gems().contains(gem.get(GemItem.GEM))) {
+        if (!data.get().slots().contains(GearSlot.WEAPON)) {
+            return refuse("gem.wrong_slot");
+        }
+        if (Weapons.data(weapon).gems().contains(id.get())) {
             return refuse("gem.twice");
         }
         return Optional.empty();
@@ -224,10 +232,11 @@ public final class Rework {
         }
         WeaponData data = Weapons.data(weapon);
         List<ResourceLocation> gems = new ArrayList<>(data.gems());
+        ResourceLocation id = Gear.gemOf(gem).orElseThrow();
         if (slot < gems.size()) {
-            gems.set(slot, gem.get(GemItem.GEM));
+            gems.set(slot, id);
         } else {
-            gems.add(gem.get(GemItem.GEM));
+            gems.add(id);
         }
         Weapons.write(weapon, data.withGems(gems));
         gem.shrink(1);

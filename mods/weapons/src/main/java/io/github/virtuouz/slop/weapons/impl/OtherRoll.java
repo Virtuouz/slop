@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ import net.minecraft.world.item.component.CustomData;
  */
 record OtherRoll(
         Optional<ResourceLocation> rarity,
-        List<WeaponData.Effect> effects,
+        List<RolledEffect> effects,
         List<ResourceLocation> gems) {
     private static final String KEY = SlopWeapons.MOD_ID + ":roll";
 
@@ -28,7 +29,7 @@ record OtherRoll(
                                     ResourceLocation.CODEC
                                             .optionalFieldOf("rarity")
                                             .forGetter(OtherRoll::rarity),
-                                    WeaponData.Effect.CODEC
+                                    RolledEffect.CODEC
                                             .listOf()
                                             .optionalFieldOf("effects", List.of())
                                             .forGetter(OtherRoll::effects),

@@ -3,12 +3,14 @@ package io.github.virtuouz.slop.core;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.impl.DragonMemory;
 import io.github.virtuouz.slop.core.impl.FactRules;
+import io.github.virtuouz.slop.core.impl.GateRules;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
 import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
 import io.github.virtuouz.slop.core.impl.perf.Recorder;
 import io.github.virtuouz.slop.core.impl.perf.SharedParts;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.packs.PackType;
@@ -30,6 +32,8 @@ public final class SlopCore implements ModInitializer {
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> SlopCommand.register(dispatcher));
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new FactRules());
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new GateRules());
         DragonMemory.register();
+        ServerLifecycleEvents.SERVER_STARTED.register(GateRules::warnUnreachable);
     }
 }

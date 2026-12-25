@@ -4,7 +4,6 @@ import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,9 +42,13 @@ public interface Searches {
 
     /** The one for this game. */
     static Searches create() {
-        // The class that needs the core is only loaded if it is there.
-        return FabricLoader.getInstance().isModLoaded("slop_core")
-                ? new CoreSearches()
-                : new OwnThread();
+        // Asked for the class, not the mod: an older core has no jobs. The one that needs it is only
+        // loaded if it is there.
+        boolean jobs =
+                Searches.class
+                                .getClassLoader()
+                                .getResource("io/github/virtuouz/slop/core/api/jobs/Jobs.class")
+                        != null;
+        return jobs ? new CoreSearches() : new OwnThread();
     }
 }

@@ -1,0 +1,4 @@
+{
+  "opens_when": { "fact": "slop_core_test:x", "atleast": 3 },
+  "hint": "Misspelt"
+}

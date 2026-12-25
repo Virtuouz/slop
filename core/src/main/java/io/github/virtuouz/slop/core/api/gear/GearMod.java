@@ -1,0 +1,52 @@
+package io.github.virtuouz.slop.core.api.gear;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/** What a mod with a kind of gear tells the core. See {@link Gear#register}. */
+public interface GearMod {
+    /**
+     * The mod's own data pack registry of effects, which it registers itself. An effect is looked
+     * up by its ID in those of all gear mods.
+     */
+    ResourceKey<Registry<Loaded<EffectData>>> effects();
+
+    /** The mod's own data pack registry of gems, if it has gems. */
+    default Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
+        return Optional.empty();
+    }
+
+    /**
+     * The most gems at work on weapons together, from the mod's config. Only for a mod whose pieces
+     * are weapons; what is worn follows the core's {@code armor_gems}.
+     */
+    default OptionalInt weaponGemLimit() {
+        return OptionalInt.empty();
+    }
+
+    /** The color of the item's name, such as its rarity's, if it is one of this mod's gear. */
+    default Optional<TextColor> nameColor(ItemStack stack, HolderLookup.Provider registries) {
+        return Optional.empty();
+    }
+
+    /** The gem this item is, if it is one of this mod's gem items. */
+    default Optional<ResourceLocation> gemOf(ItemStack stack) {
+        return Optional.empty();
+    }
+
+    /** The new roll at the anvil, if this gear has one. */
+    default Optional<GearReroll> reroll() {
+        return Optional.empty();
+    }
+
+    /** The pieces of this kind the player holds or wears, the most important first. */
+    List<GearPiece> worn(Player player);
+}

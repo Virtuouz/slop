@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.weapons.api.score.EnchantmentPower;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
@@ -58,10 +60,12 @@ public final class Enchanting {
     }
 
     /**
-     * The damage with enchantments, for the tooltip. What only hurts some targets, as Smite does,
-     * gets its own line. The player's game can't ask vanilla, so the effects are read here.
+     * The damage with enchantments, for the tooltip, indented under their list. What only hurts
+     * some targets, as Smite does, gets its own line. The player's game can't ask vanilla, so the
+     * effects are read here.
      */
-    static void describe(List<Component> lines, ItemStack stack, HolderLookup.Provider registries) {
+    public static void describe(
+            List<Component> lines, ItemStack stack, HolderLookup.Provider registries) {
         ItemEnchantments enchantments =
                 stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         double perHit = perHit(registries, stack);
@@ -87,12 +91,11 @@ public final class Enchanting {
             }
         }
         if (always != sword) {
-            Details.add(
+            add(
                     lines,
                     Component.translatable(
-                                    "tooltip.slop_weapons.enchanted_damage",
-                                    shown(damage + (always - sword) * perHit))
-                            .withStyle(ChatFormatting.GRAY));
+                            "tooltip.slop_weapons.enchanted_damage",
+                            shown(damage + (always - sword) * perHit)));
         }
         for (Holder<Enchantment> enchantment : some) {
             double value = always;
@@ -106,14 +109,31 @@ public final class Enchanting {
                                             (float) value);
                 }
             }
-            Details.add(
+            add(
                     lines,
                     Component.translatable(
-                                    "tooltip.slop_weapons.enchanted_damage.some",
-                                    enchantment.value().description(),
-                                    shown(damage + (value - sword) * perHit))
-                            .withStyle(ChatFormatting.GRAY));
+                            against(enchantment),
+                            shown(damage + (value - sword) * perHit),
+                            enchantment.value().description()));
         }
+    }
+
+    private static void add(List<Component> lines, Component line) {
+        TooltipLines.add(lines, Component.literal(" ").append(line).withStyle(ChatFormatting.GRAY));
+    }
+
+    /**
+     * The line for one enchantment's targets. A language may name them, as {@code
+     * tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>}, which spares saying
+     * the enchantment's name right below the list.
+     */
+    private static String against(Holder<Enchantment> enchantment) {
+        String any = "tooltip.slop_weapons.enchanted_damage.some";
+        return enchantment
+                .unwrapKey()
+                .map(key -> key.location().toLanguageKey(any))
+                .filter(Language.getInstance()::has)
+                .orElse(any);
     }
 
     private static List<ConditionalEffect<EnchantmentValueEffect>> effects(

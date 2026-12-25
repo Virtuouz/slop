@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
  * @param reach how far out the dust starts, in blocks
  * @param openTicks how long it takes to open
  * @param closeTicks how long it takes to collapse; its last glow follows
+ * @param uneven how unevenly the disk turns and how much it rocks, from not at all at 0 to 1
  */
 public record HoleLook(
         float radius,
@@ -29,7 +30,8 @@ public record HoleLook(
         int dust,
         float reach,
         int openTicks,
-        int closeTicks) {
+        int closeTicks,
+        float uneven) {
     /** How long the short glow after the collapse takes to fade. */
     public static final int GLOW_TICKS = 30;
 
@@ -77,7 +79,7 @@ public record HoleLook(
      * its dust are for the fight to set.
      */
     public static final HoleLook DOOM =
-            new HoleLook(6, 4.5F, 12, 0, 1, Colors.DOOM, 220, 36, 60, 30);
+            new HoleLook(6, 4.5F, 12, 0, 1, Colors.DOOM, 220, 36, 60, 30, 0);
 
     /** The same without the gold. */
     public static final HoleLook DOOM_PLAIN =
@@ -107,7 +109,8 @@ public record HoleLook(
                                     whole("open_ticks", 1, 1200, DOOM.openTicks)
                                             .forGetter(HoleLook::openTicks),
                                     whole("close_ticks", 1, 1200, DOOM.closeTicks)
-                                            .forGetter(HoleLook::closeTicks))
+                                            .forGetter(HoleLook::closeTicks),
+                                    number("uneven", 0, 1, 0).forGetter(HoleLook::uneven))
                             .apply(i, HoleLook::new));
 
     private static MapCodec<Float> number(String name, float min, float max, float usual) {
@@ -157,11 +160,51 @@ public record HoleLook(
                 dust,
                 reach,
                 openTicks,
-                closeTicks);
+                closeTicks,
+                uneven);
     }
 
     public HoleLook withColors(Colors with) {
         return new HoleLook(
-                radius, disk, tilt, heading, speed, with, dust, reach, openTicks, closeTicks);
+                radius,
+                disk,
+                tilt,
+                heading,
+                speed,
+                with,
+                dust,
+                reach,
+                openTicks,
+                closeTicks,
+                uneven);
+    }
+
+    public HoleLook withUneven(float by) {
+        return new HoleLook(
+                radius, disk, tilt, heading, speed, colors, dust, reach, openTicks, closeTicks, by);
+    }
+
+    /** The seconds of turning after this many: they stall and catch up when it is uneven. */
+    public double turningSeconds(double seconds) {
+        return seconds + uneven * (0.3 * Math.sin(2.1 * seconds) + 0.12 * Math.sin(4.7 * seconds));
+    }
+
+    /** The look as it is at this moment, its disk rocking when it is uneven. */
+    public HoleLook rocked(double seconds) {
+        if (uneven <= 0) {
+            return this;
+        }
+        return new HoleLook(
+                radius,
+                disk,
+                tilt + (float) (uneven * 9 * Math.sin(1.7 * seconds)),
+                heading + (float) (uneven * 7 * Math.sin(1.1 * seconds)),
+                speed,
+                colors,
+                dust,
+                reach,
+                openTicks,
+                closeTicks,
+                uneven);
     }
 }

@@ -1,20 +1,33 @@
 package io.github.virtuouz.slop.weapons.mixin;
 
+import io.github.virtuouz.slop.weapons.impl.Enchanting;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponItem;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipProvider;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Wear stops at 0 durability, so a weapon is never gone. */
+/**
+ * Wear stops at 0 durability, so a weapon is never gone. And the damage with enchantments stands
+ * under their list in the tooltip.
+ */
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
     @Inject(
@@ -52,5 +65,26 @@ public abstract class ItemStackMixin {
         if (Weapons.isBroken(stack)) {
             Weapons.refresh(stack, level.registryAccess());
         }
+    }
+
+    @Inject(method = "addToTooltip", at = @At("TAIL"))
+    private <T extends TooltipProvider> void slopWeapons$enchanted(
+            DataComponentType<T> type,
+            Item.TooltipContext context,
+            Consumer<Component> tooltip,
+            TooltipFlag flag,
+            CallbackInfo callback) {
+        ItemStack stack = (ItemStack) (Object) this;
+        HolderLookup.Provider registries = context.registries();
+        if (type != DataComponents.ENCHANTMENTS
+                || registries == null
+                || !(stack.getItem() instanceof WeaponItem)
+                || stack.has(WeaponComponent.PREVIEW)
+                || stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP)) {
+            return;
+        }
+        List<Component> lines = new ArrayList<>();
+        Enchanting.describe(lines, stack, registries);
+        lines.forEach(tooltip);
     }
 }
