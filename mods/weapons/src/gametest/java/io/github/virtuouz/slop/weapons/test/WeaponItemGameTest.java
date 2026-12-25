@@ -195,7 +195,7 @@ public final class WeaponItemGameTest implements FabricGameTest {
                             !repaired.isEmpty() && repaired.getDamageValue() < 900,
                             "Bone should repair it");
                     Weapons.refresh(repaired, player.registryAccess());
-                    near(helper, 12.8 * 0.94 * 1.1 / 0.8, damage(repaired), "Repaired");
+                    near(helper, 12.8 * 0.94 * 0.9 * 1.1 / 0.8, damage(repaired), "Repaired");
                 });
     }
 

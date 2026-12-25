@@ -17,6 +17,8 @@ for: server
 - `block.cost_base`: What every block costs.
 - `block.cost_per_damage`: What it costs more for each point of damage it stops.
 - `block.cost_max`: The most a block costs.
+- `block.max_reduction`: The most a weapon's block stops, however good armor and weapon are together. 1 is all of a hit.
+- `block.min_cost_factor`: The least that armor and weapon together leave of what a block costs.
 - `block.shield_cost_factor`: The part of that a shield costs.
 - `block.shield_angle`: How far around a shield blocks, in degrees.
 - `block.perfect_seconds`: How shortly before the hit a weapon has to be raised for a perfect block.

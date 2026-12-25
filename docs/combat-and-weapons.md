@@ -141,7 +141,18 @@ Entries are data pack registries, registered with `DynamicRegistries.registerSyn
 
 🟦 Head and handle each have their own material. The families metal, bone and arcane are the core's and mean the same on armor.
 
-Materials set durability and looks, never power, because power comes only from the score. [own]
+🟦 (decided by the owner later, issues #302 and #305; it replaces "materials never change power") What a weapon is made of has an advantage and a price. Metal is balanced, bone protects and does less damage, arcane is to find lesser spells and pay for them. First numbers, in `data/slop_core/slop_weapons/material_family/`, or single ones in a material's `trade`:
+
+| | Damage | Blocks let through | Blocks cost | Armor while held | Durability |
+|---|---|---|---|---|---|
+| Metal | 1 | 1 | 1 | 0 | the material's |
+| Bone | 0.9 | 0.8 | 0.75 | +2 | the material's |
+| Arcane, once there are spells (#306) | 0.88 | 1 | 1 | 0 | x 0.67 |
+
+- The head counts for two thirds, the handle for one.
+- Until there are spells, arcane neither gains nor pays (`only_with_spells`). `LesserSpells` in the code is the one place that says whether there are any and how likely one is.
+- Without Slop Combat bone gives 4 armor and 0.1 knockback resistance instead of all that.
+- [own] Armor counts in the main hand only, and a pair blocks with the average of both weapons. The engine's `block.max_reduction` (0.8) and `block.min_cost_factor` (0.5) limit what armor, material and anything later do together.
 
 `effect/bleeding.json`
 
@@ -197,6 +208,8 @@ raw     = B - sum(points)
 damage  = raw x damage_factor / (attack_speed x speed_factor)
 effect  = points / price
 ```
+
+A material's damage factor comes last and changes neither score nor budget: the score counts the whole weapon, and what the factor takes pays for what the material gives. So of two weapons with one score, the one of bone is as good, but hits less hard. Effects and enchantments keep their strength. [own]
 
 So the tier is the item's *total* power: an item with strong effects hits a little less hard than a plain one of the same score. Rarity gives more ways to fight, not more power. [own, follows from "tier = total power"]
 
@@ -344,7 +357,7 @@ The two first gems [own] work without the engine:
 | Return | 20 per second, 1 s after last use |
 | Roll | 25 |
 | Heavy attack | 20 |
-| Block | 5 + 1 per point of damage prevented, at most 40 |
+| Block | 5 + 1 per point of damage prevented, at most 40; less with bone or heavy armor |
 
 Too little stamina means no roll or heavy attack. Creative mode uses none.
 

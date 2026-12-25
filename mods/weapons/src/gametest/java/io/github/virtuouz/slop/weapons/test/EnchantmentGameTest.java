@@ -157,7 +157,8 @@ public final class EnchantmentGameTest implements FabricGameTest {
                     player.setGameMode(GameType.SURVIVAL);
                     Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(1, 2, 1));
                     Mob zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(2, 2, 2));
-                    double[] hit = {8, 5.76, 17.6};
+                    // Bone takes a tenth of the weapon's own damage, but nothing of theirs.
+                    double[] hit = {8 * 0.9, 5.76 * 0.9, 17.6 * 0.9};
                     double[] perHit = {1, 0.72, 2.2};
                     for (int i = 0; i < WEAPONS.size(); i++) {
                         ItemStack stack = weapon(WEAPONS.get(i));
@@ -363,7 +364,7 @@ public final class EnchantmentGameTest implements FabricGameTest {
         String lines = tooltip(helper, sword);
         helper.assertTrue(
                 lines.contains("tooltip.slop_weapons.enchanted_damage'")
-                        && lines.contains("11.0")
+                        && lines.contains("10.2")
                         && lines.contains("enchantment.minecraft.sharpness"),
                 lines);
         int damage = lines.indexOf("tooltip.slop_weapons.enchanted_damage'");
@@ -378,7 +379,7 @@ public final class EnchantmentGameTest implements FabricGameTest {
         lines = tooltip(helper, sword);
         helper.assertTrue(
                 lines.contains("tooltip.slop_weapons.enchanted_damage.some")
-                        && lines.contains("20.5"),
+                        && lines.contains("19.7"),
                 lines);
         helper.succeed();
     }
