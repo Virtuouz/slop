@@ -320,8 +320,9 @@ def clip(entry):
             joined = f"j{i}"
         length += b - a - (BLEND if i else 0)
     target = OUT / f"{entry['id']}.mp4"
+    # Browsers only play 4:2:0, and joining would make it 4:4:4.
     for crf in range(23, 40, 2):
-        run("-i", OUT / f"{entry['id']}.mkv", "-filter_complex", ";".join(graph), "-map", f"[{joined}]", "-an", "-c:v", "libx264", "-preset", "slow",
+        run("-i", OUT / f"{entry['id']}.mkv", "-filter_complex", ";".join(graph), "-map", f"[{joined}]", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "slow",
             "-crf", crf, "-threads", 4, "-movflags", "+faststart", "-map_metadata", -1, target)
         if target.stat().st_size <= entry["bytes"]:
             break

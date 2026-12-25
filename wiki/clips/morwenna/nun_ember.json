@@ -10,5 +10,8 @@
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java",
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/EmberBall.java"
   ],
-  "fingerprint": "b841c64dbc91a69e"
+  "fingerprint": "b841c64dbc91a69e",
+  "video": "nun_ember.mp4",
+  "asset": "morwenna-nun_ember-0644e0ed.mp4",
+  "sha256": "0644e0edc487e6a7a1ef42f00c776326bf5dd94d1d0725efb2cf15dc904b8a10"
 }
