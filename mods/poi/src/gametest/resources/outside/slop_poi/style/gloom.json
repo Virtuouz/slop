@@ -175,7 +175,9 @@
      "id": "slop_poi:parapet",
      "weight": 2
     }
-   ]
+   ],
+   "turrets": true,
+   "crest": true
   },
   "windows": {
    "sacred": "slop_poi:lancet",

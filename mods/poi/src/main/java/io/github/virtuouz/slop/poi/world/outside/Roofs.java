@@ -23,6 +23,12 @@ final class Roofs {
     /** The most a roof rises, so that wide halls don't become mountains. */
     private static final int MOST = 12;
 
+    /** A wider volume than this carries no spire: it would be a heap, and a heap that leans. */
+    private static final int SPIRE = 13;
+
+    /** About how wide one gable of a wide roof is. */
+    private static final float BAY = 12;
+
     /**
      * @param ridgeAlongX whether a gable's ridge runs along x
      * @param lean the side a spire leans to, or null
@@ -70,7 +76,14 @@ final class Roofs {
                 // The corners are cut, which makes it look round.
                 return Math.min(Math.min(inX, inZ), (inX + inZ) * 2 / 3);
             }
-            return ridgeAlongX ? inZ : inX;
+            // A wide roof is several gables side by side, not one with its top cut off.
+            int across = ridgeAlongX ? z - z0() : x - x0();
+            int span = ridgeAlongX ? z1() - z0() + 1 : x1() - x0() + 1;
+            double width = (double) span / Math.max(1, Math.round(span / BAY));
+            int bay = (int) (across / width);
+            int from = (int) Math.ceil(bay * width);
+            int to = (int) Math.ceil((bay + 1) * width) - 1;
+            return Math.max(0, Math.min(across - from, to - across));
         }
     }
 
@@ -90,7 +103,7 @@ final class Roofs {
                             : style.roofShapes();
             String shape = pick(shapes, job.paint().share(i, 0, 0, 21));
             // A cone needs a near square.
-            if (shape.equals(CONE) && Math.abs(box.width() - box.length()) > 4) {
+            if (shape.equals(CONE) && (Math.abs(box.width() - box.length()) > 4 || !slender(box))) {
                 shape = STEEP;
             }
             boolean alongX = box.width() >= box.length();
@@ -101,7 +114,7 @@ final class Roofs {
                                 || box.from().x() >= main.from().x() + main.width() - 1;
             }
             Direction lean = null;
-            if (leaning != null && i == highest() && !shape.equals(PARAPET)) {
+            if (leaning != null && i == highest() && slender(box) && !shape.equals(PARAPET)) {
                 shape = CONE;
                 lean = Direction.from2DDataValue((int) (job.paint().share(0, 0, 0, 22) * 4));
             }
@@ -109,6 +122,10 @@ final class Roofs {
             int pitch = lean != null ? Math.max(2, look.pitch()) : look.pitch();
             roofs.add(new Roof(volume, shape, Job.top(box), pitch, over, alongX, lean));
         }
+    }
+
+    private static boolean slender(Box box) {
+        return Math.max(box.width(), box.length()) <= SPIRE;
     }
 
     private int highest() {
@@ -192,6 +209,134 @@ final class Roofs {
             }
         }
         flashing();
+        if (job.look().roof().crest()) {
+            roofs.forEach(this::crest);
+        }
+        if (job.look().roof().turrets()) {
+            roofs.forEach(this::turrets);
+        }
+    }
+
+    /** Spikes along the ridges. */
+    private void crest(Roof roof) {
+        if (!roof.shape().equals(STEEP) || roof.lean() != null) {
+            return;
+        }
+        Pen pen = job.pen();
+        Direction across = roof.ridgeAlongX() ? Direction.SOUTH : Direction.EAST;
+        for (int x = roof.x0(); x <= roof.x1(); x++) {
+            for (int z = roof.z0(); z <= roof.z1(); z++) {
+                if (!pen.reaches(x, z) || hidden(roof, x, z)) {
+                    continue;
+                }
+                int rise = roof.rise(x, z);
+                boolean ridge =
+                        rise > 0
+                                && roof.rise(x + across.getStepX(), z + across.getStepZ()) <= rise
+                                && roof.rise(x - across.getStepX(), z - across.getStepZ()) <= rise;
+                if (ridge && Math.floorMod(roof.ridgeAlongX() ? x : z, 2) == 0) {
+                    int y = roof.eave() + rise + 1;
+                    pen.set(x, y, z, job.paint().state(x, y, z, Palette.RAIL));
+                }
+            }
+        }
+    }
+
+    /**
+     * Turrets hung on the corners, each with its own spire. Not all of them are still there, and no
+     * two places have the same ones.
+     */
+    private void turrets(Roof roof) {
+        Box box = roof.volume().box();
+        if (box.width() < 7 || box.length() < 7 || roof.lean() != null) {
+            return;
+        }
+        for (int corner = 0; corner < 4; corner++) {
+            int dx = (corner & 1) == 0 ? -1 : 1;
+            int dz = (corner & 2) == 0 ? -1 : 1;
+            int x = dx < 0 ? box.from().x() : box.from().x() + box.width() - 1;
+            int z = dz < 0 ? box.from().z() : box.from().z() + box.length() - 1;
+            double share = job.paint().share(x, box.from().y(), z, 34);
+            if (share > 0.75 || hidden(roof, x, z) || job.taken(x + dx, roof.eave(), z + dz, box)) {
+                continue;
+            }
+            turret(roof, x, z, dx, dz, 2 + (int) (share * 6));
+        }
+    }
+
+    private void turret(Roof roof, int cx, int cz, int dx, int dz, int above) {
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        int eave = roof.eave();
+        Box box = roof.volume().box();
+        int low = Math.max(box.from().y() + 4, eave - 3);
+        int high = eave + above;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                int x = cx + i;
+                int z = cz + j;
+                boolean outside = !Job.covers(box, x, z);
+                for (int y = low; y <= high; y++) {
+                    // A dark slot in each face, high up.
+                    boolean slot = y == high - 1 && above > 3 && (i == 0) != (j == 0);
+                    if (outside || y > eave) {
+                        Palette.Role role = slot ? Palette.WINDOW : Palette.WALL;
+                        pen.set(x, y, z, paint.state(x, y, z, y == high ? Palette.TRIM : role));
+                    }
+                }
+                // Corbels under it, narrowing to the corner.
+                if (outside && (i != -dx && j != -dz)) {
+                    Direction in =
+                            i == dx ? Direction.EAST : j == dz ? Direction.SOUTH : Direction.EAST;
+                    if (i == dx) {
+                        in = dx > 0 ? Direction.WEST : Direction.EAST;
+                    } else if (j == dz) {
+                        in = dz > 0 ? Direction.NORTH : Direction.SOUTH;
+                    }
+                    pen.set(x, low - 1, z, paint.stair(x, low - 1, z, Palette.STAIR, in, true));
+                }
+            }
+        }
+        int lampX = cx + dx;
+        int lampZ = cz + dz;
+        if (paint.lit(lampX, low - 2, lampZ)) {
+            pen.set(lampX, low - 2, lampZ, paint.lantern(lampX, low - 2, lampZ, true));
+        }
+        spire(cx, high + 1, cz);
+    }
+
+    /** A thin pointed cap, five wide at its foot. */
+    private void spire(int cx, int from, int cz) {
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        int[] wide = {2, 1, 1, 1, 0, 0, 0};
+        for (int k = 0; k < wide.length; k++) {
+            int r = wide[k];
+            int y = from + k;
+            for (int i = -r; i <= r; i++) {
+                for (int j = -r; j <= r; j++) {
+                    boolean rim = Math.abs(i) == r || Math.abs(j) == r;
+                    if (r == 2 && Math.abs(i) == 2 && Math.abs(j) == 2
+                            || r == 1 && k >= 3 && i != 0 && j != 0) {
+                        continue;
+                    }
+                    int x = cx + i;
+                    int z = cz + j;
+                    if (r > 0 && rim && (i == 0 || j == 0 || r == 2)) {
+                        Direction in =
+                                Math.abs(i) >= Math.abs(j)
+                                        ? (i > 0 ? Direction.WEST : Direction.EAST)
+                                        : (j > 0 ? Direction.NORTH : Direction.SOUTH);
+                        pen.set(x, y, z, paint.stair(x, y, z, Palette.ROOF_STAIR, in, false));
+                    } else {
+                        pen.set(x, y, z, paint.state(x, y, z, Palette.ROOF));
+                    }
+                }
+            }
+        }
+        for (int y = from + wide.length; y < from + wide.length + 2; y++) {
+            pen.set(cx, y, cz, paint.state(cx, y, cz, Palette.RAIL));
+        }
     }
 
     /** Closes the space under a roof above the walls. */

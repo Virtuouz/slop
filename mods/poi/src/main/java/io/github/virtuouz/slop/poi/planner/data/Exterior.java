@@ -31,8 +31,9 @@ public record Exterior(
      * @param overhang how far it reaches past the walls
      * @param tower shapes for towers, instead of {@code roof_shapes}
      */
-    public record Roof(int pitch, int overhang, List<Weighted> tower) {
-        static final Roof DEFAULT = new Roof(1, 1, List.of());
+    public record Roof(
+            int pitch, int overhang, List<Weighted> tower, boolean turrets, boolean crest) {
+        static final Roof DEFAULT = new Roof(1, 1, List.of(), false, false);
     }
 
     /**
@@ -93,7 +94,11 @@ public record Exterior(
                                                             Weighted.CODEC.listOf(),
                                                             "tower",
                                                             List.of())
-                                                    .forGetter(Roof::tower))
+                                                    .forGetter(Roof::tower),
+                                            Fields.optional(Codec.BOOL, "turrets", false)
+                                                    .forGetter(Roof::turrets),
+                                            Fields.optional(Codec.BOOL, "crest", false)
+                                                    .forGetter(Roof::crest))
                                     .apply(instance, Roof::new)));
 
     private static final Codec<Feature> FEATURE =

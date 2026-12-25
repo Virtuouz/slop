@@ -219,6 +219,8 @@ Everything in it is optional.
 | `roof.overhang` | 1 | 0 to 2 |
 | `roof.tower` | `roof_shapes` | Choices of roof shapes for towers |
 | `windows` | | A window shape by room category or room id. Other rooms pick from `window_shapes`; treasure and secret rooms have none, defense rooms slits and prisons grates |
+| `roof.turrets` | false | Turrets with spires hung on the corners of the larger parts, not on all of them |
+| `roof.crest` | false | Spikes along the ridges |
 | `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge` or `gibbet`. A place has at most one |
 
 Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, `accent`,

@@ -143,14 +143,16 @@
    "cornice": "slop_poi:ledge"
   },
   "roof": {
-   "pitch": 3,
+   "pitch": 2,
    "overhang": 1,
    "tower": [
     {
      "id": "slop_poi:cone",
      "weight": 1
     }
-   ]
+   ],
+   "turrets": true,
+   "crest": true
   },
   "windows": {
    "defense": "slop_poi:slit"
