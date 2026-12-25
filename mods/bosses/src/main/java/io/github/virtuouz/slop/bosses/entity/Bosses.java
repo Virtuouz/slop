@@ -77,100 +77,107 @@ public final class Bosses {
                             .withOwnDeath()
                             .withEgg(0x3c2c3c, 0xf08428),
                     new BossKind(
-                            "morwenna",
-                            2,
-                            6,
-                            5,
-                            false,
-                            0,
-                            true,
-                            BossBarColor.RED,
-                            10,
-                            9,
-                            List.of(new PartSpec("face", 0, 4.8, 0.4, 1.5F, 1.5F)),
-                            Map.of(
-                                    "",
-                                    Look.of("morwenna"),
-                                    "hand",
-                                    Look.of("morwenna_hand").textured("morwenna"),
-                                    "pool",
-                                    Look.of("morwenna_pool").textured("morwenna")),
-                            4,
-                            // Kneeling: her face down and forward, she herself lower.
-                            new WeakPose(
-                                    List.of(new PartSpec("face", 0, 2.6, 0.65, 1.5F, 1.5F)),
+                                    "morwenna",
+                                    2,
+                                    6,
+                                    5,
                                     false,
-                                    20,
-                                    24,
-                                    4.1F),
-                            0,
-                            BossConfig.Numbers::morwenna,
-                            MorwennaBehavior::new)
+                                    0,
+                                    true,
+                                    BossBarColor.RED,
+                                    10,
+                                    9,
+                                    List.of(new PartSpec("face", 0, 4.8, 0.4, 1.5F, 1.5F)),
+                                    Map.of(
+                                            "",
+                                            Look.of("morwenna"),
+                                            "hand",
+                                            Look.of("morwenna_hand").textured("morwenna"),
+                                            "pool",
+                                            Look.of("morwenna_pool").textured("morwenna")),
+                                    4,
+                                    // Kneeling: her face down and forward, she herself lower.
+                                    new WeakPose(
+                                            List.of(new PartSpec("face", 0, 2.6, 0.65, 1.5F, 1.5F)),
+                                            false,
+                                            20,
+                                            24,
+                                            4.1F),
+                                    0,
+                                    BossConfig.Numbers::morwenna,
+                                    MorwennaBehavior::new)
                             .withEgg(0x141018, 0xa01030),
                     new BossKind(
-                            "celophane",
-                            6,
-                            18,
-                            34,
-                            true,
-                            1.5F,
-                            true,
-                            BossBarColor.PURPLE,
-                            62,
-                            68,
-                            List.of(
-                                    new PartSpec("torso", 0, 23, 0, 5, 6),
-                                    new PartSpec("head", 0, 31.5, 1, 4.5F, 5.5F),
-                                    new PartSpec("hand_right", 6.7, 17.8, 4.5, 3, 3),
-                                    new PartSpec("hand_left", -7, 17.8, 2, 3, 3)),
-                            Map.of(
-                                    "",
-                                    Look.of("celophane"),
-                                    "arm",
-                                    Look.of("celophane_arm").textured("celophane")),
-                            5,
-                            // She bows onto her forearms, her face down where swords reach it.
-                            new WeakPose(
-                                            List.of(
-                                                    new PartSpec("torso", 0, 0.5, 3.5, 5, 3),
-                                                    new PartSpec("head", 0, 1, 8.7, 4.5F, 5.5F),
-                                                    new PartSpec("hand_right", 6, 0, 8.2, 3, 3),
-                                                    new PartSpec("hand_left", -6, 0, 8.2, 3, 3)),
-                                            true,
-                                            50,
-                                            50)
-                                    // Only her back and hips are still at her feet.
-                                    .withHeight(4),
-                            100,
-                            BossConfig.Numbers::celophane,
-                            DoomFight::new)
+                                    "celophane",
+                                    6,
+                                    18,
+                                    34,
+                                    true,
+                                    1.5F,
+                                    true,
+                                    BossBarColor.PURPLE,
+                                    62,
+                                    68,
+                                    List.of(
+                                            new PartSpec("torso", 0, 23, 0, 5, 6),
+                                            new PartSpec("head", 0, 31.5, 1, 4.5F, 5.5F),
+                                            new PartSpec("hand_right", 6.7, 17.8, 4.5, 3, 3),
+                                            new PartSpec("hand_left", -7, 17.8, 2, 3, 3)),
+                                    Map.of(
+                                            "",
+                                            Look.of("celophane"),
+                                            "arm",
+                                            Look.of("celophane_arm").textured("celophane")),
+                                    5,
+                                    // She bows onto her forearms, her face down where swords reach
+                                    // it.
+                                    new WeakPose(
+                                                    List.of(
+                                                            new PartSpec(
+                                                                    "torso", 0, 0.5, 3.5, 5, 3),
+                                                            new PartSpec(
+                                                                    "head", 0, 1, 8.7, 4.5F, 5.5F),
+                                                            new PartSpec(
+                                                                    "hand_right", 6, 0, 8.2, 3, 3),
+                                                            new PartSpec(
+                                                                    "hand_left", -6, 0, 8.2, 3, 3)),
+                                                    true,
+                                                    50,
+                                                    50)
+                                            // Only her back and hips are still at her feet.
+                                            .withHeight(4),
+                                    100,
+                                    BossConfig.Numbers::celophane,
+                                    DoomFight::new)
                             .withEgg(0x2c1c5c, 0xdcc8f4),
                     new BossKind(
-                            "ondine",
-                            1.2F,
-                            5.5F,
-                            5,
-                            false,
-                            0,
-                            false,
-                            BossBarColor.GREEN,
-                            12,
-                            9,
-                            // Her face, and the maw of her tail, which arches up past her right
-                            // shoulder.
-                            List.of(
-                                    new PartSpec("head", 0.1, 4, 0.1, 1.2F, 1.5F),
-                                    new PartSpec("tail", 1.6, 5.6, 0.8, 1.8F, 1.8F)),
-                            Map.of("", ONDINE, "pale", ONDINE.textured("ondine_pale")),
-                            3,
-                            // On her knees her head comes down, and the maw lies beside her.
-                            WeakPose.of(
-                                            new PartSpec("head", 0, 2.1, 0.8, 1.2F, 1.5F),
-                                            new PartSpec("tail", 3.4, 0, 0.6, 1.8F, 1.8F))
-                                    .withHeight(3.7F),
-                            0,
-                            BossConfig.Numbers::ondine,
-                            BossBehavior::new)
+                                    "ondine",
+                                    1.2F,
+                                    5.5F,
+                                    5,
+                                    false,
+                                    0,
+                                    false,
+                                    BossBarColor.GREEN,
+                                    12,
+                                    9,
+                                    // Her face, and the maw of her tail, which arches up past her
+                                    // right
+                                    // shoulder.
+                                    List.of(
+                                            new PartSpec("head", 0.1, 4, 0.1, 1.2F, 1.5F),
+                                            new PartSpec("tail", 1.6, 5.6, 0.8, 1.8F, 1.8F)),
+                                    Map.of("", ONDINE, "pale", ONDINE.textured("ondine_pale")),
+                                    3,
+                                    // On her knees her head comes down, and the maw lies beside
+                                    // her.
+                                    WeakPose.of(
+                                                    new PartSpec("head", 0, 2.1, 0.8, 1.2F, 1.5F),
+                                                    new PartSpec("tail", 3.4, 0, 0.6, 1.8F, 1.8F))
+                                            .withHeight(3.7F),
+                                    0,
+                                    BossConfig.Numbers::ondine,
+                                    BossBehavior::new)
                             .withEgg(0x6c4c6c, 0xb4cc3c),
                     new BossKind(
                                     "frater",
