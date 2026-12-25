@@ -1,5 +1,7 @@
 # Unreleased
 
+- The workbench shows the item as it will be before you press the button; point at it for its
+  tooltip. With Slop Armor it also takes rolled armor. Costs and results are as before.
 - Weapons are held raised in the third person, and swords and hammers of tiers IV and V larger,
   tier V a little more than IV. The size is data: `normal`, `large` and `huge`, set by weapon type
   and tier, a named weapon, loot, or `/slopweapons size <size>`. Looks only.
