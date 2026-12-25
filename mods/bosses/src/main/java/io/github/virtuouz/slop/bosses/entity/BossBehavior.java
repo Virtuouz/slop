@@ -59,6 +59,11 @@ public class BossBehavior {
         return 0;
     }
 
+    /** Whether its parts are where its weak state has them, for an attack in which it kneels. */
+    public boolean bows(Boss boss) {
+        return boss.isWeak();
+    }
+
     /** It has finished arriving. */
     public void arrived(Boss boss) {}
 

@@ -595,7 +595,8 @@ public class Boss extends Monster implements Animated {
 
     /** A step of the parts to where the weak state has them, or back. */
     private void bend() {
-        int ticks = isWeak() ? kind.weak().startTicks() : kind.weak().endTicks();
+        boolean down = behavior.bows(this);
+        int ticks = down ? kind.weak().startTicks() : kind.weak().endTicks();
         if (ticks <= 0) {
             double farthest =
                     kind.weak().parts().stream()
@@ -604,7 +605,7 @@ public class Boss extends Monster implements Animated {
                             .orElse(0);
             ticks = Math.max(1, (int) Math.ceil(farthest / BOW_SPEED));
         }
-        bent = Math.clamp(bent + (isWeak() ? 1.0 : -1.0) / ticks, 0, 1);
+        bent = Math.clamp(bent + (down ? 1.0 : -1.0) / ticks, 0, 1);
     }
 
     /**

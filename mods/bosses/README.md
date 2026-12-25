@@ -143,14 +143,34 @@ itself; its color and light come back over about a second, and go again more slo
 awake it is a little larger and breathes, and the rest of him goes darker. His fight (#231) wakes
 each one for its attack.
 
-**His attacks so far.** Which comes when, and every number, is in
+**His attacks.** Which comes when, and every number, is in
 `data/slop_bosses/boss_fight/bula.json` ([how](#attacks)). `/slop_bosses move <attack>` starts one now.
 
-- **The All-Seeing Gaze** (eye): a ray stands beside its prey for 2 seconds, then hunts it for 6,
-  faster than a sprint but slow to turn. Running through it is free, staying in it hurts more and
-  more. Solid blocks stop it, leaves don't.
-- **Vortex of Will** (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and
-  after 2.5 more a burst within 6.5 blocks, strongest in the middle.
+- `gaze` (eye): a look, drawn out from his eye to the ground, stands beside its prey for 2 seconds,
+  then hunts it for 6, faster than a sprint but slow to turn. Running through it is free, staying in
+  it hurts more and more. Solid blocks and fallen stars stop it, leaves don't.
+- `vortex` (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and after 2.5
+  more a burst within 6.5 blocks, strongest in the middle.
+- `severance` (moon): a pale line, then the crescent flies along it. It hangs at the far end while a
+  new line is shown, and comes back.
+- `judgment` (sun): three knee-high rings of fire, to be jumped.
+- `cavalcade` (horses): five lanes of mist, then horses. Between the lanes it is safe.
+- `procession` (skulls): two for each player. One stops and glows before it dives. A single blow or
+  arrow breaks it.
+- `garden` (flowers): they feel whoever comes within 1.3 blocks, close, bite and hold.
+- `firmament` (stars): nine marks, nine stars. They stay stuck for 10 seconds and block the gaze.
+- `hand` (hands): he kneels, and the hand comes down on its shadow, with a ring of dust to be
+  jumped. It lies there for 4 seconds. What hits it hits him, and 6 % of his health in one slam
+  makes him weak. If everyone is close to him, he sweeps the ground before him instead.
+- `binding`, from the second phase: a ring around each player. Whoever is still in it can't walk for
+  1.5 seconds, or 3 if they are alone. It doesn't hurt.
+- `possession`, from the second phase and never for one alone: the strings show whom he is after. If
+  nothing solid is between them and the cross after 2.2 seconds, their body [fights for
+  him](POSSESSION.md).
+
+At 66 and 33 % of his health he cries out and falls weak. From then on attacks come in pairs, at most
+two at once. In the last phase his surface breaks first. The hand comes at the latest after three
+others, so that swords get their turn.
 
 **His two states.** He wanders half worn: the red of his robe has gone dark and its hems hang in
 tatters, his gold is dull but for the edges, white has turned to ivory, and his own light shows about

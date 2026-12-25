@@ -70,7 +70,8 @@ final class GazePainter {
             rings(paint, eye, to, age, radius, open * clear);
         }
         slit(paint, eye, to, 0.09 + 0.3 * open, there * clear);
-        paint.glowing("bula_glow").sprite(eye, 1.1 + 0.9 * open, Paint.light(GREEN, 0.45 * there));
+        paint.glowing("bula_glow")
+                .sprite(eye, 1.1 + 0.9 * open, Paint.light(GREEN, 0.45 * there));
     }
 
     /** The pupil in the air, with a thin bright edge. It is all there is of the look at first. */

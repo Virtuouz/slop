@@ -16,7 +16,8 @@ public record BossConfig(
         Numbers bosses,
         FollowerConfig followers,
         MorwennaConfig morwenna,
-        DoomSettings doom) {
+        DoomSettings doom,
+        WanderSettings bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -53,15 +54,16 @@ public record BossConfig(
                                 32,
                                 64,
                                 3.5),
-                        // So large, he needs longer to arrive.
+                        // So large, he needs longer to arrive. He is in reach of swords for a part
+                        // of his fight only, so his weak state counts for more.
                         new BossSettings(
-                                700,
+                                1400,
                                 6,
                                 1,
                                 4.2,
                                 TWO_PHASES,
-                                6,
-                                1.5,
+                                8,
+                                1.75,
                                 25,
                                 250,
                                 500,
@@ -130,7 +132,8 @@ public record BossConfig(
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
                     MorwennaConfig.DEFAULT,
-                    DoomSettings.DEFAULT);
+                    DoomSettings.DEFAULT,
+                    WanderSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -150,7 +153,9 @@ public record BossConfig(
                                                     DEFAULT.morwenna)
                                             .forGetter(BossConfig::morwenna),
                                     Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
-                                            .forGetter(BossConfig::doom))
+                                            .forGetter(BossConfig::doom),
+                                    Settings.setting("bula", WanderSettings.CODEC, DEFAULT.bula)
+                                            .forGetter(BossConfig::bula))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;

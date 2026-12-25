@@ -1,7 +1,7 @@
 # Unreleased
 
-The base for six bosses of their own. Morwenna has the first of her fight; the others have none
-yet. Aveline, Morwenna, Celophane, Ondine,
+The base for six bosses of their own. Morwenna has the first of her fight and Bula has his; the
+others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
 - A creative tab with a spawn egg for each boss.
@@ -21,8 +21,8 @@ Frater 474 and Bula have their models.
   surface breaks and flakes away. His nine instruments are dull until each wakes. He moves more slowly and
   heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it; nothing in a
   world does it by itself yet.
-- Bula has his first two attacks: the All-Seeing Gaze, a ray that hunts one player, and the Vortex
-  of Will, a spiral that draws in and bursts.
+- Bula has his fight: nine attacks, one for each instrument, a binding, and possession for groups.
+  From the second phase on they come in pairs.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.

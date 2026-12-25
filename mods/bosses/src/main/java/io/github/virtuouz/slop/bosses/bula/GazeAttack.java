@@ -146,9 +146,7 @@ public final class GazeAttack extends BulaAttack<GazeAttack.Numbers> {
                         : prey.position();
         Vec3 way = at.subtract(boss.position()).multiply(1, 0, 1).normalize();
         double side = boss.getRandom().nextBoolean() ? ASIDE : -ASIDE;
-        spot =
-                Terrain.on(
-                        level, at.add(way.z * side, 0, -way.x * side).subtract(way.scale(BEFORE)));
+        spot = Terrain.on(level, at.add(way.z * side, 0, -way.x * side).subtract(way.scale(BEFORE)));
         CompoundTag shape = new CompoundTag();
         shape.putInt("warn", warn - tick);
         shape.putInt("end", end - tick);
@@ -190,7 +188,10 @@ public final class GazeAttack extends BulaAttack<GazeAttack.Numbers> {
         Vec3 eye = Bula.eye(boss, 1);
         Vec3 aim = spot.add(0, 0.1, 0);
         HitResult hit = level.clip(new ThroughLeaves(eye, aim));
-        return hit.getType() == HitResult.Type.MISS ? aim : hit.getLocation();
+        Vec3 to = hit.getType() == HitResult.Type.MISS ? aim : hit.getLocation();
+        // A fallen star gives shelter.
+        Vec3 star = AttackEffect.between(level, eye, to, BulaAttacks.FALLEN_STAR);
+        return star == null ? to : star;
     }
 
     private void strike() {

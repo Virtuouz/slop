@@ -13,5 +13,12 @@ public final class BulaPainters {
         AttackEffectRenderer.register(BulaAttacks.CRESCENT, BladePainter::paint);
         AttackEffectRenderer.register(BulaAttacks.FIRE_RINGS, RingPainter::paint);
         AttackEffectRenderer.register(BulaAttacks.HORSES, HorsePainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.SKULL, SkullPainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.FLOWER, FlowerPainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.STAR, StarPainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.FALLEN_STAR, StarPainter::fallen);
+        AttackEffectRenderer.register(BulaAttacks.HAND, HandPainter::paint);
+        AttackEffectRenderer.register(BulaAttacks.RIBBONS, BondPainter::ribbons);
+        AttackEffectRenderer.register(BulaAttacks.STRINGS, BondPainter::strings);
     }
 }

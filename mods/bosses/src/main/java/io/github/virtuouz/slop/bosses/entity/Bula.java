@@ -57,6 +57,9 @@ public class Bula extends BossBehavior {
 
     public static final int SLEEP_TICKS = 44;
 
+    /** How long he cries out at a new phase. */
+    private static final int CRY_TICKS = 30;
+
     /** How long the whole change to his second state takes, with the animation {@code peel}. */
     public static final int PEEL_TICKS = 180;
 
@@ -82,10 +85,18 @@ public class Bula extends BossBehavior {
     private static final double CLOSE_IN = 0.12;
     private static final double LIFT = 0.15;
 
+    /** On his way to his knees he sinks faster, and so much of him goes into the ground. */
+    private static final double SINK = 0.4;
+
+    private static final double SUNK = 0.5;
+
     /** He keeps this far from the one he is after. */
     private static final double APART = 9;
 
     private static final float TURN = 3;
+
+    /** Nobody sees him leave. */
+    private static final double OUT_OF_SIGHT = 160;
 
     // While he looks hard: the model's bone that the game turns to his target, and from there how
     // far ahead the eye is.
@@ -101,6 +112,15 @@ public class Bula extends BossBehavior {
     private float peelTo;
     private int peelWait;
     private int peelLeft;
+
+    // Ticks until he falls weak, after his cry at a new phase.
+    private int fallsIn;
+
+    // Game time after which he wanders off, if nobody fights him; 0 for never.
+    private long leavesAt;
+
+    // Not saved: the attack that needs it is gone after a restart.
+    private boolean kneels;
 
     /**
      * Changes how far he is in his second state.
@@ -122,6 +142,21 @@ public class Bula extends BossBehavior {
         boss.play("peel", PEEL_TICKS);
         peel(boss, 1, PEEL_TO - PEEL_FROM);
         peelWait = PEEL_FROM;
+    }
+
+    /** One who came by himself doesn't stay for ever. */
+    public void leaveAt(long time) {
+        leavesAt = time;
+    }
+
+    /** Takes him down to the ground for an attack with his hands, or lets him rise again. */
+    public void kneel(boolean down) {
+        kneels = down;
+    }
+
+    @Override
+    public boolean bows(Boss boss) {
+        return kneels || super.bows(boss);
     }
 
     public static void wake(Boss boss, Instrument instrument) {
@@ -178,8 +213,15 @@ public class Bula extends BossBehavior {
         return Math.clamp((at - from) / (to - from), 0, 1);
     }
 
+    /** Each new phase brings him down: a chance for swords. */
+    @Override
+    public void phaseChanged(Boss boss, int phase) {
+        fallsIn = CRY_TICKS;
+    }
+
     @Override
     public void reset(Boss boss) {
+        fallsIn = 0;
         peel(boss, 0, HEAL_TICKS);
         sleepAll(boss);
     }
@@ -216,12 +258,30 @@ public class Bula extends BossBehavior {
                     .findFirst()
                     .ifPresent(one -> boss.getLookControl().setLookAt(one, 10, 40));
         }
+        if (leavesAt > 0
+                && boss.level().getGameTime() >= leavesAt
+                && !boss.fight().engaged()
+                && boss.level().getNearestPlayer(boss, OUT_OF_SIGHT) == null) {
+            boss.discard();
+            return;
+        }
+        if (fallsIn > 0 && --fallsIn == 0) {
+            boss.expose();
+        }
         if (boss.isNoAi()) {
             return;
         }
         if (boss.isWeak()) {
             double down = ground(boss, boss.position()) - boss.getY();
             boss.setDeltaMovement(0, Mth.clamp(down, -LIFT, LIFT), 0);
+            return;
+        }
+        if (kneels) {
+            double down = ground(boss, boss.position()) - SUNK - boss.getY();
+            boss.setDeltaMovement(0, Mth.clamp(down * 0.12, -SINK, SINK), 0);
+            if (boss.getTarget() != null && boss.attacks().turns()) {
+                face(boss, boss.getTarget().position().subtract(boss.position()));
+            }
             return;
         }
         Vec3 way = Vec3.ZERO;
@@ -271,6 +331,8 @@ public class Bula extends BossBehavior {
         tag.putFloat("peel_to", peelTo);
         tag.putInt("peel_wait", peelWait);
         tag.putInt("peel_left", peelLeft);
+        tag.putInt("falls_in", fallsIn);
+        tag.putLong("leaves_at", leavesAt);
     }
 
     @Override
@@ -278,6 +340,8 @@ public class Bula extends BossBehavior {
         peelTo = tag.getFloat("peel_to");
         peelWait = tag.getInt("peel_wait");
         peelLeft = tag.getInt("peel_left");
+        fallsIn = tag.getInt("falls_in");
+        leavesAt = tag.getLong("leaves_at");
     }
 
     private void wander(Boss boss) {
