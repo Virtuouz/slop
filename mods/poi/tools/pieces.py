@@ -81,7 +81,7 @@ piece("splinters", "floor",
       v({"t": "oak_trapdoor[half=bottom,facing=north]", "b": "oak_button[face=floor,facing=south]"}, ["tb"]),
       count=(1, 2))
 piece("remains", "floor",
-      v({"b": "bone_block[axis=x]", "s": SKULL, "d": DOT}, ["sd", "bd"]),
+      v({"s": SKULL, "d": DOT}, ["sd", ".s"]),
       v({"s": SKULL, "d": DOT}, ["sd"]))
 piece("toppled_barrel", "floor",
       v({"b": "barrel[facing=east]", "w": "cobweb", "h": "hay_block[axis=x]"}, ["bh", ".w"]),
@@ -303,8 +303,7 @@ piece("tomb", "wall",
         ["ppp", ".m."], ["lpl", ".s."], [".m."], [".k."]),
       v({"m": "chiseled_polished_blackstone", "k": SKULL}, ["m"], ["k"]))
 piece("open_grave", "floor",
-      v({"a": "polished_blackstone_slab", "s": SKULL, "b": "bone_block[axis=z]", "d": DOT},
-        ["a.s", "a.b", "a.d"]),
+      v({"a": "polished_blackstone_slab", "s": SKULL, "d": DOT}, ["a.s", "a.d", "a.s"]),
       v({"a": "polished_blackstone_slab", "s": SKULL}, ["as"]))
 piece("grave_urn", "corner",
       v({"p": "decorated_pot", "c": CANDLE}, ["pp", "c."]), v({"p": "decorated_pot"}, ["p"]),
