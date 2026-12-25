@@ -544,7 +544,9 @@ public final class AggroGameTest implements FabricGameTest {
             mobs.add(mob);
         }
         long[] total = {0};
+        long[] before = {0};
         int[] ticks = {0};
+        ServerCpu.inTicks();
         helper.onEachTick(() -> {
             if (helper.getTick() % 20 == 1) {
                 for (Mob mob : mobs) {
@@ -554,10 +556,13 @@ public final class AggroGameTest implements FabricGameTest {
                     }
                 }
             }
+            if (helper.getTick() == 21) {
+                before[0] = ServerCpu.inTicks();
+            }
             if (helper.getTick() > 20 && helper.getTick() <= 220) {
-                long start = System.nanoTime();
+                long start = ServerCpu.now();
                 Aggro.tick(level);
-                total[0] += System.nanoTime() - start;
+                total[0] += ServerCpu.now() - start;
                 ticks[0]++;
             }
         });
@@ -565,12 +570,22 @@ public final class AggroGameTest implements FabricGameTest {
                 230,
                 () -> {
                     double millis = total[0] / 1e6 / ticks[0];
+                    // Everything else in the same ticks, most of it the game running these mobs.
+                    // The mod ticks its aggro itself too, so that is taken out a second time:
+                    // otherwise an expensive one would raise its own limit.
+                    double rest =
+                            (ServerCpu.inTicks() - before[0]) / 1e6 / (helper.getTick() - 21)
+                                    - 2 * millis;
                     LOG.info(
-                            "Aggro load: 100 mobs, {} ms per tick over {} ticks",
+                            "Aggro load: 100 mobs, {} ms of processor time per tick over {} ticks,"
+                                    + " {} ms of everything else",
                             String.format("%.3f", millis),
-                            ticks[0]);
+                            ticks[0],
+                            String.format("%.3f", rest));
                     mobs.forEach(Mob::discard);
-                    helper.assertTrue(millis < 5, "aggro took " + millis + " ms");
+                    helper.assertTrue(
+                            millis < rest,
+                            "aggro took " + millis + " ms, everything else " + rest + " ms");
                     fight.end();
                 });
     }

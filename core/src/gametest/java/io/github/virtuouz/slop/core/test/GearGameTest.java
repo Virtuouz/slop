@@ -115,7 +115,7 @@ public final class GearGameTest implements FabricGameTest {
         health(helper, player.getHealth(), 18);
 
         CoreConfig before = SlopCore.CONFIG.get();
-        SlopCore.CONFIG.save(new CoreConfig(before.debugLogging(), 1));
+        SlopCore.CONFIG.save(new CoreConfig(before.debugLogging(), before.gates(), 1));
         try {
             count(helper, player, 1);
         } finally {

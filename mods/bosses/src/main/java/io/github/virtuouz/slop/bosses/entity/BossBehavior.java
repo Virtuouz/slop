@@ -1,12 +1,27 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /**
  * What a boss does that the others don't: its fight. A kind names the class, and each boss in the
  * world gets its own object. All of this runs on the server.
  */
 public class BossBehavior {
+    /** Whether it walks up to its target. */
+    public boolean chases(Boss boss) {
+        return true;
+    }
+
+    /**
+     * Starts one of its moves by name, for operators and tests.
+     *
+     * @return false if it has none of that name or can't now
+     */
+    public boolean perform(Boss boss, String move) {
+        return false;
+    }
+
     /** Every tick, also while it arrives or is weak. */
     public void tick(Boss boss) {}
 
@@ -42,6 +57,16 @@ public class BossBehavior {
 
     /** Nobody was left, and it gave up. Undo what the fight changed. */
     public void reset(Boss boss) {}
+
+    /**
+     * A projectile hit one of its parts.
+     *
+     * @param part the part's name in the boss's layout
+     */
+    public void projectileHit(Boss boss, String part, Projectile projectile) {}
+
+    /** It leaves the world without dying, such as when its chunk unloads. */
+    public void removed(Boss boss) {}
 
     /** For what has to survive a restart. */
     public void save(CompoundTag tag) {}

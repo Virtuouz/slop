@@ -36,7 +36,8 @@ export class Cel extends Model{
     if(c.name=='face'&&c.rotation.every(v=>!v)){const lo=c.from.map(v=>Math.round(v*SIZE)),hi=c.from.map((v,i)=>Math.round((v+c.size[i])*SIZE));
      c.size=hi.map((v,i)=>Math.max(1,v-lo[i]));c.from=lo;c.pivot=mul(c.pivot,SIZE);continue}
     c.size=c.size.map(v=>v?Math.max(1,Math.round(v*SIZE)):0);c.from=mid.map((v,i)=>+(v-c.size[i]/2).toFixed(3));c.pivot=mul(c.pivot,SIZE).map(v=>+v.toFixed(3))}}
-  for(const A of Object.values(this.anims))for(const ch of Object.values(A.keys))if(ch.p)ch.p=ch.p.map(([t,v])=>[t,mul(v,SIZE)]);return this}
+  // a clip that goes by two names is scaled once
+  const done=new Set();for(const A of Object.values(this.anims))for(const ch of Object.values(A.keys))if(ch.p&&!done.has(ch)){done.add(ch);ch.p=ch.p.map(([t,v])=>[t,mul(v,SIZE)])}return this}
  pack(){const R=[];for(const b of this.bones)for(const c of b.cubes){c.uv={};for(const[f,F]of Object.entries(FACES)){const[, ,w,h]=F.r(...c.size);if(!w||!h)continue;
      R.push({c,f,W:w/SIZE,H:h/SIZE,w:Math.max(1,Math.round(w/SIZE*c.d)),h:Math.max(1,Math.round(h/SIZE*c.d))})}}
   R.sort((a,b)=>b.h-a.h||b.w-a.w);let x=0,y=0,row=0;this.texels=0;
