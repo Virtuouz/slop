@@ -1,7 +1,7 @@
 {
   "purpose": "slop_poi_test:watchtower",
   "styles": [{ "id": "slop_poi_test:stone" }],
-  "histories": [{ "id": "slop_poi_test:watched" }],
+  "histories": [{ "id": "slop_poi_test:watched" }, { "id": "slop_poi_test:abandoned" }],
   "site": { "kind": "slop_poi:floating_island" },
   "size": {
     "width": { "min": 9, "max": 15 },

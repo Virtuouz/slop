@@ -193,6 +193,13 @@ final class ResetJob {
         stackQuota = maxStacks;
         ticks++;
         waiting = false;
+        PathNotices.afterwards(level, () -> walk(deadline));
+        long took = clock.getAsLong() - start;
+        totalNanos += took;
+        maxTickNanos = Math.max(maxTickNanos, took);
+    }
+
+    private void walk(long deadline) {
         while (!finished && clock.getAsLong() < deadline) {
             if (current < 0 && !next()) {
                 break;
@@ -207,9 +214,6 @@ final class ResetJob {
                 break;
             }
         }
-        long took = clock.getAsLong() - start;
-        totalNanos += took;
-        maxTickNanos = Math.max(maxTickNanos, took);
     }
 
     private void begin(int tile) {
