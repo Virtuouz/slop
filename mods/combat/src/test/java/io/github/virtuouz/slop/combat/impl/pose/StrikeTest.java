@@ -47,6 +47,36 @@ class StrikeTest {
         strikes("hammer", 0.8, true);
     }
 
+    /** The hit may come later, but never the answer to a click: the wind-up shows at once. */
+    @Test
+    void aClickShowsWithinATick() throws IOException {
+        for (String kind : new String[] {"sword", "hammer"}) {
+            AnimationSet set =
+                    AnimationSet.read(
+                            json("/assets/slop_combat/", "animation/" + kind).getAsJsonObject());
+            for (AnimationSet one : new AnimationSet[] {set, set.pair()}) {
+                double hit = kind.equals("hammer") ? 7 : 2;
+                BodyMotion body = new BodyMotion();
+                body.use(0, one);
+                body.tick(1, false);
+                double[] before = body.at(1);
+                body.hold(1, 1, Hands.MAIN, 0, false, 8, hit);
+                double[] pressed = body.at(2);
+                assertTrue(moved(before, pressed) > 4, kind + ": " + moved(before, pressed));
+                body.swing(2, Hands.MAIN, 0, false, hit, 3 * hit + 4);
+                double[] swung = body.at(3);
+                assertTrue(moved(before, swung) > 10, kind + ": " + moved(before, swung));
+            }
+        }
+    }
+
+    // How far the weapon turned in the own view, in degrees.
+    private static double moved(double[] a, double[] b) {
+        int at = Channel.VIEW_BLADE.at();
+        double cosine = Frame.direction(a[at], a[at + 1]).dot(Frame.direction(b[at], b[at + 1]));
+        return Math.toDegrees(Math.acos(Math.clamp(cosine, -1.0, 1.0)));
+    }
+
     private static void strikes(String kind, double speed, boolean twoHanded) throws IOException {
         Moveset moveset =
                 Moveset.CODEC
@@ -65,7 +95,8 @@ class StrikeTest {
             String which = kind + (heavy ? " heavy" : " light " + (i + 1));
             System.out.printf(
                     "%s: hits after %.0f of %.1f ticks, strike %.2f%n", which, hit, length, took);
-            assertTrue(took >= 0.9 && took <= 3.5, which + " strikes for " + took + " ticks");
+            // Measured in steps of a hundredth.
+            assertTrue(took >= 0.9 && took <= 3.02, which + " strikes for " + took + " ticks");
         }
     }
 

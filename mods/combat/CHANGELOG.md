@@ -24,9 +24,11 @@
   hands before it comes back.
 - Others see you draw back for a heavy attack.
 - Each player's hits count on their own, so two players on one boss both do full damage.
-- A light attack hits 0.1 to 0.15 seconds after letting go of the key, a hammer's 0.35 seconds after,
-  and a heavy one 0.15 to 0.45 seconds after the hold. The weight is in the wind-up and the way
-  back: the strike itself is fast with every weapon.
+- A light attack hits 0.1 to 0.15 seconds after letting go of the key, a heavy one 0.15 to 0.45
+  seconds after the hold. The weight is in the wind-up and the way back: the strike itself is fast
+  with every weapon.
+- A hammer's light attack is wound up first and hits after 0.35 seconds, 0.15 later than before. Its
+  damage per second is the same.
 - You walk slower while swinging.
 - Heavy attacks: hold the attack key for 0.3 seconds. They cost 20 stamina, and are refused without
   it. Light attacks cost nothing, and with these weapons now swing when you let go of the key.

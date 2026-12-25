@@ -25,6 +25,10 @@ import net.minecraft.world.phys.Vec3;
  * after the press; a heavy one hits 10 after it, the hold being 6.
  */
 public final class HitDelayGameTest implements FabricGameTest {
+    // The one exception among light attacks: a hammer is to be wound up for a few tenths of a second
+    // first, and then strike as fast as any weapon. StrikeTest holds the strike to that.
+    private static final int HAMMER_LIGHT = 7;
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void aSwordsLightAttackHits(GameTestHelper helper) {
         swing(helper, "minecraft:diamond_sword", 0, 2);
@@ -57,7 +61,7 @@ public final class HitDelayGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void aHammersLightAttackHits(GameTestHelper helper) {
-        swing(helper, "slop_weapons:hammer", 0, 4);
+        swing(helper, "slop_weapons:hammer", 0, HAMMER_LIGHT);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -74,7 +78,7 @@ public final class HitDelayGameTest implements FabricGameTest {
             every(helper, "minecraft:" + tier + "_axe", 3, 7);
         }
         every(helper, "slop_weapons:dagger", 2, 3);
-        every(helper, "slop_weapons:hammer", 4, 9);
+        every(helper, "slop_weapons:hammer", HAMMER_LIGHT, 9);
         helper.succeed();
     }
 
