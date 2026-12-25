@@ -141,6 +141,24 @@ final class BuildJob {
         return state;
     }
 
+    /**
+     * Whether the next tick can't get anywhere: the planning isn't done, or the chunk asked for
+     * isn't there. Both take real time on other threads, however many ticks go by.
+     */
+    boolean waiting() {
+        return switch (state) {
+            case PLANNING -> !planning.isDone();
+            case LOOKING, BUILDING -> held != null && !around(held);
+            case ASKING, DONE -> false;
+        };
+    }
+
+    /** For a message about a job that doesn't move. */
+    @Override
+    public String toString() {
+        return state + ", step " + next + " of " + steps.size() + ", chunk " + held;
+    }
+
     boolean ownedBy(CommandSourceStack other) {
         UUID uuid = other.getPlayer() == null ? null : other.getPlayer().getUUID();
         return java.util.Objects.equals(player, uuid);
@@ -348,6 +366,10 @@ final class BuildJob {
             held = chunk;
             level.getChunkSource().addRegionTicket(TICKET, chunk, 1, chunk);
         }
+        return around(chunk);
+    }
+
+    private boolean around(ChunkPos chunk) {
         for (int x = chunk.x - 1; x <= chunk.x + 1; x++) {
             for (int z = chunk.z - 1; z <= chunk.z + 1; z++) {
                 if (level.getChunkSource().getChunkNow(x, z) == null) {

@@ -4,6 +4,8 @@ import io.github.virtuouz.slop.poi.world.PlanPiece;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
@@ -11,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -29,10 +32,17 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The commands of {@code /slop_poi}. Each test has its own far corner of the world and its own
  * batch, because a server builds one job at a time.
+ *
+ * <p>The test server ticks as fast as it can, while planning and chunk loading take real time. So
+ * every wait first lets that time pass ({@link #letWorkHappen}), and a timeout in ticks counts the
+ * job's own steps and not the speed of the machine.
  */
 public final class CommandGameTest implements FabricGameTest {
-    /** Ticks a job gets; a loaded machine only makes chunks arrive later. */
+    /** Ticks a test gets, several times what the largest job has steps. */
     private static final int TIMEOUT = 6000;
+
+    /** Real time after which planning or a chunk is taken to be stuck. */
+    private static final long STUCK = TimeUnit.SECONDS.toNanos(120);
 
     /** Who sends the commands, and what was said to them. */
     private static final class Sender implements CommandSource {
@@ -41,8 +51,13 @@ public final class CommandGameTest implements FabricGameTest {
         final BlockPos feet;
 
         Sender(GameTestHelper helper, int x) {
+            // What a failed test left behind must not hold up this one.
+            Jobs.stop();
             this.level = helper.getLevel();
-            this.feet = new BlockPos(x, 100, 20_000);
+            // Counted from the test's own spot, which is somewhere else in every run: a world that
+            // is kept between runs still has what the last one built.
+            BlockPos here = helper.absolutePos(BlockPos.ZERO);
+            this.feet = new BlockPos(here.getX() + x, 100, here.getZ() + 20_000);
         }
 
         CommandSourceStack stack(int permission) {
@@ -178,7 +193,25 @@ public final class CommandGameTest implements FabricGameTest {
                 .thenSucceed();
     }
 
+    /**
+     * Blocks the tick until the job's next step, or an answer, can happen. Chunks only arrive while
+     * someone runs the chunk source's tasks, so this does that.
+     */
+    private static void letWorkHappen(GameTestHelper helper) {
+        long giveUp = System.nanoTime() + STUCK;
+        BuildJob job = Jobs.current();
+        while (job != null && job.waiting() || Answers.pending()) {
+            if (System.nanoTime() > giveUp) {
+                throw new GameTestAssertException("Stuck: " + job);
+            }
+            if (!helper.getLevel().getChunkSource().pollTask()) {
+                LockSupport.parkNanos(100_000);
+            }
+        }
+    }
+
     private static void done(GameTestHelper helper) {
+        letWorkHappen(helper);
         helper.assertTrue(Jobs.current() == null, "Still building");
     }
 
@@ -293,9 +326,11 @@ public final class CommandGameTest implements FabricGameTest {
                     sender.heard.clear();
                     sender.run("slop_poi explain slop_poi_test:watchtower 8");
                 })
-                .thenWaitUntil(() ->
-                        helper.assertTrue(
-                                sender.told("with seed 8 has a plan"), "Waiting: " + sender.heard))
+                .thenWaitUntil(() -> {
+                    letWorkHappen(helper);
+                    helper.assertTrue(
+                            sender.told("with seed 8 has a plan"), "Waiting: " + sender.heard);
+                })
                 .thenSucceed();
     }
 
@@ -308,7 +343,10 @@ public final class CommandGameTest implements FabricGameTest {
         sender.run("slop_poi check");
         helper.assertTrue(sender.told("A check is still running"), "Twice: " + sender.heard);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(sender.told("Tried 20 plans"), "Waiting"))
+                .thenWaitUntil(() -> {
+                    letWorkHappen(helper);
+                    helper.assertTrue(sender.told("Tried 20 plans"), "Waiting");
+                })
                 .thenExecute(() -> {
                     helper.assertTrue(
                             sender.told("room/broken_syntax.json is left out"),
@@ -415,8 +453,10 @@ public final class CommandGameTest implements FabricGameTest {
         helper.assertTrue(Jobs.current() != null, "No job: " + sender.heard);
         int[] built = {0};
         helper.startSequence()
-                .thenWaitUntil(
-                        () -> helper.assertTrue(!built(sender).isEmpty(), "Nothing built yet"))
+                .thenWaitUntil(() -> {
+                    letWorkHappen(helper);
+                    helper.assertTrue(!built(sender).isEmpty(), "Nothing built yet");
+                })
                 .thenExecute(() -> {
                     built[0] = built(sender).size();
                     helper.assertTrue(built[0] < 25, "Done already");
@@ -431,6 +471,7 @@ public final class CommandGameTest implements FabricGameTest {
     }
 
     private static void asking(GameTestHelper helper) {
+        letWorkHappen(helper);
         BuildJob job = Jobs.current();
         helper.assertTrue(job != null && job.state() == BuildJob.State.ASKING, "No question yet");
     }

@@ -20,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.Util;
@@ -53,7 +54,15 @@ final class Answers {
 
     private static volatile boolean checking;
 
+    /** Answers still being worked out. */
+    private static final AtomicInteger PENDING = new AtomicInteger();
+
     private Answers() {}
+
+    /** Whether an answer isn't on its way back to the server thread yet. */
+    static boolean pending() {
+        return PENDING.get() > 0;
+    }
 
     static void register() {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> generation++);
@@ -191,9 +200,12 @@ final class Answers {
             CommandSourceStack source, Executor executor, Supplier<List<String>> work) {
         int started = generation;
         MinecraftServer server = source.getServer();
+        PENDING.incrementAndGet();
         CompletableFuture.supplyAsync(work, executor)
-                .whenComplete((lines, error) ->
-                        server.execute(() -> answer(source, started, lines, error)));
+                .whenComplete((lines, error) -> {
+                    server.execute(() -> answer(source, started, lines, error));
+                    PENDING.decrementAndGet();
+                });
     }
 
     private static void answer(
