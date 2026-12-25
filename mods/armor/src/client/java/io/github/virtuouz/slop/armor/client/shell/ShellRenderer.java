@@ -63,7 +63,9 @@ public final class ShellRenderer implements ArmorRenderer {
                     List.of(Limb.BODY, Limb.RIGHT_LEG, Limb.LEFT_LEG, Limb.FRONT, Limb.BACK),
                     List.of(Limb.RIGHT_LEG, Limb.LEFT_LEG));
 
-    // What a stack looks like is worked out once a tick, not in every frame.
+    // What a stack looks like is worked out twice a second, not in every frame. A changed piece is
+    // another stack, so it shows at once.
+    private static final int KEEP = 10;
     private static final Map<ItemStack, Known> KNOWN = new WeakHashMap<>();
 
     private static final List<Double> DISTANCES = new ArrayList<>();
@@ -115,7 +117,7 @@ public final class ShellRenderer implements ArmorRenderer {
         var level = Minecraft.getInstance().level;
         long now = level == null ? 0 : level.getGameTime();
         Known known = KNOWN.get(stack);
-        if (known == null || known.tick != now) {
+        if (known == null || Math.abs(now - known.tick) >= KEEP) {
             ResourceLocation shell = ShellArmor.fit(stack).shell();
             ResourceLocation look =
                     level == null

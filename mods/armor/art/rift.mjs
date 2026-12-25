@@ -87,7 +87,7 @@ export function rift(tier, slim) {
     function chest() {
         const c = 'body', z = -2.7 - off;
         m.piece = 'chestplate';
-        m.box(c, [0, 18.1, 0], [8.7, 12, 4.7], under, { soft: 1 });
+        m.shirt(under);
         if (!t3) {
             // One large shard across, two small ones, and a crack of light in the seam.
             shard(c, [-1.4, 19.4, z], [4.4, 9.4, 0.9], { dir: -1, rot: [0, 0, 8] });
@@ -144,9 +144,8 @@ export function rift(tier, slim) {
     function arm(n, s) {
         const u = 'arm_' + n, f = 'forearm_' + n, { w, x, out } = m.arm, X = (v) => (x + v) * s, O = (v) => (out + v) * s;
         m.piece = 'chestplate';
-        m.box(u, [X(0), 21.05, 0], [w + 0.6, 6.1, 4.6], under, { soft: 1 });
         // At V one arm is sky down to the fingers.
-        m.box(f, [X(0), t5 && s < 0 ? 14.85 : 15.4, 0], [w + 0.6, t5 && s < 0 ? 6.3 : 5.2, 4.6], ends, { soft: 1 });
+        m.sleeve(n, s, under, ends, t5 && s < 0 ? 11.7 : undefined);
         const e = off + 0.6;
         if (s > 0 || t2) {
             shard(u, [O(e - 0.1), 22.2 + (t3 ? 1 : 0), 0], [0.9, t5 ? 10 : t3 ? 8 : 6.4, 4.4], { dir: t3 ? 0 : -1, axis: 1, cut: s > 0 ? 0 : 1, rot: [0, 0, -4 * s] });
@@ -167,16 +166,14 @@ export function rift(tier, slim) {
     function leg(n, s) {
         const u = 'leg_' + n, f = 'shin_' + n, X = (v) => (2 + v) * s, z = -2.7 - off * 0.7, cut = s > 0 ? 1 : 0;
         m.piece = 'leggings';
-        // Wide enough to hide the skin on the inside too. The legs overlap there, so one is a little deeper.
-        const deep = s > 0 ? 4.6 : 4.64;
-        m.box(u, [X(0), 9, 0], [4.9, 6, deep], under, { soft: 1 }).box(f, [X(0), 3.6, 0], [4.9, 4.8, deep], ends, { soft: 1 });
+        m.trouser(n, s, under, ends);
         shard(u, [X(0.3), 9.5, z], [2.8, 4.8, 0.8], { dir: -1, cut });
         if (t3) shard(u, [X(2.35 + off * 0.45), 9.4, 0], [0.7, t5 ? 7 : 5.6, 3.4], { dir: 0, axis: 1, rot: [0, 0, 4 * s] });
         m.piece = 'boots';
         // Knee and shin are one long shard on the shin; it ends high enough for a bent knee.
         shard(f, [X(0.1), t3 ? 4.6 : 3.8, z - 0.1], [2.8, t3 ? (t5 ? 7 : 6.2) : 4.6, 0.9], { dir: t3 ? 0 : -1, cut });
         if (t3) shard(f, [X(2.4 + off * 0.5), 3.4, 0.4], [0.8, 5.4, 3], { dir: 0, axis: 1 });
-        m.box(f, [X(0.36), 1.1, -0.3], [4.7, 2.2, 5.3], t4 ? R.sky : R.shroud(0));
+        m.shoe(n, s, t4 ? R.sky : R.shroud(0));
         shard(f, [X(0), 1.1, -3.4 - off * 0.3], [3, 2, 0.8], { dir: 1, cut });
         if (t5) for (const x of [-1.2, 0.1, 1.4]) m.bar(f, [X(x), 0.6, -3], [X(x * 1.1), 0.4, -5.4], 0.8, R.glass(0));
     }

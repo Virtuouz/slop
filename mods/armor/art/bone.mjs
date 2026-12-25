@@ -94,7 +94,7 @@ export function bone(tier, slim) {
     function chest() {
         const c = 'body';
         m.piece = 'chestplate';
-        m.box(c, [0, 18.1, 0], [8.7, 12, 4.7], B.hide, { soft: 1 });
+        m.shirt(B.hide);
         // Spine
         const n = 6;
         for (let i = 0; i < n; i++) {
@@ -173,8 +173,7 @@ export function bone(tier, slim) {
     function arm(_, __, ___, n, s) {
         const u = 'arm_' + n, f = 'forearm_' + n, { w, x, out } = m.arm, X = (v) => (x + v) * s, O = (v) => (out + v) * s;
         m.piece = 'chestplate';
-        m.box(u, [X(0), 21.05, 0], [w + 0.6, 6.1, 4.6], B.hide, { soft: 1 });
-        m.box(f, [X(0), 15.6, 0], [w + 0.6, 4.8, 4.6], B.wrap, { soft: 1 });
+        m.sleeve(n, s, B.hide, B.wrap);
         m.bar(u, [X(0), 22.6, -2.7], [X(0), 18.8, -2.7], t3 ? 1.5 : 1.2, b, { trim: 1 }).bar(u, [X(0), 22.6, 2.7], [X(0), 18.8, 2.7], 1.2, b);
         for (const y of [21.4, 19.4]) m.box(u, [X(0), y, 0], [w + 1, 0.6, 5], B.sinew);
         m.bar(f, [X(0), 17, -2.7], [X(0), 13.2, -2.6], 1.1, b);
@@ -212,9 +211,7 @@ export function bone(tier, slim) {
     function leg(_, __, ___, n, s) {
         const u = 'leg_' + n, f = 'shin_' + n, X = (v) => (2 + v) * s;
         m.piece = 'leggings';
-        // Wide enough to hide the skin on the inside too. The legs overlap there, so one is a little deeper.
-        const deep = s > 0 ? 4.6 : 4.64;
-        m.box(u, [X(0), 9, 0], [4.9, 6, deep], B.hide, { soft: 1 }).box(f, [X(0), 3.9, 0], [4.9, 4.2, deep], B.hide, { soft: 1 });
+        m.trouser(n, s, B.hide, B.hide);
         // Thigh: a long bone in front, a plate outside. Both end above the knee.
         m.bar(u, [X(0.3), 11.4, -2.7], [X(0.2), 7.6, -2.8], t3 ? 1.7 : 1.4, b, { trim: 1 });
         m.box(u, [X(0.3), 7.5, -2.8], [2.4, 1, 1.2], b);
@@ -228,7 +225,7 @@ export function bone(tier, slim) {
         m.bar(f, [X(-0.5), 4.9, -2.8], [X(-0.4), 1.4, -2.7], 1.2, b, { trim: 1 }).bar(f, [X(1), 4.9, -2.7], [X(0.9), 1.4, -2.6], 1, b, { trim: 1 });
         m.bar(f, [X(0), 5, 2.6], [X(0), 2, 2.5], 1.3, b);
         m.box(f, [X(0.41), 4, 0], [4.8, 0.6, 5], B.sinew).box(u, [X(0.41), 8.6, 0], [4.8, 0.6, 5], B.sinew, { piece: 'leggings' });
-        m.box(f, [X(0.36), 1.3, -0.3], [4.7, 2.6, 5.4], B.wrap);
+        m.shoe(n, s, B.wrap);
         for (const x of [-1.4, 0, 1.4]) {
             m.bar(f, [X(x), 1.5, -2.6], [X(x * 1.1), 0.6, -4.2], 1, b);
             if (t3) m.bar(f, [X(x * 1.1), 0.7, -4], [X(x * 1.2), 0.4, t5 ? -6 : -5], 0.8, t5 ? B.horn : B.tooth);

@@ -8,6 +8,11 @@ export const sh = (c, k) => c.map((v) => Math.max(0, Math.min(255, v * k)));
 
 const vec = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
+// Where pieces meet, in the height above the ground. Every shell keeps to them, so that pieces of different
+// shells can be worn together: each piece covers the skin up to its seam, and boots reach over the leggings.
+export const SEAMS = { neck: 24.1, waist: 12.1, wrist: 13, ankle: 1.6, bootTop: 2.5 };
+const span = (from, to) => [(from + to) / 2, to - from];
+
 export class Suit extends Model {
     /** A box by its middle and its size, which may be a fraction. */
     box(bone, at, size, mat, o = {}) {
@@ -33,6 +38,32 @@ export class Suit extends Model {
             this.bar(bone, pts[i - 1].slice(0, 3), pts[i].slice(0, 3), th, mat, o);
         }
         return this;
+    }
+
+    // The cloth under every shell, from seam to seam. It bends with the limb as the skin does.
+
+    shirt(mat) {
+        const [y, h] = span(SEAMS.waist, SEAMS.neck);
+        return this.box('body', [0, y, 0], [8.7, h, 4.7], mat, { soft: 1 });
+    }
+
+    /** @param reach how far down it goes, for a hand that is covered too */
+    sleeve(n, s, upper, lower, reach = SEAMS.wrist) {
+        const { w, x } = this.arm, [y, h] = span(reach, 18);
+        return this.box('arm_' + n, [x * s, 21.05, 0], [w + 0.6, 6.1, 4.6], upper, { soft: 1 })
+            .box('forearm_' + n, [x * s, y, 0], [w + 0.6, h, 4.6], lower, { soft: 1 });
+    }
+
+    /** Wide enough to hide the skin on the inside too. The legs overlap there, so one is a little deeper. */
+    trouser(n, s, upper, lower) {
+        const [y, h] = span(SEAMS.ankle, 6), deep = s > 0 ? 4.6 : 4.64;
+        return this.box('leg_' + n, [2 * s, 9, 0], [4.9, 6, deep], upper, { soft: 1 })
+            .box('shin_' + n, [2 * s, y, 0], [4.9, h, deep], lower, { soft: 1 });
+    }
+
+    shoe(n, s, mat) {
+        const [y, h] = span(0, SEAMS.bootTop), deep = s > 0 ? 5.4 : 5.44;
+        return this.box('shin_' + n, [2.15 * s, y, -0.3], [5.1, h, deep], mat);
     }
 
     quads() {

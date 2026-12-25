@@ -45,8 +45,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Our own armor: what it is worth, what a family does, and swapping shells and linings. */
 public final class ShellGameTest implements FabricGameTest {
-    private static final ResourceLocation BONE = SlopArmor.id("bone");
-    private static final ResourceLocation RIFT = SlopArmor.id("rift");
+    private static final ResourceLocation BONE = SlopArmor.id("bone_set");
+    private static final ResourceLocation RIFT = SlopArmor.id("rift_set");
     private static final ResourceLocation MARROW = SlopArmor.id("marrow_fat");
     private static final ResourceLocation PELT = SlopArmor.id("winter_pelt");
 

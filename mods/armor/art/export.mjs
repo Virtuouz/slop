@@ -96,11 +96,11 @@ for (const [name, suit] of Object.entries(families)) {
         const dir = `${assets}shell_models/`, tex = `${assets}textures/entity/shell/`;
         fs.mkdirSync(dir, { recursive: true });
         fs.mkdirSync(tex, { recursive: true });
-        fs.writeFileSync(`${dir}${name}_${tier}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
-        fs.writeFileSync(`${tex}${name}_${tier}.png`, png(m.tw, m.th, m.tex));
+        fs.writeFileSync(`${dir}${name}_set_${tier}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
+        fs.writeFileSync(`${tex}${name}_set_${tier}.png`, png(m.tw, m.th, m.tex));
         const glow = new Uint8ClampedArray(m.glow.length);
         for (let i = 0; i < glow.length; i += 4) if (m.glow[i + 3] > 90) { const k = m.glow[i + 3] / 255; glow.set([m.glow[i] * k, m.glow[i + 1] * k, m.glow[i + 2] * k, 255], i); }
-        fs.writeFileSync(`${tex}${name}_${tier}_glow.png`, png(m.tw, m.th, glow));
+        fs.writeFileSync(`${tex}${name}_set_${tier}_glow.png`, png(m.tw, m.th, glow));
         console.log(name, tier, `${list.length} boxes, ${faces} of ${list.length * 6} faces, texture ${m.used} of ${m.th} rows; far ${far} boxes, ${farFaces} faces`);
     }
 }

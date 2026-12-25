@@ -302,49 +302,62 @@ final class ShellModel {
         int sky = LightTexture.sky(light);
         // A bent face looks in more than one direction.
         boolean cull = fromCamera && above == below;
+        // The upper two corners of each face go with one place, the lower two with the other. This
+        // runs thousands of times a frame, so the numbers are read once.
+        float[] place = numbers(above);
+        float[] other = above == below ? place : numbers(below);
         for (int at = 0; at < data.length; at += FACE) {
             float x = data[at + 4 * CORNER];
             float y = data[at + 4 * CORNER + 1];
             float z = data[at + 4 * CORNER + 2];
+            if (cull && looksAway(place, data, at, x, y, z)) {
+                continue;
+            }
             int own = (int) data[at + 4 * CORNER + 3];
             int lit = own > block ? LightTexture.pack(own, sky) : light;
-            Matrix4f place = null;
-            float nx = 0;
-            float ny = 0;
-            float nz = 0;
             for (int corner = 0; corner < 4; corner++) {
+                float[] m = corner < 2 ? place : other;
                 int c = at + corner * CORNER;
                 float px = data[c];
                 float py = data[c + 1];
                 float pz = data[c + 2];
-                if (corner == 0 || corner == 2 && above != below) {
-                    // The first two corners are the upper ones.
-                    PoseStack.Pose pose = corner == 0 ? above : below;
-                    place = pose.pose();
-                    Matrix3f turn = pose.normal();
-                    nx = turn.m00 * x + turn.m10 * y + turn.m20 * z;
-                    ny = turn.m01 * x + turn.m11 * y + turn.m21 * z;
-                    nz = turn.m02 * x + turn.m12 * y + turn.m22 * z;
-                }
-                float tx = place.m00() * px + place.m10() * py + place.m20() * pz + place.m30();
-                float ty = place.m01() * px + place.m11() * py + place.m21() * pz + place.m31();
-                float tz = place.m02() * px + place.m12() * py + place.m22() * pz + place.m32();
-                if (cull && corner == 0 && nx * tx + ny * ty + nz * tz > 0) {
-                    break;
-                }
                 out.addVertex(
-                        tx,
-                        ty,
-                        tz,
+                        m[0] * px + m[1] * py + m[2] * pz + m[3],
+                        m[4] * px + m[5] * py + m[6] * pz + m[7],
+                        m[8] * px + m[9] * py + m[10] * pz + m[11],
                         -1,
                         data[c + 3],
                         data[c + 4],
                         OverlayTexture.NO_OVERLAY,
                         lit,
-                        nx,
-                        ny,
-                        nz);
+                        m[12] * x + m[13] * y + m[14] * z,
+                        m[15] * x + m[16] * y + m[17] * z,
+                        m[18] * x + m[19] * y + m[20] * z);
             }
         }
+    }
+
+    /** Whether the camera, at 0, 0, 0, is behind a face. */
+    private static boolean looksAway(float[] m, float[] data, int at, float x, float y, float z) {
+        float px = data[at];
+        float py = data[at + 1];
+        float pz = data[at + 2];
+        return (m[12] * x + m[13] * y + m[14] * z) * (m[0] * px + m[1] * py + m[2] * pz + m[3])
+                        + (m[15] * x + m[16] * y + m[17] * z)
+                                * (m[4] * px + m[5] * py + m[6] * pz + m[7])
+                        + (m[18] * x + m[19] * y + m[20] * z)
+                                * (m[8] * px + m[9] * py + m[10] * pz + m[11])
+                > 0;
+    }
+
+    /** Three rows that move a point, then three that turn a direction. */
+    private static float[] numbers(PoseStack.Pose pose) {
+        Matrix4f p = pose.pose();
+        Matrix3f n = pose.normal();
+        return new float[] {
+            p.m00(), p.m10(), p.m20(), p.m30(), p.m01(), p.m11(), p.m21(), p.m31(), p.m02(),
+            p.m12(), p.m22(), p.m32(), n.m00, n.m10, n.m20, n.m01, n.m11, n.m21, n.m02, n.m12,
+            n.m22,
+        };
     }
 }

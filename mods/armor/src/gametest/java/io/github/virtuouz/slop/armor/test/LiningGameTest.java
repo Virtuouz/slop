@@ -119,7 +119,7 @@ public final class LiningGameTest implements FabricGameTest {
         ShellArmor legs = Shells.LEGGINGS;
         player.setItemSlot(
                 legs.getEquipmentSlot(),
-                Shells.create(legs, SlopArmor.id("rift"), Optional.empty(), 1));
+                Shells.create(legs, SlopArmor.id("rift_set"), Optional.empty(), 1));
         player.getInventory().add(new ItemStack(Items.DIRT));
         player.getInventory().dropAll();
         ItemStack kept = player.getItemBySlot(Shells.HELMET.getEquipmentSlot());

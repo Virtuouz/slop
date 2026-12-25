@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * changes nothing else about the item.
  */
 public record Fit(ResourceLocation shell, Optional<ResourceLocation> lining) {
-    public static final Fit DEFAULT = new Fit(SlopArmor.id("bone"), Optional.empty());
+    public static final Fit DEFAULT = new Fit(SlopArmor.id("bone_set"), Optional.empty());
 
     private static final Codec<Fit> STRICT =
             RecordCodecBuilder.create(i ->

@@ -112,10 +112,12 @@ piece counts half.
 
 ## Bone and Rift
 
-Armor of our own, in two **families**. A piece is an item of tier I to V like any armor and rolls,
-takes gems, trims and enchantments in the same way. It has two parts that can be swapped:
+Two **named sets**: wear two or four pieces of one for its bonus. A piece is an item of tier I to V like
+any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts that can be
+swapped:
 
-- **The shell** is the outside: the look, which grows with every tier, the weight, and the family.
+- **The shell** is the outside: the look, which grows with every tier, the weight, and the set. A data
+  pack can add shells without a bonus, which belong to no set.
 - **The lining** is the inside and does one small thing. Any lining fits any shell.
 
 | | Bone | Rift |
@@ -263,7 +265,7 @@ A trail in a trail's own actions does nothing, as it would never end.
 **Shells** are `data/<pack>/slop_armor/shell/<name>.json`:
 
 ```json
-{ "look": "slop_armor:rift", "weight": "light", "repair": { "item": "minecraft:ender_pearl" }, "found": 10,
+{ "look": "slop_armor:rift_set", "weight": "light", "repair": { "item": "minecraft:ender_pearl" }, "found": 10,
   "two_pieces": { "type": "slop_armor:thin_place", "blocks": 4, "rests": 10 },
   "four_pieces": { "type": "slop_armor:open_rift", "open": 4, "radius": 1.25 } }
 ```
@@ -284,11 +286,13 @@ or `brake`.
 
 **Looks** are for resource packs: for each tier, `assets/<pack>/shell_models/<look>_<tier>.json` with
 `textures/entity/shell/<look>_<tier>.png` and `..._glow.png`. `mods/armor/art/export.mjs` writes ours.
+Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
+pieces of different shells can be worn together.
 
 A piece's shell and lining are its component `slop_armor:fit`:
 
 ```
-/give @s slop_armor:shell_helmet[slop_armor:fit={shell:"slop_armor:rift",lining:"slop_armor:pearl_silk"}]
+/give @s slop_armor:shell_helmet[slop_armor:fit={shell:"slop_armor:rift_set",lining:"slop_armor:pearl_silk"}]
 ```
 
 A roll is stored as `slop_armor:roll` in the item's custom data:
