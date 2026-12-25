@@ -39,7 +39,7 @@ final class Kinds {
                                 .apply(i, Numbers::new));
     }
 
-    static final Set<String> NAMES = Set.of("a", "b", "c", "d", "e", "hand", "free");
+    static final Set<String> NAMES = Set.of("a", "b", "c", "d", "e", "hand", "free", "claw", "fire", "roar");
 
     private Kinds() {}
 

@@ -59,11 +59,6 @@ public final class FightFiles implements SimpleSynchronousResourceReloadListener
         ConfigReload.EVENT.register(source -> {
             read();
             tell(source.getServer());
-            // The console has them from the log, but a command block's or a lone command's user
-            // wouldn't.
-            if (source.getEntity() instanceof ServerPlayer player && !isOperator(player)) {
-                tell(player);
-            }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (isOperator(handler.getPlayer())) {

@@ -1,0 +1,15 @@
+{
+  "first_pause_seconds": 2,
+  "phases": {
+    "1": {"pause_seconds": 3},
+    "2": {"pause_seconds": 2, "at_once": 2, "attacks": {"claw": {"settings": {"damage": 24}}}}
+  },
+  "attacks": {
+    "claw": {"weight": 10, "range": [0, 8], "settings": {"damage": 18}},
+    "fire": {"weight": 5, "settings": {"damage": 12}},
+    "roar": {"weight": 1, "from_phase": 2, "at_latest_after": 4, "alone": true, "settings": {"damage": 6}}
+  },
+  "pairs": {
+    "burning_claw": {"first": "claw", "then": "fire", "gap_seconds": 0.5, "weight": 4, "from_phase": 2}
+  }
+}

@@ -6,6 +6,9 @@ import static io.github.virtuouz.slop.bosses.attack.Kinds.rules;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import net.minecraft.world.Difficulty;
 import org.junit.jupiter.api.Test;
@@ -175,5 +178,26 @@ class FightFileTest {
         wrong(
                 pair + " \"attacks\": {\"a\": {\"weight\": 0}, \"b\": {\"weight\": 0}}}",
                 "in phase 1 with 1 player " + none);
+    }
+
+    /** The files that the wiki shows to makers. */
+    @Test
+    void theExamplesAreRight() throws IOException {
+        FightLayers.Stack stack =
+                read(2, example("example"), example("example_change"));
+        assertEquals(List.of(), stack.mistakes());
+        FightTable second = stack.rules().table(Difficulty.NORMAL, 2);
+        assertEquals(80, second.pause());
+        assertEquals(2, second.attack("fire").weight());
+        assertEquals(8, ((Kinds.Numbers) second.attack("fire").settings()).damage());
+        assertEquals(24, ((Kinds.Numbers) second.attack("claw").settings()).damage());
+        assertEquals(60, stack.rules().table(Difficulty.NORMAL, 1).pause());
+    }
+
+    private static FightLayers.Layer example(String name) throws IOException {
+        String path = "/boss_fight/" + name + ".json";
+        try (InputStream in = FightFileTest.class.getResourceAsStream(path)) {
+            return layer(name, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
     }
 }

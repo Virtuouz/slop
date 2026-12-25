@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 
@@ -429,6 +430,10 @@ public final class AttackGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 100)
     public void mistakesInTheOwnersFilesAreTold(GameTestHelper helper) {
         Scene scene = new Scene(helper, 429);
+        ServerPlayer operator = scene.player(0, 0);
+        ServerPlayer guest = scene.player(2, 0);
+        PlayerList everyone = scene.level.getServer().getPlayerList();
+        everyone.op(operator.getGameProfile());
         Path folder = FabricLoader.getInstance().getConfigDir().resolve("slop_bosses/fights");
         Path unknown = folder.resolve("nobody.json");
         Path wrong = folder.resolve("trial.json");
@@ -441,6 +446,13 @@ public final class AttackGameTest implements FabricGameTest {
             Files.delete(unknown);
             Files.delete(wrong);
             reload(scene);
+            everyone.deop(operator.getGameProfile());
+            String told = String.join("\n", scene.heard(operator));
+            scene.check(told.contains("attacks.a.wieght is not a setting"), "Told: " + told);
+            scene.check(told.contains("fights/nobody.json"), "Told: " + told);
+            scene.check(
+                    scene.heard(guest).stream().noneMatch(line -> line.contains("nobody.json")),
+                    "Nobody else is told");
             scene.check(all.contains("fights/nobody.json: there is no fight"), all);
             scene.check(all.contains("attacks.a.wieght is not a setting"), all);
         } catch (IOException e) {
