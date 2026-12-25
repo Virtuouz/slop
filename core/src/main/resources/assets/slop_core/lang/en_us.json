@@ -1,6 +1,10 @@
 {
   "commands.slop_core.reload": "Reloaded %s Slop configs",
   "commands.slop_core.reload.failed": "Could not read: %s. See the server log.",
+  "commands.slop_core.facts.list": "%s: %s facts",
+  "commands.slop_core.facts.entry": "%s: %s times, first at tick %s, last at tick %s",
+  "commands.slop_core.facts.set": "%s: %s is now %s",
+  "commands.slop_core.facts.clear": "%s: forgot %s",
   "config.slop_core.title": "Slop Core",
   "config.slop_core.general": "General",
   "config.slop_core.debug_logging": "Debug logging"
