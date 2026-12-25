@@ -208,9 +208,9 @@ public record Skeleton(
                 front,
                 rear,
                 blade,
-                facing(p, Channel.FLAT, side, lookYaw, lookPitch),
+                facing(p, Channel.FLAT, side, side, lookYaw, lookPitch),
                 otherBlade,
-                facing(p, Channel.OTHER_FLAT, side, lookYaw, lookPitch),
+                facing(p, Channel.OTHER_FLAT, side, -side, lookYaw, lookPitch),
                 held);
     }
 
@@ -220,11 +220,12 @@ public record Skeleton(
         return look(direction(side, p[at], p[at + 1]), yaw, pitch);
     }
 
-    private static Vector3f facing(double[] p, Channel channel, int side, float yaw, float pitch) {
+    private static Vector3f facing(
+            double[] p, Channel channel, int side, int hand, float yaw, float pitch) {
         int at = channel.at();
         Vector3f flat =
                 new Vector3f((float) (-side * p[at]), (float) -p[at + 1], (float) -p[at + 2]);
-        return look(flat, yaw, pitch);
+        return look(Edge.inHand(flat, hand), yaw, pitch);
     }
 
     /**

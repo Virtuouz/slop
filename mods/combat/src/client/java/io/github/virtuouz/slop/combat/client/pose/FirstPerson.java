@@ -250,11 +250,10 @@ public final class FirstPerson {
             if (quad.skin() != skin) {
                 continue;
             }
-            float shade = quad.shade();
             for (int i = 0; i < 4; i++) {
                 // Skins are 64 pixels wide and high.
                 out.addVertex(pose, quad.corners()[i])
-                        .setColor(shade, shade, shade, 1)
+                        .setColor(1F, 1, 1, 1)
                         .setUv(quad.uv()[2 * i] / 64, quad.uv()[2 * i + 1] / 64)
                         .setOverlay(OverlayTexture.NO_OVERLAY)
                         .setLight(light)

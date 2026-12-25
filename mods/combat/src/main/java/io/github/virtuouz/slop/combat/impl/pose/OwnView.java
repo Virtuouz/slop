@@ -18,7 +18,7 @@ public record OwnView(Held main, @Nullable Held other) {
      *
      * @param grip where the grip of its weapon is, which is not always where the hand is
      * @param blade where the weapon points
-     * @param flat where its flat side faces
+     * @param flat where its picture's front faces, see {@link Edge}
      */
     public record Held(OwnArm arm, Vector3f grip, Vector3f blade, Vector3f flat) {}
 
@@ -31,7 +31,7 @@ public record OwnView(Held main, @Nullable Held other) {
     public static OwnView of(double[] p, int side, float length, Holding holding, boolean slim) {
         Vector3f hand = numbers(p, Channel.VIEW_HAND, side);
         Vector3f blade = pointing(p, Channel.VIEW_BLADE, side);
-        Vector3f flat = numbers(p, Channel.VIEW_FLAT, side);
+        Vector3f flat = Edge.inHand(numbers(p, Channel.VIEW_FLAT, side), side);
         if (holding != Holding.BOTH) {
             Held main = one(hand, blade, flat, side, slim);
             Held other =
@@ -39,18 +39,19 @@ public record OwnView(Held main, @Nullable Held other) {
                             ? one(
                                     numbers(p, Channel.VIEW_OTHER, side),
                                     pointing(p, Channel.VIEW_OTHER_BLADE, side),
-                                    numbers(p, Channel.VIEW_OTHER_FLAT, side),
+                                    Edge.inHand(
+                                            numbers(p, Channel.VIEW_OTHER_FLAT, side), -side),
                                     -side,
                                     slim)
                             : null;
             return new OwnView(main, other);
         }
         Shaft shaft = Shaft.of(p, length, PIXEL);
-        OwnArm arm = arm(hand, blade, flat, side, slim);
+        OwnArm arm = arm(hand, blade, side, slim);
         Vector3f there = new Vector3f(hand).fma(shaft.other(), blade);
         Vector3f free = numbers(p, Channel.VIEW_OTHER, side);
         float how = (float) Math.clamp(p[Channel.HOLD.at() + 2], 0.0, 1.0);
-        OwnArm second = arm(free.lerp(there, how), blade, flat, -side, slim);
+        OwnArm second = arm(free.lerp(there, how), blade, -side, slim);
         Vector3f grip = new Vector3f(hand).fma(-shaft.main(), blade);
         return new OwnView(new Held(arm, grip, blade, flat), new Held(second, grip, blade, flat));
     }
@@ -63,22 +64,19 @@ public record OwnView(Held main, @Nullable Held other) {
      */
     public static OwnArm reaching(float how, int side, boolean slim) {
         Vector3f hand = new Vector3f(side * 0.3F, -1.0F + 0.56F * how, -0.72F);
-        // The thumb points away, or one would look into the empty fist.
         Vector3f across = new Vector3f(-side * 0.6F, -0.25F, -0.75F).normalize();
-        return arm(hand, across, new Vector3f(0, 1, 0), side, slim);
+        return arm(hand, across, side, slim);
     }
 
     private static Held one(Vector3f hand, Vector3f blade, Vector3f flat, int side, boolean slim) {
-        OwnArm arm = arm(hand, blade, flat, side, slim);
+        OwnArm arm = arm(hand, blade, side, slim);
         Vector3f grip = new Vector3f(hand).fma(Skeleton.slide(blade.dot(arm.forearm())), blade);
         return new Held(arm, grip, blade, flat);
     }
 
-    private static OwnArm arm(
-            Vector3f hand, Vector3f blade, Vector3f flat, int side, boolean slim) {
+    private static OwnArm arm(Vector3f hand, Vector3f blade, int side, boolean slim) {
         Vector3f shoulder = new Vector3f(SHOULDER).mul(side, 1, 1);
-        Vector3f elbow = new Vector3f(side * 0.8F, -0.7F, 0.3F);
-        return OwnArm.of(shoulder, hand, blade, flat, elbow, side, slim);
+        return OwnArm.of(shoulder, hand, blade, side, slim);
     }
 
     private static Vector3f numbers(double[] p, Channel channel, int side) {
