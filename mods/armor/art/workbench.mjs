@@ -1,217 +1,114 @@
 // Draws the armor workbench: its model, block textures and screen. Run: node mods/armor/art/workbench.mjs
-import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
-import { encode } from '../../weapons/art/canvas.mjs';
+import { bench, brass, brassDark, brassLight, gem, ingot, ironDark, leather, leatherDark, leatherLight, stone, stoneDark, stoneLight, woodDark, woodLight } from '../../weapons/art/bench.mjs';
 
 const assets = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/main/resources/assets/slop_armor');
-const write = (name, data) => {
-    const file = path.join(assets, name);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, data);
-};
+const { image, materials, box, turn, model, screen } = bench(assets, 298);
 
-// The same noise every run, so the files don't change without a reason.
-let seed = 298;
-const random = () => {
-    seed = (seed * 1103515245 + 12345) % 2147483648;
-    return seed / 2147483648;
-};
-
-function image(width, height) {
-    const pixels = new Uint8ClampedArray(width * height * 4);
-    const set = (x, y, [r, g, b]) => pixels.set([r, g, b, 255], (y * width + x) * 4);
-    const rect = (x, y, w, h, color, noise = 0) => {
-        for (let j = y; j < y + h; j++) {
-            for (let i = x; i < x + w; i++) {
-                const n = Math.round((random() - 0.5) * noise);
-                set(i, j, color.map((c) => c + n));
-            }
-        }
-    };
-    return { set, rect, save: (name) => write(`textures/${name}.png`, encode(width, height, pixels)) };
-}
-
-// Grave slate, black iron, bone, tanned hide and an ember.
-const slate = [48, 52, 60], slateDark = [28, 30, 37], slateLight = [76, 82, 92];
-const iron = [62, 60, 68], ironDark = [34, 32, 39], ironLight = [122, 120, 132];
-const bone = [200, 188, 154], boneDark = [150, 134, 100], boneLight = [222, 214, 186];
-const hide = [104, 66, 44], hideDark = [70, 42, 29], ember = [214, 70, 34], emberLight = [255, 168, 84];
-
+materials('armor_workbench');
 {
-    // Cracked slate.
     const t = image(16, 16);
-    t.rect(0, 0, 16, 16, slate, 12);
-    for (const y of [5, 11]) t.rect(0, y, 16, 1, slateDark, 6);
-    for (const [x, y] of [[4, 0], [11, 0], [7, 6], [14, 6], [2, 12], [9, 12]]) t.rect(x, y, 1, y === 12 ? 4 : 5, slateDark, 6);
-    for (const [x, y] of [[5, 1], [12, 1], [8, 7], [3, 13], [10, 13], [1, 6]]) t.rect(x, y, 2, 1, slateLight, 8);
-    t.save('block/armor_workbench_slate');
+    t.rect(0, 0, 16, 16, stone, 14);
+    for (const y of [1, 5, 9, 13]) t.rect(0, y, 16, 1, stoneDark, 6);
+    for (const y of [2, 6, 10, 14]) t.rect(0, y, 16, 1, stoneLight, 10);
+    for (const [y, joints] of [[2, [4, 11]], [6, [1, 8]], [10, [5, 12]], [14, [2, 9]]]) {
+        for (const x of joints) t.rect(x, y, 1, Math.min(3, 16 - y), stoneDark, 6);
+    }
+    t.save('block/armor_workbench_stone');
 }
 {
-    // The faces of the slab's edge use rows 7 to 9.
+    // The faces of the table's edge use rows 7 to 9: leather nailed around the wood.
     const t = image(16, 16);
-    t.rect(0, 0, 16, 16, slate, 10);
-    t.rect(0, 7, 16, 1, slateLight, 8);
-    t.rect(0, 9, 16, 1, slateDark, 6);
-    for (const x of [0, 13]) {
-        t.rect(x, 7, 3, 3, ironDark, 8);
-        t.set(x + 1, 8, ironLight);
-    }
-    // Teeth, set into the stone.
-    for (const x of [5, 7, 9]) {
-        t.set(x, 8, boneLight);
-        t.set(x, 9, boneDark);
-        t.set(x + 1, 8, bone);
-    }
+    t.boards(0, 0, 16, 16, 16);
+    t.rect(0, 7, 16, 1, woodLight, 8);
+    t.rect(0, 8, 16, 1, leather, 10);
+    t.rect(0, 9, 16, 1, leatherDark, 8);
+    for (let x = 5; x < 12; x += 5) t.set(x, 8, brass);
+    t.plate(0, 7, 3, 3, [[1, 1]]);
+    t.plate(13, 7, 3, 3, [[1, 1]]);
     t.save('block/armor_workbench_side');
 }
 {
+    // A leather mat keeps plates from being scratched.
     const t = image(16, 16);
-    t.rect(0, 0, 16, 16, slateDark, 8);
-    t.rect(1, 1, 14, 14, slate, 12);
-    // A ring cut into the stone around the torso.
-    for (let a = 0; a < 64; a++) {
-        const x = Math.round(7.5 + 6 * Math.cos(a / 64 * Math.PI * 2)), y = Math.round(7.5 + 6 * Math.sin(a / 64 * Math.PI * 2));
-        t.set(x, y, a % 8 < 2 ? [120, 40, 28] : slateDark);
-    }
-    for (const [x, y] of [[0, 0], [13, 0], [0, 13], [13, 13]]) {
-        t.rect(x, y, 3, 3, ironDark, 8);
-        t.set(x + 1, y + 1, ironLight);
-    }
+    t.boards(0, 0, 16, 16, 4);
+    t.rect(2, 2, 12, 12, leatherDark, 8);
+    t.rect(3, 3, 10, 10, leather, 12);
+    for (let i = 3; i < 13; i += 2) for (const [x, y] of [[i, 2], [i, 13], [2, i], [13, i]]) t.set(x, y, leatherLight);
+    for (const x of [0, 13]) for (const y of [0, 13]) t.plate(x, y, 3, 3, [[1, 1]]);
     t.save('block/armor_workbench_top');
 }
 {
     const t = image(16, 16);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-        const r = random();
-        t.set(x, y, r < 0.12 ? boneDark : r < 0.3 ? boneLight : bone);
-    }
-    t.save('block/armor_workbench_bone');
+    t.rect(0, 0, 16, 16, [255, 186, 92], 16);
+    for (let i = 0; i < 16; i++) t.set(i, (i * 7) % 16, [255, 232, 168]);
+    t.save('block/armor_workbench_flame');
 }
 {
     const t = image(16, 16);
-    t.rect(0, 0, 16, 16, iron, 10);
-    for (const y of [0, 8]) t.rect(0, y, 16, 1, ironLight, 10);
-    for (const y of [7, 15]) t.rect(0, y, 16, 1, ironDark, 6);
-    for (const [x, y] of [[3, 4], [11, 4], [3, 12], [11, 12]]) t.set(x, y, ironLight);
-    t.save('block/armor_workbench_iron');
-}
-{
-    const t = image(16, 16);
-    t.rect(0, 0, 16, 16, hide, 12);
-    for (let x = 1; x < 16; x += 3) for (const y of [1, 14]) t.set(x, y, boneDark);
-    t.rect(0, 0, 16, 1, hideDark, 6);
-    t.rect(0, 15, 16, 1, hideDark, 6);
-    t.save('block/armor_workbench_hide');
-}
-{
-    const t = image(16, 16);
-    t.rect(0, 0, 16, 16, ember, 40);
-    for (let i = 0; i < 16; i += 2) t.set(i, (i * 5) % 16, emberLight);
-    t.save('block/armor_workbench_ember');
+    t.rect(0, 0, 16, 16, [44, 122, 116], 26);
+    for (let i = 0; i < 16; i += 2) t.set(i, (i * 5) % 16, [142, 222, 208]);
+    t.save('block/armor_workbench_gem');
 }
 
-// The model: a slab on a pillar, and a dead man's ribs as the stand for the armor.
-const elements = [];
-const box = (texture, from, to, more = {}) => {
-    const [x0, y0, z0] = from, [x1, y1, z1] = to;
-    const wrap = (a, b) => (b > 16 ? [16 - (b - a), 16] : a < 0 ? [0, b - a] : [a, b]);
-    const uv = (u0, u1, v0, v1) => {
-        const [a, b] = wrap(u0, u1), [c, d] = wrap(v0, v1);
-        return [a, c, b, d];
-    };
-    const face = (u0, u1, v0, v1, t = texture) => ({ uv: uv(u0, u1, v0, v1), texture: `#${t}` });
-    elements.push({
-        from, to, ...(more.rotation ? { rotation: more.rotation } : {}), ...(more.bright ? { shade: false } : {}),
-        faces: {
-            north: face(16 - x1, 16 - x0, 16 - y1, 16 - y0),
-            south: face(x0, x1, 16 - y1, 16 - y0),
-            west: face(z0, z1, 16 - y1, 16 - y0),
-            east: face(16 - z1, 16 - z0, 16 - y1, 16 - y0),
-            up: face(x0, x1, z0, z1, more.up ?? texture),
-            down: face(x0, x1, 16 - z1, 16 - z0, more.down ?? texture),
-        },
-    });
-};
-box('slate', [1, 0, 1], [15, 2, 15]);
-box('slate', [3, 2, 3], [13, 6, 13]);
-for (const [x, z] of [[2, 2], [12, 2], [2, 12], [12, 12]]) box('iron', [x, 2, z], [x + 2, 6, z + 2]);
-box('side', [0, 6, 0], [16, 9, 16], { up: 'top', down: 'slate' });
-// Spine and breastbone.
-box('bone', [7.25, 9, 10], [8.75, 16, 11.25]);
-box('bone', [7.4, 10.5, 4.6], [8.6, 14.5, 5.4]);
-// Ribs, the lowest pair open at the front.
-[[9.75, 4.5, false], [11.25, 4, true], [12.75, 4, true], [14.25, 4.5, true]].forEach(([y, x, closed]) => {
-    for (const left of [true, false]) {
-        const side = (a, b) => (left ? [a, b] : [16 - b, 16 - a]);
-        const put = (a, b, z0, z1) => {
-            const [x0, x1] = side(a, b);
-            box('bone', [x0, y, z0], [x1, y + 0.75, z1]);
-        };
-        put(x + 0.75, 7.25, 10, 10.75);
-        put(x, x + 0.75, closed ? 5.4 : 7, 10.5);
-        if (closed) put(x + 0.5, 7.4, 4.75, 5.5);
-    }
-});
-// What glows where the heart was.
-box('ember', [7.1, 11.8, 7], [8.9, 13.6, 8.8], { bright: true });
-// One shoulder plate is done, the other isn't.
-box('iron', [2.75, 14.75, 5], [6, 16, 11]);
-box('iron', [2.5, 12.5, 5.5], [3.25, 15, 10.5]);
-// Hide, a needle and two rivets on the slab.
-box('hide', [10, 9, 1], [15, 9.4, 4]);
-box('bone', [9, 9.4, 2.2], [14, 9.7, 2.5], { rotation: { origin: [12, 9.5, 2.5], axis: 'y', angle: 22.5 } });
-box('iron', [2, 9, 2], [3, 9.6, 3]);
-box('iron', [4, 9, 1.4], [5, 9.6, 2.4]);
-const round = (value) => (typeof value === 'number' ? Math.round(value * 1000) / 1000 : value);
-write('models/block/armor_workbench.json', `${JSON.stringify({
-    parent: 'minecraft:block/block',
-    textures: Object.fromEntries([['particle', 'slate'], ...['slate', 'side', 'top', 'bone', 'iron', 'hide', 'ember'].map((n) => [n, n])]
-        .map(([key, name]) => [key, `slop_armor:block/armor_workbench_${name}`])),
-    elements,
-}, (key, value) => round(value), 2)}\n`);
+// A heavy table top on a foot of masonry, so that nothing gives way under the hammer.
+box('stone', [1, 0, 1], [15, 2, 15]);
+box('stone', [3, 2, 3], [13, 6, 13]);
+for (const x of [2, 12]) for (const z of [2, 12]) box('post', [x, 2, z], [x + 2, 6, z + 2]);
+box('side', [0, 6, 0], [16, 9, 16], { up: 'top', down: 'wood' });
+// The stand: a leather-covered body on a post, with a neck to lift it by.
+box('iron', [6, 9, 7.5], [10, 9.5, 11.5]);
+box('post', [7.25, 9.5, 8.75], [8.75, 10.5, 10.25]);
+box('leather', [5.5, 10.5, 7.5], [10.5, 12, 11.5]);
+box('leather', [4.75, 12, 7], [11.25, 15.5, 12]);
+box('leather', [4, 14, 7.75], [12, 15.75, 11.25]);
+box('post', [7, 15.5, 8.5], [9, 17, 10.5]);
+box('brass', [6.75, 17, 8.25], [9.25, 17.5, 10.75]);
+// A breastplate, strapped on to be fitted, and one shoulder that is done.
+box('steel', [5, 12.25, 6.25], [11, 14, 7]);
+for (const x of [5, 9]) box('steel', [x, 14, 6.4], [x + 2, 15.25, 7]);
+box('iron', [5.5, 10.4, 6.35], [10.5, 10.9, 7.5]);
+box('steel', [5.75, 10.75, 6.5], [10.25, 12.25, 7.5]);
+box('steel', [7.6, 11, 5.9], [8.4, 13.75, 6.5]);
+box('leather', [4.6, 12.75, 6.6], [11.4, 13.25, 12.2]);
+box('steel', [3.4, 14.5, 7.25], [5.5, 16.25, 11.75]);
+box('steel', [3, 13.25, 7.5], [3.75, 15.25, 11.5]);
+// The jeweler's lamp, and under it a gem in a brass cup.
+box('brass', [12.25, 9, 4.75], [15, 9.5, 7.5]);
+box('brass', [13.25, 9.5, 5.75], [14, 12, 6.5]);
+box('brass', [12.5, 12, 5], [14.75, 12.5, 7.25]);
+box('flame', [12.9, 12.5, 5.4], [14.35, 14.25, 6.85], { bright: true });
+box('brass', [12.5, 14.25, 5], [14.75, 14.75, 7.25]);
+box('brass', [13.1, 14.75, 5.6], [14.15, 15.25, 6.65]);
+box('brass', [11.5, 9, 1.75], [13.5, 9.75, 3.75]);
+box('gem', [12, 9.75, 2.25], [13, 10.75, 3.25], turn('y', 45, [12.5, 10, 2.75]));
+// The plate stake: a mushroom of iron, for beating plates round.
+box('iron', [1.25, 9, 3], [3.75, 9.75, 5.5]);
+box('iron', [2, 9.75, 3.75], [3, 11.75, 4.75]);
+box('steel', [1, 11.75, 2.75], [4, 12.5, 5.75]);
+box('steel', [1.5, 12.5, 3.25], [3.5, 13, 5.25]);
+// A hammer on the mat and rivets beside it.
+box('post', [5.5, 9, 2.4], [9.75, 9.6, 3.1], turn('y', -22.5, [7, 9, 2.75]));
+box('iron', [4.4, 9, 1.75], [5.6, 10.1, 3.75], turn('y', -22.5, [7, 9, 2.75]));
+for (const [x, z] of [[9.5, 1], [10.4, 1.6], [9.6, 4.6], [10.6, 4.9]]) box('brass', [x, 9, z], [x + 0.6, 9.4, z + 0.6]);
+model('armor_workbench', Object.fromEntries(['stone', 'wood', 'post', 'side', 'top', 'iron', 'steel', 'leather', 'brass', 'flame', 'gem']
+    .map((name) => [name, `slop_armor:block/armor_workbench_${name}`])), 'wood');
 
-{
-    // The screen, 176 by 214 in the corner of a 256 square. Places are those of every bench.
-    const t = image(256, 256);
-    const w = 176, h = 214;
-    t.rect(0, 0, w, h, [9, 10, 13]);
-    t.rect(1, 1, w - 2, h - 2, slateDark, 5);
-    t.rect(3, 3, w - 6, h - 6, [33, 36, 43], 5);
-    // Cracks in the slate.
-    for (const [x, y, n, d] of [[150, 4, 12, 1], [10, 118, 10, -1], [160, 206, 9, -1]]) {
-        for (let i = 0; i < n; i++) t.set(x + d * i, y + Math.floor(i * 0.7), [20, 22, 27]);
+const breastplate = ['##......##', '#.#....#.#', '#..####..#', '#........#', '.#......#.', '..#....#..', '..#....#..', '..#....#..', '..#....#..', '..######..'];
+screen('armor_workbench', { edge: [128, 104, 72], slot: [58, 48, 42], mark: [104, 88, 74] }, (t, w, h) => {
+    // A leather apron stitched to an iron rim, with brass at the corners.
+    t.rect(0, 0, w, h, [14, 11, 10]);
+    t.rect(1, 1, w - 2, h - 2, ironDark, 8);
+    t.rect(2, 2, w - 4, h - 4, leatherDark, 10);
+    t.rect(6, 6, w - 12, h - 12, [48, 34, 27], 6);
+    for (let x = 6; x < w - 6; x++) for (const y of [4, h - 5]) if (x % 4 < 2) t.set(x, y, leatherLight);
+    for (let y = 6; y < h - 6; y++) for (const x of [4, w - 5]) if (y % 4 < 2) t.set(x, y, leatherLight);
+    for (const x of [1, w - 8]) for (const y of [1, h - 8]) {
+        t.rect(x, y, 7, 7, brassDark, 8);
+        t.rect(x + 1, y + 1, 5, 5, brass, 12);
+        t.rect(x + 2, y + 2, 3, 3, brassLight, 8);
+        t.set(x + 3, y + 3, woodDark);
     }
-    // Rib ends hold the frame on both sides.
-    for (let y = 14; y < h - 10; y += 14) {
-        for (const [x, d] of [[0, 1], [w - 1, -1]]) {
-            for (let i = 0; i < 5; i++) {
-                t.set(x + d * i, y + (i > 2 ? 1 : 0), i === 4 ? boneDark : bone);
-                t.set(x + d * i, y + 1 + (i > 2 ? 1 : 0), boneDark);
-            }
-        }
-    }
-    // An ember seam under the upper half.
-    for (let x = 8; x < w - 8; x++) t.set(x, 117, random() < 0.15 ? ember : [104, 40, 26]);
-    const slot = (x, y) => {
-        t.rect(x - 1, y - 1, 18, 18, [12, 13, 17]);
-        t.rect(x, y, 17, 17, slateLight);
-        t.rect(x, y, 16, 16, [50, 54, 62], 4);
-    };
-    // The item, the material, a part or gem, the inventory and the hotbar.
-    slot(15, 20);
-    slot(15, 40);
-    slot(15, 60);
-    const mark = [84, 90, 102];
-    // A breastplate, a scrap of hide and a gem show what goes where.
-    const draw = (x0, y0, rows) => rows.forEach((row, y) => [...row].forEach((c, x) => c === '#' && t.set(x0 + x, y0 + y, mark)));
-    draw(18, 23, ['##......##', '#.#....#.#', '#..####..#', '#........#', '.#......#.', '..#....#..', '..#....#..', '..#....#..', '..#....#..', '..######..']);
-    draw(18, 43, ['..#..##...', '.#.##..#..', '#.......#.', '#........#', '.#.......#', '#.......#.', '#........#', '.#..#...#.', '..##.###..']);
-    draw(18, 63, ['...####...', '..#....#..', '.#......#.', '#...##...#', '#..#.....#', '.#......#.', '..#....#..', '...#..#...', '....##....']);
-    for (let row = 0; row < 3; row++) for (let c = 0; c < 9; c++) slot(8 + c * 18, 132 + row * 18);
-    for (let c = 0; c < 9; c++) slot(8 + c * 18, 190);
-    // The list and the line that says what will happen.
-    t.rect(41, 33, 129, 58, [15, 16, 20], 3);
-    t.rect(7, 93, w - 14, 22, [17, 18, 23], 3);
-    t.save('gui/armor_workbench');
-}
+    t.stitches(8, 117, w - 16);
+}, [breastplate, ingot, gem]);
