@@ -39,10 +39,18 @@ public final class ArmorTooltip {
         viewer = player;
     }
 
+    /** What the roll says, and the weight if there is a combat engine for it. */
+    public static List<Component> lines(
+            ItemStack stack, HolderLookup.Provider registries, Optional<GearSource> result) {
+        List<Component> lines = rollLines(stack, registries, result);
+        WeightTooltip.add(lines, stack, viewer.get(), ArmorSettings.shown());
+        return lines;
+    }
+
     /**
      * @param result what lies in the result slot of a crafting grid or a trade, if it is this stack
      */
-    public static List<Component> lines(
+    private static List<Component> rollLines(
             ItemStack stack, HolderLookup.Provider registries, Optional<GearSource> result) {
         List<Component> lines = new ArrayList<>();
         ArmorSettings settings = ArmorSettings.shown();

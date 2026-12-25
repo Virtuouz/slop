@@ -1,0 +1,76 @@
+package io.github.virtuouz.slop.combat.impl.pose;
+
+import java.util.Locale;
+
+/**
+ * What a drawn pose says about a body, each a few numbers. Everything is seen from the player: to
+ * the main hand's side, up, and forward, so that a left-handed player is the mirror image. Places
+ * are in the model's pixels, up from the ground, and directions in degrees.
+ */
+public enum Channel {
+    /** Where the hips are, away from where they are when standing straight. */
+    HIPS(6, 12, 12),
+    /** How far the hips and the chest are turned to the main hand's side. */
+    TURN(90, 120),
+    /** How far the chest leans forward and to the main hand's side. */
+    LEAN(90, 60),
+    /** Where the hand with the weapon is. */
+    HAND(32, 48, 32),
+    /** Where the blade points: to the main hand's side, and up. Past 90 it points back over. */
+    BLADE(360, 180),
+    /** Where the blade's flat side faces, as a direction of three parts. */
+    FLAT(1, 1, 1),
+    /** Where the other hand is. */
+    OTHER_HAND(32, 48, 32),
+    /** Where the foot across from the weapon is. */
+    FRONT_FOOT(24, 24, 24),
+    /** Where the foot on the weapon's side is. */
+    REAR_FOOT(24, 24, 24),
+    /** In one's own view, where the hand is, in blocks from the eyes. */
+    VIEW_HAND(2, 2, 2),
+    /** In one's own view, where the blade points. */
+    VIEW_BLADE(360, 180),
+    /** In one's own view, where the blade's flat side faces. */
+    VIEW_FLAT(1, 1, 1),
+    /** How far the upper body follows the look, 0 to 1. */
+    AIM(1);
+
+    /** All numbers of a pose. */
+    public static final int SIZE;
+
+    static {
+        int count = 0;
+        for (Channel channel : values()) {
+            channel.at = count;
+            count += channel.size();
+        }
+        SIZE = count;
+    }
+
+    private final double[] most;
+    private int at;
+
+    /**
+     * @param most the largest number that makes sense, either way, for each of its numbers
+     */
+    Channel(double... most) {
+        this.most = most;
+    }
+
+    /** Where its numbers begin among a pose's. */
+    public int at() {
+        return at;
+    }
+
+    public int size() {
+        return most.length;
+    }
+
+    double most(int number) {
+        return most[number];
+    }
+
+    String key() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+}

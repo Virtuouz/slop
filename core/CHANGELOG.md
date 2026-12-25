@@ -2,6 +2,8 @@
 
 - Boss slots: generated places name the boss they keep room for, and the mod that has it
   registers a provider (`api.poi.BossSlots`).
+- The weight of a player's armor (`ArmorWeight`): a mod about armor says what it changes, a combat
+  engine does it.
 - For gear mods: the places where vanilla items get their one roll (chests, fishing, trades,
   crafting, mobs), rolls stored in an item's custom data, settings sent to players, and a way to add
   items to other mods' loot requests moved here from Slop Weapons or are new. Mods can say that

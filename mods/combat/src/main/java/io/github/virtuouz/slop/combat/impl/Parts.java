@@ -9,6 +9,7 @@ public final class Parts {
     public static final Perf.Part ROLLS = part("rolls");
     public static final Perf.Part BLOCKS = part("blocks");
     public static final Perf.Part STAMINA = part("stamina");
+    public static final Perf.Part WEIGHT = part("armor weight");
     public static final Perf.Part STAGGER = part("stagger bars");
     public static final Perf.Part SHOWS = part("moves shown to others");
 
