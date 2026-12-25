@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.review;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -37,16 +38,41 @@ public final class PoiCommands {
 
     private static final int MOST_LISTED = 20;
 
+    /** Plans per place that {@code check} tries, unless told otherwise, and at most. */
+    private static final int CHECKED = 200;
+
+    private static final int MOST_CHECKED = 5000;
+
     private PoiCommands() {}
 
     public static void register() {
         Jobs.register();
+        Answers.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
                 dispatcher.register(
                         literal(SlopPoi.MOD_ID)
                                 .requires(source -> source.hasPermission(2))
                                 .then(literal("place").then(place()))
                                 .then(literal("grid").then(grid()))
+                                .then(
+                                        literal("explain")
+                                                .executes(c -> Answers.here(c.getSource()))
+                                                .then(explain()))
+                                .then(
+                                        literal("check")
+                                                .executes(c -> check(c, CHECKED))
+                                                .then(
+                                                        argument(
+                                                                        "plans",
+                                                                        IntegerArgumentType.integer(
+                                                                                1, MOST_CHECKED))
+                                                                .executes(c ->
+                                                                        check(
+                                                                                c,
+                                                                                IntegerArgumentType
+                                                                                        .getInteger(
+                                                                                                c,
+                                                                                                "plans")))))
                                 .then(literal("confirm").executes(PoiCommands::confirm))
                                 .then(literal("cancel").executes(PoiCommands::cancel))));
     }
@@ -62,6 +88,31 @@ public final class PoiCommands {
                                                         history()
                                                                 .executes(c ->
                                                                         place(c, seed(c), true)))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> explain() {
+        return poi().then(
+                        argument("seed", LongArgumentType.longArg())
+                                .executes(c -> explain(c, false))
+                                .then(
+                                        style().executes(c -> explain(c, true))
+                                                .then(history().executes(c -> explain(c, true)))));
+    }
+
+    private static int explain(CommandContext<CommandSourceStack> context, boolean chosen) {
+        CommandSourceStack source = context.getSource();
+        Recipe recipe = recipe(context);
+        if (recipe != null && chosen) {
+            recipe = narrowed(context, recipe);
+        }
+        if (recipe == null || !fits(context, recipe, mostHeight(source))) {
+            return 0;
+        }
+        return Answers.seed(source, recipe, seed(context), mostHeight(source));
+    }
+
+    private static int check(CommandContext<CommandSourceStack> context, int plans) {
+        return Answers.check(context.getSource(), plans);
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> grid() {

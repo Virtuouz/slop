@@ -188,8 +188,7 @@ Every category brings rules, so that a room with nothing but a category ends up 
 - A spot gets no more doors than some room of the purpose allows. Give a place with hubs enough
   halls (`max_doors`) to stand on them.
 
-`RoomText.explain` says for every room of a plan why it stands there: its rules, what was preferred
-and where else the map alone rules it out.
+`/slop_poi explain` says why a room stands where it does, see [Review commands](#review-commands).
 
 ### `style/<name>.json`: what it is built of
 
@@ -263,13 +262,21 @@ the side of the way in too.
 |---|---|
 | `/slop_poi place <poi> [seed] [style] [history]` | One place. Without a seed its way in faces you, and the seed is shown |
 | `/slop_poi grid <poi> [style] [history]` | 25 of them in five rows, their ways in facing you. Cellars are under the ground |
+| `/slop_poi explain` | In a room: which it is, why it is there and which rules keep it from other spots |
+| `/slop_poi explain <poi> <seed> [style] [history]` | The same for every room of a seed's plan, or what each attempt ran into if there is none |
+| `/slop_poi check [plans]` | Every place with 200 seeds, or as many as said: broken files, rules that can't be met, rooms that never appear, places without a plan for more than one seed in ten |
 | `/slop_poi confirm` | Builds over ground that looks built up |
 | `/slop_poi cancel` | Stops placing; what was built stays |
 
 The space above the floor of each site is cleared first, hills and trees too. If anything there
 looks built up, nothing is changed until `confirm`, which waits a minute. Built up means any block
 that isn't air, a fluid or in the block tag `#slop_poi:natural`, any block that keeps data (chest,
-sign, spawner) and leaves a player placed. A house of dirt or logs passes as natural.
+sign, spawner) and leaves a player placed. A house of dirt or logs passes as natural, and mobs, item frames and other entities aren't looked at.
+
+`explain` works in places the world generated and in those the commands put there. It reads the
+rules from the files as they are now. `check` works on its own thread; long answers are cut in the
+chat and complete in the server's log. A plan the world failed to make stood on real ground, so its
+seed isn't that of `explain <poi> <seed>`, which plans on a flat site.
 
 Placing goes on a chunk per tick, one job at a time. It stops if the player who asked leaves or the
 server stops, and leaves what it built.
@@ -313,6 +320,15 @@ are boxes of air; walls, floors and ceilings are what is left between them.
 
 `LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
 pictures of a few sample places.
+
+### Pictures without the game
+
+`./gradlew :mods:poi:poiPictures` draws the room map and floor plans of a few seeds of every place,
+the rooms in the colors of their zones. It takes `-Pout=<folder>` (default
+`mods/poi/build/poi-pictures`), `-Pdata=<data pack folder>` (default: three sample places),
+`-Ppoi=<id>` and `-Pseeds=<how many>` (default 3). Without the game every block, mob and loot table
+of a data pack is taken to exist, and only the mod's own steps, conditions and kinds of site are
+known.
 
 ### The walk
 

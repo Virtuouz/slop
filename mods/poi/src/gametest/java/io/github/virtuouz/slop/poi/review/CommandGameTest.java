@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.review;
 
+import io.github.virtuouz.slop.poi.world.PlanPiece;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,11 +8,20 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -244,6 +254,179 @@ public final class CommandGameTest implements FabricGameTest {
                 })
                 .thenWaitUntil(() -> asking(helper))
                 .thenExecute(() -> sender.run("slop_poi cancel"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiExplain", timeoutTicks = TIMEOUT)
+    public void explainSaysWhyARoomIsThere(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 70_000);
+        sender.run("slop_poi explain");
+        helper.assertTrue(sender.told("You are in no place"), "Nowhere: " + sender.heard);
+        sender.run("slop_poi explain slop_poi_test:castle 1");
+        helper.assertTrue(
+                sender.told("There is no place slop_poi_test:castle"), "Wrong: " + sender.heard);
+        sender.run("slop_poi place slop_poi_test:watchtower 8");
+        sender.heard.clear();
+        helper.startSequence()
+                .thenWaitUntil(() -> done(helper))
+                .thenExecute(() -> {
+                    SavedPlace place = built(sender).get(0);
+                    var room = place.plan().rooms().get(0);
+                    BlockPos inside =
+                            place.origin()
+                                    .offset(
+                                            room.box().from().x(),
+                                            room.box().from().y(),
+                                            room.box().from().z());
+                    sender.heard.clear();
+                    sender.level
+                            .getServer()
+                            .getCommands()
+                            .performPrefixedCommand(
+                                    sender.stack(2).withPosition(Vec3.atBottomCenterOf(inside)),
+                                    "slop_poi explain");
+                    helper.assertTrue(
+                            sender.told("with seed 8")
+                                    && sender.told("Spot " + room.spot() + " is ")
+                                    && sender.told("Why it is in the place"),
+                            "In a room: " + sender.heard);
+                    sender.heard.clear();
+                    sender.run("slop_poi explain slop_poi_test:watchtower 8");
+                })
+                .thenWaitUntil(() ->
+                        helper.assertTrue(
+                                sender.told("with seed 8 has a plan"), "Waiting: " + sender.heard))
+                .thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiCheck", timeoutTicks = TIMEOUT)
+    public void checkRunsOffTheServerThreadAndNamesBrokenFiles(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 80_000);
+        sender.run("slop_poi check 20");
+        // An answer from the server thread itself would be here by now.
+        helper.assertTrue(sender.heard.size() == 1, "Answered at once: " + sender.heard);
+        sender.run("slop_poi check");
+        helper.assertTrue(sender.told("A check is still running"), "Twice: " + sender.heard);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(sender.told("Tried 20 plans"), "Waiting"))
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            sender.told("room/broken_syntax.json is left out"),
+                            "No broken file: " + sender.heard);
+                    sender.run("slop_poi check 0");
+                    helper.assertTrue(sender.told("must not be less than 1"), "0 plans taken");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiExplainWorld", timeoutTicks = TIMEOUT)
+    public void explainKnowsThePlacesTheWorldGenerated(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 90_000);
+        ServerLevel nether = sender.level.getServer().getLevel(Level.NETHER);
+        var structure =
+                nether.registryAccess()
+                        .registryOrThrow(Registries.STRUCTURE)
+                        .getHolderOrThrow(
+                                ResourceKey.create(
+                                        Registries.STRUCTURE,
+                                        ResourceLocation.fromNamespaceAndPath(
+                                                "slop_poi", "below_ceiling")));
+        var found =
+                nether.getChunkSource()
+                        .getGenerator()
+                        .findNearestMapStructure(
+                                nether,
+                                HolderSet.direct(structure),
+                                new BlockPos(-6000, 64, -6000),
+                                100,
+                                false);
+        helper.assertTrue(found != null, "No place was found");
+        ChunkPos chunk = new ChunkPos(found.getFirst());
+        var start = nether.getChunk(chunk.x, chunk.z).getStartForStructure(structure.value());
+        SavedPlace place = ((PlanPiece) start.getPieces().get(0)).saved();
+        var room = place.plan().rooms().get(0);
+        BlockPos inside =
+                place.origin()
+                        .offset(
+                                room.box().from().x(),
+                                room.box().from().y(),
+                                room.box().from().z());
+        // The chunk of the room has to know of the start.
+        nether.getChunk(inside);
+        sender.level
+                .getServer()
+                .getCommands()
+                .performPrefixedCommand(
+                        sender.stack(2)
+                                .withLevel(nether)
+                                .withPosition(Vec3.atBottomCenterOf(inside)),
+                        "slop_poi explain");
+        helper.assertTrue(
+                sender.told("A place of slop_poi_test:nether_hall")
+                        && sender.told("Spot " + room.spot() + " is "),
+                "In a generated room: " + sender.heard);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiNatural")
+    public void naturalGroundIsNotTakenForBuiltUp(GameTestHelper helper) {
+        for (Block natural :
+                List.of(
+                        Blocks.GRASS_BLOCK,
+                        Blocks.STONE,
+                        Blocks.DEEPSLATE,
+                        Blocks.SHORT_GRASS,
+                        Blocks.OAK_LOG,
+                        Blocks.OAK_LEAVES,
+                        Blocks.WATER,
+                        Blocks.NETHERRACK,
+                        Blocks.END_STONE,
+                        Blocks.IRON_ORE,
+                        Blocks.SNOW,
+                        Blocks.BEDROCK)) {
+            helper.assertFalse(BuiltUp.is(natural.defaultBlockState()), natural + " counts");
+        }
+        for (var built :
+                List.of(
+                        Blocks.OAK_PLANKS.defaultBlockState(),
+                        Blocks.COBBLESTONE.defaultBlockState(),
+                        Blocks.STONE_BRICKS.defaultBlockState(),
+                        Blocks.TORCH.defaultBlockState(),
+                        Blocks.CHEST.defaultBlockState(),
+                        Blocks.OAK_LEAVES
+                                .defaultBlockState()
+                                .setValue(LeavesBlock.PERSISTENT, true))) {
+            helper.assertTrue(BuiltUp.is(built), built + " doesn't count");
+        }
+        helper.succeed();
+    }
+
+    @SuppressWarnings("removal") // the only way to have a player who can leave
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiLeaves", timeoutTicks = TIMEOUT)
+    public void placingStopsWhenThePlayerLeaves(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 100_000);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        sender.level
+                .getServer()
+                .getCommands()
+                .performPrefixedCommand(
+                        sender.stack(2).withEntity(player),
+                        "slop_poi grid slop_poi_test:watchtower");
+        helper.assertTrue(Jobs.current() != null, "No job: " + sender.heard);
+        int[] built = {0};
+        helper.startSequence()
+                .thenWaitUntil(
+                        () -> helper.assertTrue(!built(sender).isEmpty(), "Nothing built yet"))
+                .thenExecute(() -> {
+                    built[0] = built(sender).size();
+                    helper.assertTrue(built[0] < 25, "Done already");
+                    sender.level.getServer().getPlayerList().remove(player);
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    helper.assertTrue(Jobs.current() == null, "Still building");
+                    helper.assertTrue(built(sender).size() == built[0], "Went on");
+                })
                 .thenSucceed();
     }
 
