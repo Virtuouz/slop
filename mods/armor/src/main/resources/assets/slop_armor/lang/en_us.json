@@ -96,6 +96,14 @@
   "refit.slop_armor.shell.same": "It has the %s shell already",
   "refit.slop_armor.shell.says": "Gets the %1$s shell. The %2$s shell is lost, and the other piece is used up",
   "refit.slop_armor.shell.warning": "You don't get the %1$s shell back. %2$s is used up, with everything on it",
+  "refit.slop_armor.shell.other": "%1$s has the %2$s shell. This takes a piece with the %3$s shell",
+  "refit.slop_armor.shell.tab": "Shell",
+  "refit.slop_armor.shell.prompt": "Lay another piece for the same part of the body into the lowest slot. Its shell goes onto this one",
+  "refit.slop_armor.shell.action": "Swap shell",
+  "refit.slop_armor.lining.tab": "Lining",
+  "refit.slop_armor.lining.prompt": "Choose a lining. Its material goes into the middle slot",
+  "refit.slop_armor.lining.action": "Sew it in",
+  "refit.slop_armor.gear": "a piece of Bone or Rift armor",
   "refit.slop_armor.lining.unknown": "No such lining",
   "refit.slop_armor.lining.same": "It is lined with %s already",
   "refit.slop_armor.lining.wrong_material": "%1$s doesn't make this lining. It takes %2$s",
@@ -103,5 +111,8 @@
   "refit.slop_armor.lining.says": "Lines it with %1$s for %2$s %3$s",
   "refit.slop_armor.lining.says.replace": "Lines it with %1$s for %2$s %3$s. The %4$s in it is lost",
   "bonus.slop_armor.loose_rib.ready": "The rib is back. Your next blow pins",
-  "bonus.slop_armor.embrace.ready": "The arms are awake"
+  "bonus.slop_armor.embrace.ready": "The arms are awake",
+  "block.slop_armor.armor_workbench": "Armor Workbench",
+  "container.slop_armor.armor_workbench": "Armor Workbench",
+  "workbench.slop_armor.gear": "a rolled piece of armor"
 }

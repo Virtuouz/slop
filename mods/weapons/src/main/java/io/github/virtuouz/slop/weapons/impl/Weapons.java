@@ -117,6 +117,12 @@ public final class Weapons {
      * and a weapon whose type has no data keeps what it has.
      */
     public static void refresh(ItemStack stack, HolderLookup.Provider registries) {
+        refresh(stack, registries, Network.Settings.own());
+    }
+
+    /** The same with these settings, for a preview in the player's game. */
+    static void refresh(
+            ItemStack stack, HolderLookup.Provider registries, Network.Settings settings) {
         // Nothing of another item is ever rewritten.
         if (!(stack.getItem() instanceof WeaponItem)) {
             return;
@@ -142,7 +148,7 @@ public final class Weapons {
                     }
                 });
 
-        ItemAttributeModifiers modifiers = modifiers(stack, registries, type.get());
+        ItemAttributeModifiers modifiers = modifiers(stack, registries, type.get(), settings);
         if (!modifiers.equals(stack.get(DataComponents.ATTRIBUTE_MODIFIERS))) {
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers);
         }
@@ -334,8 +340,11 @@ public final class Weapons {
     }
 
     private static ItemAttributeModifiers modifiers(
-            ItemStack stack, HolderLookup.Provider registries, WeaponType type) {
-        Loadout loadout = loadout(stack, registries, type, Network.Settings.own());
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            WeaponType type,
+            Network.Settings settings) {
+        Loadout loadout = loadout(stack, registries, type, settings);
         WeaponStats stats = loadout.stats();
         double reach = loadout.reach();
 

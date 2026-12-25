@@ -156,11 +156,18 @@ public final class Refit {
         return Component.translatable(Lining.key(id));
     }
 
+    /** What a lining does, for one piece. */
+    static Component about(HolderLookup.Provider registries, ResourceLocation id) {
+        return Shells.lining(registries, id)
+                .map(lining -> lining.about(lining.amount()))
+                .orElse(Component.empty());
+    }
+
     private static Component kind(ShellArmor piece) {
         return Component.translatable("piece.slop_armor." + piece.getType().getName());
     }
 
-    private static Component text(String key, Object... values) {
+    static Component text(String key, Object... values) {
         return Component.translatable("refit.slop_armor." + key, values);
     }
 

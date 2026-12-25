@@ -6,7 +6,7 @@ are rolled already, but there is no gem for armor yet.**
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
 mods. Fabric API is required, and the Slop core is included.
 
-It also has [armor of its own](#bone-and-rift). Other armor that never rolled stays exactly as it was, and rolled armor keeps its look,
+It has [armor of its own](#bone-and-rift) and one block, the [armor workbench](#armor-workbench). Other armor that never rolled stays exactly as it was, and rolled armor keeps its look,
 durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
 custom data, so without this mod vanilla's armor is still there.
 
@@ -71,6 +71,20 @@ instead. Gems without a slot in the new rarity break, and the tooltip warns firs
 
 Grid repair and the grindstone refuse combinations that would lose a roll.
 
+## Armor workbench
+
+Crafted from two iron ingots, a piece of leather and five cobblestone, blackstone or cobbled
+deepslate (ingot, leather, ingot in the top row, three stones under them, two as legs). A pickaxe
+mines it quickest.
+
+It swaps the shell and lining of [our own armor](#bone-and-rift), and sets gems: put rolled armor in the upper slot and a gem in the lowest one, pick a gem slot and
+press Set. The piece as it will be lies next to the text; point at it for its tooltip. A gem that is
+already in that slot breaks, and the screen says so first. A piece can't hold the same gem twice,
+and a gem goes only into the kinds of gear it is for. A gem costs nothing but itself, and everything
+else about the piece stays, as written in the [core's README](../../core/README.md#benches).
+
+With [Slop Weapons](../weapons/README.md) it takes weapons too, and the weapon workbench takes armor.
+
 ## Effects
 
 Effects change how you move and fight; none of them prevents death. Each costs a little protection,
@@ -130,13 +144,17 @@ The same lining on a second piece adds half as much, on a third a quarter.
 **Where it comes from:** tiers I and II are crafted, and protect and last like iron and diamond. Loot
 holds all tiers, dressed with a random shell and lining; III is like netherite.
 
-**Swapping** a shell uses up another piece for the same part of the body, whose shell goes over. A
-lining costs its material. The old shell or lining is lost, and everything else about the piece stays:
-tier, roll, gems, trim, enchantments, name and wear. Until there is a workbench for it, operators have
-`/sloparmor refit shell` and `/sloparmor refit lining <lining>`, for the piece in the main hand and the
-payment in the other. `/sloparmor wear <shell> <tier> [lining]` puts a full set on.
+**Swapping**, at any [workbench](#armor-workbench): the tab Shell takes another piece for the same part
+of the body, whose shell goes over; that piece is used up with everything on it. The tab Lining takes
+the lining's material. The old shell or lining is lost, and everything else about the piece stays: tier,
+roll, gems, trim, enchantments, name and wear.
 
-Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back.
+For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on. `/sloparmor refit shell` and
+`/sloparmor refit lining <lining>` swap without a bench, for the piece in the main hand and the payment
+in the other.
+
+Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back. Beyond 20
+blocks, and for all but the 8 nearest wearers in a crowd, only the larger parts are drawn.
 
 ## Weight
 

@@ -5,7 +5,10 @@
   "name": "Slop Armor tests",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.armor.test.TestArmor"],
+    "main": [
+      "io.github.virtuouz.slop.armor.test.TestArmor",
+      "io.github.virtuouz.slop.armor.test.TestGems"
+    ],
     "fabric-gametest": [
       "io.github.virtuouz.slop.armor.test.ArmorValueGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorRollGameTest",
@@ -13,7 +16,8 @@
       "io.github.virtuouz.slop.armor.test.ArmorTooltipGameTest",
       "io.github.virtuouz.slop.armor.test.WeightAloneGameTest",
       "io.github.virtuouz.slop.armor.test.ShellGameTest",
-      "io.github.virtuouz.slop.armor.test.LiningGameTest"
+      "io.github.virtuouz.slop.armor.test.LiningGameTest",
+      "io.github.virtuouz.slop.armor.test.ArmorWorkbenchGameTest"
     ]
   }
 }
