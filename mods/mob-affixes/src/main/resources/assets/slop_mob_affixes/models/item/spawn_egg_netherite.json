@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/template_spawn_egg",
+  "textures": {
+    "layer2": "slop_mob_affixes:item/egg_mark_netherite"
+  }
+}

@@ -540,7 +540,12 @@ public final class ArmorGemsGameTest implements FabricGameTest {
             for (long seed = 1; seed <= 2000; seed++) {
                 table.getRandomItems(
                         // Those of small numbers all begin alike.
-                        params, seed * 0x9E3779B97F4A7C15L, stack -> Gear.gemOf(stack).ifPresent(found::add));
+                        params,
+                        seed * 0x9E3779B97F4A7C15L,
+                        stack ->
+                                Gear.gemOf(stack)
+                                        .filter(gem -> gem.getNamespace().equals("slop_armor"))
+                                        .ifPresent(found::add));
             }
             helper.assertTrue(found.size() == kinds, name + " has " + found);
         });

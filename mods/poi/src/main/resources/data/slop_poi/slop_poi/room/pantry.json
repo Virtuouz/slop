@@ -1,0 +1,34 @@
+{
+  "category": "storage",
+  "size": {
+    "width": {
+      "min": 4,
+      "max": 6
+    },
+    "length": {
+      "min": 4,
+      "max": 6
+    },
+    "height": {
+      "min": 3,
+      "max": 4
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:larder_shelf",
+      "slop_poi:chest",
+      "slop_poi:toppled_barrel",
+      "slop_poi:sacks",
+      "slop_poi:cobweb"
+    ]
+  },
+  "inside": {
+    "clear": 2,
+    "loot": [
+      {
+        "id": "slop_poi:chests/pantry"
+      }
+    ]
+  }
+}

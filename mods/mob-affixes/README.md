@@ -138,6 +138,24 @@ and 600 before), the two `combat_health_percent` values, and
 
 For example: `/affix spawn zombie ancient gravelord swift`
 
+## Spawn eggs
+
+The creative tab "Mob Affixes" has an egg for each of the seven mobs with their own looks, at every
+tier from Leather to Nether Star. An egg gives what `/affix spawn <mob> <tier>` gives: that tier,
+with keywords rolled as usual.
+
+- The tab, the eggs' colors and their tier marks need the mod in your game. The eggs are vanilla
+  spawn eggs with extra data, so that players without the mod can still join: they see an ordinary
+  egg with its name and tooltip.
+- The middle button on a tiered mob picks its egg (with the mod in your game).
+- No room, no mob, and you keep the egg. A Netherite or Nether Star egg makes its room by breaking
+  blocks, as those minibosses do when they appear.
+- A mob spawner and a dispenser don't take Netherite or Nether Star eggs. A spawner given a lower
+  one spawns that mob with rolled tiers, as usual.
+- There is no way to get one in survival.
+
+The height in the tooltip is that of the hitbox in your own config.
+
 ## Config
 
 `config/slop_mob_affixes.json` is created on the first start. [sample-config.json](sample-config.json)

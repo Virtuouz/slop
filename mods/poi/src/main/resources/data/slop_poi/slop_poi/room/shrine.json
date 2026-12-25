@@ -1,0 +1,42 @@
+{
+  "category": "sacred",
+  "size": {
+    "width": {
+      "min": 5,
+      "max": 7
+    },
+    "length": {
+      "min": 4,
+      "max": 7
+    },
+    "height": {
+      "min": 4,
+      "max": 5
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:altar",
+      "slop_poi:warding_candles",
+      "slop_poi:blood_pool",
+      "slop_poi:prayer_mats",
+      "slop_poi:candelabrum",
+      "slop_poi:chest"
+    ]
+  },
+  "inside": {
+    "loot": [
+      {
+        "id": "slop_poi:chests/chapel"
+      },
+      {
+        "id": "slop_poi:chests/hoard",
+        "min_depth": 1
+      }
+    ],
+    "guards": {
+      "min": 0,
+      "max": 1
+    }
+  }
+}

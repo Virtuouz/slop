@@ -1,6 +1,9 @@
 # Unreleased
 
 - Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
+- Weapons are held raised in the third person, and swords and hammers of tiers IV and V larger,
+  tier V a little more than IV. The size is data: `normal`, `large` and `huge`, set by weapon type
+  and tier, a named weapon, loot, or `/slopweapons size <size>`. Looks only.
 - What armor shares with weapons moved to the core: drawing rolls, stored rolls, some tooltip lines
   and the pictures of the frames. Weapons are as before.
 - Rarity, effects, gems, rolling and re-rolling are the core's now. Weapons, data packs, configs and
