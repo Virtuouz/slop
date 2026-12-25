@@ -41,18 +41,20 @@ final class BondPainter {
             // The edge of the ring stays where it is: inside it one is caught.
             loop(paint, at, radius, 0.02, 0.14, age * 0.04, 0, GOLD, left * Paint.ease(age, 0, 4));
             double drawn = Paint.ease(age, 0, warn);
+            // They rise at once: whoever looks up at him wouldn't see a ring on the ground.
+            double risen = Paint.ease(age, 0, 6);
             for (int i = 0; i < LOOPS; i++) {
                 double wide = radius * (1 - drawn * (0.35 + 0.2 * i));
                 loop(
                         paint,
                         at,
                         wide,
-                        0.1 + 0.3 * drawn * i,
-                        0.2,
+                        0.1 + 0.8 * risen * i,
+                        0.24,
                         age * 0.12 * (i % 2 == 0 ? 1 : -1),
                         0.12,
                         i % 2 == 0 ? GOLD : DARK,
-                        left * (0.35 + 0.65 * drawn));
+                        left * risen * (0.6 + 0.4 * drawn));
             }
             return;
         }

@@ -57,7 +57,7 @@ public record BossConfig(
                         // So large, he needs longer to arrive. He is in reach of swords for a part
                         // of his fight only, so his weak state counts for more.
                         new BossSettings(
-                                2000,
+                                2400,
                                 6,
                                 1,
                                 4.2,

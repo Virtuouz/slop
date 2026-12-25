@@ -7,9 +7,11 @@ import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.Locale;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -232,7 +234,7 @@ public class Bula extends BossBehavior {
         Vec3 at = flew ? shot.position() : boss.getBoundingBox().getCenter();
         SoundSource hostile = SoundSource.HOSTILE;
         if (!glances) {
-            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.3);
+            spray(level, ParticleTypes.CRIT, at, 16, 0.4, 0.5);
             level.playSound(
                     null, at.x, at.y, at.z, SoundEvents.TURTLE_EGG_CRACK, hostile, 2.5F, 0.6F);
             return;
@@ -240,8 +242,8 @@ public class Bula extends BossBehavior {
         var crust =
                 new BlockParticleOption(
                         ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState());
-        level.sendParticles(crust, at.x, at.y, at.z, 8, 0.15, 0.15, 0.15, 0.1);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0.4);
+        spray(level, crust, at, 30, 0.5, 0.2);
+        spray(level, ParticleTypes.ELECTRIC_SPARK, at, 14, 0.3, 1.2);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, hostile, 2, 0.55F);
         if (shot instanceof AbstractArrow arrow) {
             // What is left of it flies off to where it came from.
@@ -252,6 +254,15 @@ public class Bula extends BossBehavior {
                 level.sendParticles(
                         bit, at.x, at.y, at.z, 0, off.x + side, off.y + 0.5, off.z - side, 0.35);
             }
+        }
+    }
+
+    /** Also for those who shoot from farther off than the game shows such things. */
+    private static void spray(
+            ServerLevel level, ParticleOptions what, Vec3 at, int count, double wide, double fast) {
+        for (ServerPlayer player : level.players()) {
+            level.sendParticles(
+                    player, what, true, at.x, at.y, at.z, count, wide, wide, wide, fast);
         }
     }
 

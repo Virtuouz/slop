@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.bula.BulaWanders;
 import io.github.virtuouz.slop.bosses.config.WanderSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bula;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import java.util.List;
@@ -501,6 +502,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
         double ground = scene.spot(0, 0).y;
         double[] lowest = {100};
         double[] highest = {0};
+        double[] nearest = {100};
         for (int i = READY; i < 500; i++) {
             scene.after(
                     i,
@@ -511,6 +513,12 @@ public final class BulaHandsGameTest implements FabricGameTest {
                         // His hands bring him lower still, but then he is busy.
                         if (!boss.attacks().isBusy()) {
                             lowest[0] = Math.min(lowest[0], high);
+                            // Someone who stands beside him strikes at his cloud.
+                            Vec3 eyes = new Vec3(boss.getX() + 7, ground + 1.62, boss.getZ());
+                            for (BossPart part : boss.parts()) {
+                                double far = part.getBoundingBox().distanceToSqr(eyes);
+                                nearest[0] = Math.min(nearest[0], Math.sqrt(far));
+                            }
                         }
                         highest[0] = Math.max(highest[0], high);
                     });
@@ -519,6 +527,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
                 500,
                 () -> {
                     scene.check(lowest[0] < 3.5, "In reach at " + lowest[0]);
+                    scene.check(nearest[0] < 2.5, "A sword hits him from " + nearest[0]);
                     scene.check(highest[0] > 5, "And up again to " + highest[0]);
                     scene.end();
                 });

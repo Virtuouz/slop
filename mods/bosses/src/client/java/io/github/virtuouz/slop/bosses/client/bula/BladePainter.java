@@ -59,7 +59,7 @@ final class BladePainter {
         // before them too.
         boolean back = shape.getBoolean("waits");
         double full = back ? end : end * Math.min(1, age / warn);
-        double lit = back ? 0.2 + 0.45 * Paint.ease(age, 0, warn) : 0.4;
+        double lit = back ? 0.2 + 0.35 * Paint.ease(age, 0, warn) : 0.4;
         Paint.Brush plain = paint.covering("bula_plain");
         double rest = Math.min(end, flown);
         for (int side : new int[] {-1, 1}) {
