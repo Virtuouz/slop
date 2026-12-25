@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.client.mixin.BufferSourceAccessor;
+import io.github.virtuouz.slop.armor.client.shell.Bends;
 import io.github.virtuouz.slop.armor.impl.WornGems;
 import io.github.virtuouz.slop.armor.impl.WornGems.Seen;
 import java.util.List;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -135,7 +137,11 @@ public final class GemLayer {
             pose.scale(size, size, size);
             pose.translate(0, head ? 1 : 1.5F, 0);
         }
-        place.part().of(model).translateAndRotate(pose);
+        ModelPart part = place.part().of(model);
+        part.translateAndRotate(pose);
+        if (place.part() != GemPlace.Part.HEAD) {
+            Bends.follow(pose, part, place.part() != GemPlace.Part.BODY, place.y());
+        }
         pose.translate(place.x() / 16, place.y() / 16, place.z() / 16);
         if (place.turn() != 0) {
             pose.mulPose(Axis.YP.rotationDegrees(-place.turn()));
