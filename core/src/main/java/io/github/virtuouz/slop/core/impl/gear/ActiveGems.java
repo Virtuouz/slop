@@ -109,12 +109,7 @@ public final class ActiveGems {
         if (pieces.stream().allMatch(piece -> piece.gems().isEmpty())) {
             return List.of();
         }
-        List<List<GemSocket>> sockets =
-                sockets(
-                        player.registryAccess(),
-                        pieces,
-                        weaponLimit(),
-                        SlopCore.CONFIG.get().armorGems());
+        List<List<GemSocket>> sockets = sockets(player.registryAccess(), pieces);
         List<Active> active = new ArrayList<>();
         for (int i = 0; i < pieces.size(); i++) {
             for (GemSocket socket : sockets.get(i)) {
@@ -125,6 +120,12 @@ public final class ActiveGems {
             }
         }
         return active;
+    }
+
+    /** The same with the limits from the configs. */
+    public static List<List<GemSocket>> sockets(
+            HolderLookup.Provider registries, List<GearPiece> pieces) {
+        return sockets(registries, pieces, weaponLimit(), SlopCore.CONFIG.get().armorGems());
     }
 
     private static int weaponLimit() {

@@ -10,18 +10,25 @@ final class StaminaPool {
     // More than any maximum: a new pool is full.
     private double left = Double.MAX_VALUE;
     private long usedAt;
+    // How much of the usual delay the last use has. Kept with it, so that whatever changes the
+    // factor later neither gives nor takes any stamina.
+    private double delayFactor = 1;
 
     /**
      * @param perTick what comes back each tick
      * @param delay how many ticks after a use nothing comes back
      */
     double get(long now, double max, double perTick, double delay) {
-        double back = Math.max(0, now - usedAt - delay) * perTick;
+        double back = Math.max(0, now - usedAt - delay * delayFactor) * perTick;
         return Math.min(max, left + back);
     }
 
-    /** Takes {@code cost}, or returns false and takes nothing if there isn't that much. */
-    boolean spend(long now, double cost, double max, double perTick, double delay) {
+    /**
+     * Takes {@code cost}, or returns false and takes nothing if there isn't that much.
+     *
+     * @param factor on the delay after this use
+     */
+    boolean spend(long now, double cost, double max, double perTick, double delay, double factor) {
         if (cost <= 0) {
             return true;
         }
@@ -31,6 +38,7 @@ final class StaminaPool {
         }
         left = Math.max(0, have - cost);
         usedAt = now;
+        delayFactor = factor;
         return true;
     }
 }

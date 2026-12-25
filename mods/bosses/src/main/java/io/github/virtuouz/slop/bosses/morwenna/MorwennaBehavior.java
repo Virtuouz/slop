@@ -3,7 +3,10 @@ package io.github.virtuouz.slop.bosses.morwenna;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossBehavior;
+import io.github.virtuouz.slop.bosses.entity.BossProp;
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.bosses.follower.Follower;
+import io.github.virtuouz.slop.bosses.follower.Followers;
 import io.github.virtuouz.slop.bosses.pillar.Pillar;
 import io.github.virtuouz.slop.bosses.pillar.Pillars;
 import java.util.ArrayDeque;
@@ -15,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -35,7 +40,9 @@ public final class MorwennaBehavior extends BossBehavior {
         DANCE_START,
         DANCE,
         DANCE_END,
-        RECOVER
+        RECOVER,
+        RAISE,
+        RAISED
     }
 
     // The lengths of her animations, and when both hands are up in the last one.
@@ -53,6 +60,14 @@ public final class MorwennaBehavior extends BossBehavior {
     // In so long, the damage done to her up close is forgotten.
     private static final int FORGET_TICKS = 100;
     private static final double LEAD = 8;
+    // Raising a nun: the stoop and the last heave, and the loop between them, which is begun anew
+    // as often as needed.
+    private static final int STOOP_TICKS = 12;
+    private static final int HEAVE_TICKS = 6;
+    private static final int RAISING_LOOP_TICKS = 32;
+    // The drowned hands of the chain.
+    private static final int HAND_RISE_TICKS = 28;
+    private static final int HAND_SINK_TICKS = 20;
 
     private Move move = Move.NONE;
     private int tick;
@@ -67,6 +82,11 @@ public final class MorwennaBehavior extends BossBehavior {
     private final Map<UUID, Deque<Vec3>> trails = new HashMap<>();
     // Whose next pillar goes where they are heading, and not where they are.
     private final Set<UUID> ahead = new HashSet<>();
+    // How long a nun has lain dead.
+    private int deadTicks;
+    @Nullable private VeilThread thread;
+    // Until when each player can't be slowed again.
+    private final Map<UUID, Long> slowRest = new HashMap<>();
     private final Teleport teleport = new Teleport();
     private int teleportPause;
     // How long someone has been close, and what she lost to them lately.
@@ -106,7 +126,104 @@ public final class MorwennaBehavior extends BossBehavior {
             startDance(boss);
             return true;
         }
+        if (name.equals("revive")) {
+            return startRaising(boss);
+        }
         return name.equals("teleport") && startTeleport(boss, fighters(boss));
+    }
+
+    NunSettings nuns() {
+        return config().nuns();
+    }
+
+    // What her nuns do
+
+    boolean canSlow(LivingEntity player, long now) {
+        return now >= slowRest.getOrDefault(player.getUUID(), 0L);
+    }
+
+    void slowed(LivingEntity player, long until) {
+        slowRest.put(player.getUUID(), until);
+    }
+
+    /** Drowned hands that reach out of a marked circle for as long as they hold. */
+    void hands(Boss boss, Vec3 middle, double radius, int hold) {
+        for (int i = 0; i < 4; i++) {
+            double angle = (i + 0.5) * Mth.HALF_PI;
+            double out = radius * (i % 2 == 0 ? 0.6 : 0.35);
+            BossProp hand =
+                    boss.addProp(
+                            "hand",
+                            middle.add(out * Math.cos(angle), 0, out * Math.sin(angle)),
+                            (float) (angle * Mth.RAD_TO_DEG) + 90);
+            if (hand != null) {
+                hand.play("rise", HAND_RISE_TICKS);
+                hand.play("sink", HAND_SINK_TICKS, hold);
+                hand.removeAfter(hold + HAND_SINK_TICKS);
+            }
+        }
+    }
+
+    void veiled(VeilThread cast) {
+        thread = cast;
+    }
+
+    // Orange, as all that she casts: not the blue of soul fire.
+    @Override
+    public ParticleOptions reviveThread() {
+        return ParticleTypes.SMALL_FLAME;
+    }
+
+    @Override
+    public float damageTaken(Boss boss, float amount) {
+        return thread == null || thread.isRemoved() ? amount : amount * (1 - thread.share());
+    }
+
+    // Raising them
+
+    /** Stoops over a fallen cloak, if one can be raised now. In the last phase, all of them. */
+    private boolean startRaising(Boss boss) {
+        Followers troop = boss.followers();
+        if (!(late(boss) ? troop.reviveAll() : troop.revive())) {
+            return false;
+        }
+        move = Move.RAISE;
+        tick = 0;
+        boss.play("revive_start", STOOP_TICKS);
+        return true;
+    }
+
+    private void raising(Boss boss) {
+        tick++;
+        Followers troop = boss.followers();
+        List<Follower> cloaks = troop.reviving();
+        if (!cloaks.isEmpty()) {
+            turn(boss, yawTo(boss, cloaks.get(0).position()), TURN);
+        }
+        int left = troop.reviveLeft();
+        if (left == HEAVE_TICKS) {
+            boss.play("revive_end", 2 * HEAVE_TICKS);
+        } else if (left > HEAVE_TICKS
+                && tick >= STOOP_TICKS
+                && (tick - STOOP_TICKS) % RAISING_LOOP_TICKS == 0) {
+            boss.play("revive", RAISING_LOOP_TICKS);
+        }
+    }
+
+    @Override
+    public void reviveEnded(Boss boss, boolean done) {
+        deadTicks = 0;
+        if (move != Move.RAISE) {
+            return;
+        }
+        if (done) {
+            // Her hands are still coming down.
+            move = Move.RAISED;
+            tick = 0;
+        } else {
+            boss.stopAnimation();
+            move = Move.NONE;
+        }
     }
 
     private static boolean free(Boss boss) {
@@ -127,8 +244,14 @@ public final class MorwennaBehavior extends BossBehavior {
         // Also the pool she left behind, whatever she does now.
         teleport.tick(boss, config().teleport(), fighters);
         crowding(boss, fighters);
+        deadTicks = boss.followers().anyDead() ? deadTicks + 1 : 0;
         if (teleport.isMoving()) {
             return;
+        }
+        // Also one that a restart interrupted.
+        if (move == Move.NONE && boss.followers().isReviving()) {
+            move = Move.RAISE;
+            tick = 0;
         }
         if (isDancing()) {
             boss.followers().hold(2);
@@ -154,6 +277,12 @@ public final class MorwennaBehavior extends BossBehavior {
                 if (++tick >= END_TICKS) {
                     move = answering ? Move.NONE : Move.RECOVER;
                     tick = 0;
+                }
+            }
+            case RAISE -> raising(boss);
+            case RAISED -> {
+                if (++tick >= HEAVE_TICKS) {
+                    move = Move.NONE;
                 }
             }
             case RECOVER -> {
@@ -218,6 +347,9 @@ public final class MorwennaBehavior extends BossBehavior {
             if (!startTeleport(boss, fighters)) {
                 answer(boss);
             }
+            return;
+        }
+        if (deadTicks >= ticks(nuns().reviveDelaySeconds()) && startRaising(boss)) {
             return;
         }
         if (pause == 0 && boss.distanceTo(target) <= dance.range()) {
@@ -399,15 +531,19 @@ public final class MorwennaBehavior extends BossBehavior {
         if (move == Move.NONE) {
             return;
         }
-        if (isDancing()) {
+        if (move == Move.RAISE || move == Move.RAISED) {
             boss.stopAnimation();
-            pillars.forEach(Pillar::discard);
+        } else {
+            if (isDancing()) {
+                boss.stopAnimation();
+                pillars.forEach(Pillar::discard);
+            }
+            if (!answering) {
+                pause = ticks(config().dance().pauseSeconds());
+            }
         }
         pillars.clear();
         move = Move.NONE;
-        if (!answering) {
-            pause = ticks(config().dance().pauseSeconds());
-        }
     }
 
     @Override
@@ -430,6 +566,9 @@ public final class MorwennaBehavior extends BossBehavior {
         closeTicks = 0;
         harm = 0;
         health = -1;
+        deadTicks = 0;
+        slowRest.clear();
+        thread = null;
         trails.clear();
         pause = -1;
         turnOf = 0;
@@ -439,7 +578,11 @@ public final class MorwennaBehavior extends BossBehavior {
     @Override
     public void save(CompoundTag tag) {
         tag.putInt(
-                "dance_pause", move == Move.NONE ? pause : ticks(config().dance().pauseSeconds()));
+                "dance_pause",
+                isDancing() || move == Move.RECOVER
+                        ? ticks(config().dance().pauseSeconds())
+                        : pause);
+        tag.putInt("dead_ticks", deadTicks);
         tag.putInt("teleport_pause", teleportPause);
         teleport.save(tag, config().teleport());
     }
@@ -448,6 +591,7 @@ public final class MorwennaBehavior extends BossBehavior {
     public void load(CompoundTag tag) {
         pause = tag.contains("dance_pause") ? tag.getInt("dance_pause") : -1;
         teleportPause = tag.getInt("teleport_pause");
+        deadTicks = tag.getInt("dead_ticks");
         teleport.load(tag);
     }
 }

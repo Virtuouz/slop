@@ -106,8 +106,7 @@ public final class TooltipViewsGameTest implements FabricGameTest {
 
         marked(() -> {
             List<Component> added =
-                    OtherTooltip.lines(
-                            sword, helper.getLevel().registryAccess(), OtherTooltip.Result.NONE);
+                    OtherTooltip.lines(sword, helper.getLevel().registryAccess(), Optional.empty());
             String shown = view(added, false);
             String details = view(added, true);
             for (String part :

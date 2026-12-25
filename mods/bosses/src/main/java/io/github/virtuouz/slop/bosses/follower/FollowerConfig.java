@@ -11,13 +11,22 @@ import io.github.virtuouz.slop.core.api.config.Settings;
 public record FollowerConfig(
         TroopSettings placeholder,
         FollowerSettings placeholderGuard,
-        FollowerSettings placeholderShade) {
+        FollowerSettings placeholderShade,
+        TroopSettings morwenna,
+        FollowerSettings nunEmber,
+        FollowerSettings nunChain,
+        FollowerSettings nunVeil) {
 
     public static final FollowerConfig DEFAULT =
             new FollowerConfig(
                     new TroopSettings(1, 2, 3, 0.05, 10, 3, 5),
                     new FollowerSettings(1, 30, 25, 0.5, 10),
-                    new FollowerSettings(1, 20, 25, 0.5, 8));
+                    new FollowerSettings(1, 20, 25, 0.5, 8),
+                    // One nun casts at a time; raising one takes 3 s, at most every 25 s.
+                    new TroopSettings(1, 2.5, 3, 0.04, 25, 8, 6),
+                    new FollowerSettings(1, 30, 25, 0.5, 10),
+                    new FollowerSettings(1, 30, 25, 0.5, 10),
+                    new FollowerSettings(1, 30, 25, 0.5, 10));
 
     public static final Codec<FollowerConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -38,14 +47,34 @@ public record FollowerConfig(
                                                     FollowerSettings.codec(
                                                             DEFAULT.placeholderShade),
                                                     DEFAULT.placeholderShade)
-                                            .forGetter(FollowerConfig::placeholderShade))
+                                            .forGetter(FollowerConfig::placeholderShade),
+                                    Settings.setting(
+                                                    "morwenna",
+                                                    TroopSettings.codec(DEFAULT.morwenna),
+                                                    DEFAULT.morwenna)
+                                            .forGetter(FollowerConfig::morwenna),
+                                    Settings.setting(
+                                                    "nun_ember",
+                                                    FollowerSettings.codec(DEFAULT.nunEmber),
+                                                    DEFAULT.nunEmber)
+                                            .forGetter(FollowerConfig::nunEmber),
+                                    Settings.setting(
+                                                    "nun_chain",
+                                                    FollowerSettings.codec(DEFAULT.nunChain),
+                                                    DEFAULT.nunChain)
+                                            .forGetter(FollowerConfig::nunChain),
+                                    Settings.setting(
+                                                    "nun_veil",
+                                                    FollowerSettings.codec(DEFAULT.nunVeil),
+                                                    DEFAULT.nunVeil)
+                                            .forGetter(FollowerConfig::nunVeil))
                             .apply(i, FollowerConfig::new));
 
     /**
-     * How the followers of this boss act together. Only the placeholder has any yet; a boss that
-     * gets some gets a field here and a line in this.
+     * How the followers of this boss act together. A boss that gets some gets a field here and a
+     * line in this.
      */
     TroopSettings troop(String boss) {
-        return placeholder;
+        return boss.equals("morwenna") ? morwenna : placeholder;
     }
 }

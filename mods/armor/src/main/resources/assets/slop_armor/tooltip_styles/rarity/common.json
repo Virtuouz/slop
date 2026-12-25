@@ -1,0 +1,21 @@
+{
+  "background": [
+    "#fc0b0a0e",
+    "#fc121015"
+  ],
+  "border": [
+    "#ff6a666e",
+    "#ff38353c"
+  ],
+  "accent": "#a8a8a8",
+  "frame": {
+    "art": {
+      "texture": "slop_weapons:textures/tooltip/rarity/common_frame.png",
+      "accent_texture": "slop_weapons:textures/tooltip/rarity/common_frame_accent.png",
+      "frames": 1,
+      "frame_ticks": 4
+    }
+  },
+  "divider": "#ff6a666e",
+  "item_picture": true
+}

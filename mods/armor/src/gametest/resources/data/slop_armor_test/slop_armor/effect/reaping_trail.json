@@ -1,0 +1,27 @@
+{
+  "trigger": "slop_armor:sprint",
+  "actions": [
+    {
+      "type": "slop_armor:trail",
+      "seconds": 3,
+      "actions": [
+        {
+          "type": "slop_armor_test:kill_zombies"
+        }
+      ]
+    }
+  ],
+  "price": {
+    "type": "slop_weapons:per_unit",
+    "points": 0.5
+  },
+  "share": [
+    0.02,
+    0.04
+  ],
+  "slots": [
+    "head",
+    "feet"
+  ],
+  "weight": 0
+}

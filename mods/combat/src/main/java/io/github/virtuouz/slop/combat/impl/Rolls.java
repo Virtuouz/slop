@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
+import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.util.HashMap;
 import java.util.Map;
@@ -110,7 +111,7 @@ public final class Rolls {
      * protects. Whatever changes a roll for one player belongs here.
      */
     private static RollConfig of(ServerPlayer player) {
-        return CombatConfig.get().roll();
+        return CombatConfig.get().roll().costing(ArmorWeight.of(player).rollCost());
     }
 
     /**
