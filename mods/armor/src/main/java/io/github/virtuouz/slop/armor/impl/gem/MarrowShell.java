@@ -106,7 +106,8 @@ public record MarrowShell(double seconds, double plates, double part) implements
                     0.55,
                     0,
                     12);
-            GemSigns.sound(player, SoundEvents.AMETHYST_BLOCK_PLACE, 0.6F, 0.7F + state.plates * 0.15F);
+            GemSigns.sound(
+                    player, SoundEvents.AMETHYST_BLOCK_PLACE, 0.6F, 0.7F + state.plates * 0.15F);
             show(player, state.plates);
         }
     }
