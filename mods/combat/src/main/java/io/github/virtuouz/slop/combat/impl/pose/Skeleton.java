@@ -1,0 +1,289 @@
+package io.github.virtuouz.slop.combat.impl.pose;
+
+import org.joml.Quaternionf;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
+
+/**
+ * A whole body in one moment, as the player model counts: in pixels, x to the player's left, y down
+ * from the neck of someone standing and z back.
+ *
+ * @param neck where head and chest meet
+ * @param chest how the chest is turned
+ * @param waist how the lower end of the body stays with the hips
+ * @param hand the arm with the weapon
+ * @param front the leg across from it
+ * @param blade where the blade points
+ * @param flat where its flat side faces
+ */
+public record Skeleton(
+        Vector3f neck,
+        Quaternionf chest,
+        Bend waist,
+        Limb hand,
+        Limb other,
+        Limb front,
+        Limb rear,
+        Vector3f blade,
+        Vector3f flat) {
+    /** From the shoulder to the middle of the fist. */
+    public static final float ARM = 9;
+
+    private static final float ELBOW = 4;
+    private static final float LEG = 12;
+    private static final float KNEE = 6;
+    private static final float WAIST = 8;
+    // Arms and blade follow the look around here, above the ground.
+    private static final float SHOULDERS = 21;
+
+    /**
+     * @param p a pose's numbers, see {@link Channel}
+     * @param side 1 for a right-handed player, -1 for a left-handed one
+     * @param yaw how far the look is off the body to the right, in radians
+     * @param pitch how far it is down
+     * @param slim whether the arms are the narrow ones
+     * @param legs how much the hips move, 0 for a rider's
+     */
+    public static Skeleton of(
+            double[] p,
+            Gait.Step step,
+            int side,
+            float yaw,
+            float pitch,
+            boolean slim,
+            double legs) {
+        int hips = Channel.HIPS.at();
+        int turn = Channel.TURN.at();
+        int lean = Channel.LEAN.at();
+        double aim = Math.clamp(p[Channel.AIM.at()], 0.0, 1.0);
+        double moving = step.moving();
+        double still = 1 - moving;
+
+        // What the way of moving adds to the hips, and so to everything above them.
+        double sunk =
+                legs
+                        * ((step.bounce() - step.drop()) * moving
+                                - 3 * step.sneak()
+                                - 3.5 * step.landing()
+                                - 0.6 * step.air());
+        double hipSide = legs * p[hips] * (1 - 0.5 * moving);
+        double hipUp = legs * p[hips + 1] * (1 - 0.6 * moving) + sunk;
+        double hipForward = legs * (p[hips + 2] * (1 - 0.7 * moving) - 2 * step.sneak());
+        double hipTurn = p[turn] * (1 - 0.6 * moving) + 5 * step.swing() * moving;
+        Vector3f middle = place(side, hipSide, 12 + hipUp, hipForward);
+
+        float lookYaw = (float) (yaw * aim);
+        float lookPitch = (float) (pitch * aim * 0.8);
+        float bend =
+                (float)
+                        Math.toRadians(
+                                p[lean]
+                                        + moving * step.forward() * (3 + 22 * step.sprint())
+                                        + 22 * step.sneak()
+                                        + 10 * step.landing()
+                                        + Math.max(0, Math.toDegrees(lookPitch)) * 0.35);
+        float chestTurn =
+                side * (float) Math.toRadians(p[turn + 1] - 7 * step.swing() * moving * (1 - aim))
+                        + lookYaw;
+        Quaternionf chest =
+                new Quaternionf()
+                        .rotationZYX(-side * (float) Math.toRadians(p[lean + 1]), chestTurn, bend);
+        float pelvisTurn = side * (float) Math.toRadians(hipTurn);
+        Bend waist = new Bend(-bend, WAIST, pelvisTurn - chestTurn);
+        Vector3f neck =
+                new Vector3f(middle)
+                        .sub(chest.transform(waist.move(new Vector3f(0, 12, 0)), new Vector3f()));
+
+        // The arms swing against the legs, less so while they are busy.
+        double swing = step.swing() * moving * (1 - aim);
+        double far = 1.5 + 5 * step.sprint();
+        Vector3f mainHand =
+                hand(
+                        p,
+                        Channel.HAND,
+                        side,
+                        sunk,
+                        swing * far * 0.5,
+                        lookYaw,
+                        lookPitch,
+                        bend,
+                        p[lean]);
+        Vector3f otherHand =
+                hand(
+                        p,
+                        Channel.OTHER_HAND,
+                        side,
+                        sunk,
+                        -swing * far * 1.3,
+                        lookYaw,
+                        lookPitch,
+                        bend,
+                        p[lean]);
+        float aside = slim ? 0.5F : 1;
+        Limb main = arm(shoulder(neck, chest, -side), mainHand, elbow(chest, -side), -side * aside);
+        Limb other = arm(shoulder(neck, chest, side), otherHand, elbow(chest, side), side * aside);
+
+        Quaternionf pelvis = new Quaternionf().rotationY(pelvisTurn);
+        Limb front =
+                leg(
+                        hip(middle, pelvis, side),
+                        foot(
+                                p,
+                                Channel.FRONT_FOOT,
+                                step.front(),
+                                -2,
+                                step.frontTurn(),
+                                step.frontLift(),
+                                step,
+                                1),
+                        side,
+                        (float) (0.25 * still),
+                        pelvis);
+        Limb rear =
+                leg(
+                        hip(middle, pelvis, -side),
+                        foot(
+                                p,
+                                Channel.REAR_FOOT,
+                                step.rear(),
+                                2,
+                                step.rearTurn(),
+                                step.rearLift(),
+                                step,
+                                -1),
+                        side,
+                        (float) (-0.4 * still),
+                        pelvis);
+
+        int blade = Channel.BLADE.at();
+        int flat = Channel.FLAT.at();
+        return new Skeleton(
+                neck,
+                chest,
+                waist,
+                main,
+                other,
+                front,
+                rear,
+                look(direction(side, p[blade], p[blade + 1]), lookYaw, lookPitch),
+                look(
+                        new Vector3f(
+                                (float) (-side * p[flat]),
+                                (float) -p[flat + 1],
+                                (float) -p[flat + 2]),
+                        lookYaw,
+                        lookPitch));
+    }
+
+    /**
+     * How far a weapon slides through the fist toward its tip, in blocks. Held in line with the
+     * forearm, its other end would come out of the arm.
+     *
+     * @param along the cosine of the angle between blade and forearm
+     */
+    public static float slide(float along) {
+        float how = Math.clamp((along - 0.3F) / 0.5F, 0, 1);
+        return 0.1F * how * how * (3 - 2 * how);
+    }
+
+    // Elbows point back, and a little out and down. An arm hardly ever points that way itself.
+    private static Vector3f elbow(Quaternionf chest, int x) {
+        return chest.transform(new Vector3f(0.6F * x, 0.35F, 1));
+    }
+
+    /** An arm whose fist is at {@code hand}, and whose elbow points to {@code pole}. */
+    public static Limb arm(Vector3f shoulder, Vector3f hand, Vector3f pole, float aside) {
+        return Limb.reach(shoulder, hand, ARM, ELBOW, true, pole, aside);
+    }
+
+    private static Vector3f place(int side, double right, double up, double forward) {
+        return new Vector3f((float) (-side * right), (float) (24 - up), (float) -forward);
+    }
+
+    private static Vector3f direction(int side, double toSide, double up) {
+        double a = Math.toRadians(toSide);
+        double e = Math.toRadians(up);
+        return new Vector3f(
+                (float) (-side * Math.sin(a) * Math.cos(e)),
+                (float) -Math.sin(e),
+                (float) (-Math.cos(a) * Math.cos(e)));
+    }
+
+    private static Vector3f look(Vector3f v, float yaw, float pitch) {
+        return v.rotateX(pitch).rotateY(yaw);
+    }
+
+    private static Vector3f hand(
+            double[] p,
+            Channel channel,
+            int side,
+            double sunk,
+            double swing,
+            float yaw,
+            float pitch,
+            float bend,
+            double drawn) {
+        int at = channel.at();
+        Vector3f hand = place(side, p[at], p[at + 1] + sunk, p[at + 2] + swing);
+        // Leaning further than the pose was drawn takes the hands along.
+        hand.y -= 12;
+        hand.rotateX(bend - (float) Math.toRadians(drawn));
+        hand.y += 12;
+        float around = 24 - SHOULDERS;
+        hand.y -= around;
+        look(hand, yaw, pitch);
+        hand.y += around;
+        return hand;
+    }
+
+    // Two pixels below the neck, and beside the chest.
+    private static Vector3f shoulder(Vector3f neck, Quaternionf chest, int x) {
+        return chest.transform(new Vector3f(5 * x, 2, 0)).add(neck);
+    }
+
+    private static Vector3f hip(Vector3f middle, Quaternionf pelvis, int x) {
+        return pelvis.transform(new Vector3f(1.9F * x, 0, 0)).add(middle);
+    }
+
+    /** Where a foot is: as drawn when standing, by its steps when walking. */
+    private static Vector3d foot(
+            double[] p,
+            Channel channel,
+            Vector3d walk,
+            double beside,
+            double turned,
+            double lift,
+            Gait.Step step,
+            int ahead) {
+        int at = channel.at();
+        Vector3d foot = new Vector3d(p[at], p[at + 1] + lift, p[at + 2]);
+        // As seen from above, turning to the main hand's side.
+        double a = Math.toRadians(turned);
+        foot.set(
+                foot.x * Math.cos(a) + foot.z * Math.sin(a),
+                foot.y,
+                foot.z * Math.cos(a) - foot.x * Math.sin(a));
+        Vector3d stepping = new Vector3d(walk).add(beside, 0, 0);
+        // Sideways the feet pass in front of each other.
+        stepping.z += ahead * 2 * (1 - Math.abs(step.forward()));
+        foot.lerp(stepping, step.moving());
+        // In the air one knee goes up, and falling both feet reach for the ground.
+        double up = Math.clamp(0.6 + step.rise() * 1.6, 0.0, 1.0);
+        Vector3d jump =
+                ahead > 0
+                        ? new Vector3d(beside, 1 + 4 * up, 3.5)
+                        : new Vector3d(beside, 1 + 1.5 * up, -4 * up - 1);
+        return foot.lerp(jump, step.air());
+    }
+
+    private static Limb leg(Vector3f hip, Vector3d foot, int side, float out, Quaternionf pelvis) {
+        Vector3f target = place(side, foot.x, foot.y, foot.z);
+        Vector3f pole = pelvis.transform(new Vector3f(side * out, 0, -1));
+        Limb leg = Limb.reach(hip, target, LEG, KNEE, false, pole, 0);
+        // A tilted sole's lower edge would sink into the ground.
+        Vector3f shin = leg.end().transform(new Vector3f(0, 1, 0));
+        float edge = 2 * (float) Math.sqrt(Math.max(0, 1 - shin.y * shin.y));
+        target.y -= edge;
+        return Limb.reach(hip, target, LEG, KNEE, false, pole, 0);
+    }
+}

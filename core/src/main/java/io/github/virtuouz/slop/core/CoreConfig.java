@@ -10,9 +10,16 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param gates whether gates close anything
  * @param armorGems the most gems at work on everything a player wears, of all mods with gear; those
  *     on weapons have their own limit
+ * @param vanillaEffectPackets the most particle packets a tick for a player whose game lacks the
+ *     core; warnings of attacks are sent even beyond it
  */
-public record CoreConfig(boolean debugLogging, boolean gates, int armorGems) {
-    public static final CoreConfig DEFAULT = new CoreConfig(false, true, 2);
+public record CoreConfig(
+        boolean debugLogging, boolean gates, int armorGems, int vanillaEffectPackets) {
+    public static final CoreConfig DEFAULT = new CoreConfig(false, true, 2, 16);
+
+    public CoreConfig(boolean debugLogging, boolean gates, int armorGems) {
+        this(debugLogging, gates, armorGems, DEFAULT.vanillaEffectPackets);
+    }
 
     public static final Codec<CoreConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -25,6 +32,11 @@ public record CoreConfig(boolean debugLogging, boolean gates, int armorGems) {
                                     Settings.setting("gates", Codec.BOOL, DEFAULT.gates())
                                             .forGetter(CoreConfig::gates),
                                     Settings.setting("armor_gems", Codec.intRange(0, 16), 2)
-                                            .forGetter(CoreConfig::armorGems))
+                                            .forGetter(CoreConfig::armorGems),
+                                    Settings.setting(
+                                                    "vanilla_effect_packets",
+                                                    Codec.intRange(0, 512),
+                                                    DEFAULT.vanillaEffectPackets())
+                                            .forGetter(CoreConfig::vanillaEffectPackets))
                             .apply(i, CoreConfig::new));
 }

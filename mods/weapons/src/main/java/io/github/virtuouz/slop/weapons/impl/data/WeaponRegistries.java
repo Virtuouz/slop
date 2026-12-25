@@ -114,39 +114,15 @@ public final class WeaponRegistries {
     /** What a pack's author should hear about: each line names the file. */
     public static List<String> problems(HolderLookup.Provider registries) {
         List<String> problems = new ArrayList<>();
-        report(registries, TYPES, problems);
-        report(registries, PARTS, problems);
-        report(registries, MATERIALS, problems);
-        report(registries, RARITIES, problems);
-        report(registries, CURVES, problems);
-        report(registries, EFFECTS, problems);
-        report(registries, GEMS, problems);
-        report(registries, NAMED, problems);
-        report(registries, SIZES, problems);
+        Loaded.report(registries, TYPES, problems);
+        Loaded.report(registries, PARTS, problems);
+        Loaded.report(registries, MATERIALS, problems);
+        Loaded.report(registries, RARITIES, problems);
+        Loaded.report(registries, CURVES, problems);
+        Loaded.report(registries, EFFECTS, problems);
+        Loaded.report(registries, GEMS, problems);
+        Loaded.report(registries, NAMED, problems);
+        Loaded.report(registries, SIZES, problems);
         return problems;
-    }
-
-    private static <T> void report(
-            HolderLookup.Provider registries,
-            ResourceKey<Registry<Loaded<T>>> registry,
-            List<String> problems) {
-        registries
-                .lookupOrThrow(registry)
-                .listElements()
-                .filter(holder -> holder.value().value().isEmpty())
-                .forEach(holder -> {
-                    ResourceLocation id = holder.key().location();
-                    problems.add(
-                            "data/"
-                                    + id.getNamespace()
-                                    + "/"
-                                    + registry.location().getNamespace()
-                                    + "/"
-                                    + registry.location().getPath()
-                                    + "/"
-                                    + id.getPath()
-                                    + ".json is skipped: "
-                                    + holder.value().error());
-                });
     }
 }

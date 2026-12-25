@@ -34,6 +34,11 @@ public record RollConfig(
                                             .forGetter(RollConfig::restSeconds))
                             .apply(i, RollConfig::new));
 
+    /** The same roll for another price. */
+    RollConfig costing(double factor) {
+        return new RollConfig(cost * factor, protectionSeconds, seconds, distance, restSeconds);
+    }
+
     int ticks() {
         return (int) Math.max(1, Math.round(seconds * 20));
     }
