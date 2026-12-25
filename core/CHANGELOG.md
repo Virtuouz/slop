@@ -1,5 +1,8 @@
 # Unreleased
 
+- Mods can have shapes of particles drawn (lines, rings, arcs, clouds): one message a tick for each
+  player instead of a packet for every dot, with a smaller share for players without the core. New
+  setting `vanilla_effect_packets`.
 - Jobs: mods can do heavy calculation beside the server thread and apply the result on it.
   `/slop perf report` shows them.
 - Rarity, effects, gems, rolling and re-rolling, their loot function and tooltip lines moved here

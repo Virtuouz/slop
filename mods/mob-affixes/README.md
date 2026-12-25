@@ -9,7 +9,7 @@ anything. It also works in single player. Fabric API is required, and the Slop c
 Players who install this mod and [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.6 or newer (4.x)
 see custom models and animations for the seven titled minibosses, and for creepers, zombies,
 skeletons, spiders, endermen, witches and evokers from Leather to Diamond. Everyone else sees the
-normal mob, with the same attacks, particles and sounds.
+normal mob, with the same attacks and sounds; particle shapes have fewer dots for them.
 
 If you want the vanilla models from Leather to Diamond, set `tier_looks` to `false` in
 `config/slop_mob_affixes_client.json` and restart the game. A file from an older version still says

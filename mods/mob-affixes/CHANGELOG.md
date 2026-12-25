@@ -2,6 +2,8 @@
 
 - A creative tab with spawn eggs for the seven mobs at every tier from Leather to Nether Star.
   Players without the mod can still join. The middle button on a tiered mob picks its egg.
+- Attacks and keywords send far fewer particle packets. What warns of an attack is now seen from up
+  to 64 blocks away. Needs Slop Core 0.8.0. Players without the mod see thinned shapes.
 - The world remembers which minibosses were slain, by mob and rank, and each player which fights
   they were in. Titled ones are also remembered by title.
 - With Slop Combat installed, Netherite and Nether Star bosses take less damage, so that their
