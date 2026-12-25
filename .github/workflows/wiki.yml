@@ -1,0 +1,59 @@
+name: wiki
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, deleted, transferred, closed, reopened, labeled, unlabeled]
+  workflow_dispatch:
+  pull_request:
+
+permissions: {}
+
+# A site that is being published is finished first. Of those that wait, only the newest stays.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('wiki-{0}', github.ref) || 'wiki-site' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test wiki/test/*.test.mjs
+      # A pull request gets no token and is built with the saved issues.
+      - if: github.event_name == 'pull_request'
+        run: node wiki/build.mjs
+      - if: github.event_name != 'pull_request'
+        run: node wiki/build.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/wiki
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
