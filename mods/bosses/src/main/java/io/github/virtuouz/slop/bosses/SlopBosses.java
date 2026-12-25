@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.bula.BulaWanders;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
@@ -14,6 +15,7 @@ import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.field.ForceFields;
 import io.github.virtuouz.slop.bosses.fight.BossMemory;
+import io.github.virtuouz.slop.bosses.fight.HoldGround;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
 import io.github.virtuouz.slop.bosses.morwenna.Spells;
@@ -64,9 +66,11 @@ public final class SlopBosses implements ModInitializer {
         GreatBeams.register();
         BossMemory.register();
         FightFiles.register();
+        HoldGround.register();
         BlackHoles.register();
         DoomFight.register();
         SkyBreaks.register();
+        CelophaneArrival.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));

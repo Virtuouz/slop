@@ -36,6 +36,10 @@ final class SkyView implements AutoCloseable {
     /** In ticks of this game: since when it fades because its scene is over, or NaN. */
     float fadingSince = Float.NaN;
 
+    // Ticks its scene's clock has stood since it broke. What falls goes on falling meanwhile.
+    private int stood;
+    private float lastNow = Float.NaN;
+
     // What the pane's pixels show.
     private final BitSet painted = new BitSet();
     private int paintedGrowth = -1;
@@ -57,6 +61,23 @@ final class SkyView implements AutoCloseable {
 
     float now(float partialTick) {
         return (clockOverride != null ? clockOverride : clock).ticks(partialTick);
+    }
+
+    /** Each tick of this game. */
+    void tick() {
+        float now = now(0);
+        if (now == lastNow && now >= times.broken()) {
+            stood++;
+        }
+        lastNow = now;
+    }
+
+    /** As {@link #now}, for what falls and isn't on its way back. */
+    float falling(float partialTick) {
+        float now = now(partialTick);
+        return Float.isNaN(times.close()) || now < times.close()
+                ? now + stood + (now == lastNow ? partialTick : 0)
+                : now;
     }
 
     boolean inSky() {
@@ -167,6 +188,10 @@ final class SkyView implements AutoCloseable {
             painted.or(open);
             textures.paint(open, grown, soft, plain);
         }
+    }
+
+    int leak(float now, boolean soft) {
+        return textures.leak(painted, grown(now, soft)).getId();
     }
 
     boolean anyOpen() {

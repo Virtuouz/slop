@@ -98,6 +98,18 @@ public final class Attacks {
         return rules == null ? null : rules.table(boss.level().getDifficulty(), boss.phase() + 1);
     }
 
+    /**
+     * The boss's own numbers from its file, at this difficulty.
+     *
+     * @param type what its {@link BossNumbers} are read into
+     * @return null if there is no file for it that can be read, or none of these in it
+     */
+    @Nullable
+    public <N> N numbers(Class<N> type) {
+        FightTable table = table();
+        return table != null && type.isInstance(table.boss()) ? type.cast(table.boss()) : null;
+    }
+
     // What goes on
 
     /** The names of those that go on, also those of which only something is left. */

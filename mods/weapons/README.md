@@ -23,20 +23,43 @@ Sword, dagger and hammer are in the Combat tab. A weapon given without anything 
 /give @s slop_weapons:hammer[slop_weapons:weapon={score:0.72,rarity:"slop_weapons:rare",material:"slop_weapons:bone",blade:"slop_weapons:maul_head",handle:"slop_weapons:long_handle"}]
 ```
 
-The parts, each rolled as often as the other. The materials are `bone` and `iron`.
+**Head and handle decide the kind.** A blade or head has a class, a handle a length, and each pair of
+them makes one kind of weapon, or none yet:
+
+| | Short handle | Long handle |
+|---|---|---|
+| Straight blade | Sword | none |
+| Short blade | Dagger | none |
+| Hammer head | none | Hammer |
+
+The parts, each rolled as often as the other:
 
 | Weapon | Blades | Handles |
 |---|---|---|
 | Sword | `straight_blade`, `cleaver_blade` (slower, harder) | `short_grip`, `long_grip` (+0.25 reach, costs 4% power) |
 | Dagger | `shiv_blade`, `hook_blade` (slower, harder) | `short_grip`, `long_grip` |
-| Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` |
+| Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` (Stout Haft) |
 
+**Each part has its own material,** from which it gets its color. Durability is two thirds of the
+head's and one third of the handle's. Materials never change the power.
+
+| Material | Family | Durability | Found |
+|---|---|---|---|
+| Iron | metal | 1200 | yes |
+| Bone | bone | 900 | yes |
+| Lapis Lazuli | arcane | 800 | not yet; the workbench makes parts of it |
+
+A weapon's parts are of one material, except for one found weapon in ten (`mixed_materials` in the
+config) and what you make at the workbench. On the item, `material` is the head's and
+`handle_material` the handle's, if it is another.
+
+- Loading a weapon never changes its kind, whatever its parts are. Only the workbench does.
 - The hammer is two-handed: while it is in the main hand, the off hand does nothing.
 - With Slop Combat each has its own moveset, attached by data files in
   `data/slop_weapons/slop_combat/weapon/`.
 - They take enchantments, see below.
 - At 0 durability a weapon stays, but does 1 damage until it is repaired at an anvil with its
-  material. A weapon without a material can't be repaired that way.
+  head's material. A weapon without a material can't be repaired that way.
 
 ## Enchantments
 
@@ -44,7 +67,9 @@ The enchanting table, books at the anvil (a librarian's too), two weapons of one
 and `/enchant` work. Fitting are Sharpness, Smite, Bane of Arthropods, Fire Aspect, Knockback,
 Looting, Unbreaking, Mending, Curse of Vanishing, and what other mods add for swords. Sweeping Edge
 does nothing with these weapons and doesn't fit; nor do the mace's enchantments. A data pack takes
-more out with the enchantment tag `slop_weapons:unfit/sword`, `unfit/dagger` or `unfit/hammer`.
+more out with the enchantment tag `slop_weapons:unfit/any`, or for one kind with `unfit/<item>`, such as
+`unfit/sword`. An enchantment that is on a weapon already keeps working when the workbench makes
+another kind of it.
 
 A damage enchantment is worth the same on every weapon: what it adds on a vanilla sword, times
 1.6, times the type's damage factor, divided by the attack speed. Sharpness V adds 3 to a sword,
@@ -92,6 +117,9 @@ component `slop_weapons:size`, such as `/give @p slop_weapons:sword[slop_weapons
 `/slopweapons size <size>` sets it on the weapon in your main hand (`default` removes it), and a
 named weapon's file and the loot function take `size`.
 
+A kind that is longer or shorter than others has a `held_size` in its `weapon_type`, such as 1.5 (0.1
+to 4, default 1). It multiplies the size, or the tier's extra. Looks only, too.
+
 A size is a file, `data/<pack>/slop_weapons/size/<name>.json`, with a `factor` and, if some weapons
 differ, `items`. `tiers` multiplies the factor for a tier's weapons:
 `{ "factor": 1.35, "items": { "slop_weapons:dagger": 1.25 }, "tiers": { "5": 1.075 } }`. A size that
@@ -102,8 +130,9 @@ isn't there counts as normal, and the log says so once.
 `/slopweapons give <tiers> [type]` (operators) gives you a new weapon. `<tiers>` is one tier such as
 `4` or a range such as `4-5`, and `[type]` a weapon type such as `slop_weapons:hammer`.
 
-The score is spread evenly over the asked tiers. Type, rarity, blade and handle are picked by the
-`weight` in their data, and the material evenly among those with something to repair them.
+The score is spread evenly over the asked tiers. First the type is picked, then rarity, a blade and a
+handle that fit it, and a material, all by the `weight` in their data. A material needs something to
+repair it with. Now and then the handle gets another material.
 Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%.
 
 Loot tables use the function `slop_weapons:weapon`, which replaces the entry's item. `type` may be
@@ -144,7 +173,7 @@ Data packs add their own as `data/<pack>/slop_weapons/named/<name>.json`:
   "lore": { "translate": "named.slop_weapons.gravemaker.lore" } }
 ```
 
-`score` is the range it is rolled from, `lore` may be left out, and parts and effect shares together
+`handle_material` may be added. `score` is the range it is rolled from, `lore` may be left out, and parts and effect shares together
 may not exceed `max_share`. A recipe that names something missing is reported in the log and gives
 nothing. An effect only for named weapons has `"weight": 0`.
 
@@ -153,10 +182,18 @@ nothing. An effect only for named weapons has `"weight": 0`.
 Crafted from two iron ingots, a piece of leather and five planks (two ingots and the leather in the top row, three
 planks under them, two planks as legs). An axe mines it quickest.
 
-Put a weapon in the upper slot and its material in the lower one, choose Blade or Handle, pick a
-part and press Swap. The old part breaks, and the swap takes 4 of the weapon's material. Score,
-rarity, effects and gems stay; damage, speed, reach and the effects' numbers are worked out again.
-The line under the slots says why something can't be done. A weapon without a material, such as one
+Put a weapon in the upper slot and a material in the lower one, choose Blade or Handle, pick a
+part and press Swap. The new part is made of that material and takes 4 of it; the old part breaks. The
+same part of another material is a swap too. Score, rarity, effects, gems, enchantments, name and wear
+stay; damage, speed, reach, durability and the effects' numbers are worked out again.
+
+If blade and handle now belong to another kind, the weapon becomes one; the screen says so before.
+What isn't meant for the new kind stays on it: effects fall asleep and cost no damage until
+another swap wakes them, and enchantments go on working. A pair that makes no kind isn't offered.
+With the mod's own parts a sword and a dagger become each other; nothing else becomes a hammer yet.
+
+The line under the slots says why something can't be done, such as a weapon too worn for a weaker
+part. A weapon without a material, such as one
 from a plain `/give`, can't be reworked. Next to it lies the weapon as it will be; point at it for
 its tooltip.
 
@@ -246,7 +283,8 @@ is in the main hand, and the tooltip names each one with its numbers.
   heal.
 - Effects never harm villagers or your own pets, and other players only where PvP is allowed.
 - Health that goes with a weapon comes back if you take it in hand again within 3 s.
-- An effect that needs a mod that isn't there, or any effect of a broken weapon, is asleep: the
+- An effect that needs a mod that isn't there or that isn't for this kind of weapon, or any effect of a
+  broken weapon, is asleep: the
   tooltip says why, and it costs no damage.
 - The "weapon skill" key (V) is for effects from data packs or other mods; none of the seven uses it.
 
@@ -345,9 +383,52 @@ that already exist are updated when they are next in a player's inventory.
 `gems_per_weapon` (default 2, 0 to 4) and `active_gems` (default 2, 0 to 16) cap the gems, and
 `gem_chests` lists the loot tables that may hold one (applied by `/reload`).
 
-A material's `swap_cost` (0 to 64, default 4) is what a swap takes at the workbench.
+`mixed_materials` (default 0.1) is how often a found weapon's handle is of another material than its
+head.
 
-Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `part`, `material`, `rarity`,
-`effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
+Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `head_class`, `handle_length`, `part`,
+`material`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
+with a mistake is skipped and the log names it.
+
+### A new kind of weapon
+
+It takes no code. A glaive with a head of its own on our long handles:
+
+| File in `data/<pack>/slop_weapons/` | What it holds |
+|---|---|
+| `head_class/glaive.json` | `{}` |
+| `part/glaive_blade.json` | `{ "slot": "blade", "class": "<pack>:glaive", "weight": 10 }` |
+| `weapon_type/glaive.json` | `{ "item": "<pack>:glaive", "head": "<pack>:glaive", "handle": "slop_weapons:long", "attack_speed": 1.0, "damage_factor": 1.0, "weight": 10 }` |
+
+- **Classes and lengths:** ours are `straight`, `short` and `hammer`, and `short` and `long`. A new
+  length is `handle_length/<name>.json` with `{ "two_handed": true }`; kinds with such a handle take both
+  hands unless they say `two_handed` themselves.
+- **Parts:** a blade has a `class`, a handle a `length`. `speed_factor` (1), `reach` (0), `share` (0) and
+  `weight` (10) may be added.
+- **Materials:** `{ "items": "#c:ingots/copper", "family": "slop_core:metal", "durability": 600,
+  "color": "#D07A4E", "swap_cost": 4, "weight": 10 }`. The families `slop_core:metal` (the default),
+  `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `swap_cost` is
+  what a part takes at the workbench, and with weight 0 the material is never found.
+- **The item** has to be there before data is read, so the pack must be a mod: a jar whose
+  `fabric.mod.json` names it, still without code. The kind's item is then `<mod ID>:glaive`.
+
+  ```json
+  "custom": { "slop_weapons:items": ["glaive"] }
+  ```
+
+  Add it to the item tag `slop_weapons:weapons`, so that it takes enchantments, to the weapon type tag
+  `slop_weapons:any`, so that it rolls effects, and give it a model with the parent
+  `slop_weapons:item/sword` or `slop_weapons:item/hammer` and a name in the language file. A mod with code
+  can call `WeaponKindItems.register` instead. Players without the jar are turned away as they join,
+  with a message that names it.
+- **How it is swung** says Slop Combat's `slop_combat/weapon`, see [there](../combat/README.md).
+- **Pictures** for new parts, or shared ones for all kinds: [art](art/README.md).
+
+`/slopweapons kinds` (operators) lists which heads and handles make which kind, and which make none.
+The log names the latter as the world starts, and any class, length or item that isn't there, a part
+no kind has, and two kinds for one pair.
+
+Packs from before classes and lengths still work: a kind may list its parts in the tags `blades` and
+`handles`.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).

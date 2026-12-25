@@ -1,8 +1,9 @@
 {
   "item": "slop_weapons:dagger",
+  "head": "slop_weapons:short",
+  "handle": "slop_weapons:short",
   "attack_speed": 2.0,
   "damage_factor": 0.9,
-  "two_handed": false,
   "blades": "#slop_weapons:dagger_blades",
   "handles": "#slop_weapons:short_handles",
   "weight": 10

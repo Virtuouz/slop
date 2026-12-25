@@ -205,7 +205,7 @@ public class Boss extends Monster implements Animated {
     }
 
     public GroupRules rules() {
-        return testRules != null ? testRules : behavior.rules(BossConfig.get().group());
+        return testRules != null ? testRules : behavior.rules(this, BossConfig.get().group());
     }
 
     /** Other rules than the config's, for this one boss. For tests. */
@@ -491,6 +491,22 @@ public class Boss extends Monster implements Animated {
     /** In its weak state: held still, and every hit counts for more. */
     public boolean isWeak() {
         return entityData.get(WEAK);
+    }
+
+    /**
+     * Keeps it in its arrival, unhurt and still, until {@link #finishArrival}: for a scene that
+     * brings it in and takes longer than the arrival of the settings.
+     */
+    public void awaitArrival() {
+        arrivalLeft = Integer.MAX_VALUE;
+        entityData.set(ARRIVING, true);
+    }
+
+    /** Ends the arrival in the next tick. */
+    public void finishArrival() {
+        if (arrivalLeft > 0) {
+            arrivalLeft = 1;
+        }
     }
 
     /**
@@ -1433,7 +1449,7 @@ public class Boss extends Monster implements Animated {
         }
         // Its arrival goes on, with the animation from the start.
         if (arrivalLeft > 0) {
-            play("spawn", arrivalLeft);
+            play("spawn", Math.min(arrivalLeft, ticks(settings().arrivalSeconds())));
         }
     }
 }

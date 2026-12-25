@@ -27,6 +27,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -85,6 +86,11 @@ public final class BenchGameTest implements FabricGameTest, ModInitializer {
                                     "empties",
                                     "doubles",
                                     "other_item",
+                                    "becomes_bare",
+                                    "becomes_repaired",
+                                    "becomes_two",
+                                    "becomes_without_model",
+                                    "becomes_without_data",
                                     "too_much",
                                     "negative",
                                     "renames",
@@ -113,6 +119,26 @@ public final class BenchGameTest implements FabricGameTest, ModInitializer {
                                     .equals(List.of(TAB)),
                             "Tabs " + BenchMenu.tabs(menu.view()));
                     helper.assertFalse(menu.rework(BROKEN, "fine", Optional.empty()), "Broken tab");
+                });
+    }
+
+    /** A brush has another durability of its own. All that was on the shears has to come along. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anItemBecomesOneThatItsTabMakes(GameTestHelper helper) {
+        withMenu(
+                helper,
+                (player, menu) -> {
+                    ItemStack before = menu.getSlot(BenchMenu.ITEM).getItem().copy();
+                    send(player, menu, "becomes", Optional.empty());
+                    ItemStack after = menu.getSlot(BenchMenu.ITEM).getItem();
+                    helper.assertTrue(after.is(Items.BRUSH) && polished(menu), "Is " + after);
+                    helper.assertTrue(
+                            after.getDamageValue() == 9
+                                    && after.has(DataComponents.CUSTOM_MODEL_DATA)
+                                    && after.get(DataComponents.CUSTOM_DATA)
+                                            .contains("other_mod:soul"),
+                            "Lost something of " + before + ": " + after.getComponentsPatch());
+                    helper.assertTrue(count(menu, BenchMenu.MATERIAL) == 3, "Not paid once");
                 });
     }
 
@@ -247,6 +273,11 @@ public final class BenchGameTest implements FabricGameTest, ModInitializer {
         }
 
         @Override
+        public boolean makes(ItemStack item, Item other) {
+            return other == Items.BRUSH;
+        }
+
+        @Override
         public boolean isFor(BenchView view) {
             return view.item().is(Items.SHEARS);
         }
@@ -300,6 +331,24 @@ public final class BenchGameTest implements FabricGameTest, ModInitializer {
                 case "empties" -> result = ItemStack.EMPTY;
                 case "doubles" -> result.setCount(2);
                 case "other_item" -> result = new ItemStack(Items.DIAMOND);
+                case "becomes" -> result = result.transmuteCopy(Items.BRUSH);
+                case "becomes_bare" -> result = new ItemStack(Items.BRUSH);
+                case "becomes_repaired" -> {
+                    result = result.transmuteCopy(Items.BRUSH);
+                    result.setDamageValue(0);
+                }
+                case "becomes_two" -> result = result.transmuteCopy(Items.BRUSH, 2);
+                case "becomes_without_model" -> {
+                    result = result.transmuteCopy(Items.BRUSH);
+                    result.remove(DataComponents.CUSTOM_MODEL_DATA);
+                }
+                case "becomes_without_data" -> {
+                    result = result.transmuteCopy(Items.BRUSH);
+                    CustomData.update(
+                            DataComponents.CUSTOM_DATA,
+                            result,
+                            tag -> tag.remove("other_mod:soul"));
+                }
                 case "too_much" -> materials = 6;
                 case "negative" -> parts = -1;
                 case "renames" -> result.set(DataComponents.CUSTOM_NAME, Component.literal("Mine"));

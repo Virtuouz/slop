@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.attack.Attacks;
-import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
+import io.github.virtuouz.slop.bosses.bula.BulaNumbers;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.Locale;
@@ -94,13 +94,8 @@ public class Bula extends BossBehavior {
     /** How high the lowest of his cloud hovers. */
     private static final double HOVER = 6;
 
-    /** Between two attacks he sinks to here, where a sword reaches his cloud and his feet. */
-    private static final double LOW = 2.5;
-
+    /** Between two attacks he sinks this fast to where a sword reaches his cloud and his feet. */
     private static final double SETTLE = 0.25;
-
-    /** Percent more health for each player after the first. */
-    private static final double PER_EXTRA_PLAYER = 100;
 
     /** In blocks a tick. */
     private static final double DRIFT = 0.07;
@@ -199,7 +194,7 @@ public class Bula extends BossBehavior {
         if (boss.level() instanceof ServerLevel level) {
             showShot(level, boss, source, glances);
         }
-        return glances ? (float) (amount * BulaAttacks.shotWorth(boss)) : amount;
+        return glances ? (float) (amount * BulaNumbers.of(boss).shotWorth()) : amount;
     }
 
     /** His health grows with the number of players, so the blows of all of them have to count. */
@@ -210,10 +205,11 @@ public class Bula extends BossBehavior {
 
     /** As all their blows count, two do twice as much as one. */
     @Override
-    public GroupRules rules(GroupRules usual) {
+    public GroupRules rules(Boss boss, GroupRules usual) {
+        double more = BulaNumbers.of(boss).healthPercentPerExtraPlayer();
         return new GroupRules(
-                PER_EXTRA_PLAYER,
-                PER_EXTRA_PLAYER,
+                more,
+                more,
                 usual.maxExtraPlayers(),
                 usual.rewardDamagePercent(),
                 usual.calmSeconds(),
@@ -424,7 +420,7 @@ public class Bula extends BossBehavior {
         boolean rests = target != null && !attacks.isBusy();
         double height =
                 Math.max(ground(boss, boss.position()), ground(boss, ahead))
-                        + (rests ? LOW : HOVER);
+                        + (rests ? BulaNumbers.of(boss).restHeight() : HOVER);
         double most = rests ? SETTLE : LIFT;
         double climb = Mth.clamp((height - boss.getY()) * (rests ? 0.15 : 0.05), -most, LIFT);
         boss.setDeltaMovement(way.x, climb, way.z);

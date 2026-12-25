@@ -14,6 +14,9 @@ import net.minecraft.world.Difficulty;
  */
 public record FightRules(
         Map<Difficulty, List<FightTable>> tables, Map<String, FightLayers.Source> sources) {
+    /** What the boss's own numbers are listed under. */
+    public static final String BOSS = "boss";
+
     /**
      * @param phase from 1. After the last one the file knows, that one goes on
      */
@@ -27,12 +30,16 @@ public record FightRules(
         return table(Difficulty.NORMAL, 1).attacks().stream().map(AttackEntry::name).toList();
     }
 
-    /** Each setting of an attack that a file gives, with where it comes from. */
+    /**
+     * Each setting of an attack, or of the {@link #BOSS} itself, that a file gives, with where it
+     * comes from.
+     */
     public List<String> describe(String attack) {
         List<String> lines = new ArrayList<>();
         new TreeMap<>(sources)
                 .forEach((path, source) -> {
-                    if (("." + path + ".").contains(".attacks." + attack + ".")) {
+                    if (("." + path + ".").contains(".attacks." + attack + ".")
+                            || attack.equals(BOSS) && ("." + path).contains("." + BOSS + ".")) {
                         lines.add(path + " = " + source.value() + " (" + source.layer() + ")");
                     }
                 });

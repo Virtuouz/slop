@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.beam;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -24,11 +25,15 @@ public final class BeamMessages {
 
     private BeamMessages() {}
 
-    /** A beam, whole: its data, where it starts, what is known of its way and how old it is. */
+    /**
+     * A beam, whole: its data, where it starts or out of which part of the sky, what is known of
+     * its way and how old it is.
+     */
     public record Start(
             UUID run,
             CompoundTag definition,
             Vec3 start,
+            Optional<Vec3> sky,
             List<Vec3> aims,
             boolean following,
             int age)
@@ -40,6 +45,7 @@ public final class BeamMessages {
                             UUIDUtil.STREAM_CODEC.encode(buf, m.run);
                             ByteBufCodecs.TRUSTED_COMPOUND_TAG.encode(buf, m.definition);
                             buf.writeVec3(m.start);
+                            buf.writeOptional(m.sky, (to, sky) -> to.writeVec3(sky));
                             points(buf, m.aims);
                             buf.writeBoolean(m.following);
                             buf.writeVarInt(m.age);
@@ -49,6 +55,7 @@ public final class BeamMessages {
                                         UUIDUtil.STREAM_CODEC.decode(buf),
                                         ByteBufCodecs.TRUSTED_COMPOUND_TAG.decode(buf),
                                         buf.readVec3(),
+                                        buf.readOptional(from -> from.readVec3()),
                                         points(buf),
                                         buf.readBoolean(),
                                         buf.readVarInt()));

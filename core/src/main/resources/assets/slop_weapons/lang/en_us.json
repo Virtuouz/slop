@@ -49,6 +49,8 @@
   "action.slop_weapons.pin": "pinned for %s s",
   "action.slop_weapons.stagger": "%s stagger",
   "action.slop_weapons.if_boss": "bosses take %s; others are %s",
+  "action.slop_armor.around": "every enemy within %s blocks %s",
+  "action.slop_armor.shove": "is thrown back with force %s",
   "workbench.slop_weapons.fitted": "%s (fitted)",
   "workbench.slop_weapons.selected": "> %s <",
   "workbench.slop_weapons.insert": "Put %s in the upper slot.",

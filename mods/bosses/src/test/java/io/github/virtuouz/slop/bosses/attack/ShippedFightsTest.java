@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
@@ -49,11 +50,15 @@ class ShippedFightsTest {
     @Test
     void theyAreRight() {
         for (String fight : FIGHTS) {
-            FightReader reader = new FightReader(SlopBosses.id(fight), PHASES, AttackKinds::get);
+            FightReader reader = reader(SlopBosses.id(fight));
             FightLayers.Stack stack =
                     FightLayers.read(List.of(new FightLayers.Layer(fight, file(fight))), reader);
             assertEquals(List.of(), stack.mistakes());
         }
+    }
+
+    private static FightReader reader(ResourceLocation fight) {
+        return new FightReader(fight, PHASES, AttackKinds::get, BossNumbers.of(fight));
     }
 
     /** Whoever wants to change something has to find it there. */
@@ -72,13 +77,24 @@ class ShippedFightsTest {
                         attack.getAsJsonObject("settings").keySet(),
                         fight + " " + entry.getKey());
             }
+            Codec<?> numbers = BossNumbers.of(SlopBosses.id(fight));
+            if (numbers != null) {
+                assertEquals(
+                        usual(numbers).getAsJsonObject().keySet(),
+                        file(fight).getAsJsonObject("boss").keySet(),
+                        fight);
+            }
         }
     }
 
     /** All of a kind's settings, by writing down what it reads from nothing. */
-    private static <S> JsonElement settings(AttackKind<S> kind) {
-        S usual = kind.settings().parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
-        return kind.settings().encodeStart(JsonOps.INSTANCE, usual).getOrThrow();
+    private static JsonElement settings(AttackKind<?> kind) {
+        return usual(kind.settings());
+    }
+
+    private static <S> JsonElement usual(Codec<S> codec) {
+        S usual = codec.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+        return codec.encodeStart(JsonOps.INSTANCE, usual).getOrThrow();
     }
 
     /** Every attack that kills says what it was. */

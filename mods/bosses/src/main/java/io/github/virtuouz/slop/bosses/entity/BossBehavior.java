@@ -107,7 +107,7 @@ public class BossBehavior {
     }
 
     /** What counts for a group that fights it, given the config's rules for all bosses. */
-    public GroupRules rules(GroupRules usual) {
+    public GroupRules rules(Boss boss, GroupRules usual) {
         return usual;
     }
 

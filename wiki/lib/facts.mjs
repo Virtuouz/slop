@@ -65,11 +65,18 @@ export function readFacts(root, problems) {
   const own = new Map(Object.keys(bosses.bosses).map(id => [id, { id, name: name(`entity.slop_bosses.${id}`), looks: bosses.bosses[id].looks, followers: [], abilities: new Map() }]));
   for (const [id, f] of Object.entries(bosses.followers)) own.get(f.boss).followers.push({ id, name: name(`entity.slop_bosses.${id}`), looks: f.looks });
   for (const [group, settings] of Object.entries(bosses.config)) {
-    if (['group', 'bosses', 'followers'].includes(group)) continue;
+    if (['group', 'bosses', 'followers', 'bula'].includes(group)) continue; // `bula` is how he wanders, no attack
     const owner = own.get(OWNERS[group] || group);
     if (!owner) problems.add('wiki/lib/facts.mjs', `config/slop_bosses.json has a new group "${group}". Say in OWNERS which boss it belongs to`);
     else if (OWNERS[group]) owner.abilities.set(group, settings);
     else for (const [id, values] of Object.entries(settings)) owner.abilities.set(id, values);
+  }
+  // Bosses on the attack engine have their numbers in a file of their own. A weight of 0 isn't used yet.
+  for (const b of own.values()) {
+    const fight = boss(`src/main/resources/data/slop_bosses/boss_fight/${b.id}.json`);
+    if (!fs.existsSync(fight)) continue;
+    const { attacks, pairs = {} } = readJson(fight), paired = new Set(Object.values(pairs).flatMap(p => [p.first, p.then]));
+    for (const [id, x] of Object.entries(attacks)) if (x.weight || x.first || x.at_latest_after || paired.has(id)) b.abilities.set(id, x.settings);
   }
   for (const b of own.values()) {
     b.settings = bosses.config.bosses[b.id];

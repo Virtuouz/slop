@@ -54,7 +54,8 @@ public final class BossCommand {
                 .then(
                         Commands.argument("move", StringArgumentType.word())
                                 .suggests((context, builder) ->
-                                        AttackCommand.names(context.getSource(), builder))
+                                        AttackCommand.names(
+                                                context.getSource(), builder, AttackCommand.STOP))
                                 .executes(context ->
                                         AttackCommand.move(
                                                 context.getSource(),

@@ -33,18 +33,22 @@ final class FightReader implements FightLayers.Reader {
     private final ResourceLocation fight;
     private final int lastPhase;
     private final Function<ResourceLocation, AttackKind<?>> kinds;
+    @Nullable private final Codec<?> numbers;
 
     /**
      * @param fight the id of its file, which is also the start of its kinds' ids
      * @param lastPhase how many phases it has, by its {@code phase_health}
+     * @param numbers how to read those of the boss itself, or null if it has none
      */
     FightReader(
             ResourceLocation fight,
             int lastPhase,
-            Function<ResourceLocation, AttackKind<?>> kinds) {
+            Function<ResourceLocation, AttackKind<?>> kinds,
+            @Nullable Codec<?> numbers) {
         this.fight = fight;
         this.lastPhase = lastPhase;
         this.kinds = kinds;
+        this.numbers = numbers;
     }
 
     @Override
@@ -88,6 +92,16 @@ final class FightReader implements FightLayers.Reader {
         List<PairEntry> pairs =
                 root.has("pairs") ? pairs(object(root.get("pairs"), "pairs")) : List.of();
         JsonObject phases = object(root.get("phases"), "phases");
+        // Without numbers of its own, "boss" is an unknown setting like any other.
+        Object boss =
+                numbers == null
+                        ? null
+                        : decode(
+                                numbers,
+                                root.has("boss")
+                                        ? object(root.get("boss"), "boss")
+                                        : new JsonObject(),
+                                "boss");
         root.done();
         int known = 0;
         for (String number : phases.keySet()) {
@@ -119,7 +133,8 @@ final class FightReader implements FightLayers.Reader {
                 }
                 fields.done();
             }
-            FightTable table = new FightTable(firstPause, pause, atOnce, attacks(attacks), pairs);
+            FightTable table =
+                    new FightTable(firstPause, pause, atOnce, attacks(attacks), pairs, boss);
             check(table);
             tables.add(table);
         }

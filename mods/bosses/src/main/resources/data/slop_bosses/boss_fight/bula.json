@@ -1,4 +1,9 @@
 {
+  "boss": {
+    "shot_worth": 0.5,
+    "rest_height": 2.5,
+    "health_percent_per_extra_player": 100
+  },
   "first_pause_seconds": 2,
   "phases": {
     "1": {
@@ -133,8 +138,7 @@
         "weak_seconds": 8,
         "sweep_reach": 9,
         "sweep_damage": 30,
-        "sweep_throw": 1.6,
-        "shot_worth": 0.5
+        "sweep_throw": 1.6
       }
     },
     "binding": {

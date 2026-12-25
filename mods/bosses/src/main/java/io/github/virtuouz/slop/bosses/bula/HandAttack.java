@@ -4,12 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
-import io.github.virtuouz.slop.bosses.attack.AttackEntry;
 import io.github.virtuouz.slop.bosses.attack.Clip;
-import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.attack.Pass;
 import io.github.virtuouz.slop.bosses.attack.Terrain;
-import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bula;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import java.util.List;
@@ -34,7 +31,6 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
      * @param lieSeconds the hand stays on the ground
      * @param breakShare of his health that the lying hand takes before he breaks
      * @param weakSeconds he is weak then
-     * @param shotWorth what a shot or a spell from afar is worth until his hands bring him down
      * @param sweepReach he sweeps if all are this close, and as far as this
      */
     record Numbers(
@@ -47,9 +43,8 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
             double weakSeconds,
             double sweepReach,
             double sweepDamage,
-            double sweepThrow,
-            double shotWorth) {
-        static final Numbers USUAL = new Numbers(4.5, 40, 9, 14, 5, 0.08, 8, 9, 30, 1.6, 0.5);
+            double sweepThrow) {
+        static final Numbers USUAL = new Numbers(4.5, 40, 9, 14, 5, 0.08, 8, 9, 30, 1.6);
 
         static final Codec<Numbers> CODEC =
                 RecordCodecBuilder.create(i ->
@@ -73,9 +68,7 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
                                         number("sweep_damage", 0, 1000, USUAL.sweepDamage)
                                                 .forGetter(Numbers::sweepDamage),
                                         number("sweep_throw", 0, 5, USUAL.sweepThrow)
-                                                .forGetter(Numbers::sweepThrow),
-                                        number("shot_worth", 0, 1, USUAL.shotWorth)
-                                                .forGetter(Numbers::shotWorth))
+                                                .forGetter(Numbers::sweepThrow))
                                 .apply(i, Numbers::new));
     }
 
@@ -97,18 +90,6 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
     private static final int SWEEPS = 7;
     private static final int SWEEPS_BEFORE = 2;
     private static final float BLUR = 8;
-    private static final double USUAL_WORTH = Numbers.USUAL.shotWorth;
-
-    /** From his fight file, for all the time that he isn't on his knees. */
-    static double shotWorth(Boss boss) {
-        AttackEntry hand =
-                FightFiles.get(SlopBosses.id("bula"))
-                        .table(boss.level().getDifficulty(), boss.phase())
-                        .attack("hand");
-        return hand != null && hand.settings() instanceof Numbers numbers
-                ? numbers.shotWorth()
-                : USUAL_WORTH;
-    }
 
     private float yaw;
     private double lost;

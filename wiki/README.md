@@ -108,7 +108,9 @@ missing. Its numbers appear if they are called `<id>_windup_seconds`, `<id>_cool
 melee hit or points.
 
 **A boss.** Its line in `Bosses` brings it into `wiki/facts/bosses.json`. Then add
-`texts/bosses/<id>.md`. Its abilities are the groups in its part of the config.
+`texts/bosses/<id>.md`. Its abilities are the groups in its part of the config. If it is on the attack
+engine, they are the attacks in `data/slop_bosses/boss_fight/<id>.json` that it uses by itself, and
+`{warn_seconds}` is a number from their `settings`.
 A model with a file in `wear/` is offered in three forms, to be named with `forms:`: as it is met, with
 all it can wake awake, and broken.
 

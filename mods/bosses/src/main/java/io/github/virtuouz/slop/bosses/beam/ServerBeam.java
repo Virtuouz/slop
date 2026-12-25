@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -77,10 +78,10 @@ final class ServerBeam implements BeamHandle {
         this.path = path;
         this.caster = caster;
         clock = BeamClock.of(definition);
-        shape = new BeamShape(definition, start);
+        shape = new BeamShape(definition, start, source.sky());
         toldStart = start;
         if (path instanceof BeamPath.Points points) {
-            shape.aim(0, BeamPath.spread(points.points(), clock.columnTicks()));
+            shape.aim(0, BeamPath.spread(points.points(), clock.columnTicks(), points.glides()));
             told = shape.known();
         } else if (path instanceof BeamPath.Following following) {
             Vec3 wanted = following.wanted().get();
@@ -202,18 +203,23 @@ final class ServerBeam implements BeamHandle {
 
     private void strike(List<BeamShape.Capsule> capsules) {
         for (LivingEntity target : around(capsules)) {
-            if (struck.contains(target.getUUID())) {
-                continue;
-            }
-            for (BeamShape.Capsule capsule : capsules) {
-                if (BeamHits.hits(level, definition, capsule, target.getBoundingBox())) {
-                    if (hit(target, capsule)) {
-                        struck.add(target.getUUID());
-                    }
-                    break;
-                }
+            if (!struck.contains(target.getUUID())) {
+                touching(capsules, target)
+                        .filter(capsule -> hit(target, capsule))
+                        .ifPresent(capsule -> struck.add(target.getUUID()));
             }
         }
+    }
+
+    /** The first of these that reaches the body, unless it is sheltered. */
+    private Optional<BeamShape.Capsule> touching(
+            List<BeamShape.Capsule> capsules, LivingEntity target) {
+        AABB body = target.getBoundingBox();
+        // Shelter is the same from all of them, and the dear part: asked once.
+        return capsules.stream()
+                .filter(capsule -> BeamHits.touches(capsule, body))
+                .findFirst()
+                .filter(capsule -> !BeamHits.sheltered(level, definition, capsule, body));
     }
 
     private boolean hit(LivingEntity target, BeamShape.Capsule capsule) {
@@ -257,11 +263,8 @@ final class ServerBeam implements BeamHandle {
             if (!target.onGround() || target.fireImmune()) {
                 continue;
             }
-            for (BeamShape.Capsule capsule : capsules) {
-                if (BeamHits.hits(level, definition, capsule, target.getBoundingBox())) {
-                    target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), burning));
-                    break;
-                }
+            if (touching(capsules, target).isPresent()) {
+                target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), burning));
             }
         }
     }
@@ -275,12 +278,7 @@ final class ServerBeam implements BeamHandle {
             List<BeamShape.Capsule> capsules = shape.from(markedTo);
             markedTo = shape.known();
             marking =
-                    new BeamFootprint(
-                            level,
-                            definition.effect().cover(),
-                            shape.start(),
-                            capsules,
-                            shape.start());
+                    new BeamFootprint(level, definition.effect().cover(), capsules, shape.start());
         }
         if (marking == null) {
             return;
@@ -364,6 +362,7 @@ final class ServerBeam implements BeamHandle {
                                     run,
                                     tag,
                                     shape.start(),
+                                    shape.sky(),
                                     List.copyOf(shape.aims()),
                                     path instanceof BeamPath.Following,
                                     age);

@@ -37,6 +37,10 @@
       ]
     },
     "trade_chance": 0.25,
+    "trims": {
+      "disabled": [],
+      "enabled": true
+    },
     "weight": {
       "enabled": true,
       "heavy": {
@@ -68,6 +72,27 @@
         "calm_range": 64.0,
         "death_seconds": 3.0,
         "health": 600.0,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "scale": 1.0,
+        "stagger_bar": 250.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 5,
+        "weapon_min_tier": 4,
+        "xp": 500
+      },
+      "bula": {
+        "aggro_range": 32.0,
+        "armor": 6.0,
+        "arrival_seconds": 4.2,
+        "bar_range": 64.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "health": 700.0,
         "phase_health": [
           0.66,
           0.33
@@ -317,6 +342,9 @@
         "up_seconds": 1.0
       }
     }
+  },
+  "slop_bosses_arrival": {
+    "celophane_after_first_dragon": true
   },
   "slop_bosses_client": {
     "camera_shake": true,
@@ -2237,6 +2265,7 @@
     ],
     "gems_per_weapon": 2,
     "max_share": 0.4,
+    "mixed_materials": 0.1,
     "other_weapons": {
       "boss_chance": 1.0,
       "chest_chance": 0.25,

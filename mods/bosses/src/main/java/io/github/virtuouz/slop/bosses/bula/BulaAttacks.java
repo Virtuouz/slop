@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.Attack;
 import io.github.virtuouz.slop.bosses.attack.AttackKind;
 import io.github.virtuouz.slop.bosses.attack.AttackKinds;
+import io.github.virtuouz.slop.bosses.attack.BossNumbers;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import java.util.function.Function;
@@ -58,11 +59,6 @@ public final class BulaAttacks {
 
     private BulaAttacks() {}
 
-    /** What a shot from afar is worth while he hovers, from his fight file. */
-    public static double shotWorth(Boss boss) {
-        return HandAttack.shotWorth(boss);
-    }
-
     /** Where he holds the cross of the possession. */
     public static Vec3 cross(Boss boss, float partialTick) {
         float yaw = Mth.rotLerp(partialTick, boss.yBodyRotO, boss.yBodyRot);
@@ -75,6 +71,7 @@ public final class BulaAttacks {
     }
 
     public static void register() {
+        BossNumbers.register(SlopBosses.id("bula"), BulaNumbers.CODEC);
         add("gaze", Instrument.EYE, GazeAttack.Numbers.CODEC, GazeAttack::new)
                 .hurtsWith(GazeAttack.DAMAGE);
         add("vortex", Instrument.STAFF, VortexAttack.Numbers.CODEC, VortexAttack::new)

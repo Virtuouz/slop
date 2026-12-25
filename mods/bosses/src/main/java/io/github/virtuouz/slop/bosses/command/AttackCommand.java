@@ -7,6 +7,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.virtuouz.slop.bosses.attack.Attacks;
 import io.github.virtuouz.slop.bosses.attack.Ending;
+import io.github.virtuouz.slop.bosses.attack.FightRules;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,7 @@ import net.minecraft.network.chat.Component;
  * and where its numbers come from. Also {@code move}, which starts one.
  */
 final class AttackCommand {
-    private static final String STOP = "stop";
+    static final String STOP = "stop";
 
     private AttackCommand() {}
 
@@ -35,18 +36,24 @@ final class AttackCommand {
                                 .then(
                                         Commands.argument("attack", StringArgumentType.word())
                                                 .suggests((context, builder) ->
-                                                        names(context.getSource(), builder))
+                                                        names(
+                                                                context.getSource(),
+                                                                builder,
+                                                                FightRules.BOSS))
                                                 .executes(AttackCommand::show)));
     }
 
-    /** The names the nearest boss knows. No boss is no mistake while someone is typing. */
+    /**
+     * The names the nearest boss knows, and one word more. No boss is no mistake while someone is
+     * typing.
+     */
     static CompletableFuture<Suggestions> names(
-            CommandSourceStack source, SuggestionsBuilder builder) {
+            CommandSourceStack source, SuggestionsBuilder builder, String more) {
         List<String> names = new ArrayList<>();
         Boss boss = BossCommand.nearestOrNull(source);
         if (boss != null && boss.attacks() != null) {
             names.addAll(boss.attacks().names());
-            names.add(STOP);
+            names.add(more);
         }
         return SharedSuggestionProvider.suggest(names, builder);
     }
