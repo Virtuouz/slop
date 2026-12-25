@@ -5,9 +5,7 @@
   "name": "Slop Testbed",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "io.github.virtuouz.slop.testbed.stress.Stress"
-    ],
+    "main": ["io.github.virtuouz.slop.testbed.stress.Stress"],
     "client": ["io.github.virtuouz.slop.testbed.BossShots"]
   },
   "depends": {
