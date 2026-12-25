@@ -60,7 +60,7 @@ public final class ArmorEffects {
         ServerTickEvents.END_SERVER_TICK.register(
                 MOVES.server(server -> {
                     Moves.tick(server);
-                    Trails.tick(server.getTickCount());
+                    Trails.tick(server);
                 }));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (entity instanceof ServerPlayer player) {
@@ -79,9 +79,9 @@ public final class ArmorEffects {
     }
 
     /** The same effect going off on somebody else. */
-    static EffectContext against(EffectContext context, LivingEntity target) {
+    static EffectContext against(EffectContext context, ServerPlayer owner, LivingEntity target) {
         return new EffectContext(
-                context.owner(),
+                owner,
                 Optional.of(target),
                 context.effect(),
                 context.event(),
@@ -155,7 +155,7 @@ public final class ArmorEffects {
             ServerPlayer owner = context.owner();
             for (LivingEntity foe :
                     Foes.near(owner, owner.level(), owner.position(), radius, context.target())) {
-                EffectContext on = against(context, foe);
+                EffectContext on = against(context, owner, foe);
                 actions.forEach(action -> action.run(on));
             }
         }
@@ -240,6 +240,8 @@ public final class ArmorEffects {
         public void run(EffectContext context) {
             Vec3 owner = context.owner().position();
             context.target()
+                    // From another world there is no direction, as on a trail left there.
+                    .filter(target -> target.level() == context.owner().level())
                     .ifPresent(target -> {
                         target.knockback(
                                 amount.get(context.strength()),

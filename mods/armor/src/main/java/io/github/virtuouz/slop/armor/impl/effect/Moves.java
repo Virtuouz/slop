@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.armor.impl.ArmorConfig;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.Holder;
@@ -57,7 +58,8 @@ public final class Moves {
 
     static void tick(MinecraftServer server) {
         ArmorConfig.Effects settings = ArmorConfig.file().get().effects();
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        // A copy: an effect of another mod may make a player leave.
+        for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             State state = STATES.get(player);
             boolean worn =
                     player.isAlive()

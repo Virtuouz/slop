@@ -1,8 +1,12 @@
 package io.github.virtuouz.slop.armor.test;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.MapCodec;
 import io.github.virtuouz.slop.armor.impl.ArmorConfig;
 import io.github.virtuouz.slop.core.api.gear.GearChances;
+import io.github.virtuouz.slop.core.api.gear.effect.Action;
+import io.github.virtuouz.slop.core.api.gear.effect.Actions;
+import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -13,9 +17,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
@@ -45,6 +51,7 @@ public final class TestArmor implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Actions.register(KillZombies.ID, MapCodec.unit(new KillZombies()));
         Holder<ArmorMaterial> material =
                 Registry.registerForHolder(
                         BuiltInRegistries.ARMOR_MATERIAL,
@@ -88,7 +95,11 @@ public final class TestArmor implements ModInitializer {
     }
 
     static String effect(String name, double share) {
-        return "{effects:[{id:'slop_armor:" + name + "',share:" + share + "d}]}";
+        return "{effects:[{id:'"
+                + (name.contains(":") ? name : "slop_armor:" + name)
+                + "',share:"
+                + share
+                + "d}]}";
     }
 
     static void near(GameTestHelper helper, double found, double wanted, String what) {
@@ -135,6 +146,30 @@ public final class TestArmor implements ModInitializer {
             test.run();
         } finally {
             ArmorConfig.file().save(before);
+        }
+    }
+
+    /** What an action of another mod may do: a kill that counts as the player's own hit. */
+    private record KillZombies() implements Action {
+        private static final ResourceLocation ID = id("kill_zombies");
+
+        @Override
+        public ResourceLocation type() {
+            return ID;
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            context.target()
+                    .filter(target -> target.getType() == EntityType.ZOMBIE)
+                    .ifPresent(target ->
+                            target.hurt(
+                                    target.damageSources().playerAttack(context.owner()), 1000));
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return Component.literal("dies");
         }
     }
 }

@@ -90,6 +90,7 @@ piece counts half.
   pets, and other players only where PvP is allowed.
 - Standing still counts after 1 s.
 - While something else holds your body, such as a possession in Slop Bosses, none of this goes off.
+- A trail lasts its time, also when you die or change worlds, and goes when you leave the game.
 - Mobs and armor stands can wear rolled armor. They get its armor points, less what the effects
   cost, but not the effects.
 
@@ -153,6 +154,8 @@ actions work. Armor adds:
 | `actions` on a target | `reveal` (`amount` in seconds), `shove` (`amount`) |
 | `actions` on the wearer | `root` (`amount`), `hide` (`amount`), `quicken` (`amount`, `seconds`) |
 | `actions` that hold others | `around` (`radius`, `actions`), `trail` (`seconds`, `actions`) |
+
+A trail in a trail's own actions does nothing, as it would never end.
 
 A roll is stored as `slop_armor:roll` in the item's custom data:
 

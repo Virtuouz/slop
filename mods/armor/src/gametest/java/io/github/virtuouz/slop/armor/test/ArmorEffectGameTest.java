@@ -14,8 +14,10 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -24,6 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Each effect does what its text says, and nothing of it stays. */
@@ -283,6 +286,148 @@ public final class ArmorEffectGameTest implements FabricGameTest {
                 });
     }
 
+    /** Leaves one spot of a trail where the player stands. */
+    private static void sprintOnce(ServerPlayer player) {
+        player.setSprinting(true);
+        player.tickCount = 100;
+        player.setPos(player.position().add(0.2, 0, 0));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aTrailCanSetOffAnotherTrail(GameTestHelper helper) {
+        ServerPlayer player =
+                wearing(
+                        helper,
+                        EquipmentSlot.FEET,
+                        Items.IRON_BOOTS,
+                        "slop_armor_test:reaping_trail",
+                        0.03);
+        player.setItemSlot(
+                EquipmentSlot.HEAD,
+                rolled(Items.IRON_HELMET, effect("slop_armor_test:grave_trail", 0.03)));
+        Mob zombie = mob(helper, EntityType.ZOMBIE, 4);
+        Mob husk = mob(helper, EntityType.HUSK, 4);
+        double before = speed(husk);
+        helper.runAfterDelay(2, () -> sprintOnce(player));
+        helper.runAfterDelay(3, () -> player.setSprinting(false));
+        helper.runAfterDelay(
+                26,
+                () -> {
+                    helper.assertTrue(zombie.isDeadOrDying(), "The first trail killed nothing");
+                    near(helper, speed(husk) / before, 0.7, "On the trail the kill left");
+                    done(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aTrailNeverLeavesItselfAgain(GameTestHelper helper) {
+        ServerPlayer player =
+                wearing(
+                        helper,
+                        EquipmentSlot.FEET,
+                        Items.IRON_BOOTS,
+                        "slop_armor_test:endless_trail",
+                        0.03);
+        Mob zombie = mob(helper, EntityType.ZOMBIE, 4);
+        double before = speed(zombie);
+        helper.runAfterDelay(2, () -> sprintOnce(player));
+        helper.runAfterDelay(3, () -> player.setSprinting(false));
+        helper.runAfterDelay(15, () -> near(helper, speed(zombie) / before, 0.7, "On the trail"));
+        // 3 seconds of trail, and half of that until the last slowness is gone.
+        helper.runAfterDelay(
+                99,
+                () -> {
+                    near(helper, speed(zombie) / before, 1, "After its time");
+                    done(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aTrailStaysWhenItsPlayerDiesAndRespawns(GameTestHelper helper) {
+        ServerPlayer player =
+                wearing(helper, EquipmentSlot.FEET, Items.IRON_BOOTS, "cold_trail", 0.03);
+        Vec3 spot = player.position();
+        ServerPlayer[] back = new ServerPlayer[1];
+        Mob[] foes = new Mob[2];
+        double[] speeds = new double[2];
+        helper.runAfterDelay(2, () -> sprintOnce(player));
+        helper.runAfterDelay(
+                4,
+                () -> {
+                    player.kill();
+                    helper.assertTrue(player.isDeadOrDying(), "Still alive");
+                    foes[0] = mob(helper, EntityType.ZOMBIE, 4);
+                    speeds[0] = speed(foes[0]);
+                });
+        helper.runAfterDelay(
+                16,
+                () -> {
+                    near(helper, speed(foes[0]) / speeds[0], 0.7, "While dead");
+                    back[0] =
+                            helper.getLevel()
+                                    .getServer()
+                                    .getPlayerList()
+                                    .respawn(player, false, Entity.RemovalReason.KILLED);
+                    back[0].setPos(spot.add(0, 0, 20));
+                    // Not hostile by itself: it only counts as after the new body.
+                    foes[1] = mob(helper, EntityType.WOLF, 4);
+                    foes[1].setTarget(back[0]);
+                    speeds[1] = speed(foes[1]);
+                });
+        helper.runAfterDelay(
+                28,
+                () -> {
+                    near(helper, speed(foes[1]) / speeds[1], 0.7, "After the respawn");
+                    done(helper, back[0]);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aTrailStaysWhenItsPlayerChangesWorldAndGoesWhenTheyLeave(GameTestHelper helper) {
+        ServerPlayer player =
+                wearing(
+                        helper,
+                        EquipmentSlot.FEET,
+                        Items.IRON_BOOTS,
+                        "slop_armor_test:pushing_trail",
+                        0.03);
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        Mob[] foes = new Mob[2];
+        double[] speeds = new double[2];
+        helper.runAfterDelay(2, () -> sprintOnce(player));
+        helper.runAfterDelay(
+                4,
+                () -> {
+                    player.teleportTo(nether, 0.5, 100, 0.5, 0, 0);
+                    helper.assertTrue(player.level() == nether, "Still here");
+                    foes[0] = mob(helper, EntityType.ZOMBIE, 4);
+                    speeds[0] = speed(foes[0]);
+                });
+        helper.runAfterDelay(
+                16,
+                () -> {
+                    near(helper, speed(foes[0]) / speeds[0], 0.7, "From another world");
+                    near(
+                            helper,
+                            foes[0].getDeltaMovement().horizontalDistance(),
+                            0,
+                            "Pushed from another world");
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                });
+        helper.runAfterDelay(
+                18,
+                () -> {
+                    foes[1] = mob(helper, EntityType.ZOMBIE, 4);
+                    speeds[1] = speed(foes[1]);
+                });
+        helper.runAfterDelay(
+                30,
+                () -> {
+                    near(helper, speed(foes[1]) / speeds[1], 1, "After they left");
+                    helper.succeed();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void everyEffectIsTested(GameTestHelper helper) {
         // A new one needs a test here too.
@@ -292,6 +437,7 @@ public final class ArmorEffectGameTest implements FabricGameTest {
                                 .registryAccess()
                                 .lookupOrThrow(ArmorRegistries.EFFECTS)
                                 .listElements()
+                                .filter(e -> e.key().location().getNamespace().equals("slop_armor"))
                                 .count();
         helper.assertTrue(effects == 8, "There are " + effects + " effects");
         helper.succeed();
