@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.client;
 
 import io.github.virtuouz.slop.bosses.LargeEntities;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.client.possession.ClientPossession;
 import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
 import io.github.virtuouz.slop.bosses.client.scene.ClientScenes;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -21,6 +22,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientSettings.load();
         ForceFieldClient.register();
+        ClientPossession.register();
         ClientScenes.register();
         EntityRendererRegistry.register(Bosses.partType(), NoopRenderer::new);
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
