@@ -178,7 +178,12 @@ test('pages ask no other server for anything', () => {
   for (const f of pagesOf(site.out)) {
     const text = site.read(f);
     assert.ok(!/(?:src|poster|data-search)="(?:https?:)?\/\//.test(text), f);
-    assert.ok(!/@import|url\(/.test(text), f);
+    assert.ok(!/@import/.test(text), f);
+    // Only the site's own fonts, and each of them is there.
+    for (const m of text.matchAll(/url\(([^)]*)\)/g)) {
+      assert.match(m[1], /^fonts\/[\w-]+\.woff2$/, f);
+      assert.ok(fs.existsSync(path.join(site.out, m[1])), m[1]);
+    }
     if (f.endsWith('.html')) for (const m of text.matchAll(/<(?:link|script)[^>]*(?:href|src)="([^"]*)"/g)) assert.match(m[1], /^\/slop\/|^https:\/\/example\.org\/slop\//, f);
   }
 });

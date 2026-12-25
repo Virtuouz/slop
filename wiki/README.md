@@ -212,5 +212,6 @@ Sounds of the game don't belong on the site; neither do its textures or models.
   `--refresh-issues` saves a new sample.
 - `WIKI_URL` is where the site will be. Moving to a domain of its own takes only that:
   `WIKI_URL=https://wiki.example.org/`.
-- The site uses no packages and asks no other server for anything.
+- The site uses no packages and asks no other server for anything. Its two fonts, Grenze Gotisch and
+  Alegreya Sans, are in `wiki/site/fonts` with their free license (SIL Open Font License 1.1).
 - `.github/workflows/wiki.yml` builds and publishes it. A pull request is only built and checked.
