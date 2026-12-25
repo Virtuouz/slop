@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.armor.impl.effect;
 
+import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import java.util.ArrayList;
@@ -70,15 +71,12 @@ final class Trails {
         if (owner == null) {
             return;
         }
-        spot.level.sendParticles(
+        Effects.cloud(
+                spot.level,
                 ParticleTypes.SNOWFLAKE,
-                spot.at.x,
-                spot.at.y + 0.1,
-                spot.at.z,
+                spot.at.add(0, 0.1, 0),
                 3,
-                0.4,
-                0.05,
-                0.4,
+                new Vec3(0.4, 0.05, 0.4),
                 0);
         acting = spot.context.effect();
         try {

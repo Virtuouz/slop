@@ -676,7 +676,8 @@ final class CataclysmMoves extends MoveSet {
                                 BossPoses.glow(boss, lit);
                                 if (ring) {
                                     Vec3 floor = boss.position().add(0, 0.15, 0);
-                                    Fx.ring(level, Fx.EMBER.dust(2), floor, radius, 48, 0);
+                                    Fx.warning(() ->
+                                            Fx.ring(level, Fx.EMBER.dust(2), floor, radius, 48, 0));
                                 }
                             }
                         };
@@ -969,8 +970,17 @@ final class CataclysmMoves extends MoveSet {
             }
             Mob mob = attack.mob;
             ServerLevel level = attack.level();
-            level.sendParticles(
-                    ParticleTypes.LAVA, mob.getX(), mob.getY(0.5), mob.getZ(), 3, .3, .3, .3, 0);
+            Fx.particles(
+                    level,
+                    ParticleTypes.LAVA,
+                    mob.getX(),
+                    mob.getY(0.5),
+                    mob.getZ(),
+                    3,
+                    .3,
+                    .3,
+                    .3,
+                    0);
             Fx.burst(level, ParticleTypes.FLAME, mob.position().add(0, 0.8, 0), 10, 0.3, 0.02);
             Fx.burst(level, ParticleTypes.LARGE_SMOKE, mob.position().add(0, 0.8, 0), 3, 0.3, 0);
             attack.spots.add(Aim.ground(mob, mob.position()));
