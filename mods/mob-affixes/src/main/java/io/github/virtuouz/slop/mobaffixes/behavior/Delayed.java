@@ -26,7 +26,9 @@ public final class Delayed {
 
     /** The action has to check for itself that mobs and players it uses are still around. */
     public static void run(ServerLevel level, int ticks, Runnable action) {
-        TASKS.add(new Task(level, level.getGameTime() + ticks, action));
+        // What a warning has drawn later is part of it.
+        Runnable task = Fx.warns() ? () -> Fx.warning(action) : action;
+        TASKS.add(new Task(level, level.getGameTime() + ticks, task));
     }
 
     private static void tick(ServerLevel level) {
