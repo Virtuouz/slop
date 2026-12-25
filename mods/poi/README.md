@@ -379,7 +379,7 @@ steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a 
 - A step names what it reads and writes (`Key`), and can touch nothing else.
 - Each step gets its own random numbers from the seed, so changing one doesn't reshuffle the others.
 - `replace` and `after` make a planner with another or an additional step.
-- A step that fails makes the planner try again with new numbers, 8 times in all. A step can name
+- A step that fails makes the planner try again with new numbers, 32 times in all. A step can name
   an earlier step to go back to first (`redoFrom`).
 - `Plan.CODEC` saves and loads a plan, with a version number.
 

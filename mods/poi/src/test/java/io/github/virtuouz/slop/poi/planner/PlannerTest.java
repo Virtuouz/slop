@@ -82,6 +82,33 @@ class PlannerTest {
         assertEquals("never: not yet", result.reason());
     }
 
+    /** Small sites, where most of the maps that can be drawn have too many rooms. */
+    @Test
+    void aSiteThatCanHaveAPlanGetsOne() {
+        Recipe cellar =
+                Review.only(
+                        Examples.recipe("cellar"), Examples.id("stone"), Examples.id("abandoned"));
+        Site site = Review.site(cellar, 242084, 220);
+        Planner.Result found = Planner.standard().plan(cellar, site, 242084);
+        assertEquals("", found.reason());
+        LayoutCheck.sound(cellar, site, found.plan().orElseThrow());
+
+        for (String place : List.of("cellar", "crypt", "nether_hall", "watchtower")) {
+            Recipe recipe = Examples.recipe(place);
+            List<Long> without =
+                    LongStream.range(0, 5000)
+                            .parallel()
+                            .filter(seed ->
+                                    Planner.standard()
+                                            .plan(recipe, Review.site(recipe, seed, 220), seed)
+                                            .plan()
+                                            .isEmpty())
+                            .boxed()
+                            .toList();
+            assertEquals(List.of(), without, place);
+        }
+    }
+
     @Test
     void anUnfitSiteGivesAReason() {
         Site small = new Site("slop_poi:surface", 3, 3, 40, Facing.NORTH, List.of());
