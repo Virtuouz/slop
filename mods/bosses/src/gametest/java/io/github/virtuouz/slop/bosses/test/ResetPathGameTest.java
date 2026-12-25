@@ -140,20 +140,29 @@ public final class ResetPathGameTest implements FabricGameTest {
                 helper,
                 level,
                 // A mob looks for a new way at most once a second: give it that long.
-                () -> helper.runAfterDelay(25, () -> {
-                    scene.check(crosses(before[0], gap, 5), "no way over the bridge: " + before[0]);
-                    scene.check(before[1].getNodeCount() > 10, "no way round: " + before[1]);
-                    Path blocked = above.getNavigation().getPath();
-                    Path freed = below.getNavigation().getPath();
-                    scene.check(
-                            blocked != null && !crosses(blocked, gap, 5),
-                            "still over the gap: " + blocked);
-                    scene.check(
-                            freed != null && freed.getNodeCount() <= 10 && freed.canReach(),
-                            "still round: " + freed);
-                    above.discard();
-                    below.discard();
-                    scene.end();
-                }));
+                () ->
+                        helper.runAfterDelay(
+                                25,
+                                () -> {
+                                    scene.check(
+                                            crosses(before[0], gap, 5),
+                                            "no way over the bridge: " + before[0]);
+                                    scene.check(
+                                            before[1].getNodeCount() > 10,
+                                            "no way round: " + before[1]);
+                                    Path blocked = above.getNavigation().getPath();
+                                    Path freed = below.getNavigation().getPath();
+                                    scene.check(
+                                            blocked != null && !crosses(blocked, gap, 5),
+                                            "still over the gap: " + blocked);
+                                    scene.check(
+                                            freed != null
+                                                    && freed.getNodeCount() <= 10
+                                                    && freed.canReach(),
+                                            "still round: " + freed);
+                                    above.discard();
+                                    below.discard();
+                                    scene.end();
+                                }));
     }
 }
