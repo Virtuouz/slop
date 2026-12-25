@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
@@ -25,4 +26,17 @@ public record Recipe(
         Map<String, RoomType> rooms,
         Map<String, Set<String>> roomTags,
         Map<String, Style> styles,
-        Map<String, History> histories) {}
+        Map<String, History> histories,
+        Map<String, Piece> pieces) {
+    public Recipe(
+            String id,
+            Poi poi,
+            Purpose purpose,
+            Shape shape,
+            Map<String, RoomType> rooms,
+            Map<String, Set<String>> roomTags,
+            Map<String, Style> styles,
+            Map<String, History> histories) {
+        this(id, poi, purpose, shape, rooms, roomTags, styles, histories, Map.of());
+    }
+}

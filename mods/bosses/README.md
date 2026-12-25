@@ -69,11 +69,19 @@ as slow as the first, but she comes down before she strikes, and fires from her 
 shelter from that one too, on the side away from her. Played by command the scenes clear nothing, and
 leave a Celophane behind. For developers: `CelophaneArrival.call(end)` summons her again.
 
+## Spawn eggs
+
+The creative tab "Slop Bosses" has an egg for each boss but the placeholder. It summons the boss as
+the command does, turned towards you, if there is room for its own box (its further hitboxes aren't
+counted); otherwise you keep the egg. Mob spawners and dispensers don't take these eggs, and there is
+no way to get one in survival. The middle button on a boss picks its egg. An egg is a creative tool
+like the command, so it never asks a [gate](#the-order-of-our-world).
+
 ## The order of our world
 
 [Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
-them; only Celophane comes by herself ([her arrival](#celophanes-arrival)), and `/slop_bosses spawn`
-ignores them.
+them; only Celophane comes by herself ([her arrival](#celophanes-arrival)). `/slop_bosses spawn` and
+the [spawn eggs](#spawn-eggs) are creative tools: they never ask a gate.
 
 | Boss | Comes after | Hint |
 | --- | --- | --- |
@@ -396,6 +404,9 @@ A hurt animation must not switch lights off and on, as fast weapons would make t
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
 at once; `Look.blendTicks` has the value for each. A bone called `look` or `head_look`
 that no animation moves turns toward the target. Sound keyframes make a footstep.
+
+`.withEgg(shell, spots)` on its line in `entity/Bosses` puts a spawn egg of those colors in the
+creative tab. It needs no files.
 
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
 `c:bosses`, and a loot table.

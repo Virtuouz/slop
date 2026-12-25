@@ -1,0 +1,11 @@
+{
+  "at": "wall",
+  "structures": [
+    "slop_poi:furniture/bone_wall",
+    "slop_poi:furniture/bone_wall_2"
+  ],
+  "count": {
+    "min": 2,
+    "max": 4
+  }
+}

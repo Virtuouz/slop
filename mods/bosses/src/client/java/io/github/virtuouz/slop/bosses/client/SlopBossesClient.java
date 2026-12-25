@@ -29,6 +29,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
+        BossEggLooks.register();
         ForceFieldClient.register();
         ClientPossession.register();
         ClientScenes.register();

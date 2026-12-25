@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.entity;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
+import io.github.virtuouz.slop.bosses.egg.BossEggs;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.fight.Loot;
 import io.github.virtuouz.slop.bosses.follower.Followers;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
@@ -1153,6 +1155,13 @@ public class Boss extends Monster implements Animated {
         if (!returnAtOnce()) {
             super.onBelowWorld();
         }
+    }
+
+    /** The middle button gives its spawn egg, as vanilla's does for its mobs. */
+    @Override
+    @Nullable
+    public ItemStack getPickResult() {
+        return BossEggs.of(getType());
     }
 
     @Override

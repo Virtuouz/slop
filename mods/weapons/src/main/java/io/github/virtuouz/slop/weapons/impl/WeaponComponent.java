@@ -9,6 +9,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -38,6 +39,25 @@ public record WeaponComponent(Optional<WeaponData> data, Optional<Tag> broken, S
                     .networkSynchronized(StreamCodec.unit(Unit.INSTANCE))
                     .build();
 
+    /**
+     * The name of the size a weapon is held at, over its type's. A value that is no text is kept as
+     * text, so that the item stays.
+     */
+    public static final DataComponentType<String> SIZE =
+            DataComponentType.<String>builder()
+                    .persistent(
+                            Codec.PASSTHROUGH.xmap(
+                                    value ->
+                                            value.asString()
+                                                    .result()
+                                                    .orElseGet(
+                                                            () -> String.valueOf(value.getValue())),
+                                    name ->
+                                            new Dynamic<>(
+                                                    NbtOps.INSTANCE, StringTag.valueOf(name))))
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                    .build();
+
     public static WeaponComponent of(WeaponData data) {
         return new WeaponComponent(Optional.of(data), Optional.empty(), "");
     }
@@ -51,6 +71,10 @@ public record WeaponComponent(Optional<WeaponData> data, Optional<Tag> broken, S
                 BuiltInRegistries.DATA_COMPONENT_TYPE,
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "reroll_preview"),
                 PREVIEW);
+        Registry.register(
+                BuiltInRegistries.DATA_COMPONENT_TYPE,
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "size"),
+                SIZE);
     }
 
     private static WeaponComponent read(Dynamic<?> dynamic) {

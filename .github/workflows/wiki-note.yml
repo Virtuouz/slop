@@ -1,0 +1,32 @@
+name: wiki-note
+
+# A pull request that changes the game updates the wiki or says why it doesn't. In a workflow of its
+# own, as it has to run again when only the description was edited.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-note-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  note:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node wiki/check-pr.mjs
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}

@@ -80,7 +80,8 @@ final class Samples {
                                 "slop_poi:line", Examples.shape("line"),
                                 "slop_poi:hub", Examples.shape("hub"),
                                 "slop_poi:net", Examples.shape("net")),
-                        TAGS),
+                        TAGS,
+                        Map.of()),
                 Examples.EVERYTHING);
     }
 
