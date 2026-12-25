@@ -293,7 +293,9 @@ public final class CelophaneGameTest implements FabricGameTest {
                                                 || beam.isPresent()
                                                         && beam.get() != BeamPhase.FIRE);
                         if (island.celophanes().stream().anyMatch(Boss::isArriving)) {
-                            DoomFight doom = ((CelophaneFight) island.celophanes().getFirst().behavior()).doom();
+                            DoomFight doom =
+                                    ((CelophaneFight) island.celophanes().getFirst().behavior())
+                                            .doom();
                             doomed[0] |=
                                     doom.start(island.celophanes().getFirst()) || doom.casting();
                         }
