@@ -50,7 +50,8 @@ A damage enchantment is worth the same on every weapon: what it adds on a vanill
 1.6, times the type's damage factor, divided by the attack speed. Sharpness V adds 3 to a sword,
 2.16 to a dagger and 6.6 to a hammer per hit. This holds for other mods' enchantments that add to a
 hit, with and without Slop Combat. A broken weapon gains nothing. The details of the tooltip show
-the damage with them.
+the damage with them, right under the enchantments. A language names an enchantment's targets with
+`tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>`.
 
 Enchantments stay when repairing, at the workbench and in a re-roll. The grindstone removes them
 and leaves the rest of the weapon; it won't combine two weapons. Combining two at the anvil keeps

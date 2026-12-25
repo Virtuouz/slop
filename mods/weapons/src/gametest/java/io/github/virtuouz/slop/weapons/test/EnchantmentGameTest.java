@@ -361,6 +361,12 @@ public final class EnchantmentGameTest implements FabricGameTest {
                         && lines.contains("11.0")
                         && lines.contains("enchantment.minecraft.sharpness"),
                 lines);
+        int damage = lines.indexOf("tooltip.slop_weapons.enchanted_damage'");
+        helper.assertTrue(
+                damage > lines.indexOf("enchantment.minecraft.sharpness")
+                        && damage > lines.indexOf("enchantment.minecraft.knockback")
+                        && damage < lines.indexOf("item.modifiers.mainhand"),
+                "Not under the enchantments: " + lines);
         sword = weapon(WeaponItems.SWORD);
         Weapons.refresh(sword, helper.getLevel().registryAccess());
         sword.enchant(enchantment(helper, Enchantments.SMITE), 5);
