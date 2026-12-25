@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl.data;
 
 import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;

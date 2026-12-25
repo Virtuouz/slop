@@ -12,13 +12,15 @@ final class CoreConfigScreen {
     static Screen create(Screen parent) {
         CoreConfig current = SlopCore.CONFIG.get();
         boolean[] debugLogging = {current.debugLogging()};
+        int[] armorGems = {current.armorGems()};
 
         ConfigBuilder builder =
                 ConfigBuilder.create()
                         .setParentScreen(parent)
                         .setTitle(Component.translatable("config.slop_core.title"))
-                        .setSavingRunnable(
-                                () -> SlopCore.CONFIG.save(new CoreConfig(debugLogging[0])));
+                        .setSavingRunnable(() ->
+                                SlopCore.CONFIG.save(
+                                        new CoreConfig(debugLogging[0], armorGems[0])));
         builder.getOrCreateCategory(Component.translatable("config.slop_core.general"))
                 .addEntry(
                         builder.entryBuilder()
@@ -27,6 +29,16 @@ final class CoreConfigScreen {
                                         current.debugLogging())
                                 .setDefaultValue(CoreConfig.DEFAULT.debugLogging())
                                 .setSaveConsumer(value -> debugLogging[0] = value)
+                                .build())
+                .addEntry(
+                        builder.entryBuilder()
+                                .startIntSlider(
+                                        Component.translatable("config.slop_core.armor_gems"),
+                                        current.armorGems(),
+                                        0,
+                                        16)
+                                .setDefaultValue(CoreConfig.DEFAULT.armorGems())
+                                .setSaveConsumer(value -> armorGems[0] = value)
                                 .build());
         return builder.build();
     }

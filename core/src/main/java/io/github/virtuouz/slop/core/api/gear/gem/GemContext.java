@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.weapons.api.gem;
+package io.github.virtuouz.slop.core.api.gear.gem;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;

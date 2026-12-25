@@ -1,8 +1,8 @@
-package io.github.virtuouz.slop.weapons.api.gem;
+package io.github.virtuouz.slop.core.api.gear.gem;
 
 import com.mojang.serialization.MapCodec;
-import io.github.virtuouz.slop.weapons.impl.gem.GemTypes;
-import io.github.virtuouz.slop.weapons.impl.gem.Gems;
+import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
+import io.github.virtuouz.slop.core.impl.gear.GemTypes;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +20,6 @@ public final class GemBehaviors {
 
     /** The gems at work for this player right now, main hand first. */
     public static List<GemContext> active(ServerPlayer player) {
-        return Gems.active(player).stream().map(Gems.Active::context).toList();
+        return ActiveGems.of(player).stream().map(ActiveGems.Active::context).toList();
     }
 }

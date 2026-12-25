@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EndDragonFightMixin",
-    "LivingEntityAccessor"
+    "LivingEntityAccessor",
+    "PlayerAttackMixin",
+    "PlayerDamageMixin"
   ],
   "injectors": {
     "defaultRequire": 1

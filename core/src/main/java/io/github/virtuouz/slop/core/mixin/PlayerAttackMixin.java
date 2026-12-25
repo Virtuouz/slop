@@ -1,11 +1,11 @@
-package io.github.virtuouz.slop.weapons.mixin;
+package io.github.virtuouz.slop.core.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
+import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.core.impl.gear.EffectHooks;
-import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -18,10 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** A hit without the combat engine: it counts if the swing was fully ready. */
 @Mixin(Player.class)
-public abstract class PlayerMixin {
+public abstract class PlayerAttackMixin {
     // Before the attack resets it.
     @Inject(method = "attack", at = @At("HEAD"))
-    private void slopWeapons$strength(
+    private void slopCore$strength(
             Entity target, CallbackInfo callback, @Share("strength") LocalFloatRef strength) {
         strength.set(((Player) (Object) this).getAttackStrengthScale(0.5F));
     }
@@ -33,7 +33,7 @@ public abstract class PlayerMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
-    private boolean slopWeapons$hit(
+    private boolean slopCore$hit(
             Entity target,
             DamageSource source,
             float amount,
@@ -45,7 +45,7 @@ public abstract class PlayerMixin {
         if (hurt && living != null && (Object) this instanceof ServerPlayer player) {
             float dealt = before - living.getHealth() - living.getAbsorptionAmount();
             // Gems first: the hit counts for them even if an effect then kills.
-            Gems.vanillaHit(player, living, strength.get(), dealt);
+            ActiveGems.vanillaHit(player, living, strength.get(), dealt);
             EffectHooks.vanillaHit(player, living, strength.get(), dealt);
         }
         return hurt;

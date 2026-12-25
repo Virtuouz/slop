@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.weapons.api.gem;
+package io.github.virtuouz.slop.core.api.gear.gem;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;

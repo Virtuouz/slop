@@ -31,4 +31,12 @@ public final class Gear {
                 .flatMap(mod -> Loaded.get(registries, mod.effects(), id).stream())
                 .findFirst();
     }
+
+    /** The gem of this ID, from whichever gear mod has it. */
+    public static Optional<GemData> gem(HolderLookup.Provider registries, ResourceLocation id) {
+        return GearMods.all().stream()
+                .flatMap(mod -> mod.gems().stream())
+                .flatMap(registry -> Loaded.get(registries, registry, id).stream())
+                .findFirst();
+    }
 }

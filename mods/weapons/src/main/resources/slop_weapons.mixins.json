@@ -5,7 +5,6 @@
   "mixins": [
     "AbstractContainerMenuMixin",
     "AnvilMenuMixin",
-    "BloodDebtMixin",
     "ItemCombinerMenuMixin",
     "CrafterBlockMixin",
     "EnchantmentHelperMixin",
@@ -16,7 +15,6 @@
     "LootTableMixin",
     "MerchantResultSlotMixin",
     "MobMixin",
-    "PlayerMixin",
     "RepairItemRecipeMixin",
     "ResultSlotAccessor",
     "ResultSlotMixin",

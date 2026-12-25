@@ -1,16 +1,11 @@
 package io.github.virtuouz.slop.weapons.impl.gem;
 
-import io.github.virtuouz.slop.core.impl.gear.TypeRegistry;
+import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
-import io.github.virtuouz.slop.weapons.api.gem.GemBehaviors;
 import net.minecraft.resources.ResourceLocation;
 
 /** The registry behind the API, and this mod's own behaviors. */
 public final class GemTypes {
-    public static final TypeRegistry<GemBehavior> BEHAVIORS =
-            new TypeRegistry<>("behavior", GemBehavior::type);
-
     private GemTypes() {}
 
     static ResourceLocation id(String path) {

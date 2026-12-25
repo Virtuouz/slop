@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.List;
@@ -36,7 +37,7 @@ public final class GemTooltip {
                 }
             }
         }
-        List<Gems.Socket> sockets =
+        List<GemSocket> sockets =
                 Gems.sockets(
                                 registries,
                                 places,
@@ -44,7 +45,7 @@ public final class GemTooltip {
                                 settings.activeGems(),
                                 viewer != null && DualWield.paired(viewer))
                         .get(place);
-        for (Gems.Socket socket : sockets) {
+        for (GemSocket socket : sockets) {
             MutableComponent name = GemItem.name(socket.id());
             socket.asleep().ifPresent(reason -> name.append(" - ").append(reason));
             boolean awake = socket.asleep().isEmpty();

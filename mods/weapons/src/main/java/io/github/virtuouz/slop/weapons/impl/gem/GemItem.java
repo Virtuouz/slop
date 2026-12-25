@@ -1,6 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl.gem;
 
-import io.github.virtuouz.slop.weapons.impl.data.GemData;
+import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;

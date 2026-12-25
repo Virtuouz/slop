@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.core.api.gear;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Player;
@@ -12,6 +14,19 @@ public interface GearMod {
      * up by its ID in those of all gear mods.
      */
     ResourceKey<Registry<Loaded<EffectData>>> effects();
+
+    /** The mod's own data pack registry of gems, if it has gems. */
+    default Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
+        return Optional.empty();
+    }
+
+    /**
+     * The most gems at work on weapons together, from the mod's config. Only for a mod whose pieces
+     * are weapons; what is worn follows the core's {@code armor_gems}.
+     */
+    default OptionalInt weaponGemLimit() {
+        return OptionalInt.empty();
+    }
 
     /** The pieces of this kind the player holds or wears, the most important first. */
     List<GearPiece> worn(Player player);

@@ -7,5 +7,6 @@
   "commands.slop_core.facts.clear": "%s: forgot %s",
   "config.slop_core.title": "Slop Core",
   "config.slop_core.general": "General",
-  "config.slop_core.debug_logging": "Debug logging"
+  "config.slop_core.debug_logging": "Debug logging",
+  "config.slop_core.armor_gems": "Gems at work on worn gear"
 }
