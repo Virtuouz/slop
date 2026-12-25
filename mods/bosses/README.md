@@ -60,6 +60,9 @@ For developers, in `hole`: `BlackHoles.open(level, at, HoleLook.DOOM, ticks)` gi
 move or `collapse()`, and `HoleLook.aimedAt(viewer, lean, roll)` turns the disk for whoever should
 see it from its side. A disk seen from straight below or above looks like a plain ring.
 
+`/slop_bosses possess <player>` tries [possession](POSSESSION.md): a player's body fights for the
+caster.
+
 ## A fight
 
 - It arrives for 2.5 seconds, in which it can't be hurt.

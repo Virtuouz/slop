@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.bosses.field;
 
 import io.github.virtuouz.slop.bosses.Parts;
+import io.github.virtuouz.slop.bosses.possession.Possessions;
+import io.github.virtuouz.slop.bosses.possession.Puppet;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +25,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.RelativeMovement;
@@ -338,7 +341,10 @@ public final class ForceFields {
                                         && !entity.isPassenger()
                                         && !entity.noPhysics
                                         && entity.isAlive()
-                                        && type.affects(entity.getType()))) {
+                                        && type.affects(
+                                                entity instanceof Puppet
+                                                        ? EntityType.PLAYER
+                                                        : entity.getType()))) {
             FieldMotion.Pull pull =
                     FieldMotion.pull(field.level, entity.getBoundingBox(), field.placed, null);
             if (!pull.acts()) {
@@ -398,7 +404,12 @@ public final class ForceFields {
         } else if (tracked.airborne > 0) {
             tracked.airborne--;
         }
-        boolean spared = !player.isAlive() || player.isCreative() || player.isSpectator();
+        // A held body is the puppet's to move.
+        boolean spared =
+                !player.isAlive()
+                        || player.isCreative()
+                        || player.isSpectator()
+                        || Possessions.isPossessed(player);
         FieldMotion.Pull pull = FieldMotion.Pull.NONE;
         for (ForceField field : FIELDS) {
             if (field.level != level) {

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.fight;
 
 import io.github.virtuouz.slop.bosses.config.GroupRules;
+import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -160,7 +161,9 @@ public final class Fight {
     }
 
     private List<ServerPlayer> targets(Mob boss, double range) {
-        return present(boss, range).stream().filter(player -> !player.isCreative()).toList();
+        return present(boss, range).stream()
+                .filter(player -> !player.isCreative() && !Possessions.isPossessed(player))
+                .toList();
     }
 
     /** Those a move is aimed at, out of the fighters there. */
