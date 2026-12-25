@@ -97,6 +97,14 @@ public class BossBehavior {
         return ParticleTypes.SOUL_FIRE_FLAME;
     }
 
+    /**
+     * Whether the pause after a hit is each attacker's own, so that nobody's blow stands in the way
+     * of another's.
+     */
+    public boolean pausesForEach() {
+        return false;
+    }
+
     /** What a hit takes from it, given what it would take. */
     public float damageTaken(Boss boss, float amount) {
         return amount;

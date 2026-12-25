@@ -79,7 +79,8 @@ final class StarPainter {
             return;
         }
         double left = 1 - Paint.ease(age, stays - 14, stays);
-        double seen = left * (0.35 + 0.65 * paint.clear(at.add(0, 1.4, 0)));
+        // Whole at a sword's reach, and gone for whoever is inside it.
+        double seen = left * Math.min(1, 6 * paint.clear(at.add(0, 1.4, 0)));
         // It sinks a little as it settles, and goes under at last.
         crystal(paint, at.add(0, -0.15 * Paint.ease(age, 0, 6) - 2.2 * (1 - left), 0), 1, seen);
     }

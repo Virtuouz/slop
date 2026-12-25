@@ -72,8 +72,9 @@ final class CavalcadeAttack extends BulaAttack<CavalcadeAttack.Numbers> {
 
     // How far behind his middle they come out of the cloud.
     private static final double BEHIND = 4;
-    private static final double HORSE = 1.4;
-    private static final double TALL = 2.4;
+    // From a horse's nose back over its legs, and how high it is.
+    private static final double HORSE = 3;
+    private static final double TALL = 3;
 
     /** Some lanes that are run at the same time. */
     private record Row(int shown, int runs, List<Track> lanes, Pass hit) {}

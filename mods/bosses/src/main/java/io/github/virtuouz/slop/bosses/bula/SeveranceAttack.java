@@ -72,6 +72,8 @@ final class SeveranceAttack extends BulaAttack<SeveranceAttack.Numbers> {
     private static final String WAIT = "severance_wait";
     // From the hand down to the ground's line, and up again.
     private static final int DROP = 6;
+    // The cut in the ground is seen for so long.
+    private static final int CLOSES = 26;
     private static final double START = 4;
     private static final double LONGEST = 44;
     private static final double LOW = 0.7;
@@ -136,7 +138,10 @@ final class SeveranceAttack extends BulaAttack<SeveranceAttack.Numbers> {
         shape.putDouble("speed", perTick());
         shape.putInt("warn", flies - tick);
         shape.putBoolean("waits", way > 0);
-        show(BulaAttacks.CRESCENT, track.at(0), flies - tick + flight() + 8, shape);
+        show(BulaAttacks.CRESCENT, track.at(0), flies - tick + flight() + CLOSES, shape);
+        if (way > 0) {
+            sound(track.at(0), SoundEvents.BEACON_POWER_SELECT, 3, 0.7F);
+        }
     }
 
     private double perTick() {

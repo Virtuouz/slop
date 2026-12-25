@@ -16,7 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -99,11 +98,6 @@ public class Bula extends BossBehavior {
 
     private static final double CLOSE_IN = 0.12;
     private static final double LIFT = 0.15;
-
-    /** He can be hurt again once his invulnerable time is down to this, which takes so long. */
-    private static final int OPEN = 10;
-
-    private static final int REST = 10;
 
     /** On his way to his knees he sinks faster, and so much of him goes into the ground. */
     private static final double SINK = 0.4;
@@ -189,9 +183,6 @@ public class Bula extends BossBehavior {
     /** Up there his crust is hard: what comes from afar is worth all of it only when he is down. */
     @Override
     public float damageTaken(Boss boss, DamageSource source, float amount) {
-        if (source.getEntity() instanceof Player) {
-            shareRest(boss);
-        }
         if (!fromAfar(source)) {
             return amount;
         }
@@ -202,24 +193,18 @@ public class Bula extends BossBehavior {
         return glances ? (float) (amount * BulaAttacks.shotWorth(boss)) : amount;
     }
 
-    /**
-     * After a hit nothing hurts him for half a second. With several players that time is split
-     * between them: his health grows with their number, so their blows have to count as well.
-     */
-    private static void shareRest(Boss boss) {
-        int players = boss.fight().present(boss, boss.settings().calmRange()).size();
-        if (players > 1) {
-            boss.invulnerableTime = OPEN + Mth.positiveCeilDiv(REST, players);
-        }
+    /** His health grows with the number of players, so the blows of all of them have to count. */
+    @Override
+    public boolean pausesForEach() {
+        return true;
     }
 
     /** Arrows, tridents, potions, blasts and spells: all but a blow by hand. */
     private static boolean fromAfar(DamageSource source) {
-        return source.getEntity() != null
-                && (!source.isDirect()
-                        || source.is(DamageTypeTags.IS_PROJECTILE)
-                        || source.is(DamageTypeTags.IS_EXPLOSION)
-                        || source.is(DamageTypeTags.WITCH_RESISTANT_TO));
+        return source.is(DamageTypeTags.IS_PROJECTILE)
+                || source.is(DamageTypeTags.IS_EXPLOSION)
+                || source.getEntity() != null
+                        && (!source.isDirect() || source.is(DamageTypeTags.WITCH_RESISTANT_TO));
     }
 
     /** So that nobody has to guess: it glances off with a dull sound, or it bites. */

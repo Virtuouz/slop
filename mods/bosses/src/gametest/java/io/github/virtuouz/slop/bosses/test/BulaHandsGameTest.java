@@ -438,16 +438,22 @@ public final class BulaHandsGameTest implements FabricGameTest {
         scene.after(
                 READY + 30,
                 () -> {
-                    scene.hit(boss, one, 20);
+                    var from = scene.level.damageSources();
+                    boss.hurt(from.playerAttack(one), 20);
                     left[0] = boss.getHealth();
-                    boss.hurt(scene.level.damageSources().playerAttack(two), 20);
-                    scene.near(boss.getHealth(), left[0], 0, "Not in the same moment");
+                    boss.hurt(from.playerAttack(one), 20);
+                    scene.near(boss.getHealth(), left[0], 0, "The same one has to wait");
+                    boss.hurt(from.playerAttack(two), 20);
+                    scene.check(boss.getHealth() < left[0], "Another doesn't");
+                    left[0] = boss.getHealth();
+                    boss.hurt(from.playerAttack(one), 20);
+                    scene.near(boss.getHealth(), left[0], 0, "The first one still has to");
                 });
         scene.after(
-                READY + 36,
+                READY + 41,
                 () -> {
-                    boss.hurt(scene.level.damageSources().playerAttack(two), 20);
-                    scene.check(boss.getHealth() < left[0], "But a quarter of a second later");
+                    boss.hurt(scene.level.damageSources().playerAttack(one), 20);
+                    scene.check(boss.getHealth() < left[0], "Until half a second is over");
                     scene.end();
                 });
     }

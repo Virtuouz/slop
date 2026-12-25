@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.bosses.follower.Followers;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -121,6 +122,7 @@ public class Boss extends Monster implements Animated {
     private final Followers followers;
     @Nullable private Attacks attacks;
     // The part that a hit goes through at this moment.
+    private final Pauses pauses = new Pauses();
     @Nullable private String struckPart;
     private final List<BossPart> parts = new ArrayList<>();
     private final List<BossProp> props = new ArrayList<>();
@@ -1058,6 +1060,32 @@ public class Boss extends Monster implements Animated {
                 || source.is(DamageTypes.DROWN);
     }
 
+    /**
+     * After a hit nothing hurts an entity for half a second, whoever strikes. Here each attacker
+     * has that pause for themselves: only their own last blow is in the way of their next.
+     */
+    private final class Pauses {
+        private record Pause(int until, float hurt) {}
+
+        private final Map<UUID, Pause> others = new HashMap<>();
+        @Nullable private UUID last;
+
+        /** What the entity's own pause says now belongs to the one who struck last. */
+        void turnTo(UUID player) {
+            if (player.equals(last)) {
+                return;
+            }
+            others.values().removeIf(pause -> pause.until <= tickCount);
+            if (last != null && invulnerableTime > 0) {
+                others.put(last, new Pause(tickCount + invulnerableTime, lastHurt));
+            }
+            Pause own = others.remove(player);
+            invulnerableTime = own == null ? 0 : own.until - tickCount;
+            lastHurt = own == null ? 0 : own.hurt;
+            last = player;
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         ServerPlayer player = attacker(source);
@@ -1065,6 +1093,9 @@ public class Boss extends Monster implements Animated {
             // First, as the group's size decides what this hit is worth.
             fight.join(player.getUUID(), level().getGameTime());
             fight.seen(level().getGameTime());
+            if (behavior.pausesForEach()) {
+                pauses.turnTo(player.getUUID());
+            }
         }
         return super.hurt(source, amount);
     }
