@@ -714,7 +714,10 @@ public final class BalanceGameTest implements FabricGameTest {
                         new WeaponData(
                                 0.9,
                                 Optional.empty(),
-                                Optional.empty(),
+                                // Without a material it would wear out in a long fight.
+                                Optional.of(
+                                        ResourceLocation.fromNamespaceAndPath(
+                                                "slop_weapons", "iron")),
                                 Optional.empty(),
                                 Optional.empty(),
                                 List.of(),
