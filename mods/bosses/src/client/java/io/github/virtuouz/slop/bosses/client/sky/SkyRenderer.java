@@ -7,6 +7,9 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.virtuouz.slop.bosses.beam.BeamPhase;
+import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
+import io.github.virtuouz.slop.bosses.client.beam.SkyLight;
 import io.github.virtuouz.slop.bosses.sky.SkyPattern;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,6 +22,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Quaternionf;
@@ -42,6 +46,8 @@ final class SkyRenderer {
     private final SkyView.Frame frame;
     private final float now;
     private final float partialTick;
+    private final float fallen;
+    @Nullable private final SkyLight beam;
     private final float opacity;
     private final boolean soft;
     // In the sky, drawn before the world, so that the depth buffer is free to use.
@@ -63,6 +69,8 @@ final class SkyRenderer {
         this.frame = frame;
         this.now = now;
         this.partialTick = partialTick;
+        fallen = sky.falling(partialTick);
+        beam = sky.inSky() ? ClientBeams.through(sky.pane, partialTick).orElse(null) : null;
         this.soft = soft;
         this.behindWorld = behindWorld;
         this.plain = plain;
@@ -95,6 +103,9 @@ final class SkyRenderer {
         twinkle();
         if (behindWorld && sky.anyOpen()) {
             layer();
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            leak();
         }
 
         RenderSystem.enableDepthTest();
@@ -159,6 +170,24 @@ final class SkyRenderer {
             paneInColors();
             return;
         }
+        pane(sky.textures.pane.getId(), -1);
+    }
+
+    /** The light of a beam that falls through the hole shows in its edge and in the cracks. */
+    private void leak() {
+        if (beam == null || beam.strength() <= 0.01F) {
+            return;
+        }
+        float strength = beam.strength();
+        // It swells and ebbs a little, slower than a breath.
+        strength *= soft ? 0.6F : 0.88F + 0.12F * Mth.sin(fallen * 0.13F);
+        int color = SkyTextures.mix(0xB050FF, 0xFFE2F6, strength);
+        RenderSystem.blendFunc(770, 1);
+        pane(sky.leak(now, soft), argb(255 * strength, color));
+        RenderSystem.defaultBlendFunc();
+    }
+
+    private void pane(int texture, int color) {
         BufferBuilder buffer = textured();
         Vector3f at = new Vector3f();
         for (int y = 0; y < CELLS; y++) {
@@ -167,13 +196,13 @@ final class SkyRenderer {
             for (int x = 0; x < CELLS; x++) {
                 float u0 = x * 2F / CELLS - 1;
                 float u1 = u0 + 2F / CELLS;
-                vertex(buffer, frame.at(u0, v0, at), u0, v0, -1);
-                vertex(buffer, frame.at(u0, v1, at), u0, v1, -1);
-                vertex(buffer, frame.at(u1, v1, at), u1, v1, -1);
-                vertex(buffer, frame.at(u1, v0, at), u1, v0, -1);
+                vertex(buffer, frame.at(u0, v0, at), u0, v0, color);
+                vertex(buffer, frame.at(u0, v1, at), u0, v1, color);
+                vertex(buffer, frame.at(u1, v1, at), u1, v1, color);
+                vertex(buffer, frame.at(u1, v0, at), u1, v0, color);
             }
         }
-        drawTextured(buffer, sky.textures.pane.getId());
+        drawTextured(buffer, texture);
     }
 
     /** The same pixels as the texture has, a quad for each stretch of one color. */
@@ -434,7 +463,7 @@ final class SkyRenderer {
     private void shards() {
         List<Shard> shards = new ArrayList<>();
         for (int id = 0; id < sky.pattern.pieces().size(); id++) {
-            SkyView.Falling falling = sky.piece(id, now);
+            SkyView.Falling falling = sky.piece(id, fallen);
             if (falling.age() >= 0) {
                 Shard shard = new Shard(id, falling);
                 if (shard.alpha > 0) {
@@ -541,7 +570,28 @@ final class SkyRenderer {
         if (Float.isNaN(broken) || !Float.isNaN(sky.times.close()) && now >= sky.times.close()) {
             return;
         }
-        Random random = new Random(sky.pane.seed() ^ 0x511L);
+        burst(sky.pane.seed() ^ 0x511L, fallen - broken, 0, 0.4F, 14, 170);
+        // A column through the hole tears more off its edge, for as long as it stands.
+        if (beam != null
+                && beam.phase().compareTo(BeamPhase.COLUMN) >= 0
+                && beam.phase() != BeamPhase.FIRE) {
+            float since =
+                    beam.phase() == BeamPhase.COLUMN
+                            ? beam.seconds() * 20
+                            : beam.seconds() * 20 + 180;
+            burst(sky.pane.seed() ^ 0xbeaL, since, 0.3F, 0.2F, 50, 130);
+        }
+    }
+
+    /**
+     * @param age ticks since the blow
+     * @param inner how far from the middle they come from, at the least
+     * @param wide and how much farther
+     * @param first the ticks in which most of them burst out
+     * @param rest and in which the others follow
+     */
+    private void burst(long seed, float age, float inner, float wide, float first, float rest) {
+        Random random = new Random(seed);
         BufferBuilder buffer = colored();
         Vector3f from = new Vector3f();
         Vector3f at = new Vector3f();
@@ -549,15 +599,17 @@ final class SkyRenderer {
         Quaternionf turn = new Quaternionf();
         for (int i = 0; i < SPLINTERS; i++) {
             float angle = random.nextFloat() * Mth.TWO_PI;
-            float radius = random.nextFloat() * 0.4F;
+            float radius = inner + random.nextFloat() * wide;
             float u = Mth.cos(angle) * radius;
             float v = Mth.sin(angle) * radius;
             float size = 0.008F + 0.028F * random.nextFloat() * random.nextFloat();
             // Most burst out with the blow; a few keep dropping from the edge for a while.
             float delay =
-                    i < SPLINTERS * 3 / 4 ? random.nextFloat() * 14 : 30 + random.nextFloat() * 170;
+                    i < SPLINTERS * 3 / 4
+                            ? random.nextFloat() * first
+                            : 30 + random.nextFloat() * rest;
             long motion = random.nextLong();
-            float seconds = (now - broken - delay) / 20;
+            float seconds = (age - delay) / 20;
             float life = 2.5F + random.nextFloat() * 3;
             if (seconds < 0 || seconds > life) {
                 continue;
