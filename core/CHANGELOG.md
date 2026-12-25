@@ -1,5 +1,8 @@
 # Unreleased
 
+- A bench tab may turn an item into another one (`BenchTab.makes`). The core still refuses an offer
+  that loses anything stored on the item.
+- `MaterialFamily`: metal, bone and arcane, the same for weapons and armor.
 - Benches (`api.gear.bench`): the shared part of a workbench for gear, moved here from Slop Weapons:
   slots, screen, gem rules and the server's checks. Mods register what can be changed about their
   items, and benches of their own look; every bench takes the gear of all mods. On its own this adds
