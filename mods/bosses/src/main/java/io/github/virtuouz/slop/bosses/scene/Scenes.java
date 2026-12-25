@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.scene;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.scene.net.SceneMessages;
+import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,6 +23,9 @@ import net.minecraft.world.phys.Vec3;
  * SceneTriggers}. Server thread only.
  */
 public final class Scenes {
+    // How far from a scene that can't start players are told why, in blocks.
+    private static final double HINT_RANGE = 64;
+
     private static volatile Map<ResourceLocation, SceneDefinition> definitions = Map.of();
 
     private Scenes() {}
@@ -56,7 +60,7 @@ public final class Scenes {
         return definitions;
     }
 
-    /** Empty if there is no such scene, or another one has the place. */
+    /** Empty if there is no such scene, another one has the place, or a gate is closed. */
     public static Optional<SceneRun> play(ServerLevel level, ResourceLocation id, Vec3 origin) {
         SceneDefinition scene = definitions.get(id);
         return scene == null ? Optional.empty() : play(level, id, scene, origin);
@@ -65,6 +69,9 @@ public final class Scenes {
     /** As {@link #play(ServerLevel, ResourceLocation, Vec3)}, for a scene made in code. */
     public static Optional<SceneRun> play(
             ServerLevel level, ResourceLocation id, SceneDefinition scene, Vec3 origin) {
+        if (refused(level, scene, origin)) {
+            return Optional.empty();
+        }
         SceneStorage storage = SceneStorage.of(level);
         List<SceneRun> there =
                 storage.runs.values().stream()
@@ -79,6 +86,24 @@ public final class Scenes {
         SceneRun run = new SceneRun(UUID.randomUUID(), id, scene, origin);
         storage.add(run);
         return Optional.of(run);
+    }
+
+    /** A gate of one of its steps is closed. Whoever is near learns why. */
+    private static boolean refused(ServerLevel level, SceneDefinition scene, Vec3 origin) {
+        for (SceneDefinition.Timed timed : scene.steps()) {
+            Optional<ResourceLocation> gate = timed.step().gate();
+            if (gate.isEmpty()) {
+                continue;
+            }
+            Gates.Answer answer = Gates.check(level.getServer(), gate.get());
+            if (!answer.open()) {
+                level.players().stream()
+                        .filter(player -> player.position().closerThan(origin, HINT_RANGE))
+                        .forEach(player -> Gates.tell(player, answer));
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The scenes that play in this level. */

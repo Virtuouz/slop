@@ -20,5 +20,8 @@ models.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
 - The world remembers which of these bosses were slain, and each player which fights they were in.
+- A data pack can gate a boss: a scene that would place one doesn't start while
+  `<namespace>:spawn/<boss>` is closed, and players near learn why. The command is never gated. No
+  gate comes with the mod.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
 - Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
