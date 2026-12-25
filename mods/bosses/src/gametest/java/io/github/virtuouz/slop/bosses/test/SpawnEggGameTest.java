@@ -44,7 +44,8 @@ public final class SpawnEggGameTest implements FabricGameTest {
         List<String> names = BossEggs.all().stream().map(egg -> egg.kind().name()).toList();
         check(
                 helper,
-                names.equals(List.of("aveline", "morwenna", "celophane", "ondine", "frater")),
+                names.equals(
+                        List.of("aveline", "morwenna", "celophane", "ondine", "frater", "bula")),
                 "eggs of " + names);
         for (BossEggItem item : BossEggs.all()) {
             String name = item.kind().name();
