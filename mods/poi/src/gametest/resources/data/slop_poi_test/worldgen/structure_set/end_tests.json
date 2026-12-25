@@ -1,0 +1,7 @@
+{
+  "placement": { "type": "slop_poi:spread", "salt": 217217 },
+  "structures": [
+    { "structure": "slop_poi_test:end_surface", "weight": 1 },
+    { "structure": "slop_poi_test:end_underground", "weight": 1 }
+  ]
+}

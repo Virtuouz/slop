@@ -1,5 +1,7 @@
 # Unreleased
 
+- Jobs: mods can do heavy calculation beside the server thread and apply the result on it.
+  `/slop perf report` shows them.
 - The world remembers what happened: mods send signals, data files in `data/<namespace>/slop_fact`
   make facts of them, for the world and for each player who took part. Mods can read and set facts
   from code, and operators with `/slop facts`. The Ender Dragon's death is remembered, also in worlds

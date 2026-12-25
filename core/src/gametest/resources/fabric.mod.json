@@ -10,7 +10,8 @@
       "io.github.virtuouz.slop.core.test.FactGameTest",
       "io.github.virtuouz.slop.core.test.DragonMemoryGameTest",
       "io.github.virtuouz.slop.core.test.SharedInterfaceGameTest",
-      "io.github.virtuouz.slop.core.test.PerfGameTest"
+      "io.github.virtuouz.slop.core.test.PerfGameTest",
+      "io.github.virtuouz.slop.core.test.JobsGameTest"
     ]
   }
 }
