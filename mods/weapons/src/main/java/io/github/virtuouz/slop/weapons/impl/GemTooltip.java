@@ -2,13 +2,11 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
-import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
+import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -45,37 +43,9 @@ public final class GemTooltip {
                                 settings.activeGems(),
                                 viewer != null && DualWield.paired(viewer))
                         .get(place);
-        for (GemSocket socket : sockets) {
-            MutableComponent name = GemItem.name(socket.id());
-            socket.asleep().ifPresent(reason -> name.append(" - ").append(reason));
-            boolean awake = socket.asleep().isEmpty();
-            lines.add(
-                    awake
-                            ? name.withStyle(
-                                    style -> style.withColor(socket.data().orElseThrow().color()))
-                            : name.withStyle(ChatFormatting.GRAY));
-            socket.data()
-                    .ifPresent(gem ->
-                            gem.behavior()
-                                    .describe()
-                                    .forEach(line ->
-                                            Details.add(
-                                                    lines,
-                                                    Component.literal(" ")
-                                                            .append(line)
-                                                            .withStyle(
-                                                                    awake
-                                                                            ? ChatFormatting.GRAY
-                                                                            : ChatFormatting
-                                                                                    .DARK_GRAY))));
-        }
         int free =
                 Gems.slots(registries, stack, settings.gemsPerWeapon())
                         - Weapons.data(stack).gems().size();
-        for (int i = 0; i < free; i++) {
-            lines.add(
-                    Component.translatable("tooltip.slop_weapons.empty_slot")
-                            .withStyle(ChatFormatting.DARK_GRAY));
-        }
+        GearTooltip.gems(lines, sockets, Math.max(0, free));
     }
 }

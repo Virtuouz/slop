@@ -1,18 +1,17 @@
 package io.github.virtuouz.slop.weapons.impl.gem;
 
 import io.github.virtuouz.slop.core.api.gear.GemData;
+import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -61,15 +60,10 @@ public final class GemItem extends Item {
                 .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.GEMS, id));
     }
 
-    public static MutableComponent name(ResourceLocation gem) {
-        return Component.translatableWithFallback(
-                Util.makeDescriptionId("gem", gem), gem.toString());
-    }
-
     @Override
     public Component getName(ItemStack stack) {
         ResourceLocation gem = stack.get(GEM);
-        return gem == null ? super.getName(stack) : name(gem);
+        return gem == null ? super.getName(stack) : GearTooltip.gemName(gem);
     }
 
     @Override

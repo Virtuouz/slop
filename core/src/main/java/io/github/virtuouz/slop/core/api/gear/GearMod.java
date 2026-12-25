@@ -3,9 +3,12 @@ package io.github.virtuouz.slop.core.api.gear;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /** What a mod with a kind of gear tells the core. See {@link Gear#register}. */
 public interface GearMod {
@@ -26,6 +29,11 @@ public interface GearMod {
      */
     default OptionalInt weaponGemLimit() {
         return OptionalInt.empty();
+    }
+
+    /** The color of the item's name, such as its rarity's, if it is one of this mod's gear. */
+    default Optional<TextColor> nameColor(ItemStack stack, HolderLookup.Provider registries) {
+        return Optional.empty();
     }
 
     /** The new roll at the anvil, if this gear has one. */

@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.weapons.test;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
-import io.github.virtuouz.slop.weapons.impl.Details;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.weapons.impl.OtherTooltip;
 import io.github.virtuouz.slop.weapons.impl.TooltipFrames;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -127,11 +127,11 @@ public final class TooltipViewsGameTest implements FabricGameTest {
     }
 
     private static void marked(Runnable test) {
-        Details.markWith(line -> line.copy().withStyle(style -> style.withInsertion(DETAIL)));
+        TooltipLines.markWith(line -> line.copy().withStyle(style -> style.withInsertion(DETAIL)));
         try {
             test.run();
         } finally {
-            Details.markWith(UnaryOperator.identity());
+            TooltipLines.markWith(UnaryOperator.identity());
         }
     }
 

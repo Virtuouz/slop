@@ -1,9 +1,9 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.gear.GearReroll;
+import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
-import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -132,7 +132,8 @@ public final class AnvilReroll {
                             .withStyle(ChatFormatting.RED));
             data.gems()
                     .subList(slots.getAsInt(), data.gems().size())
-                    .forEach(gem -> lines.add(GemItem.name(gem).withStyle(ChatFormatting.RED)));
+                    .forEach(gem ->
+                            lines.add(GearTooltip.gemName(gem).withStyle(ChatFormatting.RED)));
         }
     }
 }

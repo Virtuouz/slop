@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.weapons.api.score.EnchantmentPower;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
@@ -118,7 +119,7 @@ public final class Enchanting {
     }
 
     private static void add(List<Component> lines, Component line) {
-        Details.add(lines, Component.literal(" ").append(line).withStyle(ChatFormatting.GRAY));
+        TooltipLines.add(lines, Component.literal(" ").append(line).withStyle(ChatFormatting.GRAY));
     }
 
     /**

@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.weapons.client;
+package io.github.virtuouz.slop.core.client;
 
 import java.util.ArrayList;
 import java.util.List;

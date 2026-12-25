@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.core.api.gear.GearReroll;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +38,17 @@ public final class WeaponGear implements GearMod {
     @Override
     public Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
         return Optional.of(WeaponRegistries.GEMS);
+    }
+
+    @Override
+    public Optional<TextColor> nameColor(ItemStack stack, HolderLookup.Provider registries) {
+        if (!(stack.getItem() instanceof WeaponItem)) {
+            return Optional.empty();
+        }
+        return Weapons.data(stack)
+                .rarity()
+                .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id))
+                .map(Rarity::color);
     }
 
     @Override
