@@ -196,7 +196,7 @@ export function buildSite(options) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>${escape(full)}</title>
 <meta name="description" content="${escape(text)}">
@@ -617,7 +617,11 @@ ${viewer(star.name, `<a href="${link(star.to)}">${escape(star.name.split(',')[0]
 
   search.sort((a, b) => a.t.localeCompare(b.t));
   write('search.json', JSON.stringify(search));
-  for (const file of fs.readdirSync(path.join(root, 'wiki/site'))) write(file, fs.readFileSync(path.join(root, 'wiki/site', file)));
+  for (const file of fs.readdirSync(path.join(root, 'wiki/site'), { recursive: true, withFileTypes: true })) {
+    if (!file.isFile()) continue;
+    const from = path.join(file.parentPath, file.name);
+    write(path.relative(path.join(root, 'wiki/site'), from).split(path.sep).join('/'), fs.readFileSync(from));
+  }
   check(out, base, secrets, problems);
   problems.stop();
   return { pages: [...written.keys()].filter(f => f.endsWith('.html')).length, warnings: [...new Set(warnings)] };
