@@ -30,7 +30,10 @@ public record FightRules(
         return table(Difficulty.NORMAL, 1).attacks().stream().map(AttackEntry::name).toList();
     }
 
-    /** Each setting of an attack, or of the {@link #BOSS} itself, that a file gives, with where it comes from. */
+    /**
+     * Each setting of an attack, or of the {@link #BOSS} itself, that a file gives, with where it
+     * comes from.
+     */
     public List<String> describe(String attack) {
         List<String> lines = new ArrayList<>();
         new TreeMap<>(sources)

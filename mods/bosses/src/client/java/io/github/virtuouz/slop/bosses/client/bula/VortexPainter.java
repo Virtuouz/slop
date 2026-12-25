@@ -32,7 +32,12 @@ final class VortexPainter {
             paint.covering("bula_spiral")
                     .decal(at, Math.max(grown, 1.7), turn, 0, Paint.alpha(-1, 0.55 + 0.45 * share));
             wisps(paint, paint.glowing("bula_plain"), effect, at, age, warn, reach);
-            threads(paint.covering("bula_plain"), at, age, share * (0.25 + 0.75 * paint.clear(at)), turn);
+            threads(
+                    paint.covering("bula_plain"),
+                    at,
+                    age,
+                    share * (0.25 + 0.75 * paint.clear(at)),
+                    turn);
             thread(paint, effect, at, partialTick, share);
             paint.glowing("bula_glow")
                     .sprite(
@@ -135,7 +140,12 @@ final class VortexPainter {
             Vec3 foot = at.add(way.scale(far * 0.35)).add(0, 0.1, 0);
             Vec3 tip = at.add(way.scale(far)).add(0, (1.2 + 3.6 * seed) * out, 0);
             streaks.band(
-                    foot, tip, 0.9, 0.1, Paint.alpha(GOLD, 0.8 * light), Paint.alpha(PALE, 0.3 * light));
+                    foot,
+                    tip,
+                    0.9,
+                    0.1,
+                    Paint.alpha(GOLD, 0.8 * light),
+                    Paint.alpha(PALE, 0.3 * light));
         }
         streaks.tube(
                 at,

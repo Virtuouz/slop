@@ -133,7 +133,8 @@ final class FightReader implements FightLayers.Reader {
                 }
                 fields.done();
             }
-            FightTable table = new FightTable(firstPause, pause, atOnce, attacks(attacks), pairs, boss);
+            FightTable table =
+                    new FightTable(firstPause, pause, atOnce, attacks(attacks), pairs, boss);
             check(table);
             tables.add(table);
         }
