@@ -5,7 +5,10 @@
   "name": "Slop Testbed",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.testbed.stress.Stress"],
+    "main": [
+      "io.github.virtuouz.slop.testbed.stress.Stress",
+      "io.github.virtuouz.slop.testbed.PlaceholderGems"
+    ],
     "client": ["io.github.virtuouz.slop.testbed.BossShots"]
   },
   "depends": {

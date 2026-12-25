@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.gear.GearPiece;
 import io.github.virtuouz.slop.core.api.gear.GearReroll;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import java.util.ArrayList;
@@ -20,12 +21,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /** Armor as the core sees it: the rolled pieces a player wears. */
 final class ArmorGear implements GearMod {
-    private static final List<EquipmentSlot> SLOTS =
+    static final List<EquipmentSlot> SLOTS =
             List.of(
                     EquipmentSlot.HEAD,
                     EquipmentSlot.CHEST,
@@ -36,6 +38,11 @@ final class ArmorGear implements GearMod {
     @Override
     public ResourceKey<Registry<Loaded<EffectData>>> effects() {
         return ArmorRegistries.EFFECTS;
+    }
+
+    @Override
+    public Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
+        return Optional.of(ArmorRegistries.GEMS);
     }
 
     @Override
@@ -60,21 +67,26 @@ final class ArmorGear implements GearMod {
 
     @Override
     public List<GearPiece> worn(Player player) {
+        return pieces(player);
+    }
+
+    /** The rolled pieces anyone wears, mobs and armor stands too. */
+    static List<GearPiece> pieces(LivingEntity wearer) {
         List<GearPiece> pieces = new ArrayList<>();
         for (EquipmentSlot slot : SLOTS) {
-            ItemStack stack = player.getItemBySlot(slot);
+            ItemStack stack = wearer.getItemBySlot(slot);
             // Armor without a roll has nothing the core could use, and this is asked every tick.
             if (ArmorRoll.read(stack).isPresent() && Armor.slot(stack).equals(Optional.of(slot))) {
-                pieces.add(new Worn(player, Armor.gearSlot(slot), stack));
+                pieces.add(new Worn(wearer, Armor.gearSlot(slot), stack));
             }
         }
         return pieces;
     }
 
-    private record Worn(Player player, GearSlot slot, ItemStack stack) implements GearPiece {
+    private record Worn(LivingEntity wearer, GearSlot slot, ItemStack stack) implements GearPiece {
         @Override
         public List<GearEffect> effects() {
-            return Armor.effects(stack, slot, player.registryAccess(), ArmorSettings.shown());
+            return Armor.effects(stack, slot, wearer.registryAccess(), ArmorSettings.shown());
         }
 
         @Override
@@ -84,7 +96,7 @@ final class ArmorGear implements GearMod {
 
         @Override
         public int gemSlots() {
-            return Armor.gemSlots(stack, player.registryAccess(), ArmorSettings.shown().config());
+            return Armor.gemSlots(stack, wearer.registryAccess(), ArmorSettings.shown().config());
         }
     }
 

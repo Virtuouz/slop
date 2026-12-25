@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.testbed;
 
+import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import java.io.File;
 import java.io.IOException;
@@ -10,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -17,10 +19,16 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -41,7 +49,9 @@ import org.slf4j.LoggerFactory;
  * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code hud off} hides
- * the hud and the hand, {@code flashes off} turns off the game's flashes.
+ * the hud and the hand, {@code flashes off} turns off the game's flashes. {@code players <n>} shows
+ * that many other players in rows of five around 0, 0, who wear what the player wears, every other
+ * one with slim arms; {@code inventory} opens the player's inventory.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -49,6 +59,7 @@ public final class BossShots implements ClientModInitializer {
 
     private final Map<Integer, String> steps = new TreeMap<>();
     private final List<Float> frames = new ArrayList<>();
+    private final List<Integer> others = new ArrayList<>();
     private boolean opened;
     private String measuring;
     private int measureUntil;
@@ -138,6 +149,10 @@ public final class BossShots implements ClientModInitializer {
             } else {
                 game.options.hideLightningFlash().set(line.endsWith("off"));
             }
+        } else if (line.startsWith("players ")) {
+            showPlayers(game, Integer.parseInt(line.substring(8)));
+        } else if (line.equals("inventory")) {
+            game.setScreen(new InventoryScreen(game.player));
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {
@@ -150,6 +165,40 @@ public final class BossShots implements ClientModInitializer {
             server.execute(() ->
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
+        }
+    }
+
+    /** Only in this game: the server knows nothing of them. */
+    private void showPlayers(Minecraft game, int count) {
+        for (int id : others) {
+            game.level.removeEntity(id, Entity.RemovalReason.DISCARDED);
+        }
+        others.clear();
+        for (int i = 0; i < count; i++) {
+            PlayerSkin.Model arms = i % 2 == 0 ? PlayerSkin.Model.WIDE : PlayerSkin.Model.SLIM;
+            RemotePlayer other = new RemotePlayer(game.level, profile(i, arms));
+            // Far from the numbers the server gives.
+            other.setId(-1000 - i);
+            other.absMoveTo((i % 5 - 2) * 1.6, -60, -(i / 5) * 1.6, 0, 0);
+            other.setYHeadRot(0);
+            other.setYBodyRot(0);
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+                    other.setItemSlot(slot, game.player.getItemBySlot(slot).copy());
+                }
+            }
+            game.level.addEntity(other);
+            others.add(other.getId());
+        }
+    }
+
+    /** The game gives a skin by the ID to whoever has none. */
+    private static GameProfile profile(int number, PlayerSkin.Model arms) {
+        for (int i = number * 1000; ; i++) {
+            UUID id = new UUID(0, i);
+            if (DefaultPlayerSkin.get(id).model() == arms) {
+                return new GameProfile(id, "Other" + number);
+            }
         }
     }
 

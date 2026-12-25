@@ -1,0 +1,12 @@
+{
+  "behavior": {
+    "type": "slop_testbed:nothing"
+  },
+  "color": "#8A5AD0",
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet"
+  ]
+}

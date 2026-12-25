@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import java.util.ArrayList;
@@ -19,6 +20,8 @@ public final class ArmorRegistries {
             ResourceKey.createRegistryKey(SlopArmor.id("rarity"));
     public static final ResourceKey<Registry<Loaded<EffectData>>> EFFECTS =
             ResourceKey.createRegistryKey(SlopArmor.id("effect"));
+    public static final ResourceKey<Registry<Loaded<GemData>>> GEMS =
+            ResourceKey.createRegistryKey(SlopArmor.id("gem"));
 
     // An item is asked what it gives its wearer without any world at hand.
     private static volatile HolderLookup.Provider server;
@@ -29,6 +32,7 @@ public final class ArmorRegistries {
     static void register() {
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
+        DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
         ServerLifecycleEvents.SERVER_STARTING.register(started -> {
             server = started.registryAccess();
             problems(server).forEach(SlopArmor.LOGGER::warn);
@@ -52,6 +56,7 @@ public final class ArmorRegistries {
         List<String> problems = new ArrayList<>();
         Loaded.report(registries, RARITIES, problems);
         Loaded.report(registries, EFFECTS, problems);
+        Loaded.report(registries, GEMS, problems);
         return problems;
     }
 }
