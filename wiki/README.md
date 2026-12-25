@@ -43,6 +43,7 @@ it. One to three sentences for an ability.
 | `weapons/<type>.md` | One kind of weapon: when to take it, its combo and its heavy attack |
 | `gear/parts.md`, `gear/gems.md` | Every blade, head and handle, and every gem |
 | `gear/weapon_effects.md`, `gear/armor_effects.md` | Every effect |
+| `gear/sets.md` | The named armor sets: each shell, its bonuses for two and four pieces, each lining |
 | `gear/planned.md` | Gear that isn't in the game yet, each with its issue |
 | `gear/<page>.md` | The other pages about gear, a text for each heading |
 | `mods/<folder>.md` | One mod, or the core |
@@ -91,7 +92,8 @@ Names, tiers, health, damage, loot and sizes come from the project and need no t
 | `color` | mobs, bosses, weapons, pages | The color behind it |
 | `met` | bosses | `world` if players meet it in a normal world, else `command` |
 | `material` | `gear/weapons.md` | The material that the pictures of weapons show |
-| `issues`, `page` | `gear/planned.md` | Its issue, and the page about gear that shows it. Remove the text once the issue is closed: it is hidden then, and the build reminds you |
+| `issues`, `page` | `gear/sets.md` | The named armor sets: each shell, its bonuses for two and four pieces, each lining |
+| `gear/planned.md` | Its issue, and the page about gear that shows it. Remove the text once the issue is closed: it is hidden then, and the build reminds you |
 | `forms` | bosses, `look_` texts | Names of the model's stages |
 | `under` | bosses | Another look that is drawn together with it |
 | `animation` | abilities | The animation that shows it, if it isn't called like the ability |
@@ -123,6 +125,9 @@ and when to take it, not how it looks: looks come from parts and materials, and 
 
 **An item.** Trophies and named weapons are found by themselves and only need a text in `items.md`.
 For a new kind of item, add where its files are to `lib/facts.mjs`, next to the other two.
+
+**A shell or a lining of our armor.** Its files in `mods/armor` are found by themselves. The build says
+which texts are missing in `gear/sets.md`. The models come from `shell_models`, on a plain figure.
 
 **A page.** Add `texts/pages/<address>.md` with a `title:` and a `state:`. Link it from another page.
 

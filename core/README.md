@@ -365,18 +365,19 @@ BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's ga
 
 What an item keeps (each of these is a test, for weapons and for armor):
 
-| | New blade or handle | New gem in a weapon | New gem in armor |
-|---|---|---|---|
-| Tier or power score, rarity, effects | stays | stays | stays |
-| Blade, handle | the chosen one is new, the old one breaks | stays | |
-| Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | |
-| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks |
-| Damage, speed, reach, what effects do | worked out again | stays | stays |
-| Enchantments, trim, name, lore | stay | stay | stay |
-| Size in the hand | stays | stays | |
-| Damage taken, repair cost, unbreakable | stays | stays | stays |
-| What other mods put on it | stays | stays | stays |
-| Costs | 4 of the material for the new part | the gem | the gem |
+| | New blade or handle | New gem in a weapon | New gem in armor | New lining |
+|---|---|---|---|---|
+| Tier or power score, rarity, effects | stays | stays | stays | stays |
+| Blade, handle | the chosen one is new, the old one breaks | stays | | |
+| Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | | |
+| Shell, lining | | | stay | the lining is new, the old one is lost; the shell stays |
+| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks | stay |
+| Damage, speed, reach, what effects do | worked out again | stays | stays | stays |
+| Enchantments, trim, name, lore | stay | stay | stay | stay |
+| Size in the hand | stays | stays | | |
+| Damage taken, repair cost, unbreakable | stays | stays | stays | stays |
+| What other mods put on it | stays | stays | stays | stays |
+| Costs | 4 of the material for the new part | the gem | the gem | what the lining is made of |
 
 ### Names that start with `slop_weapons`
 
