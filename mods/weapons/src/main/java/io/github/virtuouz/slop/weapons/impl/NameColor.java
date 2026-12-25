@@ -13,8 +13,7 @@ import net.minecraft.world.item.ItemStack;
 public final class NameColor {
     private NameColor() {}
 
-    public static Component of(
-            Component name, ItemStack stack, HolderLookup.Provider registries) {
+    public static Component of(Component name, ItemStack stack, HolderLookup.Provider registries) {
         if (!(stack.getItem() instanceof WeaponItem)
                 || stack.has(DataComponents.CUSTOM_NAME)
                 // A named weapon may bring a color of its own.
@@ -24,8 +23,8 @@ public final class NameColor {
         return Weapons.data(stack)
                 .rarity()
                 .flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id))
-                .<Component>map(rarity ->
-                        name.copy().withStyle(style -> style.withColor(rarity.color())))
+                .<Component>map(
+                        rarity -> name.copy().withStyle(style -> style.withColor(rarity.color())))
                 .orElse(name);
     }
 }

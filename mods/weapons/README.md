@@ -181,7 +181,7 @@ weapons keep theirs. An effect's own `other_weapons` number scales it further.
 With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name, tier and
 rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
 with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
-draws it.
+draws it, with long lines wrapped to fit the screen.
 
 Rolled weapons, vanilla's and other mods' too, get a frame for their rarity, and tier V and the
 named weapons one that moves (`animate` in Slop Tooltips' settings stops it). The frames are

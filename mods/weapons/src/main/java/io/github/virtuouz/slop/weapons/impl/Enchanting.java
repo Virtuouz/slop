@@ -63,7 +63,8 @@ public final class Enchanting {
      * some targets, as Smite does, gets its own line. The player's game can't ask vanilla, so the
      * effects are read here.
      */
-    public static void describe(List<Component> lines, ItemStack stack, HolderLookup.Provider registries) {
+    public static void describe(
+            List<Component> lines, ItemStack stack, HolderLookup.Provider registries) {
         ItemEnchantments enchantments =
                 stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         double perHit = perHit(registries, stack);

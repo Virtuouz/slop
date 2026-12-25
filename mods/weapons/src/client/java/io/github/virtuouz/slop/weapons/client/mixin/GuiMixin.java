@@ -24,8 +24,6 @@ public abstract class GuiMixin {
                                     "Lnet/minecraft/world/item/ItemStack;getHoverName()Lnet/minecraft/network/chat/Component;"))
     private Component slopWeapons$color(Component name) {
         var level = Minecraft.getInstance().level;
-        return level == null
-                ? name
-                : NameColor.of(name, lastToolHighlight, level.registryAccess());
+        return level == null ? name : NameColor.of(name, lastToolHighlight, level.registryAccess());
     }
 }

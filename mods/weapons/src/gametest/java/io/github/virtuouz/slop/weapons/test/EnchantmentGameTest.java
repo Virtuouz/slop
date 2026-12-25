@@ -12,9 +12,9 @@ import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -399,9 +399,7 @@ public final class EnchantmentGameTest implements FabricGameTest {
         return stack.getTooltipLines(
                         Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
                 .getFirst()
-                .visit(
-                        (style, text) -> Optional.of(style.getColor().getValue()),
-                        Style.EMPTY)
+                .visit((style, text) -> Optional.of(style.getColor().getValue()), Style.EMPTY)
                 .orElseThrow();
     }
 
