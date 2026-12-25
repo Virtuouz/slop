@@ -1,5 +1,6 @@
 # Unreleased
 
+- `ConfigReload`: mods hear of `/slop reload`, for settings that aren't in a config file of the core.
 - Benches (`api.gear.bench`): the shared part of a workbench for gear, moved here from Slop Weapons:
   slots, screen, gem rules and the server's checks. Mods register what can be changed about their
   items, and benches of their own look; every bench takes the gear of all mods. On its own this adds

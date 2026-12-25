@@ -20,6 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 
@@ -433,7 +434,8 @@ public final class AttackGameTest implements FabricGameTest {
         ServerPlayer operator = scene.player(0, 0);
         ServerPlayer guest = scene.player(2, 0);
         PlayerList everyone = scene.level.getServer().getPlayerList();
-        everyone.op(operator.getGameProfile());
+        // By itself the test server gives operators no rights at all.
+        everyone.getOps().add(new ServerOpListEntry(operator.getGameProfile(), 2, false));
         Path folder = FabricLoader.getInstance().getConfigDir().resolve("slop_bosses/fights");
         Path unknown = folder.resolve("nobody.json");
         Path wrong = folder.resolve("trial.json");
