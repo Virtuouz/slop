@@ -1,0 +1,37 @@
+title: Gear and its rolls
+state: done
+issues: 205, 206
+
+Weapons and armor share one set of rules: rarities, effects, gems, new rolls and their tooltips. A data pack can add to all of it, and a mod can add a new kind of gear.
+
+{{diagram gear}}
+
+### An effect
+A file `data/<pack>/slop_armor/effect/<name>.json`, or `slop_weapons` for weapons. This one is the Cold Trail: while you sprint, you leave a trail that slows whoever steps on it.
+
+{{example mods/armor/src/main/resources/data/slop_armor/slop_armor/effect/cold_trail.json}}
+
+| Field | What it says |
+|---|---|
+| `trigger` | When it acts |
+| `conditions` | What has to be true, if anything |
+| `actions` | What it does. `$strength` is how strong it has rolled |
+| `price` | How its strength is paid for. Strong effects cost damage or armor |
+| `share` | The least and the most that a roll spends on it |
+| `slots` | Where it can be: `weapon`, `head`, `chest`, `legs`, `feet`, `ring`, `necklace` or `trinket` |
+| `weight` | How often it comes up |
+| `maximum` | The most that several pieces reach together |
+
+An effect without a trigger can change an attribute instead, such as your health:
+
+{{example core/src/gametest/resources/data/slop_core_test/slop_core_test/effect/vigor.json}}
+
+### A gem
+A gem names what it does and where it fits. What it does is written in Java.
+
+{{example core/src/gametest/resources/data/slop_core_test/slop_core_test/gem/first.json}}
+
+Files are read when the world starts. One with a mistake is left out, and the server's log names it.
+
+### Several pieces at once
+All pieces you wear act together. If two have the same effect, the stronger counts in full and every other one half. The same gem works only once.

@@ -18,5 +18,8 @@ Whoever is held, possessed or in [Coffin Sleep](/gear/gems/#coffin_sleep), neith
 ### Stagger
 Heavy attacks and perfect blocks fill a boss's stagger bar. A full bar brings on its weak state.
 
+### More
+[Combat](/combat/) explains all of it with drawings, and here are the [settings](/settings/combat/).
+
 ### What you need
 The server and every player need the mod.

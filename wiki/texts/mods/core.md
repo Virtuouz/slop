@@ -15,3 +15,6 @@ Long calculations run beside the server instead of holding it up: what is needed
 
 ### Effects
 The dots and lines that warn of an attack are sent as one message and drawn by the player's own game. Warnings are never left out, even for players without the mod.
+
+### More
+[For makers](/makers/) shows each part with examples. [Performance](/performance/) shows what the mods cost.
