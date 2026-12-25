@@ -3,6 +3,7 @@
 The base for five bosses of their own. Morwenna has the first of her fight; the others have none
 yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 
+- Other Slop mods know who is possessed, so nothing they wear acts for them.
 - An order between the bosses: scenes can't bring Aveline or Ondine before three great horrors of
   different families have fallen, Morwenna before both of those, or Celophane before the Ender
   Dragon. A player who is near learns why. Data packs can change it.
@@ -37,5 +38,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.
 - Morwenna leaves those who crowd her: she sinks into her pool and rises from another, and the pool
   she left stays dangerous for a while.
+- The three nuns at Morwenna's feet fight for her: fire, a slowing grasp and a thread that shields
+  her. They can be felled, and she raises them again.
 - Possession, for the fights to come: a player's body attacks the others for a few seconds, with
   their weapon and their health, while they look on. `/slop_bosses possess` tries it.

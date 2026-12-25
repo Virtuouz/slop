@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.core.test;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
@@ -51,6 +52,16 @@ public final class SharedInterfaceGameTest implements FabricGameTest {
         helper.assertTrue(
                 LootRequests.create(request, level, null, level.random).isEmpty(),
                 "Nobody makes loot");
+
+        helper.assertTrue(
+                ArmorWeight.of(player) == ArmorWeight.NONE, "Nobody knows how heavy armor is");
+
+        ArmorWeight heavy = new ArmorWeight(2, 1, 1, 1, 1, 0);
+        ArmorWeight.provide(wearer -> wearer == player ? heavy : null);
+        helper.assertTrue(ArmorWeight.of(player) == heavy, "The weight didn't arrive");
+        ArmorWeight.provide(wearer -> fail());
+        helper.assertTrue(ArmorWeight.of(player) == ArmorWeight.NONE, "A broken weight counts");
+        ArmorWeight.provide(wearer -> ArmorWeight.NONE);
 
         List<String> heard = new ArrayList<>();
         // Broken listeners go first, to show that the ones after them still run.

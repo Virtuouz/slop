@@ -1,0 +1,202 @@
+package io.github.virtuouz.slop.armor.impl;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.GearChances;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * {@code config/slop_armor.json}.
+ *
+ * @param enabled off, nothing new is rolled; what has a roll keeps it
+ * @param chances how often armor rolls, by where it comes from
+ * @param excluded item IDs and mod IDs that never roll
+ * @param weight what light and heavy armor change with the combat engine
+ */
+public record ArmorConfig(
+        boolean enabled,
+        Tiers tiers,
+        Effects effects,
+        GearChances chances,
+        List<String> excluded,
+        int gemsPerPiece,
+        int rerollMaterials,
+        int rerollLevels,
+        WeightSettings weight) {
+    /**
+     * @param fourArmor armor points a piece of tier IV has more than the item itself
+     * @param fiveArmor the same for tier V
+     * @param weights how often each tier comes up where a range of tiers is asked for
+     * @param bossChance how often a boss that gives weapons of tier V also gives armor of the tiers
+     *     from IV that it gives
+     * @param deepChests loot tables that may hold a piece of tier IV or V
+     * @param deepChestChance how often they do
+     */
+    public record Tiers(
+            double fourArmor,
+            double fiveArmor,
+            List<Integer> weights,
+            double bossChance,
+            List<ResourceLocation> deepChests,
+            double deepChestChance) {
+        static final Tiers DEFAULT =
+                new Tiers(
+                        0.5,
+                        1,
+                        List.of(40, 30, 20, 8, 2),
+                        0.1,
+                        List.of(
+                                ResourceLocation.withDefaultNamespace("chests/ancient_city"),
+                                ResourceLocation.withDefaultNamespace("chests/bastion_treasure"),
+                                ResourceLocation.withDefaultNamespace("chests/end_city_treasure")),
+                        0.01);
+
+        private static final Codec<Tiers> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Settings.setting(
+                                                        "tier_4_armor",
+                                                        Codec.doubleRange(0, 10),
+                                                        DEFAULT.fourArmor)
+                                                .forGetter(Tiers::fourArmor),
+                                        Settings.setting(
+                                                        "tier_5_armor",
+                                                        Codec.doubleRange(0, 10),
+                                                        DEFAULT.fiveArmor)
+                                                .forGetter(Tiers::fiveArmor),
+                                        Settings.setting(
+                                                        "weights",
+                                                        Codec.intRange(0, 1_000_000).listOf(5, 5),
+                                                        DEFAULT.weights)
+                                                .forGetter(Tiers::weights),
+                                        Settings.setting(
+                                                        "boss_chance",
+                                                        Codec.doubleRange(0, 1),
+                                                        DEFAULT.bossChance)
+                                                .forGetter(Tiers::bossChance),
+                                        Settings.setting(
+                                                        "deep_chests",
+                                                        ResourceLocation.CODEC.listOf(),
+                                                        DEFAULT.deepChests)
+                                                .forGetter(Tiers::deepChests),
+                                        Settings.setting(
+                                                        "deep_chest_chance",
+                                                        Codec.doubleRange(0, 1),
+                                                        DEFAULT.deepChestChance)
+                                                .forGetter(Tiers::deepChestChance))
+                                .apply(i, Tiers::new));
+
+        /** What the tier adds to the item's own armor points. */
+        double armor(int tier) {
+            return tier >= 5 ? fiveArmor : tier == 4 ? fourArmor : 0;
+        }
+    }
+
+    /**
+     * @param armor the armor points that shares of effects are parts of: a share of 0.04 costs 0.04
+     *     times this
+     * @param maxShare the most all effects of a piece take together
+     * @param stillSeconds how long somebody stands before it counts as standing still
+     * @param fallBlocks how deep a fall has to be for effects of landing
+     * @param heavyHit the part of the health a hit has to take for effects of heavy hits
+     */
+    public record Effects(
+            double armor,
+            double maxShare,
+            double stillSeconds,
+            double fallBlocks,
+            double heavyHit) {
+        static final Effects DEFAULT = new Effects(5, 0.12, 1, 4, 0.2);
+
+        private static final Codec<Effects> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Settings.setting(
+                                                        "armor",
+                                                        Codec.doubleRange(0, 100),
+                                                        DEFAULT.armor)
+                                                .forGetter(Effects::armor),
+                                        Settings.setting(
+                                                        "max_share",
+                                                        Codec.doubleRange(0, 0.9),
+                                                        DEFAULT.maxShare)
+                                                .forGetter(Effects::maxShare),
+                                        Settings.setting(
+                                                        "still_seconds",
+                                                        Codec.doubleRange(0.05, 60),
+                                                        DEFAULT.stillSeconds)
+                                                .forGetter(Effects::stillSeconds),
+                                        Settings.setting(
+                                                        "fall_blocks",
+                                                        Codec.doubleRange(0.5, 256),
+                                                        DEFAULT.fallBlocks)
+                                                .forGetter(Effects::fallBlocks),
+                                        Settings.setting(
+                                                        "heavy_hit",
+                                                        Codec.doubleRange(0, 1),
+                                                        DEFAULT.heavyHit)
+                                                .forGetter(Effects::heavyHit))
+                                .apply(i, Effects::new));
+    }
+
+    public static final ArmorConfig DEFAULT =
+            new ArmorConfig(
+                    true,
+                    Tiers.DEFAULT,
+                    Effects.DEFAULT,
+                    GearChances.DEFAULT,
+                    List.of(),
+                    2,
+                    8,
+                    10,
+                    WeightSettings.DEFAULT);
+
+    public static final Codec<ArmorConfig> CODEC =
+            RecordCodecBuilder.create(i ->
+                    i.group(
+                                    Settings.setting("enabled", Codec.BOOL, DEFAULT.enabled)
+                                            .forGetter(ArmorConfig::enabled),
+                                    Settings.setting("tiers", Tiers.CODEC, DEFAULT.tiers)
+                                            .forGetter(ArmorConfig::tiers),
+                                    Settings.setting("effects", Effects.CODEC, DEFAULT.effects)
+                                            .forGetter(ArmorConfig::effects),
+                                    GearChances.CODEC.forGetter(ArmorConfig::chances),
+                                    Settings.setting(
+                                                    "excluded",
+                                                    Codec.STRING.listOf(),
+                                                    DEFAULT.excluded)
+                                            .forGetter(ArmorConfig::excluded),
+                                    Settings.setting(
+                                                    "gems_per_piece",
+                                                    Codec.intRange(0, 4),
+                                                    DEFAULT.gemsPerPiece)
+                                            .forGetter(ArmorConfig::gemsPerPiece),
+                                    Settings.setting(
+                                                    "reroll_materials",
+                                                    Codec.intRange(1, 64),
+                                                    DEFAULT.rerollMaterials)
+                                            .forGetter(ArmorConfig::rerollMaterials),
+                                    // Above 38 the anvil's screen would say "Too Expensive".
+                                    Settings.setting(
+                                                    "reroll_levels",
+                                                    Codec.intRange(0, 38),
+                                                    DEFAULT.rerollLevels)
+                                            .forGetter(ArmorConfig::rerollLevels),
+                                    Settings.setting("weight", WeightSettings.CODEC, DEFAULT.weight)
+                                            .forGetter(ArmorConfig::weight))
+                            .apply(i, ArmorConfig::new));
+
+    private static ConfigFile<ArmorConfig> file;
+
+    public static ConfigFile<ArmorConfig> file() {
+        return file;
+    }
+
+    static void register() {
+        file = ConfigFile.register(SlopArmor.MOD_ID, CODEC, DEFAULT);
+    }
+}

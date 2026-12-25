@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
@@ -98,7 +99,7 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
                 ticked.getItem() instanceof WeaponItem
                         ? ticked.getTooltipLines(
                                 Item.TooltipContext.of(level), null, TooltipFlag.NORMAL)
-                        : OtherTooltip.lines(ticked, registries, OtherTooltip.Result.NONE);
+                        : OtherTooltip.lines(ticked, registries, Optional.empty());
         ListTag tooltip = new ListTag();
         lines.forEach(line -> tooltip.add(StringTag.valueOf(json(line, registries))));
         found.put("tooltip", tooltip);

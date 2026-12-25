@@ -2,22 +2,29 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Frame;
+import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.RollPose;
 import io.github.virtuouz.slop.combat.impl.pose.RollPose.Part;
+import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -26,8 +33,18 @@ public final class ThirdPerson {
     // A hand is this far from its shoulder, in the model's pixels.
     private static final float ARM = 10;
 
+    // The middle of the fist, from where the game puts an item.
+    private static final Vector3f FIST = new Vector3f(0, -0.125F, 0.0625F);
+
     private static boolean handOnly;
-    // Models whose head and body were moved off the middle, which vanilla never moves back.
+    // The body drawn last, and its skeleton: the items in its hands are drawn right after it.
+    @Nullable private static LivingEntity drawn;
+    @Nullable private static Skeleton skeleton;
+    // Where that body's chest went from where the game's own pose has it, or null.
+    @Nullable private static Matrix4f chest;
+    // How far a cape swings out from that chest, beyond what the game does.
+    private static float swingOut;
+    // Models whose parts were moved in ways that vanilla never moves back.
     private static final Set<PlayerModel<?>> MOVED = Collections.newSetFromMap(new WeakHashMap<>());
 
     private ThirdPerson() {}
@@ -44,13 +61,30 @@ public final class ThirdPerson {
             model.head.z = 0;
             model.body.x = 0;
             model.body.z = 0;
+            model.body.zRot = 0;
+            model.rightLeg.x = -1.9F;
+            model.leftLeg.x = 1.9F;
         }
+        for (ModelPart part : limbs(model)) {
+            Bending.set(part, Bend.NONE);
+        }
+        drawn = entity;
+        skeleton = null;
+        chest = null;
+        swingOut = 0;
         if (handOnly || !(entity instanceof Player player)) {
             return;
         }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
         if (shown == null) {
+            // The second skin layer has already copied the bends of the player drawn before.
+            layers(model);
             return;
+        }
+        Matrix4f before = placed(model.body);
+        float upright = model.body.xRot;
+        if (shown.body() != null) {
+            whole(model, player, shown.body());
         }
         if (!player.isFallFlying() && !player.isVisuallySwimming()) {
             arms(model, player, shown, partialTick);
@@ -58,12 +92,93 @@ public final class ThirdPerson {
         if (shown.roll() >= 0) {
             tuck(model, (float) RollPose.tuck(shown.roll()));
         }
+        layers(model);
+        chest = placed(model.body).mul(before.invert());
+        if (shown.body() != null && shown.roll() < 0) {
+            // The game lifts a cape with speed, however the back it lies on leans.
+            double speed = shown.body().step().speed() * shown.body().step().moving();
+            float wind = (float) Math.min(1, speed / 0.28);
+            swingOut = -0.8F * Math.max(0, model.body.xRot - upright) * wind;
+        }
+    }
+
+    private static void layers(PlayerModel<?> model) {
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
         model.leftSleeve.copyFrom(model.leftArm);
         model.rightSleeve.copyFrom(model.rightArm);
         model.leftPants.copyFrom(model.leftLeg);
         model.rightPants.copyFrom(model.rightLeg);
+    }
+
+    private static List<ModelPart> limbs(PlayerModel<?> model) {
+        return List.of(model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg);
+    }
+
+    private static Matrix4f placed(ModelPart part) {
+        return new Matrix4f()
+                .translation(part.x / 16, part.y / 16, part.z / 16)
+                .rotate(turned(part));
+    }
+
+    private static Quaternionf turned(ModelPart part) {
+        return new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot);
+    }
+
+    /**
+     * Before something on the back is drawn, for the body drawn last.
+     *
+     * @param hangs whether it swings freely, as a cape
+     */
+    public static void followChest(LivingEntity wearer, PoseStack poseStack, boolean hangs) {
+        if (chest != null && wearer == drawn) {
+            poseStack.mulPose(chest);
+            if (hangs) {
+                poseStack.mulPose(Axis.XP.rotation(swingOut));
+            }
+        }
+    }
+
+    /** A body with drawn animations, on top of the game's own pose. */
+    private static void whole(PlayerModel<?> model, Player player, PlayerPoses.Body body) {
+        if (body.amount() <= 0) {
+            return;
+        }
+        int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        boolean slim =
+                player instanceof AbstractClientPlayer client
+                        && client.getSkin().model() == PlayerSkin.Model.SLIM;
+        double[] pose = body.pose();
+        float legs = (float) body.legs();
+        Skeleton all =
+                Skeleton.of(
+                        pose,
+                        body.step(),
+                        side,
+                        (float) Math.IEEEremainder(model.head.yRot, Math.PI * 2),
+                        Math.clamp(model.head.xRot, -1.4F, 1.4F),
+                        slim,
+                        legs);
+        skeleton = all;
+        float how = (float) body.amount();
+        model.head.x += (all.neck().x - model.head.x) * how;
+        model.head.y += (all.neck().y - model.head.y) * how;
+        model.head.z += (all.neck().z - model.head.z) * how;
+        place(model.body, new Limb(all.neck(), all.chest(), all.waist()), how);
+        place(side > 0 ? model.rightArm : model.leftArm, all.hand(), how);
+        place(side > 0 ? model.leftArm : model.rightArm, all.other(), how);
+        place(side > 0 ? model.leftLeg : model.rightLeg, all.front(), how * legs);
+        place(side > 0 ? model.rightLeg : model.leftLeg, all.rear(), how * legs);
+        MOVED.add(model);
+    }
+
+    private static void place(ModelPart part, Limb limb, float how) {
+        part.x += (limb.at().x - part.x) * how;
+        part.y += (limb.at().y - part.y) * how;
+        part.z += (limb.at().z - part.z) * how;
+        Vector3f turn = Limb.angles(turned(part).slerp(limb.turn(), how));
+        part.setRotation(turn.x, turn.y, turn.z);
+        Bending.set(part, limb.bend().times(how));
     }
 
     private static void arms(
@@ -199,6 +314,7 @@ public final class ThirdPerson {
         part.xRot += wrap(limb.xRot() - part.xRot) * how;
         part.yRot -= wrap(part.yRot) * how;
         part.zRot += wrap(limb.zRot() - part.zRot) * how;
+        Bending.set(part, Bending.of(part).times(1 - how));
     }
 
     /**
@@ -246,6 +362,11 @@ public final class ThirdPerson {
         if (shown == null) {
             return;
         }
+        PlayerPoses.Body body = shown.body();
+        if (body != null && entity == drawn && skeleton != null && arm == player.getMainArm()) {
+            drawnItem(model, player, stack, context, arm, poseStack, buffers, body, shown.flash());
+            return;
+        }
         Frame frame = arm == player.getMainArm() ? shown.frame() : shown.off();
         if (frame == null) {
             return;
@@ -272,5 +393,42 @@ public final class ThirdPerson {
         poseStack.translate(grip.x, grip.y, grip.z);
         poseStack.mulPose(turn);
         poseStack.translate(-grip.x, -grip.y, -grip.z);
+    }
+
+    /** The weapon in the fist, whatever its size and its model's own place are. */
+    private static void drawnItem(
+            PlayerModel<?> model,
+            Player player,
+            ItemStack stack,
+            ItemDisplayContext context,
+            HumanoidArm arm,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            PlayerPoses.Body body,
+            double flash) {
+        boolean left = arm == HumanoidArm.LEFT;
+        ModelPart part = left ? model.leftArm : model.rightArm;
+        Bend bend = Bending.of(part);
+        Quaternionf hand =
+                turned(part)
+                        .rotateX(bend.angle())
+                        .rotateY(bend.twist())
+                        .mul(Axis.XP.rotationDegrees(-90))
+                        .mul(Axis.YP.rotationDegrees(180))
+                        .conjugate();
+        float how = (float) body.amount();
+        ItemGrip item = ItemGrip.of(player, stack, context, left);
+        Vector3f blade = hand.transform(new Vector3f(skeleton.blade()));
+        Vector3f flat = hand.transform(new Vector3f(skeleton.flat()));
+        // The forearm comes from the back here, and points forward.
+        Vector3f fist = new Vector3f(blade).mul(Skeleton.slide(-blade.z)).add(FIST);
+        Vector3f grip = new Vector3f(item.grip()).lerp(fist, how);
+        if (flash > 0) {
+            Vector3f at = new Vector3f(blade).mul(0.45F).add(grip);
+            Flash.draw(poseStack, buffers, at, 0.45F, (float) flash);
+        }
+        poseStack.translate(grip.x, grip.y, grip.z);
+        poseStack.mulPose(new Quaternionf().slerp(item.turn(blade, flat), how));
+        poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
     }
 }

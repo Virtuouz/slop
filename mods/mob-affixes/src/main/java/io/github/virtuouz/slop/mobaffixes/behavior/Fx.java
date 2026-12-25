@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.effect.Effects;
+import io.github.virtuouz.slop.core.api.effect.Shape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
@@ -13,9 +15,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Particle shapes and sounds for miniboss moves. The server sends them, so players without the mod
- * see them too. Every point is one packet for each player nearby: draw big shapes every few ticks,
- * not on each one.
+ * Particle shapes and sounds for miniboss moves, drawn through the core's {@link
+ * io.github.virtuouz.slop.core.api.effect.Effects}: one message per player and tick, however much
+ * is drawn. Every point is still a particle for a player's game to show, so draw big shapes every
+ * few ticks, not on each one.
  */
 final class Fx {
     /** A miniboss's signature color, from its bright glow to its dark edge. */
@@ -46,19 +49,69 @@ final class Fx {
     static final Theme TOXIC = new Theme(0x9BFF3C, 0x23330C);
     static final Theme BLOOD = new Theme(0xFF2A22, 0x3A0508);
 
+    /** More than zero while what is drawn warns of an attack. Server thread only. */
+    private static int warnings;
+
     private Fx() {}
+
+    /**
+     * Draws what warns of an attack: see {@link io.github.virtuouz.slop.core.api.effect.Effects}.
+     */
+    static void warning(Runnable drawing) {
+        warnings++;
+        try {
+            drawing.run();
+        } finally {
+            warnings--;
+        }
+    }
+
+    /** Whether what is drawn now warns of an attack. */
+    static boolean warns() {
+        return warnings > 0;
+    }
+
+    private static void draw(ServerLevel level, ParticleOptions particle, Shape shape) {
+        if (warns()) {
+            Effects.warn(level, particle, shape);
+        } else {
+            Effects.draw(level, particle, shape);
+        }
+    }
+
+    /** The same arguments as the game's {@code sendParticles}. */
+    static void particles(
+            ServerLevel level,
+            ParticleOptions particle,
+            double x,
+            double y,
+            double z,
+            int count,
+            double spreadX,
+            double spreadY,
+            double spreadZ,
+            double speed) {
+        Vec3 at = new Vec3(x, y, z);
+        Vec3 spread = new Vec3(spreadX, spreadY, spreadZ);
+        draw(
+                level,
+                particle,
+                count == 0
+                        ? new Shape.Fling(at, spread.scale(speed))
+                        : new Shape.Cloud(at, count, spread, speed));
+    }
 
     /** One particle that stays where it is. */
     static void dot(ServerLevel level, ParticleOptions particle, Vec3 at) {
-        level.sendParticles(particle, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        draw(level, particle, new Shape.Dot(at));
     }
 
     /** One particle that flies. Not for dust, which ignores speed. */
     static void fling(ServerLevel level, ParticleOptions particle, Vec3 at, Vec3 speed) {
-        level.sendParticles(particle, at.x, at.y, at.z, 0, speed.x, speed.y, speed.z, 1);
+        draw(level, particle, new Shape.Fling(at, speed));
     }
 
-    /** A cloud in a single packet, so the cheapest way to show many. */
+    /** A scattered cloud. */
     static void burst(
             ServerLevel level,
             ParticleOptions particle,
@@ -66,15 +119,12 @@ final class Fx {
             int count,
             double spread,
             double speed) {
-        level.sendParticles(particle, at.x, at.y, at.z, count, spread, spread, spread, speed);
+        particles(level, particle, at.x, at.y, at.z, count, spread, spread, spread, speed);
     }
 
     static void line(
             ServerLevel level, ParticleOptions particle, Vec3 from, Vec3 to, double spacing) {
-        int points = Math.max(1, (int) Math.ceil(from.distanceTo(to) / spacing));
-        for (int i = 0; i <= points; i++) {
-            dot(level, particle, from.lerp(to, (double) i / points));
-        }
+        draw(level, particle, new Shape.Line(from, to, spacing));
     }
 
     /** A line that wavers like lightning. Jagged is how far it strays, in blocks. */
@@ -133,9 +183,7 @@ final class Fx {
             double radius,
             int points,
             double phase) {
-        for (int i = 0; i < points; i++) {
-            dot(level, particle, around(center, radius, phase + Math.PI * 2 * i / points));
-        }
+        draw(level, particle, new Shape.Arc(center, radius, phase, Math.PI * 2, points));
     }
 
     /** A flat star with its points on a circle: 5 with skip 2 is a pentagram. */
@@ -177,7 +225,7 @@ final class Fx {
         }
     }
 
-    /** An upright pillar in a single packet. */
+    /** An upright pillar. */
     static void column(
             ServerLevel level,
             ParticleOptions particle,
@@ -186,7 +234,8 @@ final class Fx {
             double width,
             int count,
             double speed) {
-        level.sendParticles(
+        particles(
+                level,
                 particle,
                 foot.x,
                 foot.y + height / 2,
@@ -202,7 +251,8 @@ final class Fx {
     static void debris(ServerLevel level, Vec3 at, int count, double spread) {
         BlockState ground = level.getBlockState(BlockPos.containing(at.x, at.y - 0.2, at.z));
         if (!ground.isAir()) {
-            level.sendParticles(
+            particles(
+                    level,
                     new BlockParticleOption(ParticleTypes.BLOCK, ground),
                     at.x,
                     at.y + 0.1,

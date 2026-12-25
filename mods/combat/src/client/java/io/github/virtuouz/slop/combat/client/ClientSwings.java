@@ -268,6 +268,7 @@ final class ClientSwings {
                         : null;
         PlayerPoses.hold(
                 player,
+                step,
                 held.hand(step, false),
                 SwingPose.of(
                                 light,
