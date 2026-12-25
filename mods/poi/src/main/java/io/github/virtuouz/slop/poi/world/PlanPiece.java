@@ -64,6 +64,12 @@ public final class PlanPiece extends StructurePiece {
         return null;
     }
 
+    /** The saved place, in the first piece; null in the others and if it can't be read. */
+    @Nullable
+    public SavedPlace saved() {
+        return place == null ? null : place.saved();
+    }
+
     @Override
     protected void addAdditionalSaveData(
             StructurePieceSerializationContext context, CompoundTag tag) {

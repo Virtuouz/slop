@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
  * The steps that turn a recipe, a site and a seed into a plan. The same three give the same plan. A
@@ -90,6 +91,13 @@ public final class Planner {
     }
 
     public Result plan(Recipe recipe, Site site, long seed) {
+        return plan(recipe, site, seed, (why, map) -> {});
+    }
+
+    /**
+     * @param failed told of every attempt that failed, with the room map as far as it got
+     */
+    public Result plan(Recipe recipe, Site site, long seed, BiConsumer<String, RoomMap> failed) {
         String reason = "";
         // What there was before each step, to go back to.
         List<Map<Key<?>, Object>> before = new ArrayList<>(Collections.nCopies(steps.size(), null));
@@ -120,6 +128,7 @@ public final class Planner {
                 return new Result(Optional.of(assemble(recipe, seed, values)), "");
             }
             reason = failure.get();
+            failed.accept(reason, value(values, Key.ROOM_MAP, RoomMap.EMPTY));
             // Back once to where the step says, and if that was done, to the start.
             first = first == 0 ? Math.max(0, redo.map(this::find).orElse(0)) : 0;
         }
