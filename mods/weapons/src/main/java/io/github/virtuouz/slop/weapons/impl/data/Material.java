@@ -14,12 +14,14 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * What a part is made of: {@code data/<pack>/slop_weapons/material/<name>.json}. It sets
- * durability, looks, what repairs the weapon and what a new part takes, never power.
+ * durability, looks, what repairs the weapon, what a new part takes, and what the weapon gains and
+ * pays for it.
  *
  * @param items an item ID, or with {@code #} an item tag
  * @param family what it is like, such as {@link MaterialFamily#BONE}; packs may name their own
  * @param swapCost how many of them the workbench takes for a part
  * @param weight how often it is rolled; one with 0 only comes from the workbench
+ * @param trade what it gains and pays unlike the rest of its family
  */
 public record Material(
         String items,
@@ -27,7 +29,8 @@ public record Material(
         int durability,
         TextColor color,
         int swapCost,
-        int weight) {
+        int weight,
+        TradeData trade) {
     public boolean repairs(ItemStack stack) {
         if (items.startsWith("#")) {
             return stack.is(
@@ -69,12 +72,16 @@ public record Material(
                                                     .forGetter(Material::swapCost),
                                             Codec.intRange(0, 1_000_000)
                                                     .optionalFieldOf("weight", 10)
-                                                    .forGetter(Material::weight))
+                                                    .forGetter(Material::weight),
+                                            TradeData.CODEC
+                                                    .optionalFieldOf("trade", TradeData.NONE)
+                                                    .forGetter(Material::trade))
                                     .apply(i, Material::new)),
                     "items",
                     "family",
                     "durability",
                     "color",
                     "swap_cost",
-                    "weight");
+                    "weight",
+                    "trade");
 }

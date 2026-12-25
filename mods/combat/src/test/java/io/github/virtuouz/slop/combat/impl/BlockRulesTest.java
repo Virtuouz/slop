@@ -39,6 +39,21 @@ class BlockRulesTest {
     }
 
     @Test
+    void whatMakesBlocksBetterHasALimit() {
+        BlockSettings settings = BlockSettings.DEFAULT;
+        assertEquals(0.4, BlockRules.leak(settings, 0.6, 1), 1e-9);
+        assertEquals(0.24, BlockRules.leak(settings, 0.6, 0.75 * 0.8), 1e-9);
+        // However much comes together, a fifth gets through, and it costs half.
+        assertEquals(0.2, BlockRules.leak(settings, 0.6, 0.01), 1e-9);
+        assertEquals(0.2, BlockRules.leak(settings, 0.4, 0), 1e-9);
+        assertEquals(5.5, BlockRules.weaponCost(settings, 6, 0), 1e-9);
+        assertEquals(6.6, BlockRules.weaponCost(settings, 6, 0.6), 1e-9);
+        // A moveset may prevent more by itself, but nothing adds to that.
+        assertEquals(0.1, BlockRules.leak(settings, 0.9, 0.5), 1e-9);
+        assertEquals(1, BlockRules.leak(settings, 0.6, 5), 1e-9);
+    }
+
+    @Test
     void theAngleIsTheWholeOpening() {
         assertTrue(inFront(60, 120));
         assertFalse(inFront(61, 120));

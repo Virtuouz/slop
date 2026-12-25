@@ -30,6 +30,11 @@ export function gearPages(site) {
   const { settings } = gear, ours = settings.weapons, others = ours.other_weapons, worn = settings.armor;
   const say = (text, where, ...lookups) => fill(text, name => [...lookups, ofSettings].map(l => l(name)).find(v => typeof v === 'number'), where, problems, true);
   const ofSettings = name => walk(settings, name);
+  /** `{bone.armor}` is what bone gives, `{bone.damage_loss%}` the part of the damage it takes. */
+  const ofMaterials = name => {
+    const [id, ...rest] = name.split('.'), trade = gear.materials.get(id)?.trade || {};
+    return rest[0] === 'damage_loss' ? 1 - (trade.damage ?? 1) : walk(trade, rest.join('.'));
+  };
 
   // Texts
 
@@ -256,7 +261,7 @@ ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
 ${section('Tiers', html(weaponPage, 'tiers') + table(['Damage per hit', ...[1, 2, 3, 4, 5].map(n => `Tier ${ROMAN[n]}`)], types.map(t => [`<a href="${link(t.to)}">${escape(t.name)}</a>`, ...t.damage.map(d => range(d))])), 'tiers')}
 ${section('Rarity', html(weaponPage, 'rarity') + rarityTable(gear.rarities, others.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(weaponPage, 'effects') + entries(weaponEffects), 'effects')}
-${section('Materials', html(weaponPage, 'materials') + table(['Material', 'Family', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), m.data.durability, escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
+${section('Materials', html(weaponPage, 'materials', ofMaterials) + table(['Material', 'Family', 'Damage', 'Blocks let through', 'Blocks cost', 'Armor while held', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), ...['damage', 'block_leak', 'block_cost'].map(f => percent(m.trade[f] ?? 1)), m.trade.armor ? `+${number(m.trade.armor)}` : '0', Math.round(m.data.durability * (m.trade.durability ?? 1)), escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
 ${openNamed.length ? section('Named weapons', `${html(weaponPage, 'named')}<div class="cards">${openNamed.join('')}</div>`, 'named') : ''}
 ${section('The game’s own weapons, and other mods’', html(weaponPage, 'others'), 'others')}
 ${planned('weapons')}`,
