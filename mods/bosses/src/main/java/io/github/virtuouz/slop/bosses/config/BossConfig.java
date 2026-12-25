@@ -46,10 +46,7 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
                                 32,
                                 64,
                                 3.5),
-                        // Arriving and dying take him longer.
-                        new BossSettings(
-                                700, 6, 1, 3.5, TWO_PHASES, 6, 1.5, 25, 250, 500, 4, 5, 64, 32, 64,
-                                5),
+                        big(700, 6, TWO_PHASES, 64, 32, 64, 5),
                         new BossSettings(
                                 200,
                                 0,

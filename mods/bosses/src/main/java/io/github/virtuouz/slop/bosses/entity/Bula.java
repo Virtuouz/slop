@@ -78,8 +78,7 @@ class Bula extends BossBehavior {
         }
         // The hills ahead count too, so that he is up before he is over them.
         Vec3 ahead = boss.position().add(way.normalize().scale(6));
-        double height =
-                Math.max(ground(boss, boss.position()), ground(boss, ahead)) + HOVER;
+        double height = Math.max(ground(boss, boss.position()), ground(boss, ahead)) + HOVER;
         double climb = Mth.clamp((height - boss.getY()) * 0.05, -LIFT, LIFT);
         boss.setDeltaMovement(way.x, climb, way.z);
     }

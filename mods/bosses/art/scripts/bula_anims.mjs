@@ -108,7 +108,8 @@ export function animate(m){
   R(now,'body',9*k+1.2*r);R(now,'halo',0,0,-240*ease(t/1.5)*-1);Sc(now,'halo',1+.18*k);R(now,'veil',-20*k+8*r);
   for(const n of ribbons)Sc(now,n,1+.35*k);for(const n of horses)Pm(now,n,0,5*k,0);for(const n of clouds)Sc(now,n,1+.14*k);Sc(now,'eye',1+.25*k)});
  // ---- the arrival: the cloud gathers, the globe lights, and he grows out of it
- out.spawn=clip(m,3.5,'once',t=>{const now=idle(0),all=ease((t-2.6)/.9),g=at(t,[.5,0],[2.4,1]),mix=(n)=>{};
+ // timed over 3.5 and played in 2.5, as long as an arrival takes
+ out.spawn=clip(m,2.5,'once',time=>{const t=time*1.4;const now=idle(0),all=ease((t-2.6)/.9),g=at(t,[.5,0],[2.4,1]),mix=(n)=>{};
   for(const[i,n]of clouds.entries()){const c=ease((t-.02*(i%9))/1.1),W0=bone(n).pivot;Sc(now,n,Math.max(.02,c));Pm(now,n,W0[0]*1.4*(1-c),-4*(1-c),W0[2]*1.4*(1-c))}
   const hub=world({},'globe');
   // he grows from the globe outward
