@@ -48,6 +48,7 @@ public final class StaggerFightGameTest implements FabricGameTest {
     private static final String BATCH = "stagger_fights";
     private static final Vec3 PLAYER = new Vec3(1.5, 2, 1.5);
     private static final Vec3 ELSEWHERE = new Vec3(5.5, 2, 1.5);
+    private static final Vec3 ACROSS = new Vec3(6.5, 2, 6.5);
     private static final Vec3 BOSS = new Vec3(4.5, 2, 4.5);
 
     // New players can't be hurt for this long.
@@ -108,6 +109,20 @@ public final class StaggerFightGameTest implements FabricGameTest {
     private static void move(GameTestHelper helper, ServerPlayer player, Vec3 to) {
         Vec3 spot = helper.absoluteVec(to);
         player.teleportTo(helper.getLevel(), spot.x, spot.y, spot.z, 0, 0);
+    }
+
+    /**
+     * A guardian picks no target within 3 blocks, and may rest that near for a minute. So the
+     * player goes to the corner farther from it: in this room one of the two is always outside.
+     */
+    private static void keepAway(GameTestHelper helper, ServerPlayer player, Mob guardian) {
+        if (guardian.distanceToSqr(player) <= 9) {
+            Vec3 at = guardian.position();
+            boolean across =
+                    at.distanceToSqr(helper.absoluteVec(ACROSS))
+                            > at.distanceToSqr(helper.absoluteVec(PLAYER));
+            move(helper, player, across ? ACROSS : PLAYER);
+        }
     }
 
     private static <T extends Mob> T boss(GameTestHelper helper, EntityType<T> type, Vec3 at) {
@@ -299,8 +314,10 @@ public final class StaggerFightGameTest implements FabricGameTest {
         helper.startSequence()
                 .thenIdle(SAFE)
                 .thenExecute(() -> guardian[0] = boss(helper, EntityType.ELDER_GUARDIAN, BOSS))
-                .thenWaitUntil(
-                        () -> helper.assertTrue(guardian[0].hasActiveAttackTarget(), "No beam"))
+                .thenWaitUntil(() -> {
+                    keepAway(helper, player, guardian[0]);
+                    helper.assertTrue(guardian[0].hasActiveAttackTarget(), "No beam");
+                })
                 // The beam hurts after 60 ticks.
                 .thenExecuteAfter(
                         30,
@@ -326,11 +343,13 @@ public final class StaggerFightGameTest implements FabricGameTest {
                             helper.assertTrue(
                                     hurtBy(player, guardian[0]) == 0, "Hurt while stopped");
                         })
-                .thenWaitUntil(() ->
-                        helper.assertTrue(
-                                HURT.getOrDefault(player.getUUID(), List.of()).stream()
-                                        .anyMatch(source -> source.is(DamageTypes.INDIRECT_MAGIC)),
-                                "No beam afterwards"))
+                .thenWaitUntil(() -> {
+                    keepAway(helper, player, guardian[0]);
+                    helper.assertTrue(
+                            HURT.getOrDefault(player.getUUID(), List.of()).stream()
+                                    .anyMatch(source -> source.is(DamageTypes.INDIRECT_MAGIC)),
+                            "No beam afterwards");
+                })
                 .thenExecute(() -> unload(helper, player, guardian[0]));
     }
 }
