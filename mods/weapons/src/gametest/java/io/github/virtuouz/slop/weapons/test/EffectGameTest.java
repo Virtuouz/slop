@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
@@ -388,7 +389,7 @@ public final class EffectGameTest implements FabricGameTest {
                 java.util.stream.IntStream.range(0, 500)
                         .mapToObj(i -> WeaponRoller.roll(request, registries, random).orElseThrow())
                         .flatMap(stack -> Weapons.data(stack).effects().stream())
-                        .map(WeaponData.Effect::id)
+                        .map(RolledEffect::id)
                         .collect(Collectors.toSet());
         helper.assertTrue(rolled.equals(Set.of(test("here"), test("third"))), "Rolled " + rolled);
         // The mod's own effects all come up on its own weapons.
@@ -548,10 +549,10 @@ public final class EffectGameTest implements FabricGameTest {
     }
 
     private static ItemStack weapon(Item item, double score, double share, String... effects) {
-        List<WeaponData.Effect> rolled = new ArrayList<>();
+        List<RolledEffect> rolled = new ArrayList<>();
         for (String effect : effects) {
             rolled.add(
-                    new WeaponData.Effect(
+                    new RolledEffect(
                             effect.contains(":") ? ResourceLocation.parse(effect) : id(effect),
                             share));
         }

@@ -6,7 +6,9 @@
     "EndDragonFightMixin",
     "LivingEntityAccessor",
     "PlayerAttackMixin",
-    "PlayerDamageMixin"
+    "PlayerDamageMixin",
+    "AnvilRerollMixin",
+    "AnvilQuickMoveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

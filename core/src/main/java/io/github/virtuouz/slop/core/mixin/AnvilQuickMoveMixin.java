@@ -1,6 +1,6 @@
-package io.github.virtuouz.slop.weapons.mixin;
+package io.github.virtuouz.slop.core.mixin;
 
-import io.github.virtuouz.slop.weapons.impl.AnvilReroll;
+import io.github.virtuouz.slop.core.impl.gear.AnvilRerolls;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ItemCombinerMenu;
@@ -15,12 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * re-roll has to happen first.
  */
 @Mixin(ItemCombinerMenu.class)
-public abstract class ItemCombinerMenuMixin {
+public abstract class AnvilQuickMoveMixin {
     @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
-    private void slopWeapons$roll(
+    private void slopCore$roll(
             Player player, int slot, CallbackInfoReturnable<ItemStack> callback) {
         if ((Object) this instanceof AnvilMenu menu
-                && !AnvilReroll.beforeQuickMove(menu, player, slot)) {
+                && !AnvilRerolls.beforeQuickMove(menu, player, slot)) {
             callback.setReturnValue(ItemStack.EMPTY);
         }
     }

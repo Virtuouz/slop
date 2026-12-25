@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ public record WeaponData(
         Optional<ResourceLocation> material,
         Optional<ResourceLocation> blade,
         Optional<ResourceLocation> handle,
-        List<Effect> effects,
+        List<RolledEffect> effects,
         List<ResourceLocation> gems,
         Optional<ResourceLocation> named,
         int version) {
@@ -57,30 +58,10 @@ public record WeaponData(
                 score, rarity, material, blade, handle, effects, List.copyOf(gems), named, version);
     }
 
-    public record Effect(ResourceLocation id, double share) {
-        public static final Codec<Effect> CODEC =
-                RecordCodecBuilder.create(i ->
-                        i.group(
-                                        ResourceLocation.CODEC.fieldOf("id").forGetter(Effect::id),
-                                        number("share").fieldOf("share").forGetter(Effect::share))
-                                .apply(i, Effect::new));
-
-        // Here and not outside, or this class couldn't load before the outer one.
-        private static Codec<Double> number(String name) {
-            return Codec.DOUBLE.validate(value ->
-                    value >= 0 && value <= 1
-                            ? DataResult.success(value)
-                            : DataResult.error(
-                                    () -> name + ": must be from 0 to 1, but is " + value));
-        }
-    }
-
     static final Codec<WeaponData> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
-                                    Effect.number("score")
-                                            .fieldOf("score")
-                                            .forGetter(WeaponData::score),
+                                    number("score").fieldOf("score").forGetter(WeaponData::score),
                                     ResourceLocation.CODEC
                                             .optionalFieldOf("rarity")
                                             .forGetter(WeaponData::rarity),
@@ -93,7 +74,7 @@ public record WeaponData(
                                     ResourceLocation.CODEC
                                             .optionalFieldOf("handle")
                                             .forGetter(WeaponData::handle),
-                                    Effect.CODEC
+                                    RolledEffect.CODEC
                                             .listOf()
                                             .optionalFieldOf("effects", List.of())
                                             .forGetter(WeaponData::effects),
@@ -108,4 +89,11 @@ public record WeaponData(
                                             .optionalFieldOf("version", VERSION)
                                             .forGetter(WeaponData::version))
                             .apply(i, WeaponData::new));
+
+    private static Codec<Double> number(String name) {
+        return Codec.DOUBLE.validate(value ->
+                value >= 0 && value <= 1
+                        ? DataResult.success(value)
+                        : DataResult.error(() -> name + ": must be from 0 to 1, but is " + value));
+    }
 }

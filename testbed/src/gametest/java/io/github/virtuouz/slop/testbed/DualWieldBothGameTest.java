@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
 import io.github.virtuouz.slop.core.api.gear.gem.GemContext;
@@ -77,7 +78,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                                 Optional.empty(),
                                 Optional.empty(),
                                 effects.stream()
-                                        .map(name -> new WeaponData.Effect(weapons(name), 0.1))
+                                        .map(name -> new RolledEffect(weapons(name), 0.1))
                                         .toList(),
                                 gems.stream().map(DualWieldBothGameTest::weapons).toList(),
                                 Optional.empty(),

@@ -28,6 +28,11 @@ public interface GearMod {
         return OptionalInt.empty();
     }
 
+    /** The new roll at the anvil, if this gear has one. */
+    default Optional<GearReroll> reroll() {
+        return Optional.empty();
+    }
+
     /** The pieces of this kind the player holds or wears, the most important first. */
     List<GearPiece> worn(Player player);
 }

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.impl.Details;
 import io.github.virtuouz.slop.weapons.impl.OtherTooltip;
 import io.github.virtuouz.slop.weapons.impl.TooltipFrames;
@@ -42,7 +43,7 @@ public final class TooltipViewsGameTest implements FabricGameTest {
                                 Optional.of(id("bone")),
                                 Optional.of(id("grave_slab")),
                                 Optional.of(id("long_handle")),
-                                List.of(new WeaponData.Effect(id("gravemaker"), 0.15)),
+                                List.of(new RolledEffect(id("gravemaker"), 0.15)),
                                 List.of(id("blood_debt")),
                                 Optional.of(id("gravemaker")),
                                 WeaponData.VERSION)));

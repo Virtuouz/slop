@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.GearReroll;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
@@ -8,16 +9,14 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.StringUtil;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -34,125 +33,91 @@ public final class AnvilReroll {
                     Registries.ITEM,
                     ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "reroll_material"));
 
+    /** The one the core asks. */
+    static final GearReroll REROLL = new Reroll();
+
     private AnvilReroll() {}
 
-    /**
-     * @param preview what the result slot shows
-     * @param materials how many of the second slot's items it takes
-     */
-    public record Offer(ItemStack preview, int materials, int levels) {}
+    private static Network.Settings settings(Player player) {
+        return player.level().isClientSide() ? Network.shown() : Network.Settings.own();
+    }
 
-    /**
-     * The re-roll the anvil offers for these two items, if any. Named weapons are fixed, and a
-     * damaged weapon with its own repair material is repaired instead.
-     *
-     * @param name what is in the anvil's name field, or null before the player's game has sent it
-     */
-    public static Optional<Offer> offer(
-            Player player, ItemStack weapon, ItemStack material, String name) {
-        Network.Settings settings =
-                player.level().isClientSide() ? Network.shown() : Network.Settings.own();
-        HolderLookup.Provider registries = player.registryAccess();
-        WeaponComponent component = weapon.get(WeaponComponent.TYPE);
-        boolean own = weapon.getItem() instanceof WeaponItem;
-        // Another weapon's first roll is this one, or a roll it already has.
-        if (!(own
-                        ? WeaponRegistries.typeOf(registries, weapon.getItem()).isPresent()
-                        : settings.rollsAtAnvil(weapon))
-                || weapon.getCount() != 1
-                || !paid(material, settings.rerollMaterials())
-                // Damaged data would be lost.
-                || component != null && component.data().isEmpty()
-                || Weapons.data(weapon).named().isPresent()
-                || WeaponRoller.fewestGemSlots(registries).isEmpty()
-                || weapon.isDamaged()
-                        && (own
-                                ? Weapons.material(registries, weapon)
-                                        .map(found -> found.repairs(material))
-                                        .orElse(false)
-                                : weapon.getItem().isValidRepairItem(weapon, material))) {
-            return Optional.empty();
+    /** Named weapons are fixed, and a damaged one with its own repair material is repaired. */
+    private static final class Reroll implements GearReroll {
+        @Override
+        public DataComponentType<Unit> preview() {
+            return WeaponComponent.PREVIEW;
         }
 
-        ItemStack preview = weapon.copy();
-        WeaponData data = Weapons.data(weapon);
-        Weapons.write(
-                preview,
-                new WeaponData(
-                        data.score(),
-                        Optional.empty(),
-                        data.material(),
-                        data.blade(),
-                        data.handle(),
-                        List.of(),
-                        data.gems(),
-                        data.named(),
-                        data.version()));
-        preview.set(WeaponComponent.PREVIEW, Unit.INSTANCE);
-        // Our own shows no numbers until it is rolled. Another weapon's stay as they are.
-        if (own) {
-            preview.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        @Override
+        public boolean accepts(Player player, ItemStack weapon, ItemStack material) {
+            Network.Settings settings = settings(player);
+            HolderLookup.Provider registries = player.registryAccess();
+            WeaponComponent component = weapon.get(WeaponComponent.TYPE);
+            boolean own = weapon.getItem() instanceof WeaponItem;
+            // Another weapon's first roll is this one, or a roll it already has.
+            return (own
+                            ? WeaponRegistries.typeOf(registries, weapon.getItem()).isPresent()
+                            : settings.rollsAtAnvil(weapon))
+                    && paid(material, settings.rerollMaterials())
+                    // Damaged data would be lost.
+                    && (component == null || component.data().isPresent())
+                    && Weapons.data(weapon).named().isEmpty()
+                    && WeaponRoller.fewestGemSlots(registries).isPresent()
+                    && !(weapon.isDamaged()
+                            && (own
+                                    ? Weapons.material(registries, weapon)
+                                            .map(found -> found.repairs(material))
+                                            .orElse(false)
+                                    : weapon.getItem().isValidRepairItem(weapon, material)));
         }
 
-        int levels = settings.rerollLevels();
-        // Renaming costs its level on top, as it does by itself.
-        if (name != null) {
-            if (StringUtil.isBlank(name)) {
-                if (weapon.has(DataComponents.CUSTOM_NAME)) {
-                    preview.remove(DataComponents.CUSTOM_NAME);
-                    levels++;
-                }
-            } else if (!name.equals(weapon.getHoverName().getString())) {
-                preview.set(DataComponents.CUSTOM_NAME, Component.literal(name));
-                levels++;
+        @Override
+        public boolean paid(ItemStack material, int count) {
+            return material.is(MATERIAL) && material.getCount() >= count;
+        }
+
+        @Override
+        public int materials(Player player) {
+            return settings(player).rerollMaterials();
+        }
+
+        @Override
+        public int levels(Player player) {
+            return settings(player).rerollLevels();
+        }
+
+        @Override
+        public void hide(Player player, ItemStack preview) {
+            WeaponData data = Weapons.data(preview);
+            Weapons.write(
+                    preview,
+                    new WeaponData(
+                            data.score(),
+                            Optional.empty(),
+                            data.material(),
+                            data.blade(),
+                            data.handle(),
+                            List.of(),
+                            data.gems(),
+                            data.named(),
+                            data.version()));
+            // Our own shows no numbers until it is rolled. Another weapon's stay as they are.
+            if (preview.getItem() instanceof WeaponItem) {
+                preview.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+                preview.set(DataComponents.REPAIR_COST, 0);
             }
         }
-        return Optional.of(new Offer(preview, settings.rerollMaterials(), levels));
-    }
 
-    /** Whether the second slot still holds the price. */
-    public static boolean paid(ItemStack material, int count) {
-        return material.is(MATERIAL) && material.getCount() >= count;
-    }
-
-    /** Rolls a preview that is being taken, on the server. Anything else stays as it is. */
-    public static void reveal(Player player, ItemStack stack) {
-        if (player.level().isClientSide() || !stack.has(WeaponComponent.PREVIEW)) {
-            return;
+        @Override
+        public void roll(Player player, ItemStack stack) {
+            WeaponData rolled =
+                    WeaponRoller.reroll(stack, player.registryAccess(), player.getRandom())
+                            // The offer made sure, and data only changes with a restart.
+                            .orElseThrow();
+            Weapons.write(stack, rolled);
+            Weapons.refresh(stack, player.registryAccess());
         }
-        WeaponData rolled =
-                WeaponRoller.reroll(stack, player.registryAccess(), player.getRandom())
-                        // The offer made sure, and data only changes with a restart.
-                        .orElseThrow();
-        stack.remove(WeaponComponent.PREVIEW);
-        Weapons.write(stack, rolled);
-        Weapons.refresh(stack, player.registryAccess());
-    }
-
-    /**
-     * Rolls before a shift-click moves the result, but only if it will move: a preview that stays
-     * in the anvil must not show what was rolled.
-     *
-     * @return false if a preview must not be moved at all
-     */
-    public static boolean beforeQuickMove(AnvilMenu menu, Player player, int index) {
-        if (index != AnvilMenu.RESULT_SLOT) {
-            return true;
-        }
-        Slot result = menu.getSlot(index);
-        if (!result.getItem().has(WeaponComponent.PREVIEW)) {
-            return true;
-        }
-        // Vanilla's own clicks ask first, but other code may not.
-        if (!result.mayPickup(player)) {
-            return false;
-        }
-        // A weapon doesn't stack, so it needs an empty slot.
-        if (menu.slots.stream().skip(AnvilMenu.RESULT_SLOT + 1).anyMatch(slot -> !slot.hasItem())) {
-            reveal(player, result.getItem());
-            return true;
-        }
-        return false;
     }
 
     /** The unknown part of a preview's tooltip, with a warning for gems that may not fit. */

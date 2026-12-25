@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearMod;
 import io.github.virtuouz.slop.core.api.gear.GearPiece;
+import io.github.virtuouz.slop.core.api.gear.GearReroll;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
@@ -35,6 +36,11 @@ public final class WeaponGear implements GearMod {
     @Override
     public Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
         return Optional.of(WeaponRegistries.GEMS);
+    }
+
+    @Override
+    public Optional<GearReroll> reroll() {
+        return Optional.of(AnvilReroll.REROLL);
     }
 
     @Override
