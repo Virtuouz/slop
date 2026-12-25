@@ -15,6 +15,7 @@ public final class ArmorSetup {
         Gear.register(SlopArmor.id("armor"), new ArmorGear());
         ArmorEffects.register();
         ArmorSettings.register();
+        Weight.register();
         ArmorLoot.register();
         ArmorCommand.register();
     }
