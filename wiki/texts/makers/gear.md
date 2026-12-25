@@ -33,5 +33,18 @@ A gem names what it does and where it fits. What it does is written in Java.
 
 Files are read when the world starts. One with a mistake is left out, and the server's log names it.
 
+### A trim
+What an armor trim does is a file `data/<pack>/slop_armor/trim_pattern/<name>.json`, also for patterns of other mods. Five numbers in brackets are for one to four pieces, and for four with the help of the material. A pattern names one of the rules of Slop Armor:
+
+{{example mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/ward.json}}
+
+Or it holds an effect, without `price` and `share`, because it is never rolled:
+
+{{example mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/shaper.json}}
+
+A file in `trim_material` says when a material counts as one piece more, and for how many seconds longer:
+
+{{example mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_material/copper.json}}
+
 ### Several pieces at once
-All pieces you wear act together. If two have the same effect, the stronger counts in full and every other one half. The same gem works only once.
+All pieces you wear act together. If two have the same effect, the stronger counts in full and every other one half. The same gem works only once. Of an effect without `price` and `share` only the strongest counts.

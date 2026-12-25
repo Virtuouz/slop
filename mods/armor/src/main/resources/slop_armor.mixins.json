@@ -3,9 +3,16 @@
   "package": "io.github.virtuouz.slop.armor.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ArmorTrimMixin",
     "CombatTrackerMixin",
+    "EnderManMixin",
+    "ItemEntityAccessor",
     "ItemStackMixin",
-    "LivingEntityMixin"
+    "LivingEntityMixin",
+    "PiglinAiMixin",
+    "PiglinBruteAiMixin",
+    "PlayerMixin",
+    "PotionItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

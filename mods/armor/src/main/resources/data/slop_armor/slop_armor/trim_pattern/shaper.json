@@ -1,0 +1,5 @@
+{
+  "pattern": "minecraft:shaper",
+  "strength": [1, 1.75, 2.5, 3, 3.5],
+  "effect": {"attribute": "minecraft:player.block_interaction_range", "operation": "add_value", "slots": ["head", "chest", "legs", "feet"]}
+}

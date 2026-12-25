@@ -130,6 +130,7 @@ export function readGear(root, problems) {
     lang, name, tag, types, parts, materials, named, gems,
     effects: registry('slop_weapons/effect', 'effect'), armorEffects: registry('slop_armor/effect', 'effect'),
     rarities: registry('slop_weapons/rarity', 'rarity'), armorRarities: registry('slop_armor/rarity', 'rarity'),
+    trims: registry('slop_armor/trim_pattern'), trimMaterials: registry('slop_armor/trim_material'),
     strengths: weapons.effects, armorStrengths: armor.effects,
     settings: { weapons: weapons.config, armor: armor.config },
     gemChance: chance('slop_weapons:gems'),

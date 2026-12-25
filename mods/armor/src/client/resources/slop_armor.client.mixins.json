@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.armor.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FogRendererMixin",
+    "GameRendererMixin",
+    "LightTextureMixin",
+    "LocalPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

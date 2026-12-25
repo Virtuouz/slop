@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import io.github.virtuouz.slop.core.api.gear.effect.Condition;
 import io.github.virtuouz.slop.core.api.gear.effect.PriceType;
+import io.github.virtuouz.slop.core.api.gear.effect.Prices;
 import io.github.virtuouz.slop.core.api.gear.effect.Trigger;
 import io.github.virtuouz.slop.core.impl.gear.EffectTypes;
 import java.util.List;
@@ -17,6 +18,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 /**
  * An effect: {@code data/<pack>/slop_weapons/effect/<name>.json}. Either it has a trigger and
  * actions, or it is a stat boost with an attribute, or it makes its weapon one-handed.
+ *
+ * <p>{@code price} and {@code share} are left out together: the effect is then {@link #free()}.
  *
  * @param requires a mod without which it isn't rolled and sleeps
  * @param types a tag of weapon types it fits, with {@code #}; without one it fits all
@@ -62,6 +65,16 @@ public record EffectData(
                                                             + list);
                                 },
                                 share -> List.of(share.min, share.max));
+
+        private static final Share NONE = new Share(0, 0);
+    }
+
+    /**
+     * Whether it is never rolled and costs nothing: a passive or a spell that comes with something
+     * else, which also says how strong it is. On several pieces only the strongest counts.
+     */
+    public boolean free() {
+        return price == Prices.FREE;
     }
 
     /** The tag without its {@code #}. */
@@ -109,9 +122,17 @@ public record EffectData(
                                             .forGetter(EffectData::operation),
                                     EffectTypes.PRICES
                                             .codec()
-                                            .fieldOf("price")
-                                            .forGetter(EffectData::price),
-                                    Share.CODEC.fieldOf("share").forGetter(EffectData::share),
+                                            .optionalFieldOf("price")
+                                            .forGetter(effect ->
+                                                    effect.free()
+                                                            ? Optional.empty()
+                                                            : Optional.of(effect.price)),
+                                    Share.CODEC
+                                            .optionalFieldOf("share")
+                                            .forGetter(effect ->
+                                                    effect.free()
+                                                            ? Optional.empty()
+                                                            : Optional.of(effect.share)),
                                     DataCodecs.number("maximum", 0, 1_000_000)
                                             .optionalFieldOf("maximum")
                                             .forGetter(EffectData::maximum),
@@ -135,7 +156,7 @@ public record EffectData(
                                             .listOf(1, 8)
                                             .optionalFieldOf("slots", List.of(GearSlot.WEAPON))
                                             .forGetter(EffectData::slots))
-                            .apply(i, EffectData::new));
+                            .apply(i, EffectData::read));
 
     public static final Codec<EffectData> CODEC =
             DataCodecs.strict(
@@ -157,7 +178,50 @@ public record EffectData(
                     "one_handed",
                     "slots");
 
+    private static EffectData read(
+            Optional<Trigger> trigger,
+            double chance,
+            List<Condition> conditions,
+            List<Action> actions,
+            Optional<ResourceLocation> attribute,
+            Optional<AttributeModifier.Operation> operation,
+            Optional<PriceType> price,
+            Optional<Share> share,
+            Optional<Double> maximum,
+            double cooldown,
+            Optional<String> types,
+            int weight,
+            Optional<String> requires,
+            double otherWeapons,
+            boolean oneHanded,
+            List<GearSlot> slots) {
+        return new EffectData(
+                trigger,
+                chance,
+                conditions,
+                actions,
+                attribute,
+                operation,
+                price.orElse(Prices.FREE),
+                // One without the other keeps the odd value, which check() finds.
+                share.orElse(price.isPresent() ? null : Share.NONE),
+                maximum,
+                cooldown,
+                types,
+                price.isPresent() ? weight : 0,
+                requires,
+                otherWeapons,
+                oneHanded,
+                slots);
+    }
+
     private static DataResult<EffectData> check(EffectData effect) {
+        if (effect.share == null) {
+            return DataResult.error(() -> "share: missing next to price");
+        }
+        if (effect.free() && effect.share != Share.NONE) {
+            return DataResult.error(() -> "price: missing next to share");
+        }
         if (effect.oneHanded) {
             if (effect.trigger.isPresent()
                     || !effect.actions.isEmpty()
