@@ -411,7 +411,13 @@ public final class PlayerPoses {
         state.holdUntil = ticks + (long) holdTicks + 20;
         state.twoHanded = both;
         state.body.hold(
-                ticks, state.holdStart, striking(lightHand), step, heavy != null, holdTicks);
+                ticks,
+                state.holdStart,
+                striking(lightHand),
+                step,
+                heavy != null,
+                holdTicks,
+                light == null ? 0 : light.hit());
         List<HandPose> lights = hands(state, lightHand);
         List<HandPose> heavies = hands(state, heavyHand);
         for (HandPose one : hands(state, Hand.BOTH)) {

@@ -78,12 +78,14 @@ public record AnimationSet(
         put(pose, Channel.HOLD, 0.3, -0.12, 1);
         put(pose, Channel.FRONT_FOOT, -2, 0, 0.5);
         put(pose, Channel.REAR_FOOT, 2, 0, -0.5);
-        put(pose, Channel.VIEW_HAND, 0.5, -0.42, 0.72);
-        put(pose, Channel.VIEW_BLADE, -14, 62);
-        put(pose, Channel.VIEW_FLAT, 0.8, 0.2, -0.5);
-        put(pose, Channel.VIEW_OTHER, -0.5, -0.42, 0.72);
-        put(pose, Channel.VIEW_OTHER_BLADE, 14, 62);
-        put(pose, Channel.VIEW_OTHER_FLAT, -0.8, 0.2, -0.5);
+        // Upright, as the game shows a sword, whose blade points 0 aside and 110 up. A little
+        // higher than there, so that the hand is seen.
+        put(pose, Channel.VIEW_HAND, 0.61, -0.48, 0.77);
+        put(pose, Channel.VIEW_BLADE, -3, 109);
+        put(pose, Channel.VIEW_FLAT, 1, 0, 0);
+        put(pose, Channel.VIEW_OTHER, -0.61, -0.48, 0.77);
+        put(pose, Channel.VIEW_OTHER_BLADE, 3, 109);
+        put(pose, Channel.VIEW_OTHER_FLAT, -1, 0, 0);
         put(pose, Channel.AIM, 0.3);
         return pose;
     }
@@ -128,7 +130,7 @@ public record AnimationSet(
                 json.has("other_light") ? tracks(json, "other_light", in, fight) : light;
         List<Track> both = json.has("both_light") ? tracks(json, "both_light", in, fight) : light;
         Track heavy =
-                json.has("heavy") ? track(json.get("heavy"), in + "heavy", fight) : both.getLast();
+                json.has("heavy") ? track(json.get("heavy"), in + "heavy", fight, true) : both.getLast();
         double[] block = pose(json, "block", fight);
         double weight = json.has("weight") ? number(json.get("weight"), in + "\"weight\"") : usual;
         if (!(weight >= 0 && weight <= 1)) {
@@ -158,7 +160,7 @@ public record AnimationSet(
         List<Track> tracks = new ArrayList<>();
         for (JsonElement attack : attacks.getAsJsonArray()) {
             String which = in + name.replace('_', ' ') + " attack " + (tracks.size() + 1);
-            tracks.add(track(attack, which, rest));
+            tracks.add(track(attack, which, rest, tracks.isEmpty()));
         }
         return List.copyOf(tracks);
     }
@@ -166,13 +168,15 @@ public record AnimationSet(
     private static double[] pose(JsonObject json, String name, double[] rest) {
         double[] pose = rest.clone();
         if (json.has(name)) {
-            channels(object(json.get(name), name), name)
-                    .forEach((channel, numbers) -> put(pose, channel, numbers));
+            Map<Channel, double[]> given = channels(object(json.get(name), name), name);
+            given.forEach((channel, numbers) -> put(pose, channel, numbers));
+            Edge.keep(pose, rest, given);
         }
         return pose;
     }
 
-    private static Track track(JsonElement json, String where, double[] rest) {
+    private static Track track(
+            JsonElement json, String where, double[] rest, boolean first) {
         if (!json.isJsonArray() || json.getAsJsonArray().isEmpty()) {
             throw new JsonParseException(where + " must be a list of keys");
         }
@@ -192,7 +196,7 @@ public record AnimationSet(
             }
             keys.add(new Track.Key(at, channels(key, which)));
         }
-        return new Track(keys, rest);
+        return new Track(Edge.lead(keys, rest, first), rest);
     }
 
     private static Map<Channel, double[]> channels(JsonObject json, String where) {

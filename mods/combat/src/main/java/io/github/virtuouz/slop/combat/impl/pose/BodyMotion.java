@@ -15,6 +15,9 @@ public final class BodyMotion {
     /** How long a pressed key takes to draw the weapon back for a light attack. */
     private static final double PRESS = 2;
 
+    // A held heavy attack is wound up this far. The rest is its last heave.
+    private static final double HELD = -0.25;
+
     private static final double BLEND = 2.5;
     private static final double RECOVER = 9;
     // A perfect block's jolt is over after this.
@@ -34,6 +37,8 @@ public final class BodyMotion {
     private double start;
     private double hit;
     private double length;
+    // How far the weapon was wound up as the swing began.
+    private double wound;
     private double perfectAt = -1.0E9;
 
     // How much the body stands ready to fight, and carries the weapon as in a sprint.
@@ -95,9 +100,16 @@ public final class BodyMotion {
      * @param since when it went down
      * @param heavy whether holding on becomes a heavy attack
      * @param holdTicks after how long it does
+     * @param hitTicks when the light attack would hit
      */
     public void hold(
-            double now, double since, Hands hands, int step, boolean heavy, double holdTicks) {
+            double now,
+            double since,
+            Hands hands,
+            int step,
+            boolean heavy,
+            double holdTicks,
+            double hitTicks) {
         if (set == null) {
             return;
         }
@@ -124,7 +136,7 @@ public final class BodyMotion {
                         track = set.light(hands, step);
                         // Some of it shows in the very tick of the press.
                         start = since - 1;
-                        length = PRESS;
+                        length = PRESS + Strike.windUp(hitTicks);
                     });
         }
     }
@@ -146,6 +158,8 @@ public final class BodyMotion {
             return;
         }
         fight(now);
+        double from =
+                doing == Doing.PRESSING || doing == Doing.HOLDING ? drawn(now) : Track.PRESSED;
         change(
                 now,
                 Math.min(BLEND, hitTicks * 0.8),
@@ -155,7 +169,15 @@ public final class BodyMotion {
                     start = now;
                     hit = hitTicks;
                     length = ticks;
+                    wound = from;
                 });
+    }
+
+    /** How far the key has wound the weapon up. */
+    private double drawn(double now) {
+        double most = doing == Doing.HOLDING ? HELD : Track.START;
+        double part = Math.clamp((now - start) / length, 0.0, 1.0);
+        return Track.PRESSED + (most - Track.PRESSED) * part;
     }
 
     /** The running swing turned out to be another one. */
@@ -226,13 +248,8 @@ public final class BodyMotion {
     private double[] aimed(double now) {
         return switch (doing) {
             case STANDING -> standing(now);
-            case PRESSING, HOLDING ->
-                    track.at(Math.min(Track.START, Track.PRESSED + (now - start) / length));
-            case SWINGING -> {
-                double t = now - start;
-                yield track.at(
-                        t < hit ? t / hit : Track.HIT + (t - hit) / Math.max(1.0E-3, length - hit));
-            }
+            case PRESSING, HOLDING -> track.at(drawn(now));
+            case SWINGING -> track.at(Strike.time(now - start, wound, hit, length));
             case BLOCKING -> {
                 double t = now - perfectAt;
                 yield t >= 0 && t < JOLT

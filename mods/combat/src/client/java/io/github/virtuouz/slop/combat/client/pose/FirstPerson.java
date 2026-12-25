@@ -33,9 +33,11 @@ public final class FirstPerson {
     // Where vanilla holds an item at rest.
     private static final Vector3f REST = new Vector3f(0.56F, -0.52F, -0.72F);
 
-    // A weapon with drawn animations is this much larger than in the hand of someone else, whom one
-    // sees from further away, and never longer than that many blocks.
-    private static final float LARGER = 1.18F;
+    // A weapon with drawn animations is this large next to the same one in the hand of someone
+    // else: as vanilla shows it, or larger with both hands on it, which are held further away. It
+    // is never longer than that many blocks.
+    private static final float ONE_HANDED = 0.8F;
+    private static final float TWO_HANDED = 1.18F;
     private static final float LONGEST = 1.6F;
 
     private FirstPerson() {}
@@ -196,7 +198,8 @@ public final class FirstPerson {
                                 : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
                         left);
         // As large as it really is, whatever its model says about one's own view.
-        float length = Math.min(LARGER * outside.length(), LONGEST);
+        float larger = body.holding() == Holding.BOTH ? TWO_HANDED : ONE_HANDED;
+        float length = Math.min(larger * outside.length(), LONGEST);
         boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
         int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         OwnView view = OwnView.of(body.pose(), side, length, body.holding(), slim);
