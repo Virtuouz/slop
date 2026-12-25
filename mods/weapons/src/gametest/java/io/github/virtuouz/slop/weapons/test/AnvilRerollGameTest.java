@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.test;
 
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -114,7 +115,7 @@ public final class AnvilRerollGameTest implements FabricGameTest {
                         double shares =
                                 0.06
                                         + data.effects().stream()
-                                                .mapToDouble(WeaponData.Effect::share)
+                                                .mapToDouble(RolledEffect::share)
                                                 .sum();
                         helper.assertTrue(shares <= 0.4 + 1e-9, "Shares " + shares);
                         weapon = rolled;

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.test;
 
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
@@ -512,7 +513,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
                 Optional.of(id("bone")),
                 Optional.of(id("maul_head")),
                 Optional.of(id("long_handle")),
-                List.of(new WeaponData.Effect(id("bleeding"), 0.12)),
+                List.of(new RolledEffect(id("bleeding"), 0.12)),
                 List.of(id("a_gem")),
                 Optional.empty(),
                 1);

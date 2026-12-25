@@ -13,16 +13,23 @@ import java.util.Optional;
  * @param mobs who they are; without any, the history's mobs
  * @param carpet the block laid from the door to the first piece
  * @param boss what the room keeps space for if it is the goal
+ * @param clear how many blocks inside each door nothing stands on
  */
 public record Inside(
         List<Loot> loot,
         IntRange guards,
         List<Mob> mobs,
         Optional<String> carpet,
-        Optional<Boss> boss) {
+        Optional<Boss> boss,
+        int clear) {
     public static final Inside NOTHING =
             new Inside(
-                    List.of(), new IntRange(0, 0), List.of(), Optional.empty(), Optional.empty());
+                    List.of(),
+                    new IntRange(0, 0),
+                    List.of(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    1);
 
     public Inside {
         loot = List.copyOf(loot);
@@ -110,6 +117,8 @@ public record Inside(
                                                     .forGetter(Inside::carpet),
                                             Fields.named(Boss.CODEC, "boss")
                                                     .optionalFieldOf("boss")
-                                                    .forGetter(Inside::boss))
+                                                    .forGetter(Inside::boss),
+                                            Fields.optional(Codec.intRange(1, 3), "clear", 1)
+                                                    .forGetter(Inside::clear))
                                     .apply(instance, Inside::new)));
 }

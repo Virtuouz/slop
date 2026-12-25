@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 
 /** {@code data/<pack>/slop_weapons/power_curve/default.json}. */

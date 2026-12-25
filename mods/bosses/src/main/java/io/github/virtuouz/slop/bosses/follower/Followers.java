@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -222,6 +221,7 @@ public final class Followers {
         follower.setYHeadRot(slot.yaw);
         follower.getAttribute(Attributes.SCALE).setBaseValue(boss.getScale());
         follower.refreshDimensions();
+        follower.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(slot.kind.speed());
         follower.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth(slot.kind));
         follower.setHealth(slot.state == Slot.State.UP ? slot.health : 1);
         follower.setLook(slot.look);
@@ -456,6 +456,16 @@ public final class Followers {
         return !revived.isEmpty();
     }
 
+    /** The ticks until those being revived are up. */
+    public int reviveLeft() {
+        return reviveLeft;
+    }
+
+    /** Whether one lies dead that could be revived. */
+    public boolean anyDead() {
+        return slots.stream().anyMatch(slot -> slot.state == Slot.State.DOWN);
+    }
+
     private List<Slot> dead() {
         return slots.stream()
                 .filter(slot -> slot.state == Slot.State.DOWN)
@@ -506,7 +516,7 @@ public final class Followers {
         for (int i = 0; i <= steps; i++) {
             Vec3 at = from.lerp(to, (double) i / Math.max(1, steps));
             ((ServerLevel) boss.level())
-                    .sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+                    .sendParticles(boss.behavior().reviveThread(), at.x, at.y, at.z, 1, 0, 0, 0, 0);
         }
     }
 

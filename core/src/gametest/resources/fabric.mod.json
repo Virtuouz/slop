@@ -5,13 +5,17 @@
   "name": "Slop Core tests",
   "environment": "*",
   "entrypoints": {
+    "main": ["io.github.virtuouz.slop.core.test.TestGear"],
     "fabric-gametest": [
       "io.github.virtuouz.slop.core.test.SlopCommandGameTest",
       "io.github.virtuouz.slop.core.test.FactGameTest",
       "io.github.virtuouz.slop.core.test.GateGameTest",
       "io.github.virtuouz.slop.core.test.DragonMemoryGameTest",
       "io.github.virtuouz.slop.core.test.SharedInterfaceGameTest",
-      "io.github.virtuouz.slop.core.test.PerfGameTest"
+      "io.github.virtuouz.slop.core.test.PerfGameTest",
+      "io.github.virtuouz.slop.core.test.EffectsGameTest",
+      "io.github.virtuouz.slop.core.test.JobsGameTest",
+      "io.github.virtuouz.slop.core.test.GearGameTest"
     ]
   }
 }

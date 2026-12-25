@@ -93,8 +93,17 @@ public final class Summons {
             AffixedMobs.rollIfNew(mob, true);
             mob.setTarget(caller.getTarget());
             level.addFreshEntityWithPassengers(mob);
-            level.sendParticles(
-                    ParticleTypes.POOF, mob.getX(), mob.getY(0.5), mob.getZ(), 12, .3, .4, .3, .02);
+            Fx.particles(
+                    level,
+                    ParticleTypes.POOF,
+                    mob.getX(),
+                    mob.getY(0.5),
+                    mob.getZ(),
+                    12,
+                    .3,
+                    .4,
+                    .3,
+                    .02);
             called.add(mob);
         }
         return called;

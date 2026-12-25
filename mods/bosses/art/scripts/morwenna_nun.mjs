@@ -11,7 +11,7 @@ export const VARIANTS=['ember','chain','veil'];
 const K=1.1,R=Math.PI/180;
 /** A light: two colours, the pale one on top. Every pixel glows fully. */
 const light=(hi,lo)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>[...mix(hi,lo,Math.min(1,y/Math.max(1,h-1)*.8+g[y*w+x]*.35)),1]};
-const coal=light([255,226,130],[232,82,24]),cold=light([236,248,255],[120,168,230]),thread=light([250,240,255],[182,150,236]);
+const coal=light([255,226,130],[232,82,24]),cold=light([236,248,255],[120,168,230]),thread=light([255,250,228],[255,214,118]);
 const iron=(f,w,h,r)=>(x,y)=>[...((y+x)%3==0?[70,62,74]:[18,14,20]),0];
 /** What is left of her light on a fallen cloak: dim and still. A glowing pixel shows its own colour, so dim is weak. */
 const dim=(a,b,share=1)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());return(x,y)=>{const n=g[y*w+x];return n<share?[...mix(a,b,n/share),1]:[20,15,22,0]}};
@@ -84,7 +84,7 @@ function remains(m,c,limb){
  c('chain_relic',[-1.8,4.8,-2],[1.4,1.4,1.4],gleam,[0,45,45]);
  // Veil: the long veil spread over it, and the thread, torn in two
  c('veil_relic',[0,4.5,0],[8.4,.5,9],veil,[0,12,0]);c('veil_relic',[1.4,3.6,-5.4],[5.6,.5,4],veil,[-22,-8,0]);
- const torn=dim([158,136,196],[104,86,146]);
+ const torn=dim([178,142,82],[118,90,50]);
  for(const run of[[[-8,3,-1],[-5,4.9,-2.6],[-2.2,5.1,-2]],[[1.4,5.1,.8],[4,4.9,.2],[5.4,4.4,2.6],[8,2.6,3]]])run.slice(1).forEach((p,i)=>limb('veil_relic',run[i],p,.45,torn));}
 
 // ---- animations. Every set of arms is moved, shown or not.

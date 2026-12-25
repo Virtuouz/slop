@@ -2,8 +2,6 @@ package io.github.virtuouz.slop.poi.world;
 
 import io.github.virtuouz.slop.core.api.poi.BossSlots;
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.Version;
-import net.fabricmc.loader.api.VersionParsingException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -17,19 +15,13 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 final class CoreBossSlots {
     private CoreBossSlots() {}
 
-    /** The core is there and new enough to have boss slots. */
+    /** The core is there and new enough to have boss slots, whatever number it has. */
     static boolean present() {
-        return FabricLoader.getInstance()
-                .getModContainer("slop_core")
-                .map(core -> {
-                    try {
-                        return core.getMetadata().getVersion().compareTo(Version.parse("0.6.0-"))
-                                >= 0;
-                    } catch (VersionParsingException e) {
-                        throw new IllegalStateException(e);
-                    }
-                })
-                .orElse(false);
+        return FabricLoader.getInstance().isModLoaded("slop_core")
+                && CoreBossSlots.class
+                                .getClassLoader()
+                                .getResource("io/github/virtuouz/slop/core/api/poi/BossSlots.class")
+                        != null;
     }
 
     /** Only touch the inner class after {@link #present}. */

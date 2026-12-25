@@ -2,7 +2,9 @@ package io.github.virtuouz.slop.poi;
 
 import io.github.virtuouz.slop.poi.impl.PoiRegistries;
 import io.github.virtuouz.slop.poi.impl.Settings;
+import io.github.virtuouz.slop.poi.locate.LocateCommand;
 import io.github.virtuouz.slop.poi.planner.Catalog;
+import io.github.virtuouz.slop.poi.review.PoiCommands;
 import io.github.virtuouz.slop.poi.world.PoiWorld;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -22,6 +24,8 @@ public final class SlopPoi implements ModInitializer {
     public void onInitialize() {
         PoiRegistries.register();
         PoiWorld.register();
+        PoiCommands.register();
+        LocateCommand.register();
         loadSettings();
         // Before the first chunks are made, so that places can be planned in them.
         ServerLifecycleEvents.SERVER_STARTING.register(SlopPoi::read);

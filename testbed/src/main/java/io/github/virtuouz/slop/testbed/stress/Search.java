@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.testbed.stress;
 
+import io.github.virtuouz.slop.core.impl.perf.Recorder;
+import io.github.virtuouz.slop.core.impl.perf.Snapshot;
 import io.github.virtuouz.slop.core.impl.perf.Table;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Recipe;
@@ -7,15 +9,20 @@ import io.github.virtuouz.slop.poi.site.SiteFinder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.LongAdder;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.Util;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The search for places of the POI engine. Where the engine's places are part of world generation,
@@ -33,6 +40,17 @@ final class Search {
     private final LongAdder columns = new LongAdder();
     private final LongAdder nanos = new LongAdder();
     private volatile boolean active;
+
+    private static final int ATTEMPTS = 5;
+
+    private final Map<Integer, String> answers = new HashMap<>();
+    private final List<Double> answered = new ArrayList<>();
+    private final List<Double> server = new ArrayList<>();
+    private final List<Double> ticks = new ArrayList<>();
+    private int asked;
+    private List<String> waiting;
+    private long began;
+    private long commandNanos;
 
     void register() {
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
@@ -89,8 +107,91 @@ final class Search {
         return result;
     }
 
-    void finish(ServerLevel level, Table table, List<String> notes) {
+    /**
+     * The same places with {@code /slop_poi locate}, one search at a time, one step in each tick.
+     *
+     * @return whether every search has answered
+     */
+    boolean beside(ServerLevel level, Table table) {
         active = false;
+        List<ResourceLocation> structures = structures(level);
+        int searches = structures.size() * ATTEMPTS;
+        if (asked < searches && waiting == null) {
+            waiting = new ArrayList<>();
+            Recorder.start(level.getServer());
+            began = System.nanoTime();
+            run(
+                    level,
+                    "slop_poi locate " + structures.get(asked / ATTEMPTS),
+                    asked % ATTEMPTS,
+                    waiting);
+            commandNanos = System.nanoTime() - began;
+        } else if (waiting != null && waiting.size() > 1) {
+            // The first line says that it searches, the second what was found.
+            double took = (System.nanoTime() - began) / 1e6;
+            Snapshot shot = Recorder.snapshot();
+            Recorder.stop();
+            Snapshot.Part job = shot.part("slop_poi", "job: locate");
+            answers.put(asked, waiting.get(1));
+            answered.add(took);
+            server.add((commandNanos + job.serverNanos()) / 1e6);
+            ticks.add(Arrays.stream(shot.tickNanos()).max().orElse(0) / 1e6);
+            waiting = null;
+            asked++;
+            if (asked % ATTEMPTS == 0) {
+                String row = "/slop_poi locate " + structures.get(asked / ATTEMPTS - 1);
+                summary(table, row, "answered_after_ms", answered);
+                summary(table, row, "server_thread_ms", server);
+                summary(table, row, "longest_tick_ms", ticks);
+                answered.clear();
+                server.clear();
+                ticks.clear();
+            }
+        }
+        return asked >= searches;
+    }
+
+    private static void run(ServerLevel level, String command, int attempt, List<String> said) {
+        var source =
+                level.getServer()
+                        .createCommandSourceStack()
+                        .withSource(listener(said))
+                        .withPosition(new Vec3(32000 + attempt * 8000, 64, 32000));
+        level.getServer().getCommands().performPrefixedCommand(source, command);
+    }
+
+    private static CommandSource listener(List<String> said) {
+        return new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                // Without the time it took, the same place reads the same.
+                said.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+    }
+
+    private static void summary(Table table, String row, String name, List<Double> times) {
+        double[] sorted = times.stream().mapToDouble(Double::doubleValue).sorted().toArray();
+        table.add("search", row, "median_" + name, sorted[sorted.length / 2]);
+        table.add("search", row, "longest_" + name, sorted[sorted.length - 1]);
+    }
+
+    void finish(ServerLevel level, Table table, List<String> notes) {
         long count = searches.sum();
         if (count > 0) {
             table.add("search", "new chunks, worker threads", "searches", count);
@@ -125,30 +226,43 @@ final class Search {
                 new ArrayList<>(structures.stream().map(ResourceLocation::toString).toList());
         // One of the game's own to compare with.
         targets.add("#minecraft:village");
-        for (String target : targets) {
+        for (int target = 0; target < targets.size(); target++) {
+            String name = targets.get(target);
             List<Double> times = new ArrayList<>();
             int hits = 0;
-            for (int attempt = 0; attempt < 5; attempt++) {
+            int same = 0;
+            for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+                List<String> said = new ArrayList<>();
                 var source =
                         level.getServer()
                                 .createCommandSourceStack()
-                                .withSuppressedOutput()
-                                .withPosition(
-                                        new net.minecraft.world.phys.Vec3(
-                                                32000 + attempt * 8000, 64, 32000));
+                                .withSource(listener(said))
+                                .withPosition(new Vec3(32000 + attempt * 8000, 64, 32000));
                 long before = System.nanoTime();
                 try {
                     level.getServer()
                             .getCommands()
                             .getDispatcher()
-                            .execute("locate structure " + target, source);
+                            .execute("locate structure " + name, source);
                     hits++;
                 } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
                     // Nothing found, which also takes its time.
                 }
                 times.add((System.nanoTime() - before) / 1e6);
+                // The searches beside the server thread are in the same order.
+                String beside = answers.get(target * ATTEMPTS + attempt);
+                // The game throws for nothing found, and says nothing here.
+                if (beside != null
+                        && (said.isEmpty()
+                                ? beside.startsWith("Found no ")
+                                : beside.equals(said.get(0)))) {
+                    same++;
+                }
             }
-            add(table, "/locate structure " + target, times, hits);
+            add(table, "/locate structure " + name, times, hits);
+            if (target < structures.size()) {
+                table.add("search", "/locate structure " + name, "same_answer", same);
+            }
         }
     }
 

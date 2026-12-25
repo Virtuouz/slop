@@ -2,9 +2,13 @@ package io.github.virtuouz.slop.bosses.follower;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Look;
+import io.github.virtuouz.slop.bosses.morwenna.NunBehavior;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,6 +44,7 @@ public final class FollowerKinds {
                             20,
                             20,
                             8,
+                            0.25,
                             Map.of("", SMALL),
                             List.of(new Vec3(2.5, 0, 0)),
                             FollowerConfig::placeholderGuard,
@@ -55,10 +60,60 @@ public final class FollowerKinds {
                             20,
                             20,
                             8,
+                            0.25,
                             Map.of("", SMALL),
                             List.of(new Vec3(-2.5, 0, 0)),
                             FollowerConfig::placeholderShade,
-                            Striker::new));
+                            Striker::new),
+                    nun(
+                            "nun_ember",
+                            NunBehavior.Spell.EMBER,
+                            new Vec3(3.2, 0, 0.8),
+                            FollowerConfig::nunEmber),
+                    nun(
+                            "nun_chain",
+                            NunBehavior.Spell.CHAIN,
+                            new Vec3(-3.2, 0, 0.8),
+                            FollowerConfig::nunChain),
+                    nun(
+                            "nun_veil",
+                            NunBehavior.Spell.VEIL,
+                            new Vec3(-0.8, 0, 3.4),
+                            FollowerConfig::nunVeil));
+
+    /**
+     * One of Morwenna's kneeling nuns. They share a model and a texture, and each hides the parts
+     * of the other two: those show only from a stage that a follower never has.
+     */
+    private static FollowerKind nun(
+            String name,
+            NunBehavior.Spell spell,
+            Vec3 place,
+            Function<FollowerConfig, FollowerSettings> numbers) {
+        List<Look.StageBones> hidden = new ArrayList<>();
+        for (NunBehavior.Spell other : NunBehavior.Spell.values()) {
+            if (other != spell) {
+                hidden.add(Look.StageBones.from(other.name().toLowerCase(Locale.ROOT) + "_", 1));
+            }
+        }
+        return new FollowerKind(
+                name,
+                "morwenna",
+                1.2F,
+                1.6F,
+                1.2F,
+                true,
+                FollowerKind.Defeat.DEAD,
+                18,
+                30,
+                7,
+                // On her knees she is slow.
+                0.12,
+                Map.of("", Look.of("morwenna_nun").stages(hidden.toArray(Look.StageBones[]::new))),
+                List.of(place),
+                numbers,
+                () -> new NunBehavior(spell));
+    }
 
     private static final Map<String, EntityType<Follower>> TYPES = new LinkedHashMap<>();
     private static final Map<EntityType<?>, FollowerKind> BY_TYPE = new LinkedHashMap<>();

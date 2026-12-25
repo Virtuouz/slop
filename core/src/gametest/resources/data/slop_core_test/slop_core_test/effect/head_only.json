@@ -1,0 +1,1 @@
+{"attribute": "minecraft:generic.max_health", "operation": "add_value", "price": {"type": "per_unit", "points": 1}, "share": [0.1, 0.2], "slots": ["head"]}

@@ -2,11 +2,11 @@
   "category": "storage",
   "size": {
     "width": {
-      "min": 3,
+      "min": 4,
       "max": 6
     },
     "length": {
-      "min": 3,
+      "min": 4,
       "max": 6
     },
     "height": {
@@ -24,6 +24,7 @@
     ]
   },
   "inside": {
+    "clear": 2,
     "loot": [
       {
         "id": "slop_poi:chests/pantry"

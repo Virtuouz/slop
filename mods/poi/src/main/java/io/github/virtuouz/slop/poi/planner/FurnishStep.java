@@ -114,7 +114,15 @@ final class FurnishStep implements Step {
                             context.get(Key.SPOT_FACTS).get(spot),
                             name,
                             name.map(recipe.rooms()::get),
-                            new RoomSpace(room, doors, stairs, openings),
+                            new RoomSpace(
+                                    room,
+                                    doors,
+                                    stairs,
+                                    openings,
+                                    name.map(recipe.rooms()::get)
+                                            .map(RoomType::inside)
+                                            .orElse(Inside.NOTHING)
+                                            .clear()),
                             new Random(random.nextLong()));
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);

@@ -5,6 +5,8 @@ import io.github.virtuouz.slop.core.impl.DragonMemory;
 import io.github.virtuouz.slop.core.impl.FactRules;
 import io.github.virtuouz.slop.core.impl.GateRules;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
+import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
+import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
 import io.github.virtuouz.slop.core.impl.perf.Recorder;
 import io.github.virtuouz.slop.core.impl.perf.SharedParts;
 import net.fabricmc.api.ModInitializer;
@@ -25,6 +27,8 @@ public final class SlopCore implements ModInitializer {
     @Override
     public void onInitialize() {
         Recorder.register();
+        EffectQueue.register();
+        ServerJobs.register();
         // For mods that don't use the core.
         FabricLoader.getInstance().getObjectShare().put(MOD_ID + ":perf", new SharedParts());
         CommandRegistrationCallback.EVENT.register(

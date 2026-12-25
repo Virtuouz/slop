@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.test;
 
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
@@ -120,7 +121,7 @@ public final class WeaponItemGameTest implements FabricGameTest {
                         Optional.of(id("gone")),
                         Optional.of(id("gone")),
                         Optional.of(id("gone")),
-                        List.of(new WeaponData.Effect(id("gone"), 0.3)),
+                        List.of(new RolledEffect(id("gone"), 0.3)),
                         List.of(id("gone")),
                         Optional.of(id("gone")),
                         1);
@@ -249,7 +250,7 @@ public final class WeaponItemGameTest implements FabricGameTest {
                         Optional.empty(),
                         Optional.empty(),
                         Optional.empty(),
-                        List.of(new WeaponData.Effect(id("gone"), 0.1)),
+                        List.of(new RolledEffect(id("gone"), 0.1)),
                         List.of(),
                         Optional.empty(),
                         1);

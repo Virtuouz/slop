@@ -11,6 +11,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
+- What players carried when Doom takes them falls straight down from the hole, not far and wide.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
 - `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main
@@ -35,5 +36,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.
 - Morwenna leaves those who crowd her: she sinks into her pool and rises from another, and the pool
   she left stays dangerous for a while.
+- The three nuns at Morwenna's feet fight for her: fire, a slowing grasp and a thread that shields
+  her. They can be felled, and she raises them again.
 - Possession, for the fights to come: a player's body attacks the others for a few seconds, with
   their weapon and their health, while they look on. `/slop_bosses possess` tries it.

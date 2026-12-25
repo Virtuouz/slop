@@ -36,7 +36,11 @@ final class RoomSpace {
     /** The cells in front of the doors and ends of stairs. */
     final List<int[]> ways = new ArrayList<>();
 
-    RoomSpace(Room room, List<Door> doors, List<Stairs> flights, List<Opening> openings) {
+    /**
+     * @param clear how many blocks inside each door stay free
+     */
+    RoomSpace(
+            Room room, List<Door> doors, List<Stairs> flights, List<Opening> openings, int clear) {
         box = room.box();
         width = box.width();
         length = box.length();
@@ -46,15 +50,17 @@ final class RoomSpace {
         solid = new boolean[width][length];
         taken = new boolean[width][height][length];
         for (Door door : doors) {
-            front(door.box());
-            door.passage().forEach(this::front);
+            front(door.box(), clear);
+            door.passage().forEach(way -> front(way, clear));
         }
-        openings.stream().filter(o -> !o.kind().equals("window")).forEach(o -> front(o.box()));
+        openings.stream()
+                .filter(o -> !o.kind().equals("window"))
+                .forEach(o -> front(o.box(), clear));
         flights.forEach(this::flight);
     }
 
     /** Keeps the cells of the room that touch a doorway or a corridor. */
-    private void front(Box way) {
+    private void front(Box way, int clear) {
         Pos from = box.from();
         Pos at = way.from();
         if (at.y() >= from.y() + height || at.y() + way.height() <= from.y()) {
@@ -63,10 +69,13 @@ final class RoomSpace {
         for (int x = at.x() - from.x(); x < at.x() - from.x() + way.width(); x++) {
             for (int z = at.z() - from.z(); z < at.z() - from.z() + way.length(); z++) {
                 way(x, z);
-                way(x - 1, z);
-                way(x + 1, z);
-                way(x, z - 1);
-                way(x, z + 1);
+                // Those that are outside the room keep nothing.
+                for (int deep = 1; deep <= clear; deep++) {
+                    way(x - deep, z);
+                    way(x + deep, z);
+                    way(x, z - deep);
+                    way(x, z + deep);
+                }
             }
         }
     }

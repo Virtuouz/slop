@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.Frame;
 import io.github.virtuouz.slop.combat.impl.pose.GuardPose;
+import io.github.virtuouz.slop.combat.impl.pose.HandPose;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import java.util.HashMap;
 import java.util.List;
@@ -25,11 +26,11 @@ import org.jetbrains.annotations.Nullable;
  * player's from its keys, the others' from the server.
  */
 public final class PlayerPoses {
-    /** How long a pressed key takes to draw the weapon back for a light attack, in ticks. */
-    private static final double PRESS = 2;
-
-    /** How long one movement takes to turn into the next, in ticks. */
-    private static final double BLEND = 2;
+    /**
+     * The game's own arm swing takes 6 ticks and is drawn up to 2 late, and a hit may be part of
+     * one.
+     */
+    private static final double ARM = 9;
 
     private static final Map<Integer, State> PLAYERS = new HashMap<>();
     private static long ticks;
@@ -47,7 +48,8 @@ public final class PlayerPoses {
     /**
      * One player's pose at one moment.
      *
-     * @param frame the weapon and arms, or null for the game's own
+     * @param frame the weapon and arms, or null for the game's own; early in a roll, what is left
+     *     of the movement before it
      * @param twoHanded whether both hands hold the weapon
      * @param off the other hand's own weapon and arm, where a pair's is posed
      * @param roll how far a roll is, 0 to 1, or -1 without one
@@ -63,30 +65,17 @@ public final class PlayerPoses {
             double rollZ,
             double flash) {}
 
-    /** What one hand is doing. */
-    private static final class Track {
-        @Nullable SwingPose swing;
-        long swingStart;
-        double ready;
-        @Nullable Frame from;
-        @Nullable SwingPose press;
-        @Nullable SwingPose hold;
-
-        void clear() {
-            swing = null;
-            press = null;
-            hold = null;
-        }
-    }
-
     private static final class State {
-        final Track main = new Track();
-        final Track off = new Track();
-        long holdStart;
-        double holdTicks;
+        final HandPose main = new HandPose();
+        final HandPose off = new HandPose();
+        long holdStart = -1;
+        // Until when the game's own arm swing, which goes with ours, stays out of sight.
+        double armUntil;
         boolean guard;
         long guardStart;
         long guardEnd = Long.MIN_VALUE / 2;
+        // What the guard looked like when it went down.
+        @Nullable Frame lowered;
         long perfectAt = Long.MIN_VALUE / 2;
         @Nullable Item weapon;
         @Nullable Item offWeapon;
@@ -171,16 +160,16 @@ public final class PlayerPoses {
     // Another item in a hand: what was done with the last one is over.
     private static void forgetChanged(Player player, State state) {
         if (player.getMainHandItem().getItem() != state.weapon) {
-            state.main.clear();
-            state.off.clear();
+            state.main.stop(ticks);
+            state.off.stop(ticks);
             state.guard = false;
         } else if (player.getOffhandItem().getItem() != state.offWeapon) {
-            state.off.clear();
+            state.off.stop(ticks);
             state.paired = false;
         }
     }
 
-    private static List<Track> tracks(State state, Hand hand) {
+    private static List<HandPose> hands(State state, Hand hand) {
         return switch (hand) {
             case MAIN -> List.of(state.main);
             case OFF -> List.of(state.off);
@@ -206,21 +195,19 @@ public final class PlayerPoses {
         State state = state(player);
         state.twoHanded = twoHanded;
         SwingPose pose = SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
-        for (Track track : tracks(state, hand)) {
-            track.from =
-                    before == null ? null : track == state.main ? before.frame() : before.off();
-            // A held key has drawn the weapon back already: the strike goes on from there.
-            track.ready =
-                    track.press != null
-                            ? heavy ? 1 : SwingPose.back(pressed(state, ticks))
-                            : track.hold != null && heavy ? 1 : 0;
-            track.swing = pose;
-            track.swingStart = ticks;
+        for (HandPose one : hands(state, hand)) {
+            one.swing(
+                    ticks,
+                    before == null ? null : one == state.main ? before.frame() : before.off(),
+                    pose,
+                    heavy);
         }
-        state.main.press = null;
-        state.main.hold = null;
-        state.off.press = null;
-        state.off.hold = null;
+        state.holdStart = -1;
+        for (HandPose one : hands(state, Hand.BOTH)) {
+            one.release(ticks);
+        }
+        // A light attack swings the game's arm as it begins, a heavy one as it hits.
+        state.armUntil = pose == null ? 0 : ticks + (heavy ? pose.hit() : 0) + ARM;
     }
 
     /** The running swing turned out to be another attack of the combo, or to take longer. */
@@ -237,24 +224,23 @@ public final class PlayerPoses {
             return;
         }
         // The one that started last is the one corrected. The server may give it the other hand.
-        Track running =
-                state.off.swing != null
-                                && (state.main.swing == null
-                                        || state.off.swingStart > state.main.swingStart)
+        HandPose running =
+                state.off.swinging(ticks)
+                                && (!state.main.swinging(ticks)
+                                        || state.off.swingStart() > state.main.swingStart())
                         ? state.off
                         : state.main;
-        if (running.swing == null) {
+        if (!running.swinging(ticks)) {
             return;
         }
         SwingPose pose = SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
-        long start = running.swingStart;
-        List<Track> tracks = tracks(state, hand);
-        if (!tracks.contains(running)) {
-            running.swing = null;
+        double start = running.swingStart();
+        List<HandPose> hands = hands(state, hand);
+        if (!hands.contains(running)) {
+            running.stop(ticks);
         }
-        for (Track track : tracks) {
-            track.swing = pose;
-            track.swingStart = start;
+        for (HandPose one : hands) {
+            one.correct(ticks, start, pose);
         }
     }
 
@@ -262,8 +248,8 @@ public final class PlayerPoses {
     public static void cancel(Player player) {
         State state = PLAYERS.get(player.getId());
         if (state != null) {
-            state.main.clear();
-            state.off.clear();
+            state.main.stop(ticks);
+            state.off.stop(ticks);
         }
     }
 
@@ -284,15 +270,19 @@ public final class PlayerPoses {
             double holdTicks,
             boolean both) {
         State state = state(player);
-        List<Track> lights = tracks(state, lightHand);
-        if (state.main.press == null && state.off.press == null) {
+        if (state.holdStart < 0) {
             state.holdStart = ticks;
         }
         state.twoHanded = both;
-        state.holdTicks = holdTicks;
-        for (Track track : tracks(state, Hand.BOTH)) {
-            track.press = lights.contains(track) ? light : null;
-            track.hold = tracks(state, heavyHand).contains(track) ? heavy : null;
+        List<HandPose> lights = hands(state, lightHand);
+        List<HandPose> heavies = hands(state, heavyHand);
+        for (HandPose one : hands(state, Hand.BOTH)) {
+            one.hold(
+                    ticks,
+                    state.holdStart,
+                    lights.contains(one) ? light : null,
+                    heavies.contains(one) ? heavy : null,
+                    holdTicks);
         }
     }
 
@@ -300,66 +290,29 @@ public final class PlayerPoses {
     public static void release(Player player) {
         State state = PLAYERS.get(player.getId());
         if (state != null) {
-            state.main.press = null;
-            state.main.hold = null;
-            state.off.press = null;
-            state.off.hold = null;
+            state.holdStart = -1;
+            state.main.release(ticks);
+            state.off.release(ticks);
         }
     }
 
-    /** How far a pressed key has drawn the weapon back for the light attack, 0 to 1. */
-    private static double pressed(State state, double now) {
-        // Some of it shows in the very tick of the press.
-        return Math.clamp((now - state.holdStart + 1) / PRESS, 0.0, 1.0);
-    }
-
-    /** The pose of a held key, or null for a hand that only a heavy attack would move. */
-    @Nullable
-    private static Frame held(State state, Track track, double now) {
-        Frame frame = track.press == null ? null : track.press.ready(pressed(state, now));
-        double longer = now - state.holdStart - PRESS;
-        if (track.hold == null || longer <= 0) {
-            return frame;
-        }
-        // The swing starts a tick before holdTicks have passed on this clock.
-        double part = Math.clamp(longer / Math.max(1, state.holdTicks - 1 - PRESS), 0.0, 1.0);
-        Frame heavy = track.hold.ready(part);
-        double turned = Math.clamp(longer / 2, 0.0, 1.0);
-        return frame == null ? heavy.weighted(turned) : frame.toward(heavy, turned);
-    }
-
-    /** What a hand's swing and key show, or null for neither. */
-    @Nullable
-    private static Frame moved(State state, Track track, double now) {
-        Frame frame = null;
-        if (track.swing != null && now - track.swingStart < track.swing.length()) {
-            double t = Math.max(0, now - track.swingStart);
-            frame = track.swing.at(t, track.ready);
-            // What was shown before turns into the swing, at the latest by its hit.
-            double blend = Math.min(BLEND, track.swing.hit());
-            if (track.from != null && t < blend) {
-                frame = track.from.toward(frame, t / blend);
-            }
-            // A key pressed during the swing shows once the hit is over.
-            double after = t - track.swing.hit() - 3;
-            if (track.press != null && after > 0) {
-                Frame held = held(state, track, now);
-                frame = frame.toward(held, Math.clamp(after / 2, 0, 1));
-            }
-        } else {
-            track.swing = null;
-        }
-        if (frame == null && (track.press != null || track.hold != null)) {
-            frame = held(state, track, now);
-        }
-        return frame;
+    /**
+     * Whether the game's own arm swing is to stay out of sight, because the player's pose is what
+     * it belongs to.
+     */
+    public static boolean hidesArm(Player player) {
+        State state = PLAYERS.get(player.getId());
+        return state != null
+                && (ticks < state.armUntil
+                        || state.main.swinging(ticks)
+                        || state.off.swinging(ticks));
     }
 
     /** A roll begins now, toward {@code x, z}. */
     public static void roll(Player player, double x, double z, double length) {
         State state = state(player);
-        state.main.clear();
-        state.off.clear();
+        state.main.stop(ticks);
+        state.off.stop(ticks);
         state.rollStart = ticks;
         state.rollTicks = length;
         state.rollX = x;
@@ -393,6 +346,7 @@ public final class PlayerPoses {
             case DOWN -> {
                 if (state.guard) {
                     state.guardEnd = ticks;
+                    state.lowered = GuardPose.at(ticks - state.guardStart, ticks - state.perfectAt);
                 }
                 state.guard = false;
             }
@@ -428,12 +382,12 @@ public final class PlayerPoses {
             off = state.paired ? frame : null;
             flash = since >= 0 && since < GuardPose.FLASH ? 1 - since / GuardPose.FLASH : 0;
         } else {
-            frame = moved(state, state.main, now);
-            off = moved(state, state.off, now);
+            frame = state.main.at(now);
+            off = state.off.at(now);
             // Lowering takes as long as raising.
-            double lowered = (now - state.guardEnd) / BLEND;
-            if (frame == null && same && lowered < 1) {
-                frame = GuardPose.at(BLEND, -1).weighted(1 - lowered);
+            double lowered = (now - state.guardEnd) / HandPose.BLEND;
+            if (frame == null && same && state.lowered != null && lowered < 1) {
+                frame = state.lowered.weighted(state.lowered.weight() * (1 - lowered));
                 off = state.paired && off == null ? frame : off;
             }
         }
