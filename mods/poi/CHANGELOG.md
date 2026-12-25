@@ -15,3 +15,4 @@
   25 variations side by side. `explain` says why a room is where it is, or why a seed gives no plan,
   and `check` tries every file with many seeds. `gradlew :mods:poi:poiPictures` draws room maps and
   floor plans without the game.
+- `/slop_poi locate <structure>` finds the same places as `/locate` without stopping the server.

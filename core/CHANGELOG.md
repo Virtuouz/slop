@@ -1,5 +1,7 @@
 # Unreleased
 
+- Jobs: mods can do heavy calculation beside the server thread and apply the result on it.
+  `/slop perf report` shows them.
 - Rarity, effects, gems, rolling and re-rolling, their loot function and tooltip lines moved here
   from Slop Weapons, so that other gear can use them. Effects and gems say which slots they are for,
   an effect on a second piece counts half, and gems on worn gear have their own limit,

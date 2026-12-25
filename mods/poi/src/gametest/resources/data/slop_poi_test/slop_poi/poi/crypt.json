@@ -1,0 +1,11 @@
+{
+  "purpose": "slop_poi_test:watchtower",
+  "styles": [{ "id": "slop_poi_test:stone" }],
+  "histories": [{ "id": "slop_poi_test:abandoned" }],
+  "site": { "kind": "slop_poi:underground" },
+  "size": {
+    "width": { "min": 9, "max": 15 },
+    "length": { "min": 9, "max": 15 },
+    "height": { "min": 10, "max": 20 }
+  }
+}
