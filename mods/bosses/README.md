@@ -131,6 +131,8 @@ time limit.
   hole opens.
 - It pulls (see [Force fields](#force-fields), `slop_bosses:doom`). Whoever comes within 8 blocks to
   the side is lifted, and only an ender pearl frees them. The center kills.
+  What the dead carried falls straight down from the middle of the hole, onto the ground under it,
+  so that none of it is thrown off the island or into the exit portal.
 - Five ranged hits bring one hand down: arrows, bolts, tridents and thrown things, however strong.
   The arrows of one shot count once, blades don't count.
 - One hand down: the pull is a third weaker and the disk turns unevenly. Both down: the hole

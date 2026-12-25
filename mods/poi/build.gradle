@@ -1,5 +1,11 @@
 plugins { id 'slop.publish' }
 
+// The core is used when a player has it, for another Slop mod; this jar doesn't ship it.
+evaluationDependsOn(':core')
+dependencies {
+    compileOnly project(path: ':core', configuration: 'namedElements')
+}
+
 // The unit tests read the example files that the in-game tests load.
 tasks.named('test') {
     systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
