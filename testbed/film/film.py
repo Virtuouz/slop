@@ -165,6 +165,8 @@ def label(text, width, path):
 def cut(name, rows, views, out):
     """The clips of one move from its pictures: old above new, the views side by side. And a sheet of single frames."""
     made, graph, inputs, strips = [], [], [], []
+    # One view alone needs no title, and can be used as it is.
+    top = 26 if len(rows) * len(views) > 1 else 0
     count = min(len(list((folder / view).glob("*.png"))) for _, folder in rows for view in views)
     for title, folder in rows:
         cells = []
@@ -174,7 +176,8 @@ def cut(name, rows, views, out):
             label(f"{title} {view}", SIZE, strip)
             strips.append(strip)
             inputs.append(["-framerate", "60", "-i", str(folder / view / "%05d.png"), "-i", str(strip)])
-            graph.append(f"[{2 * i}]scale={SIZE}:{SIZE},pad={SIZE}:{SIZE + 26}:0:26[a{i}];[a{i}][{2 * i + 1}]overlay=0:0[v{i}]")
+            graph.append(f"[{2 * i}]scale={SIZE}:{SIZE},pad={SIZE}:{SIZE + top}:0:{top}[a{i}];"
+                         f"[a{i}][{2 * i + 1}]overlay=0:{top - 26}[v{i}]")
             cells.append(f"[v{i}]")
         graph.append("".join(cells) + (f"hstack={len(cells)}" if len(cells) > 1 else "null") + f"[r{len(made)}]")
         made.append(f"[r{len(made)}]")

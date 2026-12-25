@@ -12,13 +12,13 @@ Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdict
   guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
   before working on it.
 
-The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game.
+The looks from Leather to Netherite were not filmed. Their `attack` and `death` keep to the times of the game.
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 35 | 421 |
-| Touch up | 15 | 184 |
-| Make anew | 5 | 13 |
+| Fine | 61 | 406 |
+| Touch up | 30 | 160 |
+| Make anew | 6 | 10 |
 
 ## Aveline
 
@@ -375,16 +375,16 @@ The looks from Leather to Diamond were not filmed. Their `attack` and `death` ke
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 8 s | loop | 29 of 41 | 1.79 | 4.9 s |  | Fine | numbers |  |
 | `walk` | 1.9 s | loop | 31 of 41 | 7.27 | 0.2 s |  | Fine | numbers |  |
-| `cataclysm` | 3 s | 1.2, 0.1 | 29 of 41 | 5.75 | 0.25 s |  | Touch up | numbers | no echo |
-| `pulse` | 1.8 s | 1.35, 0.4 | 28 of 41 | 2.06 | 0.2 s |  | Touch up | numbers | no echo |
-| `magma_breath` | 4.3 s | 1.25, 2.8 | 29 of 41 | 3.31 | 0.65 s |  | Fine | numbers |  |
-| `fissure` | 2.5 s | 1.35, 0.1 | 29 of 41 | 6.19 | 0.15 s |  | Touch up | numbers | no echo, all bones set off at once |
+| `cataclysm` | 3 s | 1.2, 0.1 | 29 of 41 | 5.75 | 0.25 s |  | Fine | film | the fire climbs for 3 s while it swells; no doubt what comes |
+| `pulse` | 1.8 s | 1.35, 0.4 | 28 of 41 | 2.06 | 0.2 s |  | Touch up | numbers | no echo; the game refused it in the film |
+| `magma_breath` | 4.3 s | 1.25, 2.8 | 29 of 41 | 3.31 | 0.65 s |  | Fine | film | the head goes back and the fan follows its sweep |
+| `fissure` | 2.5 s | 1.35, 0.1 | 29 of 41 | 6.19 | 0.15 s |  | Touch up | film | the slam is good, but it goes back at once; let the hands stay in the ground for a moment |
 | `hurt` | 0.4 s | 0.05, 0.35 | 25 of 41 | 1.28 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 8 blocks |
 | `death` | 0.9 s | 0.05, 0.8 | 31 of 41 | 1.61 | 0.05 s |  | Touch up | numbers | all bones set off at once |
-| `lunge` | 2.5 s | 1.3, 1.05 | 30 of 41 | 4.52 | 0.4 s |  | Fine | numbers |  |
-| `ember_spit` | 1.8 s | 0.85, 0.65 | 29 of 41 | 3.96 | 0.25 s |  | Fine | numbers |  |
-| `headbutt` | 0.95 s | 0.35, 0.5 | 30 of 41 | 7.03 | 0.05 s |  | Make anew | numbers | short for 8 blocks, no echo, all bones set off at once |
-| `enrage` | 1.8 s | 0.25, 0.9 | 29 of 41 | 6.24 | 0.5 s |  | Fine | numbers |  |
+| `lunge` | 2.5 s | 1.3, 1.05 | 30 of 41 | 4.52 | 0.4 s |  | Fine | film | crouches, leaps, lands with its whole weight |
+| `ember_spit` | 1.8 s | 0.85, 0.65 | 29 of 41 | 3.96 | 0.25 s |  | Fine | film | rears up and spits |
+| `headbutt` | 0.95 s | 0.35, 0.5 | 30 of 41 | 7.03 | 0.05 s |  | Make anew | film | 8 blocks of stone throw the head in 0.35 s like a ram; the shoulders should wind up first and catch it |
+| `enrage` | 1.8 s | 0.25, 0.9 | 29 of 41 | 6.24 | 0.5 s |  | Fine | film | the head is thrown back, fire out of the open back |
 | `relight` | 2 s | 0.55, 0.8 | 30 of 41 | 5.24 | 1.1 s |  | Fine | numbers |  |
 | `burnout` | 3.2 s | loop | 28 of 41 | 0.82 | 0.55 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 0.1, 1.7 | 31 of 41 | 6.48 | 1.1 s |  | Fine | numbers |  |
@@ -490,14 +490,14 @@ The looks from Leather to Diamond were not filmed. Their `attack` and `death` ke
 | `run` | 1.14 s | loop | 24 of 56 | 1.23 | 0.24 s | 5 | Fine | numbers |  |
 | `angry` | 1.6 s | loop | 6 of 56 | 0.1 | 0 s | 5 | Fine | numbers |  |
 | `attack` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
-| `swipe` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
-| `veil` | 2.3 s | 1.45, 0.85 | 32 of 56 | 5.12 | 1.15 s | 5 | Fine | numbers |  |
-| `void_pull` | 2.5 s | 1.45, 1.05 | 33 of 56 | 5.02 | 0 s | 5 | Touch up | numbers | all bones set off at once |
+| `swipe` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Fine | film | one arm far back, then the whole body goes down with it |
+| `veil` | 2.3 s | 1.45, 0.85 | 32 of 56 | 5.12 | 1.15 s | 5 | Fine | film | covers its face and is gone |
+| `void_pull` | 2.5 s | 1.45, 1.05 | 33 of 56 | 5.02 | 0 s | 5 | Touch up | film | the arms open and beckon, but the body stands like a post |
 | `hurt` | 0.4 s | 0, 0.4 | 7 of 56 | 1.73 | 0 s | 4 | Touch up | numbers | a jerk of 0.4 s for 9.1 blocks |
 | `death` | 0.9 s | 0, 0.9 | 13 of 56 | 2.82 | 0.6 s | 5 | Fine | numbers |  |
-| `void_gaze` | 4.2 s | 4.15, 0.05 | 14 of 56 | 0.34 | 0.1 s | 4 | Touch up | numbers | no echo, all bones set off at once |
-| `rift_orbs` | 3 s | 2.95, 0.05 | 25 of 56 | 3.68 | 0.3 s | 5 | Touch up | numbers | no echo |
-| `enrage` | 1.8 s | 0.05, 0.85 | 29 of 56 | 8.43 | 0.2 s | 5 | Fine | numbers |  |
+| `void_gaze` | 4.2 s | 4.15, 0.05 | 14 of 56 | 0.34 | 0.1 s | 4 | Touch up | film | unmistakable, but 2 s without any movement; let the ribs breathe and the hands tremble |
+| `rift_orbs` | 3 s | 2.95, 0.05 | 25 of 56 | 3.68 | 0.3 s | 5 | Fine | film | the hands gather the orbs one by one |
+| `enrage` | 1.8 s | 0.05, 0.85 | 29 of 56 | 8.43 | 0.2 s | 5 | Touch up | film | curls up and tears open; good poses, too little time between them |
 | `eye_seals` | 0.8 s | 0, 0.4 | 10 of 56 | 3.46 | 0 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
 | `sightless` | 2.4 s | loop | 2 of 56 | 0.66 | 0 s | 5 | Fine | numbers |  |
 | `sightless_walk` | 1.17 s | loop | 24 of 56 | 1.2 | 0.53 s | 5 | Fine | numbers |  |
@@ -609,13 +609,13 @@ The looks from Leather to Diamond were not filmed. Their `attack` and `death` ke
 | `walk` | 3.2 s | loop | 39 of 96 | 0.07 | 0.4 s |  | Fine | numbers |  |
 | `hurt` | 0.4 s | 0, 0.4 | 9 of 96 | 0.16 | 0 s | 24 | Fine | numbers |  |
 | `death` | 1 s | 0.45, 0.5 | 26 of 96 | 1.72 | 0.25 s | 13 | Fine | numbers |  |
-| `iron_halo` | 1.8 s | 0.15, 1.6 | 38 of 96 | 6.03 | 0.59 s | 20 | Touch up | numbers | doesn't come home |
-| `crimson_verdict` | 6.3 s | 0.15, 5.75 | 49 of 96 | 5.98 | 0.64 s | 1 | Touch up | numbers | doesn't come home |
-| `blood_sigil` | 3 s | 1.75, 1 | 49 of 96 | 8.98 | 0.59 s | 2 | Touch up | numbers | doesn't come home |
-| `fang_line` | 1.7 s | 0.1, 1.35 | 39 of 96 | 5.9 | 0.31 s | 9 | Touch up | numbers | doesn't come home |
-| `dark_congregation` | 3.4 s | 0.3, 2.55 | 51 of 96 | 6.3 | 0.4 s | 2 | Touch up | numbers | doesn't come home |
-| `grimoire_pages` | 2.5 s | 2, 0.3 | 38 of 96 | 5.95 | 0.31 s | 8 | Touch up | numbers | no echo, doesn't come home |
-| `enrage` | 1.8 s | 0.7, 0.9 | 47 of 96 | 8.3 | 0.25 s | 6 | Touch up | numbers | doesn't come home |
+| `iron_halo` | 1.8 s | 0.15, 1.6 | 38 of 96 | 6.03 | 0.59 s | 20 | Fine | film | the wheel comes off its back and turns around it, nobody else could do it |
+| `crimson_verdict` | 6.3 s | 0.15, 5.75 | 49 of 96 | 5.98 | 0.64 s | 1 | Touch up | film | it hangs almost still while the beam sweeps for 4 s; the body should turn against its weight |
+| `blood_sigil` | 3 s | 1.75, 1 | 49 of 96 | 8.98 | 0.59 s | 2 | Fine | film | lifts the sign out of the ground and brings it down |
+| `fang_line` | 1.7 s | 0.1, 1.35 | 39 of 96 | 5.9 | 0.31 s | 9 | Touch up | film | one thin arm points; against such rows of stones the gesture is small |
+| `dark_congregation` | 3.4 s | 0.3, 2.55 | 51 of 96 | 6.3 | 0.4 s | 2 | Fine | film | rises, spreads four arms before the wheel, and they come |
+| `grimoire_pages` | 2.5 s | 2, 0.3 | 38 of 96 | 5.95 | 0.31 s | 8 | Touch up | film | one arm waves the pages on; the rest hangs |
+| `enrage` | 1.8 s | 0.7, 0.9 | 47 of 96 | 8.3 | 0.25 s | 6 | Fine | film | curls up around the wheel and is torn open |
 | `price_paid` | 1.5 s | 0.65, 0.6 | 28 of 96 | 0.77 | 0.05 s | 10 | Touch up | numbers | all bones set off at once |
 | `cast` | 1 s | loop | 9 of 96 | 0.09 | 0 s | 20 | Fine | numbers |  |
 | `spawn` | 2.5 s | 1.05, 1.15 | 24 of 96 | 1.18 | 0.78 s | 14 | Fine | numbers |  |
@@ -710,12 +710,12 @@ The looks from Leather to Diamond were not filmed. Their `attack` and `death` ke
 | `idle` | 8 s | loop | 11 of 66 | 0.88 | 4.35 s |  | Fine | numbers |  |
 | `walk` | 3.2 s | loop | 12 of 66 | 0.44 | 0.25 s |  | Fine | numbers |  |
 | `spawn` | 2.5 s | 1.65, 0.85 | 14 of 66 | 2.94 | 1.55 s |  | Fine | numbers |  |
-| `aimed_arrow` | 1.8 s | 0.95, 0.7 | 18 of 66 | 3.23 | 0.25 s |  | Fine | numbers |  |
-| `arrow_rain` | 2.3 s | 1.3, 0.2 | 18 of 66 | 4.2 | 0.4 s |  | Touch up | numbers | no echo |
-| `soul_lance` | 2.4 s | 1.35, 0.85 | 18 of 66 | 6.02 | 0.45 s |  | Fine | numbers |  |
-| `enrage` | 1.8 s | 0.05, 0.9 | 14 of 66 | 4.53 | 0.7 s |  | Fine | numbers |  |
-| `royal_guard` | 2.8 s | 1.7, 0.85 | 14 of 66 | 3.15 | 1.7 s |  | Fine | numbers |  |
-| `bone_prison` | 2.3 s | 1.3, 0.85 | 14 of 66 | 7.41 | 0.3 s |  | Fine | numbers |  |
+| `aimed_arrow` | 1.8 s | 0.95, 0.7 | 18 of 66 | 3.23 | 0.25 s |  | Touch up | film | the bow is drawn on the ground among the legs and hard to make out; raise it |
+| `arrow_rain` | 2.3 s | 1.3, 0.2 | 18 of 66 | 4.2 | 0.4 s |  | Touch up | film | sinks and holds still for 1 s; the bow should visibly point at the sky |
+| `soul_lance` | 2.4 s | 1.35, 0.85 | 18 of 66 | 6.02 | 0.45 s |  | Fine | film | the antlers light up branch by branch, then the shot |
+| `enrage` | 1.8 s | 0.05, 0.9 | 14 of 66 | 4.53 | 0.7 s |  | Fine | film | bends like a bow and springs up |
+| `royal_guard` | 2.8 s | 1.7, 0.85 | 14 of 66 | 3.15 | 1.7 s |  | Fine | film | goes into the ground and comes up with its guard |
+| `bone_prison` | 2.3 s | 1.3, 0.85 | 14 of 66 | 7.41 | 0.3 s |  | Touch up | numbers | in the film another shot came before it, so it wasn't properly seen |
 | `collapse` | 1 s | 0.65, 0.2 | 15 of 66 | 1.81 | 0 s |  | Touch up | numbers | all bones set off at once |
 | `death` | 0.9 s | 0.5, 0.35 | 15 of 66 | 2.05 | 0 s |  | Touch up | numbers | all bones set off at once |
 | `rebuild` | 1.5 s | 0.65, 0.55 | 15 of 66 | 2.7 | 0 s |  | Touch up | numbers | all bones set off at once |
@@ -813,13 +813,13 @@ The looks from Leather to Diamond were not filmed. Their `attack` and `death` ke
 | `idle` | 8 s | loop | 8 of 72 | 1.28 | 4.45 s |  | Fine | numbers |  |
 | `walk` | 2.4 s | loop | 27 of 72 | 2.04 | 0.4 s | 2 | Fine | numbers |  |
 | `reel` | 2 s | loop | 1 of 72 | 0 | 0 s | 2 | Fine | numbers |  |
-| `slash` | 1.3 s | 0.4, 0.05 | 30 of 72 | 12.39 | 0.05 s |  | Make anew | numbers | short for 5 blocks, no echo, all bones set off at once |
-| `web_pounce` | 2.8 s | 1.85, 0.65 | 37 of 72 | 4.02 | 1.85 s |  | Fine | numbers |  |
-| `silk_spit` | 1.7 s | 0.8, 0.7 | 12 of 72 | 3.28 | 0.05 s |  | Touch up | numbers | all bones set off at once |
-| `silk_lash` | 3.6 s | 3, 0.35 | 18 of 72 | 1.7 | 0.25 s |  | Touch up | numbers | no echo |
-| `ambush` | 1.4 s | 0.85, 0.2 | 30 of 72 | 4.39 | 0.55 s |  | Fine | numbers |  |
+| `slash` | 1.3 s | 0.4, 0.05 | 30 of 72 | 12.39 | 0.05 s |  | Touch up | film | the two raised legs are clear, the body drops with them; but the legs are back at once |
+| `web_pounce` | 2.8 s | 1.85, 0.65 | 37 of 72 | 4.02 | 1.85 s |  | Fine | film | the body sinks on its thread, then the leap |
+| `silk_spit` | 1.7 s | 0.8, 0.7 | 12 of 72 | 3.28 | 0.05 s |  | Touch up | film | the ball grows well; the legs don't take part |
+| `silk_lash` | 3.6 s | 3, 0.35 | 18 of 72 | 1.7 | 0.25 s |  | Fine | film | the body swings on its thread like a pendulum, nobody else could do it |
+| `ambush` | 1.4 s | 0.85, 0.2 | 30 of 72 | 4.39 | 0.55 s |  | Fine | film | lets itself down and fades away |
 | `ambush_drop` | 2.3 s | 0.1, 0.95 | 35 of 72 | 5.86 | 0.35 s |  | Fine | numbers |  |
-| `enrage` | 1.8 s | 0.8, 0.85 | 36 of 72 | 5.29 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `enrage` | 1.8 s | 0.8, 0.85 | 36 of 72 | 5.29 | 0.05 s |  | Touch up | film | all masks spread at once; one after the other would be more frightening |
 | `cocoon_spin` | 1.5 s | 1.15, 0.2 | 29 of 72 | 0.6 | 0.05 s | 2 | Touch up | numbers | all bones set off at once |
 | `cocoon` | 2 s | loop | 4 of 72 | 0.04 | 0 s | 2 | Fine | numbers |  |
 | `cocoon_heal` | 0.7 s | 0, 0.05 | 1 of 72 | 0 | 0 s | 2 | Touch up | numbers | short for 5 blocks |
@@ -925,14 +925,14 @@ The looks from Leather to Diamond were not filmed. Their `attack` and `death` ke
 | `walk` | 1 s | loop | 79 of 116 | 3.56 | 0.05 s |  | Fine | numbers |  |
 | `hurt` | 0.4 s | 0, 0.4 | 75 of 116 | 4.4 | 0.05 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5.7 blocks |
 | `death` | 0.9 s | 0.45, 0.25 | 80 of 116 | 3.9 | 0.15 s |  | Touch up | numbers | all bones set off at once |
-| `potion_bolt` | 1.6 s | 0.85, 0.55 | 79 of 116 | 11.05 | 0.1 s | 2 | Touch up | numbers | no echo, all bones set off at once |
-| `triple_hex` | 2.9 s | 1.85, 0.8 | 82 of 116 | 12.61 | 0.25 s |  | Fine | numbers |  |
-| `smoke_step` | 1.3 s | 0.7, 0.45 | 80 of 116 | 4.97 | 0.05 s |  | Make anew | numbers | short for 5.7 blocks, no echo, all bones set off at once |
-| `lantern_ray` | 6.2 s | 1.4, 4.8 | 81 of 116 | 3.3 | 0.15 s |  | Touch up | numbers | all bones set off at once |
-| `crow_swarm` | 1.8 s | 0.85, 0.85 | 79 of 116 | 5.2 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `potion_bolt` | 1.6 s | 0.85, 0.55 | 79 of 116 | 11.05 | 0.1 s | 2 | Fine | film | the cauldron flares above her before the throw |
+| `triple_hex` | 2.9 s | 1.85, 0.8 | 82 of 116 | 12.61 | 0.25 s |  | Touch up | film | three throws that look like one long one; each needs its own beat |
+| `smoke_step` | 1.3 s | 0.7, 0.45 | 80 of 116 | 4.97 | 0.05 s |  | Touch up | film | stands for 0.7 s, then sinks at once; wrap the wings around her first |
+| `lantern_ray` | 6.2 s | 1.4, 4.8 | 81 of 116 | 3.3 | 0.15 s |  | Fine | film | the lantern on high is the clearest warning of all |
+| `crow_swarm` | 1.8 s | 0.85, 0.85 | 79 of 116 | 5.2 | 0.05 s |  | Fine | film | bows deeply and throws the crows up |
 | `reckoning` | 0.9 s | loop | 81 of 116 | 4.18 | 0.05 s |  | Fine | numbers |  |
 | `relight` | 1.5 s | 1.35, 0.15 | 79 of 116 | 5.48 | 0 s | 1 | Touch up | numbers | all bones set off at once |
-| `enrage` | 1.8 s | 0.8, 0.8 | 78 of 116 | 12.03 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `enrage` | 1.8 s | 0.8, 0.8 | 78 of 116 | 12.03 | 0.15 s |  | Fine | film | the wings unfold, the flames follow |
 | `spawn` | 3 s | 1.45, 0.85 | 78 of 116 | 4.04 | 1.45 s | 1 | Fine | numbers |  |
 
 ## Witch netherite
@@ -1015,13 +1015,13 @@ The looks from Leather to Diamond were not filmed. Their `attack` and `death` ke
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 6 s | loop | 54 of 100 | 0.81 | 3.8 s |  | Touch up | numbers | jumps where the loop begins again |
 | `walk` | 1.2 s | loop | 54 of 100 | 1.38 | 0.1 s |  | Fine | numbers |  |
-| `cleave` | 1.6 s | 0.45, 0.7 | 17 of 100 | 18.45 | 0.27 s |  | Touch up | numbers | doesn't come home |
-| `raise_dead` | 2.75 s | 1.75, 0.8 | 54 of 100 | 10.07 | 1.15 s |  | Fine | numbers |  |
-| `chain_drag` | 2.4 s | 1.3, 0.6 | 16 of 100 | 20.97 | 0.25 s |  | Touch up | numbers | doesn't come home |
+| `cleave` | 1.6 s | 0.45, 0.7 | 17 of 100 | 18.45 | 0.27 s |  | Fine | film | rises to its full height and slams the ball down; heavy wind-up, fast blow |
+| `raise_dead` | 2.75 s | 1.75, 0.8 | 54 of 100 | 10.07 | 1.15 s |  | Fine | film | both arms drag the dead out of the ground, and they come as it bows |
+| `chain_drag` | 2.4 s | 1.3, 0.6 | 16 of 100 | 20.97 | 0.25 s |  | Fine | film | the chain circles overhead and is thrown from the hip |
 | `hurt` | 0.4 s | 0, 0.4 | 14 of 100 | 1.03 | 0 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5.6 blocks |
 | `death` | 0.9 s | 0.5, 0.4 | 44 of 100 | 2.79 | 0.37 s |  | Fine | numbers |  |
-| `grasping_dead` | 2.3 s | 1.3, 0.75 | 18 of 100 | 5.97 | 0.6 s |  | Touch up | numbers | doesn't come home |
-| `enrage` | 1.8 s | 0.45, 1.35 | 55 of 100 | 3.21 | 1.43 s |  | Touch up | numbers | doesn't come home |
+| `grasping_dead` | 2.3 s | 1.3, 0.75 | 18 of 100 | 5.97 | 0.6 s |  | Touch up | film | clear, but the arms come up again and stay half raised, as if it waited |
+| `enrage` | 1.8 s | 0.45, 1.35 | 55 of 100 | 3.21 | 1.43 s |  | Fine | film | folds in, bursts open, the ring leaves with the arms |
 | `stone_falls` | 1.2 s | 0.85, 0.35 | 18 of 100 | 0.91 | 0.27 s |  | Fine | numbers |  |
 | `unburdened` | 1.4 s | loop | 15 of 100 | 0.22 | 0.07 s |  | Fine | numbers |  |
 | `unburdened_walk` | 1 s | loop | 54 of 100 | 1.51 | 0.1 s |  | Fine | numbers |  |

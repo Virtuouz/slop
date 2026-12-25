@@ -36,6 +36,9 @@ her raised hands, left and right in turn. Why it works:
    so that the whole doesn't repeat visibly.
 7. **Players can read it.** The pose before a hit is unmistakable from where a player stands, and held.
    A nicer movement never shortens a warning. If it needs more time, it starts before the warning.
+8. **Weight is a longer wind-up, never a slow blow.** Whatever hits, a fist, a hammer or a tail, is always
+   fast in the moment it hits, however heavy it is. Between two blows in a row it is seen to be caught:
+   it slows down, the body leans against it, and then it comes back as fast as before.
 
 ### Numbers to start from
 
@@ -46,8 +49,9 @@ her raised hands, left and right in turn. Why it works:
 | 5 to 12 | 1.6 s | 0.6 s | 0.2 s | 4 |
 | 40 | 3 s | 0.9 s | 0.3 s | 1.5 |
 
-The first three are at least, the last is at most, in body heights a second. The tip of a long weapon may
-be faster. For the delay between neighbours in the chain of rule 2 take 0.05 to 0.1 s for a person and 0.1
+The first three are at least, the last is at most, in body heights a second. The last isn't for the blow
+itself (rule 8): what hits may be much faster, as may the tip of a long weapon. It is for everything else, above all
+for gestures like Celophane's that hit nobody. For the delay between neighbours in the chain of rule 2 take 0.05 to 0.1 s for a person and 0.1
 to 0.2 s for 40 blocks; each part of a strand of hair or a skirt adds about as much again. A flinch may be
 short, but then it moves only the head and shoulders, over what the body is doing.
 
@@ -106,6 +110,9 @@ Several names in one call share one start of the game. `--views front` leaves th
 
 The game runs slowly while it is filmed (`--rate 5`, ticks a second) and the film is put together at full
 speed, so a slow computer makes no difference. If the tool reports doubled pictures, lower the rate.
+
+For a single short clip without anything around it, as for the wiki, take one view and no `--old`:
+`--views player`. It has no title strip then. The world always has the same seed, and names, bars and hands are hidden.
 
 `--old <commit>` checks that commit out into a folder of its own, puts today's film tool into it and films
 there too. The folder is kept for the next time. `git worktree remove --force` deletes it.
