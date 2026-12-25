@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:copper",
+  "when": {"type": "slop_armor:open_sky"},
+  "lingers": 3
+}

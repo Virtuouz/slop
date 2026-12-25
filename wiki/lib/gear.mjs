@@ -35,7 +35,7 @@ export function gearPages(site) {
 
   const files = readFolder(site.texts, 'gear', problems), perType = readFolder(site.texts, 'weapons', problems);
   const NONE = { file: '', head: {}, intro: '', sections: new Map() };
-  const known = ['parts', 'weapon_effects', 'armor_effects', 'planned', ...Object.keys(PAGES)];
+  const known = ['parts', 'weapon_effects', 'armor_effects', 'trims', 'trim_materials', 'planned', ...Object.keys(PAGES)];
   for (const id of files.keys()) if (!known.includes(id)) problems.add(`wiki/texts/gear/${id}.md`, `no page reads this file. Known: ${known.join(', ')}`);
   function text(id, wanted, { from = files, folder = 'gear', fields = [], titled = id in PAGES } = {}) {
     const t = from.get(id), file = `wiki/texts/${folder}/${id}.md`;
@@ -52,9 +52,11 @@ export function gearPages(site) {
   const names = (map, what) => new Map([...map.values()].map(x => [x.id, `the ${what} ${x.name}`]));
   const partTexts = text('parts', names(gear.parts, 'part'));
   const effectTexts = text('weapon_effects', names(gear.effects, 'effect')), armorTexts = text('armor_effects', names(gear.armorEffects, 'armor effect'));
+  const listed = (map, what) => new Map([...map.values()].map(x => [x.id, `the ${what} ${words(x.id)}`]));
+  const trimTexts = text('trims', listed(gear.trims, 'trim pattern')), trimMaterialTexts = text('trim_materials', listed(gear.trimMaterials, 'trim material'));
   const gemTexts = text('gems', names(gear.gems, 'gem'));
   const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
-  const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['weight', 'the weight']]));
+  const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
   const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'armor of the highest tiers'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
   const hub = text('gear', new Map());
   const part = (t, id, ...lookups) => { const s = t.sections.get(id); return s ? say(s.text, `${t.file}, "${id}"`, ...lookups) : ''; };
@@ -160,7 +162,7 @@ export function gearPages(site) {
   const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, tier: FIRST_TIER } }));
   for (const id of perType.keys()) if (!gear.types.has(id)) problems.add(`wiki/texts/weapons/${id}.md`, `there is no weapon type "${id}". Known: ${[...gear.types.keys()].join(', ')}`);
   /** How a named weapon is put together. */
-  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), tier: tierOf(n.data.score[0]) });
+  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', tier: tierOf(n.data.score[0]) });
   const tierOf = score => Math.min(5, Math.floor(score * 5 + 1e-9) + 1);
 
   // Mistakes in the data or a missing file would only cause more messages below.
@@ -183,6 +185,7 @@ export function gearPages(site) {
     const controls = [
       select('Blade', 'blade', type.blades.map(of), first.blade), select('Handle', 'handle', type.handles.map(of), first.handle),
       select('Material', 'material', [...gear.materials.values()].map(m => [m.id, m.name]), first.material),
+      select('Handle of', 'handleMaterial', [['', 'The same'], ...[...gear.materials.values()].map(m => [m.id, m.name])], ''),
       select('Tier', 'tier', [1, 2, 3, 4, 5].map(n => [n, ROMAN[n]]), first.tier),
       open.length ? select('Named', 'named', [['', 'None'], ...open.map(n => [n.id, n.name])], '') : '',
       '<label class="check"><input type="checkbox" data-set="turn"> Turn slowly</label>', '<label class="check"><input type="checkbox" data-set="person"> Player for scale</label>', '<label class="check"><input type="checkbox" data-set="night"> Night</label>',
@@ -253,7 +256,7 @@ ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
 ${section('Tiers', html(weaponPage, 'tiers') + table(['Damage per hit', ...[1, 2, 3, 4, 5].map(n => `Tier ${ROMAN[n]}`)], types.map(t => [`<a href="${link(t.to)}">${escape(t.name)}</a>`, ...t.damage.map(d => range(d))])), 'tiers')}
 ${section('Rarity', html(weaponPage, 'rarity') + rarityTable(gear.rarities, others.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(weaponPage, 'effects') + entries(weaponEffects), 'effects')}
-${section('Materials', html(weaponPage, 'materials') + table(['Material', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), m.data.durability, escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
+${section('Materials', html(weaponPage, 'materials') + table(['Material', 'Family', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), m.data.durability, escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
 ${openNamed.length ? section('Named weapons', `${html(weaponPage, 'named')}<div class="cards">${openNamed.join('')}</div>`, 'named') : ''}
 ${section('The game’s own weapons, and other mods’', html(weaponPage, 'others'), 'others')}
 ${planned('weapons')}`,
@@ -301,12 +304,38 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
       ['Knockback resistance', k => (k.knockback_resistance ? `${percent(Math.abs(k.knockback_resistance))} ${k.knockback_resistance > 0 ? 'more' : 'less'}` : '')], ['Armor points', k => change(k.armor, 'less', 'more')],
     ].map(([label, of]) => [label, of(w.light), '', of(w.heavy)]).filter(r => r[1] || r[3]),
   ];
+  // Trims: the numbers of a pattern are the lists with one for each step.
+  const everyNth = n => (n === 0 ? '' : n === 1 ? 'all' : `every ${n}${{ 2: 'nd', 3: 'rd' }[n] || 'th'}`);
+  const blocksOf = n => `${number(n)} ${n === 1 ? 'block' : 'blocks'}`;
+  const STEPS = {
+    pull_items: ['Items come from', r => r.blocks.map(blocksOf)],
+    walk_while_using: ['Your speed is', r => r.speed.map(percent)],
+    shorten_harmful: ['Shorter by', r => r.part.map(percent)],
+    share_potions: ['Longer by', r => r.more.map(percent)],
+    night_eyes: ['Of Night Vision', r => r.sight.map(percent)],
+    piglin_friend: ['Pays double', r => r.double_every.map((n, i) => [everyNth(n), r.triple_every[i] ? `${everyNth(r.triple_every[i])} triple` : ''].filter(Boolean).join(', '))],
+  };
+  const trimSteps = t => {
+    if (t.data.strength) return ['Farther by', ...t.data.strength.map(blocksOf)];
+    const steps = STEPS[bare(t.data.rule.type)];
+    if (!steps) problems.add('wiki/lib/gear.mjs', `STEPS says nothing about the trim rule "${t.data.rule.type}"`);
+    return steps ? [steps[0], ...steps[1](t.data.rule)] : [];
+  };
+  const patterns = [...gear.trims.values()].map(t => {
+    const body = part(trimTexts, t.id, inside(t.data.rule || t.data));
+    found(`${words(t.id)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
+    return entry({ id: `trim-${t.id}`, name: words(t.id), text: blocks(body, link) });
+  });
+  const trimTable = table(['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], [...gear.trims.values()].map(t => [words(t.id), ...trimSteps(t).map(escape)]));
+  const trimMaterials = table(['Material', 'Counts as one piece more'], [...gear.trimMaterials.values()].map(m => [words(m.id), html(trimMaterialTexts, m.id, inside(m.data)).replace(/^<p>|<\/p>\s*$/g, '')]));
+
   page({
     to: PAGES.armor, ...back(armorPage),
     body: `${head(armorPage)}
 ${section('Tiers', html(armorPage, 'tiers') + table(['Tier', 'Which armor', 'Armor points of a piece'], [1, 2, 3, 4, 5].map(n => [ROMAN[n], n < 4 ? setNames(`slop_armor:found/${n}`) : `Only found: ${setNames('slop_armor:found/3')}`, n < 4 ? 'As usual' : `${number(worn.tiers[`tier_${n}_armor`])} more`])), 'tiers')}
 ${section('Rarity', html(armorPage, 'rarity') + rarityTable(gear.armorRarities, worn.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(armorPage, 'effects') + entries(armorEffects), 'effects')}
+${worn.trims.enabled ? section('Trims', html(armorPage, 'trims') + trimTable + entries(patterns), 'trims') + section('Materials of trims', html(armorPage, 'trim_materials') + trimMaterials, 'trim-materials') : ''}
 ${w.enabled ? section('Weight', html(armorPage, 'weight') + table(['', 'Light', 'Medium', 'Heavy'], weights), 'weight') : ''}
 ${planned('armor')}`,
   });

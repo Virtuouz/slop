@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.TextColor;
@@ -12,13 +13,21 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * What a weapon is made of: {@code data/<pack>/slop_weapons/material/<name>.json}. It sets
- * durability, looks, what repairs the weapon and what reworking it takes, never power.
+ * What a part is made of: {@code data/<pack>/slop_weapons/material/<name>.json}. It sets
+ * durability, looks, what repairs the weapon and what a new part takes, never power.
  *
  * @param items an item ID, or with {@code #} an item tag
- * @param swapCost how many of them the workbench takes to swap a part
+ * @param family what it is like, such as {@link MaterialFamily#BONE}; packs may name their own
+ * @param swapCost how many of them the workbench takes for a part
+ * @param weight how often it is rolled; one with 0 only comes from the workbench
  */
-public record Material(String items, int durability, TextColor color, int swapCost) {
+public record Material(
+        String items,
+        ResourceLocation family,
+        int durability,
+        TextColor color,
+        int swapCost,
+        int weight) {
     public boolean repairs(ItemStack stack) {
         if (items.startsWith("#")) {
             return stack.is(
@@ -48,6 +57,7 @@ public record Material(String items, int durability, TextColor color, int swapCo
                     RecordCodecBuilder.create(i ->
                             i.group(
                                             ITEMS.fieldOf("items").forGetter(Material::items),
+                                            MaterialFamily.FIELD.forGetter(Material::family),
                                             Codec.intRange(1, 1_000_000)
                                                     .fieldOf("durability")
                                                     .forGetter(Material::durability),
@@ -56,10 +66,15 @@ public record Material(String items, int durability, TextColor color, int swapCo
                                                     .forGetter(Material::color),
                                             Codec.intRange(0, 64)
                                                     .optionalFieldOf("swap_cost", 4)
-                                                    .forGetter(Material::swapCost))
+                                                    .forGetter(Material::swapCost),
+                                            Codec.intRange(0, 1_000_000)
+                                                    .optionalFieldOf("weight", 10)
+                                                    .forGetter(Material::weight))
                                     .apply(i, Material::new)),
                     "items",
+                    "family",
                     "durability",
                     "color",
-                    "swap_cost");
+                    "swap_cost",
+                    "weight");
 }

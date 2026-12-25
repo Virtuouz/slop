@@ -109,8 +109,8 @@ test('nothing gives a surprise away', () => {
     assert.deepEqual(leaks(site.read(f), words), [], f);
     assert.deepEqual(leaks(f, words), []);
   }
-  const hidden = issues.filter(i => [174, 229, 231].includes(i.number));
-  assert.equal(hidden.length, 3);
+  const hidden = issues.filter(i => [173, 174, 229, 231].includes(i.number));
+  assert.equal(hidden.length, 4);
   for (const i of hidden) {
     assert.ok(!site.read('progress/index.html').replace(/data-veil="[^"]*"/g, '').includes(`issues/${i.number}"`), `#${i.number} can be seen`);
     assert.ok(!site.read('search.json').includes(`#${i.number}"`));
@@ -119,7 +119,7 @@ test('nothing gives a surprise away', () => {
   const veils = [...site.read('surprises/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString());
   assert.ok(veils.some(v => v.includes(words[0])));
   const page = fs.readdirSync(path.join(site.out, 'surprise')).map(d => site.read(`surprise/${d}/index.html`));
-  assert.equal(page.length, 2);
+  assert.equal(page.length, 3);
   for (const p of page) {
     assert.match(p, /<title>A surprise · Slop wiki<\/title>/);
     assert.match(p, /property="og:title" content="A surprise"/);

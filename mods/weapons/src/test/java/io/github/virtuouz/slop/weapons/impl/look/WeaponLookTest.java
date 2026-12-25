@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
@@ -199,5 +200,126 @@ class WeaponLookTest {
             pixel++;
         }
         return pixel / picture.size();
+    }
+
+    @Test
+    void eachPartTakesTheColorOfItsOwnMaterial() {
+        MaterialColors red = MaterialColors.of(0xFF0000);
+        MaterialColors blue = MaterialColors.of(0x0000FF);
+        WeaponLook.Request request =
+                new WeaponLook.Request(
+                        "hammer",
+                        Optional.of(id("slop_weapons:maul_head")),
+                        Optional.of(id("slop_weapons:long_handle")),
+                        Optional.empty(),
+                        1);
+        int[] mixed =
+                WeaponLook.compose(SHIPPED, request, made(red, ""), made(blue, ""))
+                        .picture()
+                        .colors();
+        int[] allRed = WeaponLook.compose(SHIPPED, request, red).picture().colors();
+        int[] allBlue = WeaponLook.compose(SHIPPED, request, blue).picture().colors();
+        int head = 0;
+        int handle = 0;
+        for (int i = 0; i < mixed.length; i++) {
+            assertTrue(mixed[i] == allRed[i] || mixed[i] == allBlue[i], "pixel " + i);
+            if (allRed[i] != allBlue[i]) {
+                head += mixed[i] == allRed[i] ? 1 : 0;
+                handle += mixed[i] == allBlue[i] ? 1 : 0;
+            }
+        }
+        assertTrue(head > 20 && handle > 10, head + " and " + handle);
+    }
+
+    private static WeaponLook.Made made(MaterialColors colors, String family) {
+        return new WeaponLook.Made(colors, family);
+    }
+
+    /** The shipped files, and for some paths others of them. */
+    private static WeaponLook.Files with(Map<String, String> more) {
+        return new WeaponLook.Files() {
+            private ResourceLocation from(ResourceLocation file) {
+                for (var entry : more.entrySet()) {
+                    if (file.getPath().startsWith("weapon_looks/" + entry.getKey())) {
+                        return file.withPath(
+                                path -> path.replace(entry.getKey(), entry.getValue()));
+                    }
+                }
+                return file;
+            }
+
+            @Override
+            public Optional<WeaponLook.Image> image(ResourceLocation file) {
+                return SHIPPED.image(from(file));
+            }
+
+            @Override
+            public Optional<String> text(ResourceLocation file) {
+                return SHIPPED.text(from(file));
+            }
+        };
+    }
+
+    @Test
+    void aFamilyHasItsOwnPicturesAndElseThoseOfAll() {
+        WeaponLook.Files files = with(Map.of("sword/bone/straight_blade", "sword/cleaver_blade"));
+        WeaponLook.Request sword =
+                new WeaponLook.Request(
+                        "sword",
+                        Optional.of(id("slop_weapons:straight_blade")),
+                        Optional.of(id("slop_weapons:long_grip")),
+                        Optional.empty(),
+                        1);
+        int[] bone =
+                WeaponLook.compose(files, sword, made(IRON, "bone"), made(IRON, "bone"))
+                        .picture()
+                        .colors();
+        int[] metal =
+                WeaponLook.compose(files, sword, made(IRON, "metal"), made(IRON, "bone"))
+                        .picture()
+                        .colors();
+        assertTrue(!Arrays.equals(bone, metal), "The same blade");
+        // The handle has none for bone, and metal has none at all.
+        int[] plain = WeaponLook.compose(SHIPPED, sword, IRON).picture().colors();
+        assertTrue(Arrays.equals(metal, plain), "Not the usual picture");
+    }
+
+    @Test
+    void aHandleMayGrowToo() {
+        WeaponLook.Files files =
+                with(Map.of("hammer/growth/long_handle", "hammer/growth/maul_head"));
+        for (int tier : new int[] {2, 5}) {
+            WeaponLook.Request hammer =
+                    new WeaponLook.Request(
+                            "hammer",
+                            Optional.of(id("slop_weapons:grave_slab")),
+                            Optional.of(id("slop_weapons:long_handle")),
+                            Optional.empty(),
+                            tier);
+            assertTrue(
+                    !Arrays.equals(
+                            WeaponLook.compose(files, hammer, IRON).picture().colors(),
+                            WeaponLook.compose(SHIPPED, hammer, IRON).picture().colors()),
+                    "Tier " + tier);
+        }
+    }
+
+    @Test
+    void aWeaponWithoutPicturesTakesSharedOnesAndElseBlanks() {
+        // Slop Weapons' sword parts, put where every weapon finds them.
+        WeaponLook.Files shared = with(Map.of("part/", "sword/"));
+        WeaponLook.Request glaive =
+                new WeaponLook.Request(
+                        "glaive",
+                        Optional.of(id("slop_weapons:cleaver_blade")),
+                        Optional.of(id("slop_weapons:long_grip")),
+                        Optional.empty(),
+                        3);
+        assertSame(
+                look("sword", "slop_weapons:cleaver_blade", "slop_weapons:long_grip", 3),
+                WeaponLook.compose(shared, glaive, IRON));
+        assertSame(
+                look("sword", "gone:blade", "gone:handle", 3),
+                WeaponLook.compose(SHIPPED, glaive, IRON));
     }
 }

@@ -1137,6 +1137,13 @@
         ]
       },
       {
+        "name": "kinds",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
         "name": "named",
         "argument": false,
         "level": 2,

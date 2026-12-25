@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
+import io.github.virtuouz.slop.bosses.client.celophane.CelophaneFace;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKind;
@@ -11,6 +12,7 @@ public final class BossRenderers {
     private BossRenderers() {}
 
     public static void register() {
+        CelophaneFace.register();
         EntityRendererRegistry.register(Bosses.propType(), PropRenderer::new);
         for (FollowerKind kind : FollowerKinds.kinds()) {
             EntityRendererRegistry.register(

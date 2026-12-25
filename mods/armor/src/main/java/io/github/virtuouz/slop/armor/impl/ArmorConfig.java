@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param enabled off, nothing new is rolled; what has a roll keeps it
  * @param chances how often armor rolls, by where it comes from
  * @param excluded item IDs and mod IDs that never roll
+ * @param trims what armor trims do
  * @param weight what light and heavy armor change with the combat engine
  */
 public record ArmorConfig(
@@ -26,7 +27,8 @@ public record ArmorConfig(
         int gemsPerPiece,
         int rerollMaterials,
         int rerollLevels,
-        WeightSettings weight) {
+        WeightSettings weight,
+        Trims trims) {
     /**
      * @param fourArmor armor points a piece of tier IV has more than the item itself
      * @param fiveArmor the same for tier V
@@ -143,6 +145,30 @@ public record ArmorConfig(
                                 .apply(i, Effects::new));
     }
 
+    /**
+     * @param enabled off, trims only look good, as without this mod
+     * @param disabled patterns that do nothing
+     */
+    public record Trims(boolean enabled, List<ResourceLocation> disabled) {
+        static final Trims DEFAULT = new Trims(true, List.of());
+
+        private static final Codec<Trims> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Settings.setting("enabled", Codec.BOOL, DEFAULT.enabled)
+                                                .forGetter(Trims::enabled),
+                                        Settings.setting(
+                                                        "disabled",
+                                                        ResourceLocation.CODEC.listOf(),
+                                                        DEFAULT.disabled)
+                                                .forGetter(Trims::disabled))
+                                .apply(i, Trims::new));
+
+        public boolean allows(ResourceLocation pattern) {
+            return enabled && !disabled.contains(pattern);
+        }
+    }
+
     public static final ArmorConfig DEFAULT =
             new ArmorConfig(
                     true,
@@ -153,7 +179,8 @@ public record ArmorConfig(
                     2,
                     8,
                     10,
-                    WeightSettings.DEFAULT);
+                    WeightSettings.DEFAULT,
+                    Trims.DEFAULT);
 
     public static final Codec<ArmorConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -187,7 +214,9 @@ public record ArmorConfig(
                                                     DEFAULT.rerollLevels)
                                             .forGetter(ArmorConfig::rerollLevels),
                                     Settings.setting("weight", WeightSettings.CODEC, DEFAULT.weight)
-                                            .forGetter(ArmorConfig::weight))
+                                            .forGetter(ArmorConfig::weight),
+                                    Settings.setting("trims", Trims.CODEC, DEFAULT.trims)
+                                            .forGetter(ArmorConfig::trims))
                             .apply(i, ArmorConfig::new));
 
     private static ConfigFile<ArmorConfig> file;

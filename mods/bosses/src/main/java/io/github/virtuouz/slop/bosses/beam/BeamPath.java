@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 public sealed interface BeamPath {
     /** Onto one point. */
     static BeamPath at(Vec3 point) {
-        return new Points(List.of(point));
+        return new Points(List.of(point), false);
     }
 
     /** From point to point at an even speed, over the time the column stands. */
@@ -19,7 +19,12 @@ public sealed interface BeamPath {
         if (points.isEmpty()) {
             throw new IllegalArgumentException("a beam needs a point to aim at");
         }
-        return new Points(List.copyOf(points));
+        return new Points(List.copyOf(points), false);
+    }
+
+    /** As {@link #sweep}, but it sets off slowly and comes to rest slowly. */
+    static BeamPath glide(List<Vec3> points) {
+        return new Points(((Points) sweep(points)).points, true);
     }
 
     /**
@@ -39,13 +44,28 @@ public sealed interface BeamPath {
 
     /** The aim of each tick of a path of points, spread by length. */
     static List<Vec3> spread(List<Vec3> points, int ticks) {
+        return spread(points, ticks, false);
+    }
+
+    /** The share of the way that is behind it at this share of the time, setting off slowly. */
+    private static double glided(double time) {
+        // It gathers speed over this share of the time, and loses it over the same.
+        double soft = 0.3;
+        double left = Math.min(time, 1 - time);
+        double way = left < soft ? left * left / (2 * soft) : left - soft / 2;
+        way /= 1 - soft;
+        return time < 0.5 ? way : 1 - way;
+    }
+
+    static List<Vec3> spread(List<Vec3> points, int ticks, boolean glides) {
         double whole = 0;
         for (int i = 1; i < points.size(); i++) {
             whole += points.get(i).distanceTo(points.get(i - 1));
         }
         List<Vec3> aims = new ArrayList<>(ticks);
         for (int tick = 0; tick < ticks; tick++) {
-            double left = ticks == 1 ? 0 : whole * tick / (ticks - 1);
+            double time = ticks == 1 ? 0 : (double) tick / (ticks - 1);
+            double left = whole * (glides ? glided(time) : time);
             Vec3 aim = points.getLast();
             for (int i = 1; i < points.size(); i++) {
                 double leg = points.get(i).distanceTo(points.get(i - 1));
@@ -60,7 +80,7 @@ public sealed interface BeamPath {
         return aims;
     }
 
-    record Points(List<Vec3> points) implements BeamPath {}
+    record Points(List<Vec3> points, boolean glides) implements BeamPath {}
 
     record Following(Supplier<@Nullable Vec3> wanted, double speed) implements BeamPath {}
 }

@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
  * score is rolled, within its range.
  *
  * @param type a weapon type's ID
+ * @param handleMaterial the handle's, if it isn't the blade's
  * @param effects each with its share of the budget, which never shrinks
  * @param lore a line under the name in the tooltip
  * @param size the size it is held at, over its type's
@@ -27,6 +28,7 @@ public record Named(
         ResourceLocation blade,
         ResourceLocation handle,
         ResourceLocation material,
+        Optional<ResourceLocation> handleMaterial,
         List<RolledEffect> effects,
         Component name,
         Optional<Component> lore,
@@ -70,6 +72,9 @@ public record Named(
                                             ResourceLocation.CODEC
                                                     .fieldOf("material")
                                                     .forGetter(Named::material),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("handle_material")
+                                                    .forGetter(Named::handleMaterial),
                                             RolledEffect.CODEC
                                                     .listOf()
                                                     .optionalFieldOf("effects", List.of())
@@ -90,6 +95,7 @@ public record Named(
                     "blade",
                     "handle",
                     "material",
+                    "handle_material",
                     "effects",
                     "name",
                     "lore",

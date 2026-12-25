@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:eye",
+  "rule": {"type": "slop_armor:night_eyes", "sight": [0.4, 0.55, 0.7, 0.85, 1]}
+}
