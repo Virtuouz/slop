@@ -220,8 +220,8 @@ public record Look(
      * that a blow brings down, take longer to come home than a small change of pose.
      */
     public static int blendTicks(String before, String animation) {
-        // A row that ends with its first strike, for want of players: no clips are made for that.
-        if (before.startsWith("lightning_upbeat") && animation.startsWith("lightning_last")) {
+        // A row that ends early, for want of players: no clips are made for that.
+        if (animation.startsWith("lightning_down") && !before.startsWith("lightning_lift")) {
             return 6;
         }
         boolean raised = before.startsWith("lightning_") && !before.startsWith("lightning_down");

@@ -32,26 +32,26 @@ class CelophaneClipsTest {
     /** The clips of her lightning that follow each other, for a hand and the other one. */
     private static final List<List<String>> FOLLOW =
             List.of(
-                    List.of("wave_%s", "hold_%s"),
-                    List.of("reach_%s", "hold_%s"),
-                    List.of("hold_%s", "again_%s"),
-                    List.of("again_%s", "hold_%s"),
-                    List.of("hold_%s", "down_%s"),
-                    // Both hands, named by the one that gives the beat.
-                    List.of("upbeat_%s", "open_%s"),
-                    List.of("open_%s", "cross_%s"),
-                    List.of("cross_%s", "sweep_%s"),
-                    List.of("sweep_%s", "cross_%s"),
-                    List.of("open_%s", "last_%s_other"),
-                    List.of("sweep_%s", "last_%s_other"),
-                    List.of("cross_%s", "last_%s_beat"),
-                    List.of("last_%s_beat", "cut_%s_beat"),
-                    List.of("last_%s_other", "cut_%s_other"));
+                    List.of("wave_%s", "lift_%s"),
+                    List.of("reach_%s", "lift_%s"),
+                    List.of("lift_%s", "again_%s"),
+                    List.of("again_%s", "lift_%s"),
+                    List.of("lift_%s", "down_%s"),
+                    // Both hands, named by the one that calls the strikes.
+                    List.of("upbeat_%s", "rise_%s"),
+                    List.of("rise_%s", "inward_%s"),
+                    List.of("inward_%s", "outward_%s"),
+                    List.of("outward_%s", "inward_%s"),
+                    List.of("rise_%s", "last_%s_out"),
+                    List.of("outward_%s", "last_%s_out"),
+                    List.of("inward_%s", "last_%s_in"),
+                    List.of("last_%s_out", "fade_%s"),
+                    List.of("last_%s_in", "fade_%s"));
 
     /** The first and the last of them: she stands before and after. */
     private static final List<String> BEGIN = List.of("wave_%s", "reach_%s", "upbeat_%s");
 
-    private static final List<String> END = List.of("down_%s", "cut_%s_beat", "cut_%s_other");
+    private static final List<String> END = List.of("down_%s", "fade_%s");
 
     /** They follow without blending, so a difference would be a jump. In degrees and pixels. */
     @Test

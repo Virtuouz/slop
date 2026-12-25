@@ -385,12 +385,12 @@ public class LightningGameTest implements FabricGameTest {
                             clips.equals(
                                     List.of(
                                             "lightning_upbeat_right",
-                                            "lightning_open_right",
-                                            "lightning_cross_right",
-                                            "lightning_last_right_beat",
-                                            "lightning_cut_right_beat")),
+                                            "lightning_rise_right",
+                                            "lightning_inward_right",
+                                            "lightning_last_right_in",
+                                            "lightning_fade_right")),
                             "her clips: " + clips);
-                    scene.check(ringsBefore[0] == 0, "a ring before her finger pointed");
+                    scene.check(ringsBefore[0] == 0, "a ring before her hand was low");
                     scene.check(boss.animation().isEmpty(), "her hands are still up");
                     scene.end();
                 });
@@ -438,7 +438,7 @@ public class LightningGameTest implements FabricGameTest {
                                     before[0].matches("lightning_(wave|reach)_left"),
                                     "before the ring: " + before[0]);
                             scene.check(
-                                    boss.animation().equals("lightning_hold_left"),
+                                    boss.animation().equals("lightning_lift_left"),
                                     "with the ring: " + boss.animation());
                             scene.near(
                                     boss.aim(false).distanceTo(bolt.position()),

@@ -4,6 +4,9 @@ are in verdicts.json. A move without one is judged by the numbers alone, by judg
 
   measure.py                   the whole table
   measure.py celophane phase   prints the numbers of the clips whose model and name contain these words
+  measure.py --flow celophane hand_left lightning_wave_left lightning_lift_left ...
+                               how fast one bone moves through clips that follow each other: where it nearly stops, and
+                               whether its speed jumps from one clip to the next. (Not what the game adds to a clip.)
 """
 import fnmatch
 import json
@@ -233,8 +236,29 @@ def one(job):
     return name, [measure(model, clip.split(".")[-1], data, stand(clip)) for clip, data in clips.items()]
 
 
+def flow(name, bone, clips):
+    _, path, geo = next(j for j in files() if j[0] == name)
+    every, model, step = json.loads(path.read_text())["animations"], Model(geo), .025
+    ways, starts = [], []
+    for clip in clips:
+        tracks, n = tracks_of(every[clip]), round(every[clip]["animation_length"] / step)
+        places = [model.pose(tracks, step * i)[bone] for i in range(n + 1)]
+        starts.append(len(ways))
+        ways += [[(b - a) / step / model.height for a, b in zip(*pair)] for pair in zip(places, places[1:])]
+    speeds = [math.hypot(*w) for w in ways]
+    for clip, first, end in zip(clips, starts, starts[1:] + [len(ways)]):
+        part = speeds[first:end]
+        low = part.index(min(part))
+        jump = f", {math.dist(ways[first - 1], ways[first]):.2f} apart from the clip before" if first else ""
+        print(f"{clip}: {min(part):.2f} at {low * step:.2f} s to {max(part):.2f} at {part.index(max(part)) * step:.2f} s, "
+              f"in body heights a second{jump}")
+        print("  " + " ".join(f"{v:.2f}" for v in part[::4]))
+
+
 def main():
     words = sys.argv[1:]
+    if words[:1] == ["--flow"]:
+        return flow(words[1], words[2], words[3:])
     jobs = [j for j in files() if not words or words[0] in j[0]]
     with ProcessPoolExecutor() as pool:
         measured = dict(pool.map(one, jobs))

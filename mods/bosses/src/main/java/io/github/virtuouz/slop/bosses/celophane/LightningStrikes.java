@@ -22,15 +22,15 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Her quick attack. She points a finger, a ring shows on the ground there, and lightning strikes
- * it. One at a time at first, by a wave of the hand on that side. Later several in a row at where
- * players are heading, which she conducts like an orchestra with both hands, each strike cued by
- * the other hand than the one before, and never two waiting for the same player. Whether it is its
- * turn is for {@link CelophaneFight}.
+ * Her quick attack. A ring shows on the ground, and in the time until lightning strikes there, her
+ * hand is carried up from below, palm up, and offers the strike with a finger. One at a time at
+ * first, by the hand on that side. Later several in a row at where players are heading, which she
+ * conducts like an orchestra: one hand calls every strike, the other keeps the beat. Two never wait
+ * for the same player. Whether it is its turn is for {@link CelophaneFight}.
  *
- * <p>The moment a finger arrives is a cue: the tick in which the ring appears. Her clips begin and
- * end with cues and strikes, and are stretched to the time between them. They are made in {@code
- * art/scripts/celophane_lightning.mjs}, which says what each of them shows.
+ * <p>Her clips join at rings and strikes and are stretched to the time between them. In a row they
+ * go from strike to strike, for with several players the next ring shows before the last strike.
+ * They are made in {@code art/scripts/celophane_lightning.mjs}, which says what each of them shows.
  */
 public final class LightningStrikes {
     /** What the names of all her clips for this begin with. */
@@ -40,7 +40,7 @@ public final class LightningStrikes {
     private static final int RAISE = 30 + Look.blendTicks(CLIPS + "wave_right");
     private static final int BEAT = 16;
     private static final int DOWN = 42;
-    private static final int CUT = 56;
+    private static final int FADE = 72;
     // How long a clip's last pose is held if what comes next is late.
     private static final int HOLD = 40;
     // How fast she turns to where she strikes, in degrees a tick, and how quickly she gets there.
@@ -51,11 +51,14 @@ public final class LightningStrikes {
     // A step this long in one tick is not running, so nobody is led by it.
     private static final double JUMP = 1.5;
 
+    /** Where and in which tick a strike falls. */
+    private record Ring(Vec3 at, int falls) {}
+
     private enum Hands {
         HOME,
-        /** One of them is on its way to a cue. */
+        /** There is a ring to come. */
         COMING,
-        /** The last one cued is about to strike, and nothing is cued after it. */
+        /** The last ring of the turn shows, and is not struck yet. */
         HOLDING,
         SINKING
     }
@@ -80,16 +83,20 @@ public final class LightningStrikes {
     private Hands hands = Hands.HOME;
     // When the hands are home again.
     private int handsDone;
-    // Whether both work, and which one then gives the beat.
+    // Whether both work, as they do for a row.
     private boolean both;
-    private boolean leadRight;
-    private boolean first;
-    // The hand that points next, or did last, when, and at whom, if not at a place asked for.
+    // The hand that calls the strikes.
     private boolean rightHand;
+    // The next ring: when, and for whom, if not at a place asked for.
     private int cue;
     @Nullable private UUID cued;
-    // When the last one cast strikes.
-    private int falls;
+    // The rings that show, in the order in which they are struck.
+    private final Deque<Ring> rings = new ArrayDeque<>();
+    // In a row, whether the lift to its first strike has begun, whether the last strike was the outer
+    // one, and whether her last lift has begun.
+    private boolean risen;
+    private boolean outside;
+    private boolean lastLift;
     @Nullable private Vec3 facing;
     private float yaw;
     private float turning;
@@ -131,11 +138,14 @@ public final class LightningStrikes {
         if (left == 0 && wait > 0) {
             wait--;
         }
+        if (both && hands != Hands.HOME && hands != Hands.SINKING) {
+            conduct(boss, settings);
+        }
         switch (hands) {
             case HOME -> begin(boss, targets, settings, wanted);
             case COMING -> approach(boss, targets, settings);
             case HOLDING -> {
-                if (now >= falls) {
+                if (rings.isEmpty() || now >= rings.getLast().falls()) {
                     struck(boss, targets, settings, wanted);
                 }
             }
@@ -149,7 +159,7 @@ public final class LightningStrikes {
         face(boss);
     }
 
-    /** Lifts her hands if it is time to, so that the first finger arrives when the pause ends. */
+    /** Lifts her hands if it is time to, so that the first ring shows when the pause ends. */
     private void begin(
             Boss boss, List<ServerPlayer> targets, LightningSettings settings, boolean wanted) {
         if (!asked.isEmpty()) {
@@ -164,11 +174,13 @@ public final class LightningStrikes {
         } else {
             return;
         }
-        first = true;
+        rings.clear();
+        risen = false;
+        outside = true;
+        lastLift = false;
         plan(targets, RAISE);
         Vec3 at = place(targets, settings);
         rightHand = handFor(boss, at);
-        leadRight = rightHand;
         hands = Hands.COMING;
         if (facing == null) {
             yaw = boss.getYRot();
@@ -254,7 +266,7 @@ public final class LightningStrikes {
         return target.position().add(way.scale(ticks(settings.warningSeconds()) * settings.lead()));
     }
 
-    /** The finger follows whom it is meant for until it arrives, and then the ring appears. */
+    /** Her aim follows whom it is meant for, until the ring appears. */
     private void approach(Boss boss, List<ServerPlayer> targets, LightningSettings settings) {
         Vec3 at = place(targets, settings);
         if (at == null) {
@@ -269,7 +281,9 @@ public final class LightningStrikes {
             boss.stopAnimation();
             return;
         }
-        boss.aim(rightHand, at);
+        if (rings.isEmpty()) {
+            boss.aim(rightHand, at);
+        }
         facing = both ? middle(targets, at) : at;
         boolean waits = cued == null ? !pending.isEmpty() : pending.containsKey(cued);
         if (now >= cue && !waits) {
@@ -288,7 +302,7 @@ public final class LightningStrikes {
         return sum.scale(1.0 / targets.size());
     }
 
-    /** The ring appears, and her hands go on to what comes next. */
+    /** The ring appears, and the lift to the strike begins, unless a row is under way already. */
     private void strike(
             Boss boss, List<ServerPlayer> targets, LightningSettings settings, Vec3 at) {
         int warning = ticks(settings.warningSeconds());
@@ -311,29 +325,53 @@ public final class LightningStrikes {
         Bolt bolt = Bolts.call(boss, at, spec);
         if (bolt != null) {
             pending.put(cued == null ? UUID.randomUUID() : cued, bolt);
-            boss.aim(rightHand, bolt.position());
+            at = bolt.position();
         }
-        falls = now + warning;
-        boolean more = left > 0 && !targets.isEmpty() || !asked.isEmpty();
-        if (!both) {
-            hands = Hands.HOLDING;
-            stretch(boss, "hold" + side(rightHand), warning);
-        } else if (more) {
+        rings.add(new Ring(at, now + warning));
+        if (rings.size() == 1) {
+            boss.aim(rightHand, at);
+        }
+        if (!risen) {
+            risen = both;
+            stretch(boss, (both ? "rise" : "lift") + side(rightHand), warning);
+        }
+        if (both && (left > 0 && !targets.isEmpty() || !asked.isEmpty())) {
             plan(targets, Math.max(1, ticks(settings.gapSeconds())));
-            String clip = first ? "open" : rightHand == leadRight ? "sweep" : "cross";
-            first = false;
-            rightHand = !rightHand;
-            stretch(boss, clip + side(leadRight), cue - now);
         } else {
             left = 0;
             hands = Hands.HOLDING;
-            stretch(boss, "last" + side(leadRight) + struckBy(), warning);
         }
     }
 
-    /** The last one strikes: her hands come home, or point anew if that wouldn't be worth it. */
+    /** With a strike in a row, her hands go on to the next one. */
+    private void conduct(Boss boss, LightningSettings settings) {
+        if (rings.isEmpty() || now < rings.getFirst().falls()) {
+            return;
+        }
+        int coming = hands == Hands.HOLDING ? 0 : cued == null ? asked.size() : left;
+        if (rings.size() + coming < 2) {
+            // That was the last one.
+            return;
+        }
+        rings.removeFirst();
+        Ring next = rings.peekFirst();
+        int falls = next == null ? cue + ticks(settings.warningSeconds()) : next.falls();
+        if (next != null) {
+            boss.aim(rightHand, next.at());
+        }
+        lastLift = rings.size() + coming == 1;
+        String clip =
+                lastLift
+                        ? "last" + side(rightHand) + (outside ? "_out" : "_in")
+                        : (outside ? "inward" : "outward") + side(rightHand);
+        outside = !outside;
+        stretch(boss, clip, falls - now);
+    }
+
+    /** The last one strikes: her hands come home, or begin anew if that wouldn't be worth it. */
     private void struck(
             Boss boss, List<ServerPlayer> targets, LightningSettings settings, boolean wanted) {
+        rings.clear();
         if (!both) {
             boolean soon =
                     due(targets, settings, wanted) && !isRow(boss, settings) && wait < DOWN + RAISE;
@@ -348,17 +386,12 @@ public final class LightningStrikes {
                 return;
             }
         }
-        int time = both ? CUT : DOWN;
+        // A row whose players are gone before its last lift ends like a single strike.
+        int time = lastLift ? FADE : DOWN;
         hands = Hands.SINKING;
         handsDone = now + time + 1;
         facing = null;
-        String clip = both ? "cut" + side(leadRight) + struckBy() : "down" + side(rightHand);
-        boss.play(CLIPS + clip, time + 1);
-    }
-
-    /** Of the clips for the end of a row: which of the two hands had the last strike. */
-    private String struckBy() {
-        return rightHand == leadRight ? "_beat" : "_other";
+        boss.play(CLIPS + (lastLift ? "fade" : "down") + side(rightHand), time + 1);
     }
 
     private static String side(boolean right) {
@@ -433,6 +466,7 @@ public final class LightningStrikes {
     private void rest() {
         hands = Hands.HOME;
         left = 0;
+        rings.clear();
         facing = null;
     }
 
