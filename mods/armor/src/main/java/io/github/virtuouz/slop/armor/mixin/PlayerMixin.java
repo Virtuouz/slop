@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Where linings and families change what a player does. */
+/** Where linings and sets change what a player does. */
 @Mixin(Player.class)
 public abstract class PlayerMixin {
     @ModifyReturnValue(method = "canEat", at = @At("RETURN"))

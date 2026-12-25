@@ -72,6 +72,7 @@ public final class Families {
         private int ribs;
         private boolean armsReady;
         private int stepRests;
+        private boolean jumped;
         private float lost;
     }
 
@@ -138,6 +139,10 @@ public final class Families {
         state.way = moved.lengthSqr() > 1e-6 && moved.lengthSqr() < 4 ? moved : Vec3.ZERO;
         if (state.stepRests > 0) {
             state.stepRests--;
+        }
+        if (state.jumped) {
+            state.jumped = false;
+            step(player, state);
         }
         rib(player, state, worn);
         if (!worn) {
@@ -308,14 +313,19 @@ public final class Families {
 
     // ---- Rift
 
-    /** The player leaves the ground by their own jump. */
+    /**
+     * The player leaves the ground by their own jump. The game is still checking their movement
+     * then and would put them back, so the step waits for the end of the tick.
+     */
     public static void jump(ServerPlayer player) {
         State state = STATES.get(player);
-        if (state == null
-                || state.stepRests > 0
-                || !player.isShiftKeyDown()
-                || player.isPassenger()
-                || Held.is(player)) {
+        if (state != null && player.isShiftKeyDown()) {
+            state.jumped = true;
+        }
+    }
+
+    private static void step(ServerPlayer player, State state) {
+        if (state.stepRests > 0 || player.isPassenger() || Held.is(player)) {
             return;
         }
         Optional<Bonus.ThinPlace> bonus = bonus(player, Bonus.ThinPlace.class);
@@ -391,7 +401,15 @@ public final class Families {
         shards(player, at.add(0, 1, 0), 24, 0.6);
         player.serverLevel()
                 .sendParticles(
-                        ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 30, 0.2, 0.6, 0.2, 0.03);
+                        ParticleTypes.REVERSE_PORTAL,
+                        at.x,
+                        at.y + 1,
+                        at.z,
+                        30,
+                        0.2,
+                        0.6,
+                        0.2,
+                        0.03);
     }
 
     /** Where the player comes out there are only these, low down, or they would hide the view. */

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** What a piece of our own armor says about its lining and its family. */
+/** What a piece of our own armor says about its lining and its set. */
 public final class ShellTooltip {
     private ShellTooltip() {}
 

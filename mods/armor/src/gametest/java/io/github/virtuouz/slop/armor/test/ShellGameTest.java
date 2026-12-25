@@ -15,8 +15,11 @@ import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -24,6 +27,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -43,10 +48,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Our own armor: what it is worth, what a family does, and swapping shells and linings. */
+/** Our own armor: what it is worth, what a set does, and swapping linings. */
 public final class ShellGameTest implements FabricGameTest {
     private static final ResourceLocation BONE = SlopArmor.id("bone_set");
     private static final ResourceLocation RIFT = SlopArmor.id("rift_set");
+    private static final Set<ServerPlayer> JOINED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final ResourceLocation MARROW = SlopArmor.id("marrow_fat");
     private static final ResourceLocation PELT = SlopArmor.id("winter_pelt");
 
@@ -294,12 +300,36 @@ public final class ShellGameTest implements FabricGameTest {
     private static double step(GameTestHelper helper, ServerPlayer player) {
         player.setPos(helper.absoluteVec(new Vec3(4, 2, 1.4)));
         Families.tick(player);
-        player.setPos(helper.absoluteVec(new Vec3(4, 2, 1.5)));
-        Families.tick(player);
-        player.setShiftKeyDown(true);
-        player.jumpFromGround();
-        player.setShiftKeyDown(false);
+        jump(player, 0.1);
         return helper.relativeVec(player.position()).z - 1.5;
+    }
+
+    /** As the player's game tells it: the server checks each move, and may put the player back. */
+    private static void jump(ServerPlayer player, double south) {
+        Vec3 from = player.position();
+        // Where the player joined. Until that is answered, the server ignores all moves.
+        if (JOINED.add(player)) {
+            answerTeleport(player);
+        }
+        player.setPos(from);
+        player.setOnGround(true);
+        player.connection.resetPosition();
+        player.setShiftKeyDown(true);
+        player.connection.handleMovePlayer(
+                new ServerboundMovePlayerPacket.Pos(from.x, from.y + 0.42, from.z + south, false));
+        Families.tick(player);
+        player.setShiftKeyDown(false);
+        if (player.position().distanceTo(from) > 1) {
+            answerTeleport(player);
+        }
+    }
+
+    /** All but the number of the last teleport are ignored. */
+    private static void answerTeleport(ServerPlayer player) {
+        for (int id = 0; id < 20; id++) {
+            player.connection.handleAcceptTeleportPacket(
+                    new ServerboundAcceptTeleportationPacket(id));
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -336,9 +366,7 @@ public final class ShellGameTest implements FabricGameTest {
         Mob zombie = zombie(helper, 5.5);
         hit(helper, player, zombie);
         Vec3 rib = Families.ribOf(player).orElseThrow();
-        player.setShiftKeyDown(true);
-        player.jumpFromGround();
-        player.setShiftKeyDown(false);
+        jump(player, 0);
         helper.assertTrue(
                 player.position().multiply(1, 0, 1).distanceTo(rib.multiply(1, 0, 1)) < 1,
                 "Not at the rib");
