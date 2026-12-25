@@ -22,3 +22,5 @@ Frater 474 have their models.
 - The world remembers which of these bosses were slain, and each player which fights they were in.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
 - Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
+- A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
+  shaders: `/slop_bosses hole`.
