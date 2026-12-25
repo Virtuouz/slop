@@ -1,5 +1,8 @@
 # Unreleased
 
+- Two named sets, Dead King's Embrace (heavy) and The Absent (light), with a look for each of the five
+  tiers and bonuses for two and four pieces.
+- Eight linings, and swapping them at a workbench.
 - Armor trims do something. The more pieces share a pattern, the stronger it is, and under a condition
   the material counts as one piece more. Seven patterns so far: Shaper, Coast, Sentry, Ward, Host, Eye
   and Snout. Data packs can change them and add their own, and `trims` in the config switches them off.

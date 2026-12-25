@@ -98,7 +98,7 @@ public final class TrimGameTest implements FabricGameTest {
         return stack;
     }
 
-    private static ArmorTrim trim(GameTestHelper helper, String pattern, String material) {
+    static ArmorTrim trim(GameTestHelper helper, String pattern, String material) {
         var registries = helper.getLevel().registryAccess();
         return new ArmorTrim(
                 registries

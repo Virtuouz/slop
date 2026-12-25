@@ -12,6 +12,7 @@
 // The bone "look" is never moved: the game turns it to the target.
 import{clip}from'./celophane_anims.mjs';
 import{add,sub,mul,dot,len,euler}from'./bula_lib.mjs';
+import{attacks}from'./bula_attacks.mjs';
 
 const ARMS=['right_1','right_2','right_3','right_4','left_1','left_2','left_3','left_4'],side=n=>n.startsWith('right')?1:-1;
 const HELD={right_1:'solid',right_2:'moon',right_3:'blossom',left_1:'shell',left_2:'staff',left_3:'sun'};
@@ -186,5 +187,6 @@ export function animate(m){
   const free=ease((t-.65)/1.1),rise=ease((t-1.3)/2),from=world({},'spirit');goTo(now,'spirit',add(from,[0,10*free+70*rise,-26*free]));face(now,'spirit',[Math.cos(rise*2.6),0,-Math.sin(rise*2.6)],[0,1,0]);
   const own=parentOf(now,'spirit').k;Sc(now,'spirit',(1+1.5*free)*(1-ease((t-2.95)/.42))/own);
   R(now,'spirit_arm',0,0,45*at(t,[1,0],[1.9,1]));R(now,'spirit_head',0,0,-18*free);R(now,'spirit_tail',26*S(t*5)*rise);return now},20);
+ Object.assign(out,attacks({m,clip,bone,world,face,goTo,ground,R,Pm,Sc,at,ease,idle,ARMS,WHEEL,side,names}));
  for(const A of Object.values(out))for(const b of Object.keys(A.keys)){bone(b);if(b=='look')throw Error('look is the game\'s')}
  return out}

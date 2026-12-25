@@ -1,0 +1,8 @@
+{
+  "does": "stay_in_death",
+  "amount": 1,
+  "material": {
+    "item": "minecraft:ghast_tear"
+  },
+  "cost": 1
+}

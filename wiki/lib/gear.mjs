@@ -1,6 +1,7 @@
 // The pages about weapons, gems and armor, and where to find them. What there is comes from
 // gearfacts.mjs, so a new part, gem or effect shows up by itself and asks for its text.
 import fs from 'node:fs';
+import { setPages, setTexts } from './sets.mjs';
 import { Creature } from '../site/model.js';
 import { forge } from '../site/weapon.js';
 import { draw } from './draw.mjs';
@@ -15,7 +16,7 @@ const bare = id => id.replace(/^#?.*:/, '');
 const percent = share => `${number(share * 100)}%`;
 /** Which tier is shown before anyone chooses. */
 const FIRST_TIER = 3;
-const PAGES = { gear: 'gear/', weapons: 'gear/weapons/', gems: 'gear/gems/', armor: 'gear/armor/', finding: 'gear/finding/' };
+const PAGES = { gear: 'gear/', weapons: 'gear/weapons/', gems: 'gear/gems/', armor: 'gear/armor/', sets: 'gear/sets/', finding: 'gear/finding/' };
 const SOURCES = { chest: 'Chests, vaults, archaeology', fishing: 'Fishing', trade: 'Trading', crafted: 'Crafting', mob: 'A mob that came with it', boss: 'A boss' };
 
 /**
@@ -58,6 +59,7 @@ export function gearPages(site) {
   const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
   const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
   const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'armor of the highest tiers'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
+  const setsPage = text('sets', setTexts(facts.armor));
   const hub = text('gear', new Map());
   const part = (t, id, ...lookups) => { const s = t.sections.get(id); return s ? say(s.text, `${t.file}, "${id}"`, ...lookups) : ''; };
   const html = (t, id, ...lookups) => blocks(part(t, id, ...lookups), link);
@@ -359,12 +361,14 @@ ${section('A new roll at the anvil', html(findPage, 'anvil') + table(['', 'Takes
 ${planned('finding')}`,
   });
 
+  setPages(site, setsPage);
+
   // All of it
 
   const firstLine = t => escape(plain(say(t.intro, t.file)).split('. ')[0].replace(/\.?$/, '.'));
   page({
     to: PAGES.gear, ...back(hub), image: types[0].picture,
-    body: `${head(hub)}<section class="part"><div class="cards">${[[weaponPage, 'weapons'], [gemTexts, 'gems'], [armorPage, 'armor'], [findPage, 'finding']].map(([t, id]) => `<a href="${link(PAGES[id])}" class="card wide"><b>${escape(t.head.title)}</b><span>${firstLine(t)}</span></a>`).join('')}</div></section>
+    body: `${head(hub)}<section class="part"><div class="cards">${[[weaponPage, 'weapons'], [gemTexts, 'gems'], [armorPage, 'armor'], [setsPage, 'sets'], [findPage, 'finding']].map(([t, id]) => `<a href="${link(PAGES[id])}" class="card wide"><b>${escape(t.head.title)}</b><span>${firstLine(t)}</span></a>`).join('')}</div></section>
 ${section('Weapons in 3D', typeCards)}${planned()}`,
   });
 
