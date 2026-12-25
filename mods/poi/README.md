@@ -253,6 +253,23 @@ In the package `world`, two parts are meant to be replaced, both named in `PoiWo
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
 `Canvas`, which can't be read, so the order of chunks can't matter.
 
+## `/slop_poi locate`
+
+`/locate structure` stands still the whole server while it searches, for a rare place for seconds.
+`/slop_poi locate <structure>` (operators) takes the same names and tags, goes through the same
+chunks in the same order and answers the same way, but searches on another thread. It says at once
+that it is searching, and gives up after the same 100 rings. A new search replaces the last one of
+whoever asked, and it ends when they leave.
+
+A chunk that was saved is read. For any other, the search does what generating it would do, and
+keeps nothing: no chunk is made. It can differ from `/locate` where
+
+- a chunk was made and not yet saved, and the settings were changed since;
+- another mod changes how the game generates or looks for structures;
+- a structure set places them in rings, as strongholds are, which it leaves out.
+
+With the Slop core the search is one of its jobs, without it the mod uses a thread of its own.
+
 ## The planner
 
 The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of

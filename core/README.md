@@ -4,9 +4,37 @@ The library the Slop mods share. The jar of every mod that uses it contains it. 
 nothing a player notices.
 
 It has config files with `/slop reload`, the interfaces through which mods meet without knowing each
-other (`api.combat`, `api.loot`), the world's memory (`api.memory`), and gates that open once it
-remembers something (`api.gate`). And it has what all gear shares: rarity, effects, gems, rolling
-and re-rolling (`api.gear`).
+other (`api.combat`, `api.loot`), the world's memory (`api.memory`), jobs (`api.jobs`) and gates that
+open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
+gems, rolling and re-rolling (`api.gear`).
+
+## Jobs: heavy work beside the server thread
+
+A job has three steps: **copy** what is needed on the server thread, **calculate** on one of the
+core's own threads without touching the world, and **apply** the result on the server thread.
+
+```java
+Jobs.job(MOD_ID, "paths")
+        .key(mob.getUUID())                   // a newer job with this key replaces the older
+        .wanted(Wanted.alive(mob))            // also loaded(level, chunk) and online(player)
+        .copy(() -> new Around(...))          // a record that implements Snapshot
+        .calculate((around, cancel) -> ...)
+        .apply(result -> ...)
+        .submit(server);                      // false if it wasn't taken
+```
+
+- A result that is no longer wanted is dropped, and so is everything when the server stops, which
+  doesn't wait for the threads.
+- Results of one mod and name are applied in the order the jobs were submitted. In which tick
+  depends on the machine.
+- One or two threads at low priority, and at most 256 waiting jobs, 64 of one mod. Mods take turns.
+- An error is logged with the mod and the job's name and ends only that job.
+- `/slop perf report` shows each job's numbers waiting, running, done, dropped, refused and failed,
+  and its time as the part `job: <name>`.
+- In a development environment a level, chunk or entity in the snapshot or among the lambda's
+  captured values is refused. `Jobs` says what that check can't see.
+
+Work that must stay on the server thread, such as changing blocks, is not for jobs.
 
 ## The world's memory
 
