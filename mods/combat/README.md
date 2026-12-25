@@ -166,6 +166,50 @@ takes your hands down, and others see you tumble. Hitboxes never change with a p
 another mod adds, a weapon being eaten or drawn like a bow, and a player in a state without a pose
 all move as in vanilla.
 
+### Drawn animations
+
+A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
+body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
+view then shows the arm too. It never changes what an attack does or when.
+
+The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs to the moveset
+`<namespace>:<name>`. So a new kind of weapon needs a moveset and this file, and no code:
+
+| Part | What it is |
+|---|---|
+| `light` | The light combo: a list of attacks, each a list of keys. The only part that must be there |
+| `heavy` | The heavy attack's keys. Without it, the last light attack's |
+| `ready` | The pose of standing with the weapon in peace |
+| `fight` | The pose of standing in a fight, until 5 seconds after the last blow. Without it, `ready` |
+| `sprint` | The pose of carrying it in a sprint. Without it, `ready` |
+| `block`, `perfect` | The pose of blocking, and the jolt of a perfect block |
+
+A key is a pose with a time, `at`. The time is told by the attack: `-1` is the attack key pressed, `0`
+the swing's start, `1` its hit and `2` its end. The game stretches that to the weapon's attack speed.
+In a pose, everything is seen from the player and mirrored for left-handed ones: to the weapon's side,
+up, and forward. Places are in the player model's pixels, 32 to a player's height, up from the ground.
+What a pose leaves out stays as in the stance, and what a key leaves out moves on from the key before
+to the one after.
+
+| In a pose | Meaning |
+|---|---|
+| `hips` | How far the hips are moved from standing straight: side, up, forward |
+| `turn` | How far hips and chest are turned to the weapon's side, in degrees |
+| `lean` | How far the chest leans forward and to the weapon's side, in degrees |
+| `hand`, `other_hand` | Where the fists are. Elbows follow by themselves |
+| `front_foot`, `rear_foot` | Where the feet are when standing. The front one is across from the weapon. Knees follow |
+| `blade` | Where the blade points: degrees to the weapon's side, and up. Past 90 it points back over the head |
+| `flat` | The direction in which the blade's flat side faces |
+| `view_hand`, `view_blade`, `view_flat` | The same in the player's own view. `view_hand` is in blocks from the eyes |
+| `aim` | How far the upper body follows the look, 0 to 1 |
+
+Walking, sprinting, sneaking, jumping and landing are added to the pose. Whatever begins goes on from
+the pose and the speed the body has. A file with a mistake is reported in the log, saying where, and
+its weapons use the worked-out poses. A pair of weapons always does.
+
+Each player can turn drawn animations off for their own game with `drawn_animations` in
+`config/slop_combat_client.json`.
+
 ## Blocking
 
 Hold the use key with a weapon to block. A click that would do something else does that instead:
