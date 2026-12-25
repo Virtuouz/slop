@@ -409,6 +409,67 @@
         ]
       },
       {
+        "name": "bula",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "peel",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "share",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "seconds",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "sleep",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "instrument",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "wake",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "instrument",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "doom",
         "argument": false,
         "level": 2,
