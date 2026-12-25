@@ -101,7 +101,7 @@ final class BeamRenderer {
                 orb(
                         mesh,
                         start,
-                        (narrow ? mouth * 1.1 : radius * 1.25) * Math.min(1, 0.5 + column / 8),
+                        (narrow ? mouth * 0.55 : radius * 1.25) * Math.min(1, 0.5 + column / 8),
                         WHITE,
                         PINK,
                         age,
@@ -385,7 +385,7 @@ final class BeamRenderer {
         double size = mouth > 0 ? mouth * (0.1 + 0.75 * share * share) : radius * 1.25 * grown;
         orb(mesh, start, size, blend(rgb, WHITE, 0.45), rgb, age, soft);
         // Motes fall in from as far as the light asks for.
-        double reach = mouth > 0 ? mouth * 3 : radius;
+        double reach = mouth > 0 ? mouth * 2 : radius;
         mesh.begin(BeamTextures.plain, true);
         int motes = (int) (90 + 170 * share);
         for (int i = 0; i < motes; i++) {

@@ -56,7 +56,7 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
                             .apply(i, BeamClearStep::new));
 
     // From the middle of her head's hitbox to the opening of her face.
-    private static final Vec3 FACE = new Vec3(0, -0.9, 0.3);
+    private static final Vec3 FACE = new Vec3(0, -0.3, -0.3);
 
     // The beams of running scenes. They are not saved: after a restart one is fired again.
     private static final Map<UUID, BeamHandle> FIRED = new ConcurrentHashMap<>();
