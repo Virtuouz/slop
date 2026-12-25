@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.core;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
+import io.github.virtuouz.slop.core.impl.perf.Recorder;
+import io.github.virtuouz.slop.core.impl.perf.SharedParts;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,6 +18,9 @@ public final class SlopCore implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Recorder.register();
+        // For mods that don't use the core.
+        FabricLoader.getInstance().getObjectShare().put(MOD_ID + ":perf", new SharedParts());
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> SlopCommand.register(dispatcher));
     }

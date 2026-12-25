@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.core.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PerfChunkSourceMixin",
+    "PerfEntityTickMixin",
+    "PerfLevelMixin",
+    "PerfPacketEncoderMixin",
+    "PerfPathFinderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

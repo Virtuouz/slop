@@ -2,13 +2,14 @@ package io.github.virtuouz.slop.core.impl;
 
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.impl.perf.PerfCommand;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
-/** {@code /slop reload} reads every Slop config file again. */
+/** {@code /slop reload} reads every Slop config file again; {@code /slop perf} measures. */
 public final class SlopCommand {
     private SlopCommand() {}
 
@@ -18,7 +19,8 @@ public final class SlopCommand {
                         .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(
                                 Commands.literal("reload")
-                                        .executes(context -> reload(context.getSource()))));
+                                        .executes(context -> reload(context.getSource())))
+                        .then(PerfCommand.command()));
     }
 
     private static int reload(CommandSourceStack source) {
