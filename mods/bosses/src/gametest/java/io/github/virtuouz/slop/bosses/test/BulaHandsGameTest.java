@@ -15,7 +15,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -458,8 +461,51 @@ public final class BulaHandsGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void oneAttackerGainsNothingByOtherMeans(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 467);
+        ServerPlayer one = sturdy(scene, 0, 6);
+        ServerPlayer two = sturdy(scene, 3, 6);
+        Boss boss = scene.still("bula", 0, -14);
+        scene.after(
+                READY,
+                () -> {
+                    var from = scene.level.damageSources();
+                    Arrow first = arrow(scene, one);
+                    Arrow second = arrow(scene, one);
+                    boss.invulnerableTime = 0;
+                    counts(scene, boss, from.arrow(first, one), true, "An arrow");
+                    counts(scene, boss, from.arrow(second, one), false, "Another of that shot");
+                    counts(scene, boss, from.trident(second, one), false, "A thrown one");
+                    counts(scene, boss, from.playerAttack(one), false, "Their other weapon");
+                    Wolf wolf = EntityType.WOLF.create(scene.level);
+                    wolf.setOwnerUUID(one.getUUID());
+                    wolf.setTame(true, false);
+                    counts(scene, boss, from.mobAttack(wolf), false, "Their wolf");
+                    wolf.setOwnerUUID(two.getUUID());
+                    counts(scene, boss, from.mobAttack(wolf), true, "The wolf of another");
+                    counts(scene, boss, from.playerAttack(two), false, "And its owner");
+                    counts(scene, boss, from.magic(), true, "What nobody dealt");
+                    counts(scene, boss, from.cactus(), false, "More that nobody dealt");
+                    counts(scene, boss, from.playerAttack(one), false, "The first one, still");
+                    scene.end();
+                });
+    }
+
+    private static Arrow arrow(Scene scene, ServerPlayer by) {
+        return new Arrow(scene.level, by, new ItemStack(Items.ARROW), null);
+    }
+
+    private static void counts(
+            Scene scene, Boss boss, DamageSource source, boolean should, String what) {
+        float before = boss.getHealth();
+        boss.hurt(source, 20);
+        scene.check(
+                boss.getHealth() < before == should, what + (should ? " counts" : " doesn't"));
+    }
+
     private static double shot(Scene scene, Boss boss, ServerPlayer by) {
-        Arrow arrow = new Arrow(scene.level, by, new ItemStack(Items.ARROW), null);
+        Arrow arrow = arrow(scene, by);
         boss.invulnerableTime = 0;
         float before = boss.getHealth();
         boss.hurt(scene.level.damageSources().arrow(arrow, by), 20);
