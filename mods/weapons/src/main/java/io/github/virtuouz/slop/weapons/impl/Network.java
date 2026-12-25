@@ -153,16 +153,17 @@ public final class Network {
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> send(handler.player, Settings.own()));
         // There is no event for /slop reload.
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % 40 != 0) {
-                return;
-            }
-            Settings now = Settings.own();
-            if (!now.equals(sent)) {
-                sent = now;
-                server.getPlayerList().getPlayers().forEach(player -> send(player, now));
-            }
-        });
+        ServerTickEvents.END_SERVER_TICK.register(
+                Parts.SETTINGS.server(server -> {
+                    if (server.getTickCount() % 40 != 0) {
+                        return;
+                    }
+                    Settings now = Settings.own();
+                    if (!now.equals(sent)) {
+                        sent = now;
+                        server.getPlayerList().getPlayers().forEach(player -> send(player, now));
+                    }
+                }));
     }
 
     private static void skill(ServerPlayer player) {

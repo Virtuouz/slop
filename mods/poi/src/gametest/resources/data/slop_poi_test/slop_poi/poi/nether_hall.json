@@ -1,0 +1,11 @@
+{
+  "purpose": "slop_poi_test:watchtower",
+  "styles": [{ "id": "slop_poi_test:stone" }],
+  "histories": [{ "id": "slop_poi_test:watched" }],
+  "site": { "kind": "slop_poi:below_ceiling" },
+  "size": {
+    "width": { "min": 34, "max": 38 },
+    "length": { "min": 19, "max": 23 },
+    "height": { "min": 12, "max": 14 }
+  }
+}

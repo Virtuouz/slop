@@ -2,13 +2,17 @@ package io.github.virtuouz.slop.core.impl;
 
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.impl.perf.PerfCommand;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
-/** {@code /slop reload} reads every Slop config file again; {@link FactCommand} has the rest. */
+/**
+ * {@code /slop reload} reads every Slop config file again; {@code /slop perf} measures; {@link
+ * FactCommand} has the rest.
+ */
 public final class SlopCommand {
     private SlopCommand() {}
 
@@ -20,7 +24,8 @@ public final class SlopCommand {
                                 Commands.literal("reload")
                                         .executes(context -> reload(context.getSource())))
                         .then(FactCommand.create())
-                        .then(GateCommand.create()));
+                        .then(GateCommand.create())
+                        .then(PerfCommand.command()));
     }
 
     private static int reload(CommandSourceStack source) {

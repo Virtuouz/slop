@@ -1,0 +1,10 @@
+{
+  "dimension": "minecraft:overworld",
+  "center": [0, 160],
+  "radius": 48,
+  "min_y": 199,
+  "max_y": 215,
+  "belongs": [{"blocks": ["minecraft:smooth_stone"]}],
+  "removes_entities": ["minecraft:item"],
+  "belonging_entities": []
+}

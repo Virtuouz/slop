@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.scene;
 
+import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.scene.net.SceneMessages;
 import io.github.virtuouz.slop.core.api.gate.Gates;
@@ -38,7 +39,12 @@ public final class Scenes {
                 (dispatcher, access, environment) -> SceneCommand.register(dispatcher));
         ServerTickEvents.END_WORLD_TICK.register(level -> {
             if (level.tickRateManager().runsNormally()) {
-                SceneStorage.of(level).tick();
+                Parts.SCENES.enter();
+                try {
+                    SceneStorage.of(level).tick();
+                } finally {
+                    Parts.SCENES.exit();
+                }
             }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> destroyed(entity, level));
