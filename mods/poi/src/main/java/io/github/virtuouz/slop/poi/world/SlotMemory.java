@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.world;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.io.File;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +21,9 @@ final class SlotMemory extends SavedData {
     private final LongSet taken = new LongOpenHashSet();
     private final LongSet guarded = new LongOpenHashSet();
 
+    /** How often this has been written to disk, for the tests. */
+    int writes;
+
     static SlotMemory of(ServerLevel level) {
         return level.getDataStorage()
                 .computeIfAbsent(
@@ -37,6 +41,14 @@ final class SlotMemory extends SavedData {
             memory.guarded.add(slot);
         }
         return memory;
+    }
+
+    @Override
+    public void save(File file, HolderLookup.Provider registries) {
+        if (isDirty()) {
+            writes++;
+        }
+        super.save(file, registries);
     }
 
     @Override

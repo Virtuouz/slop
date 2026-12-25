@@ -139,7 +139,6 @@ public final class BossSlotTicker {
             guards(level, place, pos, memory);
             return;
         }
-        level.getDataStorage().save();
         Room room =
                 place.plan().rooms().stream()
                         .filter(r -> r.spot() == marker.spot())
@@ -154,7 +153,16 @@ public final class BossSlotTicker {
                         bounds(place.origin(), room.box()),
                         ResourceLocation.parse(place.plan().poi()));
         switch (answer) {
-            case FILLED -> WAITING.remove(at);
+            case FILLED -> {
+                WAITING.remove(at);
+                // Written only now, not at every ask: it writes all changed data of the world. A
+                // boss still never comes twice. The slot has been taken in memory since before the
+                // ask, so whatever saves the world meanwhile saves that too. And chunks are saved
+                // by this thread, so none with the boss reaches the disk before this line has
+                // written the slot (a write that is done when it returns). A crash before that
+                // loses the boss with its chunk.
+                level.getDataStorage().save();
+            }
             case DECLINED -> {
                 WAITING.remove(at);
                 guards(level, place, pos, memory);

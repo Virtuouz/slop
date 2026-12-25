@@ -244,8 +244,8 @@ it gets ordinary guards (at least two) and no slot. Nothing is spawned when the 
 a player (not a spectator, not on peaceful) comes within 24 blocks, the mod asks who has that id
 (another mod, through the Slop core's `BossSlots`):
 
-- The boss is filled in once. That is saved with the world, and written to disk before the mod
-  asks, so a crash at that moment loses the boss rather than bringing it twice.
+- The boss is filled in once. That is saved with the world, and written to disk as soon as the
+  boss is there, so a crash at that moment loses the boss rather than bringing it twice.
 - While the answer is "not now" (such as a closed gate), three guards of the history's mobs stand
   there, once, and it is asked again after 10 seconds or later.
 - If nobody has the id, the answer is "no", or the provider keeps failing, the guards are all.

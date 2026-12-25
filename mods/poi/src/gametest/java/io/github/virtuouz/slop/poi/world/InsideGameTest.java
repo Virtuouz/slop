@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Theme;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -234,7 +235,7 @@ public final class InsideGameTest implements FabricGameTest {
         slot.tick(100_000);
         helper.assertTrue(asked.get() == 1, "Asked " + asked.get() + " times");
         helper.assertTrue(slot.guards() == 0, "Guards beside the boss");
-        // What a restart reads is what was written before the provider was asked.
+        // What a restart reads was written as soon as the boss was there.
         Path file =
                 helper.getLevel()
                         .getServer()
@@ -271,6 +272,26 @@ public final class InsideGameTest implements FabricGameTest {
         slot.tick(3_000);
         helper.assertTrue(asked.get() == 3, "Asked " + asked.get() + " times");
         helper.assertTrue(slot.guards() == 3, "Guards came again: " + slot.guards());
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiBoss5")
+    public void aClosedSlotIsNotWrittenAgainAndAgain(GameTestHelper helper) {
+        BossSlots.Answer[] answers = new BossSlots.Answer[21];
+        Arrays.fill(answers, BossSlots.Answer.NOT_NOW);
+        answers[20] = BossSlots.Answer.FILLED;
+        AtomicInteger asked = provide("closed", answers);
+        Slot slot = Slot.make(helper, "closed");
+        SlotMemory memory = SlotMemory.of(slot.level);
+        int before = memory.writes;
+        for (int i = 0; i < 20; i++) {
+            slot.tick(i * 1_000L);
+        }
+        helper.assertTrue(asked.get() == 20, "Asked " + asked.get() + " times");
+        helper.assertTrue(
+                memory.writes == before, "Written " + (memory.writes - before) + " times");
+        slot.tick(20_000);
+        helper.assertTrue(memory.writes == before + 1, "Not written once it was filled");
         helper.succeed();
     }
 
