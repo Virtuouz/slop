@@ -1,14 +1,15 @@
 # Slop Armor
 
-Tiers, rarity and effects for armor, vanilla's and other mods'. **It is in development: there are
-eight gems, but no workbench yet that sets them in armor.**
+Tiers, rarity, effects and gems for armor, vanilla's and other mods', and a workbench that sets the
+gems. **It is in development.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
 mods. Fabric API is required, and the Slop core is included.
 
-Its only items are the [gems](#gems). Armor that never rolled stays exactly as it was, and rolled armor keeps its look,
-durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
-custom data, so without this mod the armor is still there.
+It adds the [gems](#gems) and the [armor workbench](#armor-workbench), but no armor. Armor that never
+rolled stays exactly as it was, and rolled armor keeps its look, durability, enchantments, trim and
+abilities; the roll only adds. It is kept in the item's vanilla custom data, so without this mod the
+armor is still there.
 
 With Slop Combat, armor also has a [weight](#weight), rolled or not.
 
@@ -70,6 +71,20 @@ result shows `???` until you take it. Damaged armor with its own repair material
 instead. Gems without a slot in the new rarity break, and the tooltip warns first.
 
 Grid repair and the grindstone refuse combinations that would lose a roll.
+
+## Armor workbench
+
+Crafted from two iron ingots, a piece of leather and five cobblestone, blackstone or cobbled
+deepslate (ingot, leather, ingot in the top row, three stones under them, two as legs). A pickaxe
+mines it quickest.
+
+It sets gems: put rolled armor in the upper slot and a gem in the lowest one, pick a gem slot and
+press Set. The piece as it will be lies next to the text; point at it for its tooltip. A gem that is
+already in that slot breaks, and the screen says so first. A piece can't hold the same gem twice,
+and a gem goes only into the kinds of gear it is for. A gem costs nothing but itself, and everything
+else about the piece stays, as written in the [core's README](../../core/README.md#benches).
+
+With [Slop Weapons](../weapons/README.md) it takes weapons too, and the weapon workbench takes armor.
 
 ## Effects
 

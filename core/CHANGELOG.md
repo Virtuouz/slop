@@ -4,6 +4,10 @@
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
   alone). Combat engines tell of each swing with `CombatSignals.SWING`.
 - The server's `armor_gems` reaches players, so their game shows the right gems as asleep.
+- Benches (`api.gear.bench`): the shared part of a workbench for gear, moved here from Slop Weapons:
+  slots, screen, gem rules and the server's checks. Mods register what can be changed about their
+  items, and benches of their own look; every bench takes the gear of all mods. On its own this adds
+  nothing to the game.
 - Boss slots: generated places name the boss they keep room for, and the mod that has it
   registers a provider (`api.poi.BossSlots`).
 - The weight of a player's armor (`ArmorWeight`): a mod about armor says what it changes, a combat

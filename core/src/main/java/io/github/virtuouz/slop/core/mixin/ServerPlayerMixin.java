@@ -1,6 +1,6 @@
-package io.github.virtuouz.slop.weapons.mixin;
+package io.github.virtuouz.slop.core.mixin;
 
-import io.github.virtuouz.slop.weapons.impl.WorkbenchMenu;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,10 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
     @Inject(method = "disconnect", at = @At("HEAD"))
-    private void slopWeapons$closeWorkbench(CallbackInfo callback) {
-        ServerPlayer player = (ServerPlayer) (Object) this;
-        if (player.containerMenu instanceof WorkbenchMenu) {
-            player.doCloseContainer();
-        }
+    private void slopCore$closeBench(CallbackInfo callback) {
+        BenchTabs.close((ServerPlayer) (Object) this);
     }
 }

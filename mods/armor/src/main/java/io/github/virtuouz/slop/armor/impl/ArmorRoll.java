@@ -20,6 +20,8 @@ public record ArmorRoll(
         Optional<ResourceLocation> rarity,
         List<RolledEffect> effects,
         List<ResourceLocation> gems) {
+    static final String KEY = SlopArmor.MOD_ID + ":roll";
+
     static final ArmorRoll NONE =
             new ArmorRoll(Optional.empty(), Optional.empty(), List.of(), List.of());
 
@@ -42,8 +44,7 @@ public record ArmorRoll(
                                             .forGetter(ArmorRoll::gems))
                             .apply(i, ArmorRoll::new));
 
-    private static final StoredRoll<ArmorRoll> STORED =
-            new StoredRoll<>(SlopArmor.MOD_ID + ":roll", CODEC);
+    private static final StoredRoll<ArmorRoll> STORED = new StoredRoll<>(KEY, CODEC);
 
     /** Whether the item was rolled, even if what is stored can't be read. */
     public static boolean present(ItemStack stack) {

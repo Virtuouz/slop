@@ -14,6 +14,7 @@
       "io.github.virtuouz.slop.weapons.test.EnchantmentGameTest",
       "io.github.virtuouz.slop.weapons.test.AnvilRerollGameTest",
       "io.github.virtuouz.slop.weapons.test.WorkbenchGameTest",
+      "io.github.virtuouz.slop.weapons.test.BenchKeepsGameTest",
       "io.github.virtuouz.slop.weapons.test.GemGameTest",
       "io.github.virtuouz.slop.weapons.test.NamedWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OtherWeaponGameTest",

@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.weapons.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.virtuouz.slop.core.client.BenchScreen;
 import io.github.virtuouz.slop.core.client.SettingsReceiver;
+import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
 import net.fabricmc.api.ClientModInitializer;
@@ -11,13 +13,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 public final class SlopWeaponsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        MenuScreens.register(Workbench.MENU, WorkbenchScreen::new);
+        BenchScreen.register(
+                Workbench.MENU,
+                ResourceLocation.fromNamespaceAndPath(
+                        SlopWeapons.MOD_ID, "textures/gui/weapon_workbench.png"));
         GemVisuals.register();
         OtherTooltips.register();
         WeaponModels.register();

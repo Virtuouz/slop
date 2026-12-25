@@ -16,6 +16,8 @@ record OtherRoll(
         List<RolledEffect> effects,
         List<ResourceLocation> gems) {
 
+    static final String KEY = SlopWeapons.MOD_ID + ":roll";
+
     private static final Codec<OtherRoll> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
@@ -32,8 +34,7 @@ record OtherRoll(
                                             .forGetter(OtherRoll::gems))
                             .apply(i, OtherRoll::new));
 
-    private static final StoredRoll<OtherRoll> STORED =
-            new StoredRoll<>(SlopWeapons.MOD_ID + ":roll", CODEC);
+    private static final StoredRoll<OtherRoll> STORED = new StoredRoll<>(KEY, CODEC);
 
     /** Whether the item was rolled, even if what is stored can't be read. */
     static boolean present(ItemStack stack) {

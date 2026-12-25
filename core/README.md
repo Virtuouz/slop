@@ -239,7 +239,7 @@ all are open and nobody sees a hint. Facts are still recorded. `/slop reload` ap
 ## Gear
 
 What weapons, armor and jewelry share: rarities, rolled effects, gems in slots, rolling and
-re-rolling, their loot function and tooltip lines. The core does nothing with any of it until a mod
+re-rolling, their loot function and tooltip lines, and [benches](#benches). The core does nothing with any of it until a mod
 registers a kind of gear: no items, components, commands, loot or registries.
 
 ### Adding a kind of gear
@@ -300,6 +300,50 @@ limited by `active_gems` in `config/slop_weapons.json`, those on worn gear by `a
 `hit`, `damaged`, `friendDamaged` (a friend is about to lose health) and `skill`. A gem with
 `sneakSkill` hears the skill key only while its owner sneaks, and then nothing else does. Friends are
 in one team, or both in none and haven't hurt each other for a minute.
+
+### Benches
+
+At a bench players change their gear: a new blade, another gem. The core has the slots, the screen,
+the rules for gems and all the checks, but no block of its own. Every bench shows what every mod can
+do with the item in it, so with Slop Weapons and Slop Armor installed, either bench takes both.
+
+A mod registers **tabs**, each one thing that can be changed, and, if it wants, a bench:
+
+```java
+Benches.register(id("lining"), new LiningTab());          // implements BenchTab
+
+public static final MenuType<BenchMenu> MENU = Benches.menu();                // register it
+public static final Block BLOCK = new BenchBlock(properties, shape, () -> MENU, title); // and this
+BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's game
+```
+
+- For gems extend `GemTab`: say which gems the item has, how many slots, and how they are written.
+- A tab lists its rows and answers `offer(view, row)`: a changed copy of the item with what it takes
+  from the material slot and the part slot, and what breaks; or the reason why not. The screen asks
+  for its preview and the server when the button is pressed, so both get the same answer. Go by
+  `view.client()` to choose between your own settings and those the server sent.
+- `changes()` names every item component and every key in the custom data that an offer may change.
+  An offer that changes more, makes another item, costs more than there is or fails is refused, and
+  the log names the tab once.
+- The player's game sends only the tab, the row and what it showed as breaking. The server works the
+  offer out again from what lies in the slots, and does nothing if something else would break.
+- Each player has slots of their own. Everything goes back into the inventory, or to the ground if
+  it is full, when the screen closes, the bench is gone, the player leaves or the server stops.
+  Whoever dies drops it.
+
+What an item keeps (each of these is a test, for weapons and for armor):
+
+| | New blade or handle | New gem in a weapon | New gem in armor |
+|---|---|---|---|
+| Tier or power score, rarity, effects | stays | stays | stays |
+| Blade, handle | the chosen one is new, the old one breaks | stays | |
+| Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks |
+| Damage, speed, reach, what effects do | worked out again | stays | stays |
+| Enchantments, trim, name, lore | stay | stay | stay |
+| Size in the hand | stays | stays | |
+| Damage taken, repair cost, unbreakable | stays | stays | stays |
+| What other mods put on it | stays | stays | stays |
+| Costs | 4 of the weapon's material | the gem | the gem |
 
 ### Names that start with `slop_weapons`
 
