@@ -1,0 +1,251 @@
+// Run with `node --test wiki/test/*.test.mjs`. Builds the real site into a folder of its own, with small changes.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { changesWiki, judge, reason } from '../check-pr.mjs';
+import { fingerprint } from '../lib/clips.mjs';
+import { blocks, escape } from '../lib/html.mjs';
+import { pick, readSample, stateOf, together } from '../lib/issues.mjs';
+import { readJson, readModel, tierLook } from '../lib/models.mjs';
+import { readPng, writePng } from '../lib/png.mjs';
+import { buildSite } from '../lib/site.mjs';
+import { leaks, readSpoilers } from '../lib/spoilers.mjs';
+import { Creature } from '../site/model.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const { issues } = readSample(path.join(root, 'wiki/sample/issues.json'));
+const place = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-test-'));
+after(() => fs.rmSync(place, { recursive: true, force: true }));
+
+let count = 0;
+/** @param change gets a copy of the texts to change */
+function build({ change, ...options } = {}) {
+  const at = path.join(place, String(count++)), texts = path.join(at, 'texts');
+  fs.cpSync(path.join(root, 'wiki/texts'), texts, { recursive: true });
+  if (change) change(texts);
+  const out = path.join(at, 'site');
+  const result = buildSite({ root, texts, out, url: 'https://example.org/slop/', repository: 'some/where', issues, issuesFrom: 'today', date: 'today', cache: path.join(root, 'build/wiki-pictures'), ...options });
+  return { ...result, out, read: file => fs.readFileSync(path.join(out, file), 'utf8') };
+}
+const edit = (texts, file, from, to) => {
+  const whole = path.join(texts, file), text = fs.readFileSync(whole, 'utf8');
+  assert.match(text, from, `the test changes ${file}, but doesn't find what`);
+  fs.writeFileSync(whole, text.replace(from, to));
+};
+const fails = (change, ...says) => assert.throws(() => build({ change }), e => {
+  for (const s of says) assert.match(e.message, s);
+  return true;
+});
+const pagesOf = out => fs.readdirSync(out, { recursive: true }).map(String).filter(f => /\.(html|json|js|svg|css)$/.test(f) && !f.startsWith('models'));
+
+let site;
+before(() => { site = build(); });
+
+test('builds a page for every mob, form and boss', () => {
+  for (const f of ['index.html', '404.html', 'mobs/creeper/index.html', 'mobs/zombie/nether-star/index.html', 'bosses/morwenna/index.html', 'progress/index.html', 'search/index.html']) site.read(f);
+  assert.match(site.read('mobs/creeper/netherite/index.html'), /<h1>Bloodfire Behemoth<\/h1>/);
+});
+
+test('a mob without a text fails the build and says what to do', () => {
+  fails(t => fs.rmSync(path.join(t, 'mobs/creeper.md')), /wiki\/texts\/mobs\/creeper\.md: the texts for the mob "creeper" are missing/, /Copy another file/);
+  fails(t => fs.rmSync(path.join(t, 'bosses/ondine.md')), /the texts for the boss "ondine" are missing/);
+  fails(t => fs.rmSync(path.join(t, 'mods/combat.md')), /the mod in mods\/combat is missing/);
+});
+
+test('a new mob fails the build until it has its texts', () => {
+  const copy = path.join(place, 'project');
+  // The resources and nothing else, with a cow that looks like a zombie.
+  for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
+    for (const part of ['src/main/resources', 'sample-config.json', 'build.gradle']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
+  }
+  for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
+  const assets = path.join(copy, 'mods/mob-affixes/src/main/resources/assets/slop_mob_affixes');
+  const lang = path.join(assets, 'lang/en_us.json'), names = readJson(lang);
+  for (const dir of ['looks', 'geo/look', 'animations/look', 'textures/entity/look']) {
+    fs.mkdirSync(path.join(assets, dir, 'cow'));
+    for (const f of fs.readdirSync(path.join(assets, dir, 'zombie')).filter(f => /^zombie_(leather|gold)/.test(f))) fs.copyFileSync(path.join(assets, dir, 'zombie', f), path.join(assets, dir, 'cow', f.replace('zombie', 'cow')));
+  }
+  for (const t of ['leather', 'gold']) names[`form.slop_mob_affixes.cow.${t}`] = `Cow of ${t}`;
+  fs.writeFileSync(lang, JSON.stringify(names));
+  assert.throws(() => build({ root: copy }), /wiki\/texts\/mobs\/cow\.md: the texts for the mob "cow" are missing/);
+  const cow = text => t => fs.writeFileSync(path.join(t, 'mobs/cow.md'), text);
+  assert.throws(() => build({ root: copy, change: cow('name: Cows\ncolor: #333333\n\nCows.\n\n## leather\nA cow.\n') }), /cow\.md: the text for Cow of gold \(Gold\) is missing/);
+  const s = build({ root: copy, change: cow('name: Cows\ncolor: #333333\n\nCows.\n\n## leather\nA cow.\n\n## gold\nA cow.\n') });
+  assert.match(s.read('mobs/cow/gold/index.html'), /<h1>Cow of gold<\/h1>/);
+});
+
+test('all other mistakes in a text are named at once', () => {
+  fails(t => {
+    edit(t, 'mobs/creeper.md', /## fissure\n/, '## fisure\n');
+    edit(t, 'keywords.md', /## swift\n.*\n/, '## swift\n');
+    edit(t, 'mobs/zombie.md', /\{seal_seconds\}/, '{seal_second}');
+    edit(t, 'mobs/spider.md', /A pale spider/, '3 pale spiders');
+    edit(t, 'mobs/witch.md', /animation: idle/, 'animation: dance');
+    edit(t, 'pages/start.md', /\/mods\/combat\//, '/mods/combat-new/');
+    edit(t, 'bosses/aveline.md', /met: command\n/, 'mett: command\n');
+    fs.writeFileSync(path.join(t, 'mobs/cow.md'), 'name: Cows\n');
+  },
+  /the text for the boss's move fissure is missing\. Add a heading "## fissure"/, /"fisure" isn't in the project/, /the text under "## swift" is empty/,
+  /there is no number called \{seal_second\}/, /a number is typed by hand/, /no model of this mob has an animation "dance"/,
+  /there is no field "mett"/, /needs "met: world"/, /there is no mob "cow"/);
+  fails(t => edit(t, 'pages/start.md', /\/mods\/combat\//, '/mods/combat-new/'), /the link \/slop\/mods\/combat-new\/ leads nowhere/);
+});
+
+test('numbers in texts are those of the project, at the size of the boss', () => {
+  const values = readJson(path.join(root, 'mods/mob-affixes/sample-config.json')).keywords;
+  assert.ok(site.read('mobs/creeper/netherite/index.html').includes(`first ${values.walking_cataclysm.values.burnt_out_grace_seconds} s`));
+  const grown = readJson(path.join(root, 'wiki/facts/mob-affixes.json')).keywords.find(k => k.id === 'walking_cataclysm').grown;
+  assert.ok(site.read('mobs/creeper/netherite/index.html').includes(`<span>Warning</span> ${grown.netherite.cataclysm_windup_seconds} s`));
+});
+
+test('nothing gives a surprise away', () => {
+  const { words } = readSpoilers(path.join(root, 'wiki/spoilers.json'));
+  assert.ok(words.length > 1);
+  for (const f of pagesOf(site.out)) {
+    assert.deepEqual(leaks(site.read(f), words), [], f);
+    assert.deepEqual(leaks(f, words), []);
+  }
+  const hidden = issues.filter(i => [174, 229, 231].includes(i.number));
+  assert.equal(hidden.length, 3);
+  for (const i of hidden) {
+    assert.ok(!site.read('progress/index.html').replace(/data-veil="[^"]*"/g, '').includes(`issues/${i.number}"`), `#${i.number} can be seen`);
+    assert.ok(!site.read('search.json').includes(`#${i.number}"`));
+  }
+  // It is there for those who ask.
+  const veils = [...site.read('surprises/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString());
+  assert.ok(veils.some(v => v.includes(words[0])));
+  const page = fs.readdirSync(path.join(site.out, 'surprise')).map(d => site.read(`surprise/${d}/index.html`));
+  assert.equal(page.length, 2);
+  for (const p of page) {
+    assert.match(p, /<title>A surprise · Slop wiki<\/title>/);
+    assert.match(p, /property="og:title" content="A surprise"/);
+    assert.match(p, /name="robots" content="noindex"/);
+  }
+});
+
+test('a slip fails the build: a surprise named in an open text', () => {
+  fails(t => edit(t, 'pages/start.md', /Slop is a set/, 'Meet Bula. Slop is a set'), /start\/index\.html: gives a surprise away: "Bula"/);
+});
+
+test('a boss, an ability and an item can be a surprise', () => {
+  const s = build({ change: t => {
+    edit(t, 'bosses/ondine.md', /^/, 'spoiler:\n');
+    edit(t, 'mobs/spider.md', /## ambush\n/, '## ambush\nspoiler: Something from above\n');
+    edit(t, 'items.md', /## gravemaker\n/, '## gravemaker\nspoiler:\n');
+    // Other texts name them and have to be changed too.
+    edit(t, 'pages/order.md', /\[Aveline\]\(\/bosses\/aveline\/\) and \[Ondine\]\(\/bosses\/ondine\/\) wait/, '[Aveline](/bosses/aveline/) waits');
+    edit(t, 'mods/weapons.md', /, such as \[Gravemaker\]\(\/items\/#gravemaker\)/, '');
+  }, issues: issues.filter(i => !/Ondine|Gravemaker/.test(i.title)) });
+  for (const f of pagesOf(s.out)) assert.deepEqual(leaks(s.read(f), ['Ondine', 'Gravemaker']), [], f);
+  assert.ok(!fs.readdirSync(path.join(s.out, 'models')).some(f => f.includes('ondine')));
+  assert.ok(!fs.readdirSync(path.join(s.out, 'pictures')).some(f => f.includes('ondine')));
+  const spider = s.read('mobs/spider/netherite/index.html');
+  assert.match(spider, /Something from above/);
+  assert.ok(!spider.includes('id="ambush"'));
+  assert.ok(!/"names":\[[^\]]*ambush/.test(spider));
+  assert.ok(!s.read('search.json').includes('Ambush'));
+});
+
+test('an issue cannot put anything into the page', () => {
+  const title = `"><script>alert(1)</script><img src=x onerror='alert(2)'> {{tiers}} &amp; \u2028`;
+  const s = build({ issues: pick([
+    { number: 9001, title, state: 'open', labels: [{ name: 'mod:combat' }, { name: '"><script>' }], body: 'secret body', user: { login: 'someone' } },
+    { number: 9002, title: 'A stranger’s issue', state: 'open', labels: [] },
+    { number: 9003, title: 'A pull request', state: 'open', labels: [{ name: 'mod:combat' }], pull_request: {} },
+    { number: 9004, title: 'About bula, by accident', state: 'open', labels: [{ name: 'mod:bosses' }] },
+  ]) });
+  const page = s.read('progress/index.html');
+  assert.ok(page.includes(escape(title)));
+  for (const f of pagesOf(s.out).filter(f => f.endsWith('.html'))) assert.ok(!/<script>|<img src=x/.test(s.read(f)), f);
+  assert.ok(!/secret body|stranger|A pull request|someone/.test(page));
+  assert.deepEqual(leaks(page, ['Bula']), []);
+  assert.equal(JSON.parse(s.read('search.json')).find(e => e.t === title).u, 'progress/#i9001');
+});
+
+test('works at another address, also without a folder', () => {
+  const s = build({ url: 'https://wiki.example.org/' });
+  assert.match(s.read('index.html'), /href="\/mobs\/creeper\/"/);
+  assert.ok(!s.read('index.html').includes('/slop/'));
+  assert.match(s.read('mobs/creeper/index.html'), /rel="canonical" href="https:\/\/wiki\.example\.org\/mobs\/creeper\/"/);
+  assert.match(site.read('index.html'), /href="\/slop\/mobs\/creeper\/"/);
+  assert.match(site.read('bosses/morwenna/index.html'), /og:image" content="https:\/\/example\.org\/slop\/pictures\/morwenna\.png"/);
+});
+
+test('pages ask no other server for anything', () => {
+  for (const f of pagesOf(site.out)) {
+    const text = site.read(f);
+    assert.ok(!/(?:src|poster|data-search)="(?:https?:)?\/\//.test(text), f);
+    assert.ok(!/@import|url\(/.test(text), f);
+    if (f.endsWith('.html')) for (const m of text.matchAll(/<(?:link|script)[^>]*(?:href|src)="([^"]*)"/g)) assert.match(m[1], /^\/slop\/|^https:\/\/example\.org\/slop\//, f);
+  }
+});
+
+test('a clip is shown, marked when it is outdated, and follows when it is missing', () => {
+  const clips = path.join(place, 'clips'), from = ['mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance'];
+  fs.mkdirSync(path.join(clips, 'morwenna'), { recursive: true });
+  const describe = (name, print) => fs.writeFileSync(path.join(clips, `morwenna/${name}.json`), JSON.stringify({ video: `${name}.mp4`, still: `${name}.jpg`, width: 640, height: 360, filmed: '2026-12-01', from, fingerprint: print }));
+  describe('dance', fingerprint(root, from));
+  describe('teleport', 'something else');
+  describe('nun_ember', fingerprint(root, from));
+  for (const n of ['dance', 'teleport']) for (const end of ['mp4', 'jpg']) fs.writeFileSync(path.join(clips, `morwenna/${n}.${end}`), 'x');
+  const s = build({ clips }), page = s.read('bosses/morwenna/index.html');
+  assert.match(page, /<video src="\/slop\/clips\/morwenna\/dance\.mp4"/);
+  assert.equal(page.match(/<b class="old">Outdated<\/b>/g).length, 1);
+  assert.match(page, /Clip follows/);
+  assert.ok(s.warnings.some(w => w.includes('nun_ember.mp4 wasn\'t found')));
+  fs.renameSync(path.join(clips, 'morwenna/dance.json'), path.join(clips, 'morwenna/danse.json'));
+  assert.throws(() => build({ clips }), /wiki\/clips\/morwenna\/danse\.json: no ability belongs to this clip/);
+  assert.notEqual(fingerprint(root, from), fingerprint(root, [from[0].replace('dance', 'idle')]));
+  assert.throws(() => fingerprint(root, ['../secret']), /outside/);
+});
+
+test('text marks: only safe links, everything else escaped', () => {
+  const link = to => `/b/${to}`;
+  assert.equal(blocks('[a](javascript:alert(1)) <b>', link), '<p>[a](javascript:alert(1)) &lt;b&gt;</p>');
+  assert.equal(blocks('**x** `y` [z](/mobs/)', link), '<p><b>x</b> <code>y</code> <a href="/b/mobs/">z</a></p>');
+  assert.equal(blocks('- a\n  b\n- c', link), '<ul><li>a b</li><li>c</li></ul>');
+});
+
+test('states come from the issues', () => {
+  const i = (state, ...labels) => ({ state, labels });
+  assert.equal(stateOf(i('done', 'status:in-progress')), 'done');
+  assert.equal(together([i('done'), i('done')]), 'done');
+  assert.equal(together([i('done'), i('open', 'status:blocked')]), 'work');
+  assert.equal(together([i('open', 'status:blocked')]), 'planned');
+  assert.equal(together([i('done'), i('dropped')]), 'done');
+  assert.equal(together([]), 'planned');
+});
+
+test('models show what the game shows', () => {
+  const assets = path.join(root, 'mods/mob-affixes/src/main/resources/assets/slop_mob_affixes'), id = 'zombie/zombie_netherite';
+  const { model, bones } = readModel(assets, `look/${id}`, `look/${id}`, `look/${id}`);
+  assert.ok(!JSON.stringify(model).includes('gravestone'), 'names of bones are not published');
+  const c = new Creature(model, tierLook(readJson(path.join(assets, `looks/${id}.json`)), bones, 1));
+  model.b.forEach((b, i) => assert.ok(b.p < i, 'a bone comes after its parent'));
+  for (const name of c.names()) {
+    c.pose(name, 0.4);
+    assert.ok(c.matrices.flat().every(Number.isFinite), name);
+  }
+});
+
+test('png files survive a round trip', () => {
+  const data = Uint8Array.from({ length: 5 * 3 * 4 }, (_, i) => (i * 37) % 256);
+  const back = readPng(writePng({ width: 5, height: 3, data }));
+  assert.deepEqual([back.width, back.height, [...back.data]], [5, 3, [...data]]);
+});
+
+test('a pull request that changes the game needs the wiki or a reason', () => {
+  const code = ['mods/bosses/src/main/java/A.java'];
+  assert.equal(judge(code, '').ok, false);
+  assert.match(judge(code, '').say, /Wiki: nothing to change, because/);
+  assert.equal(judge([...code, 'wiki/texts/bosses/morwenna.md'], '').ok, true);
+  assert.equal(judge([...code, 'wiki/facts/bosses.json'], '').ok, false);
+  assert.equal(judge(code, 'Text.\n\nWiki: nothing to change, because only the log is different.\n').ok, true);
+  assert.equal(judge(code, '**Wiki:** nothing to change because it only tidies up code').ok, true);
+  for (const empty of ['Wiki: nothing to change, because …', 'Wiki: nothing to change, because', '<!-- Wiki: nothing to change, because of a test -->', 'Wiki: nothing to change, because <...>']) assert.equal(reason(empty), null, empty);
+  for (const free of ['docs/performance.md', 'art/x.bbmodel', 'mods/combat/src/test/java/A.java', 'mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/a.png', 'mods/mob-affixes/art/a.mjs', '.github/workflows/wiki.yml', 'wiki/build.mjs', 'gradle.properties']) assert.equal(judge([free], '').ok, true, free);
+  assert.equal(changesWiki(['wiki/facts/bosses.json']), false);
+});

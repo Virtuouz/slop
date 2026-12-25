@@ -1,0 +1,1082 @@
+{
+  "keywords": [
+    {
+      "id": "armored",
+      "kind": "prefix",
+      "text": "Armored",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "swift",
+      "kind": "prefix",
+      "text": "Swift",
+      "mobs": [],
+      "not_for": [
+        "ghast",
+        "phantom",
+        "shulker",
+        "vex"
+      ],
+      "clashes": []
+    },
+    {
+      "id": "brutal",
+      "kind": "prefix",
+      "text": "Brutal",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "stalwart",
+      "kind": "prefix",
+      "text": "Stalwart",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "venomous",
+      "kind": "prefix",
+      "text": "Venomous",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "molten",
+      "kind": "prefix",
+      "text": "Molten",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "frostbound",
+      "kind": "prefix",
+      "text": "Frostbound",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "phantom",
+      "kind": "prefix",
+      "text": "Phantom",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "regenerating",
+      "kind": "prefix",
+      "text": "Regenerating",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "corrosive",
+      "kind": "prefix",
+      "text": "Corrosive",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "leech",
+      "kind": "suffix",
+      "text": "the Leech",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "blinking",
+      "kind": "suffix",
+      "text": "Blinking",
+      "mobs": [],
+      "not_for": [
+        "enderman"
+      ],
+      "clashes": []
+    },
+    {
+      "id": "storm",
+      "kind": "suffix",
+      "text": "the Storm",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "detonation",
+      "kind": "suffix",
+      "text": "Detonation",
+      "mobs": [],
+      "not_for": [
+        "creeper"
+      ],
+      "clashes": []
+    },
+    {
+      "id": "pack",
+      "kind": "suffix",
+      "text": "the Pack",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "enfeebling",
+      "kind": "suffix",
+      "text": "Enfeebling",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "levitation",
+      "kind": "suffix",
+      "text": "Levitation",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "withering",
+      "kind": "suffix",
+      "text": "Withering",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "vengeance",
+      "kind": "suffix",
+      "text": "Vengeance",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "fortune",
+      "kind": "suffix",
+      "text": "Fortune",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "ruin",
+      "kind": "suffix",
+      "text": "Ruin",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "rotting",
+      "kind": "prefix",
+      "text": "Rotting",
+      "mobs": [
+        "zombie"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "horde",
+      "kind": "suffix",
+      "text": "the Horde",
+      "mobs": [
+        "zombie"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "hexed",
+      "kind": "prefix",
+      "text": "Hexed",
+      "mobs": [
+        "skeleton"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "frost",
+      "kind": "suffix",
+      "text": "Frost",
+      "mobs": [
+        "skeleton"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "unstable",
+      "kind": "prefix",
+      "text": "Unstable",
+      "mobs": [
+        "creeper"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "miasma",
+      "kind": "suffix",
+      "text": "Miasma",
+      "mobs": [
+        "creeper"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "broodmother",
+      "kind": "prefix",
+      "text": "Broodmother",
+      "mobs": [
+        "spider"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "webs",
+      "kind": "suffix",
+      "text": "Webs",
+      "mobs": [
+        "spider"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "warped",
+      "kind": "prefix",
+      "text": "Warped",
+      "mobs": [
+        "enderman"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "dread",
+      "kind": "suffix",
+      "text": "Dread",
+      "mobs": [
+        "enderman"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "plagued",
+      "kind": "prefix",
+      "text": "Plagued",
+      "mobs": [
+        "witch"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "coven",
+      "kind": "suffix",
+      "text": "the Coven",
+      "mobs": [
+        "witch"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "acidic",
+      "kind": "prefix",
+      "text": "Acidic",
+      "mobs": [
+        "magma_cube",
+        "slime"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "ooze",
+      "kind": "suffix",
+      "text": "Ooze",
+      "mobs": [
+        "magma_cube",
+        "slime"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "whiteflame",
+      "kind": "prefix",
+      "text": "Whiteflame",
+      "mobs": [
+        "blaze"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "smoke",
+      "kind": "suffix",
+      "text": "Smoke",
+      "mobs": [
+        "blaze"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "gilded",
+      "kind": "prefix",
+      "text": "Gilded",
+      "mobs": [
+        "piglin"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "warband",
+      "kind": "suffix",
+      "text": "the Warband",
+      "mobs": [
+        "piglin"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "umbral",
+      "kind": "prefix",
+      "text": "Umbral",
+      "mobs": [
+        "phantom"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "talons",
+      "kind": "suffix",
+      "text": "Talons",
+      "mobs": [
+        "phantom"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "hexbound",
+      "kind": "prefix",
+      "text": "Hexbound",
+      "mobs": [
+        "evoker"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "legion",
+      "kind": "suffix",
+      "text": "the Legion",
+      "mobs": [
+        "evoker"
+      ],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "ancient",
+      "kind": "miniboss_prefix",
+      "text": "Ancient",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "infernal",
+      "kind": "miniboss_prefix",
+      "text": "Infernal",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "abyssal",
+      "kind": "miniboss_prefix",
+      "text": "Abyssal",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "titanic",
+      "kind": "miniboss_prefix",
+      "text": "Titanic",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "ascended",
+      "kind": "miniboss_prefix",
+      "text": "Ascended",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "undying",
+      "kind": "miniboss_ending",
+      "text": "the Undying",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "warlord",
+      "kind": "miniboss_ending",
+      "text": "the Warlord",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "devourer",
+      "kind": "miniboss_ending",
+      "text": "the Devourer",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "shieldbreaker",
+      "kind": "miniboss_ending",
+      "text": "the Shieldbreaker",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "stormcaller",
+      "kind": "miniboss_ending",
+      "text": "the Stormcaller",
+      "mobs": [],
+      "not_for": [],
+      "clashes": []
+    },
+    {
+      "id": "gravelord",
+      "kind": "miniboss_ending",
+      "text": "the Charnel Titan",
+      "mobs": [
+        "zombie"
+      ],
+      "not_for": [],
+      "clashes": [],
+      "moves": [
+        "cleave",
+        "enraged_cleave",
+        "raise_dead",
+        "chain_drag",
+        "grasping_dead"
+      ],
+      "grown": {
+        "netherite": {
+          "chain_drag_width": 1.83,
+          "cleave_reach": 2.75,
+          "grasping_dead_enraged_radius": 4.77,
+          "grasping_dead_radius": 3.67
+        },
+        "nether_star": {
+          "chain_drag_width": 2.83,
+          "cleave_reach": 4.25,
+          "grasping_dead_enraged_radius": 7.37,
+          "grasping_dead_radius": 5.67,
+          "grasping_dead_windup_seconds": 2.05
+        }
+      }
+    },
+    {
+      "id": "bone_sovereign",
+      "kind": "miniboss_ending",
+      "text": "the Marrow King",
+      "mobs": [
+        "skeleton"
+      ],
+      "not_for": [],
+      "clashes": [],
+      "moves": [
+        "aimed_arrow",
+        "royal_guard",
+        "arrow_rain",
+        "soul_lance",
+        "bone_prison"
+      ],
+      "grown": {
+        "netherite": {
+          "arrow_rain_radius": 6.42,
+          "arrow_rain_windup_seconds": 2.05,
+          "bone_prison_radius": 5.5,
+          "bone_prison_step_back": 12.83,
+          "bone_prison_trigger_range": 9.17,
+          "guard_leash": 11.0,
+          "soul_lance_width": 0.73
+        },
+        "nether_star": {
+          "arrow_rain_radius": 9.92,
+          "arrow_rain_windup_seconds": 2.85,
+          "bone_prison_radius": 8.5,
+          "bone_prison_step_back": 19.83,
+          "bone_prison_trigger_range": 14.17,
+          "guard_leash": 17.0,
+          "soul_lance_width": 1.13
+        }
+      }
+    },
+    {
+      "id": "walking_cataclysm",
+      "kind": "miniboss_ending",
+      "text": "the Bloodfire Behemoth",
+      "mobs": [
+        "creeper"
+      ],
+      "not_for": [],
+      "clashes": [],
+      "moves": [
+        "cataclysm",
+        "lunge",
+        "magma_breath",
+        "ember_spit",
+        "fissure",
+        "headbutt"
+      ],
+      "grown": {
+        "netherite": {
+          "cataclysm_windup_seconds": 3.1,
+          "ember_spit_spread": 6.7,
+          "ember_spit_zone_radius": 3.25,
+          "fissure_radius": 2.1,
+          "fissure_range": 22.96,
+          "headbutt_reach": 1.91,
+          "magma_breath_range": 11.48,
+          "pulse_windup_seconds": 1.7
+        },
+        "nether_star": {
+          "cataclysm_windup_seconds": 3.1,
+          "ember_spit_spread": 10.65,
+          "ember_spit_zone_radius": 5.17,
+          "fissure_radius": 3.35,
+          "fissure_range": 36.52,
+          "headbutt_reach": 3.04,
+          "magma_breath_range": 18.26,
+          "magma_breath_windup_seconds": 1.85,
+          "pulse_windup_seconds": 1.7
+        }
+      }
+    },
+    {
+      "id": "silk_tyrant",
+      "kind": "miniboss_ending",
+      "text": "the Crimson Matriarch",
+      "mobs": [
+        "spider"
+      ],
+      "not_for": [],
+      "clashes": [],
+      "moves": [
+        "slash",
+        "web_pounce",
+        "silk_spit",
+        "silk_lash",
+        "ambush"
+      ],
+      "grown": {
+        "netherite": {
+          "ambush_drop_radius": 5.42,
+          "ambush_drop_windup_seconds": 1.85,
+          "slash_reach": 2.6,
+          "web_pounce_radius": 5.42
+        },
+        "nether_star": {
+          "ambush_drop_radius": 8.75,
+          "ambush_drop_windup_seconds": 2.6,
+          "slash_reach": 4.2,
+          "web_pounce_radius": 8.75,
+          "web_pounce_windup_seconds": 2.0
+        }
+      }
+    },
+    {
+      "id": "void_herald",
+      "kind": "miniboss_ending",
+      "text": "the Rift Colossus",
+      "mobs": [
+        "enderman"
+      ],
+      "not_for": [],
+      "clashes": [],
+      "moves": [
+        "swipe",
+        "veil",
+        "void_pull",
+        "void_gaze",
+        "rift_orbs"
+      ],
+      "grown": {
+        "netherite": {
+          "swipe_reach": 3.27,
+          "veil_radius": 2.95,
+          "void_pull_offset": 6.55,
+          "void_pull_radius": 4.09,
+          "void_pull_reach": 13.09
+        },
+        "nether_star": {
+          "swipe_reach": 5.64,
+          "veil_radius": 5.07,
+          "veil_windup_seconds": 1.75,
+          "void_pull_offset": 11.27,
+          "void_pull_radius": 7.05,
+          "void_pull_reach": 22.55
+        }
+      }
+    },
+    {
+      "id": "hexmother",
+      "kind": "miniboss_ending",
+      "text": "the Blight Matron",
+      "mobs": [
+        "witch"
+      ],
+      "not_for": [],
+      "clashes": [],
+      "moves": [
+        "potion_bolt",
+        "triple_hex",
+        "smoke_step",
+        "lantern_ray",
+        "crow_swarm"
+      ],
+      "grown": {
+        "netherite": {
+          "potion_bolt_radius": 3.29,
+          "potion_bolt_windup_seconds": 1.35,
+          "smoke_step_distance": 18.26,
+          "smoke_step_radius": 4.57,
+          "smoke_step_range": 9.13,
+          "smoke_step_windup_seconds": 0.65,
+          "triple_hex_radius": 7.3,
+          "triple_hex_windup_seconds": 2.25
+        },
+        "nether_star": {
+          "potion_bolt_radius": 5.01,
+          "potion_bolt_windup_seconds": 1.75,
+          "smoke_step_distance": 27.83,
+          "smoke_step_radius": 6.96,
+          "smoke_step_range": 13.91,
+          "smoke_step_windup_seconds": 1.2,
+          "triple_hex_radius": 11.13,
+          "triple_hex_windup_seconds": 3.15
+        }
+      }
+    },
+    {
+      "id": "archsummoner",
+      "kind": "miniboss_ending",
+      "text": "the Crimson Pontiff",
+      "mobs": [
+        "evoker"
+      ],
+      "not_for": [],
+      "clashes": [],
+      "moves": [
+        "fang_line",
+        "dark_congregation",
+        "iron_halo",
+        "crimson_verdict",
+        "grimoire_pages",
+        "blood_sigil"
+      ],
+      "grown": {
+        "netherite": {
+          "blood_sigil_radius": 11.76,
+          "blood_sigil_width": 2.02,
+          "crimson_verdict_width": 1.34,
+          "iron_halo_radius": 7.56,
+          "iron_halo_windup_seconds": 2.1
+        },
+        "nether_star": {
+          "blood_sigil_radius": 17.92,
+          "blood_sigil_width": 3.07,
+          "crimson_verdict_width": 2.05,
+          "iron_halo_radius": 11.52,
+          "iron_halo_windup_seconds": 3.0
+        }
+      }
+    },
+    {
+      "id": "cinder_spit",
+      "kind": "ability",
+      "text": "Cinder Spit",
+      "mobs": [
+        "creeper"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "cinder_dash",
+      "kind": "ability",
+      "text": "Cinder Dash",
+      "mobs": [
+        "creeper"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": [
+        "unstable"
+      ]
+    },
+    {
+      "id": "lesser_fissure",
+      "kind": "ability",
+      "text": "Lesser Fissure",
+      "mobs": [
+        "creeper"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "second_fuse",
+      "kind": "ability",
+      "text": "Second Fuse",
+      "mobs": [
+        "creeper"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": false,
+      "clashes": []
+    },
+    {
+      "id": "grave_slam",
+      "kind": "ability",
+      "text": "Grave Slam",
+      "mobs": [
+        "zombie"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "rust_plate",
+      "kind": "ability",
+      "text": "Rust Plate",
+      "mobs": [
+        "zombie"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": false,
+      "clashes": []
+    },
+    {
+      "id": "short_chain",
+      "kind": "ability",
+      "text": "Short Chain",
+      "mobs": [
+        "zombie"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "shallow_grave",
+      "kind": "ability",
+      "text": "Shallow Grave",
+      "mobs": [
+        "zombie"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": false,
+      "clashes": []
+    },
+    {
+      "id": "rune_arrow",
+      "kind": "ability",
+      "text": "Rune Arrow",
+      "mobs": [
+        "skeleton"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "unsteady_magic",
+      "kind": "ability",
+      "text": "Unsteady Magic",
+      "mobs": [
+        "skeleton"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": false,
+      "clashes": []
+    },
+    {
+      "id": "rune_circle",
+      "kind": "ability",
+      "text": "Rune Circle",
+      "mobs": [
+        "skeleton"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "flesh_price",
+      "kind": "ability",
+      "text": "Flesh Price",
+      "mobs": [
+        "skeleton"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": false,
+      "clashes": [
+        "regenerating"
+      ]
+    },
+    {
+      "id": "silk_strand",
+      "kind": "ability",
+      "text": "Silk Strand",
+      "mobs": [
+        "spider"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "snare_leap",
+      "kind": "ability",
+      "text": "Snare Leap",
+      "mobs": [
+        "spider"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "ceiling_drop",
+      "kind": "ability",
+      "text": "Ceiling Drop",
+      "mobs": [
+        "spider"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "brood_wrap",
+      "kind": "ability",
+      "text": "Brood Wrap",
+      "mobs": [
+        "spider"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": false,
+      "clashes": [
+        "blinking"
+      ]
+    },
+    {
+      "id": "rift_step",
+      "kind": "ability",
+      "text": "Rift Step",
+      "mobs": [
+        "enderman"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "stray_orb",
+      "kind": "ability",
+      "text": "Stray Orb",
+      "mobs": [
+        "enderman"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": [
+        "levitation"
+      ]
+    },
+    {
+      "id": "glance",
+      "kind": "ability",
+      "text": "Glance",
+      "mobs": [
+        "enderman"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "undertow",
+      "kind": "ability",
+      "text": "Undertow",
+      "mobs": [
+        "enderman"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "curse_touch",
+      "kind": "ability",
+      "text": "Curse Touch",
+      "mobs": [
+        "witch"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": false,
+      "clashes": []
+    },
+    {
+      "id": "lesser_hex",
+      "kind": "ability",
+      "text": "Lesser Hex",
+      "mobs": [
+        "witch"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "lantern_thread",
+      "kind": "ability",
+      "text": "Lantern Thread",
+      "mobs": [
+        "witch"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "ash_step",
+      "kind": "ability",
+      "text": "Ash Step",
+      "mobs": [
+        "witch"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": [
+        "blinking"
+      ]
+    },
+    {
+      "id": "fang_cross",
+      "kind": "ability",
+      "text": "Fang Cross",
+      "mobs": [
+        "evoker"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "rusted_halo",
+      "kind": "ability",
+      "text": "Rusted Halo",
+      "mobs": [
+        "evoker"
+      ],
+      "not_for": [],
+      "tier": "iron",
+      "active": true,
+      "clashes": []
+    },
+    {
+      "id": "blood_ward",
+      "kind": "ability",
+      "text": "Blood Ward",
+      "mobs": [
+        "evoker"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": false,
+      "clashes": [
+        "phantom"
+      ]
+    },
+    {
+      "id": "single_verdict",
+      "kind": "ability",
+      "text": "Single Verdict",
+      "mobs": [
+        "evoker"
+      ],
+      "not_for": [],
+      "tier": "diamond",
+      "active": true,
+      "clashes": [
+        "blinking"
+      ]
+    }
+  ]
+}
