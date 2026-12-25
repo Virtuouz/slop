@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
+import io.github.virtuouz.slop.bosses.morwenna.MorwennaBehavior;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,7 +103,7 @@ public final class Bosses {
                                     4.1F),
                             0,
                             BossConfig.Numbers::morwenna,
-                            BossBehavior::new),
+                            MorwennaBehavior::new),
                     new BossKind(
                             "celophane",
                             6,

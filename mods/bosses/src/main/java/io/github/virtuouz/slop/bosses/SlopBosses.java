@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.bosses.pillar.Pillars;
 import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
@@ -40,6 +41,7 @@ public final class SlopBosses implements ModInitializer {
         BossConfig.register();
         Bosses.register();
         FollowerKinds.register();
+        Pillars.register();
         JoinCheck.register();
         ShakeMessage.register();
         ForceFields.register();

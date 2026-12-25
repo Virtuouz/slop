@@ -5,12 +5,14 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerConfig;
+import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
 
 /** {@code config/slop_bosses.json}. */
-public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig followers) {
+public record BossConfig(
+        GroupRules group, Numbers bosses, FollowerConfig followers, MorwennaConfig morwenna) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -98,7 +100,11 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
     }
 
     public static final BossConfig DEFAULT =
-            new BossConfig(GroupRules.DEFAULT, Numbers.DEFAULT, FollowerConfig.DEFAULT);
+            new BossConfig(
+                    GroupRules.DEFAULT,
+                    Numbers.DEFAULT,
+                    FollowerConfig.DEFAULT,
+                    MorwennaConfig.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -111,7 +117,12 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
                                                     "followers",
                                                     FollowerConfig.CODEC,
                                                     DEFAULT.followers)
-                                            .forGetter(BossConfig::followers))
+                                            .forGetter(BossConfig::followers),
+                                    Settings.setting(
+                                                    "morwenna",
+                                                    MorwennaConfig.CODEC,
+                                                    DEFAULT.morwenna)
+                                            .forGetter(BossConfig::morwenna))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;
