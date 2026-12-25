@@ -19,10 +19,10 @@ Frater 474 and Bula have their models.
   will use.
 - Bula wears what this world does to him: half faded and frayed as he wanders, and in his fight his
   surface breaks and flakes away. His nine instruments are dull until each wakes. He moves more slowly and
-  heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it; nothing in a
-  world does it by itself yet.
+  heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it.
 - Bula has his fight: nine attacks, one for each instrument, a binding, and possession for groups.
-  From the second phase on they come in pairs.
+  From the second phase on they come in pairs. He comes into the Overworld by himself, very rarely,
+  and leaves an enchanted book and bottles o' enchanting besides the usual drops.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.

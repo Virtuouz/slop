@@ -1,8 +1,8 @@
 # Slop Bosses
 
 Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
-this is what they share. Their fights and most of their models are still to come, and nothing
-summons them in a world yet but the command.
+this is what they share. Bula has his fight and comes into the world by himself. The fights of the
+others are still to come, and nothing summons them in a world yet but the command.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Fabric API, and every
 player needs [GeckoLib](https://modrinth.com/mod/geckolib) too. The server doesn't. A player
@@ -134,8 +134,11 @@ body, head and hands.
 
 Bula, twenty blocks tall, hovers six blocks over the land and drifts across it, through trees and
 hills. Where he hovers, a sword doesn't reach him. In his weak state he comes down and bows, the
-globe, his feet and his lower hands on the ground. He is a wanderer of the Overworld, but nothing
-brings him into a world yet except the command.
+globe, his feet and his lower hands on the ground. He comes into the
+Overworld by himself, at random and very rarely: once a minute it is drawn, with a chance that makes
+one in 25 for each hour somebody plays there. He appears at least 72 blocks from a player, never
+while another Bula is loaded, in peaceful, or with `doMobSpawning` off. After a day of the game he
+wanders off, once nobody fights him or is within 160 blocks.
 
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
@@ -337,6 +340,9 @@ whether a player placed a block.
 
 Changes to health, armor and scale apply to bosses summoned afterwards. The drops are the loot
 tables `slop_bosses:entities/<boss>`, which a data pack can replace.
+
+Under `bula` is how he comes into the world: `hours_between` (0 for never), `nearest` and
+`days_he_stays`.
 
 Under `followers` each boss with followers has `attackers` (how many attack at once),
 `attack_pause_seconds`, `revive_seconds`, `revive_break_share` (the share of its health that

@@ -47,3 +47,6 @@ for: server
 - `doom.height`: How high above the ground the hole opens.
 - `doom.distance`: How far from the middle of the arena.
 - `doom.beam_seconds`: How often she fires her beam meanwhile. 0 is never.
+- `bula.hours_between`: How rarely [Bula](/bosses/bula/) comes by himself: for each hour somebody plays in the Overworld, the chance is one in this many. 0 is never.
+- `bula.nearest`: How far from a player he appears, in blocks.
+- `bula.days_he_stays`: How many days of the game before he wanders off, if nobody fights him.

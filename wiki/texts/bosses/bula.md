@@ -6,7 +6,7 @@ forms: As he wanders, All instruments awake, His surface broken
 
 A fallen angel who has stolen a magician's spirit and wanders the Overworld with it. He hovers six blocks above the land, as tall as a tower, with eight arms. The spirit lies curled up in a globe at his belly. Our world is wearing him down: the red of his robe has gone dark and its hems hang in tatters, his gold is dull, and what was white is ivory. His own teal light shows only about the globe and in a few cracks.
 
-He belongs to no place and waits for no other boss. He is meant to appear at random, and very rarely.
+He belongs to no place and waits for no other boss. He appears at random, and very rarely, and if nobody fights him he wanders off after a day.
 
 ### His instruments
 Nine things on him are muted while he is at rest: the eye, the staff, the moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. One that lights up in full color, a little larger, while the rest of him darkens, is awake. In his fight each wakes as its attack begins, so you can read on his body what comes next. Wounded deep enough, he wakes two at a time.
@@ -50,4 +50,4 @@ Where he hovers, a sword doesn't reach him. Each time he has lost a third of his
 ### Possession
 From his second phase on he holds out a wooden cross, and its strings show from the first moment whom he is after. Get something solid between you and the cross. If you don't, for a few seconds your body fights for him, while you can only watch. The others hold out or kill it, and killed means dead. Nobody who fights alone is taken.
 
-Beating him sets the magician's spirit free.
+Beating him sets the magician's spirit free. It leaves an enchanted book and bottles o' enchanting beside his other treasure.
