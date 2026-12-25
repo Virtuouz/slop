@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearDraw;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearMod;
 import io.github.virtuouz.slop.core.api.gear.GearPiece;
@@ -31,6 +32,8 @@ import net.minecraft.world.item.ItemStack;
  * be in both hands.
  */
 public final class WeaponGear implements GearMod {
+    private static final GearDraw DRAWS = new Draws();
+
     @Override
     public ResourceKey<Registry<Loaded<EffectData>>> effects() {
         return WeaponRegistries.EFFECTS;
@@ -62,6 +65,16 @@ public final class WeaponGear implements GearMod {
     @Override
     public Optional<GearReroll> reroll() {
         return Optional.of(AnvilReroll.REROLL);
+    }
+
+    @Override
+    public Optional<GearDraw> draw() {
+        return Optional.of(DRAWS);
+    }
+
+    @Override
+    public boolean hasRoll(ItemStack stack) {
+        return stack.getItem() instanceof WeaponItem || Weapons.isRolled(stack);
     }
 
     @Override

@@ -1,0 +1,9 @@
+plugins { id 'slop.publish' }
+
+// Slop Tooltips is optional: compiled against, never needed to run. See SlopTooltipsSupport.
+def tooltips = evaluationDependsOn(':mods:tooltips')
+
+dependencies {
+    clientCompileOnly project(path: ':mods:tooltips', configuration: 'namedElements')
+    clientCompileOnly tooltips.sourceSets.client.output
+}

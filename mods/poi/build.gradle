@@ -1,5 +1,11 @@
 plugins { id 'slop.publish' }
 
+// The core is used when a player has it, for another Slop mod; this jar doesn't ship it.
+evaluationDependsOn(':core')
+dependencies {
+    compileOnly project(path: ':core', configuration: 'namedElements')
+}
+
 // The unit tests read the example files that the in-game tests load.
 tasks.named('test') {
     systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
@@ -12,6 +18,22 @@ tasks.named('test') {
         systemProperty 'slop.poi.pictures', project.property('layoutPictures')
         outputs.upToDateWhen { false }
     }
+}
+
+// Room maps and floor plans as pictures, without starting the game. -Pout=<folder> to write to,
+// -Pdata=<data pack folder> instead of the sample places, -Ppoi=<id> for one, -Pseeds=<how many>.
+tasks.register('poiPictures', JavaExec) {
+    group = 'verification'
+    description = 'Draws room maps and floor plans of places.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.virtuouz.slop.poi.planner.PictureTool'
+    systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
+    systemProperty 'java.awt.headless', 'true'
+    def folder = { String name -> project.hasProperty(name) ? rootProject.file(project.property(name)).absolutePath : '' }
+    args folder('out') ?: layout.buildDirectory.dir('poi-pictures').get().asFile.absolutePath,
+            folder('data'),
+            project.findProperty('poi') ?: '',
+            project.findProperty('seeds') ?: '3'
 }
 
 // -PwalkPlans=10000 walks that many plans of each sample recipe instead of a few hundred.

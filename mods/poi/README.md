@@ -189,8 +189,7 @@ Every category brings rules, so that a room with nothing but a category ends up 
 - A spot gets no more doors than some room of the purpose allows. Give a place with hubs enough
   halls (`max_doors`) to stand on them.
 
-`RoomText.explain` says for every room of a plan why it stands there: its rules, what was preferred
-and where else the map alone rules it out.
+`/slop_poi explain` says why a room stands where it does, see [Review commands](#review-commands).
 
 ### `style/<name>.json`: what it is built of
 
@@ -296,6 +295,52 @@ In the package `world`, two parts are meant to be replaced, both named in `PoiWo
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
 `Canvas`, which can't be read, so the order of chunks can't matter.
 
+## Review commands
+
+For operators. A place is planned on a flat site at the height of your feet, ahead of you, whatever
+land is there, and built by the builder that world generation uses. Its seed decides everything,
+the side of the way in too.
+
+| Command | |
+|---|---|
+| `/slop_poi place <poi> [seed] [style] [history]` | One place. Without a seed its way in faces you, and the seed is shown |
+| `/slop_poi grid <poi> [style] [history]` | 25 of them in five rows, their ways in facing you. Cellars are under the ground |
+| `/slop_poi explain` | In a room: which it is, why it is there and which rules keep it from other spots |
+| `/slop_poi explain <poi> <seed> [style] [history]` | The same for every room of a seed's plan, or what each attempt ran into if there is none |
+| `/slop_poi check [plans]` | Every place with 200 seeds, or as many as said: broken files, rules that can't be met, rooms that never appear, places without a plan for more than one seed in ten |
+| `/slop_poi confirm` | Builds over ground that looks built up |
+| `/slop_poi cancel` | Stops placing; what was built stays |
+
+The space above the floor of each site is cleared first, hills and trees too. If anything there
+looks built up, nothing is changed until `confirm`, which waits a minute. Built up means any block
+that isn't air, a fluid or in the block tag `#slop_poi:natural`, any block that keeps data (chest,
+sign, spawner) and leaves a player placed. A house of dirt or logs passes as natural, and mobs, item frames and other entities aren't looked at.
+
+`explain` works in places the world generated and in those the commands put there. It reads the
+rules from the files as they are now. `check` works on its own thread; long answers are cut in the
+chat and complete in the server's log. A plan the world failed to make stood on real ground, so its
+seed isn't that of `explain <poi> <seed>`, which plans on a flat site.
+
+Placing goes on a chunk per tick, one job at a time. It stops if the player who asked leaves or the
+server stops, and leaves what it built.
+
+## `/slop_poi locate`
+
+`/locate structure` stands still the whole server while it searches, for a rare place for seconds.
+`/slop_poi locate <structure>` (operators) takes the same names and tags, goes through the same
+chunks in the same order and answers the same way, but searches on another thread. It says at once
+that it is searching, and gives up after the same 100 rings. A new search replaces the last one of
+whoever asked, and it ends when they leave.
+
+A chunk that was saved is read. For any other, the search does what generating it would do, and
+keeps nothing: no chunk is made. It can differ from `/locate` where
+
+- a chunk was made and not yet saved, and the settings were changed since;
+- another mod changes how the game generates or looks for structures;
+- a structure set places them in rings, as strongholds are, which it leaves out.
+
+With the Slop core the search is one of its jobs, without it the mod uses a thread of its own.
+
 ## The planner
 
 The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of
@@ -305,7 +350,7 @@ steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a 
 - A step names what it reads and writes (`Key`), and can touch nothing else.
 - Each step gets its own random numbers from the seed, so changing one doesn't reshuffle the others.
 - `replace` and `after` make a planner with another or an additional step.
-- A step that fails makes the planner try again with new numbers, 8 times in all. A step can name
+- A step that fails makes the planner try again with new numbers, 32 times in all. A step can name
   an earlier step to go back to first (`redoFrom`).
 - `Plan.CODEC` saves and loads a plan, with a version number.
 
@@ -335,6 +380,15 @@ are boxes of air; walls, floors and ceilings are what is left between them.
 
 `LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
 pictures of a few sample places.
+
+### Pictures without the game
+
+`./gradlew :mods:poi:poiPictures` draws the room map and floor plans of a few seeds of every place,
+the rooms in the colors of their zones. It takes `-Pout=<folder>` (default
+`mods/poi/build/poi-pictures`), `-Pdata=<data pack folder>` (default: three sample places),
+`-Ppoi=<id>` and `-Pseeds=<how many>` (default 3). Without the game every block, mob and loot table
+of a data pack is taken to exist, and only the mod's own steps, conditions and kinds of site are
+known.
 
 ### The walk
 

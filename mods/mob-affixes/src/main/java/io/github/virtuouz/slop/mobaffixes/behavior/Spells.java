@@ -41,9 +41,16 @@ final class Spells {
             }
             Mob caster = cast.caster;
             boolean gone = !caster.isAlive() || caster.isRemoved() || caster.level() != level;
-            if (gone || !cast.spell.tick()) {
+            if (gone || !tick(cast.spell)) {
                 ACTIVE.remove(cast);
             }
         }
+    }
+
+    /** What is left behind hurts, such as a bolt or a zone, so its drawing is a warning. */
+    private static boolean tick(Spell spell) {
+        boolean[] going = new boolean[1];
+        Fx.warning(() -> going[0] = spell.tick());
+        return going[0];
     }
 }

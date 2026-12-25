@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.body;
 
+import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +50,8 @@ public final class Centipede extends Body {
         for (Interaction part : parts) {
             BlockState ground = level.getBlockState(part.blockPosition().below());
             if (!ground.isAir()) {
-                level.sendParticles(
+                Effects.particles(
+                        level,
                         new BlockParticleOption(ParticleTypes.BLOCK, ground),
                         part.getX(),
                         part.getY() + 0.2,
@@ -60,7 +62,8 @@ public final class Centipede extends Body {
                         0.6,
                         0.02);
             }
-            level.sendParticles(
+            Effects.particles(
+                    level,
                     ParticleTypes.SOUL,
                     part.getX(),
                     part.getY() + 1,

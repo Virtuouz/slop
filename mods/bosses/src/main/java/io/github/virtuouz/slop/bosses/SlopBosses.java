@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.bosses.field.ForceFields;
 import io.github.virtuouz.slop.bosses.fight.BossMemory;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
+import io.github.virtuouz.slop.bosses.morwenna.Spells;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.bosses.pillar.Pillars;
@@ -43,6 +44,7 @@ public final class SlopBosses implements ModInitializer {
         Bosses.register();
         FollowerKinds.register();
         Pillars.register();
+        Spells.register();
         JoinCheck.register();
         ShakeMessage.register();
         ForceFields.register();

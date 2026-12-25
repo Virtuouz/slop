@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_armor_test",
+  "version": "1.0.0",
+  "name": "Slop Armor tests",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.armor.test.TestArmor"],
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.armor.test.ArmorValueGameTest",
+      "io.github.virtuouz.slop.armor.test.ArmorRollGameTest",
+      "io.github.virtuouz.slop.armor.test.ArmorEffectGameTest",
+      "io.github.virtuouz.slop.armor.test.ArmorTooltipGameTest"
+    ]
+  }
+}
