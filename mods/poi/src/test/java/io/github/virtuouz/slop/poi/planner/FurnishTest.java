@@ -242,7 +242,13 @@ class FurnishTest {
         Count count = new Count("after");
         Planner planner =
                 Planner.standard().after(LayoutStep.NAME, before).after(FurnishStep.NAME, count);
+        Planner unfurnished =
+                new Planner(
+                        Planner.standard().steps().stream()
+                                .filter(step -> !step.name().equals(FurnishStep.NAME))
+                                .toList());
         for (Sample sample : samples()) {
+            AtomicInteger impossible = new AtomicInteger();
             Map<String, AtomicInteger> seen = new ConcurrentHashMap<>();
             Map<String, AtomicInteger> without = new ConcurrentHashMap<>();
             AtomicInteger largest = new AtomicInteger();
@@ -256,7 +262,17 @@ class FurnishTest {
                         LayoutTest.Place place = sample.place();
                         Planner.Result result =
                                 planner.plan(place.recipe(), place.site(seed), seed);
-                        assertTrue(result.plan().isPresent(), seed + ": " + result.reason());
+                        if (result.plan().isEmpty()) {
+                            // A layout can be impossible; then it is without the furnishing too.
+                            assertTrue(
+                                    unfurnished
+                                            .plan(place.recipe(), place.site(seed), seed)
+                                            .plan()
+                                            .isEmpty(),
+                                    sample.name() + " seed " + seed + ": " + result.reason());
+                            impossible.incrementAndGet();
+                            return;
+                        }
                         Plan plan = result.plan().get();
                         String at = sample.name() + " seed " + seed;
                         assertEquals(List.of(), Walkthrough.walk(plan).problems(), at);
@@ -305,7 +321,11 @@ class FurnishTest {
             System.out.printf(
                     "furnish %s: %d plans; most markers %d, largest saved plan %d KB, most mobs %d;"
                             + " rooms without their first piece:",
-                    sample.name(), PLANS, most.get(), largest.get() / 1024, mostMobs.get());
+                    sample.name(),
+                    PLANS - impossible.get(),
+                    most.get(),
+                    largest.get() / 1024,
+                    mostMobs.get());
             seen.keySet().stream()
                     .sorted()
                     .forEach(type -> {
