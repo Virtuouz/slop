@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "structures": [
+    "slop_poi:furniture/stacked_stores",
+    "slop_poi:furniture/stacked_stores_2",
+    "slop_poi:furniture/stacked_stores_3"
+  ]
+}

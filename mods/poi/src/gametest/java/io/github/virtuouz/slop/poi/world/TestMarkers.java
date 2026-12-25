@@ -18,14 +18,15 @@ import java.util.Set;
 import net.fabricmc.api.ModInitializer;
 
 /**
- * No step of the mod puts anything into rooms yet, so the tests add one: two chests, two spiders,
- * and lanterns and fences on what floor is left, away from doors and stairs. The walk step may take
- * a few of the lanterns and fences out again.
+ * A fixed set of things for the placement tests, in place of the furnishing: two chests, two
+ * spiders, and lanterns and fences on what floor is left, away from doors and stairs. The walk step
+ * may take a few of the lanterns and fences out again.
  */
 public final class TestMarkers implements ModInitializer, Step {
     @Override
     public void onInitialize() {
-        PoiWorld.use(PoiWorld.planner().after("layout", this));
+        // After the furnishing, which this takes the place of: these tests count their own chests.
+        PoiWorld.use(PoiWorld.planner().after("furnish", this));
     }
 
     @Override

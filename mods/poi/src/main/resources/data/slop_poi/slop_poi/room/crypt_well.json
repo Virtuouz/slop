@@ -1,0 +1,48 @@
+{
+  "category": "service",
+  "size": {
+    "width": {
+      "min": 5,
+      "max": 6
+    },
+    "length": {
+      "min": 5,
+      "max": 6
+    },
+    "height": {
+      "min": 4,
+      "max": 5
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:well",
+      "slop_poi:blood_pool",
+      "slop_poi:remains",
+      "slop_poi:buckets",
+      "slop_poi:bone_pile",
+      "slop_poi:cobweb"
+    ]
+  },
+  "inside": {
+    "guards": {
+      "min": 0,
+      "max": 1
+    },
+    "mobs": [
+      {
+        "id": "minecraft:skeleton",
+        "dimensions": [
+          "minecraft:overworld",
+          "minecraft:the_end"
+        ]
+      },
+      {
+        "id": "minecraft:wither_skeleton",
+        "dimensions": [
+          "minecraft:the_nether"
+        ]
+      }
+    ]
+  }
+}

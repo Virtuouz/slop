@@ -5,7 +5,8 @@ Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs
 nothing else, no Slop core and none of the other Slop mods.
 
 **The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
-gets places generated, for now as plain stone: walls, floors, doorways and stairs.
+gets places generated: plain stone walls, floors, doorways and stairs, and rooms with furniture,
+chests and mobs in them. The mod ships 20 [room types](#furnished-rooms) for such packs to use.
 
 ## Settings
 
@@ -44,6 +45,7 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `size` | Size of the whole place; no more than 48 wide and long is used |
 | `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
+| `max_mobs` | Most mobs placed in one place, 12 by default |
 
 #### `site`
 
@@ -116,7 +118,8 @@ except by a hidden way, and its key is always to be had before it.
 |---|---|
 | `category` | Required: `entrance`, `passage`, `living`, `service`, `storage`, `defense`, `sacred`, `ceremonial`, `treasure`, `prison` or `secret` |
 | `size` | Inside the walls; 3 to 7 wide and long and 3 to 5 high by default |
-| `pieces` | Hand-built pieces for each style: `{ "<style>": ["<structure>"] }` |
+| `pieces` | [Pieces](#piecenamejson-a-piece-of-furniture) by style, or `slop_poi:any` for all others: `{ "slop_poi:any": ["<piece>"] }`, the most important first |
+| `inside` | [Loot, mobs, carpet and boss](#inside-a-room) |
 | `count` | Fewest and most per place, either may be left out |
 | `max_doors` | Most connections its spot may have, 3 by default. A hall has more |
 | `requires` | List of conditions that are never broken |
@@ -190,11 +193,81 @@ Every category brings rules, so that a room with nothing but a category ends up 
 
 `/slop_poi explain` says why a room stands where it does, see [Review commands](#review-commands).
 
+### `piece/<name>.json`: a piece of furniture
+
+| Field | |
+|---|---|
+| `at` | Required: `wall`, `corner`, `middle`, `ceiling` or `floor` (anywhere; what a player steps over may lie before a door) |
+| `structures` | Required: structure files, the best one first; the first that fits is used |
+| `count` | Fewest and most of it in a room, one by default. Large rooms get more of a piece that allows more than one |
+| `light` | `true` for a piece that is only there for the light; it is missing where the room is dark |
+
+To make one, build it in the game and save it with a structure block, no wider, longer or higher
+than 7 blocks:
+
+- Build it **with its back to the north**: a `wall` piece has the wall on its north side, a
+  `corner` piece walls to the north and west. It is turned to the wall it ends up at.
+- Air and structure voids are nothing. The floor under it is not part of it, so save from the
+  first block above the floor.
+- A **chest** on the lowest layer is filled with the room's loot, one block of free floor in front
+  of it. A **campfire** on the lowest layer is a fireplace.
+- Build with oak, stone bricks, red wool (and red carpet, banners, beds) and lanterns. The red is
+  built brown, and a style swaps all of them for its own, see below. Everything else stays as built.
+- Other block entities keep no contents. Entities are not saved.
+
+A structure block saves to `<world>/generated/<namespace>/structures/<name>.nbt`, which works in
+that world right away (after a restart). For a data pack, copy it to
+`data/<namespace>/structure/<name>.nbt`. The mod's own pieces are written by
+[`tools/pieces.py`](tools/pieces.py).
+
+### Inside a room
+
+The `inside` of a room file, all optional:
+
+| Field | |
+|---|---|
+| `loot` | `[{ "id": "<loot table>", "min_depth": 0, "weight": 1 }]`. Of the tables allowed at the room's depth, those asking for the most are used. A room's first chest gets the best; further ones only what asks for less. The goal and hidden rooms count as depth 1. Without a table the history's `loot` is used, and without any, no chest is placed |
+| `guards` | How many mobs, `{ "min": 0, "max": 0 }` |
+| `mobs` | `[{ "id": ..., "weight": 1, "dimensions": [...] }]`, instead of the history's mobs |
+| `carpet` | A block laid from the door to the first piece |
+| `clear` | How many blocks inside each door nothing stands on, 1 to 3; one by default. More lets a small room be seen before one is in it |
+| `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4 }`, see below |
+
+The entrance gets no mobs. Deeper rooms get theirs first, up to the place's `max_mobs`.
+
+Ways to doors, chests and stairs always stay free, and nothing shuts off a part of the floor.
+
+### Boss slots
+
+A room with a `boss` that is the goal of a place keeps that much floor free. If it is too small,
+it gets ordinary guards (at least two) and no slot. Nothing is spawned when the world is made. When
+a player (not a spectator, not on peaceful) comes within 24 blocks, the mod asks who has that id
+(another mod, through the Slop core's `BossSlots`):
+
+- The boss is filled in once. That is saved with the world, and written to disk as soon as the
+  boss is there, so a crash at that moment loses the boss rather than bringing it twice.
+- While the answer is "not now" (such as a closed gate), three guards of the history's mobs stand
+  there, once, and it is asked again after 10 seconds or later.
+- If nobody has the id, the answer is "no", or the provider keeps failing, the guards are all.
+
+Without the Slop core, or a history without mobs, this is just guards or nothing. The mod needs
+neither.
+
+### Furnished rooms
+
+`slop_poi:throne_room`, `great_hall`, `mess_hall`, `kitchen`, `pantry`, `storeroom`, `armory`,
+`barracks`, `bedroom`, `guard_room`, `gate`, `antechamber`, `lookout`, `shrine`, `ossuary`,
+`burial_chamber`, `crypt_well`, `prison`, `treasury` and `hidden_vault`. They have pieces, loot
+and mobs, but no placement rules beyond their category's: a purpose adds those with its `rules`.
+
+Their chests use tables of the mod's own, `slop_poi:chests/...`, which roll a vanilla chest once,
+so that what other mods add to vanilla chests turns up too.
+
 ### `style/<name>.json`: what it is built of
 
 | Field | |
 |---|---|
-| `blocks` | Choices of blocks for each of `wall`, `base`, `trim`, `floor` and `roof`; more roles are allowed |
+| `blocks` | Choices of blocks for each of `wall`, `base`, `trim`, `floor` and `roof`; more roles are allowed. For furniture: `wood` (planks, swaps all oak), `stone` (bricks, swaps stone bricks, stairs, slabs and walls), `cloth` (wool, swaps the red) and `light` (swaps lanterns); the first block of each counts |
 | `roof_shapes`, `window_shapes` | Choices of shape names |
 
 ### `history/<name>.json`: what happened since
@@ -245,8 +318,7 @@ Until there are proper builders, a plan is turned into plain stone in the blocks
 the volumes as shells, walls all around every room, corridor and flight of stairs, open doorways,
 straight stairs, spirals of slabs and ladders, and one block or mob for each marker. Cellars and
 places below ground are closed on every side, so no water or lava runs in; there the entrance ends
-in the rock. The layout puts no markers yet, so there are no chests, mobs or lights before a step
-does that.
+in the rock.
 
 In the package `world`, two parts are meant to be replaced, both named in `PoiWorld`: the planner,
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
@@ -317,6 +389,8 @@ The steps so far:
 - `map` draws the room map and works out the facts about each of its spots.
 - `rooms` gives every spot a room.
 - `layout` makes floors, stairs, rooms and doors of them.
+- `furnish` fills the rooms: a marker for every block of furniture, chest and mob. A saved place
+  so needs no piece files any more.
 - `walk` checks that a player gets through, see [The walk](#the-walk).
 
 ### Layout

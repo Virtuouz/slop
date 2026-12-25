@@ -9,13 +9,15 @@ import java.util.Map;
 /**
  * A {@code room} file.
  *
- * @param pieces the hand-built pieces for each style
+ * @param pieces the hand-built pieces for each style, or for {@link #ANY_STYLE}, the one that makes
+ *     the room what it is first
  * @param count the fewest and most of this room in one place
  * @param maxDoors the most connections its spot may have; halls have more than 3
  * @param requires conditions that are never broken
  * @param prefers conditions that make a spot more or less likely
  * @param lifts names of the category's rules that don't hold for this room
  * @param joins purposes that this room adds itself to, without their files being copied
+ * @param inside its loot, mobs and the like
  */
 public record RoomType(
         Category category,
@@ -26,7 +28,11 @@ public record RoomType(
         List<Rule> requires,
         List<Rule.Preference> prefers,
         List<String> lifts,
-        List<Join> joins) {
+        List<Join> joins,
+        Inside inside) {
+    /** The key of the pieces for every style that has none of its own. */
+    public static final String ANY_STYLE = "slop_poi:any";
+
     private static final Size DEFAULT_SIZE =
             new Size(new IntRange(3, 7), new IntRange(3, 7), new IntRange(3, 5));
 
@@ -115,7 +121,12 @@ public record RoomType(
                                                                     Join.CODEC.listOf(),
                                                                     "joins",
                                                                     List.of())
-                                                            .forGetter(RoomType::joins))
+                                                            .forGetter(RoomType::joins),
+                                                    Fields.optional(
+                                                                    Inside.CODEC,
+                                                                    "inside",
+                                                                    Inside.NOTHING)
+                                                            .forGetter(RoomType::inside))
                                             .apply(instance, RoomType::new)))
                     .validate(RoomType::liftsItsOwn);
 

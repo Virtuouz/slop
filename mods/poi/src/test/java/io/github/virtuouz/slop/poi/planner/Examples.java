@@ -83,7 +83,15 @@ final class Examples {
                         id("abandoned"), read(History.CODEC, "history", "abandoned"),
                         id("watched"), read(History.CODEC, "history", "watched")),
                 Map.of("slop_poi:line", shape("line")),
-                Map.of(id("high"), Set.of(id("lookout"))));
+                Map.of(id("high"), Set.of(id("lookout"))),
+                // The lookout's piece; what it is built of only matters in the game.
+                Map.of(
+                        id("spyglass_table"),
+                        new io.github.virtuouz.slop.poi.planner.data.Piece(
+                                io.github.virtuouz.slop.poi.planner.data.Piece.At.WALL,
+                                new io.github.virtuouz.slop.poi.planner.data.IntRange(1, 1),
+                                false,
+                                List.of())));
     }
 
     static Recipe recipe() {
@@ -102,7 +110,8 @@ final class Examples {
                                 files.styles(),
                                 files.histories(),
                                 files.shapes(),
-                                files.roomTags()),
+                                files.roomTags(),
+                                files.pieces()),
                         EVERYTHING);
         return catalog.recipe(id(place)).orElseThrow();
     }

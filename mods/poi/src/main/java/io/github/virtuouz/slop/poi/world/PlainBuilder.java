@@ -456,13 +456,16 @@ final class PlainBuilder implements Builder {
             Direction facing = direction(marker.facing());
             switch (marker.kind()) {
                 case LOOT -> canvas.chest(pos.x(), pos.y(), pos.z(), facing, marker.id());
-                case MOB, BOSS -> canvas.mob(pos.x(), pos.y(), pos.z(), facing, marker.id());
-                case FURNITURE -> furniture(marker.id(), pos);
+                case MOB -> canvas.mob(pos.x(), pos.y(), pos.z(), facing, marker.id());
+                // A boss comes when a player does.
+                case BOSS -> {}
+                case FURNITURE, DECOR -> furniture(marker);
             }
         }
 
-        private void furniture(String id, Pos pos) {
-            switch (id) {
+        private void furniture(Marker marker) {
+            Pos pos = marker.pos();
+            switch (marker.id()) {
                 case FENCE -> block(pos.x(), pos.y(), pos.z(), "fence", Blocks.OAK_FENCE);
                 case WATER ->
                         canvas.set(pos.x(), pos.y(), pos.z(), Blocks.WATER.defaultBlockState());
@@ -471,7 +474,7 @@ final class PlainBuilder implements Builder {
                         block(pos.x(), pos.y(), pos.z(), "light", Blocks.LANTERN);
                     }
                 }
-                default -> {} // hand-built pieces come later
+                default -> Furnishing.draw(place, canvas, marker);
             }
         }
 
