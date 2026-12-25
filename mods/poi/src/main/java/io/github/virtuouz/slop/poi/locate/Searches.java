@@ -42,7 +42,8 @@ public interface Searches {
 
     /** The one for this game. */
     static Searches create() {
-        // Asked for the class, not the mod: an older core has no jobs. The one that needs it is only
+        // Asked for the class, not the mod: an older core has no jobs. The one that needs it is
+        // only
         // loaded if it is there.
         boolean jobs =
                 Searches.class

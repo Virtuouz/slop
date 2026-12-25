@@ -38,9 +38,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>In a development environment, a level, chunk, entity, block entity, server or command source
  * is refused with an {@code IllegalArgumentException}: among what the calculate lambda captured by
- * {@code apply}, and in the snapshot and records inside it by {@code submit}. It can't see into anything else: not into collections, arrays or other objects,
- * not through a captured {@code this}, and not what static methods reach. It isn't checked on a
- * player's server.
+ * {@code apply}, and in the snapshot and records inside it by {@code submit}. It can't see into
+ * anything else: not into collections, arrays or other objects, not through a captured {@code
+ * this}, and not what static methods reach. It isn't checked on a player's server.
  */
 public final class Jobs {
     private Jobs() {}
