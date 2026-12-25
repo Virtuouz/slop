@@ -1,0 +1,114 @@
+{
+  "about": "What film.py knows by name. Every setting is explained in docs/animation.md.",
+  "bosses": {
+    "celophane": { "height": 40, "stand": 26 },
+    "morwenna": { "height": 7, "stand": 9 },
+    "aveline": { "height": 4, "stand": 7 },
+    "ondine": { "height": 6.5, "stand": 9 },
+    "frater": { "height": 3, "stand": 6 },
+    "zombie_nether_star": {
+      "height": 5.6, "stand": 10, "back": 1.9, "clips": "{mobs}/zombie/zombie_nether_star.animation.json",
+      "spawn": "affix spawn zombie nether_star gravelord", "play": "affix move @e[type=zombie,limit=1] {move} @e[tag=target,limit=1]",
+      "setup": [
+        "attribute @e[type=zombie,limit=1] generic.movement_speed base set 0",
+        "summon villager 0.5 -60 8.5 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[target]}"
+      ]
+    },
+    "skeleton_nether_star": {
+      "height": 6.9, "stand": 12, "back": 1.9, "clips": "{mobs}/skeleton/skeleton_nether_star.animation.json",
+      "spawn": "affix spawn skeleton nether_star bone_sovereign", "play": "affix move @e[type=skeleton,limit=1] {move} @e[tag=target,limit=1]",
+      "setup": [
+        "attribute @e[type=skeleton,limit=1] generic.movement_speed base set 0",
+        "summon villager 0.5 -60 8.5 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[target]}"
+      ]
+    },
+    "creeper_nether_star": {
+      "height": 8, "stand": 13, "back": 1.9, "clips": "{mobs}/creeper/creeper_nether_star.animation.json",
+      "spawn": "affix spawn creeper nether_star walking_cataclysm", "play": "affix move @e[type=creeper,limit=1] {move} @e[tag=target,limit=1]",
+      "setup": [
+        "attribute @e[type=creeper,limit=1] generic.movement_speed base set 0",
+        "summon villager 0.5 -60 8.5 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[target]}"
+      ]
+    },
+    "spider_nether_star": {
+      "height": 5, "stand": 10, "back": 1.9, "clips": "{mobs}/spider/spider_nether_star.animation.json",
+      "spawn": "affix spawn spider nether_star silk_tyrant", "play": "affix move @e[type=spider,limit=1] {move} @e[tag=target,limit=1]",
+      "setup": [
+        "attribute @e[type=spider,limit=1] generic.movement_speed base set 0",
+        "summon villager 0.5 -60 8.5 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[target]}"
+      ]
+    },
+    "enderman_nether_star": {
+      "height": 9.1, "stand": 15, "back": 1.9, "clips": "{mobs}/enderman/enderman_nether_star.animation.json",
+      "spawn": "affix spawn enderman nether_star void_herald", "play": "affix move @e[type=enderman,limit=1] {move} @e[tag=target,limit=1]",
+      "setup": [
+        "attribute @e[type=enderman,limit=1] generic.movement_speed base set 0",
+        "summon villager 0.5 -60 8.5 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[target]}"
+      ]
+    },
+    "witch_nether_star": {
+      "height": 5.7, "stand": 10, "back": 1.9, "clips": "{mobs}/witch/witch_nether_star.animation.json",
+      "spawn": "affix spawn witch nether_star hexmother", "play": "affix move @e[type=witch,limit=1] {move} @e[tag=target,limit=1]",
+      "setup": [
+        "attribute @e[type=witch,limit=1] generic.movement_speed base set 0",
+        "summon villager 0.5 -60 8.5 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[target]}"
+      ]
+    },
+    "evoker_nether_star": {
+      "height": 7.5, "stand": 13, "back": 1.9, "clips": "{mobs}/evoker/evoker_nether_star.animation.json",
+      "spawn": "affix spawn evoker nether_star archsummoner", "play": "affix move @e[type=evoker,limit=1] {move} @e[tag=target,limit=1]",
+      "setup": [
+        "attribute @e[type=evoker,limit=1] generic.movement_speed base set 0",
+        "summon villager 0.5 -60 8.5 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[target]}"
+      ]
+    }
+  },
+  "moves": {
+    "celophane_point_left": {
+      "boss": "celophane",
+      "time": "night",
+      "start": { "0": ["slop_bosses lightning {ahead 26 left 15}"] },
+      "ticks": 100
+    },
+    "celophane_point_right": {
+      "boss": "celophane",
+      "time": "night",
+      "start": { "0": ["slop_bosses lightning {ahead 26 right 15}"] },
+      "ticks": 100
+    },
+    "celophane_conduct": {
+      "boss": "celophane",
+      "time": "night",
+      "start": {
+        "0": [
+          "slop_bosses lightning {ahead 28 right 14}",
+          "slop_bosses lightning {ahead 28 left 14}",
+          "slop_bosses lightning {ahead 22}"
+        ]
+      },
+      "ticks": 150
+    },
+    "celophane_point_far": {
+      "boss": "celophane",
+      "time": "night",
+      "stand": 50,
+      "start": { "0": ["slop_bosses lightning {ahead 48 left 24}"] },
+      "ticks": 100
+    },
+    "celophane_conduct_hit": {
+      "boss": "celophane",
+      "time": "night",
+      "start": {
+        "0": ["slop_bosses lightning {ahead 17} 3"],
+        "44": ["damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"],
+        "74": ["slop_bosses weak"]
+      },
+      "ticks": 132
+    },
+    "morwenna_dance": {
+      "boss": "morwenna",
+      "start": { "0": ["slop_bosses move dance"] },
+      "ticks": 120
+    }
+  }
+}

@@ -45,7 +45,8 @@ loom.runs {
         runDir = 'run/shots'
         property 'slop.shots', (project.findProperty('shots') ?: '') as String
         property 'slop.shots.folder', file('run/shots').absolutePath
-        programArgs '--width', '1280', '--height', '720'
+        // The name decides which of the game's skins the player has.
+        programArgs '--width', '1280', '--height', '720', '--username', 'Player'
     }
 }
 
