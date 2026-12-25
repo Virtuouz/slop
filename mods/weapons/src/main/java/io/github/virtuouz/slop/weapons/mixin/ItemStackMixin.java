@@ -1,6 +1,9 @@
 package io.github.virtuouz.slop.weapons.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import io.github.virtuouz.slop.weapons.impl.Enchanting;
+import io.github.virtuouz.slop.weapons.impl.NameColor;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponItem;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
@@ -26,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Wear stops at 0 durability, so a weapon is never gone. And the damage with enchantments stands
- * under their list in the tooltip.
+ * under their list in the tooltip, where the name takes the rarity's color.
  */
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
@@ -65,6 +68,21 @@ public abstract class ItemStackMixin {
         if (Weapons.isBroken(stack)) {
             Weapons.refresh(stack, level.registryAccess());
         }
+    }
+
+    @ModifyExpressionValue(
+            method = "getTooltipLines",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/item/ItemStack;getHoverName()Lnet/minecraft/network/chat/Component;"))
+    private Component slopWeapons$color(
+            Component name, @Local(argsOnly = true) Item.TooltipContext context) {
+        HolderLookup.Provider registries = context.registries();
+        return registries == null
+                ? name
+                : NameColor.of(name, (ItemStack) (Object) this, registries);
     }
 
     @Inject(method = "addToTooltip", at = @At("TAIL"))

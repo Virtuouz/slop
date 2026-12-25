@@ -51,7 +51,9 @@ A damage enchantment is worth the same on every weapon: what it adds on a vanill
 2.16 to a dagger and 6.6 to a hammer per hit. This holds for other mods' enchantments that add to a
 hit, with and without Slop Combat. A broken weapon gains nothing. The details of the tooltip show
 the damage with them, right under the enchantments. A language names an enchantment's targets with
-`tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>`.
+`tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>`. An
+enchanted weapon's name keeps the color of its rarity instead of vanilla's color for enchanted
+items; a name from the anvil is shown as vanilla shows it.
 
 Enchantments stay when repairing, at the workbench and in a re-roll. The grindstone removes them
 and leaves the rest of the weapon; it won't combine two weapons. Combining two at the anvil keeps
