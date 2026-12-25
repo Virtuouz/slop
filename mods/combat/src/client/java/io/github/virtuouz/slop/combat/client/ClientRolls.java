@@ -188,7 +188,7 @@ public final class ClientRolls {
                                 forward * Math.cos(yaw) + left * Math.sin(yaw))
                         .normalize();
         factor = slowness();
-        swings.roll();
+        swings.roll(settings.ticks());
         ClientBlocks.lower();
         if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);

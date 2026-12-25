@@ -4,6 +4,10 @@
   attack of the combo, and it hits every enemy in its shape at the hit moment. Damage per second is
   what the weapon shows. Enchantments, armor, critical hits and sprint knockback work as before,
   and vanilla's sweep is replaced by the shape.
+- Clicks during a swing or a roll do nothing and never disturb the animation. They count again in the
+  last 0.2 seconds, so clicking in rhythm plays the whole combo.
+- Swings, held attacks, blocks and rolls turn into each other without a jump, and the game's own arm
+  swing no longer shows underneath.
 - Each player's hits count on their own, so two players on one boss both do full damage.
 - A light attack hits within 0.1 to 0.2 seconds of letting go of the key, a heavy one 0.15 to 0.45
   seconds after the hold: the weight is in the wind-up and the follow-through.
