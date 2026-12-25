@@ -11,6 +11,9 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Bosses](mods/bosses/README.md): standalone bosses (in preparation)
 
+What all of it does, for players, is in the [wiki](https://virtuouz.github.io/slop/), which is built
+from this repository.
+
 Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md). The
 agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
 
@@ -42,12 +45,19 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 | `./gradlew :testbed:stressServer` | The stress test, see [Performance](docs/performance.md) |
 | `./gradlew :testbed:runGameTest -Pbalance=vanilla` | Measures how long each boss fight takes, with a scripted player. `combat` uses Slop Combat. See `BalanceGameTest` for the options |
 | `./gradlew :mods:<name>:publishMods` | Release dry run |
+| `node wiki/build.mjs --serve` | Builds the wiki and shows it. Needs only Node |
 
 The server commands stop the first time until you accept Minecraft's EULA in the `eula.txt`
 they create.
 
 Some parts have not been tried yet, including the settings screen in the game and `prodServer`.
 See [What was tested](project-setup.md#what-was-tested).
+
+## The last step of every task
+
+Whoever changes the game updates the wiki in the same pull request, or writes into its description
+`Wiki: nothing to change, because …` with a reason. A check asks for one of the two.
+[wiki/README.md](wiki/README.md#the-last-step-of-every-task) says how; it takes a few minutes.
 
 ## Performance
 
@@ -66,6 +76,7 @@ the frame time of a player's game.
    entry points, set `slop:side`, and add `"slop_core": ">=0.1.0"` to `depends`.
 5. For in-game tests, add `mods/<name>/src/gametest/resources/fabric.mod.json` like the core's.
    Its presence turns them on.
+6. Add `wiki/texts/mods/<name>.md`, its page in the wiki.
 
 The folder joins the build automatically. A feature mod may depend on the core, but never
 directly on another feature mod. One that stands alone, without the core, sets `standalone=true`

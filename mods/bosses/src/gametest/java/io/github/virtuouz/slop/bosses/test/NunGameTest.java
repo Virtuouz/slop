@@ -427,12 +427,14 @@ public final class NunGameTest implements FabricGameTest {
         ServerPlayer player = scene.player(0, 30);
         Boss boss = morwenna(scene, 600);
         Vec3[] knelt = new Vec3[1];
+        Vec3[] stood = new Vec3[1];
         scene.after(
                 ARRIVED,
                 () -> {
                     boss.fight().join(player.getUUID(), scene.level.getGameTime());
                     scene.move(player, boss.position().add(0, 0, 6));
                     knelt[0] = nun(boss, "ember").position();
+                    stood[0] = boss.position();
                     scene.check(boss.behavior().perform(boss, "teleport"), "Leaves");
                 });
         scene.after(
@@ -440,7 +442,8 @@ public final class NunGameTest implements FabricGameTest {
                 () -> {
                     Follower ember = nun(boss, "ember");
                     scene.check(ember.position().distanceTo(knelt[0]) < 2, "Stayed behind");
-                    scene.check(ember.distanceTo(boss) > 5, "She is elsewhere");
+                    // From where she stood: she may well rise near one of her nuns.
+                    scene.check(boss.position().distanceTo(stood[0]) > 4.9, "She is elsewhere");
                     scene.end();
                 });
     }
