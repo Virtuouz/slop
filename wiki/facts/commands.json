@@ -1082,6 +1082,29 @@
     "runs": false,
     "then": [
       {
+        "name": "gem",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "gem",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "place",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "give",
         "argument": false,
         "level": 2,
