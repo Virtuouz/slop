@@ -15,7 +15,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * The effects a player's gear has together: each once, however many pieces have it. The strongest
- * counts in full and every other one half, up to the effect's maximum.
+ * counts in full and every other one half, up to the effect's maximum. Of a free effect only the
+ * strongest counts.
  */
 final class GearEffects {
     private GearEffects() {}
@@ -51,6 +52,9 @@ final class GearEffects {
                         .sorted(Comparator.comparingDouble(GearEffect::strength).reversed())
                         .toList();
         GearEffect first = strongestFirst.getFirst();
+        if (first.data().map(EffectData::free).orElse(false)) {
+            return first;
+        }
         double sum = first.strength();
         for (GearEffect other : strongestFirst.subList(1, strongestFirst.size())) {
             sum += other.strength() / 2;

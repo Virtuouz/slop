@@ -137,6 +137,19 @@ test('what is planned links to its issue and goes when the issue is closed', () 
   assert.ok(!s.read('gear/armor/index.html').includes('Armor trims'));
 });
 
+test('trims show the numbers of their files, and are gone when switched off', () => {
+  const page = site.read('gear/armor/index.html');
+  assert.match(page, /id="trim-ward"/);
+  const s = build({ data: at => {
+    change(at, 'mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/coast.json', f => { f.rule.blocks[3] = 13.5; });
+    change(at, 'mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_material/lapis.json', f => { f.when.least = 41; });
+  } });
+  assert.match(s.read('gear/armor/index.html'), />13\.5 blocks</);
+  assert.match(s.read('gear/armor/index.html'), /With 41 levels/);
+  const off = build({ data: at => change(at, 'wiki/facts/armor.json', f => { f.config.trims.enabled = false; }) });
+  assert.ok(!off.read('gear/armor/index.html').includes('id="trim-ward"'));
+});
+
 test('a material that is gone and a planned text without a page are named', () => {
   assert.throws(() => build({ change: t => {
     for (const [f, a, b] of [['gear/weapons.md', 'material: iron', 'material: cheese'], ['gear/planned.md', 'page: gems', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));

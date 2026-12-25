@@ -1,0 +1,5 @@
+{
+  "pattern": "slop_armor_test:rune",
+  "strength": [1, 2, 3, 4, 5],
+  "effect": {"trigger": "slop_weapons:use", "cooldown": 60, "actions": [{"type": "slop_weapons:heal", "amount": "$strength"}]}
+}

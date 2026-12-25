@@ -21,4 +21,9 @@ public record EffectContext(
         ResourceLocation effect,
         ResourceLocation event,
         double strength,
-        float damage) {}
+        float damage) {
+    /** The same effect going off on somebody else. */
+    public EffectContext against(LivingEntity other) {
+        return new EffectContext(owner, Optional.of(other), effect, event, strength, damage);
+    }
+}
