@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl.gem;
 
 import com.mojang.serialization.MapCodec;
-import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
+import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

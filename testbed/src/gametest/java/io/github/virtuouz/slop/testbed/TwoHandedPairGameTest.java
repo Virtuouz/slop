@@ -1,8 +1,9 @@
 package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
-import io.github.virtuouz.slop.weapons.impl.AnvilReroll;
+import io.github.virtuouz.slop.core.impl.gear.AnvilRerolls;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.TwoHanded;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -49,7 +50,7 @@ public final class TwoHandedPairGameTest implements FabricGameTest {
                                 Optional.empty(),
                                 Optional.empty(),
                                 effects.stream()
-                                        .map(name -> new WeaponData.Effect(id(name), 0.15))
+                                        .map(name -> new RolledEffect(id(name), 0.15))
                                         .toList(),
                                 gems.stream().map(TwoHandedPairGameTest::id).toList(),
                                 Optional.empty(),
@@ -159,7 +160,7 @@ public final class TwoHandedPairGameTest implements FabricGameTest {
             Set<Boolean> seen = new HashSet<>();
             for (int i = 0; i < 400 && seen.size() < 2; i++) {
                 weapon.set(WeaponComponent.PREVIEW, Unit.INSTANCE);
-                AnvilReroll.reveal(player, weapon);
+                AnvilRerolls.reveal(player, weapon);
                 boolean light =
                         Weapons.data(weapon).effects().stream()
                                 .anyMatch(effect ->

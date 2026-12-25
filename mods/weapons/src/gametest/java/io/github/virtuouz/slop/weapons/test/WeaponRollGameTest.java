@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.weapons.test;
 
+import io.github.virtuouz.slop.core.api.gear.GearRolls;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
-import io.github.virtuouz.slop.weapons.api.score.Tiers;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -121,9 +123,9 @@ public final class WeaponRollGameTest implements FabricGameTest {
     public void effectsFillTheRarityWithinTheShareLimit(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         RandomSource random = RandomSource.create(3);
-        List<WeaponRoller.EffectChoice> choices =
+        List<GearRolls.EffectChoice> choices =
                 Stream.of("a", "b", "c", "d")
-                        .map(name -> new WeaponRoller.EffectChoice(id(name), 0.15, 0.25, 10))
+                        .map(name -> new GearRolls.EffectChoice(id(name), 0.15, 0.25, 10))
                         .toList();
         double maxShare = WeaponConfig.file().get().maxShare();
         boolean shrunk = false;
@@ -141,10 +143,10 @@ public final class WeaponRollGameTest implements FabricGameTest {
                             .effects();
             helper.assertTrue(data.effects().size() == wanted, "Effects: " + data);
             helper.assertTrue(
-                    data.effects().stream().map(WeaponData.Effect::id).distinct().count() == wanted,
+                    data.effects().stream().map(RolledEffect::id).distinct().count() == wanted,
                     "An effect twice: " + data);
             double sum =
-                    data.effects().stream().mapToDouble(WeaponData.Effect::share).sum()
+                    data.effects().stream().mapToDouble(RolledEffect::share).sum()
                             + WeaponRegistries.get(
                                             registries,
                                             WeaponRegistries.PARTS,

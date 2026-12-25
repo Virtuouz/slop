@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
-import io.github.virtuouz.slop.weapons.api.score.Tiers;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;

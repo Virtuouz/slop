@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.client;
 
+import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.Rework;
@@ -8,7 +9,6 @@ import io.github.virtuouz.slop.weapons.impl.WorkbenchMenu;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries.Fitting;
-import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -217,7 +217,7 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
             row.active = true;
             Component name =
                     slot < set.size()
-                            ? line("gem.full", slot + 1, GemItem.name(set.get(slot)))
+                            ? line("gem.full", slot + 1, GearTooltip.gemName(set.get(slot)))
                             : line("gem.empty", slot + 1);
             row.setMessage(slot == pickedGem ? lit(name) : name);
             row.setTooltip(slot < set.size() ? Tooltip.create(about(set.get(slot))) : null);
@@ -228,7 +228,7 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
                                 Tooltip.create(
                                         line(
                                                 "gem.breaks.about",
-                                                GemItem.name(old),
+                                                GearTooltip.gemName(old),
                                                 gem().getHoverName())))
                         .orElse(null));
         swap.active =
@@ -337,7 +337,7 @@ public final class WorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
                 status = line("gem.pick");
             } else if (old().isPresent()) {
                 // Said before the button is pressed.
-                status = line("gem.breaks", GemItem.name(old().get()));
+                status = line("gem.breaks", GearTooltip.gemName(old().get()));
                 color = WARNING;
             } else {
                 status = line("gem.ready", gem().getHoverName());

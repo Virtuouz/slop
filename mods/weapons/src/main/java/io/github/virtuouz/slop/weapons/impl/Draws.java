@@ -1,6 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
-import io.github.virtuouz.slop.weapons.impl.effect.Harm;
+import io.github.virtuouz.slop.core.impl.gear.Harm;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
