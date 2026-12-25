@@ -200,4 +200,64 @@ class WeaponLookTest {
         }
         return pixel / picture.size();
     }
+
+    @Test
+    void eachPartTakesTheColorOfItsOwnMaterial() {
+        MaterialColors red = MaterialColors.of(0xFF0000);
+        MaterialColors blue = MaterialColors.of(0x0000FF);
+        WeaponLook.Request request =
+                new WeaponLook.Request(
+                        "hammer",
+                        Optional.of(id("slop_weapons:maul_head")),
+                        Optional.of(id("slop_weapons:long_handle")),
+                        Optional.empty(),
+                        1);
+        int[] mixed = WeaponLook.compose(SHIPPED, request, red, blue).picture().colors();
+        int[] allRed = WeaponLook.compose(SHIPPED, request, red).picture().colors();
+        int[] allBlue = WeaponLook.compose(SHIPPED, request, blue).picture().colors();
+        int head = 0;
+        int handle = 0;
+        for (int i = 0; i < mixed.length; i++) {
+            assertTrue(mixed[i] == allRed[i] || mixed[i] == allBlue[i], "pixel " + i);
+            if (allRed[i] != allBlue[i]) {
+                head += mixed[i] == allRed[i] ? 1 : 0;
+                handle += mixed[i] == allBlue[i] ? 1 : 0;
+            }
+        }
+        assertTrue(head > 20 && handle > 10, head + " and " + handle);
+    }
+
+    @Test
+    void aWeaponWithoutPicturesTakesSharedOnesAndElseBlanks() {
+        // Slop Weapons' sword parts, put where every weapon finds them.
+        WeaponLook.Files shared =
+                new WeaponLook.Files() {
+                    private ResourceLocation from(ResourceLocation file) {
+                        return file.withPath(path -> path.replace("/part/", "/sword/"));
+                    }
+
+                    @Override
+                    public Optional<WeaponLook.Image> image(ResourceLocation file) {
+                        return SHIPPED.image(from(file));
+                    }
+
+                    @Override
+                    public Optional<String> text(ResourceLocation file) {
+                        return SHIPPED.text(from(file));
+                    }
+                };
+        WeaponLook.Request glaive =
+                new WeaponLook.Request(
+                        "glaive",
+                        Optional.of(id("slop_weapons:cleaver_blade")),
+                        Optional.of(id("slop_weapons:long_grip")),
+                        Optional.empty(),
+                        3);
+        assertSame(
+                look("sword", "slop_weapons:cleaver_blade", "slop_weapons:long_grip", 3),
+                WeaponLook.compose(shared, glaive, IRON));
+        assertSame(
+                look("sword", "gone:blade", "gone:handle", 3),
+                WeaponLook.compose(SHIPPED, glaive, IRON));
+    }
 }

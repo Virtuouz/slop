@@ -31,8 +31,11 @@ takes its place there.
 
 ## The files the game reads
 
-Under `assets/<pack>/weapon_looks/<sword|dagger|hammer>/`, so a resource pack can draw a data
-pack's part, or redraw ours:
+Under `assets/<pack>/weapon_looks/<item>/` for a part on that weapon, such as `hammer`, or
+`weapon_looks/part/` for a part that looks the same on every weapon. The weapon's own folder is
+looked at first. `<pack>` is the part's, so a resource pack can draw a data pack's part, or redraw
+ours. Blades in `part/` have to be drawn for the same place where they meet the handle; a handle that
+is longer or shorter says so in `blade_offset`. Blade and handle each take their own material's color.
 
 - `<part>.png`: 32 by 32, the grip at the lower left and the tip at the upper right. A gray pixel
   takes the material's color by its brightness (40, 90, 140, 190, 240 from dark to light; 115 is a
@@ -44,7 +47,8 @@ pack's part, or redraw ours:
   the weapon above and what lies over it below.
 - `named/<name>.png` (and `_icon`, `_depth`), optional: on top of a named weapon.
 
-A part without a picture shows as `missing_blade` or `missing_handle`. A material needs no file: the
+A part without a picture shows as `missing_blade` or `missing_handle`, of the weapon's folder, of
+`part/` or else the sword's. A material needs no file: the
 `color` in its data is enough. `weapon_looks/material/<name>.json` with `color` and `fleck`
 overrides it.
 
