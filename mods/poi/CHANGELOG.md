@@ -11,4 +11,8 @@
   taken out, and a plan that still doesn't work is drawn again.
 - Places are built in the world, chunk by chunk, from a plan saved with the world. `/locate` finds
   them, and the settings `enabled`, `distance` and `left_out` work. The mod ships no places yet.
+- Review commands for operators: `/slop_poi place` puts one place in the world and `/slop_poi grid`
+  25 variations side by side. `explain` says why a room is where it is, or why a seed gives no plan,
+  and `check` tries every file with many seeds. `gradlew :mods:poi:poiPictures` draws room maps and
+  floor plans without the game.
 - `/slop_poi locate <structure>` finds the same places as `/locate` without stopping the server.
