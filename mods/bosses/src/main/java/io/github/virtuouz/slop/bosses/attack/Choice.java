@@ -203,13 +203,7 @@ final class Choice {
         if (!attack.forPlayers(now.players()) && (now.players() > 0 || attack.fewest() > 1)) {
             return Block.PLAYERS;
         }
-        if (Double.isNaN(now.distance())) {
-            if (attack.kind().needsTarget()) {
-                return Block.NOBODY;
-            }
-        } else if (now.distance() < attack.nearest() || now.distance() > attack.farthest()) {
-            return Block.RANGE;
-        }
+        // What only takes time comes first, because its message says how long.
         if (memory.phaseTicks < attack.firstAfter()) {
             return Block.FIRST_AFTER;
         }
@@ -218,6 +212,13 @@ final class Choice {
         }
         if (past.refused > 0) {
             return Block.REFUSED;
+        }
+        if (Double.isNaN(now.distance())) {
+            if (attack.kind().needsTarget()) {
+                return Block.NOBODY;
+            }
+        } else if (now.distance() < attack.nearest() || now.distance() > attack.farthest()) {
+            return Block.RANGE;
         }
         return now.wants(attack) ? null : Block.UNWANTED;
     }

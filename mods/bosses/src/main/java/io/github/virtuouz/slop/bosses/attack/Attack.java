@@ -99,7 +99,8 @@ public abstract class Attack<S> {
     /**
      * The boss lost health.
      *
-     * @param part which hitbox was hit, or null for its own
+     * @param part which further hitbox was hit, or null for its own. Also null for a projectile, of
+     *     which {@link #projectileHit} tells just before
      */
     protected void bossHurt(@Nullable String part, DamageSource source, float lost) {}
 
