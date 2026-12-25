@@ -79,11 +79,12 @@ size; reach, damage and hit areas don't change, nor does the first person view o
 | Size | Sword and hammer | Dagger | Who has it |
 |---|---|---|---|
 | `slop_weapons:normal` | 1 | 1 | tiers I to III, and every dagger |
-| `slop_weapons:large` | 1.35 | 1.25 | swords and hammers of tiers IV and V |
+| `slop_weapons:large` | 1.35, tier V 1.45 | 1.25, tier V 1.34 | swords and hammers of tiers IV and V |
 | `slop_weapons:huge` | 1.7 | 1.5 | nothing by itself; it waits for named weapons |
 
 At normal size tiers IV and V are still 10% and 15% larger. A size takes the place of that extra in
-the third person, so a large weapon is 1.35 times at either tier; the first person view keeps it.
+the third person, and says itself what a tier has on top: large gives tier V a little more than
+tier IV. The first person view keeps the 10% and 15%.
 
 A weapon's size is the one on the item, else its weapon type's for its tier (`sizes` in
 `weapon_type`, such as `{ "4": "slop_weapons:large" }`), else normal. On the item it is the
@@ -92,8 +93,9 @@ component `slop_weapons:size`, such as `/give @p slop_weapons:sword[slop_weapons
 named weapon's file and the loot function take `size`.
 
 A size is a file, `data/<pack>/slop_weapons/size/<name>.json`, with a `factor` and, if some weapons
-differ, `items`: `{ "factor": 1.35, "items": { "slop_weapons:dagger": 1.25 } }`. A size that isn't
-there counts as normal, and the log says so once.
+differ, `items`. `tiers` multiplies the factor for a tier's weapons:
+`{ "factor": 1.35, "items": { "slop_weapons:dagger": 1.25 }, "tiers": { "5": 1.075 } }`. A size that
+isn't there counts as normal, and the log says so once.
 
 ## Rolled weapons
 

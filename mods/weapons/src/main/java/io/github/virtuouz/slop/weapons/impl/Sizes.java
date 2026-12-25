@@ -34,7 +34,7 @@ public final class Sizes {
         if (own != null) {
             return full(own);
         }
-        int tier = Tiers.of(Weapons.data(stack).score());
+        int tier = tier(stack);
         return WeaponRegistries.typeOf(registries, stack.getItem())
                 .map(type -> type.sizes().get(Integer.toString(tier)))
                 .map(Sizes::full)
@@ -64,7 +64,12 @@ public final class Sizes {
             }
             return OptionalDouble.empty();
         }
-        return OptionalDouble.of(size.factor(BuiltInRegistries.ITEM.getKey(stack.getItem())));
+        return OptionalDouble.of(
+                size.factor(BuiltInRegistries.ITEM.getKey(stack.getItem()), tier(stack)));
+    }
+
+    private static int tier(ItemStack stack) {
+        return Tiers.of(Weapons.data(stack).score());
     }
 
     private static ResourceLocation id(String path) {

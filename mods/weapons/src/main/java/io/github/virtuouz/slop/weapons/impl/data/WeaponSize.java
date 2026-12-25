@@ -11,8 +11,10 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param factor times the hold without a size
  * @param items another factor for the weapon these items are
+ * @param tiers what a tier's weapon has on top of its factor, by the tier's number
  */
-public record WeaponSize(double factor, Map<ResourceLocation, Double> items) {
+public record WeaponSize(
+        double factor, Map<ResourceLocation, Double> items, Map<String, Double> tiers) {
     private static final Codec<Double> FACTOR = DataCodecs.number("factor", 0.25, 3);
 
     static final Codec<WeaponSize> CODEC =
@@ -22,12 +24,16 @@ public record WeaponSize(double factor, Map<ResourceLocation, Double> items) {
                                             FACTOR.fieldOf("factor").forGetter(WeaponSize::factor),
                                             Codec.unboundedMap(ResourceLocation.CODEC, FACTOR)
                                                     .optionalFieldOf("items", Map.of())
-                                                    .forGetter(WeaponSize::items))
+                                                    .forGetter(WeaponSize::items),
+                                            Codec.unboundedMap(WeaponType.TIER, FACTOR)
+                                                    .optionalFieldOf("tiers", Map.of())
+                                                    .forGetter(WeaponSize::tiers))
                                     .apply(i, WeaponSize::new)),
                     "factor",
-                    "items");
+                    "items",
+                    "tiers");
 
-    public double factor(ResourceLocation item) {
-        return items.getOrDefault(item, factor);
+    public double factor(ResourceLocation item, int tier) {
+        return items.getOrDefault(item, factor) * tiers.getOrDefault(Integer.toString(tier), 1.0);
     }
 }

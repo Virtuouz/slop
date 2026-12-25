@@ -24,11 +24,11 @@ public record WeaponType(
         int weight,
         Map<String, String> sizes) {
 
-    private static final Codec<String> TIER =
+    static final Codec<String> TIER =
             Codec.STRING.validate(tier ->
                     tier.matches("[1-5]")
                             ? DataResult.success(tier)
-                            : DataResult.error(() -> "sizes: not a tier from 1 to 5: " + tier));
+                            : DataResult.error(() -> "not a tier from 1 to 5: " + tier));
 
     static final Codec<WeaponType> CODEC =
             DataCodecs.strict(

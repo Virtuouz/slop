@@ -28,11 +28,14 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 
 /** Which size a weapon is held at. */
 public final class SizeGameTest implements FabricGameTest {
+    // Large at tier V, which has a little on top.
+    private static final double TOP = 1.35 * 1.075;
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void theHighTiersOfSwordAndHammerAreLarge(GameTestHelper helper) {
         for (int tier = 1; tier <= 5; tier++) {
             for (Item item : List.of(WeaponItems.SWORD, WeaponItems.HAMMER)) {
-                expect(helper, weapon(item, tier), tier < 4 ? null : 1.35);
+                expect(helper, weapon(item, tier), tier < 4 ? null : tier == 4 ? 1.35 : TOP);
             }
             expect(helper, weapon(WeaponItems.DAGGER, tier), null);
         }
@@ -45,7 +48,7 @@ public final class SizeGameTest implements FabricGameTest {
     public void theItemsOwnSizeCountsFirst(GameTestHelper helper) {
         expect(helper, sized(weapon(WeaponItems.SWORD, 1), "slop_weapons:huge"), 1.7);
         expect(helper, sized(weapon(WeaponItems.SWORD, 1), "large"), 1.35);
-        expect(helper, sized(weapon(WeaponItems.DAGGER, 5), "large"), 1.25);
+        expect(helper, sized(weapon(WeaponItems.DAGGER, 5), "large"), 1.25 * 1.075);
         expect(helper, sized(weapon(WeaponItems.DAGGER, 5), "huge"), 1.5);
         expect(helper, sized(weapon(WeaponItems.HAMMER, 5), "slop_weapons:normal"), null);
         // A size that isn't there is normal, not the type's.
@@ -115,14 +118,17 @@ public final class SizeGameTest implements FabricGameTest {
 
     private static void expect(GameTestHelper helper, ItemStack stack, Double factor) {
         OptionalDouble got = Sizes.factor(stack, helper.getLevel().registryAccess());
-        OptionalDouble want = factor == null ? OptionalDouble.empty() : OptionalDouble.of(factor);
+        boolean right =
+                factor == null
+                        ? got.isEmpty()
+                        : got.isPresent() && Math.abs(got.getAsDouble() - factor) < 1e-9;
         helper.assertTrue(
-                got.equals(want),
+                right,
                 stack
                         + " "
                         + Sizes.wanted(stack, helper.getLevel().registryAccess())
                         + ": expected "
-                        + want
+                        + factor
                         + ", got "
                         + got);
     }
