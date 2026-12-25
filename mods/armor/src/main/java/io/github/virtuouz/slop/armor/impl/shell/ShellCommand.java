@@ -19,8 +19,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * For operators: {@code /sloparmor wear <shell> <tier> [lining]} puts a full set on, and {@code
- * /sloparmor refit lining <lining>} changes the piece in the main hand and takes the payment from the
- * other.
+ * /sloparmor refit lining <lining>} changes the piece in the main hand and takes the payment from
+ * the other.
  */
 final class ShellCommand {
     private static final String SHELL = "shell";

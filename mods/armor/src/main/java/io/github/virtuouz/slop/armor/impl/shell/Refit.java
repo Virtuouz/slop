@@ -9,7 +9,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Changing the lining of a piece: what would come of it, what it costs, or why it can't be done. A
- * shell stays for good, as it makes the piece part of a named set. Nothing here changes a stack or depends on chance, so a preview is the result.
+ * shell stays for good, as it makes the piece part of a named set. Nothing here changes a stack or
+ * depends on chance, so a preview is the result.
  *
  * <p>Only {@link Fit#TYPE} differs in the result: tier, rarity, effects, gems, trim, enchantments,
  * name and wear stay.
@@ -27,10 +28,7 @@ public final class Refit {
      * @param says what will happen
      */
     public record Change(
-            ItemStack item,
-            int cost,
-            Optional<ResourceLocation> breaks,
-            Component says)
+            ItemStack item, int cost, Optional<ResourceLocation> breaks, Component says)
             implements Result {}
 
     public record Refused(Component why) implements Result {}

@@ -470,7 +470,10 @@ public final class ShellGameTest implements FabricGameTest {
                 List.of(
                         refused(
                                 Refit.lining(
-                                        registries, new ItemStack(Items.IRON_CHESTPLATE), hides, PELT)),
+                                        registries,
+                                        new ItemStack(Items.IRON_CHESTPLATE),
+                                        hides,
+                                        PELT)),
                         refused(Refit.lining(registries, armor, hides, PELT)),
                         refused(
                                 Refit.lining(

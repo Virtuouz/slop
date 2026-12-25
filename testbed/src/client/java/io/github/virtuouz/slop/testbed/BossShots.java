@@ -60,7 +60,8 @@ import org.slf4j.LoggerFactory;
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
  * hides the hud and the hand, {@code flashes off} turns off the game's flashes. {@code players <n>}
  * shows that many other players in rows of five around 0, 0, who wear what the player wears, every
- * other one with slim arms; {@code inventory} opens the player's inventory. {@code other <x> <z>
+ * other one with slim arms; {@code inventory} opens the player's inventory and {@code close} any
+ * screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z>
  * <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at that moment,
  * and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind>
  * <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message.
@@ -192,6 +193,13 @@ public final class BossShots implements ClientModInitializer {
                     line.endsWith(" cape"));
         } else if (line.startsWith("pose ")) {
             pose = line.substring(5);
+        } else if (line.startsWith("hold ")) {
+            boolean down = line.endsWith(" 1");
+            switch (line.split(" ")[1]) {
+                case "sneak" -> game.options.keyShift.setDown(down);
+                case "jump" -> game.options.keyJump.setDown(down);
+                default -> game.options.keyUp.setDown(down);
+            }
         } else if (line.startsWith("act ")) {
             String[] parts = line.split(" ");
             int kind = Integer.parseInt(parts[1]);
@@ -203,6 +211,8 @@ public final class BossShots implements ClientModInitializer {
             }
         } else if (line.startsWith("players ")) {
             showPlayers(game, Integer.parseInt(line.substring(8)));
+        } else if (line.equals("close")) {
+            game.player.closeContainer();
         } else if (line.equals("inventory")) {
             game.setScreen(new InventoryScreen(game.player));
         } else if (line.startsWith("config ")) {

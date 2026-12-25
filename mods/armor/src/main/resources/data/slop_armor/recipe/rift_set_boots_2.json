@@ -19,7 +19,7 @@
     "count": 1,
     "components": {
       "slop_armor:fit": {
-        "shell": "slop_armor:rift_set_set"
+        "shell": "slop_armor:rift_set"
       },
       "minecraft:max_damage": 429,
       "minecraft:attribute_modifiers": {
