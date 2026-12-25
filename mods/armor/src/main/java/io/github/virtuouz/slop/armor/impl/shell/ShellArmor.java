@@ -29,7 +29,7 @@ public final class ShellArmor extends ArmorItem {
     @Override
     public Component getName(ItemStack stack) {
         return Component.translatable(
-                getDescriptionId(), Component.translatable(Shell.key(fit(stack).shell())));
+                getDescriptionId(), Component.translatable(Shell.key(fit(stack).shell()) + ".of"));
     }
 
     @Override

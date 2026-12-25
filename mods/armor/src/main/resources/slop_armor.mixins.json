@@ -4,12 +4,18 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractArrowMixin",
+    "ArmorTrimMixin",
     "CombatTrackerMixin",
+    "EnderManMixin",
     "EntityMixin",
     "InventoryMixin",
+    "ItemEntityAccessor",
     "ItemStackMixin",
     "LivingEntityMixin",
+    "PiglinAiMixin",
+    "PiglinBruteAiMixin",
     "PlayerMixin",
+    "PotionItemMixin",
     "ThrownEnderpearlMixin"
   ],
   "injectors": {

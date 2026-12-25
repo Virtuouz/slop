@@ -26,8 +26,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
 
 /** The triggers and actions that armor adds to the core's. */
 public final class ArmorEffects {
@@ -50,10 +48,8 @@ public final class ArmorEffects {
         trigger(SNEAK, settings -> Optional.empty());
         trigger(LAND, settings -> Optional.of(number(settings.fallBlocks())));
         trigger(SPRINT, settings -> Optional.empty());
-        Actions.register(Around.ID, Around.CODEC);
         Actions.register(Trail.ID, Trail.CODEC);
         Actions.register(Reveal.ID, Reveal.CODEC);
-        Actions.register(Shove.ID, Shove.CODEC);
         Actions.register(Root.ID, Root.CODEC);
         Actions.register(Hide.ID, Hide.CODEC);
         Actions.register(Quicken.ID, Quicken.CODEC);
@@ -76,17 +72,6 @@ public final class ArmorEffects {
     private static void trigger(
             ResourceLocation id, Function<ArmorConfig.Effects, Optional<String>> number) {
         Triggers.register(id, MapCodec.unit(new Simple(id, number)));
-    }
-
-    /** The same effect going off on somebody else. */
-    static EffectContext against(EffectContext context, ServerPlayer owner, LivingEntity target) {
-        return new EffectContext(
-                owner,
-                Optional.of(target),
-                context.effect(),
-                context.event(),
-                context.strength(),
-                context.damage());
     }
 
     /** One decimal, and none for whole numbers. */
@@ -127,42 +112,6 @@ public final class ArmorEffects {
             return Component.translatable(
                     type.toLanguageKey("trigger"),
                     number.apply(ArmorSettings.shown().config().effects()).orElse(""));
-        }
-    }
-
-    /** Other actions, on every enemy near the player. */
-    private record Around(double radius, List<Action> actions) implements Action {
-        static final ResourceLocation ID = SlopArmor.id("around");
-        static final MapCodec<Around> CODEC =
-                RecordCodecBuilder.mapCodec(i ->
-                        i.group(
-                                        number("radius", 0.5, 32)
-                                                .fieldOf("radius")
-                                                .forGetter(Around::radius),
-                                        Actions.codec()
-                                                .listOf(1, 16)
-                                                .fieldOf("actions")
-                                                .forGetter(Around::actions))
-                                .apply(i, Around::new));
-
-        @Override
-        public ResourceLocation type() {
-            return ID;
-        }
-
-        @Override
-        public void run(EffectContext context) {
-            ServerPlayer owner = context.owner();
-            for (LivingEntity foe :
-                    Foes.near(owner, owner.level(), owner.position(), radius, context.target())) {
-                EffectContext on = against(context, owner, foe);
-                actions.forEach(action -> action.run(on));
-            }
-        }
-
-        @Override
-        public Component describe(double strength) {
-            return line(ID, number(radius), list(actions, strength));
         }
     }
 
@@ -217,39 +166,6 @@ public final class ArmorEffects {
                                     new MobEffectInstance(
                                             MobEffects.GLOWING, ticks, 0, false, false),
                                     context.owner()));
-        }
-
-        @Override
-        public Component describe(double strength) {
-            return line(ID, number(amount.get(strength)));
-        }
-    }
-
-    /** Throws the target away from the player, less if it resists knockback. */
-    private record Shove(Amount amount) implements Action {
-        static final ResourceLocation ID = SlopArmor.id("shove");
-        static final MapCodec<Shove> CODEC =
-                Amount.CODEC.fieldOf("amount").xmap(Shove::new, Shove::amount);
-
-        @Override
-        public ResourceLocation type() {
-            return ID;
-        }
-
-        @Override
-        public void run(EffectContext context) {
-            Vec3 owner = context.owner().position();
-            context.target()
-                    // From another world there is no direction, as on a trail left there.
-                    .filter(target -> target.level() == context.owner().level())
-                    .ifPresent(target -> {
-                        target.knockback(
-                                amount.get(context.strength()),
-                                owner.x - target.getX(),
-                                owner.z - target.getZ());
-                        // A player's own game has to hear of it.
-                        target.hurtMarked = true;
-                    });
         }
 
         @Override

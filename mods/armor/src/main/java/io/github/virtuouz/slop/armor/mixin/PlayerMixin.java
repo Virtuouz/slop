@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.virtuouz.slop.armor.impl.shell.Families;
 import io.github.virtuouz.slop.armor.impl.shell.Lining;
 import io.github.virtuouz.slop.armor.impl.shell.Linings;
+import io.github.virtuouz.slop.armor.impl.trim.TrimConditions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Where linings and sets change what a player does. */
+/** Where linings, sets and trims hear of or change what a player does. */
 @Mixin(Player.class)
 public abstract class PlayerMixin {
     @ModifyReturnValue(method = "canEat", at = @At("RETURN"))
@@ -33,6 +34,8 @@ public abstract class PlayerMixin {
             ItemStack stack,
             FoodProperties food,
             CallbackInfoReturnable<ItemStack> callback) {
+        // At the start: afterwards the stack may be empty.
+        TrimConditions.ate((Player) (Object) this, stack);
         Linings.eat((Player) (Object) this, food);
     }
 

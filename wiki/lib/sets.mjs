@@ -34,8 +34,8 @@ export function setPages({ facts, problems, link, page, found, list, headLine, a
     };
     const bonuses = bonus(`${s.id}_two`, 2, s.two_pieces) + bonus(`${s.id}_four`, 4, s.four_pieces);
     page({
-      to, title: `${s.name} armor`, about: text, color, image: tiers[4].picture, state: t.head.state,
-      body: `${viewer(`${s.name} armor`, 'Pick a tier under “Model”.', [...tiers].reverse())}
+      to, title: s.name, about: text, color, image: tiers[4].picture, state: t.head.state,
+      body: `${viewer(s.name, 'Pick a tier under “Model”.', [...tiers].reverse())}
 <nav class="tiers" aria-label="${escape(s.name)} by tier">${tiers.map((c, i) => `<span>${picture(c)}Tier ${TIERS[i]}</span>`).join('')}</nav>
 <div class="plain">${headLine(t.head.state, `<a href="${link(HOME)}">${escape(t.head.title)}</a>`)}${blocks(text, link)}${list([['Weight', words(s.weight)], ['Repaired with', words(s.repair.item || s.repair.tag)]])}</div>
 <section class="part"><h2>Wearing it together</h2>${bonuses}</section>`,

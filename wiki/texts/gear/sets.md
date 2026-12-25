@@ -1,13 +1,13 @@
 title: Named armor sets
 state: done
 
-Bone and Rift are named sets: wear two or four pieces of one and you gain something no other armor has. Both come in five tiers. Their pieces roll effects, take gems, trims and enchantments, and wear out like any other armor. A piece has two parts.
+Dead King's Embrace and The Absent are named sets: wear two or four pieces of one and you gain something no other armor has. Both come in five tiers. Their pieces roll effects, take gems, trims and enchantments, and wear out like any other armor. A piece has two parts.
 
 - **The shell** is what you see, and it stays. It decides the weight, and which pieces belong together.
 - **The lining** is inside and does one thing of its own. Any lining fits any shell, and a workbench swaps it.
 
 ### Where it comes from
-Craft the first tier: Bone from bone blocks and leather, Rift from obsidian, ender pearls and black wool. The second takes diamonds with bone blocks or ender pearls. The three higher tiers are only found, in the same places as other armor of that worth, and come with a lining.
+Craft the first tier: Dead King's Embrace from bone blocks and leather, The Absent from obsidian, ender pearls and black wool. The second takes diamonds with bone blocks or ender pearls. The three higher tiers are only found, in the same places as other armor of that worth, and come with a lining.
 
 ### Changing it
 At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Tier, effects, gems, trim, enchantments and name stay.
@@ -25,7 +25,7 @@ After {ribs} ribs the arms on your back wake up. The next enemy that hits you fr
 Light armor of black cloth and glass from a place that isn't quite here. A mask grows over your face with the tiers, until it splits and shows that nothing is behind it. Light armor makes rolls cheaper and brings stamina back sooner.
 
 ## rift_set_two
-Sneak and jump, and you come out up to {blocks} blocks further in the direction you were moving. It doesn't lead through walls, and rests for {rests} s. With two pieces of Bone as well, it takes you to a rib of yours that lies within reach.
+Sneak and jump, and you come out up to {blocks} blocks further in the direction you were moving. It doesn't lead through walls, and rests for {rests} s. With two pieces of Dead King's Embrace as well, it takes you to a rib of yours that lies within reach.
 
 ## rift_set_four
 The place you stepped out of stays open for {open} s. Arrows and other shots that fly into it come out again at whoever fired them, so step aside while someone aims at you.

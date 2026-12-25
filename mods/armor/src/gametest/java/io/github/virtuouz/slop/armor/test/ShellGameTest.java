@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.armor.test;
 import static io.github.virtuouz.slop.armor.test.TestArmor.near;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.api.trim.Trims;
 import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorRoller;
@@ -10,6 +11,7 @@ import io.github.virtuouz.slop.armor.impl.ArmorWorkbench;
 import io.github.virtuouz.slop.armor.impl.Weight;
 import io.github.virtuouz.slop.armor.impl.shell.Families;
 import io.github.virtuouz.slop.armor.impl.shell.Fit;
+import io.github.virtuouz.slop.armor.impl.shell.Linings;
 import io.github.virtuouz.slop.armor.impl.shell.Refit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
@@ -397,6 +399,42 @@ public final class ShellGameTest implements FabricGameTest {
             helper.assertTrue(arrow.getDeltaMovement().x > 0 || arrow.isRemoved(), "Same way");
             helper.getLevel().getServer().getPlayerList().remove(player);
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSetItsLiningAndItsTrimsWorkTogether(GameTestHelper helper) {
+        ServerPlayer player = player(helper, RIFT, RIFT, RIFT, RIFT);
+        ResourceLocation shaper = ResourceLocation.withDefaultNamespace("shaper");
+        double reach = player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
+        for (EquipmentSlot slot : TestArmor.SLOTS) {
+            ItemStack stack = player.getItemBySlot(slot).copy();
+            stack.set(DataComponents.TRIM, TrimGameTest.trim(helper, "shaper", "gold"));
+            stack.set(Fit.TYPE, new Fit(RIFT, Optional.of(MARROW)));
+            player.setItemSlot(slot, stack);
+        }
+        player.doTick();
+        // What trims change shows after the server's next tick.
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    helper.assertTrue(Trims.step(player, shaper) == 4, "The trims don't count");
+                    near(
+                            helper,
+                            player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE),
+                            reach + 3,
+                            "Reach");
+                    near(helper, step(helper, player), 4, "The step");
+                    // The lining keeps the food, and the trims' gold hears of it.
+                    player.eat(helper.getLevel(), new ItemStack(Items.GOLDEN_APPLE));
+                    near(helper, Linings.stored(player), 4, "Kept food");
+                    player.doTick();
+                });
+        helper.runAfterDelay(
+                4,
+                () -> {
+                    helper.assertTrue(Trims.step(player, shaper) == 5, "Gold doesn't help");
+                    done(helper, player);
+                });
     }
 
     // ---- Swapping

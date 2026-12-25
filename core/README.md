@@ -293,6 +293,44 @@ every other one half, up to the effect's `maximum`. The same gem works once. Gem
 limited by `active_gems` in `config/slop_weapons.json`, those on worn gear by `armor_gems` (2) in
 `config/slop_core.json`.
 
+### Free effects
+
+An effect file without `price` and `share` is a **free** effect: a passive or a spell that comes with
+something else, such as an armor trim. It is never rolled and costs nothing. Whoever reports it in a
+`GearPiece` also says how strong it is, in `GearEffect.strength`.
+
+**Of a free effect only the strongest counts.** On several pieces, or on two weapons, it doesn't add
+up as rolled effects do. Two that should add up need two IDs. Its `cooldown` belongs to the player and
+not to the piece, as with every effect: putting on another piece doesn't end it.
+
+`price` and `share` are left out together. One without the other is a mistake, which the log names.
+
+### Actions around the player
+
+`slop_armor:around` (`radius`, `actions`) runs its actions on every enemy near the player, and
+`slop_armor:shove` (`amount`) throws a target away from them. They came from Slop Armor and keep their
+names. In code, `Foes.near` finds the same enemies. For data of your own that holds parts of effects,
+use `Triggers.codec()`, `Conditions.codec()` and `Actions.codec()`.
+
+### Moving a player
+
+Whoever throws a player into the air or takes them through a wall asks first:
+
+```java
+if (MayMove.ask(new MayMove.Request(player, MY_ID, Optional.of(target)))) { ... }
+```
+
+If the answer is no, the player reads why, at most once a second. A mod that has a reason to say no
+registers a rule while it starts:
+
+```java
+MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : Optional.empty());
+```
+
+`by` says what wants to move them and `to` where to, if that is known, so a rule can allow some and
+refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
+ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
+
 ### Benches
 
 At a bench players change their gear: a new blade, another gem. The core has the slots, the screen,

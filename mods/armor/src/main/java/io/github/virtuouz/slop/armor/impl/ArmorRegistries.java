@@ -1,6 +1,9 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.trim.MaterialData;
+import io.github.virtuouz.slop.armor.impl.trim.PatternData;
+import io.github.virtuouz.slop.armor.impl.trim.TrimData;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
@@ -20,6 +23,11 @@ public final class ArmorRegistries {
     public static final ResourceKey<Registry<Loaded<EffectData>>> EFFECTS =
             ResourceKey.createRegistryKey(SlopArmor.id("effect"));
 
+    public static final ResourceKey<Registry<Loaded<PatternData>>> TRIM_PATTERNS =
+            ResourceKey.createRegistryKey(SlopArmor.id("trim_pattern"));
+    public static final ResourceKey<Registry<Loaded<MaterialData>>> TRIM_MATERIALS =
+            ResourceKey.createRegistryKey(SlopArmor.id("trim_material"));
+
     // An item is asked what it gives its wearer without any world at hand.
     private static volatile HolderLookup.Provider server;
     private static Supplier<HolderLookup.Provider> client = () -> null;
@@ -29,6 +37,8 @@ public final class ArmorRegistries {
     static void register() {
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
+        DynamicRegistries.registerSynced(TRIM_PATTERNS, Loaded.codec(PatternData.CODEC));
+        DynamicRegistries.registerSynced(TRIM_MATERIALS, Loaded.codec(MaterialData.CODEC));
         ServerLifecycleEvents.SERVER_STARTING.register(started -> {
             server = started.registryAccess();
             problems(server).forEach(SlopArmor.LOGGER::warn);
@@ -52,6 +62,9 @@ public final class ArmorRegistries {
         List<String> problems = new ArrayList<>();
         Loaded.report(registries, RARITIES, problems);
         Loaded.report(registries, EFFECTS, problems);
+        Loaded.report(registries, TRIM_PATTERNS, problems);
+        Loaded.report(registries, TRIM_MATERIALS, problems);
+        problems.addAll(TrimData.problems(registries));
         return problems;
     }
 }
