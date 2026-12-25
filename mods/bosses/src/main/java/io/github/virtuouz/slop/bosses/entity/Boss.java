@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.bosses.entity;
 
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.attack.Attacks;
+import io.github.virtuouz.slop.bosses.attack.Ending;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
@@ -16,12 +19,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,6 +50,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -113,6 +119,9 @@ public class Boss extends Monster implements Animated {
     private final BossBehavior behavior;
     private final Fight fight = new Fight();
     private final Followers followers;
+    @Nullable private Attacks attacks;
+    // The part that a hit goes through at this moment.
+    @Nullable private String struckPart;
     private final List<BossPart> parts = new ArrayList<>();
     private final List<BossProp> props = new ArrayList<>();
     // Where parts are now and where they are going, for those a fight has moved.
@@ -168,6 +177,9 @@ public class Boss extends Monster implements Animated {
         kind = Bosses.kind(type);
         behavior = kind.behavior().get();
         followers = new Followers(this);
+        if (behavior.hasFightFile()) {
+            attacks = new Attacks(this, SlopBosses.id(kind.name()));
+        }
         setPersistenceRequired();
     }
 
@@ -207,6 +219,23 @@ public class Boss extends Monster implements Animated {
     /** The creatures that belong to it. */
     public Followers followers() {
         return followers;
+    }
+
+    /** What it attacks with, or null if its behavior does that by itself. */
+    @Nullable
+    public Attacks attacks() {
+        return attacks;
+    }
+
+    /** Gives it the attacks of another file. For tests. */
+    public void useAttacks(ResourceLocation fight) {
+        attacks = new Attacks(this, fight);
+    }
+
+    private void breakOff(Ending ending) {
+        if (attacks != null && !level().isClientSide) {
+            attacks.breakOff(ending);
+        }
     }
 
     @Override
@@ -500,6 +529,7 @@ public class Boss extends Monster implements Animated {
             return;
         }
         endWeak();
+        breakOff(Ending.VANISHED);
         goneLeft = ticks;
         entityData.set(GONE, true);
         getNavigation().stop();
@@ -539,6 +569,7 @@ public class Boss extends Monster implements Animated {
         staggered = false;
         entityData.set(WEAK, true);
         getNavigation().stop();
+        breakOff(Ending.WEAK);
         behavior.weakStarted(this);
         WeakStates.STARTED.invoker().onChange(this);
         updateBar();
@@ -670,7 +701,9 @@ public class Boss extends Monster implements Animated {
             }
             if (staggered && !isWeak() && level().getGameTime() >= noWeakBefore) {
                 staggered = false;
-                behavior.staggered(this);
+                if (attacks == null || attacks.staggers()) {
+                    behavior.staggered(this);
+                }
             }
             updatePhase();
             think();
@@ -679,6 +712,9 @@ public class Boss extends Monster implements Animated {
             turn();
         }
         behavior.tick(this);
+        if (attacks != null) {
+            attacks.tick();
+        }
         bend();
         crouch();
         placeParts();
@@ -701,6 +737,8 @@ public class Boss extends Monster implements Animated {
                                 .count();
         if (passed > phase) {
             phase = passed;
+            // Before its cry, which would otherwise be stopped with them.
+            breakOff(Ending.PHASE);
             play("phase", PHASE_TICKS);
             shake(0.7F, PHASE_TICKS);
             behavior.phaseChanged(this, phase);
@@ -779,6 +817,7 @@ public class Boss extends Monster implements Animated {
         getNavigation().stop();
         homeTicks = 0;
         followers.reset();
+        breakOff(Ending.GAVE_UP);
         behavior.reset(this);
         updateBar();
     }
@@ -1029,6 +1068,25 @@ public class Boss extends Monster implements Animated {
         return super.hurt(source, amount);
     }
 
+    /** Runs a blow that goes through one of its parts, so that its attacks learn which. */
+    boolean struck(BossPart part, BooleanSupplier blow) {
+        String before = struckPart;
+        struckPart = part.partName();
+        try {
+            return blow.getAsBoolean();
+        } finally {
+            struckPart = before;
+        }
+    }
+
+    /** A projectile hit one of its parts. */
+    public void projectileHit(BossPart part, Projectile projectile) {
+        behavior.projectileHit(this, part.partName(), projectile);
+        if (attacks != null) {
+            attacks.projectileHit(part.partName(), projectile);
+        }
+    }
+
     @Nullable
     private static ServerPlayer attacker(DamageSource source) {
         Entity by = source.getEntity();
@@ -1064,6 +1122,9 @@ public class Boss extends Monster implements Animated {
         ServerPlayer player = attacker(source);
         float lost = before - Math.max(0, getHealth());
         followers.bossHurt(Math.max(0, lost));
+        if (attacks != null && lost > 0) {
+            attacks.bossHurt(struckPart, source, lost);
+        }
         if (player != null && lost > 0) {
             fight.dealt(player.getUUID(), lost);
             fight.grow(this, settings().calmRange(), rules());
@@ -1076,6 +1137,7 @@ public class Boss extends Monster implements Animated {
             endWeak();
             comeBack();
             followers.bossDied();
+            breakOff(Ending.DIED);
             behavior.died(this);
             removeParts();
             removeBar();
@@ -1127,6 +1189,7 @@ public class Boss extends Monster implements Animated {
     @Override
     public void remove(RemovalReason reason) {
         if (!level().isClientSide) {
+            breakOff(Ending.UNLOADED);
             behavior.removed(this);
             removeParts();
             removeBar();
@@ -1139,6 +1202,7 @@ public class Boss extends Monster implements Animated {
     public void unloaded() {
         removeBar();
         if (!level().isClientSide) {
+            breakOff(Ending.UNLOADED);
             behavior.removed(this);
         }
         if (isWeak() && !level().isClientSide) {
@@ -1311,6 +1375,9 @@ public class Boss extends Monster implements Animated {
         fight.save(own);
         followers.save(own);
         behavior.save(own);
+        if (attacks != null) {
+            own.put("attacks", attacks.save());
+        }
         tag.put("slop_boss", own);
     }
 
@@ -1348,6 +1415,9 @@ public class Boss extends Monster implements Animated {
         followers.load(own);
         entityData.set(FAREWELL, isDeadOrDying() && deathTime < kind.farewellTicks());
         behavior.load(own);
+        if (attacks != null) {
+            attacks.load(own.getCompound("attacks"));
+        }
         // Its arrival goes on, with the animation from the start.
         if (arrivalLeft > 0) {
             play("spawn", arrivalLeft);

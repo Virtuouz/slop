@@ -45,6 +45,7 @@ public final class BossCommand {
                         .then(BeamCommand.node())
                         .then(FollowerCommand.followers())
                         .then(BulaCommand.node())
+                        .then(AttackCommand.node())
                         .then(move()));
     }
 
@@ -52,13 +53,12 @@ public final class BossCommand {
         return Commands.literal("move")
                 .then(
                         Commands.argument("move", StringArgumentType.word())
-                                .executes(context -> {
-                                    Boss boss = nearest(context.getSource());
-                                    String move = StringArgumentType.getString(context, "move");
-                                    return boss != null && boss.behavior().perform(boss, move)
-                                            ? 1
-                                            : 0;
-                                }));
+                                .suggests((context, builder) ->
+                                        AttackCommand.names(context.getSource(), builder))
+                                .executes(context ->
+                                        AttackCommand.move(
+                                                context.getSource(),
+                                                StringArgumentType.getString(context, "move"))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> spawn() {
@@ -203,14 +203,18 @@ public final class BossCommand {
         return 1;
     }
 
-    static Boss nearest(CommandSourceStack source) {
+    /** The nearest boss, or null without a word. */
+    static Boss nearestOrNull(CommandSourceStack source) {
         Vec3 at = source.getPosition();
-        Boss nearest =
-                StreamSupport.stream(source.getLevel().getAllEntities().spliterator(), false)
-                        .filter(entity -> entity instanceof Boss boss && boss.isAlive())
-                        .min(Comparator.comparingDouble((Entity e) -> e.distanceToSqr(at)))
-                        .map(Boss.class::cast)
-                        .orElse(null);
+        return StreamSupport.stream(source.getLevel().getAllEntities().spliterator(), false)
+                .filter(entity -> entity instanceof Boss boss && boss.isAlive())
+                .min(Comparator.comparingDouble((Entity e) -> e.distanceToSqr(at)))
+                .map(Boss.class::cast)
+                .orElse(null);
+    }
+
+    static Boss nearest(CommandSourceStack source) {
+        Boss nearest = nearestOrNull(source);
         if (nearest == null) {
             source.sendFailure(
                     Component.translatableWithFallback(
