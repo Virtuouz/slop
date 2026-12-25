@@ -7,14 +7,14 @@ import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
-import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
-import io.github.virtuouz.slop.weapons.api.gem.GemBehaviors;
-import io.github.virtuouz.slop.weapons.api.gem.GemContext;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
+import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
+import io.github.virtuouz.slop.core.api.gear.gem.GemContext;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
-import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -78,7 +78,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                                 Optional.empty(),
                                 Optional.empty(),
                                 effects.stream()
-                                        .map(name -> new WeaponData.Effect(weapons(name), 0.1))
+                                        .map(name -> new RolledEffect(weapons(name), 0.1))
                                         .toList(),
                                 gems.stream().map(DualWieldBothGameTest::weapons).toList(),
                                 Optional.empty(),
@@ -278,9 +278,9 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                         helper,
                         slop(helper, WeaponItems.HAMMER, List.of(), List.of("testbed_main")),
                         slop(helper, WeaponItems.SWORD, List.of(), List.of("testbed_off")));
-        helper.assertTrue(Gems.active(player).size() == 1, "Awake without a pair");
+        helper.assertTrue(GemBehaviors.active(player).size() == 1, "Awake without a pair");
         player.getAttribute(DualWielding.grip()).setBaseValue(1);
-        helper.assertTrue(Gems.active(player).size() == 2, "Asleep in a pair");
+        helper.assertTrue(GemBehaviors.active(player).size() == 2, "Asleep in a pair");
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();
     }
