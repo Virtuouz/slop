@@ -54,8 +54,8 @@ public final class EffectQueue {
         }
         PART.enter();
         try {
-            pending.forEach((level, drawings) ->
-                    level.players().forEach(player -> send(player, drawings)));
+            pending.forEach(
+                    (level, drawings) -> level.players().forEach(player -> send(player, drawings)));
             pending.clear();
         } finally {
             PART.exit();

@@ -39,8 +39,16 @@ final class AreaAttacks {
                             Fx.warning(() -> {
                                 ring(level, spot, particle, radius, 24);
                                 Fx.particles(
-                                        level, particle, spot.x, spot.y + 1, spot.z, 8, 0.2, 0.8,
-                                        0.2, 0.02);
+                                        level,
+                                        particle,
+                                        spot.x,
+                                        spot.y + 1,
+                                        spot.z,
+                                        8,
+                                        0.2,
+                                        0.8,
+                                        0.2,
+                                        0.02);
                             }));
         }
     }

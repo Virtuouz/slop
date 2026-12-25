@@ -50,7 +50,8 @@ public final class Centipede extends Body {
         for (Interaction part : parts) {
             BlockState ground = level.getBlockState(part.blockPosition().below());
             if (!ground.isAir()) {
-                Effects.particles(level, 
+                Effects.particles(
+                        level,
                         new BlockParticleOption(ParticleTypes.BLOCK, ground),
                         part.getX(),
                         part.getY() + 0.2,
@@ -61,7 +62,8 @@ public final class Centipede extends Body {
                         0.6,
                         0.02);
             }
-            Effects.particles(level, 
+            Effects.particles(
+                    level,
                     ParticleTypes.SOUL,
                     part.getX(),
                     part.getY() + 1,

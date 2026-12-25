@@ -58,8 +58,7 @@ public final class Effects {
         draw(level, particle, new Shape.Dot(at));
     }
 
-    public static void fling(
-            ServerLevel level, ParticleOptions particle, Vec3 at, Vec3 velocity) {
+    public static void fling(ServerLevel level, ParticleOptions particle, Vec3 at, Vec3 velocity) {
         draw(level, particle, new Shape.Fling(at, velocity));
     }
 

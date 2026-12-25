@@ -16,9 +16,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Particle shapes and sounds for miniboss moves, drawn through the core's {@link
- * io.github.virtuouz.slop.core.api.effect.Effects}: one message per player and tick, however much is
- * drawn. Every point is still a particle for a player's game to show, so draw big shapes every few
- * ticks, not on each one.
+ * io.github.virtuouz.slop.core.api.effect.Effects}: one message per player and tick, however much
+ * is drawn. Every point is still a particle for a player's game to show, so draw big shapes every
+ * few ticks, not on each one.
  */
 final class Fx {
     /** A miniboss's signature color, from its bright glow to its dark edge. */
@@ -54,7 +54,9 @@ final class Fx {
 
     private Fx() {}
 
-    /** Draws what warns of an attack: see {@link io.github.virtuouz.slop.core.api.effect.Effects}. */
+    /**
+     * Draws what warns of an attack: see {@link io.github.virtuouz.slop.core.api.effect.Effects}.
+     */
     static void warning(Runnable drawing) {
         warnings++;
         try {

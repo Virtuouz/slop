@@ -26,7 +26,8 @@ final class TierParticles {
             return;
         }
         double width = mob.getBbWidth() / 2;
-        Fx.particles(level, 
+        Fx.particles(
+                level,
                 new DustParticleOptions(Vec3.fromRGB24(tier.color().getColor()).toVector3f(), 1),
                 mob.getX(),
                 mob.getY(0.5),

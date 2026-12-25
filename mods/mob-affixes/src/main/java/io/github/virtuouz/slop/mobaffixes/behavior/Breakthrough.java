@@ -284,7 +284,8 @@ public final class Breakthrough {
                     level,
                     i * 4,
                     () -> {
-                        Fx.particles(level, 
+                        Fx.particles(
+                                level,
                                 style.mist,
                                 middle.x,
                                 middle.y,
@@ -295,8 +296,9 @@ public final class Breakthrough {
                                 wide,
                                 0.02);
                         if (style.cry != null) {
-                            Fx.particles(level, 
-                                    dust, middle.x, middle.y, middle.z, 15, wide, high, wide, 0);
+                            Fx.particles(
+                                    level, dust, middle.x, middle.y, middle.z, 15, wide, high, wide,
+                                    0);
                         }
                     });
         }

@@ -63,8 +63,7 @@ public final class EffectPacketsGameTest implements FabricGameTest {
         player.connection.handleCustomPayload(
                 new ServerboundCustomPayloadPacket(
                         new RegistrationPayload(
-                                RegistrationPayload.REGISTER,
-                                List.of(EffectsPayload.TYPE.id()))));
+                                RegistrationPayload.REGISTER, List.of(EffectsPayload.TYPE.id()))));
         player.setGameMode(GameType.SURVIVAL);
         Vec3 middle = helper.absoluteVec(new Vec3(0.5, HIGH + 1, 0.5));
         player.teleportTo(middle.x, middle.y, middle.z);
@@ -76,11 +75,7 @@ public final class EffectPacketsGameTest implements FabricGameTest {
             Mob mob = (i % 2 == 0 ? EntityType.ZOMBIE : EntityType.SKELETON).create(level);
             double angle = Math.PI * 2 * i / 12;
             mob.moveTo(
-                    middle.x + Math.cos(angle) * 8,
-                    middle.y,
-                    middle.z + Math.sin(angle) * 8,
-                    0,
-                    0);
+                    middle.x + Math.cos(angle) * 8, middle.y, middle.z + Math.sin(angle) * 8, 0, 0);
             mob.setPersistenceRequired();
             Tier tier = i < 4 ? Tier.NETHERITE : Tier.DIAMOND;
             AffixedMobs.assign(
@@ -131,7 +126,8 @@ public final class EffectPacketsGameTest implements FabricGameTest {
                             drawn[0],
                             TICKS);
                     mobs.forEach(Mob::discard);
-                    level.getEntitiesOfClass(Mob.class, new AABB(player.blockPosition()).inflate(20))
+                    level.getEntitiesOfClass(
+                                    Mob.class, new AABB(player.blockPosition()).inflate(20))
                             .forEach(Mob::discard);
                     level.getServer().getPlayerList().remove(player);
                     helper.assertTrue(drawn[0] > 100, "too little was drawn: " + drawn[0]);

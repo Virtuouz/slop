@@ -280,16 +280,17 @@ public final class Fight {
                     }
                 });
         for (Mob called : Summons.of(mob)) {
-            Fx.particles(((ServerLevel) called.level()), 
-                            ParticleTypes.POOF,
-                            called.getX(),
-                            called.getY(0.5),
-                            called.getZ(),
-                            12,
-                            0.3,
-                            0.4,
-                            0.3,
-                            0.02);
+            Fx.particles(
+                    ((ServerLevel) called.level()),
+                    ParticleTypes.POOF,
+                    called.getX(),
+                    called.getY(0.5),
+                    called.getZ(),
+                    12,
+                    0.3,
+                    0.4,
+                    0.3,
+                    0.02);
             called.discard();
         }
         Aggro.calm(mob);

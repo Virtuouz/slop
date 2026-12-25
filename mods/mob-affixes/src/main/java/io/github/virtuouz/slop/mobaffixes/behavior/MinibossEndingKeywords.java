@@ -168,16 +168,17 @@ final class MinibossEndingKeywords {
                 return;
             }
             mob.heal((float) (mob.getMaxHealth() * values.get("heal")));
-            Fx.particles(((ServerLevel) mob.level()), 
-                            ParticleTypes.HEART,
-                            mob.getX(),
-                            mob.getY(1),
-                            mob.getZ(),
-                            5,
-                            .3,
-                            .2,
-                            .3,
-                            0);
+            Fx.particles(
+                    ((ServerLevel) mob.level()),
+                    ParticleTypes.HEART,
+                    mob.getX(),
+                    mob.getY(1),
+                    mob.getZ(),
+                    5,
+                    .3,
+                    .2,
+                    .3,
+                    0);
         }
     }
 

@@ -106,8 +106,17 @@ final class ActionKeywords {
     private static void showBlink(Mob mob, Vec3 spot) {
         ServerLevel level = (ServerLevel) mob.level();
         double half = mob.getBbHeight() / 2;
-        Fx.particles(level, 
-                ParticleTypes.PORTAL, spot.x, spot.y + half, spot.z, 32, 0.3, half, 0.3, 0.5);
+        Fx.particles(
+                level,
+                ParticleTypes.PORTAL,
+                spot.x,
+                spot.y + half,
+                spot.z,
+                32,
+                0.3,
+                half,
+                0.3,
+                0.5);
         level.playSound(
                 null,
                 spot.x,

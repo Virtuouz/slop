@@ -249,16 +249,17 @@ final class MinibossPrefixKeywords {
             mob.setOnGround(false);
             mob.hasImpulse = true;
             mob.playSound(SoundEvents.GOAT_LONG_JUMP, 2, 0.8F);
-            Fx.particles(((ServerLevel) mob.level()), 
-                            ParticleTypes.CLOUD,
-                            mob.getX(),
-                            mob.getY(),
-                            mob.getZ(),
-                            12,
-                            0.4,
-                            0.1,
-                            0.4,
-                            0.02);
+            Fx.particles(
+                    ((ServerLevel) mob.level()),
+                    ParticleTypes.CLOUD,
+                    mob.getX(),
+                    mob.getY(),
+                    mob.getZ(),
+                    12,
+                    0.4,
+                    0.1,
+                    0.4,
+                    0.02);
         }
     }
 }

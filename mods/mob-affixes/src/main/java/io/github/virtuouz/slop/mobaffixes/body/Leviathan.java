@@ -109,7 +109,8 @@ public final class Leviathan extends Body {
         ServerLevel level = (ServerLevel) mob.level();
         BlockState ground = level.getBlockState(mob.blockPosition().below());
         if (!ground.isAir()) {
-            Effects.particles(level, 
+            Effects.particles(
+                    level,
                     new BlockParticleOption(ParticleTypes.BLOCK, ground),
                     mob.getX(),
                     mob.getY() + 0.2,
@@ -127,7 +128,8 @@ public final class Leviathan extends Body {
         Vec3 at = mob.position();
         BlockState ground = level.getBlockState(mob.blockPosition().below());
         if (!ground.isAir()) {
-            Effects.particles(level, 
+            Effects.particles(
+                    level,
                     new BlockParticleOption(ParticleTypes.BLOCK, ground),
                     at.x,
                     at.y + 0.2,

@@ -123,24 +123,29 @@ public final class EffectsGameTest implements FabricGameTest {
         ServerLevel level = helper.getLevel();
         Watcher watcher = new Watcher(helper, true);
         int[] drawnIn = {-1};
-        helper.runAfterDelay(2, () -> {
-            watcher.take();
-            late = () -> {
-                drawnIn[0] = level.getServer().getTickCount();
-                Effects.dot(level, ParticleTypes.FLAME, watcher.player.position());
-            };
-        });
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    watcher.take();
+                    late =
+                            () -> {
+                                drawnIn[0] = level.getServer().getTickCount();
+                                Effects.dot(level, ParticleTypes.FLAME, watcher.player.position());
+                            };
+                });
         // Game tests run inside the tick, before its end handlers. So what is there one tick
         // after the drawing was asked for went out in the very tick it was drawn in.
-        helper.runAfterDelay(3, () -> {
-            List<Object> taken = watcher.take();
-            helper.assertTrue(
-                    drawnIn[0] == level.getServer().getTickCount() - 1,
-                    "drawn in " + drawnIn[0] + ", now " + level.getServer().getTickCount());
-            helper.assertTrue(taken.size() == 1, "sent " + taken.size());
-            watcher.leave(helper);
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                3,
+                () -> {
+                    List<Object> taken = watcher.take();
+                    helper.assertTrue(
+                            drawnIn[0] == level.getServer().getTickCount() - 1,
+                            "drawn in " + drawnIn[0] + ", now " + level.getServer().getTickCount());
+                    helper.assertTrue(taken.size() == 1, "sent " + taken.size());
+                    watcher.leave(helper);
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "effects_one")
@@ -149,25 +154,29 @@ public final class EffectsGameTest implements FabricGameTest {
         Watcher watcher = new Watcher(helper, true);
         Vec3 here = watcher.player.position();
         Vec3 off = here.add(48, 0, 0);
-        helper.runAfterDelay(2, () -> {
-            watcher.take();
-            for (int i = 0; i < 100; i++) {
-                Effects.dot(level, ParticleTypes.FLAME, here.add(i * 0.1, 0, 0));
-            }
-            Effects.ring(level, ParticleTypes.FLAME, here, 3, 0.5, 24);
-            Effects.dot(level, ParticleTypes.FLAME, off);
-            Effects.warn(level, ParticleTypes.SOUL, new Shape.Dot(off));
-        });
-        helper.runAfterDelay(4, () -> {
-            List<Object> taken = watcher.take();
-            helper.assertTrue(taken.size() == 1, "sent " + taken.size());
-            List<EffectsPayload.Drawing> drawings = drawings(taken);
-            // The far decoration is left out; the far warning isn't.
-            helper.assertTrue(drawings.size() == 102, "drawings " + drawings.size());
-            helper.assertTrue(drawings.get(101).warning(), "the far warning");
-            watcher.leave(helper);
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    watcher.take();
+                    for (int i = 0; i < 100; i++) {
+                        Effects.dot(level, ParticleTypes.FLAME, here.add(i * 0.1, 0, 0));
+                    }
+                    Effects.ring(level, ParticleTypes.FLAME, here, 3, 0.5, 24);
+                    Effects.dot(level, ParticleTypes.FLAME, off);
+                    Effects.warn(level, ParticleTypes.SOUL, new Shape.Dot(off));
+                });
+        helper.runAfterDelay(
+                4,
+                () -> {
+                    List<Object> taken = watcher.take();
+                    helper.assertTrue(taken.size() == 1, "sent " + taken.size());
+                    List<EffectsPayload.Drawing> drawings = drawings(taken);
+                    // The far decoration is left out; the far warning isn't.
+                    helper.assertTrue(drawings.size() == 102, "drawings " + drawings.size());
+                    helper.assertTrue(drawings.get(101).warning(), "the far warning");
+                    watcher.leave(helper);
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "effects_vanilla")
@@ -175,45 +184,60 @@ public final class EffectsGameTest implements FabricGameTest {
         ServerLevel level = helper.getLevel();
         Watcher watcher = new Watcher(helper, false);
         Vec3 here = watcher.player.position();
-        helper.runAfterDelay(2, () -> {
-            watcher.take();
-            for (int i = 0; i < 50; i++) {
-                Effects.dot(level, ParticleTypes.FLAME, here);
-            }
-            Effects.warn(level, ParticleTypes.SOUL, new Shape.Arc(here, 40, 0, Math.PI * 2, 64));
-            for (int i = 0; i < 24; i++) {
-                double angle = Math.PI * 2 * i / 24;
-                Vec3 at = here.add(Math.cos(angle) * 3, 0, Math.sin(angle) * 3);
-                Effects.warn(level, ParticleTypes.SMOKE, new Shape.Dot(at));
-            }
-        });
-        helper.runAfterDelay(4, () -> {
-            List<ClientboundLevelParticlesPacket> packets = packets(watcher.take());
-            long decoration =
-                    packets.stream().filter(p -> p.getParticle() == ParticleTypes.FLAME).count();
-            var ring =
-                    packets.stream().filter(p -> p.getParticle() == ParticleTypes.SOUL).toList();
-            var dots =
-                    packets.stream().filter(p -> p.getParticle() == ParticleTypes.SMOKE).toList();
-            helper.assertTrue(packets.size() <= 17, "packets " + packets.size());
-            helper.assertTrue(decoration == 0, "decoration goes first: " + decoration);
-            helper.assertTrue(ring.size() >= 8 && dots.size() >= 8, ring.size() + " " + dots.size());
-            // All round the ring, and shown though it is farther than particles usually are.
-            helper.assertTrue(
-                    ring.stream().anyMatch(p -> p.getX() > here.x + 20)
-                            && ring.stream().anyMatch(p -> p.getX() < here.x - 20)
-                            && ring.stream().anyMatch(p -> p.getZ() > here.z + 20)
-                            && ring.stream().anyMatch(p -> p.getZ() < here.z - 20),
-                    "not all round");
-            helper.assertTrue(
-                    ring.stream().allMatch(ClientboundLevelParticlesPacket::isOverrideLimiter),
-                    "the far ring is forced");
-            helper.assertTrue(
-                    dots.stream().noneMatch(ClientboundLevelParticlesPacket::isOverrideLimiter),
-                    "near ones are as the game's");
-            watcher.leave(helper);
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    watcher.take();
+                    for (int i = 0; i < 50; i++) {
+                        Effects.dot(level, ParticleTypes.FLAME, here);
+                    }
+                    Effects.warn(
+                            level, ParticleTypes.SOUL, new Shape.Arc(here, 40, 0, Math.PI * 2, 64));
+                    for (int i = 0; i < 24; i++) {
+                        double angle = Math.PI * 2 * i / 24;
+                        Vec3 at = here.add(Math.cos(angle) * 3, 0, Math.sin(angle) * 3);
+                        Effects.warn(level, ParticleTypes.SMOKE, new Shape.Dot(at));
+                    }
+                });
+        helper.runAfterDelay(
+                4,
+                () -> {
+                    List<ClientboundLevelParticlesPacket> packets = packets(watcher.take());
+                    long decoration =
+                            packets.stream()
+                                    .filter(p -> p.getParticle() == ParticleTypes.FLAME)
+                                    .count();
+                    var ring =
+                            packets.stream()
+                                    .filter(p -> p.getParticle() == ParticleTypes.SOUL)
+                                    .toList();
+                    var dots =
+                            packets.stream()
+                                    .filter(p -> p.getParticle() == ParticleTypes.SMOKE)
+                                    .toList();
+                    helper.assertTrue(packets.size() <= 17, "packets " + packets.size());
+                    helper.assertTrue(decoration == 0, "decoration goes first: " + decoration);
+                    helper.assertTrue(
+                            ring.size() >= 8 && dots.size() >= 8, ring.size() + " " + dots.size());
+                    // All round the ring, and shown though it is farther than particles usually
+                    // are.
+                    helper.assertTrue(
+                            ring.stream().anyMatch(p -> p.getX() > here.x + 20)
+                                    && ring.stream().anyMatch(p -> p.getX() < here.x - 20)
+                                    && ring.stream().anyMatch(p -> p.getZ() > here.z + 20)
+                                    && ring.stream().anyMatch(p -> p.getZ() < here.z - 20),
+                            "not all round");
+                    helper.assertTrue(
+                            ring.stream()
+                                    .allMatch(ClientboundLevelParticlesPacket::isOverrideLimiter),
+                            "the far ring is forced");
+                    helper.assertTrue(
+                            dots.stream()
+                                    .noneMatch(ClientboundLevelParticlesPacket::isOverrideLimiter),
+                            "near ones are as the game's");
+                    watcher.leave(helper);
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "effects_codec")
@@ -236,12 +260,9 @@ public final class EffectsGameTest implements FabricGameTest {
                                 new Shape.Fling(origin, new Vec3(0, 1, 0)),
                                 false),
                         new EffectsPayload.Drawing(
-                                ParticleTypes.SOUL,
-                                new Shape.Arc(origin, 2, 1, 3, 12),
-                                false));
+                                ParticleTypes.SOUL, new Shape.Arc(origin, 2, 1, 3, 12), false));
         RegistryFriendlyByteBuf buf =
-                new RegistryFriendlyByteBuf(
-                        Unpooled.buffer(), helper.getLevel().registryAccess());
+                new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         EffectsPayload.CODEC.encode(buf, new EffectsPayload(origin, drawings));
         EffectsPayload read = EffectsPayload.CODEC.decode(buf);
         helper.assertTrue(read.drawings().equals(drawings), "read " + read.drawings());
