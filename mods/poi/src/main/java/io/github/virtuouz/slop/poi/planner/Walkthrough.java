@@ -561,7 +561,7 @@ public final class Walkthrough {
                 if (!beside(reached, pos)) {
                     add("a chest can't be reached", pos);
                 }
-            } else if (marker.kind() != Marker.Kind.FURNITURE
+            } else if ((marker.kind() == Marker.Kind.MOB || marker.kind() == Marker.Kind.BOSS)
                     && !grid.fits(pos.x(), pos.y(), pos.z())) {
                 add("no room for " + marker.id(), pos);
             }

@@ -25,6 +25,9 @@ final class Ground {
     /** How far around a place the land and what grows on it are cut back. */
     private static final int MARGIN = 2;
 
+    /** Further out at the corners, where a spur of a hill is left most easily. */
+    private static final int CORNER = 4;
+
     /**
      * A strip around every volume on the land, so that no sliver of a hillside or tree is left
      * against its walls. Drawn first: everything else goes over it.
@@ -38,8 +41,13 @@ final class Ground {
             if (box.from().y() != 0) {
                 continue;
             }
-            for (int i = -MARGIN; i < box.width() + MARGIN; i++) {
-                for (int j = -MARGIN; j < box.length() + MARGIN; j++) {
+            for (int i = -CORNER; i < box.width() + CORNER; i++) {
+                for (int j = -CORNER; j < box.length() + CORNER; j++) {
+                    int outX = Math.max(-i, i - box.width() + 1);
+                    int outZ = Math.max(-j, j - box.length() + 1);
+                    if (Math.max(outX, outZ) > MARGIN && Math.min(outX, outZ) <= 0) {
+                        continue;
+                    }
                     int x = box.from().x() + i;
                     int z = box.from().z() + j;
                     int ground = job.setting().groundAt(x, z);

@@ -235,6 +235,14 @@ final class BuildJob {
                                     .forEach(reached::add));
             reached.forEach(chunk -> steps.add(new Step(one, chunk)));
         }
+        boolean unloaded =
+                steps.stream()
+                        .anyMatch(step ->
+                                level.getChunkSource().getChunkNow(step.chunk().x, step.chunk().z)
+                                        == null);
+        if (unloaded) {
+            say("The ground there isn't loaded yet. It is loaded first, which can take a while.");
+        }
         state = State.LOOKING;
     }
 

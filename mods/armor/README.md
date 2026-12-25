@@ -10,6 +10,8 @@ It adds no items. Armor that never rolled stays exactly as it was, and rolled ar
 durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
 custom data, so without this mod the armor is still there.
 
+With Slop Combat, armor also has a [weight](#weight), rolled or not.
+
 ## Tiers
 
 | Tier | Which armor | Armor points |
@@ -94,6 +96,44 @@ piece counts half.
 - Mobs and armor stands can wear rolled armor. They get its armor points, less what the effects
   cost, but not the effects.
 
+## Weight
+
+Only with [Slop Combat](../combat/README.md). Without it, weight does nothing and isn't shown.
+
+| | Light | Medium | Heavy |
+|---|---|---|---|
+| Armor | Leather, chainmail | Netherite and everything not listed | Iron |
+| A roll costs | 20% less stamina | | 30% more |
+| Stamina starts to come back | 30% sooner | | |
+| A weapon's block lets through | | | 25% less, so 30% of a hit instead of 40% |
+| A block costs | | | 20% less, also with a shield |
+| Knockback resistance | | | 30% more |
+| Armor points | 10% less | | |
+
+- **The worn pieces count together:** three more light than heavy pieces are light armor, and the
+  other way round. Medium pieces and empty slots count for neither.
+- **Medium changes nothing.** A roll goes as far and as fast in every armor.
+- **Changing armor** neither gives nor takes stamina. How soon it comes back goes by what you wore
+  when you last used some.
+
+What the weights are worth, if all three had netherite's armor and toughness before the 10%:
+
+| | Light | Medium | Heavy |
+|---|---|---|---|
+| Rolls in a row | 5 | 4 | 3 |
+| Damage in a minute, rolling away from everything | 41.8 | **34.3** | 61.8 |
+| blocking everything | 105.9 | 83.8 | **69.0** |
+| rolling from hard hits, blocking the others | 67.3 | 53.5 | **48.1** |
+| rolling, with heavy attacks | **58.5** | 96.2 | 103.0 |
+| blocking, with heavy attacks | 120.1 | 107.7 | **90.5** |
+| both, with heavy attacks | **89.1** | 104.4 | 101.2 |
+
+Measured by the test `WeightFightGameTest` with a made-up boss: a hit of 14 or 28 every 1.8 seconds,
+one in six can't be blocked, the player misses every sixth, blocks are never perfect, and there are no
+enchantments. "With heavy attacks" is one after every other hit. Each number is the average of six
+fights that start at different hits. Leather and iron themselves protect less than netherite, so
+players in them take more than this.
+
 ## Tooltips
 
 The roll's lines come under the name. With [Slop Tooltips](../tooltips/README.md) the tooltip is
@@ -112,6 +152,7 @@ again.
 | `effects` | | `armor` (5; an effect's share times this is what it costs), `max_share` (0.12, the most a piece pays), `still_seconds` (1), `fall_blocks` (4), `heavy_hit` (0.2) |
 | `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
 | `crafted_max_rarity` | `rare` | |
+| `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
 | `reroll_materials`, `reroll_levels` | 8, 10 | |
@@ -121,6 +162,8 @@ again.
 **Item tags:** `slop_armor:no_roll` never rolls. `slop_armor:reroll_material` is what the anvil takes.
 `slop_armor:found/1`, `found/2` and `found/3` are what loot picks from; tiers IV and V are pieces of
 `found/3`, raised.
+
+`slop_armor:weight/light` and `weight/heavy` say how heavy a piece is; in neither or both it is medium.
 
 **Loot tables** use the function `slop_armor:armor`, which replaces the entry's item. `type` may be
 left out:

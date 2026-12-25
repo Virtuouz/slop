@@ -211,7 +211,8 @@ public final class SiteFinder {
                                 area.length(),
                                 spot.height(),
                                 spot.entrance(),
-                                spot.ground());
+                                spot.ground(),
+                                dimension.map(e -> e.getKey().toString()).orElse(""));
                 return new Result(Optional.of(new Found(site, origin)), "", terrain.asked());
             }
         } catch (Terrain.OutOfColumns e) {

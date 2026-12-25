@@ -13,7 +13,9 @@ import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.Pos;
+import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
+import io.github.virtuouz.slop.poi.world.outside.OutsideBuilder;
 import io.github.virtuouz.slop.poi.world.outside.Setting;
 import io.github.virtuouz.slop.poi.world.outside.Surveyor;
 import java.util.ArrayDeque;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
@@ -39,8 +42,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -235,7 +240,81 @@ public final class OutsideGameTest implements FabricGameTest {
         helper.succeed();
     }
 
-    /** {@code saved149.json} was written by the mod before it had an outside. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "slopPoiOutside")
+    public void roomsStayAsTheInsideDrewThem(GameTestHelper helper) {
+        int places = 0;
+        for (String name : List.of("keep_gloom", "keep_timber", "keep_pale")) {
+            Recipe recipe = OutsideSamples.recipe(name);
+            for (long seed = 0; seed < 6; seed++) {
+                Drawn drawn = Drawn.of(recipe, seed, (x, z) -> 1, (x, z) -> 1, false);
+                if (drawn == null) {
+                    continue;
+                }
+                places++;
+                Drawn plain = new Drawn();
+                new PlainBuilder().build(Prepared.of(drawn.place), plain);
+                for (Room room : drawn.plan.rooms()) {
+                    Box box = room.box();
+                    for (int x = 0; x < box.width(); x++) {
+                        for (int y = 0; y < box.height(); y++) {
+                            for (int z = 0; z < box.length(); z++) {
+                                BlockPos at =
+                                        new BlockPos(
+                                                box.from().x() + x,
+                                                box.from().y() + y,
+                                                box.from().z() + z);
+                                helper.assertTrue(
+                                        Objects.equals(drawn.blocks.get(at), plain.blocks.get(at)),
+                                        "The outside changed " + at + " of " + name + " " + seed);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        helper.assertTrue(places > 6, "Hardly any places");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "slopPoiLeaves")
+    public void leavesAreTakenOffTheWay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Drawn drawn = null;
+        Recipe recipe = OutsideSamples.recipe("keep_gloom");
+        for (long seed = 0; drawn == null && seed < 12; seed++) {
+            drawn = Drawn.of(recipe, seed, (x, z) -> 1, (x, z) -> 1, false);
+        }
+        helper.assertTrue(drawn != null, "No place");
+        SavedPlace place =
+                new SavedPlace(
+                        new BlockPos(20000, 100, 25000),
+                        drawn.plan,
+                        drawn.place.style(),
+                        drawn.place.history(),
+                        drawn.place.setting());
+        List<BlockPos> way = OutsideBuilder.walked(place);
+        helper.assertTrue(way.size() > 30, "Hardly any way");
+        BlockState wild = Blocks.OAK_LEAVES.defaultBlockState();
+        BlockState placed = wild.setValue(LeavesBlock.PERSISTENT, true);
+        for (int i = 0; i < way.size(); i++) {
+            level.setBlock(way.get(i), i == 0 ? placed : wild, Block.UPDATE_CLIENTS);
+        }
+        way.stream()
+                .map(ChunkPos::new)
+                .distinct()
+                .forEach(chunk -> WayLeaves.cut(level, place, chunk));
+        for (int i = 0; i < way.size(); i++) {
+            BlockState now = level.getBlockState(way.get(i));
+            helper.assertTrue(i == 0 ? now.equals(placed) : now.isAir(), "Wrong at " + way.get(i));
+        }
+        way.forEach(pos -> level.removeBlock(pos, false));
+        helper.succeed();
+    }
+
+    /**
+     * {@code saved149.json} was written by the mod before it had an outside, then brought to plan
+     * version 2 by hand.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "slopPoiOutside")
     public void anOlderPlaceIsBuiltAsBefore(GameTestHelper helper) {
         var read =
@@ -580,6 +659,7 @@ public final class OutsideGameTest implements FabricGameTest {
         final Map<BlockPos, BlockState> blocks = new HashMap<>();
         Plan plan;
         Setting setting;
+        SavedPlace place;
 
         /** The land that was measured, and the land there is. */
         IntBinaryOperator land;
@@ -665,15 +745,9 @@ public final class OutsideGameTest implements FabricGameTest {
                                                                 : List.of())));
                 history = new History(0, history.mobs(), history.loot(), history.light());
             }
-            PoiWorld.BUILDER.build(
-                    Prepared.of(
-                            new SavedPlace(
-                                    BlockPos.ZERO,
-                                    plan,
-                                    style,
-                                    history,
-                                    Optional.of(drawn.setting))),
-                    drawn);
+            drawn.place =
+                    new SavedPlace(BlockPos.ZERO, plan, style, history, Optional.of(drawn.setting));
+            PoiWorld.BUILDER.build(Prepared.of(drawn.place), drawn);
             return drawn;
         }
 

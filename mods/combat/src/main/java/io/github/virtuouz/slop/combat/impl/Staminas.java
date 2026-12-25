@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.impl.net.StaminaMessage;
+import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -54,7 +55,8 @@ public final class Staminas {
                         cost,
                         config.staminaMax(),
                         config.perTick(),
-                        config.delayTicks());
+                        config.delayTicks(),
+                        ArmorWeight.of(player).staminaDelay());
     }
 
     private static void sync(ServerPlayer player) {

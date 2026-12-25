@@ -23,6 +23,56 @@ public final class OutsideBuilder implements Builder {
     }
 
     /**
+     * The blocks of the world that a player walks through on the way in: the doorway, two blocks
+     * before it and the path, three high.
+     */
+    public static List<BlockPos> walked(SavedPlace saved) {
+        List<BlockPos> cells = new ArrayList<>();
+        Way way = Way.of(saved.plan());
+        if (way == null) {
+            return cells;
+        }
+        BlockPos origin = saved.origin();
+        int half = Math.max(1, way.width() / 2);
+        for (int away = 0; away <= 2; away++) {
+            column(cells, origin, way, away, half, way.y(), way.y() + 2);
+        }
+        Setting setting = saved.setting().orElse(null);
+        if (setting == null || setting.path().isEmpty()) {
+            return cells;
+        }
+        int before = way.y();
+        int length = setting.path().size();
+        for (int i = 0; i < length; i++) {
+            int feet = setting.path().get(i);
+            column(
+                    cells,
+                    origin,
+                    way,
+                    i + 1,
+                    1,
+                    Math.min(before, feet),
+                    Math.max(before, feet) + 2);
+            before = feet;
+        }
+        if (!setting.lined().contains(length - 1)) {
+            for (int k = 1; k <= Ground.TAIL; k++) {
+                column(cells, origin, way, length + k, 1, before - k + 1, before - k + 3);
+            }
+        }
+        return cells;
+    }
+
+    private static void column(
+            List<BlockPos> cells, BlockPos origin, Way way, int away, int half, int low, int high) {
+        for (int side = -half; side <= half; side++) {
+            for (int y = low; y <= high; y++) {
+                cells.add(origin.offset(way.x(away, side), y, way.z(away, side)));
+            }
+        }
+    }
+
+    /**
      * The boxes of the world that the path and the way down of a measured place are drawn in, for
      * whoever builds it chunk by chunk and clears the ground first.
      */

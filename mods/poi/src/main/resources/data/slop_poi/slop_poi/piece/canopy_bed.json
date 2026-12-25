@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "structures": [
+    "slop_poi:furniture/canopy_bed",
+    "slop_poi:furniture/canopy_bed_2",
+    "slop_poi:furniture/canopy_bed_3"
+  ]
+}

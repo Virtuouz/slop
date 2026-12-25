@@ -89,10 +89,21 @@ final class Openings {
         int x = face.x(along, -1);
         int z = face.z(along, -1);
         for (Marker marker : job.plan().markers()) {
-            if (marker.pos().x() == x
-                    && marker.pos().z() == z
-                    && marker.pos().y() >= low - 1
-                    && marker.pos().y() <= high) {
+            if (marker.pos().x() != x || marker.pos().z() != z || marker.pos().y() > high) {
+                continue;
+            }
+            // Its chimney runs up the outside of the wall from here.
+            if (marker.id().equals(FIREPLACE)) {
+                return true;
+            }
+            boolean stands =
+                    switch (marker.kind()) {
+                        case FURNITURE, LOOT -> marker.pos().y() >= low - 1;
+                        // A carpet under a window is in nobody's way.
+                        case DECOR -> marker.pos().y() >= low;
+                        case MOB, BOSS -> false;
+                    };
+            if (stands) {
                 return true;
             }
         }

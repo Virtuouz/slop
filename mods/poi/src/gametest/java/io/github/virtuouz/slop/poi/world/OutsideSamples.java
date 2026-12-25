@@ -116,7 +116,8 @@ final class OutsideSamples {
                                 "samples:precious", Set.of("samples:treasury"),
                                 "samples:cells", Set.of("samples:prison"),
                                 "samples:grand", Set.of("samples:great_hall"),
-                                "samples:service", Set.of("samples:kitchen", "samples:pantry"))),
+                                "samples:service", Set.of("samples:kitchen", "samples:pantry")),
+                        Map.of()),
                 new Catalog.Known(id -> true, id -> true, id -> true));
     }
 }

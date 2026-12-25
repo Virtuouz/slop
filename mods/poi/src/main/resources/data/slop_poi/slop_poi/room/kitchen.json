@@ -1,0 +1,33 @@
+{
+  "category": "service",
+  "size": {
+    "width": {
+      "min": 3,
+      "max": 6
+    },
+    "length": {
+      "min": 3,
+      "max": 6
+    },
+    "height": {
+      "min": 3,
+      "max": 4
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:hearth",
+      "slop_poi:butcher_block",
+      "slop_poi:blood_trail",
+      "slop_poi:oven",
+      "slop_poi:meat_hook",
+      "slop_poi:drying_herbs"
+    ]
+  },
+  "inside": {
+    "guards": {
+      "min": 0,
+      "max": 1
+    }
+  }
+}
