@@ -35,6 +35,14 @@ public interface SceneStep {
         return true;
     }
 
+    /**
+     * A gate that has to be open for its scene to start, so that a closed one doesn't leave half an
+     * entrance behind.
+     */
+    default Optional<ResourceLocation> gate() {
+        return Optional.empty();
+    }
+
     /** The scene is over, however it ended. Only for steps the run has reached. */
     default void ended(StepContext context, EndReason reason) {}
 

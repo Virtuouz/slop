@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +31,7 @@ public final class TemporaryWebs {
     private TemporaryWebs() {}
 
     static void register() {
-        ServerTickEvents.END_WORLD_TICK.register(TemporaryWebs::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Parts.WEBS.world(TemporaryWebs::tick));
     }
 
     /** Places a web if there is only air there, and says whether it did. */

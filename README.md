@@ -38,6 +38,7 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 | `./gradlew :testbed:runClient` | The game with all mods, Mod Menu and Cloth Config |
 | `./gradlew :testbed:runServer` | A development server with all mods |
 | `./gradlew :testbed:prodServer` | A real server with the finished jars, for use before a release |
+| `./gradlew :testbed:stressServer` | The stress test, see [Performance](docs/performance.md) |
 | `./gradlew :testbed:runGameTest -Pbalance=vanilla` | Measures how long each boss fight takes, with a scripted player. `combat` uses Slop Combat. See `BalanceGameTest` for the options |
 | `./gradlew :mods:<name>:publishMods` | Release dry run |
 
@@ -46,6 +47,13 @@ they create.
 
 Some parts have not been tried yet, including the settings screen in the game and `prodServer`.
 See [What was tested](project-setup.md#what-was-tested).
+
+## Performance
+
+`/slop perf start`, then `/slop perf report`, shows what each mod costs on a server.
+`./gradlew :testbed:stressServer` puts a server under load and writes a table to compare with later
+ones. [docs/performance.md](docs/performance.md) says how to run and read both, and how to measure
+the frame time of a player's game.
 
 ## Adding a feature mod
 

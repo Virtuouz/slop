@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.weapons.api.effect.Action;
 import io.github.virtuouz.slop.weapons.api.effect.EffectContext;
 import io.github.virtuouz.slop.weapons.api.effect.Effects;
 import io.github.virtuouz.slop.weapons.api.effect.Trigger;
+import io.github.virtuouz.slop.weapons.impl.Parts;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.data.EffectData;
 import io.github.virtuouz.slop.weapons.mixin.LivingEntityAccessor;
@@ -77,6 +78,16 @@ public final class EffectEngine {
 
     /** With the damage a hit did, for effects that go by it. */
     static void fire(
+            ResourceLocation event, ServerPlayer owner, LivingEntity target, float damage) {
+        Parts.EFFECTS.enter();
+        try {
+            fireUnmeasured(event, owner, target, damage);
+        } finally {
+            Parts.EFFECTS.exit();
+        }
+    }
+
+    private static void fireUnmeasured(
             ResourceLocation event, ServerPlayer owner, LivingEntity target, float damage) {
         if (acting) {
             return;

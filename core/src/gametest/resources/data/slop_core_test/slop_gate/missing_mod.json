@@ -1,0 +1,4 @@
+{
+  "opens_when": { "fact": "slop_not_installed:slain/something" },
+  "hint": "Never seen"
+}

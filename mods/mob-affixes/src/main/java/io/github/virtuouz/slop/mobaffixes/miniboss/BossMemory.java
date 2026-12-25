@@ -3,7 +3,9 @@ package io.github.virtuouz.slop.mobaffixes.miniboss;
 import io.github.virtuouz.slop.core.api.memory.Signal;
 import io.github.virtuouz.slop.core.api.memory.Signals;
 import io.github.virtuouz.slop.mobaffixes.behavior.Fight;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -29,18 +31,18 @@ final class BossMemory {
             }
             // One that dies without a player in its fight gets nobody anywhere.
             if (!players.isEmpty()) {
-                Signals.send(
-                        mob.getServer(),
-                        new Signal(
-                                Signals.BOSS_DIED,
-                                Map.of(
-                                        "source",
-                                        "slop_mob_affixes",
-                                        "boss",
-                                        AffixedMobs.typeOf(mob).toString(),
-                                        "rank",
-                                        AffixedMobs.get(mob).tier().getSerializedName()),
-                                players));
+                Map<String, String> values = new HashMap<>();
+                values.put("source", "slop_mob_affixes");
+                values.put("boss", AffixedMobs.typeOf(mob).toString());
+                values.put("rank", AffixedMobs.get(mob).tier().getSerializedName());
+                // A title is what makes it one of the bosses of a mob family.
+                AffixedMobs.get(mob).keywords().stream()
+                        .filter(k -> k.kind() == Keyword.Kind.MINIBOSS_ENDING && k.isSpecific())
+                        .forEach(title -> {
+                            values.put("titled", "true");
+                            values.put("title", title.id());
+                        });
+                Signals.send(mob.getServer(), new Signal(Signals.BOSS_DIED, values, players));
             }
         });
     }
