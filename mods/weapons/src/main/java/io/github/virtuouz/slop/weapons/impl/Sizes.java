@@ -19,9 +19,17 @@ public final class Sizes {
     /** The hold without a size. It has no file. */
     public static final ResourceLocation NORMAL = id("normal");
 
+    // Tiers I to V: the top two are held a little larger. Hit ranges don't change.
+    private static final float[] TIERS = {1, 1, 1, 1.1F, 1.15F};
+
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
     private Sizes() {}
+
+    /** How large a tier is held when nothing else gives a size. */
+    public static float ofTier(int tier) {
+        return TIERS[tier - 1];
+    }
 
     /** A size's name; without a namespace it is one of ours. */
     static String full(String name) {

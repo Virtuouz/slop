@@ -27,9 +27,10 @@ document.addEventListener('click', e => {
     next.focus({ preventScroll: true });
     start(box);
   }
-  const see = e.target.closest('[data-play]');
+  const see = e.target.closest('[data-play], [data-choose]');
   if (see && stage) {
-    stage.play(+see.dataset.model, see.dataset.play);
+    if (see.dataset.choose) stage.choose(see.dataset.choose, see.dataset.value);
+    else stage.play(+see.dataset.model, see.dataset.play);
     stage.box.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' });
     stage.box.querySelector('canvas').focus({ preventScroll: true });
   }
