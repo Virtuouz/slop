@@ -1,0 +1,73 @@
+title: Mob Affixes
+for: server
+
+`/affix reload` and `/slop reload` read it again. Changed health, damage and armor apply to mobs that spawn afterwards. If the file has a mistake, the last good values stay in use and the server's log says what is wrong.
+
+- `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
+- `enabled`: Off, new mobs get no keywords.
+- `excluded_entities`: Mobs, by ID, that never get any.
+- `excluded_mods`: Whole mods whose mobs never get any.
+- `specific_keyword_chance`: How often a keyword comes from the mob's own list instead of the list for all.
+- `max_blast_damage`: The most a tier's blast may do before armor.
+- `unlocks.world_start`: The highest tier in a new world.
+- `unlocks.nether_entered`: The highest tier once somebody has been in the Nether.
+- `unlocks.ender_dragon_killed`: The highest tier once the Ender Dragon has fallen.
+- `tiers.*.chance_percent`: How many of all hostile mobs reach this tier, in percent.
+- `tiers.*.health_multiplier`: How many times the usual health it has.
+- `tiers.*.damage_multiplier`: How many times the usual melee damage it does.
+- `tiers.*.health`: The health of a boss.
+- `tiers.*.melee_damage`: The melee damage of a boss, before armor.
+- `tiers.*.other_damage_multiplier`: The factor on arrows, magic and blasts.
+- `tiers.*.xp_multiplier`: How many times the usual experience it gives.
+- `tiers.*.keywords`: How many keywords it gets.
+- `tiers.*.ability_slots`: How many abilities it gets besides.
+- `tiers.*.armor`: A boss's armor points.
+- `tiers.*.toughness`: A boss's armor toughness.
+- `tiers.*.stagger_bar`: The size of its stagger bar against one player, with Slop Combat.
+- `tiers.*.combat_health_percent`: How much more each point of health is worth with Slop Combat, in percent.
+- `tiers.*.normal_keyword_count_weights`: How often a boss gets 0, 1, 2 and so on of the normal keywords.
+- `tiers.bone_shard.**`: The shard of bone that some skeletons throw when you stay out of reach.
+- `rewards.*`: What a tier drops besides the usual: items, enchanted books and weapons, each with its chance.
+- `keywords.*.enabled`: Whether this keyword comes up at all.
+- `keywords.*.weight`: How often it is picked, compared with the others in its list.
+- `keywords.*.values.**`: The numbers of one keyword, ability or boss. The pages of the [mobs](/mobs/) and [keywords](/keywords/) show what they do.
+- `minibosses.announce`: Whether a boss announces itself.
+- `minibosses.announce_range`: To players how near, in blocks.
+- `minibosses.boss_bar_range`: How near you see its bar without being in the fight.
+- `minibosses.spacing`: No other boss is within this distance.
+- `minibosses.area_cooldown_minutes`: How long until another may come within that distance of the last one.
+- `minibosses.world_spawn_distance`: None comes nearer than this to where the world begins.
+- `minibosses.group.health_percent_per_extra_player`: How much more a boss's health is worth for each further player, in percent. 0 is off.
+- `minibosses.group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above.
+- `minibosses.group.max_extra_players`: No more than these are counted.
+- `minibosses.group.threshold_percent_per_extra_player`: How much more damage a weak state takes to use for each further player, in percent.
+- `minibosses.group.reward_min_damage_percent`: Everyone who did this much of the damage gets their own drops. 0 is one set for the last hit.
+- `minibosses.group.calm_seconds`: How long nobody has to be left until the boss calms down. 0 is never.
+- `minibosses.group.calm_range`: How far away you still count as there.
+- `minibosses.group.calm_heal_percent_per_second`: How much of its health a calm boss gets back each second.
+- `aggro.enabled`: Whether mobs turn to [whoever hurts them most](/fighting/).
+- `aggro.memory_seconds`: How long damage counts for that.
+- `aggro.switch_ratio`: How many times the damage of its present target it takes to take over.
+- `aggro.min_damage_percent`: How much of its health that has to be at least, in percent.
+- `aggro.boss_min_damage_percent`: The same for bosses.
+- `aggro.hold_seconds`: How long it stays with a new target at least.
+- `aggro.boss_hold_seconds`: The same for bosses.
+- `aggro.unreachable_seconds`: How long it goes for a target it can't get at.
+- `aggro.fight_seconds`: How long after the last blow you still count as in the fight.
+- `sizes.mobs.**`: The size of each mob in each tier: its scale, and its hitbox where that is another.
+- `sizes.break_blocks_to_spawn`: Whether a boss without room tears open what is in its way as it comes.
+- `sizes.blast_resistance_limit`: Blocks that resist blasts this well are never torn open.
+- `sizes.loose_blocks_per_spawn`: How many torches, vines and the like may go with them.
+- `giants.step_height`: How high large mobs step up at least.
+- `giants.trample`: Whether large bosses break leaves, plants and cobwebs in their way.
+- `giants.unreachable_seconds`: A boss that hasn't got to its target for this long is moved next to it. 0 is never.
+- `bodies.enabled`: Whether the bosses with unusual bodies hover, dig or stand on stilts. Off, each is one box that walks.
+- `bodies.hover_height`: How far above the ground the Sleeping God floats.
+- `bodies.stilt_body_height`: How high the body of the Thousandfold Maw hangs.
+- `bodies.stilt_lowered_height`: How high it is while she strikes and is weak.
+- `bodies.stilt_leg_spread`: How far from her middle her feet stand.
+- `bodies.centipede_length`: How long the Grave of Nations is.
+- `bodies.ground_sink`: How deep the Ossuary Leviathan is in the ground.
+- `cosmetics.particles`: Sparks in the color of the tier, from Iron up.
+- `cosmetics.trophies`: A named trophy for each boss with a title.
+- `cosmetics.form_names`: Whether mobs from Leather to Diamond are called by the names of their forms.

@@ -1,0 +1,11 @@
+title: Slop POI
+
+For those who make [places](/places/). A place is planned and built ahead of you, on whatever land is there, and what is in its way is cleared.
+
+- `slop_poi place`: Builds one place. The same seed always gives the same one.
+- `slop_poi grid`: Builds 25 of them in five rows, to see how much they differ.
+- `slop_poi explain`: Inside a place: which room you are in, and why it is there. With a place and a seed, the same for every room.
+- `slop_poi check`: Plans every place with many seeds and lists what is wrong, such as a room that never appears.
+- `slop_poi confirm`: Goes on although the ground looks built up.
+- `slop_poi cancel`: Stops building. What stands stays.
+- `slop_poi locate`: Finds the nearest place, like the game's `/locate structure`, while the server goes on.
