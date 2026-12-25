@@ -11,6 +11,7 @@ public final class Parts {
     public static final Perf.Part PLACED = part("placed blocks");
     public static final Perf.Part PILLARS = part("flame pillars");
     public static final Perf.Part SPELLS = part("nun spells");
+    public static final Perf.Part BULA = part("Bula's attacks");
     public static final Perf.Part LARGE = part("large entity search");
 
     private Parts() {}

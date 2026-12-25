@@ -2,7 +2,9 @@ package io.github.virtuouz.slop.bosses.client;
 
 import io.github.virtuouz.slop.bosses.LargeEntities;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.bula.BulaSpells;
 import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
+import io.github.virtuouz.slop.bosses.client.bula.SpellRenderer;
 import io.github.virtuouz.slop.bosses.client.hole.HoleClient;
 import io.github.virtuouz.slop.bosses.client.possession.ClientPossession;
 import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
@@ -40,6 +42,7 @@ public final class SlopBossesClient implements ClientModInitializer {
         EntityRendererRegistry.register(Pillars.type(), PillarRenderer::new);
         EntityRendererRegistry.register(Spells.ember(), EmberBallRenderer::new);
         EntityRendererRegistry.register(Spells.thread(), VeilThreadRenderer::new);
+        EntityRendererRegistry.register(BulaSpells.type(), SpellRenderer::new);
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LargeEntities.remove(entity));
         ClientPlayNetworking.registerGlobalReceiver(

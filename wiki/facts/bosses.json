@@ -310,61 +310,6 @@
     }
   },
   "config": {
-    "followers": {
-      "morwenna": {
-        "revive_break_share": 0.04,
-        "revive_pause_seconds": 25.0,
-        "stay_behind_seconds": 8.0,
-        "stuck_seconds": 6.0,
-        "attackers": 1,
-        "attack_pause_seconds": 2.5,
-        "revive_seconds": 3.0
-      },
-      "nun_ember": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "nun_chain": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "nun_veil": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "placeholder": {
-        "revive_break_share": 0.05,
-        "revive_pause_seconds": 10.0,
-        "stay_behind_seconds": 3.0,
-        "stuck_seconds": 5.0,
-        "attackers": 1,
-        "attack_pause_seconds": 2.0,
-        "revive_seconds": 3.0
-      },
-      "placeholder_guard": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 10.0,
-        "count": 1,
-        "health": 30.0
-      },
-      "placeholder_shade": {
-        "health_per_player": 25.0,
-        "revive_health": 0.5,
-        "return_seconds": 8.0,
-        "count": 1,
-        "health": 20.0
-      }
-    },
     "morwenna": {
       "dance": {
         "ring_radius": 6.0,
@@ -433,6 +378,28 @@
       "one_hand_strength": 0.6666666666666666,
       "warning_seconds": 3.0
     },
+    "bula": {
+      "all_seeing_gaze": {
+        "damage": 10.0,
+        "damage_growth": 4.0,
+        "switch_seconds": 2.5,
+        "free_seconds": 0.25,
+        "hit_seconds": 0.5,
+        "speed": 7.6,
+        "acceleration": 11.0,
+        "radius": 1.1,
+        "warn_seconds": 2.0,
+        "seconds": 6.0
+      },
+      "vortex_of_will": {
+        "damage": 40.0,
+        "edge_damage": 18.0,
+        "throw_strength": 1.2,
+        "warn_seconds": 1.5,
+        "pull_seconds": 2.5,
+        "burst_radius": 6.5
+      }
+    },
     "group": {
       "reward_min_damage_percent": 10.0,
       "calm_seconds": 30.0,
@@ -499,7 +466,7 @@
         "weak_seconds": 6.0,
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
-        "health": 700.0,
+        "health": 1400.0,
         "armor": 6.0,
         "scale": 1.0,
         "arrival_seconds": 4.2
@@ -587,6 +554,61 @@
         "armor": 10.0,
         "scale": 1.0,
         "arrival_seconds": 2.5
+      }
+    },
+    "followers": {
+      "morwenna": {
+        "revive_break_share": 0.04,
+        "revive_pause_seconds": 25.0,
+        "stay_behind_seconds": 8.0,
+        "stuck_seconds": 6.0,
+        "attackers": 1,
+        "attack_pause_seconds": 2.5,
+        "revive_seconds": 3.0
+      },
+      "nun_ember": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "nun_chain": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "nun_veil": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "placeholder": {
+        "revive_break_share": 0.05,
+        "revive_pause_seconds": 10.0,
+        "stay_behind_seconds": 3.0,
+        "stuck_seconds": 5.0,
+        "attackers": 1,
+        "attack_pause_seconds": 2.0,
+        "revive_seconds": 3.0
+      },
+      "placeholder_guard": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 10.0,
+        "count": 1,
+        "health": 30.0
+      },
+      "placeholder_shade": {
+        "health_per_player": 25.0,
+        "revive_health": 0.5,
+        "return_seconds": 8.0,
+        "count": 1,
+        "health": 20.0
       }
     }
   }

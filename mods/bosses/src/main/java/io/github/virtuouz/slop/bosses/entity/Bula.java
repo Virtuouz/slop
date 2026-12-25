@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.entity;
 
+import io.github.virtuouz.slop.bosses.bula.BulaFight;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
@@ -85,6 +86,13 @@ public class Bula extends BossBehavior {
 
     private static final float TURN = 3;
 
+    // While he looks hard: the model's bone that the game turns to his target, and from there how
+    // far ahead the eye is.
+    private static final Vec3 LOOK = new Vec3(0, 14.6, 1.9);
+    private static final double EYE_AHEAD = 3.5;
+
+    private final BulaFight fight = new BulaFight();
+
     /** Where he drifts to while nobody is there, and for how much longer. */
     private Vec3 goal;
 
@@ -133,6 +141,39 @@ public class Bula extends BossBehavior {
         return (boss.awake() & instrument.bit()) != 0;
     }
 
+    /** His attacks, and which comes when. */
+    public BulaFight fight() {
+        return fight;
+    }
+
+    /** Where his eye is, as his head is turned. The same for the server and in players' games. */
+    public static Vec3 eye(Boss boss, float partialTick) {
+        float yaw = Mth.rotLerp(partialTick, boss.yHeadRotO, boss.yHeadRot);
+        float body = Mth.rotLerp(partialTick, boss.yBodyRotO, boss.yBodyRot);
+        float pitch = boss.getViewXRot(partialTick);
+        Vec3 from =
+                Vec3.directionFromRotation(0, body)
+                        .scale(LOOK.z)
+                        .add(0, LOOK.y, 0)
+                        .add(Vec3.directionFromRotation(pitch, yaw).scale(EYE_AHEAD));
+        return boss.getPosition(partialTick).add(from.scale(boss.getScale()));
+    }
+
+    @Override
+    public boolean perform(Boss boss, String move) {
+        return fight.cast(boss, move);
+    }
+
+    @Override
+    public void weakStarted(Boss boss) {
+        fight.stop(boss);
+    }
+
+    @Override
+    public void removed(Boss boss) {
+        fight.stop(boss);
+    }
+
     @Override
     public float scattered(Boss boss, float partialTick) {
         if (boss.isDying()) {
@@ -150,7 +191,7 @@ public class Bula extends BossBehavior {
     @Override
     public void reset(Boss boss) {
         peel(boss, 0, HEAL_TICKS);
-        sleepAll(boss);
+        fight.reset(boss);
     }
 
     @Override
@@ -179,6 +220,7 @@ public class Bula extends BossBehavior {
             boss.setDeltaMovement(Vec3.ZERO);
             return;
         }
+        fight.tick(boss);
         if (boss.isNoAi()) {
             return;
         }
@@ -191,11 +233,13 @@ public class Bula extends BossBehavior {
         LivingEntity target = boss.getTarget();
         if (target != null) {
             Vec3 across = target.position().subtract(boss.position()).multiply(1, 0, 1);
-            if (across.length() > APART) {
+            if (across.length() > APART && !fight.still()) {
                 way = across.normalize().scale(CLOSE_IN);
             }
-            face(boss, across);
-        } else {
+            if (fight.turns()) {
+                face(boss, across);
+            }
+        } else if (!fight.still()) {
             if (--goalTicks <= 0 || goal == null) {
                 wander(boss);
             }
@@ -215,6 +259,7 @@ public class Bula extends BossBehavior {
     @Override
     public void died(Boss boss) {
         boss.setDeltaMovement(Vec3.ZERO);
+        fight.stop(boss);
         sleepAll(boss);
     }
 

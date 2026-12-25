@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.bula.BulaConfig;
 import io.github.virtuouz.slop.bosses.follower.FollowerConfig;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -16,7 +17,8 @@ public record BossConfig(
         Numbers bosses,
         FollowerConfig followers,
         MorwennaConfig morwenna,
-        DoomSettings doom) {
+        DoomSettings doom,
+        BulaConfig bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -55,7 +57,7 @@ public record BossConfig(
                                 3.5),
                         // So large, he needs longer to arrive.
                         new BossSettings(
-                                700,
+                                1400,
                                 6,
                                 1,
                                 4.2,
@@ -130,7 +132,8 @@ public record BossConfig(
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
                     MorwennaConfig.DEFAULT,
-                    DoomSettings.DEFAULT);
+                    DoomSettings.DEFAULT,
+                    BulaConfig.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -150,7 +153,9 @@ public record BossConfig(
                                                     DEFAULT.morwenna)
                                             .forGetter(BossConfig::morwenna),
                                     Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
-                                            .forGetter(BossConfig::doom))
+                                            .forGetter(BossConfig::doom),
+                                    Settings.setting("bula", BulaConfig.CODEC, DEFAULT.bula)
+                                            .forGetter(BossConfig::bula))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;

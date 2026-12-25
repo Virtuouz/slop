@@ -140,7 +140,15 @@ brings him into a world yet except the command.
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
 itself; its color and light come back over about a second, and go again more slowly. His fight
-(#231) will wake each one for its attack.
+(#231) wakes each one for its attack.
+
+**His attacks so far.** They come in a shuffled order while someone fights him.
+
+- **The All-Seeing Gaze** (eye): a ray stands beside its prey for 2 seconds, then hunts it for 6,
+  faster than a sprint but slow to turn. Running through it is free, staying in it hurts more and
+  more. Solid blocks stop it, leaves don't.
+- **Vortex of Will** (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and
+  after 2.5 more a burst within 6.5 blocks, strongest in the middle.
 
 **His two states.** He wanders tarnished: cloth, bone and gold have lost their color, and only the
 globe gives light. In `peel` his surface breaks from the globe outward and flakes away over nine
@@ -154,6 +162,7 @@ For operators, at the nearest Bula:
 | `/slop_bosses bula peel` | Plays the change from the first state to the second |
 | `/slop_bosses bula peel <share> [seconds]` | Sets how far it has gone, 0 to 1, at once or over a time |
 | `/slop_bosses bula wake\|sleep <instrument>` | One instrument, or `all` |
+| `/slop_bosses bula cast <attack>` | Starts an attack now: `gaze` or `vortex` |
 | `/slop_bosses look pristine` | As he was before he fell; he never looks so by himself |
 
 From code: `Bula.wake(boss, Instrument.MOON)`, `sleep`, `sleepAll`, and `peel` on his behavior.

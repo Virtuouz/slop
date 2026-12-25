@@ -21,6 +21,8 @@ Frater 474 and Bula have their models.
   breaks and flakes away. His nine instruments are dull until each wakes. He moves more slowly and
   heavily, and his arrival, weak state and death are new. `/slop_bosses bula` tries it; nothing in a
   world does it by itself yet.
+- Bula has his first two attacks: the All-Seeing Gaze, a ray that hunts one player, and the Vortex
+  of Will, a spiral that draws in and bursts.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
