@@ -363,6 +363,10 @@ final class Roofs {
                     Palette.Role role = y == under ? Palette.TRIM : Palette.WALL;
                     job.pen().set(x, y, z, paint.state(x, y, z, role));
                 }
+                // A lamp on a chain under the eaves of a gable end.
+                if (along == middle && roof.over() > 0 && under - roof.eave() >= 3) {
+                    lamp(roof, face.x(along, 1), face.z(along, 1), box);
+                }
                 // A round look-out in a high gable.
                 if (along == middle
                         && under - roof.eave() >= 4
@@ -374,6 +378,19 @@ final class Roofs {
                     }
                 }
             }
+        }
+    }
+
+    private void lamp(Roof roof, int x, int z, Box box) {
+        int y = roof.eave() + roof.rise(x, z) - roof.pitch();
+        Palette paint = job.paint();
+        if (y > roof.eave() + 1
+                && !job.taken(x, y, z, box)
+                && !job.taken(x, y - 1, z, box)
+                && topOfOthers(x, z, box) < y - 1
+                && paint.lit(x, y - 1, z)) {
+            job.pen().set(x, y, z, paint.beam(x, y, z, Palette.CHAIN, Direction.Axis.Y));
+            job.pen().set(x, y - 1, z, paint.lantern(x, y - 1, z, true));
         }
     }
 
