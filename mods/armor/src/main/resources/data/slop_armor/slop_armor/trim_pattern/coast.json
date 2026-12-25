@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:coast",
+  "rule": {"type": "slop_armor:pull_items", "blocks": [5, 7, 9, 12, 14]}
+}

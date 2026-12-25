@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -113,6 +114,18 @@ public final class SizeGameTest implements FabricGameTest {
                                         .create(LootContextParamSets.EMPTY));
         helper.assertTrue(loot.size() == 1, "Loot " + loot);
         expect(helper, loot.getFirst(), 1.7);
+        helper.succeed();
+    }
+
+    /** Some kinds are longer than others, whatever their tier. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aKindMayBeHeldLarger(GameTestHelper helper) {
+        Item war = BuiltInRegistries.ITEM.get(id("slop_weapons_test", "war_sickle"));
+        expect(helper, weapon(war, 1), 1.5);
+        // On top of the tier's extra, or of a size.
+        expect(helper, weapon(war, 4), 1.5 * 1.1F);
+        expect(helper, weapon(war, 5), 1.5 * 1.35 * 1.075);
+        expect(helper, sized(weapon(war, 1), "huge"), 1.5 * 1.7);
         helper.succeed();
     }
 

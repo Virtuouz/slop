@@ -12,7 +12,6 @@ import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
-import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
@@ -178,9 +177,7 @@ public final class WeaponGear implements GearMod {
         public Optional<String> gemsBlocked() {
             boolean taken =
                     !other.isEmpty()
-                            && WeaponRegistries.typeOf(registries, other.getItem())
-                                    .map(WeaponType::twoHanded)
-                                    .orElse(false)
+                            && Weapons.twoHanded(registries, other)
                             && !Weapons.oneHanded(registries, other);
             return taken ? Optional.of("two_handed") : Optional.empty();
         }

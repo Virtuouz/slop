@@ -10,16 +10,21 @@ public final class BeamHits {
 
     public static boolean hits(
             LevelReader level, BeamDefinition definition, BeamShape.Capsule capsule, AABB body) {
-        return BeamMath.toBox(capsule.from(), capsule.to(), body) <= capsule.radius()
-                && !sheltered(level, definition, capsule.from(), body);
+        return touches(capsule, body) && !sheltered(level, definition, capsule, body);
     }
 
-    static boolean sheltered(LevelReader level, BeamDefinition definition, Vec3 start, AABB body) {
+    static boolean touches(BeamShape.Capsule capsule, AABB body) {
+        return BeamMath.toBox(capsule.from(), capsule.to(), body) <= capsule.radius();
+    }
+
+    /** The same for all capsules of a beam between two moves of its start. */
+    static boolean sheltered(
+            LevelReader level, BeamDefinition definition, BeamShape.Capsule capsule, AABB body) {
         Vec3 middle = body.getCenter();
         return BeamCover.shelters(
                 level,
                 definition.effect().cover(),
-                start,
+                capsule::light,
                 middle.x,
                 body.minY,
                 body.getYsize(),

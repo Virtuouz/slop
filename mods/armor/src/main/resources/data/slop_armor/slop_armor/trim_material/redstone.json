@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:redstone",
+  "when": {"type": "slop_armor:struck", "seconds": 10},
+  "lingers": 0
+}

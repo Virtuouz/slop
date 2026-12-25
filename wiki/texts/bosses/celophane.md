@@ -1,5 +1,5 @@
 color: #2b1a66
-met: command
+met: world
 issues: 164, 173, 178, 184, 279
 
 The largest of all, waiting beyond the sky of the End. She stays in her place and turns slowly.

@@ -1,6 +1,5 @@
 {
   "config": {
-    "reroll_levels": 10,
     "other_weapons": {
       "effect_power": 0.5,
       "excluded": [],
@@ -15,17 +14,19 @@
       "chest_chance": 0.25
     },
     "found_enchant_levels": 0,
+    "mixed_materials": 0.1,
+    "reroll_materials": 8,
+    "reroll_levels": 10,
+    "gems_per_weapon": 2,
+    "active_gems": 2,
     "gem_chests": [
       "minecraft:chests/ancient_city",
       "minecraft:chests/bastion_treasure",
       "minecraft:chests/end_city_treasure",
       "minecraft:chests/stronghold_library"
     ],
-    "reroll_materials": 8,
     "power_scale": 1.0,
-    "max_share": 0.4,
-    "gems_per_weapon": 2,
-    "active_gems": 2
+    "max_share": 0.4
   },
   "damage": {
     "dagger": [

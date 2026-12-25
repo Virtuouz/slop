@@ -2,7 +2,7 @@ title: Slop Bosses
 state: work
 label: mod:bosses
 
-[Bosses with their own stories](/bosses/), each with a body, a fight and a place in [the order of the world](/order/). It is in the making: only a spawn egg from the creative menu or an operator's command summons them so far.
+[Bosses with their own stories](/bosses/), each with a body, a fight and a place in [the order of the world](/order/). It is in the making: a spawn egg from the creative menu or an operator's command summons them, and only [Celophane](/bosses/celophane/) comes to a normal world by herself so far.
 
 ### A fight
 - A boss arrives before it can be hurt, and changes as it loses health.
@@ -14,7 +14,7 @@ label: mod:bosses
 ### What it is built from
 - **Scenes:** timelines for entrances and other big moments.
 - **The sky:** it can crack and break like glass, with something behind it.
-- **Great beams:** they charge, fall silent and then strike along a line or a column.
+- **Great beams:** they charge, fall silent and then strike along a line or a column. The ground they will strike is marked, and obsidian shelters.
 - **Bolts from the sky:** quick strikes that mark their place on the ground first.
 - **Force fields:** places that pull, push or lift.
 - **Followers:** creatures that fight beside a boss and can be raised again.

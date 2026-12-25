@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:iron",
+  "when": {"type": "slop_armor:pieces_alike", "pieces": 1},
+  "lingers": 0
+}

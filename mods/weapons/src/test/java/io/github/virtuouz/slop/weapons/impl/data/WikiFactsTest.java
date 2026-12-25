@@ -80,10 +80,11 @@ class WikiFactsTest {
                 String size = type.sizes().get(Integer.toString(tier));
                 factors.add(
                         round(
-                                size == null
-                                        ? Sizes.ofTier(tier)
-                                        : sizes.get(size.replaceFirst("^.*:", ""))
-                                                .factor(type.item(), tier)));
+                                type.heldSize()
+                                        * (size == null
+                                                ? Sizes.ofTier(tier)
+                                                : sizes.get(size.replaceFirst("^.*:", ""))
+                                                        .factor(type.item(), tier))));
             }
             damage.add(name, tiers);
             held.add(name, factors);
