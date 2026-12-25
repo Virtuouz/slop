@@ -162,7 +162,7 @@ export function gearPages(site) {
   const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, tier: FIRST_TIER } }));
   for (const id of perType.keys()) if (!gear.types.has(id)) problems.add(`wiki/texts/weapons/${id}.md`, `there is no weapon type "${id}". Known: ${[...gear.types.keys()].join(', ')}`);
   /** How a named weapon is put together. */
-  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), tier: tierOf(n.data.score[0]) });
+  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', tier: tierOf(n.data.score[0]) });
   const tierOf = score => Math.min(5, Math.floor(score * 5 + 1e-9) + 1);
 
   // Mistakes in the data or a missing file would only cause more messages below.
@@ -185,6 +185,7 @@ export function gearPages(site) {
     const controls = [
       select('Blade', 'blade', type.blades.map(of), first.blade), select('Handle', 'handle', type.handles.map(of), first.handle),
       select('Material', 'material', [...gear.materials.values()].map(m => [m.id, m.name]), first.material),
+      select('Handle of', 'handleMaterial', [['', 'The same'], ...[...gear.materials.values()].map(m => [m.id, m.name])], ''),
       select('Tier', 'tier', [1, 2, 3, 4, 5].map(n => [n, ROMAN[n]]), first.tier),
       open.length ? select('Named', 'named', [['', 'None'], ...open.map(n => [n.id, n.name])], '') : '',
       '<label class="check"><input type="checkbox" data-set="turn"> Turn slowly</label>', '<label class="check"><input type="checkbox" data-set="person"> Player for scale</label>', '<label class="check"><input type="checkbox" data-set="night"> Night</label>',
@@ -255,7 +256,7 @@ ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
 ${section('Tiers', html(weaponPage, 'tiers') + table(['Damage per hit', ...[1, 2, 3, 4, 5].map(n => `Tier ${ROMAN[n]}`)], types.map(t => [`<a href="${link(t.to)}">${escape(t.name)}</a>`, ...t.damage.map(d => range(d))])), 'tiers')}
 ${section('Rarity', html(weaponPage, 'rarity') + rarityTable(gear.rarities, others.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(weaponPage, 'effects') + entries(weaponEffects), 'effects')}
-${section('Materials', html(weaponPage, 'materials') + table(['Material', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), m.data.durability, escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
+${section('Materials', html(weaponPage, 'materials') + table(['Material', 'Family', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), m.data.durability, escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
 ${openNamed.length ? section('Named weapons', `${html(weaponPage, 'named')}<div class="cards">${openNamed.join('')}</div>`, 'named') : ''}
 ${section('The game’s own weapons, and other mods’', html(weaponPage, 'others'), 'others')}
 ${planned('weapons')}`,

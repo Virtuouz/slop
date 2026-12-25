@@ -18,6 +18,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,8 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Vector2i;
+import org.joml.Vector2ic;
 
 /**
  * Any mod's bench: pick a tab, then a row, then press the button. It only shows and asks; the
@@ -42,6 +45,8 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     private static final int SAYS_HEIGHT = 22;
     private static final int RESULT_X = 150;
     private static final int RESULT_Y = 96;
+    // What tooltips keep free around them.
+    private static final int EDGE = 4;
 
     private final ResourceLocation background;
     private final List<Button> tabButtons = new ArrayList<>();
@@ -238,9 +243,44 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         action.visible = tab().isPresent();
         action.active = offer.orElse(null) instanceof BenchOffer.Change;
         action.setTooltip(
-                offer.orElse(null) instanceof BenchOffer.Change change
-                        ? change.warning().map(Tooltip::create).orElse(null)
+                offer.orElse(null) instanceof BenchOffer.Change
+                        ? Tooltip.create(everything())
                         : null);
+    }
+
+    /** All that is said, also what doesn't fit into the box. */
+    private Component everything() {
+        if (!(offer.orElse(null) instanceof BenchOffer.Change change)
+                || change.warning().isEmpty()
+                || says.getString().contains(change.warning().get().getString())) {
+            return says;
+        }
+        return says.copy().append("\n").append(change.warning().get());
+    }
+
+    /** No tooltip of a row or button may lie on the box that says what will be lost. */
+    @Override
+    public void setTooltipForNextRenderPass(
+            List<FormattedCharSequence> lines, ClientTooltipPositioner where, boolean instead) {
+        super.setTooltipForNextRenderPass(lines, this::beside, instead);
+    }
+
+    /** Right of the bench if there is room, else left of it, else above the box. */
+    private Vector2ic beside(
+            int screenWidth, int screenHeight, int mouseX, int mouseY, int across, int down) {
+        int y = Math.max(EDGE, Math.min(mouseY - 12, screenHeight - down - EDGE));
+        int right = leftPos + imageWidth + 2 * EDGE;
+        if (right + across + EDGE <= screenWidth) {
+            return new Vector2i(right, y);
+        }
+        int left = leftPos - 2 * EDGE - across;
+        if (left >= EDGE) {
+            return new Vector2i(left, y);
+        }
+        int over = mouseY - 2 * EDGE - down;
+        return new Vector2i(
+                Math.max(EDGE, Math.min(mouseX + 12, screenWidth - across - EDGE)),
+                Math.max(EDGE, over >= EDGE ? over : topPos + SAYS_Y - EDGE - down));
     }
 
     private void showRow(Button button, BenchRow row) {
@@ -281,8 +321,8 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         if (result().isPresent() && isHovering(RESULT_X, RESULT_Y, 16, 16, mouseX, mouseY)) {
             graphics.renderTooltip(font, result().get(), mouseX, mouseY);
         } else if (isHovering(7, SAYS_Y, imageWidth - 14, SAYS_HEIGHT, mouseX, mouseY)
-                && lines().size() > 2) {
-            graphics.renderTooltip(font, font.split(says, 200), mouseX, mouseY);
+                && (lines().size() > 2 || result().isPresent())) {
+            graphics.renderTooltip(font, font.split(everything(), 200), mouseX, mouseY);
         }
     }
 

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.beam;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -11,10 +12,19 @@ import net.minecraft.world.phys.Vec3;
  * <p>The column runs from its start through the point it aims at, {@code length} blocks long. What
  * it aims at is known tick by tick of the column: all of it at once for a path of points, and a
  * short way ahead for a beam that follows someone.
+ *
+ * <p>A beam out of the sky has no place it starts from. It always falls the same way, {@code
+ * length} blocks past what it aims at, so that everyone sees it come out of one spot of the sky.
  */
 public final class BeamShape {
     /** The column opens to its full width over these ticks. */
     public static final int OPENING = 4;
+
+    // One out of the sky is far wider, and takes its time.
+    private static final int SKY_OPENING = 20;
+
+    // How far up a beam out of the sky is worked out: past whatever can be built or flown to.
+    private static final double SKY_REACH = 340;
 
     // Between two ticks the far end moves at most this far before another step is put in between.
     private static final double STEP = 1.5;
@@ -23,25 +33,51 @@ public final class BeamShape {
      * The beam at one moment of the column.
      *
      * @param tick of the column, from 0
+     * @param sky it comes out of the sky: its light falls the same way everywhere
      */
-    public record Capsule(int tick, Vec3 from, Vec3 to, double radius) {}
+    public record Capsule(int tick, Vec3 from, Vec3 to, double radius, boolean sky) {
+        /** Where the light that falls on this place comes from. */
+        public Vec3 light(Vec3 on) {
+            return sky ? on.add(from.subtract(to)) : from;
+        }
+    }
 
     private final double radius;
     private final double length;
     private final int ticks;
     private final List<Vec3> aims = new ArrayList<>();
+    private final Optional<Vec3> sky;
     private Vec3 start;
     private int changes;
 
     public BeamShape(BeamDefinition definition, Vec3 start) {
+        this(definition, start, Optional.empty());
+    }
+
+    /**
+     * @param sky toward the light, for a beam out of the sky: {@link BeamSource#sky}
+     */
+    public BeamShape(BeamDefinition definition, Vec3 start, Optional<Vec3> sky) {
         radius = definition.radius();
         length = definition.length();
         ticks = BeamClock.of(definition).columnTicks();
         this.start = start;
+        this.sky = sky;
     }
 
+    /** Where it starts; for one out of the sky, high over what it first aims at. */
     public Vec3 start() {
-        return start;
+        return startOf(aims.isEmpty() ? start : aims.getFirst());
+    }
+
+    /** Where it starts while it aims at this. */
+    public Vec3 startOf(Vec3 aim) {
+        return sky.map(toward -> aim.add(toward.scale(SKY_REACH))).orElse(start);
+    }
+
+    /** Toward the light, for a beam out of the sky. */
+    public Optional<Vec3> sky() {
+        return sky;
     }
 
     public double length() {
@@ -54,7 +90,7 @@ public final class BeamShape {
     }
 
     public void moveStart(Vec3 to) {
-        if (to.distanceToSqr(start) > 0.04) {
+        if (sky.isEmpty() && to.distanceToSqr(start) > 0.04) {
             start = to;
             changes++;
         }
@@ -85,14 +121,21 @@ public final class BeamShape {
     }
 
     public Vec3 end(Vec3 aim) {
+        if (sky.isPresent()) {
+            return aim.subtract(sky.get().scale(length));
+        }
         Vec3 way = aim.subtract(start);
         return way.lengthSqr() < 1e-6
                 ? start.add(0, -length, 0)
                 : start.add(way.normalize().scale(length));
     }
 
+    private int opening() {
+        return sky.isPresent() ? SKY_OPENING : OPENING;
+    }
+
     public double radiusAt(int tick) {
-        return radius * Math.min(1, (tick + 1.0) / OPENING);
+        return radius * Math.min(1, (tick + 1.0) / opening());
     }
 
     /**
@@ -110,11 +153,15 @@ public final class BeamShape {
             int steps = (int) Math.ceil(end(before).distanceTo(to) / STEP);
             for (int i = 1; i < steps; i++) {
                 Vec3 aim = before.lerp(aims.get(tick), (double) i / steps);
-                capsules.add(new Capsule(tick, start, end(aim), radiusAt(tick)));
+                capsules.add(capsule(tick, aim));
             }
         }
-        capsules.add(new Capsule(tick, start, to, radiusAt(tick)));
+        capsules.add(capsule(tick, aims.get(tick)));
         return capsules;
+    }
+
+    private Capsule capsule(int tick, Vec3 aim) {
+        return new Capsule(tick, startOf(aim), end(aim), radiusAt(tick), sky.isPresent());
     }
 
     /** Everything from this tick of the column on, as far as it is known. */

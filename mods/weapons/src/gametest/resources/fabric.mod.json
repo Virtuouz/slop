@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "name": "Slop Weapons tests",
   "environment": "*",
+  "custom": {
+    "slop_weapons:items": ["sickle", "war_sickle", "old_sabre", "sickle", "Bad Name", 5]
+  },
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.weapons.test.ArmorGemGameTest"],
     "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
@@ -15,6 +18,7 @@
       "io.github.virtuouz.slop.weapons.test.AnvilRerollGameTest",
       "io.github.virtuouz.slop.weapons.test.WorkbenchGameTest",
       "io.github.virtuouz.slop.weapons.test.BenchKeepsGameTest",
+      "io.github.virtuouz.slop.weapons.test.KindGameTest",
       "io.github.virtuouz.slop.weapons.test.GemGameTest",
       "io.github.virtuouz.slop.weapons.test.NamedWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OtherWeaponGameTest",

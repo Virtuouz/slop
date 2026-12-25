@@ -4,7 +4,8 @@ A beam large enough to change an arena. It gathers light, goes silent, draws a t
 stands as a column, which may sweep. Fire follows along its path. The ground shows from the start
 exactly what will be hit.
 
-Nothing fires one by itself: only the command, a scene or a boss's fight does.
+One fires by itself only in [Celophane's arrival](README.md#celophanes-arrival); otherwise the
+command, a scene or a boss's fight does it.
 
 ## Commands
 
@@ -26,8 +27,10 @@ For operators.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `radius` | 6 | Of the column: what is hit and what is drawn |
-| `length` | 128 | From its start |
-| `charge_seconds` | 7 | Light gathers, from blue over pink to white |
+| `source_radius` | none | For a beam out of a face or hand: how wide it is drawn there. It widens to `radius` on its way |
+| `colors` | `blue` | `blue`, or `gold`: violet around it instead of blue, with gold in it and in its flames |
+| `length` | 128 | From its start; for a beam [out of the sky](#out-of-the-sky) onward from what it aims at |
+| `charge_seconds` | 7 | Light gathers, from blue (or violet) over pink to white |
 | `silence_seconds` | 1 | All sounds stop |
 | `line_seconds` | 0.75 | A thin line along the way |
 | `column_seconds` | 5 | The column stands, or sweeps its way. Only this hurts |
@@ -53,6 +56,19 @@ steps between two ticks, so a fast one skips nobody.
 
 A following beam is marked where it first strikes from the start, and then goes after its target.
 Its way is decided, and marked, 1.5 seconds before the column gets there.
+
+## Out of the sky
+
+`BeamSource.sky(yaw, elevation)` makes a beam that comes from no place but from a direction, such as
+that of a [break in the sky](SKY.md). Its light falls the same way everywhere, as sunlight does, so
+every player sees it come out of that one spot, and all shadows of what shelters lie side by side.
+It takes a second to open to its full width. While it charges, its light already falls there, faint
+and narrow, and widens over the ground where the column will come down. `BeamPath.glide` sweeps it
+with a slow start and end.
+
+A break in the same direction reacts: light shows in its cracks and the edge of the hole, and the
+column tears splinters off it. A layer behind the hole can ask `ClientBeams.through(pane, tick)` how
+far the beam is. Only Celophane's arrival uses this so far.
 
 ## In a scene
 
@@ -93,4 +109,4 @@ To use a great beam for it, none of which is done here:
 - A file with a small radius, short times, `kill` false and its damage, and `burn_seconds` 0.
 - A `BeamSource` at the lance's tip and `BeamPath.at` the locked spot, with `cover` for the blocks
   that stop it today.
-- The colors and textures are fixed now. They would have to become settings of the file.
+- There are two sets of `colors` and one of textures. Others would have to be added.

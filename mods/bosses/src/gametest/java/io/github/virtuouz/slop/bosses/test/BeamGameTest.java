@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -245,10 +246,7 @@ public final class BeamGameTest implements FabricGameTest {
                         List.of(scene.spot(1, -4), scene.spot(3, 4)),
                         BeamClock.of(definition).columnTicks()));
         List<BeamShape.Capsule> capsules = shape.from(0);
-        var cells =
-                new BeamFootprint(scene.level, COVER, shape.start(), capsules, shape.start())
-                        .finish()
-                        .cells();
+        var cells = new BeamFootprint(scene.level, COVER, capsules, shape.start()).finish().cells();
         Random random = new Random(1);
         int hit = 0;
         int spared = 0;
@@ -432,5 +430,25 @@ public final class BeamGameTest implements FabricGameTest {
                     scene.check(fired[0].over(), "Stopped with its scene");
                     scene.end();
                 });
+    }
+
+    /** Only a beam whose file asks for it is violet and gold, also after its way to the client. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void colorsAreThoseOfTheFile(GameTestHelper helper) {
+        var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        Map.of(
+                        "celophane", BeamDefinition.Colors.GOLD,
+                        "celophane_sky", BeamDefinition.Colors.GOLD,
+                        "doom", BeamDefinition.Colors.BLUE,
+                        "great", BeamDefinition.Colors.BLUE)
+                .forEach((name, colors) -> {
+                    var id = ResourceLocation.fromNamespaceAndPath("slop_bosses", name);
+                    var beam = GreatBeams.definition(id).orElseThrow();
+                    var sent = BeamDefinition.CODEC.encodeStart(ops, beam).getOrThrow();
+                    var read = BeamDefinition.CODEC.parse(ops, sent).getOrThrow();
+                    helper.assertTrue(
+                            read.colors() == colors, name + " is drawn in " + read.colors());
+                });
+        helper.succeed();
     }
 }
