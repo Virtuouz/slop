@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param enabled off, nothing new is rolled; what has a roll keeps it
  * @param chances how often armor rolls, by where it comes from
  * @param excluded item IDs and mod IDs that never roll
+ * @param weight what light and heavy armor change with the combat engine
  */
 public record ArmorConfig(
         boolean enabled,
@@ -24,7 +25,8 @@ public record ArmorConfig(
         List<String> excluded,
         int gemsPerPiece,
         int rerollMaterials,
-        int rerollLevels) {
+        int rerollLevels,
+        WeightSettings weight) {
     /**
      * @param fourArmor armor points a piece of tier IV has more than the item itself
      * @param fiveArmor the same for tier V
@@ -143,7 +145,15 @@ public record ArmorConfig(
 
     public static final ArmorConfig DEFAULT =
             new ArmorConfig(
-                    true, Tiers.DEFAULT, Effects.DEFAULT, GearChances.DEFAULT, List.of(), 2, 8, 10);
+                    true,
+                    Tiers.DEFAULT,
+                    Effects.DEFAULT,
+                    GearChances.DEFAULT,
+                    List.of(),
+                    2,
+                    8,
+                    10,
+                    WeightSettings.DEFAULT);
 
     public static final Codec<ArmorConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -175,7 +185,9 @@ public record ArmorConfig(
                                                     "reroll_levels",
                                                     Codec.intRange(0, 38),
                                                     DEFAULT.rerollLevels)
-                                            .forGetter(ArmorConfig::rerollLevels))
+                                            .forGetter(ArmorConfig::rerollLevels),
+                                    Settings.setting("weight", WeightSettings.CODEC, DEFAULT.weight)
+                                            .forGetter(ArmorConfig::weight))
                             .apply(i, ArmorConfig::new));
 
     private static ConfigFile<ArmorConfig> file;
