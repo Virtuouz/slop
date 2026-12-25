@@ -39,7 +39,7 @@ it. One to three sentences for an ability.
 | `mobs/<mob>.md` | A family of mobs: its forms, abilities and boss moves |
 | `bosses/<boss>.md` | A boss with its own story: its abilities, followers and further models |
 | `keywords.md` | Every prefix and suffix |
-| `items.md` | Trophies and named weapons |
+| `items.md` | Trophies, named weapons and armor gems |
 | `mods/<folder>.md` | One mod, or the core |
 | `pages/<address>.md` | Any other page |
 
@@ -65,7 +65,8 @@ It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage thr
   front: under `cleave`, `{damage}` is `cleave_damage`. `{name%}` shows a share as percent. On bosses'
   pages the names are those under the ability in `config/slop_bosses.json`, or a whole path such as
   `{bosses.morwenna.health}`. On other pages it is a path in Mob Affixes' config, or in that of the
-  bosses with `bosses.` in front.
+  bosses with `bosses.` in front. Under an armor gem in `items.md` it is a field of the gem's file, such
+  as `{rest}`.
 - `**bold**`, `` `code` ``, `[a link](/mobs/creeper/)`, `### headings`, lists with `- ` and tables with
   `|` work. Nothing else does.
 
@@ -96,8 +97,8 @@ melee hit or points.
 **A boss.** Its line in `Bosses` brings it into `wiki/facts/bosses.json`. Then add
 `texts/bosses/<id>.md`. Its abilities are the groups in its part of the config.
 
-**An item.** Trophies and named weapons are found by themselves and only need a text in `items.md`.
-For a new kind of item, add where its files are to `lib/facts.mjs`, next to the other two.
+**An item.** Trophies, named weapons and armor gems are found by themselves and only need a text in `items.md`.
+For a new kind of item, add where its files are to `lib/facts.mjs`, next to the others.
 
 **A page.** Add `texts/pages/<address>.md` with a `title:` and a `state:`. Link it from another page.
 

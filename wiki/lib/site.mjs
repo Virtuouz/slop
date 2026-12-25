@@ -494,9 +494,10 @@ ${coming(b.open, b.secret)}`,
       const s = it.sections.get(id);
       if (!s) return '';
       checkFields(s.fields, ['spoiler'], `${it.file}, "${id}"`, problems);
-      const html = `<h3>${escape(i.name)}</h3>${i.quote ? `<p class="soft"><q>${escape(i.quote)}</q></p>` : ''}${blocks(s.text, link)}`;
+      const text = i.values ? fill(s.text, name => i.values[name], `${it.file}, "${id}"`, problems) : s.text;
+      const html = `<h3>${escape(i.name)}</h3>${i.quote ? `<p class="soft"><q>${escape(i.quote)}</q></p>` : ''}${blocks(text, link)}`;
       if (s.fields.spoiler != null) { secrets.push(i.name); return veil(html, { teaser: s.fields.spoiler || undefined, kind: 'entry' }); }
-      found(i.name, `items/#${id}`, i.kind, s.text);
+      found(i.name, `items/#${id}`, i.kind, text);
       return `<article class="entry" id="${id}">${html}</article>`;
     };
     page({

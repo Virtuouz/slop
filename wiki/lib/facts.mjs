@@ -24,6 +24,7 @@ export function readFacts(root, problems) {
     ...readJson(mob('src/main/resources/assets/slop_mob_affixes/lang/en_us.json')),
     ...readJson(boss('src/main/resources/assets/slop_bosses/lang/en_us.json')),
     ...readJson(at('mods/weapons/src/main/resources/assets/slop_weapons/lang/en_us.json')),
+    ...readJson(at('mods/armor/src/main/resources/assets/slop_armor/lang/en_us.json')),
   };
   const name = key => {
     if (!lang[key]) problems.add('language file', `the name ${key} is missing`);
@@ -90,6 +91,12 @@ export function readFacts(root, problems) {
   for (const file of fs.readdirSync(named).sort()) {
     const id = file.replace('.json', '');
     items.set(id, { kind: 'Named weapon', name: name(`named.slop_weapons.${id}`), quote: lang[`named.slop_weapons.${id}.lore`] });
+  }
+
+  const gems = at('mods/armor/src/main/resources/data/slop_armor/slop_armor/gem');
+  for (const file of fs.readdirSync(gems).sort()) {
+    const id = file.replace('.json', '');
+    items.set(id, { kind: 'Armor gem', name: name(`gem.slop_armor.${id}`), values: readJson(path.join(gems, file)).behavior });
   }
 
   const mods = ['core', ...fs.readdirSync(at('mods')).filter(m => fs.existsSync(at('mods', m, 'build.gradle'))).sort()];
