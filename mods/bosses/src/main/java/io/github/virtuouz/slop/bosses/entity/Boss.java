@@ -348,7 +348,10 @@ public class Boss extends Monster implements Animated {
 
     /** Stops or starts drawing a bone and all on it, such as a lantern's flame. */
     public void hideBone(String bone, boolean hidden) {
-        entityData.set(HIDDEN, Bones.with(entityData.get(HIDDEN), bone, hidden));
+        entityData.set(
+                HIDDEN,
+                Bones.with(
+                        entityData.get(HIDDEN), bone, hidden != bone.startsWith(Look.EXTRA_BONES)));
     }
 
     @Override
@@ -1049,7 +1052,9 @@ public class Boss extends Monster implements Animated {
         if (deathTime >= kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds()))
                 && !level().isClientSide()
                 && !isRemoved()) {
-            level().broadcastEntityEvent(this, EntityEvent.POOF);
+            if (!kind().ownDeath()) {
+                level().broadcastEntityEvent(this, EntityEvent.POOF);
+            }
             remove(RemovalReason.KILLED);
         }
     }

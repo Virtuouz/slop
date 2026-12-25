@@ -21,6 +21,7 @@ import net.minecraft.world.BossEvent;
  * @param weak how it is in its weak state
  * @param farewellTicks how long its {@code farewell} animation takes, shown before {@code death}
  *     once it is defeated; 0 for none
+ * @param ownDeath its {@code death} animation is all there is to see: no puff of smoke as it goes
  */
 public record BossKind(
         String name,
@@ -39,7 +40,71 @@ public record BossKind(
         WeakPose weak,
         int farewellTicks,
         Function<BossConfig.Numbers, BossSettings> numbers,
-        Supplier<BossBehavior> behavior) {
+        Supplier<BossBehavior> behavior,
+        boolean ownDeath) {
+
+    /** With the puff of smoke at the end of its death, as any mob has. */
+    public BossKind(
+            String name,
+            float width,
+            float height,
+            float eyeHeight,
+            boolean rooted,
+            float turnDegrees,
+            boolean fireImmune,
+            BossEvent.BossBarColor barColor,
+            float drawnWidth,
+            float drawnHeight,
+            List<PartSpec> parts,
+            Map<String, Look> looks,
+            float footing,
+            WeakPose weak,
+            int farewellTicks,
+            Function<BossConfig.Numbers, BossSettings> numbers,
+            Supplier<BossBehavior> behavior) {
+        this(
+                name,
+                width,
+                height,
+                eyeHeight,
+                rooted,
+                turnDegrees,
+                fireImmune,
+                barColor,
+                drawnWidth,
+                drawnHeight,
+                parts,
+                looks,
+                footing,
+                weak,
+                farewellTicks,
+                numbers,
+                behavior,
+                false);
+    }
+
+    /** The same kind, whose death goes without the puff. */
+    public BossKind withOwnDeath() {
+        return new BossKind(
+                name,
+                width,
+                height,
+                eyeHeight,
+                rooted,
+                turnDegrees,
+                fireImmune,
+                barColor,
+                drawnWidth,
+                drawnHeight,
+                parts,
+                looks,
+                footing,
+                weak,
+                farewellTicks,
+                numbers,
+                behavior,
+                true);
+    }
 
     public BossSettings settings() {
         return numbers.apply(BossConfig.get().bosses());

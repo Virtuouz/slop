@@ -1,5 +1,8 @@
 # Unreleased
 
+- Swords, daggers and hammers take enchantments: enchanting table, anvil and `/enchant`. A damage
+  enchantment is worth the same on each, and repair, workbench and re-roll keep them. Found weapons
+  are plain unless `found_enchant_levels` says otherwise.
 - With Slop Tooltips, weapon tooltips are short and show their details while Shift is held, and
   rolled weapons get a frame for their rarity. Tier V and named weapons have moving frames.
 - Featherweight, an effect only two-handed weapons roll, and Giant's Grip, a gem: each lets one

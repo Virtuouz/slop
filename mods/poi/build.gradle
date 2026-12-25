@@ -5,3 +5,20 @@ tasks.named('test') {
     systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
     testLogging.showStandardStreams = project.hasProperty('maps')
 }
+
+// -PlayoutPictures=<folder> draws a few floor plans of each direction into it.
+tasks.named('test') {
+    if (project.hasProperty('layoutPictures')) {
+        systemProperty 'slop.poi.pictures', project.property('layoutPictures')
+        outputs.upToDateWhen { false }
+    }
+}
+
+// -PwalkPlans=10000 walks that many plans of each sample recipe instead of a few hundred.
+tasks.named('test') {
+    if (project.hasProperty('walkPlans')) {
+        systemProperty 'slop.poi.walk.plans', project.property('walkPlans')
+        testLogging.showStandardStreams = true
+        outputs.upToDateWhen { false }
+    }
+}

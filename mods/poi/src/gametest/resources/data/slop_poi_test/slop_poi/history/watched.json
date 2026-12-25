@@ -1,0 +1,6 @@
+{
+  "damage": 0.2,
+  "mobs": [{ "id": "minecraft:spider" }],
+  "loot": [{ "id": "minecraft:chests/simple_dungeon" }],
+  "light": 1.0
+}

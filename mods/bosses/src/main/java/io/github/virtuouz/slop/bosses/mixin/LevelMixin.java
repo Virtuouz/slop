@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.mixin;
 
 import io.github.virtuouz.slop.bosses.LargeEntities;
+import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -40,15 +41,20 @@ abstract class LevelMixin implements LargeEntities {
         if (slop_bosses$large.isEmpty()) {
             return;
         }
-        List<Entity> found = info.getReturnValue();
-        for (Entity entity : slop_bosses$large) {
-            if (entity != except
-                    && !entity.isRemoved()
-                    && entity.getBoundingBox().intersects(area)
-                    && !found.contains(entity)
-                    && predicate.test(entity)) {
-                found.add(entity);
+        Parts.LARGE.enter();
+        try {
+            List<Entity> found = info.getReturnValue();
+            for (Entity entity : slop_bosses$large) {
+                if (entity != except
+                        && !entity.isRemoved()
+                        && entity.getBoundingBox().intersects(area)
+                        && !found.contains(entity)
+                        && predicate.test(entity)) {
+                    found.add(entity);
+                }
             }
+        } finally {
+            Parts.LARGE.exit();
         }
     }
 
@@ -68,20 +74,25 @@ abstract class LevelMixin implements LargeEntities {
         if (slop_bosses$large.isEmpty()) {
             return;
         }
-        for (Entity entity : slop_bosses$large) {
-            if (output.size() >= most) {
-                return;
+        Parts.LARGE.enter();
+        try {
+            for (Entity entity : slop_bosses$large) {
+                if (output.size() >= most) {
+                    return;
+                }
+                if (entity.isRemoved() || !entity.getBoundingBox().intersects(area)) {
+                    continue;
+                }
+                T match = type.tryCast(entity);
+                if (match == null && entity instanceof BossPart part && part.boss() != null) {
+                    match = type.tryCast(part.boss());
+                }
+                if (match != null && !output.contains(match) && predicate.test(match)) {
+                    output.add(match);
+                }
             }
-            if (entity.isRemoved() || !entity.getBoundingBox().intersects(area)) {
-                continue;
-            }
-            T match = type.tryCast(entity);
-            if (match == null && entity instanceof BossPart part && part.boss() != null) {
-                match = type.tryCast(part.boss());
-            }
-            if (match != null && !output.contains(match) && predicate.test(match)) {
-                output.add(match);
-            }
+        } finally {
+            Parts.LARGE.exit();
         }
     }
 }

@@ -362,7 +362,7 @@ public final class SharedGameTest implements FabricGameTest {
                     // Half of the 50 ticks her weak_start takes.
                     Entity torso = boss.part("torso");
                     scene.near(torso.getY() - boss.getY(), 11.75, 0.5, "Half way down");
-                    scene.near(torso.getBbHeight(), 5, 0.1, "Half way smaller");
+                    scene.near(torso.getBbHeight(), 4.5, 0.1, "Half way smaller");
                 });
         scene.after(
                 Scene.ARRIVED + 60,
@@ -370,7 +370,7 @@ public final class SharedGameTest implements FabricGameTest {
                     Entity head = boss.part("head");
                     scene.near(head.getY() - boss.getY(), 1, 0.01, "The head is down");
                     scene.near(head.getZ() - boss.getZ(), 8.7, 0.01, "And forward");
-                    scene.near(boss.part("torso").getBbHeight(), 4, 0.01, "Her back is lower");
+                    scene.near(boss.part("torso").getBbHeight(), 3, 0.01, "Her back is lower");
                 });
         // The state ends at 100, and getting up takes 50 more.
         scene.after(

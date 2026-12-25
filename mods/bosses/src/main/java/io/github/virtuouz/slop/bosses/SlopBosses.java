@@ -1,16 +1,23 @@
 package io.github.virtuouz.slop.bosses;
 
+import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.field.ForceFields;
+import io.github.virtuouz.slop.bosses.fight.BossMemory;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
+import io.github.virtuouz.slop.bosses.hole.BlackHoles;
 import io.github.virtuouz.slop.bosses.morwenna.Spells;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.bosses.pillar.Pillars;
+import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
+import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
@@ -38,7 +45,14 @@ public final class SlopBosses implements ModInitializer {
         Spells.register();
         JoinCheck.register();
         ShakeMessage.register();
+        ForceFields.register();
+        PlacedBlocks.register();
+        ArenaReset.register();
         Scenes.register();
+        GreatBeams.register();
+        BossMemory.register();
+        BlackHoles.register();
+        SkyBreaks.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));

@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.bosses.pillar;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * A pillar that rises out of the ground where a circle warned of it. Sizes are in blocks.
@@ -47,10 +49,15 @@ public record PillarSpec(
     public static Codec<PillarSpec> codec(PillarSpec d) {
         Codec<Double> seconds = Codec.doubleRange(0, 30);
         Codec<Double> size = Codec.doubleRange(0.25, 16);
+        // It becomes part of ids, which would throw later on anything else.
+        Codec<String> look =
+                Codec.STRING.validate(name ->
+                        !name.isEmpty() && ResourceLocation.isValidPath(name)
+                                ? DataResult.success(name)
+                                : DataResult.error(() -> "Not a pillar look: " + name));
         return RecordCodecBuilder.create(i ->
                 i.group(
-                                Settings.setting("look", Codec.STRING, d.look)
-                                        .forGetter(PillarSpec::look),
+                                Settings.setting("look", look, d.look).forGetter(PillarSpec::look),
                                 Settings.setting("width", size, d.width)
                                         .forGetter(PillarSpec::width),
                                 Settings.setting("height", size, d.height)

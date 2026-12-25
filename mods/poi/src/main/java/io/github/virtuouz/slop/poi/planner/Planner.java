@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Theme;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,7 +45,13 @@ public final class Planner {
     }
 
     public static Planner standard() {
-        return new Planner(List.of(new ThemeStep(), new MapStep(), new RoomStep()));
+        return new Planner(
+                List.of(
+                        new ThemeStep(),
+                        new MapStep(),
+                        new RoomStep(),
+                        new LayoutStep(),
+                        new WalkStep()));
     }
 
     public List<Step> steps() {
@@ -66,23 +73,38 @@ public final class Planner {
     }
 
     private int indexOf(String name) {
+        int index = find(name);
+        if (index < 0) {
+            throw new IllegalArgumentException("There is no step " + name);
+        }
+        return index;
+    }
+
+    private int find(String name) {
         for (int i = 0; i < steps.size(); i++) {
             if (steps.get(i).name().equals(name)) {
                 return i;
             }
         }
-        throw new IllegalArgumentException("There is no step " + name);
+        return -1;
     }
 
     public Result plan(Recipe recipe, Site site, long seed) {
         String reason = "";
+        // What there was before each step, to go back to.
+        List<Map<Key<?>, Object>> before = new ArrayList<>(Collections.nCopies(steps.size(), null));
+        int first = 0;
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
-            Map<Key<?>, Object> values = new HashMap<>();
+            Map<Key<?>, Object> values = new HashMap<>(first == 0 ? Map.of() : before.get(first));
             Optional<String> failure = Optional.empty();
-            for (Step step : steps) {
+            Optional<String> redo = Optional.empty();
+            for (int i = first; i < steps.size(); i++) {
+                Step step = steps.get(i);
+                before.set(i, new HashMap<>(values));
                 StepContext context = new StepContext(recipe, site, seed, attempt, step, values);
                 failure = step.run(context).map(why -> step.name() + ": " + why);
                 if (failure.isPresent()) {
+                    redo = step.redoFrom();
                     break;
                 }
                 for (Key<?> key : step.outputs()) {
@@ -98,6 +120,8 @@ public final class Planner {
                 return new Result(Optional.of(assemble(recipe, seed, values)), "");
             }
             reason = failure.get();
+            // Back once to where the step says, and if that was done, to the start.
+            first = first == 0 ? Math.max(0, redo.map(this::find).orElse(0)) : 0;
         }
         return new Result(Optional.empty(), reason);
     }

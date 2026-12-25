@@ -46,7 +46,7 @@ public record BossConfig(
                                 48,
                                 32,
                                 64,
-                                1),
+                                3.5),
                         new BossSettings(
                                 200,
                                 0,

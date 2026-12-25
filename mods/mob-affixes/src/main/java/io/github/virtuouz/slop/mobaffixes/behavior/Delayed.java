@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -19,7 +20,7 @@ public final class Delayed {
     private Delayed() {}
 
     static void register() {
-        ServerTickEvents.END_WORLD_TICK.register(Delayed::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Parts.SPELLS.world(Delayed::tick));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TASKS.clear());
     }
 

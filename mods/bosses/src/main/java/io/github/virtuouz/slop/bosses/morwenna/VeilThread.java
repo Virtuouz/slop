@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.morwenna;
 
+import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.follower.Follower;
 import net.minecraft.nbt.CompoundTag;
@@ -74,6 +75,15 @@ public class VeilThread extends Entity {
 
     @Override
     public void tick() {
+        Parts.SPELLS.enter();
+        try {
+            tickMeasured();
+        } finally {
+            Parts.SPELLS.exit();
+        }
+    }
+
+    private void tickMeasured() {
         super.tick();
         if (!(level() instanceof ServerLevel level)) {
             return;

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.follower;
 
+import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
@@ -127,6 +128,15 @@ public final class Followers {
 
     /** Called by the boss, also while it dies. */
     public void tick() {
+        Parts.FOLLOWERS.enter();
+        try {
+            tickUnmeasured();
+        } finally {
+            Parts.FOLLOWERS.exit();
+        }
+    }
+
+    private void tickUnmeasured() {
         if (boss.level().isClientSide || boss.isRemoved()) {
             return;
         }

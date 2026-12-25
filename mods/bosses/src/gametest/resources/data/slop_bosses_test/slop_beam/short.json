@@ -1,0 +1,11 @@
+{
+  "radius": 2,
+  "length": 24,
+  "charge_seconds": 0.5,
+  "silence_seconds": 0.25,
+  "line_seconds": 0.25,
+  "column_seconds": 1,
+  "fade_seconds": 0.25,
+  "fire_delay_seconds": 0.25,
+  "fire_seconds": 1
+}
