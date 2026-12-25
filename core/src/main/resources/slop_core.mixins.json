@@ -3,6 +3,11 @@
   "package": "io.github.virtuouz.slop.core.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "PerfChunkSourceMixin",
+    "PerfEntityTickMixin",
+    "PerfLevelMixin",
+    "PerfPacketEncoderMixin",
+    "PerfPathFinderMixin",
     "EndDragonFightMixin"
   ],
   "injectors": {

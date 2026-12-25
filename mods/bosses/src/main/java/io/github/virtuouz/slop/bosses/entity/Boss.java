@@ -63,6 +63,8 @@ public class Boss extends Monster implements Animated {
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> ANIMATION_SERIAL =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> PACE =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<String> LOOP =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> IDLE =
@@ -202,6 +204,7 @@ public class Boss extends Monster implements Animated {
         builder.define(STAGE, 0);
         builder.define(ANIMATION, "");
         builder.define(ANIMATION_SERIAL, 0);
+        builder.define(PACE, 1F);
         builder.define(LOOP, "");
         builder.define(IDLE, "idle");
         builder.define(WALK, "walk");
@@ -278,14 +281,35 @@ public class Boss extends Monster implements Animated {
 
     /** Plays an animation of its model once, which lasts this long. */
     public void play(String animation, int ticks) {
+        play(animation, ticks, 1);
+    }
+
+    /**
+     * The same, faster or slower than it was made.
+     *
+     * @param ticks how long it then lasts
+     */
+    public void play(String animation, int ticks, float pace) {
+        entityData.set(PACE, pace);
         entityData.set(ANIMATION, animation);
         entityData.set(ANIMATION_SERIAL, entityData.get(ANIMATION_SERIAL) + 1);
         animationLeft = Math.max(1, ticks);
     }
 
+    /** Stops the animation that plays once. */
+    public void stopAnimation() {
+        entityData.set(ANIMATION, "");
+        animationLeft = 0;
+    }
+
     @Override
     public String animation() {
         return entityData.get(ANIMATION);
+    }
+
+    @Override
+    public float animationPace() {
+        return entityData.get(PACE);
     }
 
     @Override
@@ -742,7 +766,7 @@ public class Boss extends Monster implements Animated {
         }
         if (fight.engaged()) {
             // With nobody to go to it stays, until someone is back or it gives up.
-            if (!kind.rooted() && getTarget() != null) {
+            if (!kind.rooted() && getTarget() != null && behavior.chases(this)) {
                 if (distanceTo(getTarget()) <= 3 + getBbWidth()) {
                     getNavigation().stop();
                 } else if (tickCount % THINK_TICKS == 0) {
