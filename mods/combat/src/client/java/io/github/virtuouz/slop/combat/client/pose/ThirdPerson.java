@@ -44,6 +44,8 @@ public final class ThirdPerson {
     @Nullable private static Matrix4f chest;
     // How far a cape swings out from that chest, beyond what the game does.
     private static float swingOut;
+    // What the body drawn last tumbles around, before the model is turned upside down.
+    private static final Vector3f axis = new Vector3f(1, 0, 0);
     // Models whose parts were moved in ways that vanilla never moves back.
     private static final Set<PlayerModel<?>> MOVED = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -90,7 +92,11 @@ public final class ThirdPerson {
             arms(model, player, shown, partialTick);
         }
         if (shown.roll() >= 0) {
-            tuck(model, (float) RollPose.tuck(shown.roll()));
+            boolean bends = shown.body() != null;
+            tuck(model, (float) RollPose.tuck(shown.roll()), bends);
+            if (skeleton != null && shown.body() != null) {
+                besides(player, (float) RollPose.tuck(shown.roll()));
+            }
         }
         layers(model);
         chest = placed(model.body).mul(before.invert());
@@ -295,18 +301,18 @@ public final class ThirdPerson {
     }
 
     /** Draws the limbs in, from whatever pose the body is in and back into it. */
-    private static void tuck(PlayerModel<?> model, float tuck) {
-        bend(model.head, Part.HEAD, tuck);
-        bend(model.body, Part.BODY, tuck);
-        bend(model.rightArm, Part.RIGHT_ARM, tuck);
-        bend(model.leftArm, Part.LEFT_ARM, tuck);
-        bend(model.rightLeg, Part.RIGHT_LEG, tuck);
-        bend(model.leftLeg, Part.LEFT_LEG, tuck);
+    private static void tuck(PlayerModel<?> model, float tuck, boolean bends) {
+        bend(model.head, Part.HEAD, tuck, bends);
+        bend(model.body, Part.BODY, tuck, bends);
+        bend(model.rightArm, Part.RIGHT_ARM, tuck, bends);
+        bend(model.leftArm, Part.LEFT_ARM, tuck, bends);
+        bend(model.rightLeg, Part.RIGHT_LEG, tuck, bends);
+        bend(model.leftLeg, Part.LEFT_LEG, tuck, bends);
         MOVED.add(model);
     }
 
-    private static void bend(ModelPart part, Part which, float how) {
-        RollPose.Limb limb = RollPose.limb(which, 1);
+    private static void bend(ModelPart part, Part which, float how, boolean bends) {
+        RollPose.Limb limb = RollPose.limb(which, 1, bends);
         // Tucked, nothing of vanilla's walking is left: at a roll's speed the legs would race.
         part.x += (limb.x() - part.x) * how;
         part.y += (limb.y() - part.y) * how;
@@ -314,7 +320,25 @@ public final class ThirdPerson {
         part.xRot += wrap(limb.xRot() - part.xRot) * how;
         part.yRot -= wrap(part.yRot) * how;
         part.zRot += wrap(limb.zRot() - part.zRot) * how;
-        Bending.set(part, Bending.of(part).times(1 - how));
+        Bend before = Bending.of(part).times(1 - how);
+        Bend after = limb.bend().times(how);
+        Bending.set(
+                part,
+                new Bend(
+                        before.angle() + after.angle(),
+                        after.straight() ? before.joint() : after.joint(),
+                        before.twist()));
+    }
+
+    /** A rolling body's weapon lies along the line it tumbles around, clear of the ground. */
+    private static void besides(Player player, float tuck) {
+        int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        Vector3f line = new Vector3f(axis.x, 0, -axis.z);
+        if (line.dot(-side, 0, 0.5F) < 0) {
+            line.negate();
+        }
+        skeleton.blade().lerp(line, tuck).normalize();
+        skeleton.flat().lerp(new Vector3f(0, 1, 0), tuck).normalize();
     }
 
     /**
@@ -329,13 +353,13 @@ public final class ThirdPerson {
         Vector3f toward =
                 new Vector3f((float) shown.rollX(), 0, (float) shown.rollZ())
                         .rotateY(-(float) Math.toRadians(180 - bodyYaw));
+        axis.set(toward.z, 0, -toward.x).normalize();
         Quaternionf turn =
                 new Quaternionf()
-                        .rotationAxis(
-                                (float) Math.toRadians(RollPose.turn(shown.roll())),
-                                new Vector3f(toward.z, 0, -toward.x).normalize());
+                        .rotationAxis((float) Math.toRadians(RollPose.turn(shown.roll())), axis);
         // Around its own middle, and always down on the ground.
-        List<Vector3f> corners = RollPose.corners(RollPose.tuck(shown.roll()));
+        List<Vector3f> corners =
+                RollPose.corners(RollPose.tuck(shown.roll()), shown.body() != null);
         Vector3f middle = RollPose.middle(corners);
         poseStack.translate(middle.x, RollPose.height(corners, middle, turn), middle.z);
         poseStack.mulPose(turn);
@@ -364,7 +388,7 @@ public final class ThirdPerson {
         }
         PlayerPoses.Body body = shown.body();
         if (body != null && entity == drawn && skeleton != null && arm == player.getMainArm()) {
-            drawnItem(model, player, stack, context, arm, poseStack, buffers, body, shown.flash());
+            drawnItem(model, player, stack, context, arm, poseStack, buffers, shown);
             return;
         }
         Frame frame = arm == player.getMainArm() ? shown.frame() : shown.off();
@@ -404,8 +428,10 @@ public final class ThirdPerson {
             HumanoidArm arm,
             PoseStack poseStack,
             MultiBufferSource buffers,
-            PlayerPoses.Body body,
-            double flash) {
+            PlayerPoses.Shown shown) {
+        PlayerPoses.Body body = shown.body();
+        double flash = shown.flash();
+        boolean rolling = shown.roll() >= 0;
         boolean left = arm == HumanoidArm.LEFT;
         ModelPart part = left ? model.leftArm : model.rightArm;
         Bend bend = Bending.of(part);
@@ -418,7 +444,14 @@ public final class ThirdPerson {
                         .conjugate();
         float how = (float) body.amount();
         ItemGrip item = ItemGrip.of(player, stack, context, left);
-        Vector3f blade = hand.transform(new Vector3f(skeleton.blade()));
+        Vector3f blade = new Vector3f(skeleton.blade());
+        if (!rolling && body.legs() >= 1) {
+            float height = 24 - skeleton.hand().point(new Vector3f(0, Skeleton.ARM, 0)).y;
+            // In the air there is room below.
+            height += 24 * (float) body.step().air();
+            Skeleton.above(blade, height, (item.length() + 0.1F) * 16);
+        }
+        hand.transform(blade);
         Vector3f flat = hand.transform(new Vector3f(skeleton.flat()));
         // The forearm comes from the back here, and points forward.
         Vector3f fist = new Vector3f(blade).mul(Skeleton.slide(-blade.z)).add(FIST);

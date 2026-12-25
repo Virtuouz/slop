@@ -10,8 +10,11 @@
   swing no longer shows underneath.
 - Resource packs can draw how a kind of weapon moves, with the whole body: a stance, bending elbows,
   knees and waist, feet that don't slide, and the arm in the own view. Armor, second skin layer, cape
-  and elytra follow. No weapon uses it yet. `drawn_animations` in `config/slop_combat_client.json`
+  and elytra follow. `drawn_animations` in `config/slop_combat_client.json`
   turns it off.
+- Swords are the first with drawn animations: a light stance, a guard that lasts 5 seconds after a
+  fight, and their own cuts, steps and block. All other weapons move as before.
+- Others see you draw back for a heavy attack.
 - Each player's hits count on their own, so two players on one boss both do full damage.
 - A light attack hits within 0.1 to 0.2 seconds of letting go of the key, a heavy one 0.15 to 0.45
   seconds after the hold: the weight is in the wind-up and the follow-through.

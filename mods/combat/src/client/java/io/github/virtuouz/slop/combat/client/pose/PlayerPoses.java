@@ -112,6 +112,7 @@ public final class PlayerPoses {
         double legsBefore = 1;
         @Nullable Item equipped;
         long equippedAt;
+        long holdUntil;
 
         double partOf(double before, double after, float partialTick) {
             double part = before + (after - before) * partialTick;
@@ -183,6 +184,9 @@ public final class PlayerPoses {
                 return;
             }
             state = state(player);
+        }
+        if (state.holdUntil > 0 && ticks > state.holdUntil) {
+            release(player);
         }
         Item item = player.getMainHandItem().getItem();
         if (item != state.equipped) {
@@ -342,14 +346,16 @@ public final class PlayerPoses {
     /**
      * The attack key is down and may become a light or a heavy attack: the weapon goes back for the
      * light one at once, and on into the heavy one, fully after {@code holdTicks}. Called every
-     * tick while it is down.
+     * tick while it is down, or once for a player whose key has been down longer than for a tap.
      *
+     * @param ago how long the key has been down, at the first call
      * @param step the light attack's place in the combo
      * @param lightHand the hand that would strike the light attack
      * @param heavyHand the hands that would strike the heavy one
      */
     public static void hold(
             Player player,
+            int ago,
             int step,
             Hand lightHand,
             @Nullable SwingPose light,
@@ -359,8 +365,10 @@ public final class PlayerPoses {
             boolean both) {
         State state = state(player);
         if (state.holdStart < 0) {
-            state.holdStart = ticks;
+            state.holdStart = ticks - ago;
         }
+        // Whoever goes out of sight and comes back may have let go unseen.
+        state.holdUntil = ticks + (long) holdTicks + 20;
         state.twoHanded = both;
         state.body.hold(ticks, state.holdStart, step, heavy != null, holdTicks);
         List<HandPose> lights = hands(state, lightHand);
@@ -380,6 +388,7 @@ public final class PlayerPoses {
         State state = PLAYERS.get(player.getId());
         if (state != null) {
             state.holdStart = -1;
+            state.holdUntil = 0;
             state.body.release(ticks);
             state.main.release(ticks);
             state.off.release(ticks);

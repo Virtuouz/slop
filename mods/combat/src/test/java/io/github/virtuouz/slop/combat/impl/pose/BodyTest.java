@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import java.nio.charset.StandardCharsets;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -252,6 +253,39 @@ class BodyTest {
         }
         assertEquals(0, gait.at(1).frontTurn(), 1.0E-6);
         assertEquals(0, gait.at(1).rearTurn(), 1.0E-6);
+    }
+
+    @Test
+    void aLongBladeStaysOutOfTheGround() {
+        Vector3f down = new Vector3f(0.3F, 0.7F, -0.6F).normalize();
+        Vector3f raised = Skeleton.above(new Vector3f(down), 9, 26);
+        assertEquals(1, raised.length(), 1.0E-3);
+        assertEquals(9, raised.y * 26, 1.0E-3);
+        assertEquals(down.x / down.z, raised.x / raised.z, 1.0E-3);
+        assertEquals(down, Skeleton.above(new Vector3f(down), 9, 10));
+    }
+
+    @Test
+    void theShippedAnimationsAreWhole() throws Exception {
+        String at = "/assets/slop_combat/slop_combat/animation/sword.json";
+        try (var in = BodyTest.class.getResourceAsStream(at)) {
+            AnimationSet sword = read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            // As many as the sword's moveset has.
+            Track[] tracks = {sword.light(0), sword.light(1), sword.light(2), sword.heavy()};
+            Gait gait = new Gait();
+            for (Track track : tracks) {
+                for (double time = -1; time <= 2; time += 0.05) {
+                    double[] pose = track.at(time);
+                    Skeleton all = Skeleton.of(pose, gait.at(0), 1, 0, 0, false, 1);
+                    Vector3f fist = all.hand().point(new Vector3f(-1, 9, 0));
+                    double[] hand = numbers(pose, Channel.HAND);
+                    Vector3f wanted =
+                            new Vector3f(
+                                    (float) -hand[0], (float) (24 - hand[1]), (float) -hand[2]);
+                    assertTrue(fist.distance(wanted) < 0.5, "out of reach at " + time);
+                }
+            }
+        }
     }
 
     @Test

@@ -157,7 +157,7 @@ without any art:
   changes nothing about the timing.
 - **How heavy:** slow weapons and two-handed ones wind back further, strike later and bounce where
   they stop. A dagger is quick and close.
-- **Holding** the attack key draws the weapon back for the heavy attack.
+- **Holding** the attack key draws the weapon back for the heavy attack. Others see it too.
 
 A `pose` in an attack changes this, see [Movesets](#movesets). In your own view only the hands and
 the weapon move: the view is never turned or tilted, and the field of view changes nothing. A roll
@@ -169,7 +169,8 @@ all move as in vanilla.
 
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
-view then shows the arm too. It never changes what an attack does or when.
+view then shows the arm too. It never changes what an attack does or when. Swords have such a file:
+`assets/slop_combat/slop_combat/animation/sword.json`, also a good one to start a new kind from.
 
 The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs to the moveset
 `<namespace>:<name>`. So a new kind of weapon needs a moveset and this file, and no code:
@@ -203,7 +204,8 @@ to the one after.
 | `aim` | How far the upper body follows the look, 0 to 1 |
 
 Walking, sprinting, sneaking, jumping and landing are added to the pose. Whatever begins goes on from
-the pose and the speed the body has. A file with a mistake is reported in the log, saying where, and
+the pose and the speed the body has. A long blade stays above the ground, and rolling, the weapon
+lies along the line the body tumbles around. A file with a mistake is reported in the log, saying where, and
 its weapons use the worked-out poses. A pair of weapons always does.
 
 Each player can turn drawn animations off for their own game with `drawn_animations` in

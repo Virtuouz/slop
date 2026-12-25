@@ -186,6 +186,23 @@ public record Skeleton(
         return 0.1F * how * how * (3 - 2 * how);
     }
 
+    /**
+     * Raises a blade so far that its tip stays out of the ground, however long the weapon is.
+     *
+     * @param blade where it points, down being y
+     * @param height how high the hand is
+     * @param length from the hand to the tip
+     */
+    public static Vector3f above(Vector3f blade, float height, float length) {
+        float most = Math.max(0, height) / length;
+        float aside = (float) Math.sqrt(blade.x * blade.x + blade.z * blade.z);
+        if (blade.y <= most || aside < 1.0E-3F) {
+            return blade;
+        }
+        float stretch = (float) Math.sqrt(1 - most * most) / aside;
+        return blade.set(blade.x * stretch, most, blade.z * stretch);
+    }
+
     // Elbows point back, and a little out and down. An arm hardly ever points that way itself.
     private static Vector3f elbow(Quaternionf chest, int x) {
         return chest.transform(new Vector3f(0.6F * x, 0.35F, 1));

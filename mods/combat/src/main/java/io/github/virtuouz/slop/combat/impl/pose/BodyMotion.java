@@ -110,7 +110,7 @@ public final class BodyMotion {
                             track = set.heavy();
                             start = now;
                             // The swing starts a tick before holdTicks have passed on this clock.
-                            length = Math.max(1, holdTicks - 1 - PRESS);
+                            length = Math.max(1, holdTicks - 1 - (now - since));
                         });
             }
         } else if (doing != Doing.PRESSING && doing != Doing.HOLDING) {

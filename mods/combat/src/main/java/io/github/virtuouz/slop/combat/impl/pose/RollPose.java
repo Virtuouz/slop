@@ -44,12 +44,22 @@ public final class RollPose {
 
         private final Limb standing;
         private final Limb tucked;
+        // The same with elbows and knees.
+        private Limb bent;
         private final float[] box;
 
         Part(float x, float y, float xRot, float zRot, float tuckY, float tuckZ, float[] box) {
-            this.standing = new Limb(x, y, 0, 0, 0);
-            this.tucked = new Limb(x, tuckY, tuckZ, xRot, zRot);
+            this.standing = new Limb(x, y, 0, 0, 0, Bend.NONE);
+            this.tucked = new Limb(x, tuckY, tuckZ, xRot, zRot, Bend.NONE);
+            this.bent = tucked;
             this.box = box;
+        }
+
+        static {
+            RIGHT_ARM.bent = new Limb(-5, 6.5F, -6, 0.25F, -0.1F, new Bend(-1.35F, 4, 0));
+            LEFT_ARM.bent = new Limb(5, 6.5F, -6, 0.25F, 0.1F, new Bend(-1.35F, 4, 0));
+            RIGHT_LEG.bent = new Limb(-1.9F, 12, 2, -2.2F, 0.12F, new Bend(2.2F, 6, 0));
+            LEFT_LEG.bent = new Limb(1.9F, 12, 2, -2.05F, -0.12F, new Bend(2.2F, 6, 0));
         }
 
         private static float[] box(float... corners) {
@@ -58,32 +68,38 @@ public final class RollPose {
     }
 
     /** Where a part hangs and how it is turned, as the player model counts. */
-    public record Limb(float x, float y, float z, float xRot, float zRot) {}
+    public record Limb(float x, float y, float z, float xRot, float zRot, Bend bend) {}
 
-    public static Limb limb(Part part, double tuck) {
+    /**
+     * @param bends whether elbows and knees bend, which takes drawn animations
+     */
+    public static Limb limb(Part part, double tuck, boolean bends) {
         Limb a = part.standing;
-        Limb b = part.tucked;
+        Limb b = bends ? part.bent : part.tucked;
         float t = (float) tuck;
         return new Limb(
                 a.x + (b.x - a.x) * t,
                 a.y + (b.y - a.y) * t,
                 a.z + (b.z - a.z) * t,
                 b.xRot * t,
-                b.zRot * t);
+                b.zRot * t,
+                b.bend.times(t));
     }
 
     /** The corners of the body as tucked, in blocks above the feet. The player faces toward -z. */
-    public static List<Vector3f> corners(double tuck) {
+    public static List<Vector3f> corners(double tuck, boolean bends) {
         List<Vector3f> corners = new ArrayList<>();
         for (Part part : Part.values()) {
-            Limb limb = limb(part, tuck);
+            Limb limb = limb(part, tuck, bends);
             Quaternionf turned = new Quaternionf().rotationZYX(limb.zRot, 0, limb.xRot);
             for (int i = 0; i < 8; i++) {
                 Vector3f corner =
-                        new Vector3f(
-                                        part.box[(i & 1) == 0 ? 0 : 3],
-                                        part.box[(i & 2) == 0 ? 1 : 4],
-                                        part.box[(i & 4) == 0 ? 2 : 5])
+                        limb.bend
+                                .move(
+                                        new Vector3f(
+                                                part.box[(i & 1) == 0 ? 0 : 3],
+                                                part.box[(i & 2) == 0 ? 1 : 4],
+                                                part.box[(i & 4) == 0 ? 2 : 5]))
                                 .rotate(turned)
                                 .add(limb.x, limb.y, limb.z)
                                 .mul(-PIXEL, -PIXEL, PIXEL);
