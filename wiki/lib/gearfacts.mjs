@@ -106,7 +106,7 @@ export function readGear(root, problems) {
       size, blades, handles,
       materials: Object.fromEntries([...materials.values()].map(m => {
         const own = looks(m.ns, `material/${m.id}.json`), look = own ? readJson(own) : {};
-        return [m.id, { color: look.color || m.data.color, family: plainId(m.data.family || 'metal'), ...(look.fleck ? { fleck: look.fleck } : {}) }];
+        return [m.id, { color: look.color || m.data.color, family: plainId(m.data.family || 'metal'), ...(look.fleck ? { fleck: look.fleck } : {}), ...(look.light || m.data.light ? { light: look.light || m.data.light } : {}) }];
       })),
       named: Object.fromEntries(type.named.map(n => [n.id, { layer: layer(n.ns, `named/${n.id}`, folder(n.ns, `named/${n.id}`)) || [] }])),
       // How large it is in a player's hand, in blocks, by tier.

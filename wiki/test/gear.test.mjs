@@ -152,6 +152,6 @@ test('trims show the numbers of their files, and are gone when switched off', ()
 
 test('a material that is gone and a planned text without a page are named', () => {
   assert.throws(() => build({ change: t => {
-    for (const [f, a, b] of [['gear/weapons.md', 'material: iron', 'material: cheese'], ['gear/planned.md', 'page: gems', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
+    for (const [f, a, b] of [['gear/weapons.md', /material: \w+/, 'material: cheese'], ['gear/planned.md', 'page: gems', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
   } }), /needs "page:"[\s\S]*gear\/weapons\.md: needs "material:"/);
 });

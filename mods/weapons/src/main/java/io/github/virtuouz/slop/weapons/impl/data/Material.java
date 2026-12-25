@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
+import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.TextColor;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * @param items an item ID, or with {@code #} an item tag
  * @param family what it is like, such as {@link MaterialFamily#BONE}; packs may name their own
+ * @param light the color of the magic in its pictures, purple without one
  * @param swapCost how many of them the workbench takes for a part
  * @param weight how often it is rolled; one with 0 only comes from the workbench
  */
@@ -26,6 +28,7 @@ public record Material(
         ResourceLocation family,
         int durability,
         TextColor color,
+        Optional<TextColor> light,
         int swapCost,
         int weight) {
     public boolean repairs(ItemStack stack) {
@@ -64,6 +67,9 @@ public record Material(
                                             TextColor.CODEC
                                                     .fieldOf("color")
                                                     .forGetter(Material::color),
+                                            TextColor.CODEC
+                                                    .optionalFieldOf("light")
+                                                    .forGetter(Material::light),
                                             Codec.intRange(0, 64)
                                                     .optionalFieldOf("swap_cost", 4)
                                                     .forGetter(Material::swapCost),
@@ -75,6 +81,7 @@ public record Material(
                     "family",
                     "durability",
                     "color",
+                    "light",
                     "swap_cost",
                     "weight");
 }

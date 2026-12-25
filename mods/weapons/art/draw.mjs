@@ -1,14 +1,18 @@
-// Draws every weapon picture the game uses, from the shapes in shapes.mjs:
+// Draws every weapon picture the game uses, from the shapes in shapes.mjs, metal.mjs and arcane.mjs:
 //
 //   node mods/weapons/art/draw.mjs              writes the game's files
-//   node mods/weapons/art/draw.mjs sheet.png    also a sheet of all parts and tiers
+//   node mods/weapons/art/draw.mjs sheet.png    also a sheet of all bone parts and tiers
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import { N, moved, paint, ramp, raster } from './pix.mjs';
 import { canvas, encode } from './canvas.mjs';
-import { grips, lower, types } from './parts.mjs';
+import { grips, hafts, heads, kinds, lower, types } from './parts.mjs';
 import * as look from './shapes.mjs';
+import { cells, paint as forge, place } from './kit.mjs';
+import * as arcane from './arcane.mjs';
+import * as metal from './metal.mjs';
+import { compose } from './sheets.mjs';
 
 const assets = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../src/main/resources/assets/slop_weapons');
 const root = path.join(assets, 'weapon_looks');
@@ -32,16 +36,19 @@ function depth(cells) {
     return out;
 }
 
+// How the picture, the small icon and the thickness are made: of what grew, and of what was forged.
+const grown = [
+    ['', N, (s) => paint(raster(s))],
+    ['_icon', N / 2, (s) => paint(raster(s, N / 2, 6), true)],
+    ['_depth', N, (s) => depth(raster(s))],
+];
+const made = [['', N, (s) => forge(s)], ['_icon', N / 2, (s) => forge(s, N / 2)], ['_depth', N, (s) => depth(cells(s))]];
 /**
  * The three pictures of a layer, or of several side by side and one under another: the picture, the
  * small icon and the thickness. rows is a list of lists of shapes.
  */
-function save(name, rows) {
-    for (const [suffix, size, make] of [
-        ['', N, (s) => paint(raster(s))],
-        ['_icon', N / 2, (s) => paint(raster(s, N / 2, 6), true)],
-        ['_depth', N, (s) => depth(raster(s))],
-    ]) {
+function save(name, rows, how = grown) {
+    for (const [suffix, size, make] of how) {
         const width = size * rows[0].length, height = size * rows.length;
         const out = new Uint8ClampedArray(width * height * 4);
         rows.forEach((row, r) => row.forEach((shapes, c) => {
@@ -76,6 +83,25 @@ for (const [item, t] of Object.entries(types)) {
 for (const [name, shapes] of Object.entries(look.named)) {
     save(`hammer/named/${name}`, [[shapes(types.hammer.socket)]]);
 }
+// The scripts for metal and arcane know five steps from plain to rich. The game has one of each, as
+// the part's own picture. Its growth is there but empty, or the blank's would grow on it.
+const step = { metal: 2, arcane: 4 };
+for (const [family, { head, handle }] of Object.entries({ metal, arcane })) {
+    for (const [kind, k] of Object.entries(kinds)) {
+        const at = { du: k.socket, dv: k.side ?? 0 };
+        const all = (name, draw) => save(`${kind}/${family}/${name}`, [[draw(step[family])]], made);
+        for (const name of heads[k.head]) {
+            all(name, (n) => place(head[name](n, kind), at));
+            save(`${kind}/${family}/growth/${name}`, [Array(5).fill([]), Array(5).fill([])], made.slice(0, 1));
+        }
+        for (const name of hafts[k.handle]) {
+            const drop = lower[name] ?? 0, down = drop * Math.SQRT2;
+            all(name, (n) => place(handle(n, kind, name), { ...at, du: at.du - down }));
+            const u = k.socket - down - k.grip + (drop ? 2 : 0), grip = [(u - at.dv) * Math.SQRT1_2, N - (u + at.dv) * Math.SQRT1_2].map((x) => +x.toFixed(2));
+            write(`${kind}/${family}/${name}.json`, JSON.stringify({ grip, ...(drop ? { blade_offset: [-drop, drop] } : {}) }) + '\n');
+        }
+    }
+}
 // The colors of our own materials. Any other takes the color in its data.
 write('material/iron.json', '{ "color": "#B4B6C0", "fleck": "#683A28" }\n');
 write('material/bone.json', '{ "color": "#E6D8B4" }\n');
@@ -98,7 +124,9 @@ const whole = (item, blade, handle, tier) => {
     return [...moved(g.under, -drop), ...moved(look.handles[handle](item), at - drop), ...moved(placed, -drop), ...moved(g.over, -drop)];
 };
 for (const [item, t] of Object.entries(types)) {
-    fs.writeFileSync(path.join(assets, `textures/item/${item}.png`), encode(N, N, colored(paint(raster(whole(item, t.blades[0], t.handles[0], 1))))));
+    // A plain one of iron, for its particles and wherever a pack shows only the texture.
+    const plain = compose({ kind: item, head: t.blades[0], handle: t.handles[0], tier: 1, blade: 'iron' });
+    fs.writeFileSync(path.join(assets, `textures/item/${item}.png`), encode(N, N, plain));
 }
 // Solid white, which the game tints to each pixel's color.
 fs.writeFileSync(path.join(assets, 'textures/item/weapon_pixel.png'), encode(16, 16, new Uint8ClampedArray(16 * 16 * 4).fill(255)));

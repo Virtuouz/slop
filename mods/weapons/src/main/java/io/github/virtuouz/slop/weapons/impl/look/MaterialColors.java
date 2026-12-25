@@ -5,14 +5,19 @@ package io.github.virtuouz.slop.weapons.impl.look;
  * {@code art/pix.mjs}.
  *
  * @param fleck spots such as rust, or the shadow's color without any
+ * @param light the colors of the magic in it, from the rim to the white heart
  */
-public record MaterialColors(int[] ramp, int fleck) {
+public record MaterialColors(int[] ramp, int fleck, int[] light) {
     // The grays the scripts draw material pixels in, and the one for flecks.
     private static final int[] GRAYS = {40, 90, 140, 190, 240};
     private static final int FLECK = 115;
 
     private static final int DARK = 0x0E0A12;
     private static final int SHINE = 0xFFFAEB;
+    private static final int WHITE = 0xFFFFFF;
+
+    // The purple all magic has unless its material says otherwise.
+    private static final int[] PURPLE = beam(0xA84CF4);
 
     public static MaterialColors of(int color) {
         int[] ramp = {
@@ -22,29 +27,56 @@ public record MaterialColors(int[] ramp, int fleck) {
             mix(DARK, color, 0.84),
             mix(color, SHINE, 0.25)
         };
-        return new MaterialColors(ramp, ramp[1]);
+        return new MaterialColors(ramp, ramp[1], PURPLE);
     }
 
     public MaterialColors withFleck(int color) {
-        return new MaterialColors(ramp, color);
+        return new MaterialColors(ramp, color, light);
     }
 
-    /** A gray pixel takes the material's color; any other stays as drawn. */
+    public MaterialColors withLight(int color) {
+        return new MaterialColors(ramp, fleck, beam(color));
+    }
+
+    private static int[] beam(int color) {
+        return new int[] {
+            mix(DARK, color, 0.4),
+            mix(DARK, color, 0.7),
+            color,
+            mix(color, WHITE, 0.42),
+            mix(color, WHITE, 0.86)
+        };
+    }
+
+    /** Whether a pixel is drawn as light, in a gray without its green. It shines in the dark. */
+    static boolean glows(int drawn) {
+        int red = drawn >> 16 & 255;
+        return red != 0 && red == (drawn & 255) && (drawn >> 8 & 255) == 0;
+    }
+
+    /** A gray pixel takes the material's color, a light one its light; others stay as drawn. */
     int color(int drawn) {
         int red = drawn >> 16 & 255;
+        if (glows(drawn)) {
+            return 0xFF000000 | light[step(red)];
+        }
         if (red != (drawn >> 8 & 255) || red != (drawn & 255)) {
             return drawn;
         }
         if (red == FLECK) {
             return 0xFF000000 | fleck;
         }
+        return 0xFF000000 | ramp[step(red)];
+    }
+
+    private static int step(int gray) {
         int nearest = 0;
         for (int i = 1; i < GRAYS.length; i++) {
-            if (Math.abs(GRAYS[i] - red) < Math.abs(GRAYS[nearest] - red)) {
+            if (Math.abs(GRAYS[i] - gray) < Math.abs(GRAYS[nearest] - gray)) {
                 nearest = i;
             }
         }
-        return 0xFF000000 | ramp[nearest];
+        return nearest;
     }
 
     private static int mix(int from, int to, double part) {

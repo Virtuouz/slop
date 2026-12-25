@@ -88,7 +88,10 @@ export function ray(shapes, u, v, degrees) {
     return null;
 }
 
-/** Pixels of the shapes at a size, later ones on top: {k, d} or null. */
+/**
+ * Pixels of the shapes at a size, later ones on top: {k, d} or null. A shape with small counts that
+ * much more in the icon, where it would drown.
+ */
 export function raster(shapes, size = N, enough = 7) {
     const unit = N / size;
     const out = [];
@@ -105,7 +108,7 @@ export function raster(shapes, size = N, enough = 7) {
                         if (shapes[s].test(u, v)) { top = s; break; }
                     }
                     if (top < 0 || shapes[top].k === 'erase') empty++;
-                    else hits[top]++;
+                    else hits[top] += (size < N && shapes[top].small) || 1;
                 }
             }
             const best = hits.indexOf(Math.max(...hits));

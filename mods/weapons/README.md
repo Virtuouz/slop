@@ -43,6 +43,9 @@ The parts, each rolled as often as the other:
 **Each part has its own material,** from which it gets its color. Durability is two thirds of the
 head's and one third of the handle's. Materials never change the power.
 
+The family decides the look: metal is forged, bone has grown, and an arcane weapon is in pieces that
+glowing light holds together.
+
 | Material | Family | Durability | Found |
 |---|---|---|---|
 | Iron | metal | 1200 | yes |
@@ -408,7 +411,8 @@ It takes no code. A glaive with a head of its own on our long handles:
 - **Materials:** `{ "items": "#c:ingots/copper", "family": "slop_core:metal", "durability": 600,
   "color": "#D07A4E", "swap_cost": 4, "weight": 10 }`. The families `slop_core:metal` (the default),
   `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `swap_cost` is
-  what a part takes at the workbench, and with weight 0 the material is never found.
+  what a part takes at the workbench, and with weight 0 the material is never found. `light`
+  (`"#40D080"`) is the color of the magic in an arcane weapon, purple without it.
 - **The item** has to be there before data is read, so the pack must be a mod: a jar whose
   `fabric.mod.json` names it, still without code. The kind's item is then `<mod ID>:glaive`.
 
