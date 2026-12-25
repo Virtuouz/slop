@@ -24,6 +24,7 @@ public final class SlopCommand {
                                 Commands.literal("reload")
                                         .executes(context -> reload(context.getSource())))
                         .then(FactCommand.create())
+                        .then(GateCommand.create())
                         .then(PerfCommand.command()));
     }
 

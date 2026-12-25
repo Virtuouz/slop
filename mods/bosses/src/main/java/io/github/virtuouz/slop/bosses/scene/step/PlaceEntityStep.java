@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.scene.SceneStep;
 import io.github.virtuouz.slop.bosses.scene.StepContext;
+import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -67,6 +68,11 @@ public record PlaceEntityStep(
     @Override
     public boolean mayHold() {
         return true;
+    }
+
+    @Override
+    public Optional<ResourceLocation> gate() {
+        return Optional.of(Gates.spawnGate(entity));
     }
 
     @Override

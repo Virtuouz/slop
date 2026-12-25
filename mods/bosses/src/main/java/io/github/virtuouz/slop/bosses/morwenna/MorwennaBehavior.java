@@ -1,0 +1,346 @@
+package io.github.virtuouz.slop.bosses.morwenna;
+
+import io.github.virtuouz.slop.bosses.config.BossConfig;
+import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.BossBehavior;
+import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.bosses.pillar.Pillar;
+import io.github.virtuouz.slop.bosses.pillar.Pillars;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Morwenna's fight. She is slow and solemn, never chases, and takes the ground from the players.
+ *
+ * <p><b>The dance.</b> She lifts her arms, then waves one hand after the other in a steady beat,
+ * and each wave calls a pillar. Everything is counted in the server's ticks, and the animation is
+ * started anew with each pair of waves, so that hand and pillar stay together when the server lags.
+ */
+public final class MorwennaBehavior extends BossBehavior {
+    private enum Move {
+        NONE,
+        DANCE_START,
+        DANCE,
+        DANCE_END,
+        RECOVER
+    }
+
+    // The lengths of her animations, and when both hands are up in the last one.
+    private static final int START_TICKS = 20;
+    private static final int END_TICKS = 24;
+    private static final int RING_TICK = 7;
+    // The loop dance has a wave of each hand, made for this beat.
+    private static final int MADE_BEAT = 16;
+    // From this phase on the beat quickens and each wave calls two.
+    private static final int LATE_PHASE = 2;
+    private static final float TURN = 3;
+    private static final float SLOW_TURN = 2;
+    // Where someone is heading is taken from the last moments, and no farther than this.
+    private static final int TRAIL = 6;
+    private static final double LEAD = 8;
+
+    private Move move = Move.NONE;
+    private int tick;
+    private int cycle;
+    private int cycles;
+    private int beat = MADE_BEAT;
+    private int pause = -1;
+    private int turnOf;
+    private final List<Pillar> pillars = new ArrayList<>();
+    private final Map<UUID, Deque<Vec3>> trails = new HashMap<>();
+    // Whose next pillar goes where they are heading, and not where they are.
+    private final Set<UUID> ahead = new HashSet<>();
+    @Nullable private MorwennaConfig testConfig;
+
+    private MorwennaConfig config() {
+        return testConfig != null ? testConfig : BossConfig.get().morwenna();
+    }
+
+    /** Other numbers than the config's, for this one. For tests. */
+    public void setConfig(@Nullable MorwennaConfig config) {
+        testConfig = config;
+    }
+
+    private static int ticks(double seconds) {
+        return (int) Math.round(seconds * 20);
+    }
+
+    public boolean isDancing() {
+        return move == Move.DANCE_START || move == Move.DANCE || move == Move.DANCE_END;
+    }
+
+    @Override
+    public boolean chases(Boss boss) {
+        return false;
+    }
+
+    @Override
+    public boolean perform(Boss boss, String name) {
+        if (name.equals("dance") && move == Move.NONE && free(boss)) {
+            startDance(boss);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean free(Boss boss) {
+        return boss.isAlive() && !boss.isArriving() && !boss.isWeak() && !boss.isGone();
+    }
+
+    @Override
+    public void tick(Boss boss) {
+        List<ServerPlayer> fighters =
+                boss.fight().picks(boss, boss.settings().calmRange(), Fight.Pick.ALL);
+        follow(fighters);
+        if (boss.isArriving()) {
+            return;
+        }
+        DanceSettings dance = config().dance();
+        if (pause < 0) {
+            pause = ticks(dance.firstSeconds());
+        }
+        if (isDancing()) {
+            boss.followers().hold(2);
+        }
+        switch (move) {
+            case NONE -> wait(boss, dance);
+            case DANCE_START -> {
+                sway(boss, fighters, true);
+                if (++tick >= START_TICKS) {
+                    cycle = 0;
+                    startCycle(boss);
+                }
+            }
+            case DANCE -> step(boss, fighters);
+            case DANCE_END -> {
+                if (tick == RING_TICK) {
+                    ring(boss);
+                }
+                if (++tick >= END_TICKS) {
+                    move = Move.RECOVER;
+                    tick = 0;
+                }
+            }
+            case RECOVER -> {
+                if (++tick >= ticks(dance.recoverySeconds())) {
+                    move = Move.NONE;
+                    pause = ticks(dance.pauseSeconds());
+                }
+            }
+        }
+    }
+
+    private void wait(Boss boss, DanceSettings dance) {
+        if (pause > 0) {
+            pause--;
+        }
+        LivingEntity target = boss.getTarget();
+        if (target == null || !free(boss)) {
+            return;
+        }
+        if (pause == 0 && boss.distanceTo(target) <= dance.range()) {
+            startDance(boss);
+        } else {
+            turn(boss, yawTo(boss, target.position()), SLOW_TURN);
+        }
+    }
+
+    private void startDance(Boss boss) {
+        DanceSettings dance = config().dance();
+        move = Move.DANCE_START;
+        tick = 0;
+        cycles = (int) Math.max(1, Math.round(dance.seconds() / (2 * dance.beatSeconds())));
+        pillars.clear();
+        ahead.clear();
+        boss.play("dance_start", START_TICKS);
+        boss.followers().hold(2);
+    }
+
+    private boolean late(Boss boss) {
+        return boss.phase() >= LATE_PHASE;
+    }
+
+    /** Two waves, and the loop of the animation from its start. */
+    private void startCycle(Boss boss) {
+        DanceSettings dance = config().dance();
+        double seconds = dance.beatSeconds();
+        if (late(boss) && cycles > 1) {
+            seconds = Mth.lerp((double) cycle / (cycles - 1), seconds, dance.fastBeatSeconds());
+        }
+        beat = Math.max(1, ticks(seconds));
+        move = Move.DANCE;
+        tick = 0;
+        // A little longer than the cycle, so that it holds rather than drops if anything is late.
+        boss.play("dance", 2 * beat + 4, (float) MADE_BEAT / beat);
+    }
+
+    private void step(Boss boss, List<ServerPlayer> fighters) {
+        // Ticks since the loop started.
+        tick++;
+        boolean left = tick <= beat / 2 || tick > beat / 2 + beat;
+        sway(boss, fighters, left);
+        // The left hand is up half a beat in, the right one a beat later.
+        if (tick == beat / 2 || tick == beat / 2 + beat) {
+            wave(boss, fighters);
+        }
+        if (tick >= 2 * beat) {
+            if (++cycle < cycles) {
+                startCycle(boss);
+            } else {
+                move = Move.DANCE_END;
+                tick = 0;
+                boss.play("dance_end", END_TICKS);
+            }
+        }
+    }
+
+    /** She turns a little aside, so that her next target is on the side of the waving hand. */
+    private void sway(Boss boss, List<ServerPlayer> fighters, boolean left) {
+        if (fighters.isEmpty()) {
+            return;
+        }
+        Vec3 next = fighters.get(turnOf % fighters.size()).position();
+        double aside = config().dance().swayDegrees();
+        // Turned to her right, the target is on her left.
+        turn(boss, yawTo(boss, next) + (float) (left ? aside : -aside), TURN);
+    }
+
+    private static float yawTo(Boss boss, Vec3 at) {
+        Vec3 to = at.subtract(boss.position());
+        return (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
+    }
+
+    private static void turn(Boss boss, float goal, float step) {
+        float yaw = Mth.approachDegrees(boss.getYRot(), goal, step);
+        boss.setYRot(yaw);
+        boss.setYBodyRot(yaw);
+        boss.setYHeadRot(yaw);
+        Vec3 before = boss.getEyePosition().add(Vec3.directionFromRotation(0, yaw).scale(8));
+        boss.getLookControl().setLookAt(before.x, before.y, before.z, 10, 40);
+    }
+
+    /** One pillar, or two late in the fight, going around among the fighters. */
+    private void wave(Boss boss, List<ServerPlayer> fighters) {
+        if (fighters.isEmpty()) {
+            return;
+        }
+        int count = late(boss) ? 2 : 1;
+        for (int i = 0; i < count; i++) {
+            ServerPlayer player = fighters.get(turnOf % fighters.size());
+            // Nobody is aimed at twice by one wave: one too many goes down near someone.
+            if (i < fighters.size()) {
+                turnOf++;
+                call(boss, aim(player));
+            } else {
+                double angle = boss.getRandom().nextDouble() * Mth.TWO_PI;
+                double away = 3 + 2 * boss.getRandom().nextDouble();
+                call(
+                        boss,
+                        player.position().add(away * Math.cos(angle), 0, away * Math.sin(angle)));
+            }
+        }
+    }
+
+    /** In turn where someone is and where they are heading. */
+    private Vec3 aim(ServerPlayer player) {
+        boolean heading = ahead.contains(player.getUUID());
+        if (!ahead.remove(player.getUUID())) {
+            ahead.add(player.getUUID());
+        }
+        Deque<Vec3> trail = trails.get(player.getUUID());
+        if (!heading || trail == null || trail.size() < 2) {
+            return player.position();
+        }
+        Vec3 moved = trail.getLast().subtract(trail.getFirst());
+        Vec3 lead = new Vec3(moved.x, 0, moved.z).scale((double) beat / (trail.size() - 1));
+        if (lead.length() > LEAD) {
+            lead = lead.normalize().scale(LEAD);
+        }
+        return player.position().add(lead);
+    }
+
+    private void follow(List<ServerPlayer> fighters) {
+        trails.keySet().removeIf(id -> fighters.stream().noneMatch(p -> p.getUUID().equals(id)));
+        for (ServerPlayer player : fighters) {
+            Deque<Vec3> trail = trails.computeIfAbsent(player.getUUID(), id -> new ArrayDeque<>());
+            trail.addLast(player.position());
+            if (trail.size() > TRAIL) {
+                trail.removeFirst();
+            }
+        }
+    }
+
+    private void call(Boss boss, Vec3 at) {
+        Pillar pillar = Pillars.call(boss, at, config().dance().pillar().warned(beat / 20.0));
+        if (pillar != null) {
+            pillars.removeIf(Pillar::isRemoved);
+            pillars.add(pillar);
+        }
+    }
+
+    private void ring(Boss boss) {
+        DanceSettings dance = config().dance();
+        for (int i = 0; i < dance.ringPillars(); i++) {
+            double angle = i * Mth.TWO_PI / dance.ringPillars();
+            double radius = dance.ringRadius() * boss.getScale();
+            call(boss, boss.position().add(radius * Math.cos(angle), 0, radius * Math.sin(angle)));
+        }
+    }
+
+    /** Breaks off what she is doing, with the pillars that are still there. */
+    private void stop(Boss boss) {
+        if (move == Move.NONE) {
+            return;
+        }
+        if (isDancing()) {
+            boss.stopAnimation();
+            pillars.forEach(Pillar::discard);
+        }
+        pillars.clear();
+        move = Move.NONE;
+        pause = ticks(config().dance().pauseSeconds());
+    }
+
+    @Override
+    public void weakStarted(Boss boss) {
+        stop(boss);
+    }
+
+    @Override
+    public void died(Boss boss) {
+        stop(boss);
+    }
+
+    @Override
+    public void reset(Boss boss) {
+        stop(boss);
+        trails.clear();
+        pause = -1;
+        turnOf = 0;
+    }
+
+    // A dance isn't taken up again after a restart, only the wait for the next one.
+    @Override
+    public void save(CompoundTag tag) {
+        tag.putInt(
+                "dance_pause", move == Move.NONE ? pause : ticks(config().dance().pauseSeconds()));
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        pause = tag.contains("dance_pause") ? tag.getInt("dance_pause") : -1;
+    }
+}

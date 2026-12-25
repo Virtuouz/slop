@@ -5,13 +5,18 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerConfig;
+import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
 
 /** {@code config/slop_bosses.json}. */
 public record BossConfig(
-        GroupRules group, Numbers bosses, FollowerConfig followers, DoomSettings doom) {
+        GroupRules group,
+        Numbers bosses,
+        FollowerConfig followers,
+        MorwennaConfig morwenna,
+        DoomSettings doom) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -104,6 +109,7 @@ public record BossConfig(
                     GroupRules.DEFAULT,
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
+                    MorwennaConfig.DEFAULT,
                     DoomSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
@@ -118,6 +124,11 @@ public record BossConfig(
                                                     FollowerConfig.CODEC,
                                                     DEFAULT.followers)
                                             .forGetter(BossConfig::followers),
+                                    Settings.setting(
+                                                    "morwenna",
+                                                    MorwennaConfig.CODEC,
+                                                    DEFAULT.morwenna)
+                                            .forGetter(BossConfig::morwenna),
                                     Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
                                             .forGetter(BossConfig::doom))
                             .apply(i, BossConfig::new));

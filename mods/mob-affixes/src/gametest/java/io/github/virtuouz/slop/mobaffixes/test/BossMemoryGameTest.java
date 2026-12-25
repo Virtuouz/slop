@@ -25,6 +25,7 @@ public final class BossMemoryGameTest implements FabricGameTest {
         Mob boss = party.boss(Keywords.GRAVELORD, EntityType.ZOMBIE, 0, 0);
         ResourceLocation family = id("slain/minecraft/zombie");
         ResourceLocation rank = id("slain/minecraft/zombie/netherite");
+        ResourceLocation title = id("slain_title/gravelord");
         helper.runAtTickTime(
                 HURTABLE,
                 () -> {
@@ -35,11 +36,13 @@ public final class BossMemoryGameTest implements FabricGameTest {
                     party.remove(all.get(2), Party.Gone.LEAVES);
                     long before = Facts.world(server).get(family).count();
                     long ranked = Facts.world(server).get(rank).count();
+                    long titled = Facts.world(server).get(title).count();
                     boss.kill();
                     helper.assertTrue(boss.isDeadOrDying(), "dead");
                     helper.assertTrue(
                             Facts.world(server).get(family).count() == before + 1
-                                    && Facts.world(server).get(rank).count() == ranked + 1,
+                                    && Facts.world(server).get(rank).count() == ranked + 1
+                                    && Facts.world(server).get(title).count() == titled + 1,
                             "the world has it once");
                     for (ServerPlayer player : all) {
                         Facts record = Facts.player(server, player.getUUID());
