@@ -1,0 +1,55 @@
+title: Attacks of bosses
+state: done
+issues: 319
+
+What an attack does is code. Which attacks a boss has, when each comes and how hard it hits is a data file, which a data pack or the owner of a server can change in parts.
+
+Bosses move onto this one by one. A made-up one shows the form:
+
+{{example mods/bosses/src/test/resources/boss_fight/example.json}}
+
+### Changing a boss
+- **In a data pack:** `data/slop_bosses/boss_fight/<boss>.json`.
+- **On one server:** `config/slop_bosses/fights/<boss>.json`. It has the last word over all packs.
+
+Write only what you change. The rest stays as it is, also after an update. With `"replace": true` the file starts from nothing.
+
+This gives everyone more air in the second phase, and makes the fire rarer and weaker:
+
+{{example mods/bosses/src/test/resources/boss_fight/example_change.json}}
+
+`/slop reload` reads the owner's files again, `/reload` those of packs. A file with a mistake is left out whole. Operators are told in the game which one and what is wrong, also when they join. `/slop_bosses attacks show <attack>` lists every number with the file it comes from.
+
+### When an attack comes
+After each attack there is a pause. Then one is drawn by weight from all that are possible, and never the same twice in a row unless nothing else is left.
+
+| Setting | What it says |
+|---|---|
+| `weight` | Its chance against the others. With 0 it only comes by command, in a pair or when it is due |
+| `from_phase`, `to_phase` | In which phases, from 1, or `"last"` |
+| `range` | How near and how far the target may be, as `[2, 30]` |
+| `players` | How few and how many players there may be |
+| `aim` | Who it goes for: `main`, `farthest`, `other` or `all` |
+| `others_between` | How many others come before it does again |
+| `at_latest_after` | After so many others it is due, and nothing else begins before it |
+| `cooldown_seconds` | How long it rests after its end |
+| `first_after_seconds` | How long after the start of a phase it comes at the earliest |
+| `first` | It goes before all others and doesn't wait for the pause |
+| `alone`, `never_with` | What it is never used beside |
+| `pause_seconds` | The pause after it |
+| `settings` | Its own numbers, such as damage |
+
+The whole boss has these:
+
+| Setting | What it says |
+|---|---|
+| `first_pause_seconds` | How long it waits whenever a fight begins, so that nobody is hit on arrival |
+| `phases` | From which phase on what changes: `pause_seconds`, `at_once` for how many attacks may go on together, and `attacks` |
+| `pairs` | Two attacks used together: `first`, `then`, `gap_seconds`, `weight` |
+| `boss` | Numbers of the boss itself, if it has any |
+| `difficulty` | Changes for `easy` and `hard`, in the same form |
+
+A file after which a boss could have nothing to do in some phase, or for some number of players, is refused.
+
+### An attack of your own
+It is a class in Java. It says when it hits, and everything else is counted back from there: the warning, its sound, and the animation, so that the blow falls when it hurts. The [mod's description](https://github.com/Virtuouz/slop/blob/main/mods/bosses/README.md) explains it.

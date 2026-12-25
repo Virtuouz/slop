@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.effect.ArmorEffects;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.armor.impl.trim.TrimSetup;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 
@@ -12,6 +13,7 @@ public final class ArmorSetup {
     public static void register() {
         ArmorConfig.register();
         ArmorRegistries.register();
+        Shells.register();
         ArmorReroll.register();
         Gear.register(SlopArmor.id("armor"), new ArmorGear());
         ArmorWorkbench.register();

@@ -77,7 +77,7 @@ record PartTab(Part.Slot slot) implements BenchTab {
                         new BenchRow(
                                 part.id().toString(),
                                 Rework.name(part.id()),
-                                about(view, part),
+                                about(view, part, of),
                                 fitted.equals(Optional.of(part.id())),
                                 Rework.partRefusal(
                                         view.registries(),
@@ -103,7 +103,8 @@ record PartTab(Part.Slot slot) implements BenchTab {
         return Rework.offer(view, slot, row);
     }
 
-    private Component about(BenchView view, WeaponRegistries.Fitting fitting) {
+    private Component about(
+            BenchView view, WeaponRegistries.Fitting fitting, Optional<ResourceLocation> of) {
         Part part = fitting.part();
         List<Component> lines = new ArrayList<>();
         Rework.becomes(view.registries(), view.item(), slot, fitting.id())
@@ -122,6 +123,7 @@ record PartTab(Part.Slot slot) implements BenchTab {
         if (lines.isEmpty()) {
             lines.add(Rework.line("plain"));
         }
+        lines.addAll(Rework.materialChanges(view, slot, fitting.id(), of));
         MutableComponent about = Component.empty();
         for (int i = 0; i < lines.size(); i++) {
             about.append(i == 0 ? "" : "\n").append(lines.get(i));

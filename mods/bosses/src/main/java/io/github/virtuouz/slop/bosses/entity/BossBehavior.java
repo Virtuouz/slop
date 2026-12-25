@@ -10,6 +10,22 @@ import net.minecraft.world.entity.projectile.Projectile;
  * world gets its own object. All of this runs on the server.
  */
 public class BossBehavior {
+    /**
+     * Whether its attacks come from its file and the {@code attack} package. If not, its {@link
+     * #tick} is all there is.
+     */
+    public boolean hasFightFile() {
+        return false;
+    }
+
+    /**
+     * An attack was cut short by a restart, so that what it had changed was saved and nobody undoes
+     * it. Puts the boss into the state it rests in.
+     */
+    public void tidy(Boss boss) {
+        boss.loop("");
+    }
+
     /** Whether it walks up to its target. */
     public boolean chases(Boss boss) {
         return true;

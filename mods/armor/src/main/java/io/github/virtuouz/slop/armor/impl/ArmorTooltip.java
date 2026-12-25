@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.ShellTooltip;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearPiece;
@@ -43,6 +44,7 @@ public final class ArmorTooltip {
     public static List<Component> lines(
             ItemStack stack, HolderLookup.Provider registries, Optional<GearSource> result) {
         List<Component> lines = rollLines(stack, registries, result);
+        ShellTooltip.add(lines, stack, registries, viewer.get());
         WeightTooltip.add(lines, stack, viewer.get(), ArmorSettings.shown());
         return lines;
     }
@@ -155,7 +157,7 @@ public final class ArmorTooltip {
     }
 
     /** Two decimals at most, and none for whole numbers. */
-    static String number(double value) {
+    public static String number(double value) {
         double rounded = Math.round(value * 100) / 100.0;
         return rounded == Math.rint(rounded)
                 ? Long.toString((long) rounded)
