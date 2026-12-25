@@ -449,7 +449,7 @@
         "weak_seconds": 8.0,
         "weak_damage_multiplier": 1.75,
         "weak_min_gap_seconds": 25.0,
-        "health": 2000.0,
+        "health": 2400.0,
         "armor": 6.0,
         "scale": 1.0,
         "arrival_seconds": 4.2

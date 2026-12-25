@@ -12,7 +12,7 @@ He belongs to no place and waits for no other boss. He appears at random, and ve
 Nine things on him are muted while he is at rest: the eye, the staff, the moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. One that lights up in full color, a little larger, while the rest of him darkens, is awake. In his fight each wakes as its attack begins, so you can read on his body what comes next. Wounded deep enough, he wakes two at a time.
 
 ### When he is weak
-While he attacks, he hovers where a sword doesn't reach him. Between two attacks he sinks for a moment: get in, strike, and get out. Up in the air, arrows, tridents and spells glance off his crust with a dull sound and do half their harm. Kneeling or weak, he feels all of it. Each time he has lost a third of his health he falls weak. Then he sinks to the ground and bows, and the globe, his feet and his lower hands are in reach.
+While he attacks, he hovers where a sword doesn't reach him. Between two attacks he sinks for a moment: get in, strike at his cloud, and get out. Up in the air, arrows, tridents and spells glance off his crust with a dull sound and do half their harm. Kneeling or weak, he feels all of it. Each time he has lost a third of his health he falls weak. Then he sinks to the ground and bows, and the globe, his feet and his lower hands are in reach.
 
 Beating him sets the magician's spirit free. It leaves an enchanted book and bottles o' enchanting beside his other treasure.
 

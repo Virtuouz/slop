@@ -92,7 +92,7 @@
         "bar_range": 64.0,
         "calm_range": 64.0,
         "death_seconds": 3.4,
-        "health": 2000.0,
+        "health": 2400.0,
         "phase_health": [
           0.66,
           0.33

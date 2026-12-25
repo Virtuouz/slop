@@ -214,7 +214,7 @@ each one for its attack.
   nothing solid is between them and the cross after 2.2 seconds, their body [fights for
   him](POSSESSION.md).
 
-Between two attacks he sinks to 2.5 blocks, where a sword reaches him. With several players each has
+Between two attacks he sinks to 2.5 blocks, where a sword reaches his cloud. With several players each has
 their own half second of pause after a hit, so all their blows count, and his health grows by 100 %
 for each player after the first, instead of the usual 50 %. These
 numbers are under `boss` in his file.
