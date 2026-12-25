@@ -6,9 +6,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Shapes one sees, drawn with particles; not what gear does, which is {@code api.gear.effect}. All that is drawn in a tick goes to each player in
- * one message at the end of it, holding what is near enough for them to see, and their game makes
- * the particles: the same ones, at the same places, as the game's own particle packets would.
+ * Shapes one sees, drawn with particles; not what gear does, which is {@code api.gear.effect}. All
+ * that is drawn in a tick goes to each player in one message at the end of it, holding what is near
+ * enough for them to see, and their game makes the particles: the same ones, at the same places, as
+ * the game's own particle packets would.
  *
  * <p>Draw with {@link #warn} what tells of an attack that is coming: it is seen from twice as far,
  * and for a player whose game lacks the core, who gets only a few of the game's packets a tick, it
