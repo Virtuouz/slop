@@ -4,7 +4,10 @@ Most of these are for trying things out. They mean the boss nearest to you.
 
 - `slop_bosses spawn`: Summons a [boss](/bosses/), facing you.
 - `slop_bosses weak`: Starts its weak state.
-- `slop_bosses move`: Starts one of its moves.
+- `slop_bosses move`: Starts one of its moves, also without a fight. `stop` breaks off what goes on.
+- `slop_bosses attacks`: Lists what it could do now, and what keeps the rest back.
+- `slop_bosses attacks why`: Says why it chose its last attack.
+- `slop_bosses attacks show`: Lists the numbers of an attack, each with the file it comes from.
 - `slop_bosses play`: Has its model play an animation. With `true` it repeats.
 - `slop_bosses look`: Shows another of its models. `usual` brings back the first.
 - `slop_bosses stage`: Sets how far its model has changed.
@@ -42,3 +45,6 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses reset status`: How far it is.
 - `slop_bosses possess` (surprise): Has a player's body fight for a caster, as Bula does.
 - `slop_bosses possess alone` (surprise): The same for a player who has nobody near.
+- `slop_bosses bula peel`: Lets the surface of the nearest Bula break, or sets how far it has broken, from 0 to 1, at once or over some seconds.
+- `slop_bosses bula wake`: Wakes one of his instruments, or `all`.
+- `slop_bosses bula sleep`: Puts one of his instruments to rest again, or `all`.

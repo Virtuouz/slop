@@ -18,7 +18,7 @@ Whoever changes what a player sees, meets or reads updates the wiki **in the sam
    again and commit the files.
 2. Run `node wiki/build.mjs` and do what it says.
 3. Read the texts about what you changed. Are they still true? The build can't tell.
-4. If a clip shows it, `node wiki/clips.mjs` says whether it is outdated.
+4. If a picture or clip shows it, `node wiki/clips.mjs` says whether it is outdated. Then [film it again](#clips).
 
 If there is nothing to change, say so in the description of the pull request, with a reason:
 
@@ -110,7 +110,11 @@ missing. Its numbers appear if they are called `<id>_windup_seconds`, `<id>_cool
 melee hit or points.
 
 **A boss.** Its line in `Bosses` brings it into `wiki/facts/bosses.json`. Then add
-`texts/bosses/<id>.md`. Its abilities are the groups in its part of the config.
+`texts/bosses/<id>.md`. Its abilities are the groups in its part of the config. If it is on the attack
+engine, they are the attacks in `data/slop_bosses/boss_fight/<id>.json` that it uses by itself, and
+`{warn_seconds}` is a number from their `settings`.
+A model with a file in `wear/` is offered in three forms, to be named with `forms:`: as it is met, with
+all it can wake awake, and broken.
 
 **A weapon part, gem, effect, material or rarity.** Its data file is found by itself. All but materials
 and rarities need a text in `texts/gear`. The pictures and the 3D view are put together from
@@ -172,15 +176,25 @@ readers, not from those who dig.
 
 ## Clips
 
-An ability shows "Clip follows" until there is a clip of it, filmed in the real game. A clip is three
-files in `wiki/clips`, named like the ability's place: `morwenna/dance.json`, `creeper/cinder_spit.json`,
+An ability shows a clip filmed in the real game. Until there is one it shows a picture, taken there too,
+and says that the clip follows. All are filmed with one command, which also writes the files below:
+
+```sh
+testbed/film/wiki.py film morwenna/dance     # films it, and leaves a sheet to look at
+testbed/film/wiki.py still morwenna/dance    # cuts the picture
+testbed/film/wiki.py clip morwenna/dance     # cuts the clip and the picture
+```
+
+[testbed/film/README.md](../testbed/film/README.md) explains it. In `wiki/clips` are the picture, of 60 KB
+or less, and a description, named like the ability's place: `morwenna/dance.json`, `creeper/cinder_spit.json`,
 or `creeper/netherite/fissure.json` where the two bosses of a family need one each. Weapons have
-`sword/combo.json` and `sword/heavy.json`.
+`sword/combo.json` and `sword/heavy.json`, keywords `keywords/storm.json`. A keyword that shows nothing
+needs none.
 
 ```json
 {
   "video": "dance.mp4",
-  "still": "dance.jpg",
+  "still": "dance.webp",
   "width": 960,
   "height": 540,
   "filmed": "2026-12-25",
@@ -188,15 +202,27 @@ or `creeper/netherite/fissure.json` where the two bosses of a family need one ea
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/Dance.java",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance"
   ],
-  "fingerprint": "0123456789abcdef"
+  "fingerprint": "0123456789abcdef",
+  "asset": "morwenna-dance-1a2b3c4d.mp4",
+  "sha256": "…"
 }
 ```
 
-- `from` lists what the clip was filmed from: files, or a part of a JSON file after `#`. When one of
-  them changes, the fingerprint no longer fits and the page marks the clip as outdated.
+- Without `video`, `asset` and `sha256` it is a picture alone.
+- `from` lists what it was filmed from: files, a part of a JSON file after `#`, or a class of a Java file
+  after `#`. When one of them changes, the fingerprint no longer fits and the page marks it as outdated.
 - `node wiki/clips.mjs stamp morwenna/dance` writes the date and the fingerprint after filming.
-- `node wiki/clips.mjs` lists the clips that are missing or outdated.
-- Videos and stills may be in another folder with the same names: `node wiki/build.mjs --media <folder>`.
+- `node wiki/clips.mjs` lists what is missing or outdated, and what has only a picture.
+- **Videos aren't in the project**, as each new version would stay in its history. They are attached to
+  the release `wiki-clips` on GitHub, as `asset`, with a part of their checksum in the name. Upload them
+  before the change is merged; `wiki.py` puts them into `testbed/build/film/wiki/release`:
+  `gh release upload wiki-clips testbed/build/film/wiki/release/*.mp4 --clobber`. Don't delete old
+  ones as long as an older version of the site may be built.
+- `node wiki/clips.mjs fetch` gets the videos into `build/wiki-clips`, and checks each against `sha256`.
+  GitHub does it before every build. If one is missing, the page shows its picture, and the build only
+  warns. `--media <folder>` builds with videos and pictures from elsewhere.
+- What is behind a veil gets an address on the site that says nothing. The names in the project and in
+  the release are public.
 
 Clips play without sound while they can be seen, and only on demand for those who prefer less motion.
 Sounds of the game don't belong on the site; neither do its textures or models.
@@ -206,6 +232,7 @@ Sounds of the game don't belong on the site; neither do its textures or models.
 | | |
 |---|---|
 | `build.mjs` | The command. `--out`, `--port`, `--media`, `--refresh-issues` |
+| `clips.mjs` | Lists, stamps and fetches clips |
 | `lib/` | Reads facts, texts, models, issues and clips, and writes the pages |
 | `site/` | What the browser gets: styles, search and the 3D view |
 | `facts/` | What only exists in code, written by the four `WikiFactsTest`, by `WikiFactsGameTest` (settings and commands) and by `WikiPlacesTest` |

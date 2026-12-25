@@ -34,6 +34,8 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -48,6 +50,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Our own armor: what it is worth, what a set does, and swapping linings. */
@@ -273,6 +276,53 @@ public final class ShellGameTest implements FabricGameTest {
         Families.tick(player);
         helper.assertTrue(Families.ribOf(player).isEmpty(), "Still there");
         done(helper, player);
+    }
+
+    /** A rib in the world, not only what its owner remembers of it. */
+    private static Entity lyingRib(GameTestHelper helper, ServerPlayer player) {
+        hit(helper, player, zombie(helper, 5.5));
+        Vec3 at = Families.ribOf(player).orElseThrow();
+        List<Display.ItemDisplay> ribs =
+                helper.getLevel()
+                        .getEntitiesOfClass(
+                                Display.ItemDisplay.class, AABB.ofSize(at, 0.5, 0.5, 0.5));
+        helper.assertTrue(ribs.size() == 1, ribs.size() + " ribs lie there");
+        return ribs.getFirst();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aRibGoesWithoutItsOwnersHelp(GameTestHelper helper) {
+        ServerPlayer player = player(helper, BONE, BONE);
+        Entity rib = lyingRib(helper, player);
+        for (int i = 0; i < 99; i++) {
+            rib.tick();
+        }
+        helper.assertFalse(rib.isRemoved(), "Gone too soon");
+        rib.tick();
+        helper.assertTrue(rib.isRemoved(), "Still there");
+        // The owner may lose the next one.
+        Families.tick(player);
+        lyingRib(helper, player);
+        done(helper, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aRibGoesWhenItsOwnerDies(GameTestHelper helper) {
+        ServerPlayer player = player(helper, BONE, BONE);
+        Entity rib = lyingRib(helper, player);
+        player.kill();
+        helper.assertTrue(player.isDeadOrDying(), "Alive");
+        helper.assertTrue(rib.isRemoved(), "The rib still lies there");
+        done(helper, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aRibGoesWhenItsOwnerLeaves(GameTestHelper helper) {
+        ServerPlayer player = player(helper, BONE, BONE);
+        Entity rib = lyingRib(helper, player);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.assertTrue(rib.isRemoved(), "The rib still lies there");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

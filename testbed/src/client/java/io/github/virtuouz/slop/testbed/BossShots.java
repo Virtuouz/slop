@@ -10,23 +10,18 @@ import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.stream.Stream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.CameraType;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -62,23 +57,25 @@ import org.slf4j.LoggerFactory;
  * Opens a new flat world, spawns a miniboss, runs commands and takes pictures, then quits. Does
  * nothing unless started with {@code :testbed:runBossShots}.
  *
- * <p>{@code slop.shots} is a list of steps separated by semicolons, each a tick and then a command
- * or {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
+ * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
+ * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
+ * {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
  * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
  * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
- * hides the hud and the hand, {@code flashes off} turns off the game's flashes. {@code players <n>}
- * shows that many other players in rows of five around 0, 0, who wear what the player wears, every
- * other one with slim arms; {@code inventory} opens the player's inventory and {@code close} any
- * screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z>
- * <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at that moment,
- * and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind>
- * <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message. {@code
- * friend <name> <x> <y> <z>} lets a second player join the server, who stands still. {@code key
- * <key> <ticks>} holds a key down, such as {@code key.jump}, and {@code view
- * <first_person|third_person_back|third_person_front>} moves the camera.
+ * hides the hud and the hand, {@code flashes off} turns off the game's flashes, {@code steady}
+ * keeps the camera still when the player is hurt or slowed, and shows the dark brightly. {@code
+ * view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys}. {@code
+ * players <n>} shows that many other players in rows of five around 0, 0, who wear what the player
+ * wears, every other one with slim arms; {@code inventory} opens the player's inventory and {@code
+ * close} any screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
+ * other <x> <z> <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at
+ * that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code
+ * act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its
+ * message. {@code friend <name> <x> <y> <z>} lets a second player join the server, who stands
+ * still.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -87,7 +84,6 @@ public final class BossShots implements ClientModInitializer {
     private final Map<Integer, String> steps = new TreeMap<>();
     private final List<Float> frames = new ArrayList<>();
     private final List<Integer> others = new ArrayList<>();
-    private final Map<Integer, List<KeyMapping>> releases = new HashMap<>();
     private String pose = "stand";
     private boolean opened;
     private String measuring;
@@ -103,12 +99,23 @@ public final class BossShots implements ClientModInitializer {
         if (script.isBlank()) {
             return;
         }
+        if (script.startsWith("@")) {
+            script = read(script.substring(1));
+        }
         for (String step : script.split(";")) {
             String[] parts = step.strip().split(" ", 2);
             steps.merge(Integer.valueOf(parts[0]), parts[1], (a, b) -> a + "\n" + b);
         }
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> frame());
+    }
+
+    private static String read(String file) {
+        try {
+            return Files.readString(Path.of(file)).strip();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void tick(Minecraft game) {
@@ -121,9 +128,8 @@ public final class BossShots implements ClientModInitializer {
             return;
         }
         tick++;
-        for (KeyMapping key : releases.getOrDefault(tick, List.of())) {
-            key.setDown(false);
-        }
+        Film.tick();
+        Keys.tick();
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
@@ -136,7 +142,7 @@ public final class BossShots implements ClientModInitializer {
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null) {
+        if (steps.isEmpty() && measuring == null && !Film.busy()) {
             game.stop();
         }
     }
@@ -168,6 +174,9 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
+        if (Film.run(game, line) || Keys.run(game, line)) {
+            return;
+        }
         if (line.startsWith("measure ")) {
             String[] parts = line.split(" ");
             measuring = parts[1];
@@ -235,12 +244,11 @@ public final class BossShots implements ClientModInitializer {
             game.setScreen(new InventoryScreen(game.player));
         } else if (line.startsWith("friend ")) {
             server.execute(() -> join(server, line.split(" ")));
-        } else if (line.startsWith("key ")) {
-            String[] parts = line.split(" ");
-            press(game, parts[1], Integer.parseInt(parts[2]));
-        } else if (line.startsWith("view ")) {
-            game.options.setCameraType(
-                    CameraType.valueOf(line.substring(5).toUpperCase(Locale.ROOT)));
+        } else if (line.equals("steady")) {
+            game.options.damageTiltStrength().set(0.0);
+            game.options.bobView().set(false);
+            game.options.fovEffectScale().set(0.0);
+            game.options.gamma().set(1.0);
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {
@@ -254,20 +262,6 @@ public final class BossShots implements ClientModInitializer {
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
         }
-    }
-
-    private void press(Minecraft game, String name, int ticks) {
-        for (KeyMapping key : game.options.keyMappings) {
-            if (key.getName().equals(name)) {
-                KeyMapping.click(KeyBindingHelper.getBoundKeyOf(key));
-                key.setDown(true);
-                releases.merge(tick + ticks, List.of(key), BossShots::both);
-            }
-        }
-    }
-
-    private static List<KeyMapping> both(List<KeyMapping> some, List<KeyMapping> more) {
-        return Stream.concat(some.stream(), more.stream()).toList();
     }
 
     /** A player whom nobody steers. Unlike {@code players}, the server knows them. */

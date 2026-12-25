@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -88,10 +89,21 @@ public final class Families {
                 struck(player, entity, source);
             }
         });
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> takeRib(entity));
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> takeRib(entity));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             STATES.clear();
             RIFTS.clear();
         });
+    }
+
+    /** Its owner died, left or went to another world. */
+    private static void takeRib(Entity owner) {
+        State state = owner instanceof ServerPlayer player ? STATES.get(player) : null;
+        if (state != null && state.rib != null) {
+            state.rib.discard();
+            state.rib = null;
+        }
     }
 
     /** The bonus of this kind that the player's pieces give now. */
@@ -208,16 +220,17 @@ public final class Families {
         // A little before the wall, else it would lie in it.
         to = to.subtract(way.scale(0.3));
         Vec3 ground = clip(level, player, to, to.subtract(0, 6, 0));
+        state.ribGone = (int) Math.round(bonus.lies() * 20);
         Prop rib =
                 new Prop(
                         level,
                         ground.add(0, 0.12, 0),
                         new ItemStack(Items.BONE),
-                        ItemDisplayContext.GROUND);
+                        ItemDisplayContext.GROUND,
+                        state.ribGone);
         rib.setGlowingTag(true);
         level.addFreshEntity(rib);
         state.rib = rib;
-        state.ribGone = (int) Math.round(bonus.lies() * 20);
         sound(player, SoundEvents.SKELETON_HURT, 1, 0.7F);
         level.sendParticles(SPLINTERS, from.x, from.y, from.z, 14, 0.25, 0.25, 0.25, 0.1);
     }
@@ -257,6 +270,9 @@ public final class Families {
                             0.2,
                             0.25,
                             0);
+        }
+        if (state.rib != null && state.rib.isRemoved()) {
+            state.rib = null;
         }
         if (state.rib == null) {
             return;
