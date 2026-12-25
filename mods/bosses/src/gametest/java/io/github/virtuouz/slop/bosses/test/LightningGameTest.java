@@ -187,7 +187,9 @@ public class LightningGameTest implements FabricGameTest {
                         scene.floor.offset(-2, 5, 6), scene.floor.offset(2, 5, 10))) {
             scene.level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        celophane(scene, SINGLE);
+        Boss boss = celophane(scene, SINGLE);
+        // She doesn't see through the roof: who is in the fight she aims at all the same.
+        scene.after(Scene.ARRIVED, () -> scene.hit(boss, player, 1));
         Set<Bolt> seen = new HashSet<>();
         eachTick(
                 scene,
