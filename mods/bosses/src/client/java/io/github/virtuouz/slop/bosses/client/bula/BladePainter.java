@@ -165,8 +165,6 @@ final class BladePainter {
         Vec3 right = new Vec3(-way.z, 0, way.x).scale(size);
         Vec3 lean = new Vec3(-way.x * LEAN, 1, -way.z * LEAN).normalize().scale(size);
         Vec3 thick = right.cross(lean).normalize();
-        Paint.Brush silver = paint.covering("bula_blade");
-        Paint.Brush glow = paint.glowing("bula_plain");
         Vec3[][] rows = new Vec3[STEPS + 1][];
         for (int i = 0; i <= STEPS; i++) {
             double angle = (2.0 * i / STEPS - 1) * OPEN;
@@ -181,34 +179,33 @@ final class BladePainter {
             rows[i] =
                     new Vec3[] {edge, ridge.add(bulge), ridge.subtract(bulge), back, light, ridge};
         }
+        // One brush after the other: a second one ends what the first began.
+        Paint.Brush body = paint.covering(whole ? "bula_blade" : "bula_plain");
+        int bright = Paint.alpha(0xFFFFFFFF, seen);
+        int dark = Paint.alpha(PALE, 0.9 * seen);
         for (int i = 0; i < STEPS; i++) {
             Vec3[] a = rows[i];
             Vec3[] b = rows[i + 1];
             double u = (double) i / STEPS;
             double v = (i + 1.0) / STEPS;
             if (whole) {
-                int bright = Paint.alpha(0xFFFFFFFF, seen);
-                int dark = Paint.alpha(PALE, 0.9 * seen);
                 for (int side = 1; side <= 2; side++) {
-                    silver.face(a[0], b[0], b[side], a[side], u, 0, v, 0.4, bright, bright);
-                    silver.face(a[side], b[side], b[3], a[3], u, 0.4, v, 1, bright, dark);
+                    body.face(a[0], b[0], b[side], a[side], u, 0, v, 0.4, bright, bright);
+                    body.face(a[side], b[side], b[3], a[3], u, 0.4, v, 1, bright, dark);
                 }
-                // The thick bright edge, and its light around it.
-                int shine = Paint.light(EDGE, 0.55 * seen);
-                glow.face(a[0], b[0], b[4], a[4], 0, 0, 1, 1, shine, Paint.light(EDGE, 0));
             } else {
-                paint.covering("bula_plain")
-                        .face(
-                                a[0],
-                                b[0],
-                                b[5],
-                                a[5],
-                                0,
-                                0,
-                                1,
-                                1,
-                                Paint.alpha(EDGE, seen),
-                                Paint.alpha(DEEP, 0.15 * seen));
+                int weak = Paint.alpha(DEEP, 0.15 * seen);
+                body.face(a[0], b[0], b[5], a[5], 0, 0, 1, 1, Paint.alpha(EDGE, seen), weak);
+            }
+        }
+        if (whole) {
+            // The thick bright edge, and its light around it.
+            Paint.Brush glow = paint.glowing("bula_plain");
+            int shine = Paint.light(EDGE, 0.55 * seen);
+            for (int i = 0; i < STEPS; i++) {
+                Vec3[] a = rows[i];
+                Vec3[] b = rows[i + 1];
+                glow.face(a[0], b[0], b[4], a[4], 0, 0, 1, 1, shine, Paint.light(EDGE, 0));
             }
         }
     }

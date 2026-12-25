@@ -22,6 +22,9 @@ final class HorsePainter {
     private static final int HOLLOW = 0xFF10161E;
     private static final int COLD = 0xFF9FE4F2;
 
+    // Asked for anew after every other brush: a second one ends what the first began.
+    private static final String HIDE = "bula_horse";
+
     /** From the middle of one to its nose, in blocks. */
     private static final double NOSE = 3.7;
 
@@ -155,11 +158,10 @@ final class HorsePainter {
                 new Boxes.Frame(middle, nose.scale(size), crown.scale(size), right.scale(size));
         // The hind part first: it is behind the rest, and hardly there.
         puffs(paint, frame, beat, seen);
-        Paint.Brush hide = paint.covering("bula_horse");
-        leg(paint, hide, frame, -1.15, 2.3, 0.24, beat + 2.5, false, seen * 0.55);
-        leg(paint, hide, frame, -1.0, 2.3, -0.24, beat + 3.1, false, seen * 0.45);
+        leg(paint, frame, -1.15, 2.3, 0.24, beat + 2.5, false, seen * 0.55);
+        leg(paint, frame, -1.0, 2.3, -0.24, beat + 3.1, false, seen * 0.45);
         Loft.draw(
-                hide,
+                paint.covering(HIDE),
                 frame,
                 0,
                 BONE,
@@ -186,9 +188,9 @@ final class HorsePainter {
                             Paint.alpha(0xFFFFFFFF, seen),
                             Paint.alpha(0xFFFFFFFF, seen));
         }
-        leg(paint, hide, frame, 0.95, 1.95, 0.24, beat, true, seen);
-        leg(paint, hide, frame, 1.1, 1.95, -0.24, beat + 0.65, true, seen);
-        neck(paint, hide, frame, beat, seen);
+        leg(paint, frame, 0.95, 1.95, 0.24, beat, true, seen);
+        leg(paint, frame, 1.1, 1.95, -0.24, beat + 0.65, true, seen);
+        neck(paint, frame, beat, seen);
         for (int i = 0; i < 3; i++) {
             double wave = 0.3 * Math.sin(beat * 0.9 - i);
             paint.covering("bula_lock")
@@ -204,8 +206,9 @@ final class HorsePainter {
 
     /** Long and low, the head stretched out before it, the jaw open. */
     private static void neck(
-            Paint paint, Paint.Brush hide, Boxes.Frame frame, double beat, double seen) {
+            Paint paint, Boxes.Frame frame, double beat, double seen) {
         double nod = 0.12 * Math.sin(beat + 0.8);
+        Paint.Brush hide = paint.covering(HIDE);
         Loft.draw(
                 hide,
                 frame,
@@ -245,6 +248,17 @@ final class HorsePainter {
                     0.1,
                     -0.4,
                     Paint.alpha(HOLLOW, seen));
+            Loft.draw(
+                    hide,
+                    frame,
+                    0.13 * side,
+                    SHADE,
+                    seen,
+                    new Loft.Ring(2.35, 3.12, 0.07, 0.05, 1).turned(1, 2.5, nod),
+                    new Loft.Ring(2.0, 3.32, 0.02, 0.02, 1).turned(1, 2.5, nod));
+        }
+        for (int side : new int[] {-1, 1}) {
+            Loft.Ring eye = new Loft.Ring(2.68, 2.97, 0, 0, 1).turned(1, 2.5, nod);
             Vec3 light = frame.at(eye.x(), eye.y(), 0.24 * side);
             paint.glowing("bula_glow").sprite(light, 0.26, Paint.light(COLD, 0.9 * seen));
             // The light of its eyes stays behind a little too.
@@ -256,14 +270,6 @@ final class HorsePainter {
                             0.02,
                             Paint.light(COLD, 0.5 * seen),
                             Paint.light(COLD, 0));
-            Loft.draw(
-                    hide,
-                    frame,
-                    0.13 * side,
-                    SHADE,
-                    seen,
-                    new Loft.Ring(2.35, 3.12, 0.07, 0.05, 1).turned(1, 2.5, nod),
-                    new Loft.Ring(2.0, 3.32, 0.02, 0.02, 1).turned(1, 2.5, nod));
         }
         for (int i = 0; i < 6; i++) {
             double wave = 0.16 * Math.sin(beat * 1.1 - 0.8 * i);
@@ -286,7 +292,6 @@ final class HorsePainter {
     /** Thin, with a knee; the lower part folds on its way forward, and the hoof strikes light. */
     private static void leg(
             Paint paint,
-            Paint.Brush hide,
             Boxes.Frame frame,
             double hip,
             double high,
@@ -303,6 +308,7 @@ final class HorsePainter {
         double low = swing + fold;
         double hoofX = kneeX + Math.sin(low) * lower;
         double hoofY = kneeY - Math.cos(low) * lower;
+        Paint.Brush hide = paint.covering(HIDE);
         Loft.draw(
                 hide,
                 frame,
