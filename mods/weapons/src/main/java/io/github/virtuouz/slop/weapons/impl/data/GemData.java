@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
 import io.github.virtuouz.slop.weapons.impl.gem.GemTypes;
 import net.minecraft.network.chat.TextColor;

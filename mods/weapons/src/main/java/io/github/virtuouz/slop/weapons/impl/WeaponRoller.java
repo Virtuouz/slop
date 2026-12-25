@@ -2,14 +2,16 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.api.gear.score.TierRange;
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.api.score.Tiers;
-import io.github.virtuouz.slop.weapons.impl.data.EffectData;
-import io.github.virtuouz.slop.weapons.impl.data.Loaded;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
-import io.github.virtuouz.slop.weapons.impl.data.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import java.util.ArrayList;
@@ -62,7 +64,7 @@ public final class WeaponRoller {
                         : Math.min(1, WeaponConfig.file().get().otherWeapons().effectPower());
         return all(registries, WeaponRegistries.EFFECTS).stream()
                 .filter(e -> !e.value().oneHanded() || both)
-                .filter(e -> Weapons.asleep(e.value(), CombatSignals.isActive()).isEmpty())
+                .filter(e -> GearEffect.unable(e.value(), CombatSignals.isActive()).isEmpty())
                 .filter(e ->
                         e.value().typeTag().map(tag -> isIn(registries, type, tag)).orElse(true))
                 .map(e ->

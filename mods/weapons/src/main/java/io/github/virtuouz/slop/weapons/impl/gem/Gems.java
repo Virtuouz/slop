@@ -3,17 +3,17 @@ package io.github.virtuouz.slop.weapons.impl.gem;
 import com.mojang.serialization.DynamicOps;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.impl.gear.Harm;
 import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
 import io.github.virtuouz.slop.weapons.api.gem.GemContext;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.data.GemData;
-import io.github.virtuouz.slop.weapons.impl.data.Loaded;
-import io.github.virtuouz.slop.weapons.impl.data.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
-import io.github.virtuouz.slop.weapons.impl.effect.Harm;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -193,6 +193,14 @@ public final class Gems {
             }
         }
         return active;
+    }
+
+    /** As the engine does: a swing that isn't ready, or that armor swallowed whole, is no hit. */
+    public static void vanillaHit(
+            ServerPlayer player, LivingEntity target, float strength, float damage) {
+        if (!CombatSignals.isActive() && strength > 0.9F) {
+            hit(player, target, damage);
+        }
     }
 
     /** The player's own attack took this much from the target. */

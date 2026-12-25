@@ -4,7 +4,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
-import io.github.virtuouz.slop.weapons.impl.effect.EffectHooks;
+import io.github.virtuouz.slop.core.impl.gear.EffectHooks;
+import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -43,6 +44,8 @@ public abstract class PlayerMixin {
         boolean hurt = original.call(target, source, amount);
         if (hurt && living != null && (Object) this instanceof ServerPlayer player) {
             float dealt = before - living.getHealth() - living.getAbsorptionAmount();
+            // Gems first: the hit counts for them even if an effect then kills.
+            Gems.vanillaHit(player, living, strength.get(), dealt);
             EffectHooks.vanillaHit(player, living, strength.get(), dealt);
         }
         return hurt;

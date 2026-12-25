@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.Swings;
-import io.github.virtuouz.slop.weapons.api.effect.Effects;
+import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;

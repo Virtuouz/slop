@@ -1,9 +1,9 @@
 package io.github.virtuouz.slop.weapons.impl.gem;
 
+import io.github.virtuouz.slop.core.impl.gear.TypeRegistry;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
 import io.github.virtuouz.slop.weapons.api.gem.GemBehaviors;
-import io.github.virtuouz.slop.weapons.impl.effect.TypeRegistry;
 import net.minecraft.resources.ResourceLocation;
 
 /** The registry behind the API, and this mod's own behaviors. */

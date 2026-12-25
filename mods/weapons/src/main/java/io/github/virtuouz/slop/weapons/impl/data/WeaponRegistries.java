@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.weapons.impl.data;
 
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import java.util.ArrayList;

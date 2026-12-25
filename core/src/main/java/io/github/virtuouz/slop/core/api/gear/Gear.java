@@ -1,0 +1,34 @@
+package io.github.virtuouz.slop.core.api.gear;
+
+import io.github.virtuouz.slop.core.impl.gear.GearMods;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * The gear of all mods together. The core does nothing with gear until a mod registers itself here:
+ * no items, no hooks, no data.
+ */
+public final class Gear {
+    private Gear() {}
+
+    /** Call once, while the mod starts. Registering the same ID again is a mistake. */
+    public static void register(ResourceLocation id, GearMod mod) {
+        GearMods.register(id, mod);
+    }
+
+    /** Everything the player holds or wears, of all gear mods. */
+    public static List<GearPiece> worn(Player player) {
+        return GearMods.all().stream().flatMap(mod -> mod.worn(player).stream()).toList();
+    }
+
+    /** The effect of this ID, from whichever gear mod has it. */
+    public static Optional<EffectData> effect(
+            HolderLookup.Provider registries, ResourceLocation id) {
+        return GearMods.all().stream()
+                .flatMap(mod -> Loaded.get(registries, mod.effects(), id).stream())
+                .findFirst();
+    }
+}

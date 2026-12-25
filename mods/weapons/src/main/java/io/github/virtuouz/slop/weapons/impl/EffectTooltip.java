@@ -1,8 +1,9 @@
 package io.github.virtuouz.slop.weapons.impl;
 
-import io.github.virtuouz.slop.weapons.api.effect.Action;
-import io.github.virtuouz.slop.weapons.api.effect.Condition;
-import io.github.virtuouz.slop.weapons.impl.data.EffectData;
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.effect.Action;
+import io.github.virtuouz.slop.core.api.gear.effect.Condition;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,7 +15,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 final class EffectTooltip {
     private EffectTooltip() {}
 
-    static void add(List<Component> lines, Weapons.Rolled effect) {
+    static void add(List<Component> lines, GearEffect effect) {
         if (effect.data().isEmpty()) {
             lines.add(WeaponItem.name("effect", effect.id(), false).withStyle(ChatFormatting.GRAY));
             return;

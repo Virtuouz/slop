@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl;
 
-import io.github.virtuouz.slop.weapons.api.score.Tiers;
-import io.github.virtuouz.slop.weapons.impl.data.Rarity;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
 import java.util.List;

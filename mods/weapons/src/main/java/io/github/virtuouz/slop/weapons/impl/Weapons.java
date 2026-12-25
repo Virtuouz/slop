@@ -1,14 +1,14 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.api.effect.Trigger;
-import io.github.virtuouz.slop.weapons.api.score.EffectShare;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
-import io.github.virtuouz.slop.weapons.impl.data.EffectData;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,7 +39,6 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 public final class Weapons {
     private static final ResourceLocation REACH =
             ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "reach");
-    private static final String ENGINE = "slop_combat";
     // What a player does without a weapon; vanilla's modifiers add to it.
     private static final double PLAYER_DAMAGE = 1;
     private static final double PLAYER_ATTACK_SPEED = 4;
@@ -148,23 +146,10 @@ public final class Weapons {
         }
     }
 
-    /**
-     * One rolled effect on a weapon.
-     *
-     * @param data empty if no file describes it
-     * @param strength what its share pays for; for a sleeping one what it would pay for
-     * @param asleep why it does nothing and takes no share, if so
-     */
-    public record Rolled(
-            ResourceLocation id,
-            Optional<EffectData> data,
-            double strength,
-            Optional<Component> asleep) {}
-
-    private record Loadout(WeaponStats stats, double reach, List<Rolled> effects) {}
+    private record Loadout(WeaponStats stats, double reach, List<GearEffect> effects) {}
 
     /** The effects of the weapon, or none if the stack is no weapon. */
-    public static List<Rolled> effects(ItemStack stack, HolderLookup.Provider registries) {
+    public static List<GearEffect> effects(ItemStack stack, HolderLookup.Provider registries) {
         if (data(stack).effects().isEmpty()) {
             return List.of();
         }
@@ -172,7 +157,7 @@ public final class Weapons {
     }
 
     /** The same with the settings the server sent, for the tooltip. */
-    static List<Rolled> shownEffects(ItemStack stack, HolderLookup.Provider registries) {
+    static List<GearEffect> shownEffects(ItemStack stack, HolderLookup.Provider registries) {
         return effects(stack, registries, Network.shown());
     }
 
@@ -191,7 +176,8 @@ public final class Weapons {
                                 WeaponRegistries.get(
                                                 registries, WeaponRegistries.EFFECTS, rolled.id())
                                         .filter(found ->
-                                                found.oneHanded() && asleep(found, true).isEmpty())
+                                                found.oneHanded()
+                                                        && GearEffect.unable(found, true).isEmpty())
                                         .isPresent());
         if (effect || data.gems().isEmpty()) {
             return effect;
@@ -205,7 +191,7 @@ public final class Weapons {
                                 .isPresent());
     }
 
-    private static List<Rolled> effects(
+    private static List<GearEffect> effects(
             ItemStack stack, HolderLookup.Provider registries, Network.Settings shared) {
         if (isRolled(stack)) {
             // Its damage stays what it is, so its effects work at a part of their strength.
@@ -213,7 +199,7 @@ public final class Weapons {
             double score = OtherKinds.score(stack, settings(registries, shared));
             return loadout(stack, registries, base, List.of(), score, shared).effects().stream()
                     .map(effect ->
-                            new Rolled(
+                            new GearEffect(
                                     effect.id(),
                                     effect.data(),
                                     effect.strength()
@@ -227,25 +213,6 @@ public final class Weapons {
         return WeaponRegistries.typeOf(registries, stack.getItem())
                 .map(type -> loadout(stack, registries, type, shared).effects())
                 .orElse(List.of());
-    }
-
-    /** Whether it can act here: its mod is installed, and something can set it off. */
-    static Optional<Component> asleep(EffectData effect, boolean engine) {
-        Optional<String> missing =
-                effect.requires()
-                        .filter(mod ->
-                                !FabricLoader.getInstance().isModLoaded(mod)
-                                        || mod.equals(ENGINE) && !engine);
-        if (missing.isEmpty()
-                && !engine
-                && (effect.oneHanded()
-                        || effect.trigger().map(Trigger::needsEngine).orElse(false))) {
-            missing = Optional.of(ENGINE);
-        }
-        return missing.map(mod ->
-                Component.translatable(
-                        "tooltip.slop_weapons.asleep.needs",
-                        Component.translatableWithFallback("mod.slop_weapons." + mod, mod)));
     }
 
     private static List<Part> parts(WeaponData data, HolderLookup.Provider registries) {
@@ -317,7 +284,7 @@ public final class Weapons {
                     broken
                             ? Optional.of(
                                     Component.translatable("tooltip.slop_weapons.asleep.broken"))
-                            : asleep(effect.get(), shared.engine());
+                            : GearEffect.unable(effect.get(), shared.engine());
             if (reason.isPresent()) {
                 sleeping.put(id, reason.get());
             }
@@ -333,7 +300,7 @@ public final class Weapons {
         WeaponStats stats =
                 Scores.buildOrPlain(settings, score, base, shares, costs, Weapons::warn);
 
-        List<Rolled> effects = new ArrayList<>();
+        List<GearEffect> effects = new ArrayList<>();
         rolled.forEach((id, share) -> {
             EffectData effect = found.get(id);
             int index = awake.indexOf(id);
@@ -357,7 +324,7 @@ public final class Weapons {
                                     Component.translatable("tooltip.slop_weapons.asleep.broken"));
                 }
             }
-            effects.add(new Rolled(id, Optional.ofNullable(effect), strength, reason));
+            effects.add(new GearEffect(id, Optional.ofNullable(effect), strength, reason));
         });
         return new Loadout(stats, 0, effects);
     }
@@ -392,7 +359,7 @@ public final class Weapons {
                     EquipmentSlotGroup.MAINHAND);
         }
         // Vanilla takes these away whenever the weapon leaves the hand.
-        for (Rolled effect : loadout.effects()) {
+        for (GearEffect effect : loadout.effects()) {
             if (effect.asleep().isEmpty()) {
                 effect.data()
                         .filter(d -> d.attribute().isPresent() && effect.strength() > 0)

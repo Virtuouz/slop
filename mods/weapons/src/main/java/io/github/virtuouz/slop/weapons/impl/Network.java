@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.api.effect.Effects;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
