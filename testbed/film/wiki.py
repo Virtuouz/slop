@@ -92,7 +92,7 @@ def camera(entry):
     tall, away = entry["height"], entry["away"]
     set_ = entry.get("camera", {})
     turn, lift = math.radians(set_.get("turn", 52)), math.radians(set_.get("lift", 12))
-    far = set_.get("far", max(tall * 1.1 + 1.5, away * 0.72 + 2))
+    far = set_.get("far", max(tall * 1.05 + 1.3, away * 0.66 + 1.8))
     at = set_.get("at", [0, tall * 0.42, away * 0.42])
     eye = [at[0] + far * math.sin(turn) * math.cos(lift), at[1] + far * math.sin(lift), at[2] + far * math.cos(turn) * math.cos(lift)]
     place = lambda p: f"{p[0] + 0.5:.2f} {GROUND + p[1]:.2f} {p[2] + 0.5:.2f}"

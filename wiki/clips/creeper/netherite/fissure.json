@@ -1,0 +1,13 @@
+{
+  "still": "fissure.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/fissure",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Fissure"
+  ],
+  "fingerprint": "229a4d7d6bdf65e9"
+}
