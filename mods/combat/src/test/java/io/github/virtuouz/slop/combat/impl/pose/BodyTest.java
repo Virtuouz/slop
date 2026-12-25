@@ -136,7 +136,7 @@ class BodyTest {
     private static void interrupt(BodyMotion body, int tick, int what) {
         switch (what) {
             case 0 -> body.swing(tick, Hands.MAIN, 1, false, 5, 12.5);
-            case 1 -> body.hold(tick, tick, Hands.MAIN, 1, true, 6);
+            case 1 -> body.hold(tick, tick, Hands.MAIN, 1, true, 6, 5);
             case 2 -> body.stop(tick);
             case 3 -> body.block(tick, true);
             default -> body.correct(tick, Hands.MAIN, 1, false, 6, 14);
@@ -431,23 +431,131 @@ class BodyTest {
         return middle.div(4);
     }
 
+    /** The hand is the end of a block, which the grip goes through. */
     @Test
-    void theFistClosesAroundTheGrip() throws Exception {
-        OwnView view = OwnView.of(shipped("sword").ready(), 1, 1.1F, Holding.ONE, false);
-        OwnView.Held held = view.main();
-        // Pieces of the hand lie on every side of the grip.
-        Vector3f aside = new Vector3f(held.blade()).cross(0, 1, 0).normalize();
-        Vector3f across = new Vector3f(aside).cross(held.blade()).normalize();
-        boolean[] sides = new boolean[4];
-        for (OwnArm.Quad quad : held.arm().quads()) {
-            Vector3f from = middle(quad).sub(held.grip());
-            if (from.length() < 0.2F && Math.abs(from.dot(held.blade())) < 0.12F) {
-                sides[(from.dot(aside) > 0 ? 1 : 0) + (from.dot(across) > 0 ? 2 : 0)] = true;
+    void theGripGoesThroughTheEndOfTheArm() throws Exception {
+        for (AnimationSet set : List.of(shipped("sword"), shipped("hammer").pair())) {
+            Holding holding = set.pair() == null ? Holding.PAIR : Holding.ONE;
+            for (List<double[]> poses : all(set)) {
+                for (double[] pose : poses) {
+                    OwnView view = OwnView.of(pose, 1, 1.1F, holding, false);
+                    through(view.main(), numbers(pose, Channel.VIEW_HAND));
+                    if (view.other() != null) {
+                        through(view.other(), numbers(pose, Channel.VIEW_OTHER));
+                    }
+                }
             }
         }
-        for (boolean side : sides) {
-            assertTrue(side);
+    }
+
+    private static void through(OwnView.Held held, double[] hand) {
+        Vector3f at = new Vector3f((float) hand[0], (float) hand[1], (float) -hand[2]);
+        // The weapon's line goes through the hand's middle.
+        Vector3f off = new Vector3f(held.grip()).sub(at);
+        assertTrue(off.fma(-off.dot(held.blade()), held.blade()).length() < 1.0E-3);
+        float end = -1;
+        for (OwnArm.Quad quad : held.arm().quads()) {
+            for (Vector3f corner : quad.corners()) {
+                end = Math.max(end, new Vector3f(corner).sub(at).dot(held.arm().forearm()));
+            }
         }
+        // Neither beyond the arm nor deep inside it.
+        assertEquals(2.1 * OwnArm.PIXEL, end, 0.2 * OwnArm.PIXEL);
+    }
+
+    /** Standing, a sword in one's own view is where the game itself shows one, and as upright. */
+    @Test
+    void aSwordStandsInTheOwnViewAsTheGameShowsIt() throws Exception {
+        // From the game's hand and its display of a tool held in it.
+        Vector3f blade = new Vector3f(0, 0.94F, 0.342F);
+        Vector3f grip = new Vector3f(0.631F, -0.573F, -0.742F);
+        AnimationSet sword = shipped("sword");
+        for (double[] pose : List.of(sword.ready(), sword.fight())) {
+            OwnView.Held held = OwnView.of(pose, 1, 0.75F, Holding.ONE, false).main();
+            double off = Math.toDegrees(held.blade().angle(blade));
+            assertTrue(off < 8, "turned by " + off);
+            assertTrue(held.grip().distance(grip) < 0.13F, "away by " + held.grip().distance(grip));
+        }
+        for (double[] pose : List.of(sword.pair().ready(), sword.pair().fight())) {
+            OwnView view = OwnView.of(pose, 1, 0.75F, Holding.PAIR, false);
+            mirrored(view.main().blade(), view.other().blade());
+            mirrored(view.main().grip(), view.other().grip());
+            assertTrue(Math.toDegrees(view.main().blade().angle(blade)) < 8);
+        }
+    }
+
+    /** What strikes goes ahead: a hammer's face, a blade's edge, from either side. */
+    @Test
+    void theStrikingSideLeadsInEverySwing() throws Exception {
+        AnimationSet sword = shipped("sword");
+        AnimationSet hammer = shipped("hammer");
+        leads(sword, Holding.ONE);
+        leads(sword.pair(), Holding.PAIR);
+        leads(hammer, Holding.BOTH);
+        leads(hammer.pair(), Holding.PAIR);
+        // Drawn without a word about flat sides.
+        leads(SET, Holding.ONE);
+    }
+
+    private static void leads(AnimationSet set, Holding holding) {
+        List<Track> tracks = new ArrayList<>(set.light());
+        tracks.addAll(set.other());
+        tracks.addAll(set.both());
+        tracks.add(set.heavy());
+        for (int side = -1; side <= 1; side += 2) {
+            for (Track track : tracks) {
+                for (double time = 0.3; time <= 1; time += 0.05) {
+                    List<Vector3f[]> before = weapons(track.at(time - 0.02), side, holding);
+                    List<Vector3f[]> now = weapons(track.at(time), side, holding);
+                    for (int i = 0; i < now.size(); i++) {
+                        Vector3f way = new Vector3f(now.get(i)[0]).sub(before.get(i)[0]);
+                        // The other hand of a pair only moves along.
+                        if (way.length() > 0.02F) {
+                            float led = Edge.of(now.get(i)[0], now.get(i)[1]).dot(way.normalize());
+                            assertTrue(led > 0.6F, i + " leads by " + led + " at " + time);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The blades and the flat sides, in one's own view and as others see them.
+    private static List<Vector3f[]> weapons(double[] pose, int side, Holding holding) {
+        List<Vector3f[]> all = new ArrayList<>();
+        OwnView view = OwnView.of(pose, side, 1.1F, holding, false);
+        Gait.Step still = new Gait().at(0);
+        Skeleton body = Skeleton.of(pose, still, side, 0, 0, false, 1, holding, 15, 15);
+        all.add(new Vector3f[] {view.main().blade(), view.main().flat()});
+        all.add(new Vector3f[] {seen(body.blade()), seen(body.flat())});
+        if (holding == Holding.PAIR) {
+            all.add(new Vector3f[] {view.other().blade(), view.other().flat()});
+            all.add(new Vector3f[] {seen(body.otherBlade()), seen(body.otherFlat())});
+        }
+        return all;
+    }
+
+    // A model counts to the left and down.
+    private static Vector3f seen(Vector3f model) {
+        return new Vector3f(-model.x, -model.y, model.z);
+    }
+
+    @Test
+    void theWristTurnsAWeaponOverBetweenTwoSwings() throws Exception {
+        Track first = shipped("hammer").light(Hands.MAIN, 0);
+        Vector3f last = null;
+        double turned = 0;
+        for (double time = 1.3; time <= 2; time += 0.01) {
+            Vector3f[] weapon = weapons(first.at(time), 1, Holding.BOTH).getFirst();
+            Vector3f edge = Edge.of(weapon[0], weapon[1]);
+            if (last != null) {
+                double step = Math.toDegrees(edge.angle(last));
+                assertTrue(step < 12, "turns by " + step + " at once at " + time);
+                turned += step;
+            }
+            last = edge;
+        }
+        assertTrue(turned > 130, "turned by " + turned);
     }
 
     @Test

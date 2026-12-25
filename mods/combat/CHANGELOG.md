@@ -17,12 +17,16 @@
   seconds after a fight, and their own cuts, blows, steps and block. All other weapons move as before.
 - A hammer is really held with both hands, one apart from the other, however you stand, run, strike,
   block or roll. Made one-handed, it is swung with one, and two of them fight as a pair.
-- In your own view a fist closes around the grip, the arm comes from the shoulder, and weapons have
-  their real size. The heavier they are, the further they lag behind when you turn.
+- In your own view a sword stands upright where the game shows it, now with the arm that holds it. It
+  tips over to strike, points outward as it passes, and comes back up. The heavier a weapon is, the
+  further it lags behind when you turn.
+- The side that strikes leads in every swing: a hammer is caught after a blow and turned over in the
+  hands before it comes back.
 - Others see you draw back for a heavy attack.
 - Each player's hits count on their own, so two players on one boss both do full damage.
-- A light attack hits within 0.1 to 0.2 seconds of letting go of the key, a heavy one 0.15 to 0.45
-  seconds after the hold: the weight is in the wind-up and the follow-through.
+- A light attack hits 0.1 to 0.15 seconds after letting go of the key, a hammer's 0.35 seconds after,
+  and a heavy one 0.15 to 0.45 seconds after the hold. The weight is in the wind-up and the way
+  back: the strike itself is fast with every weapon.
 - You walk slower while swinging.
 - Heavy attacks: hold the attack key for 0.3 seconds. They cost 20 stamina, and are refused without
   it. Light attacks cost nothing, and with these weapons now swing when you let go of the key.

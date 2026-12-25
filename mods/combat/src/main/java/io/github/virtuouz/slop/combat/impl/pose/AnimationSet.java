@@ -130,7 +130,9 @@ public record AnimationSet(
                 json.has("other_light") ? tracks(json, "other_light", in, fight) : light;
         List<Track> both = json.has("both_light") ? tracks(json, "both_light", in, fight) : light;
         Track heavy =
-                json.has("heavy") ? track(json.get("heavy"), in + "heavy", fight, true) : both.getLast();
+                json.has("heavy")
+                        ? track(json.get("heavy"), in + "heavy", fight, true)
+                        : both.getLast();
         double[] block = pose(json, "block", fight);
         double weight = json.has("weight") ? number(json.get("weight"), in + "\"weight\"") : usual;
         if (!(weight >= 0 && weight <= 1)) {
@@ -175,8 +177,7 @@ public record AnimationSet(
         return pose;
     }
 
-    private static Track track(
-            JsonElement json, String where, double[] rest, boolean first) {
+    private static Track track(JsonElement json, String where, double[] rest, boolean first) {
         if (!json.isJsonArray() || json.getAsJsonArray().isEmpty()) {
             throw new JsonParseException(where + " must be a list of keys");
         }

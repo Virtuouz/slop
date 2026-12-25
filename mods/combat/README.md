@@ -170,8 +170,9 @@ all move as in vanilla.
 
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
-view then shows the arms too, with fists around the grip and a weapon as large as it is. It never changes
-what an attack does or when. Swords and hammers are drawn, also as pairs, in
+view then shows the arms too, as the plain blocks they are, with the grip through the hand. A weapon stands upright
+there as the game shows it, points outward as it strikes, and comes back up. It never changes what an attack does
+or when. Swords and hammers are drawn, also as pairs, in
 `assets/slop_combat/slop_combat/animation`. `sword.json` is a good one to start a new kind from, and
 `hammer.json` for one that takes both hands.
 
@@ -190,7 +191,10 @@ The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs t
 | `pair` | The same parts once more, for one in each hand. `light` are then the main hand's attacks, `other_light` the other hand's, and `both_light` those of both at once |
 
 A key is a pose with a time, `at`. The time is told by the attack: `-1` is the attack key pressed, `0`
-the swing's start, `1` its hit and `2` its end. The game stretches that to the weapon's attack speed.
+wound up, `1` the hit and `2` the swing's end. From wound up to the hit it takes 3 ticks, or less if the
+hit comes sooner, and until `1.3` about 3 more. So a strike is fast with every weapon. A slow or heavy one is wound up
+for longer, which `hit_at` and `hit_ticks` of its attack say, and brought back for longer. A held heavy attack stays at
+`-0.25` until it is let go.
 In a pose, everything is seen from the player and mirrored for left-handed ones: to the weapon's side,
 up, and forward. Places are in the player model's pixels, 32 to a player's height, up from the ground.
 What a pose leaves out stays as in the stance, and what a key leaves out moves on from the key before
@@ -201,10 +205,10 @@ to the one after.
 | `hips` | How far the hips are moved from standing straight: side, up, forward |
 | `turn` | How far hips and chest are turned to the weapon's side, in degrees |
 | `lean` | How far the chest leans forward and to the weapon's side, in degrees |
-| `hand`, `other_hand` | Where the fists are. Elbows follow by themselves |
+| `hand`, `other_hand` | Where the hands are. Elbows follow by themselves |
 | `front_foot`, `rear_foot` | Where the feet are when standing. The front one is across from the weapon. Knees follow |
 | `blade` | Where the blade points: degrees to the weapon's side, and up. Past 90 it points back over the head |
-| `flat` | The direction in which the blade's flat side faces |
+| `flat` | The direction in which the picture's front faces. Best left out: in an attack the striking side, which is the lower right one of the weapon's picture, then leads by itself, and the wrist turns the weapon over between two swings |
 | `other_blade`, `other_flat` | The same for the weapon in the other hand, of a pair |
 | `hold` | Where the two hands hold one weapon: the main hand, the other one, and how much the other one holds on, 0 to 1. Places are parts of the way from the grip to the tip, below 0 toward the other end |
 | `view_hand`, `view_blade`, `view_flat` | The main hand and its weapon in the player's own view. `view_hand` is in blocks from the eyes |
@@ -374,8 +378,8 @@ one, put a file at the same path into your data pack.
   "move_speed": 0.6,
   "combo_reset": 1.0,
   "light": [
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 4, "duration": 1.0, "damage": 0.95 },
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 4, "duration": 1.0, "damage": 1.05 }
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 7, "duration": 1.0, "damage": 0.95 },
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 7, "duration": 1.0, "damage": 1.05 }
   ],
   "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "hit_ticks": 4, "duration": 1.6, "damage": 1.8, "stagger": 22.5 },
   "block": { "angle": 120, "reduction": 0.6 }

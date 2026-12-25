@@ -60,13 +60,11 @@ public record OwnArm(List<Quad> quads, Vector3f forearm) {
     }
 
     /** An arm's directions, and where its sides are on a player's skin. */
-    private record Skin(
-            int side, boolean slim, Vector3f along, Vector3f back, Vector3f thumb) {
+    private record Skin(int side, boolean slim, Vector3f along, Vector3f back, Vector3f thumb) {
         // How far the second layer is from the skin, in pixels.
         private static final float LAYER = 0.25F;
 
-        void tube(
-                List<Quad> quads, Vector3f from, float v0, Vector3f to, float v1, boolean first) {
+        void tube(List<Quad> quads, Vector3f from, float v0, Vector3f to, float v1, boolean first) {
             for (int face = 0; face < 4; face++) {
                 Vector3f[] corners = {
                     corner(from, face, first),

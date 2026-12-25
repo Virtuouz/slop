@@ -39,8 +39,7 @@ public record OwnView(Held main, @Nullable Held other) {
                             ? one(
                                     numbers(p, Channel.VIEW_OTHER, side),
                                     pointing(p, Channel.VIEW_OTHER_BLADE, side),
-                                    Edge.inHand(
-                                            numbers(p, Channel.VIEW_OTHER_FLAT, side), -side),
+                                    Edge.inHand(numbers(p, Channel.VIEW_OTHER_FLAT, side), -side),
                                     -side,
                                     slim)
                             : null;

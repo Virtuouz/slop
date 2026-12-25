@@ -6,6 +6,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.DoubleStream;
 import org.joml.Vector3f;
 
 /**
@@ -28,6 +29,9 @@ public final class Edge {
     // A blade that moved less than this since the last key bounces, and its side stays: the cosine.
     private static final float BOUNCE = 0.93F;
     private static final int STEPS = 6;
+    private static final double[] STRIKE = {0, 0.2, 0.4, 0.6, 0.8, 1};
+    // How far ahead one looks for the way a strike goes, in parts of it.
+    private static final double AHEAD = 0.06;
 
     /** A weapon among a pose's numbers. */
     private record Weapon(Channel blade, Channel flat, int hand) {}
@@ -94,8 +98,15 @@ public final class Edge {
                                 .filter(key -> key.pose().containsKey(weapon.blade))
                                 .mapToDouble(Key::at)
                                 .toArray();
-                Vector3f start = first ? in(rest, weapon) : AWAY;
-                lead(all, path, times, weapon, start);
+                if (times.length > 0) {
+                    // A strike's way may bend between its keys.
+                    times =
+                            DoubleStream.concat(DoubleStream.of(times), DoubleStream.of(STRIKE))
+                                    .sorted()
+                                    .distinct()
+                                    .toArray();
+                    lead(all, path, times, weapon, first ? in(rest, weapon) : AWAY);
+                }
             }
         }
         List<Key> led = new ArrayList<>();
@@ -133,16 +144,17 @@ public final class Edge {
 
     /** The way the blade goes at one of its keys, or nothing where it doesn't. */
     private static Vector3f way(Track path, double[] times, int i, Weapon weapon, Vector3f blade) {
-        Vector3f before = blade(path.at(times[Math.max(0, i - 1)]), weapon);
-        Vector3f after = blade(path.at(times[Math.min(times.length - 1, i + 1)]), weapon);
-        if (times[i] < Track.HIT) {
-            // Drawn back it is turned already the way it will go. Not if that is right behind.
-            Vector3f hit = blade(path.at(Track.HIT), weapon);
-            return (hit.dot(blade) > -0.8F ? hit : after).sub(blade);
+        double time = times[i];
+        if (time < Track.START) {
+            // Drawn back it is turned already the way it will go.
+            return blade(path.at(2 * AHEAD), weapon).sub(blade);
         }
-        if (times[i] == Track.HIT) {
-            return after.sub(before);
+        if (time <= Track.HIT) {
+            // It stands still as it begins, which says nothing about the way.
+            double from = time == Track.START ? time : time - AHEAD;
+            return blade(path.at(time + 2 * AHEAD), weapon).sub(blade(path.at(from), weapon));
         }
+        Vector3f before = blade(path.at(times[i - 1]), weapon);
         return before.dot(blade) > BOUNCE ? new Vector3f() : new Vector3f(blade).sub(before);
     }
 
@@ -189,8 +201,7 @@ public final class Edge {
 
     private static Vector3f in(double[] pose, Weapon weapon) {
         int at = weapon.flat.at();
-        Vector3f flat =
-                new Vector3f((float) pose[at], (float) pose[at + 1], (float) -pose[at + 2]);
+        Vector3f flat = new Vector3f((float) pose[at], (float) pose[at + 1], (float) -pose[at + 2]);
         return of(blade(pose, weapon), flat.mul(weapon.hand));
     }
 
