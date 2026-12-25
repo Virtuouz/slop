@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.test;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.poi.planner.Site;
+import io.github.virtuouz.slop.poi.planner.data.Floors;
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
@@ -595,7 +596,8 @@ public final class SiteGameTest implements FabricGameTest {
                 List.of(),
                 rules,
                 new Size(new IntRange(7, 15), new IntRange(7, 15), height),
-                1);
+                1,
+                Floors.DEFAULT);
     }
 
     private static SiteRules rules(String kind, List<String> biomes, JsonObject settings) {

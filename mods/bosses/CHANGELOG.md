@@ -1,20 +1,26 @@
 # Unreleased
 
-The base for five bosses of their own. None has its fight yet. Ondine has her model.
+The base for five bosses of their own. None has its fight yet. Aveline, Morwenna, Celophane,
+Ondine and Frater 474 have their models.
 
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine or Frater 474.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
+- Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
 - `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main
   island, after a preview and a confirmation. Nothing does it by itself.
 - From now on the mod remembers which blocks players placed.
-- Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
-  in reach, and takes her farewell before she dies.
+- Celophane has her model: she bows in her weak state until her face is in reach, takes her
+  farewell before she dies, and has the animations for her Doom, which the fight will use.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
 - Force fields, places that pull, push or lift, for the fights to come. `/slop_bosses field place slop_bosses:doom` tries one.
 - Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
   boss has two for trying them out.
+- The world remembers which of these bosses were slain, and each player which fights they were in.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. No scene comes with the mod yet.
+- Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step. Nothing fires one by itself.
+- A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
+  shaders: `/slop_bosses hole`.

@@ -7,6 +7,8 @@
   "entrypoints": {
     "fabric-gametest": [
       "io.github.virtuouz.slop.bosses.test.SharedGameTest",
+      "io.github.virtuouz.slop.bosses.test.BossMemoryGameTest",
+      "io.github.virtuouz.slop.bosses.test.HoleGameTest",
       "io.github.virtuouz.slop.bosses.test.HitboxGameTest",
       "io.github.virtuouz.slop.bosses.test.GroupGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
@@ -18,7 +20,8 @@
       "io.github.virtuouz.slop.bosses.test.PlacedBlocksGameTest",
       "io.github.virtuouz.slop.bosses.test.ResetUnloadGameTest",
       "io.github.virtuouz.slop.bosses.test.FollowerGameTest",
-      "io.github.virtuouz.slop.bosses.test.SceneGameTest"
+      "io.github.virtuouz.slop.bosses.test.SceneGameTest",
+      "io.github.virtuouz.slop.bosses.test.BeamGameTest"
     ]
   }
 }

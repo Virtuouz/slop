@@ -1,5 +1,7 @@
 # Unreleased
 
+- The world remembers which minibosses were slain, by mob and rank, and each player which fights
+  they were in.
 - With Slop Combat installed, Netherite and Nether Star bosses take less damage, so that their
   fights last about as long as without it (`combat_health_percent` in `tiers`: 55 and 25), and the
   Charnel Titan's weak state is shorter.

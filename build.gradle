@@ -1,0 +1,12 @@
+// Builds every mod and puts the finished jars into dist/. The core is inside each of them.
+// What else is in that folder, such as jars of older versions, is removed.
+tasks.register('jars', Sync) {
+    group = 'build'
+    description = 'Builds all mods and puts their jars into dist/.'
+
+    subprojects.findAll { it.path.startsWith(':mods:') }.each { mod ->
+        evaluationDependsOn(mod.path)
+        from mod.tasks.named('remapJar')
+    }
+    into 'dist'
+}

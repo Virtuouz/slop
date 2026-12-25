@@ -1,0 +1,6 @@
+{
+  "signal": "slop_core_test:thing",
+  "where": { "kind": "counted" },
+  "facts": ["slop_core_test:mine"],
+  "to": "players"
+}

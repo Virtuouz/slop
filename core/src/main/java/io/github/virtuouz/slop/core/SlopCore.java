@@ -1,12 +1,16 @@
 package io.github.virtuouz.slop.core;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.impl.DragonMemory;
+import io.github.virtuouz.slop.core.impl.FactRules;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
 import io.github.virtuouz.slop.core.impl.perf.Recorder;
 import io.github.virtuouz.slop.core.impl.perf.SharedParts;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.packs.PackType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,5 +27,7 @@ public final class SlopCore implements ModInitializer {
         FabricLoader.getInstance().getObjectShare().put(MOD_ID + ":perf", new SharedParts());
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> SlopCommand.register(dispatcher));
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new FactRules());
+        DragonMemory.register();
     }
 }

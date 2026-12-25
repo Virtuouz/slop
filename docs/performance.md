@@ -69,6 +69,7 @@ Columns are `section` (the phase), `row`, `column` and `value`.
 | `server tick without the test's own work` | Leaves out driving the simulated players and encoding their packets, which a real server does on other threads. This is the number that says how the server does |
 | `mod <id>` | The sum of that mod's parts. `minecraft` is only the entity ticks, the chunk source and the handling of player packets, `harness` is the test |
 | `part <id> / <name>` | One part. Its time is its own: a part inside it is not counted again |
+| `packets per player and second` | The six kinds of packet sent most often |
 | `memory` | Memory allocated by all threads, which the garbage collector has to clear |
 | `network` | Packets and bytes per player and second of game time, before and after compression |
 | `check` | What shows that the phase did what it says: mobs alive, swings, hits, resets, chunks |

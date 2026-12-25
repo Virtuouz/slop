@@ -47,7 +47,9 @@ final class Placing {
                         id,
                         ofRoom.requires().entrySet().stream()
                                 .filter(rule ->
-                                        rule.getValue().check().looks() != Check.Looks.AT_THE_MAP)
+                                        rule.getValue().check().looks() == Check.Looks.FOR_ROOMS
+                                                || rule.getValue().check().looks()
+                                                        == Check.Looks.AGAINST_ROOMS)
                                 .toList()));
         int spots = map.spots().size();
         rooms = new String[spots];
@@ -129,8 +131,22 @@ final class Placing {
                 .toList();
     }
 
+    /** The spot as the layout step sees it, with the space its room has or is about to get. */
+    Place at(int spot, Place.Space space) {
+        return at(spot, false, space);
+    }
+
     private Place at(int spot, boolean emptyCounts) {
+        return at(spot, emptyCounts, null);
+    }
+
+    private Place at(int spot, boolean emptyCounts, Place.Space space) {
         return new Place() {
+            @Override
+            public Space space() {
+                return space;
+            }
+
             @Override
             public SpotFacts spot() {
                 return facts.get(spot);

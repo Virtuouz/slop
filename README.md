@@ -1,7 +1,7 @@
 # Slop
 
 Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a shared library
-(`slop_core`) and, under `mods/`, one folder per feature mod.
+([`slop_core`](core/README.md)) and, under `mods/`, one folder per feature mod.
 
 - [Mob Affixes](mods/mob-affixes/README.md): hostile mobs with prefixes, suffixes and miniboss tiers
 - [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger
@@ -33,6 +33,7 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 | Command | What it does |
 |---|---|
 | `./gradlew build` | Format check, compile, unit tests, in-game tests, jars |
+| `./gradlew jars` | Builds all mods, without tests, and puts their jars into `dist/` |
 | `./gradlew spotlessApply` | Fixes formatting |
 | `./gradlew :testbed:runClient` | The game with all mods, Mod Menu and Cloth Config |
 | `./gradlew :testbed:runServer` | A development server with all mods |

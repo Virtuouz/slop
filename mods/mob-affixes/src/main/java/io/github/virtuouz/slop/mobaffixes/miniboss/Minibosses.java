@@ -55,6 +55,7 @@ public final class Minibosses {
     public static void register() {
         Progress.register();
         Rewards.register();
+        BossMemory.register();
         KillLog.register();
         BossStagger.register();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {

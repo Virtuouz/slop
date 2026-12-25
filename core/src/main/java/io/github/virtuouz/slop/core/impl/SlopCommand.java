@@ -9,7 +9,10 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
-/** {@code /slop reload} reads every Slop config file again; {@code /slop perf} measures. */
+/**
+ * {@code /slop reload} reads every Slop config file again; {@code /slop perf} measures; {@link
+ * FactCommand} has the rest.
+ */
 public final class SlopCommand {
     private SlopCommand() {}
 
@@ -20,6 +23,7 @@ public final class SlopCommand {
                         .then(
                                 Commands.literal("reload")
                                         .executes(context -> reload(context.getSource())))
+                        .then(FactCommand.create())
                         .then(PerfCommand.command()));
     }
 
