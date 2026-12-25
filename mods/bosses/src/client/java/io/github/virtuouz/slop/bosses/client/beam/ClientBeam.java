@@ -43,6 +43,9 @@ final class ClientBeam {
 
     private BeamFootprint building;
     private List<GroundPiece> built = new ArrayList<>();
+    // How many of those have their border, and where the work began.
+    private int bordered;
+    private Vec3 from = Vec3.ZERO;
     private int builtFor = -1;
     private int waited;
     private int took;
@@ -99,6 +102,11 @@ final class ClientBeam {
         return clock.phase(age + partialTick);
     }
 
+    /** Whether the ground was worked out once already. */
+    boolean warned() {
+        return !first;
+    }
+
     /** Works on the warning, and takes it up as it is made. */
     void ground(Vec3 near, long nanos) {
         waited++;
@@ -117,6 +125,8 @@ final class ClientBeam {
                             shape.from(age - clock.column()),
                             near);
             built = new ArrayList<>();
+            bordered = 0;
+            from = near;
         }
         if (building == null) {
             return;
@@ -127,17 +137,26 @@ final class ClientBeam {
             built.add(piece);
             burning.putIfAbsent(piece.key(), piece);
         }
+        // The border beside shelter, as soon as all around a piece is known: it shows the way.
+        double known = building.reached() - 2;
+        while (bordered < built.size() && away(built.get(bordered)) < known) {
+            built.set(bordered, built.get(bordered).beside(building.sheltered()));
+            bordered++;
+        }
         // The first warning grows from the player outward; a later one replaces the old whole.
         if (first) {
             warning = built;
         }
         if (building.done()) {
-            var sheltered = building.sheltered();
-            built.replaceAll(piece -> piece.beside(sheltered));
             warning = built;
             first = false;
             building = null;
             took = waited;
         }
+    }
+
+    private double away(GroundPiece piece) {
+        var cell = piece.cell();
+        return Math.hypot(cell.x() + 0.5 - from.x, cell.z() + 0.5 - from.z);
     }
 }

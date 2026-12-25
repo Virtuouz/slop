@@ -96,7 +96,9 @@ public final class ClientBeams {
         }
         BEAMS.values().removeIf(beam -> beam.level != game.level || beam.age >= beam.clock.end());
         for (ClientBeam beam : BEAMS.values()) {
-            beam.ground(game.player.position(), WORK_NANOS / BEAMS.size());
+            // Until its first warning is whole, more: nothing matters as much then.
+            long nanos = beam.warned() ? WORK_NANOS : WORK_NANOS * 5 / 2;
+            beam.ground(game.player.position(), nanos / BEAMS.size());
             hear(game, beam);
             beam.age++;
         }

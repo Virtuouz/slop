@@ -80,6 +80,7 @@ public final class BeamFootprint {
     private final LevelReader level;
     private final Optional<TagKey<Block>> cover;
     private final List<Capsule> capsules;
+    private final Vec3 near;
     // For each capsule, how far the beam has moved and widened until then.
     private final double[] moved;
     // It opens little by little: the first capsule is not as wide as those that follow.
@@ -97,6 +98,7 @@ public final class BeamFootprint {
         this.level = level;
         this.cover = cover;
         this.capsules = capsules;
+        this.near = near;
         moved = new double[capsules.size()];
         for (int i = 1; i < moved.length; i++) {
             moved[i] = moved[i - 1] + apart(capsules.get(i - 1), capsules.get(i));
@@ -113,9 +115,7 @@ public final class BeamFootprint {
         }
         columns.longStream()
                 .mapToObj(c -> new Column(ChunkPos.getX(c), ChunkPos.getZ(c)))
-                .sorted(
-                        Comparator.comparingDouble(
-                                c -> Math.hypot(c.x + 0.5 - near.x, c.z + 0.5 - near.z)))
+                .sorted(Comparator.comparingDouble(c -> away(c, near)))
                 .forEach(left::add);
     }
 
@@ -149,6 +149,15 @@ public final class BeamFootprint {
 
     public boolean done() {
         return left.isEmpty();
+    }
+
+    /** Everything closer to where it began than this is worked out. */
+    public double reached() {
+        return left.isEmpty() ? Double.MAX_VALUE : away(left.peek(), near);
+    }
+
+    private static double away(Column column, Vec3 near) {
+        return Math.hypot(column.x + 0.5 - near.x, column.z + 0.5 - near.z);
     }
 
     public List<Cell> cells() {

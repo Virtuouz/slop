@@ -78,6 +78,8 @@ public final class CelophaneFace {
     // The crack as it stands beside the middle of her face, and how wide its halves swing.
     private static final float CRACK = 0.03F;
     private static final float SWING = 34;
+    // Just before her opened face, from the pivot.
+    private static final float FRONT = -AHEAD - 0.7F;
 
     private CelophaneFace() {}
 
@@ -219,8 +221,14 @@ public final class CelophaneFace {
         glow(buffer, at, 0, 0, -0.4F, wide * 1.3F, tall, argb(Math.min(1, 1.4F * lit), 0xFF8AE0));
         float heart = Math.max(point, Math.min(1, 1.6F * lit));
         glow(buffer, at, 0, 0, -0.45F, wide * 0.7F, tall * 0.8F, argb(heart, 0xFFFFFF));
+        // And before her face, where the halves can't hide it when she turns.
+        float slit = Mth.lerp(point, 0.08F + 0.26F * open, 0.3F);
+        float high = Mth.lerp(point, 1.5F * (0.4F + 0.6F * open), 0.3F);
+        glow(buffer, at, 0, 0, FRONT, slit * 2.6F, high * 1.15F, argb(0.8F * lit, 0xB050FF));
+        glow(buffer, at, 0, 0, FRONT, slit * 1.3F, high, argb(Math.min(1, 1.2F * lit), 0xFF8AE0));
+        glow(buffer, at, 0, 0, FRONT, slit * 0.6F, high * 0.85F, argb(heart, 0xFFFFFF));
         float spread = 1.4F + 3.2F * strength;
-        glow(buffer, at, 0, 0, -0.9F, spread, spread, argb(0.55F * strength, 0xD080FF));
+        glow(buffer, at, 0, 0, FRONT, spread, spread, argb(0.4F * strength, 0xD080FF));
         BufferUploader.drawWithShader(buffer.buildOrThrow());
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
@@ -290,7 +298,7 @@ public final class CelophaneFace {
         float y = Mth.sin(angle);
         float dx = -y * wide / 2;
         float dy = x * wide / 2;
-        float z = -0.95F;
+        float z = FRONT;
         int gone = color & 0xFFFFFF;
         buffer.addVertex(at, x * from + dx, y * from + dy, z).setColor(color);
         buffer.addVertex(at, x * from - dx, y * from - dy, z).setColor(color);

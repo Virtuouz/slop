@@ -291,7 +291,12 @@ final class SkyBeamRenderer {
     /** What it leaves on the ground: cracks that glow, and cool down until she stands there. */
     static void cracks(Mesh mesh, ClientBeam beam, float age, boolean soft) {
         var clock = beam.clock;
-        double left = 1 - Math.clamp((age - clock.fire()) / Math.max(1, clock.end() - clock.fire()), 0, 1);
+        double left =
+                1
+                        - Math.clamp(
+                                (age - clock.fire()) / Math.max(1, clock.end() - clock.fire()),
+                                0,
+                                1);
         if (left <= 0) {
             return;
         }
