@@ -12,7 +12,10 @@
     "client": ["io.github.virtuouz.slop.core.client.SlopCoreClient"],
     "modmenu": ["io.github.virtuouz.slop.core.client.SlopCoreModMenu"]
   },
-  "mixins": ["slop_core.mixins.json"],
+  "mixins": [
+    "slop_core.mixins.json",
+    { "config": "slop_core.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "~${minecraft}",

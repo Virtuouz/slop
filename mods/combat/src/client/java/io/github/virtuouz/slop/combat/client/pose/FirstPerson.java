@@ -37,6 +37,7 @@ public final class FirstPerson {
             float partialTick,
             InteractionHand hand,
             ItemStack stack,
+            float lowered,
             PoseStack poseStack,
             MultiBufferSource buffers,
             int light,
@@ -62,7 +63,7 @@ public final class FirstPerson {
         }
         Frame frame = main ? shown.frame() : shown.off();
         if (frame != null && posable(player, hand, stack)) {
-            weapon(player, stack, frame, shown.flash(), arm, poseStack, buffers, light);
+            weapon(player, stack, frame, lowered, shown.flash(), arm, poseStack, buffers, light);
         } else {
             vanilla.run();
         }
@@ -102,6 +103,7 @@ public final class FirstPerson {
             AbstractClientPlayer player,
             ItemStack stack,
             Frame frame,
+            float lowered,
             double flash,
             HumanoidArm arm,
             PoseStack poseStack,
@@ -115,7 +117,9 @@ public final class FirstPerson {
                         : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
         ItemGrip item = ItemGrip.of(player, stack, context, left);
         float weight = (float) frame.weight();
-        Vector3f rest = new Vector3f(side * REST.x, REST.y, REST.z).add(item.grip());
+        // The game lowers the item after an attack. What shows of its pose does as well.
+        Vector3f rest =
+                new Vector3f(side * REST.x, REST.y - 0.6F * lowered, REST.z).add(item.grip());
         Vector3f grip = rest.lerp(ItemGrip.vector(frame.hand(), side, 1, -1), weight);
         Vector3f blade = ItemGrip.vector(frame.blade(), side, 1, -1);
         Quaternionf turn =

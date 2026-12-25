@@ -2,18 +2,24 @@ package io.github.virtuouz.slop.core.client;
 
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.core.impl.effect.EffectsPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
-/** Makes the particles of the server's drawings. */
 public final class SlopCoreClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        // Vanilla draws a line as long as it is, off the screen if need be. Slop Tooltips wraps.
+        if (!FabricLoader.getInstance().isModLoaded("slop_tooltips")) {
+            TooltipLines.wrapWith(LineWrap::wrap);
+        }
+        // The particles of the server's drawings.
         ClientPlayNetworking.registerGlobalReceiver(
                 EffectsPayload.TYPE,
                 (payload, context) -> show(payload, context.client().level, context.player()));
