@@ -1,9 +1,9 @@
 package io.github.virtuouz.slop.core.impl.gear;
 
-import io.github.virtuouz.slop.core.api.gear.GearPiece;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.GearPiece;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

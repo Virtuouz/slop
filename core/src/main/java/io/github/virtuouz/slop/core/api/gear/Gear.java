@@ -1,12 +1,12 @@
 package io.github.virtuouz.slop.core.api.gear;
 
-import net.minecraft.world.item.ItemStack;
 import io.github.virtuouz.slop.core.impl.gear.GearMods;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The gear of all mods together. The core does nothing with gear until a mod registers itself here:

@@ -56,9 +56,7 @@ public final class ArmorGemGameTest implements FabricGameTest, ModInitializer, G
                 stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                         .copyTag()
                         .getString(KEY);
-        return gem.isEmpty()
-                ? List.of()
-                : List.of(new Chest(stack, ResourceLocation.parse(gem)));
+        return gem.isEmpty() ? List.of() : List.of(new Chest(stack, ResourceLocation.parse(gem)));
     }
 
     private record Chest(ItemStack stack, ResourceLocation gem) implements GearPiece {

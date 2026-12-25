@@ -1,10 +1,10 @@
 package io.github.virtuouz.slop.weapons.impl;
 
-import io.github.virtuouz.slop.core.api.gear.GearSlot;
-import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
@@ -178,7 +178,11 @@ public final class Weapons {
                                 Gear.effect(registries, rolled.id())
                                         .filter(found ->
                                                 found.oneHanded()
-                                                        && GearEffect.unable(found, GearSlot.WEAPON, true).isEmpty())
+                                                        && GearEffect.unable(
+                                                                        found,
+                                                                        GearSlot.WEAPON,
+                                                                        true)
+                                                                .isEmpty())
                                         .isPresent());
         if (effect || data.gems().isEmpty()) {
             return effect;
@@ -275,8 +279,7 @@ public final class Weapons {
         List<EffectShare> costs = new ArrayList<>();
         boolean broken = isBroken(stack);
         rolled.forEach((id, share) -> {
-            Optional<EffectData> effect =
-                    Gear.effect(registries, id);
+            Optional<EffectData> effect = Gear.effect(registries, id);
             if (effect.isEmpty()) {
                 return;
             }

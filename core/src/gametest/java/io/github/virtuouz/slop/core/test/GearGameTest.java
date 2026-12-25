@@ -55,6 +55,10 @@ public final class GearGameTest implements FabricGameTest {
         health(helper, pig, 6);
 
         // A swing with a bare hand does 1, and the core's own hook adds the effect.
+        // Ticked first, so that the swing is a full one.
+        for (int i = 0; i < 20; i++) {
+            player.doTick();
+        }
         pig.invulnerableTime = 0;
         player.attack(pig);
         health(helper, pig, 2);
@@ -65,35 +69,55 @@ public final class GearGameTest implements FabricGameTest {
     public void theSameEffectOnASecondPieceCountsHalf(GameTestHelper helper) {
         ServerPlayer player = join(helper);
         LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, TARGET);
-        wear(player, EquipmentSlot.HEAD, TestGear.piece(new ItemStack(Items.LEATHER_HELMET), "thorn", 2));
+        wear(
+                player,
+                EquipmentSlot.HEAD,
+                TestGear.piece(new ItemStack(Items.LEATHER_HELMET), "thorn", 2));
         wear(player, EquipmentSlot.CHEST, TestGear.piece(chest(), "thorn", 4, "vigor", 4));
-        wear(player, EquipmentSlot.LEGS, TestGear.piece(new ItemStack(Items.LEATHER_LEGGINGS), "vigor", 6));
+        wear(
+                player,
+                EquipmentSlot.LEGS,
+                TestGear.piece(new ItemStack(Items.LEATHER_LEGGINGS), "vigor", 6));
         // Once, with 4 and half of 2.
         Effects.fire(USE, player, pig);
         health(helper, pig, 5);
-        helper.runAfterDelay(2, () -> {
-            // 20, and 6 and half of 4.
-            health(helper, player.getMaxHealth(), 28);
-            wear(player, EquipmentSlot.LEGS, ItemStack.EMPTY);
-            helper.runAfterDelay(2, () -> {
-                health(helper, player.getMaxHealth(), 24);
-                done(helper, player);
-            });
-        });
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    // 20, and 6 and half of 4.
+                    health(helper, player.getMaxHealth(), 28);
+                    wear(player, EquipmentSlot.LEGS, ItemStack.EMPTY);
+                    helper.runAfterDelay(
+                            2,
+                            () -> {
+                                health(helper, player.getMaxHealth(), 24);
+                                done(helper, player);
+                            });
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void anEffectForAnotherSlotSleeps(GameTestHelper helper) {
         ServerPlayer player = join(helper);
-        wear(player, EquipmentSlot.FEET, TestGear.piece(new ItemStack(Items.LEATHER_BOOTS), "head_only", 8));
-        helper.runAfterDelay(2, () -> {
-            health(helper, player.getMaxHealth(), 20);
-            wear(player, EquipmentSlot.HEAD, TestGear.piece(new ItemStack(Items.LEATHER_HELMET), "head_only", 8));
-            helper.runAfterDelay(2, () -> {
-                health(helper, player.getMaxHealth(), 28);
-                done(helper, player);
-            });
-        });
+        wear(
+                player,
+                EquipmentSlot.FEET,
+                TestGear.piece(new ItemStack(Items.LEATHER_BOOTS), "head_only", 8));
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    health(helper, player.getMaxHealth(), 20);
+                    wear(
+                            player,
+                            EquipmentSlot.HEAD,
+                            TestGear.piece(new ItemStack(Items.LEATHER_HELMET), "head_only", 8));
+                    helper.runAfterDelay(
+                            2,
+                            () -> {
+                                health(helper, player.getMaxHealth(), 28);
+                                done(helper, player);
+                            });
+                });
     }
 
     // A batch of its own: it changes the config.
@@ -124,7 +148,10 @@ public final class GearGameTest implements FabricGameTest {
 
         // The same gem works once, and a weapon's gem doesn't work in armor.
         wear(player, EquipmentSlot.CHEST, gem(chest(), "first"));
-        wear(player, EquipmentSlot.LEGS, gem(new ItemStack(Items.LEATHER_LEGGINGS), "weapons_only"));
+        wear(
+                player,
+                EquipmentSlot.LEGS,
+                gem(new ItemStack(Items.LEATHER_LEGGINGS), "weapons_only"));
         count(helper, player, 1);
         done(helper, player);
     }
