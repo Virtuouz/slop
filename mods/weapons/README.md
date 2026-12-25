@@ -66,11 +66,34 @@ loot tables and boss rewards as an enchanting table of that level would.
 
 The weapons were never made, they grew: a spine, a jaw, a fang, a talon, a ram skull, a rib cage.
 Each blade and handle has its own shape, the material gives the color, and they grow with the tier:
-thorns at II, an eye that opens at III, veins at IV, a second eye and feelers at V. Tiers IV and V
-are held 10% and 15% larger; reach doesn't change.
+thorns at II, an eye that opens at III, veins at IV, a second eye and feelers at V.
 
 A data pack's new blade or handle shows as a plain blank until a resource pack draws it, and a new
 material takes the `color` in its data. How to change or add looks is in [art](art/README.md).
+
+### Size in the hand
+
+A weapon is held raised, so that it shows from the front and side. How large it looks there is its
+size; reach, damage and hit areas don't change, nor does the first person view or the inventory.
+
+| Size | Sword and hammer | Dagger | Who has it |
+|---|---|---|---|
+| `slop_weapons:normal` | 1 | 1 | tiers I to III, and every dagger |
+| `slop_weapons:large` | 1.35 | 1.25 | swords and hammers of tiers IV and V |
+| `slop_weapons:huge` | 1.7 | 1.5 | nothing by itself; it waits for named weapons |
+
+At normal size tiers IV and V are still 10% and 15% larger. A size takes the place of that extra in
+the third person, so a large weapon is 1.35 times at either tier; the first person view keeps it.
+
+A weapon's size is the one on the item, else its weapon type's for its tier (`sizes` in
+`weapon_type`, such as `{ "4": "slop_weapons:large" }`), else normal. On the item it is the
+component `slop_weapons:size`, such as `/give @p slop_weapons:sword[slop_weapons:size="huge"]`.
+`/slopweapons size <size>` sets it on the weapon in your main hand (`default` removes it), and a
+named weapon's file and the loot function take `size`.
+
+A size is a file, `data/<pack>/slop_weapons/size/<name>.json`, with a `factor` and, if some weapons
+differ, `items`: `{ "factor": 1.35, "items": { "slop_weapons:dagger": 1.25 } }`. A size that isn't
+there counts as normal, and the log says so once.
 
 ## Rolled weapons
 
@@ -317,6 +340,6 @@ that already exist are updated when they are next in a player's inventory.
 A material's `swap_cost` (0 to 64, default 4) is what a swap takes at the workbench.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `part`, `material`, `rarity`,
-`effect`, `gem`, `named` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
+`effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file with a mistake is skipped and the log names it.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md).

@@ -62,7 +62,10 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
                                                     .forGetter(f -> f.type),
                                             ResourceLocation.CODEC
                                                     .optionalFieldOf("named")
-                                                    .forGetter(f -> f.named)))
+                                                    .forGetter(f -> f.named),
+                                            Codec.STRING
+                                                    .optionalFieldOf("size")
+                                                    .forGetter(f -> f.size)))
                             .apply(i, WeaponLootFunction::new));
 
     private static final LootItemFunctionType<WeaponLootFunction> TYPE =
@@ -72,16 +75,19 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
     private final Optional<ResourceLocation> type;
 
     private final Optional<ResourceLocation> named;
+    private final Optional<String> size;
 
     private WeaponLootFunction(
             List<LootItemCondition> conditions,
             TierRange tiers,
             Optional<ResourceLocation> type,
-            Optional<ResourceLocation> named) {
+            Optional<ResourceLocation> named,
+            Optional<String> size) {
         super(conditions);
         this.tiers = tiers;
         this.type = type;
         this.named = named;
+        this.size = size;
     }
 
     static void register() {
@@ -105,6 +111,10 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
                 .map(weapon ->
                         Enchanting.found(
                                 weapon, context.getLevel().registryAccess(), context.getRandom()))
+                .map(weapon -> {
+                    size.ifPresent(name -> weapon.set(WeaponComponent.SIZE, name));
+                    return weapon;
+                })
                 .orElse(ItemStack.EMPTY);
     }
 }

@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.weapons.impl.data;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 
@@ -10,6 +12,7 @@ import net.minecraft.tags.TagKey;
  *
  * @param item the item that is this kind of weapon
  * @param blades the parts that fit, for making weapons
+ * @param sizes the size a tier is held at, by the tier's number; other tiers are normal
  */
 public record WeaponType(
         ResourceLocation item,
@@ -18,7 +21,14 @@ public record WeaponType(
         boolean twoHanded,
         TagKey<Part> blades,
         TagKey<Part> handles,
-        int weight) {
+        int weight,
+        Map<String, String> sizes) {
+
+    private static final Codec<String> TIER =
+            Codec.STRING.validate(tier ->
+                    tier.matches("[1-5]")
+                            ? DataResult.success(tier)
+                            : DataResult.error(() -> "sizes: not a tier from 1 to 5: " + tier));
 
     static final Codec<WeaponType> CODEC =
             DataCodecs.strict(
@@ -44,7 +54,10 @@ public record WeaponType(
                                                     .forGetter(WeaponType::handles),
                                             Codec.intRange(0, 1_000_000)
                                                     .optionalFieldOf("weight", 10)
-                                                    .forGetter(WeaponType::weight))
+                                                    .forGetter(WeaponType::weight),
+                                            Codec.unboundedMap(TIER, Codec.STRING)
+                                                    .optionalFieldOf("sizes", Map.of())
+                                                    .forGetter(WeaponType::sizes))
                                     .apply(i, WeaponType::new)),
                     "item",
                     "attack_speed",
@@ -52,5 +65,6 @@ public record WeaponType(
                     "two_handed",
                     "blades",
                     "handles",
-                    "weight");
+                    "weight",
+                    "sizes");
 }

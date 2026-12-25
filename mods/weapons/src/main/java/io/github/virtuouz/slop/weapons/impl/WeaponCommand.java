@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.api.score.Tiers;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -21,12 +22,15 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * {@code /slopweapons give <tiers> [type]} gives the operator who runs it a rolled weapon, {@code
- * /slopweapons named <id>} a named one.
+ * /slopweapons named <id>} a named one. {@code /slopweapons size <size>} sets the size the weapon
+ * in their main hand is held at.
  */
 public final class WeaponCommand {
     private static final String TIERS = "tiers";
     private static final String TYPE = "type";
     private static final String NAMED = "id";
+    private static final String SIZE = "size";
+    private static final String DEFAULT_SIZE = "default";
 
     private WeaponCommand() {}
 
@@ -37,7 +41,8 @@ public final class WeaponCommand {
                                 .requires(
                                         source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.literal("give").then(tiers()))
-                                .then(Commands.literal("named").then(named()))));
+                                .then(Commands.literal("named").then(named()))
+                                .then(Commands.literal("size").then(size()))));
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> tiers() {
@@ -77,6 +82,57 @@ public final class WeaponCommand {
                                 builder))
                 .executes(context ->
                         giveNamed(context, ResourceLocationArgument.getId(context, NAMED)));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> size() {
+        // Not an ID argument, which would read a bare name as one of vanilla's.
+        return Commands.argument(SIZE, StringArgumentType.greedyString())
+                .suggests((context, builder) ->
+                        SharedSuggestionProvider.suggest(
+                                Stream.concat(
+                                        Stream.of(DEFAULT_SIZE, Sizes.NORMAL.toString()),
+                                        sizes(context.getSource())),
+                                builder))
+                .executes(WeaponCommand::resize);
+    }
+
+    private static Stream<String> sizes(CommandSourceStack source) {
+        return source.registryAccess()
+                .lookupOrThrow(WeaponRegistries.SIZES)
+                .listElementIds()
+                .map(key -> key.location().toString());
+    }
+
+    private static int resize(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        ItemStack held = player.getMainHandItem();
+        if (!(held.getItem() instanceof WeaponItem)) {
+            source.sendFailure(Component.translatable("commands.slop_weapons.size.no_weapon"));
+            return 0;
+        }
+        String name = StringArgumentType.getString(context, SIZE);
+        if (name.equals(DEFAULT_SIZE)) {
+            held.remove(WeaponComponent.SIZE);
+        } else {
+            String full = Sizes.full(name);
+            if (!full.equals(Sizes.NORMAL.toString()) && sizes(source).noneMatch(full::equals)) {
+                source.sendFailure(
+                        Component.translatable("commands.slop_weapons.size.unknown", name));
+                return 0;
+            }
+            held.set(WeaponComponent.SIZE, full);
+        }
+        Component weapon = held.getDisplayName();
+        source.sendSuccess(
+                () ->
+                        Component.translatable(
+                                "commands.slop_weapons.size",
+                                weapon,
+                                Sizes.wanted(held, source.registryAccess())),
+                true);
+        return 1;
     }
 
     private static int giveNamed(CommandContext<CommandSourceStack> context, ResourceLocation id)

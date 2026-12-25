@@ -1,11 +1,9 @@
 {
-  "parent": "minecraft:item/handheld",
+  "parent": "slop_weapons:item/held_weapon",
   "textures": {
     "layer0": "slop_weapons:item/dagger"
   },
   "display": {
-    "thirdperson_righthand": { "rotation": [27.8, -29.6, 33.2], "translation": [1.18, 4.15, 5.06], "scale": [1.05, 1.05, 1.05] },
-    "thirdperson_lefthand": { "rotation": [-152.2, 29.6, 146.8], "translation": [1.18, 4.15, 5.06], "scale": [1.05, 1.05, 1.05] },
     "firstperson_righthand": { "rotation": [0, -72, 22], "translation": [0.4, 4.4, 0.4], "scale": [0.46, 0.46, 0.46] },
     "firstperson_lefthand": { "rotation": [0, 72, -22], "translation": [0.4, 4.4, 0.4], "scale": [0.46, 0.46, 0.46] }
   }

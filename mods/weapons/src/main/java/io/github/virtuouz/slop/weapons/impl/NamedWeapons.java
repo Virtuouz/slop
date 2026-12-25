@@ -58,6 +58,7 @@ public final class NamedWeapons {
                                 List.of(),
                                 Optional.of(id),
                                 WeaponData.VERSION)));
+        named.size().ifPresent(size -> stack.set(WeaponComponent.SIZE, size));
         Weapons.refresh(stack, registries);
         return Optional.of(stack);
     }
