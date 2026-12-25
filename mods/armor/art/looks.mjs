@@ -61,6 +61,7 @@ export const bone = {
     hide: surface([84, 62, 50], [58, 42, 36], { foot: 0.85 }),
     wrap: (f, w, h, r) => { const b = surface([92, 60, 54], [58, 36, 38])(f, w, h, r); return (x, y) => { const c = b(x, y); return (y + (x >> 1)) % 3 === 0 ? [...sh(c.slice(0, 3), 0.62), 0] : c; }; },
     cloth: (tear) => cloth([88, 32, 40], tear),
+    vein: () => () => [201, 58, 52, 0.8],
     glow: (f, w, h, r) => () => [...mix(MARROW, MARROW_HOT, r() * r()), 1],
 };
 

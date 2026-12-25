@@ -1,12 +1,17 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.Shell;
+import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -16,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * How heavy armor is. Two item tags say it for a piece, and the worn pieces together make the
  * weight that counts. What it changes is done by the combat engine, see {@link ArmorWeight}.
  */
-public enum Weight {
+public enum Weight implements StringRepresentable {
     LIGHT,
     MEDIUM,
     HEAVY;
@@ -39,8 +44,19 @@ public enum Weight {
         });
     }
 
-    /** The weight of one piece. In both tags or in none, it is medium. */
+    /**
+     * The weight of one piece. Our own armor weighs what its shell does. Other armor in both tags
+     * or in none is medium.
+     */
     public static Weight of(ItemStack stack) {
+        if (stack.getItem() instanceof ShellArmor) {
+            HolderLookup.Provider registries = ArmorRegistries.current();
+            return registries == null
+                    ? MEDIUM
+                    : Shells.shell(registries, ShellArmor.fit(stack).shell())
+                            .map(Shell::weight)
+                            .orElse(MEDIUM);
+        }
         boolean light = stack.is(LIGHT_PIECES);
         return light == stack.is(HEAVY_PIECES) ? MEDIUM : light ? LIGHT : HEAVY;
     }
@@ -66,6 +82,11 @@ public enum Weight {
             case MEDIUM -> ArmorWeight.NONE;
             case HEAVY -> settings.heavy();
         };
+    }
+
+    @Override
+    public String getSerializedName() {
+        return key();
     }
 
     String key() {

@@ -14,7 +14,8 @@ export class Suit extends Model {
         const n = size.map((v) => Math.max(1, Math.round(v)));
         this.cube(bone, at.map((v, i) => v - n[i] / 2), n, mat, o);
         Object.assign(this.bones.find((b) => b.name === bone).cubes.at(-1),
-            { grow: size.map((v, i) => (v - n[i]) / 2), trim: o.trim || 0 });
+            // piece: which of the four items it belongs to. soft: cloth that bends with the limb. back: hidden by a cape.
+            { grow: size.map((v, i) => (v - n[i]) / 2), trim: o.trim || 0, piece: o.piece ?? this.piece, soft: o.soft, back: o.back ?? this.back });
         return this;
     }
 
@@ -88,7 +89,7 @@ const hair = (f, x, y, w, h) => {
 /** The wearer: a plain figure of our own, with limbs that bend at elbow and knee. slim: arms three wide. */
 export function wearer(slim) {
     const m = new Suit('wearer', 256, 256, 7);
-    const aw = slim ? 3 : 4, ax = 4 + aw / 2, top = slim ? 21.5 : 22;
+    const aw = slim ? 3 : 4, ax = 4 + aw / 2, top = 22;
     m.arm = { w: aw, x: ax, out: 4 + aw };
     m.bone('root', null, [0, 0, 0]).bone('body', 'root', [0, 24, 0]).bone('head', 'root', [0, 24, 0]);
     m.bone('skirt_front', 'body', [0, 13, -2]).bone('skirt_back', 'body', [0, 13, 2]);

@@ -1,0 +1,8 @@
+{
+  "does": "spare_arrows",
+  "material": {
+    "item": "minecraft:arrow"
+  },
+  "cost": 1,
+  "found": 0
+}

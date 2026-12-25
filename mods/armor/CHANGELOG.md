@@ -1,5 +1,8 @@
 # Unreleased
 
+- Armor of our own: the families Bone (heavy) and Rift (light), with a look for each of the five tiers
+  and bonuses for two and four pieces.
+- Eight linings, and swapping shells and linings. For now with `/sloparmor refit`.
 - Armor is light, medium or heavy, which with Slop Combat changes rolls, stamina and blocks. Leather
   and chainmail are light, iron is heavy, everything else is medium and plays as before.
 - Vanilla's and other mods' armor rolls a rarity, effects and gem slots: found, traded, crafted,

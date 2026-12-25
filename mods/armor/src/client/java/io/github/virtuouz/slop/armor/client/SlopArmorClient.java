@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.armor.client;
 
+import io.github.virtuouz.slop.armor.client.shell.ShellRenderer;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorSettings;
 import io.github.virtuouz.slop.armor.impl.ArmorTooltip;
@@ -18,6 +19,7 @@ public final class SlopArmorClient implements ClientModInitializer {
             var level = Minecraft.getInstance().level;
             return level == null ? null : level.registryAccess();
         });
+        ShellRenderer.register();
         SettingsReceiver.register(ArmorSettings.synced());
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (context.registries() != null && !lines.isEmpty()) {

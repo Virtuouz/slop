@@ -1,0 +1,106 @@
+// node export.mjs [family]: writes the models and textures of the families into the mod.
+//
+// A model is a list of boxes in the pixels of the player model's own parts, the way the game counts them: x to the
+// wearer's left, y down, z backward. Boxes are whole cubes; only the faces somebody can see are drawn.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { FACES, png } from '../../mob-affixes/art/scripts/lib.mjs';
+import { Suit } from './suit.mjs';
+import { bone } from './bone.mjs';
+import { rift } from './rift.mjs';
+
+const assets = fileURLToPath(new URL('../src/main/resources/assets/slop_armor/', import.meta.url));
+const families = { bone, rift };
+const PIECES = ['helmet', 'chestplate', 'leggings', 'boots'];
+// Order and names as in ShellModel.Limb. A joint is where the limb bends, down from the part's own top.
+const PARTS = {
+    head: { at: [0, 24], top: 32 }, body: { at: [0, 24], top: 24, joint: 8 },
+    arm_r: { at: [5, 22], top: 24, joint: 6 }, arm_l: { at: [-5, 22], top: 24, joint: 6 },
+    leg_r: { at: [2, 12], top: 12, joint: 6 }, leg_l: { at: [-2, 12], top: 12, joint: 6 },
+    skirt_front: { at: [0, 13, -2], top: 13 }, skirt_back: { at: [0, 13, 2], top: 13 },
+};
+const NAMES = Object.keys(PARTS), SIDES = Object.keys(FACES);
+const r2 = (v) => Math.round(v * 100) / 100 + 0;
+
+/** Packs the boxes that count into one texture. */
+function boxes(make) {
+    const all = [make(false), make(true)].flatMap((m, slim) => m.bones.flatMap((b) => {
+        const arm = b.name.includes('arm_');
+        return slim && !arm ? [] : b.cubes.filter((c) => c.piece).map((c) => ({ ...c, bone: b.name, only: arm ? 1 + slim : 0 }));
+    }));
+    let height = 32, m;
+    for (;;) {
+        m = new Suit('export', 256, height, 7);
+        for (const c of all) {
+            if (!m.bones.some((b) => b.name === c.bone + c.only)) m.bone(c.bone + c.only, null, [0, 0, 0]);
+            m.bones.find((b) => b.name === c.bone + c.only).cubes.push(c);
+        }
+        try { m.pack(); return m; } catch (e) { if (e.message !== 'texture full') throw e; height *= 2; }
+    }
+}
+
+const part = (c) => c.bone.replace('forearm', 'arm').replace('shin', 'leg');
+/** How far down the bend a box rides, from 0 above it to 4 below. */
+function level(c, y) {
+    const { joint, top } = PARTS[part(c)];
+    return joint ? Math.max(0, Math.min(4, Math.round(top - y - (joint - 2)))) : 0;
+}
+
+for (const [name, suit] of Object.entries(families)) {
+    if (process.argv[2] && process.argv[2] !== name) continue;
+    for (let tier = 1; tier <= 5; tier++) {
+        const m = boxes((slim) => suit(tier, slim)), quads = m.quads(), by = new Map();
+        for (const q of quads) by.set(q.c, [...(by.get(q.c) ?? []), q]);
+        const px = (q, i, j) => ((q.uv[1] + j) * m.tw + q.uv[0] + i) * 4 + 3;
+        const each = (q, f) => { for (let j = 0; j < q.uv[3]; j++) for (let i = 0; i < q.uv[2]; i++) f(px(q, i, j)); };
+        const info = [...by].map(([c, qs]) => {
+            const mid = [0, 1, 2].map((i) => qs.flatMap((q) => q.p).reduce((n, p) => n + p[i], 0) / 24);
+            let solid = true;
+            for (const q of qs) each(q, (k) => { if (!m.tex[k]) solid = false; });
+            const axes = ['east', 'up', 'south'].map((f) => qs.find((q) => q.face === f).n);
+            const half = c.size.map((v, i) => v / 2 + c.grow[i]);
+            return { c, qs, mid, solid, axes, half };
+        });
+        const inside = (b, p) => b.axes.every((n, i) => Math.abs(n[0] * (p[0] - b.mid[0]) + n[1] * (p[1] - b.mid[1]) + n[2] * (p[2] - b.mid[2])) < b.half[i] + 0.01);
+        let faces = 0, far = 0, farFaces = 0;
+        const list = info.map((b) => {
+            const { c, mid, qs } = b, P = PARTS[part(c)], l = level(c, mid[1]);
+            const near = info.filter((o) => o !== b && o.solid && o.c.piece === c.piece && o.c.only === c.only && part(o.c) === part(c));
+            let mask = 0, bright = 0, faint = 0, n = 0;
+            for (const q of qs) {
+                let seen = false;
+                for (let i = 0; i <= 4 && !seen; i++) for (let j = 0; j <= 4 && !seen; j++) {
+                    const u = 0.04 + i * 0.23, v = 0.04 + j * 0.23;
+                    const at = [0, 1, 2].map((k) => q.p[0][k] + (q.p[1][k] - q.p[0][k]) * u + (q.p[3][k] - q.p[0][k]) * v + q.n[k] * 0.03);
+                    seen = !near.some((o) => inside(o, at));
+                }
+                let some = false, top = 0;
+                each(q, (k) => { if (m.tex[k]) some = true; top = Math.max(top, m.glow[k]); faint += m.glow[k] / 255; n++; });
+                if (!seen && !c.soft || !some) continue;
+                const bit = 1 << SIDES.indexOf(q.face);
+                mask |= bit;
+                faces++;
+                if (top > 90) bright |= bit;
+            }
+            const s = b.half.map((v) => v * 2).sort((x, y) => y - x);
+            const large = c.soft || s[0] * s[1] >= 5.5 || s[0] >= 4.5 || (bright && s[0] * s[1] >= 1.4);
+            if (large && c.only !== 2) { far++; farFaces += mask.toString(2).replaceAll('0', '').length; }
+            const rot = c.rotation, [ax, ay, az = 0] = P.at;
+            return [
+                NAMES.indexOf(part(c)), l, PIECES.indexOf(c.piece), c.only,
+                (c.trim ? 1 : 0) | (c.soft ? 2 : 0) | (c.back ? 4 : 0) | (large ? 8 : 0),
+                ...[ax - mid[0], ay - mid[1], mid[2] - az].map(r2), ...b.half.map(r2),
+                ...[-rot[0], -rot[1], rot[2]].map(r2), ...c.size, ...c.uv, mask, bright, Math.round((faint / n) * 15),
+            ];
+        }).filter((b) => b.at(-3));
+        const dir = `${assets}shell_models/`, tex = `${assets}textures/entity/shell/`;
+        fs.mkdirSync(dir, { recursive: true });
+        fs.mkdirSync(tex, { recursive: true });
+        fs.writeFileSync(`${dir}${name}_${tier}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
+        fs.writeFileSync(`${tex}${name}_${tier}.png`, png(m.tw, m.th, m.tex));
+        const glow = new Uint8ClampedArray(m.glow.length);
+        for (let i = 0; i < glow.length; i += 4) if (m.glow[i + 3] > 90) { const k = m.glow[i + 3] / 255; glow.set([m.glow[i] * k, m.glow[i + 1] * k, m.glow[i + 2] * k, 255], i); }
+        fs.writeFileSync(`${tex}${name}_${tier}_glow.png`, png(m.tw, m.th, glow));
+        console.log(name, tier, `${list.length} boxes, ${faces} of ${list.length * 6} faces, texture ${m.used} of ${m.th} rows; far ${far} boxes, ${farFaces} faces`);
+    }
+}

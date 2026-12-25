@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_armor:bone_chestplate",
+  "pattern": [
+    "D D",
+    "DBD",
+    "DBD"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bone_block"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "slop_armor:shell_chestplate",
+    "count": 1,
+    "components": {
+      "slop_armor:fit": {
+        "shell": "slop_armor:bone"
+      },
+      "minecraft:max_damage": 528,
+      "minecraft:attribute_modifiers": {
+        "modifiers": [
+          {
+            "type": "minecraft:generic.armor",
+            "id": "minecraft:armor.chestplate",
+            "amount": 8.0,
+            "operation": "add_value",
+            "slot": "chest"
+          },
+          {
+            "type": "minecraft:generic.armor_toughness",
+            "id": "minecraft:armor.chestplate",
+            "amount": 2.0,
+            "operation": "add_value",
+            "slot": "chest"
+          }
+        ]
+      }
+    }
+  }
+}

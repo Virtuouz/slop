@@ -3,6 +3,10 @@
     "minecraft:netherite_helmet",
     "minecraft:netherite_chestplate",
     "minecraft:netherite_leggings",
-    "minecraft:netherite_boots"
+    "minecraft:netherite_boots",
+    "slop_armor:shell_helmet",
+    "slop_armor:shell_chestplate",
+    "slop_armor:shell_leggings",
+    "slop_armor:shell_boots"
   ]
 }

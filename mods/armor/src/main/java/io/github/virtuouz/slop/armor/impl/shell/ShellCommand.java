@@ -1,0 +1,150 @@
+package io.github.virtuouz.slop.armor.impl.shell;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.virtuouz.slop.armor.impl.ArmorRoll;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * For operators: {@code /sloparmor wear <shell> <tier> [lining]} puts a full set on, and {@code
+ * /sloparmor refit shell} and {@code refit lining <lining>} change the piece in the main hand and
+ * take the payment from the other.
+ */
+final class ShellCommand {
+    private static final String SHELL = "shell";
+    private static final String TIER = "tier";
+    private static final String LINING = "lining";
+
+    private ShellCommand() {}
+
+    static void register() {
+        var lining =
+                Commands.argument(LINING, ResourceLocationArgument.id())
+                        .suggests((context, builder) ->
+                                SharedSuggestionProvider.suggestResource(
+                                        Refit.linings(context.getSource().registryAccess()),
+                                        builder));
+        var shell =
+                Commands.argument(SHELL, ResourceLocationArgument.id())
+                        .suggests((context, builder) ->
+                                SharedSuggestionProvider.suggestResource(
+                                        Shells.ids(
+                                                context.getSource().registryAccess(),
+                                                Shells.SHELLS),
+                                        builder));
+        var tier = Commands.argument(TIER, IntegerArgumentType.integer(1, 5));
+        var wear =
+                Commands.literal("wear")
+                        .then(
+                                shell.then(
+                                        tier.executes(context -> wear(context, Optional.empty()))
+                                                .then(
+                                                        lining.executes(context ->
+                                                                wear(
+                                                                        context,
+                                                                        Optional.of(
+                                                                                id(
+                                                                                        context,
+                                                                                        LINING)))))));
+        var refit =
+                Commands.literal("refit")
+                        .then(Commands.literal(SHELL).executes(ShellCommand::shell))
+                        .then(
+                                Commands.literal(LINING)
+                                        .then(
+                                                Commands.argument(
+                                                                LINING,
+                                                                ResourceLocationArgument.id())
+                                                        .suggests(lining.getSuggestionsProvider())
+                                                        .executes(ShellCommand::lining)));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
+                dispatcher.register(
+                        Commands.literal("sloparmor")
+                                .requires(
+                                        source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .then(wear)
+                                .then(refit)));
+    }
+
+    private static ResourceLocation id(CommandContext<CommandSourceStack> context, String name) {
+        return ResourceLocationArgument.getId(context, name);
+    }
+
+    private static int wear(
+            CommandContext<CommandSourceStack> context, Optional<ResourceLocation> lining)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        ResourceLocation shell = id(context, SHELL);
+        if (Shells.shell(source.registryAccess(), shell).isEmpty()) {
+            source.sendFailure(Component.translatable("refit.slop_armor.shell.unknown"));
+            return 0;
+        }
+        if (lining.isPresent() && Shells.lining(source.registryAccess(), lining.get()).isEmpty()) {
+            source.sendFailure(Component.translatable("refit.slop_armor.lining.unknown"));
+            return 0;
+        }
+        int tier = IntegerArgumentType.getInteger(context, TIER);
+        for (ShellArmor piece : Shells.PIECES) {
+            ItemStack stack = Shells.create(piece, shell, lining, tier);
+            if (tier > 3) {
+                new ArmorRoll(Optional.of(tier), Optional.empty(), List.of(), List.of())
+                        .write(stack);
+            }
+            player.setItemSlot(piece.getEquipmentSlot(), stack);
+        }
+        return 1;
+    }
+
+    private static int shell(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        return pay(
+                context,
+                Refit.shell(
+                        player.registryAccess(),
+                        player.getMainHandItem(),
+                        player.getOffhandItem()));
+    }
+
+    private static int lining(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        return pay(
+                context,
+                Refit.lining(
+                        player.registryAccess(),
+                        player.getMainHandItem(),
+                        player.getOffhandItem(),
+                        id(context, LINING)));
+    }
+
+    private static int pay(CommandContext<CommandSourceStack> context, Refit.Result result)
+            throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        switch (result) {
+            case Refit.Refused refused -> {
+                context.getSource().sendFailure(refused.why());
+                return 0;
+            }
+            case Refit.Change change -> {
+                player.getOffhandItem().shrink(change.cost());
+                player.setItemSlot(EquipmentSlot.MAINHAND, change.item());
+                context.getSource().sendSuccess(change::says, true);
+                return 1;
+            }
+        }
+    }
+}

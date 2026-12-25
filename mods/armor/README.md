@@ -6,9 +6,9 @@ are rolled already, but there is no gem for armor yet.**
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
 mods. Fabric API is required, and the Slop core is included.
 
-It adds no items. Armor that never rolled stays exactly as it was, and rolled armor keeps its look,
+It also has [armor of its own](#bone-and-rift). Other armor that never rolled stays exactly as it was, and rolled armor keeps its look,
 durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
-custom data, so without this mod the armor is still there.
+custom data, so without this mod vanilla's armor is still there.
 
 With Slop Combat, armor also has a [weight](#weight), rolled or not.
 
@@ -96,13 +96,55 @@ piece counts half.
 - Mobs and armor stands can wear rolled armor. They get its armor points, less what the effects
   cost, but not the effects.
 
+## Bone and Rift
+
+Armor of our own, in two **families**. A piece is an item of tier I to V like any armor and rolls,
+takes gems, trims and enchantments in the same way. It has two parts that can be swapped:
+
+- **The shell** is the outside: the look, which grows with every tier, the weight, and the family.
+- **The lining** is the inside and does one small thing. Any lining fits any shell.
+
+| | Bone | Rift |
+|---|---|---|
+| Weight | Heavy | Light |
+| 2 pieces | **Loose Rib:** a hit that takes 15% of your health knocks a rib off you, about 3 blocks away. Step on it within 5 s, and your next blow pins what it hits for 1 s | **Thin Place:** sneak and jump, and you come out up to 4 blocks further the way you move. Not through walls; rests 10 s |
+| 4 pieces | **The Embrace:** after three ribs, the arms on your back seize the next enemy that hits you up close, and hold it for 1.5 s | **Open Rift:** the place you stepped out of stays open for 4 s, and shots that fly into it come back out at whoever fired them |
+| Repaired with | Bones | Ender pearls |
+
+With two pieces of each, Thin Place takes you to a rib that lies within reach. Bosses are never held,
+only slowed.
+
+| Lining | What it does | Costs |
+|---|---|---|
+| Quiver Hide | Half of the arrows you shoot, and of those that hit you, end up in your inventory | 6 leather |
+| Marrow Fat | You can always eat, and up to 10 hunger beyond full is kept for later | 16 bone meal |
+| Winter Pelt | Soul sand, honey, cobwebs, powder snow and thorns slow you 60% less | 8 rabbit hide |
+| Burial Cloth | When you die, this piece stays on you. The lining burns up | 1 ghast tear |
+| Pearl Silk | Ender pearls don't hurt you, and 40% come back to your hand | 12 string |
+| Sleepless Cloth | No phantoms, and at night you mine 25% faster | 4 phantom membranes |
+| Hanging Thread | Hold sneak while you fall to hang in the air for 1.5 s, once until you land | 8 chorus fruit |
+| Anchor Cloth | Hold sneak while gliding to stop in the air and come down gently. Flying into a wall doesn't hurt | 1 shulker shell |
+
+The same lining on a second piece adds half as much, on a third a quarter.
+
+**Where it comes from:** tiers I and II are crafted, and protect and last like iron and diamond. Loot
+holds all tiers, dressed with a random shell and lining; III is like netherite.
+
+**Swapping** a shell uses up another piece for the same part of the body, whose shell goes over. A
+lining costs its material. The old shell or lining is lost, and everything else about the piece stays:
+tier, roll, gems, trim, enchantments, name and wear. Until there is a workbench for it, operators have
+`/sloparmor refit shell` and `/sloparmor refit lining <lining>`, for the piece in the main hand and the
+payment in the other. `/sloparmor wear <shell> <tier> [lining]` puts a full set on.
+
+Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back.
+
 ## Weight
 
 Only with [Slop Combat](../combat/README.md). Without it, weight does nothing and isn't shown.
 
 | | Light | Medium | Heavy |
 |---|---|---|---|
-| Armor | Leather, chainmail | Netherite and everything not listed | Iron |
+| Armor | Leather, chainmail, Rift | Netherite and everything not listed | Iron, Bone |
 | A roll costs | 20% less stamina | | 30% more |
 | Stamina starts to come back | 30% sooner | | |
 | A weapon's block lets through | | | 25% less, so 30% of a hit instead of 40% |
@@ -199,6 +241,37 @@ actions work. Armor adds:
 | `actions` that hold others | `around` (`radius`, `actions`), `trail` (`seconds`, `actions`) |
 
 A trail in a trail's own actions does nothing, as it would never end.
+
+**Shells** are `data/<pack>/slop_armor/shell/<name>.json`:
+
+```json
+{ "look": "slop_armor:rift", "weight": "light", "repair": { "item": "minecraft:ender_pearl" }, "found": 10,
+  "two_pieces": { "type": "slop_armor:thin_place", "blocks": 4, "rests": 10 },
+  "four_pieces": { "type": "slop_armor:open_rift", "open": 4, "radius": 1.25 } }
+```
+
+`weight` is `light`, `medium` or `heavy`, and `found` says how often loot picks it. The bonuses are
+`loose_rib` (`hit`, `lies`, `pins`), `embrace` (`ribs`, `holds`), `thin_place` and `open_rift`, and may be
+left out. Shots of types in the tag `slop_armor:not_returned` fly through a rift. The name is the text
+`shell.<pack>.<name>`.
+
+**Linings** are `data/<pack>/slop_armor/lining/<name>.json`:
+
+```json
+{ "does": "night_work", "amount": 0.25, "material": { "item": "minecraft:phantom_membrane" }, "cost": 4 }
+```
+
+`does` is `spare_arrows`, `store_food`, `free_feet`, `stay_in_death`, `spare_pearls`, `night_work`, `hang`
+or `brake`.
+
+**Looks** are for resource packs: for each tier, `assets/<pack>/shell_models/<look>_<tier>.json` with
+`textures/entity/shell/<look>_<tier>.png` and `..._glow.png`. `mods/armor/art/export.mjs` writes ours.
+
+A piece's shell and lining are its component `slop_armor:fit`:
+
+```
+/give @s slop_armor:shell_helmet[slop_armor:fit={shell:"slop_armor:rift",lining:"slop_armor:pearl_silk"}]
+```
 
 A roll is stored as `slop_armor:roll` in the item's custom data:
 

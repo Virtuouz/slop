@@ -39,7 +39,7 @@ const pattern = (b, side, x, y) => {
 
 for (const [name, make] of Object.entries(families)) {
     if (only && only !== 'all' && only !== name) continue;
-    const tiers = [[1, 'TIER I'], [3, 'TIER III'], [5, 'TIER V']];
+    const tiers = quick ? [1, 2, 3, 4, 5].map((t) => [t]) : [[1, 'TIER I'], [3, 'TIER III'], [5, 'TIER V']];
     const views = [['FRONT', 180], ['HALF SIDE', 215], ['SIDE', 270], ['BACK', 0]];
     if (quick) {
         const W = 300, H = 430;
