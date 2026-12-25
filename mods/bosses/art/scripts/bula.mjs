@@ -517,7 +517,7 @@ export function write(m){
  const geo=m.geo(),g=geo['minecraft:geometry'][0];Object.assign(g.description,{visible_bounds_width:24,visible_bounds_height:22,visible_bounds_offset:[0,10,0]});
  // a flat card is drawn from both sides by its front face alone, so that two faces never flicker in one place
  for(const b of g.bones)for(const c of b.cubes)if(c.size[2]==0)delete c.uv.south;
- for(const[d,f,v]of[['geo','bula.geo.json',JSON.stringify(geo)],['animations','bula.animation.json',JSON.stringify(m.gecko())],['textures','bula.png',png(m.tw,m.th,m.tex)],['textures','bula_glowmask.png',png(m.tw,m.th,m.glow)]]){
+ for(const[d,f,v]of[['geo','bula.geo.json',JSON.stringify(geo)+'\n'],['animations','bula.animation.json',JSON.stringify(m.gecko())+'\n'],['textures','bula.png',png(m.tw,m.th,m.tex)],['textures','bula_glowmask.png',png(m.tw,m.th,m.glow)]]){
   fs.mkdirSync(dir+d+'/entity',{recursive:true});fs.writeFileSync(dir+d+'/entity/'+f,v)}}
 
 if(import.meta.url.endsWith(process.argv[1]?.split('/').pop())){const m=bula();write(m);
