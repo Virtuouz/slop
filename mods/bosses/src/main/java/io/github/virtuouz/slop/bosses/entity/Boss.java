@@ -721,7 +721,7 @@ public class Boss extends Monster implements Animated {
     }
 
     private void move() {
-        if (isNoAi() || isWeak()) {
+        if (isNoAi() || isWeak() || behavior.hovers()) {
             return;
         }
         if (fight.engaged()) {
@@ -997,7 +997,7 @@ public class Boss extends Monster implements Animated {
             removeParts();
             removeBar();
             // A flying boss falls: its death is posed on the ground.
-            if (!kind.rooted()) {
+            if (!kind.rooted() && !behavior.hovers()) {
                 setNoGravity(false);
             }
             entityData.set(FAREWELL, kind.farewellTicks() > 0 && !dead);

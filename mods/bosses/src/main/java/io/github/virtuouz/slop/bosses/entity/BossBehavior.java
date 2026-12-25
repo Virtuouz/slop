@@ -10,6 +10,14 @@ public class BossBehavior {
     /** Every tick, also while it arrives or is weak. */
     public void tick(Boss boss) {}
 
+    /**
+     * It flies: the behavior moves it by itself in {@link #tick}, and it stays in the air as it
+     * dies.
+     */
+    public boolean hovers() {
+        return false;
+    }
+
     /** It has finished arriving. */
     public void arrived(Boss boss) {}
 

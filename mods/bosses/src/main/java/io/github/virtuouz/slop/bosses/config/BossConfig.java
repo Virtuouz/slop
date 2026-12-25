@@ -20,6 +20,7 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
             BossSettings celophane,
             BossSettings ondine,
             BossSettings frater,
+            BossSettings bula,
             BossSettings placeholder) {
 
         static final Numbers DEFAULT =
@@ -45,6 +46,10 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
                                 32,
                                 64,
                                 3.5),
+                        // Arriving and dying take him longer.
+                        new BossSettings(
+                                700, 6, 1, 3.5, TWO_PHASES, 6, 1.5, 25, 250, 500, 4, 5, 64, 32, 64,
+                                5),
                         new BossSettings(
                                 200,
                                 0,
@@ -87,6 +92,7 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
                                                 .forGetter(Numbers::celophane),
                                         boss("ondine", DEFAULT.ondine).forGetter(Numbers::ondine),
                                         boss("frater", DEFAULT.frater).forGetter(Numbers::frater),
+                                        boss("bula", DEFAULT.bula).forGetter(Numbers::bula),
                                         boss("placeholder", DEFAULT.placeholder)
                                                 .forGetter(Numbers::placeholder))
                                 .apply(i, Numbers::new));

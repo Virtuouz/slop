@@ -1,6 +1,6 @@
 # Slop Bosses
 
-Five bosses of their own: Aveline, Morwenna, Celophane, Ondine and Frater 474. **In preparation:**
+Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
 this is what they share. Their fights and most of their models are still to come, and nothing
 summons them in a world yet but the command.
 
@@ -78,6 +78,11 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
+
+Bula, twenty blocks tall, hovers six blocks over the land and drifts across it, through trees and
+hills. Where he hovers, a sword doesn't reach him. In his weak state he comes down and bows, the
+globe, his feet and his lower hands on the ground. He is a wanderer of the Overworld, but nothing
+brings him into a world yet except the command.
 
 ## Arena reset
 
