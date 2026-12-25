@@ -4,8 +4,8 @@ A generator for places (towers, crypts, outposts) that differ every time and sti
 Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs Fabric API and
 nothing else, no Slop core and none of the other Slop mods.
 
-**Nothing is generated in the world yet.** So far there are the data pack files, the settings and
-the first steps of the planner: up to floors, stairs, rooms and doors.
+**The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
+gets places generated, for now as plain stone: walls, floors, doorways and stairs.
 
 ## Settings
 
@@ -16,6 +16,9 @@ the first steps of the planner: up to floors, stairs, rooms and doors.
 | `enabled` | `true` | Generate places at all |
 | `distance` | `24` | Average distance between places, in chunks |
 | `left_out` | `[]` | Ids of `poi` files that are never built |
+
+They only affect what is generated from then on. Changing `distance` moves the spots of places that
+don't exist yet.
 
 ## Data pack files
 
@@ -203,6 +206,53 @@ and where else the map alone rules it out.
 | `light` | Share of its lights that still burn, 0 to 1 (default) |
 | `mobs`, `loot` | Choices of mobs and loot tables, none by default |
 
+## In the world
+
+Places are a normal structure type, `slop_poi:place`. The mod has one structure for each kind of
+site, `slop_poi:surface`, `slop_poi:underground`, `slop_poi:below_ceiling` and
+`slop_poi:floating_island`, all in the
+structure set `slop_poi:places`. So `/locate structure slop_poi:surface` finds the nearest one.
+Where they may stand is set by the biome tags `#slop_poi:has_place/<kind>`. A structure with no
+`poi` file for its kind is never looked for, and costs nothing.
+
+A data pack can add structures of its own, such as one for a single place in certain biomes, and
+needs its own structure set for them:
+
+```json
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:surface",
+  "pois": ["mypack:watchtower"],
+  "biomes": "#minecraft:is_taiga",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {}
+}
+```
+
+The set's `placement` can be `{ "type": "slop_poi:spread", "salt": <number> }`, which takes the
+distance from the settings, or any of the game's.
+
+The whole plan is made when a structure starts and is saved with the world, together with a copy of
+its style and history. Each chunk then builds its own part. A place that was started is finished
+the same way even if its data pack has changed or gone. A saved plan that can't be read is left as
+it is, with a line in the log. A place may reach 8 chunks from where it starts.
+
+Out of the box they are looked for in the Overworld (`surface`, `underground`), the Nether
+(`below_ceiling`) and the outer End (`floating_island`). A structure searches for a site only where
+its biomes are at the middle of the chunk, and for 3 of its places at most.
+
+Until there are proper builders, a plan is turned into plain stone in the blocks of its style:
+the volumes as shells, walls all around every room, corridor and flight of stairs, open doorways,
+straight stairs, spirals of slabs and ladders, and one block or mob for each marker. Cellars and
+places below ground are closed on every side, so no water or lava runs in; there the entrance ends
+in the rock. The layout puts no markers yet, so there are no chests, mobs or lights before a step
+does that.
+
+In the package `world`, two parts are meant to be replaced, both named in `PoiWorld`: the planner,
+with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
+`Canvas`, which can't be read, so the order of chunks can't matter.
+
 ## The planner
 
 The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of
@@ -212,7 +262,8 @@ steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a 
 - A step names what it reads and writes (`Key`), and can touch nothing else.
 - Each step gets its own random numbers from the seed, so changing one doesn't reshuffle the others.
 - `replace` and `after` make a planner with another or an additional step.
-- A step that fails makes the planner try again with new numbers, 8 times in all.
+- A step that fails makes the planner try again with new numbers, 8 times in all. A step can name
+  an earlier step to go back to first (`redoFrom`).
 - `Plan.CODEC` saves and loads a plan, with a version number.
 
 The steps so far:
@@ -221,6 +272,7 @@ The steps so far:
 - `map` draws the room map and works out the facts about each of its spots.
 - `rooms` gives every spot a room.
 - `layout` makes floors, stairs, rooms and doors of them.
+- `walk` checks that a player gets through, see [The walk](#the-walk).
 
 ### Layout
 
@@ -240,6 +292,30 @@ are boxes of air; walls, floors and ceilings are what is left between them.
 
 `LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
 pictures of a few sample places.
+
+### The walk
+
+The last step lets a player walk the finished plan block by block (`Walkthrough`), knowing it only
+by its records. A plan is kept only if
+
+- every room and the goal are reached from the way in without a fall that hurts, locked parts only
+  after their key and shortcuts from their own side; a hidden way is never the only one to a room
+  that the map reaches otherwise,
+- no spot a player can get or fall into is one that can't be left, with or without finding the
+  hidden ways,
+- every chest can be reached and nothing stands on it or before it, mobs have room,
+- no furniture is in or before a doorway or an end of stairs.
+
+A player jumps one block up and falls up to 3 without harm. A chest and a piece of furniture are one
+solid block each, but `slop_poi:fence` can't be jumped, and `slop_poi:water` and `slop_poi:lava` are
+what they say. An `Opening` of kind `window` is shut, every other kind open. Damage that is not
+written as an opening is not seen. A spiral stair counts as climbable all round its post, since the
+plan doesn't say how it winds.
+
+If the walk fails, up to 3 pieces of furniture are taken out. If that doesn't help, the layout is
+drawn again on the same map, then a new map. Chests, mobs and bosses are never taken out.
+`-PwalkPlans=10000` walks that many plans of each sample recipe in the unit tests and prints how
+many attempts they took and how long.
 
 ### Facts about each spot
 

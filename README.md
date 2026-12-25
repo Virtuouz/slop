@@ -1,7 +1,7 @@
 # Slop
 
 Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a shared library
-(`slop_core`) and, under `mods/`, one folder per feature mod.
+([`slop_core`](core/README.md)) and, under `mods/`, one folder per feature mod.
 
 - [Mob Affixes](mods/mob-affixes/README.md): hostile mobs with prefixes, suffixes and miniboss tiers
 - [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger
@@ -33,10 +33,12 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 | Command | What it does |
 |---|---|
 | `./gradlew build` | Format check, compile, unit tests, in-game tests, jars |
+| `./gradlew jars` | Builds all mods, without tests, and puts their jars into `dist/` |
 | `./gradlew spotlessApply` | Fixes formatting |
 | `./gradlew :testbed:runClient` | The game with all mods, Mod Menu and Cloth Config |
 | `./gradlew :testbed:runServer` | A development server with all mods |
 | `./gradlew :testbed:prodServer` | A real server with the finished jars, for use before a release |
+| `./gradlew :testbed:stressServer` | The stress test, see [Performance](docs/performance.md) |
 | `./gradlew :testbed:runGameTest -Pbalance=vanilla` | Measures how long each boss fight takes, with a scripted player. `combat` uses Slop Combat. See `BalanceGameTest` for the options |
 | `./gradlew :mods:<name>:publishMods` | Release dry run |
 
@@ -45,6 +47,13 @@ they create.
 
 Some parts have not been tried yet, including the settings screen in the game and `prodServer`.
 See [What was tested](project-setup.md#what-was-tested).
+
+## Performance
+
+`/slop perf start`, then `/slop perf report`, shows what each mod costs on a server.
+`./gradlew :testbed:stressServer` puts a server under load and writes a table to compare with later
+ones. [docs/performance.md](docs/performance.md) says how to run and read both, and how to measure
+the frame time of a player's game.
 
 ## Adding a feature mod
 

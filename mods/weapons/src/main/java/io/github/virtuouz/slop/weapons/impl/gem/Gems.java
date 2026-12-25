@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.weapons.api.gem.GemBehavior;
 import io.github.virtuouz.slop.weapons.api.gem.GemContext;
+import io.github.virtuouz.slop.weapons.impl.Parts;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
@@ -55,12 +56,13 @@ public final class Gems {
                 hit(player, target, damage);
             }
         });
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                BloodDebt.tick(player);
-                Shade.tick(player);
-            }
-        });
+        ServerTickEvents.END_SERVER_TICK.register(
+                Parts.GEMS.server(server -> {
+                    for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                        BloodDebt.tick(player);
+                        Shade.tick(player);
+                    }
+                }));
     }
 
     /** What is wrong with a gem file, or nothing. */
@@ -197,6 +199,15 @@ public final class Gems {
 
     /** The player's own attack took this much from the target. */
     public static void hit(ServerPlayer player, LivingEntity target, float damage) {
+        Parts.GEMS.enter();
+        try {
+            hitUnmeasured(player, target, damage);
+        } finally {
+            Parts.GEMS.exit();
+        }
+    }
+
+    private static void hitUnmeasured(ServerPlayer player, LivingEntity target, float damage) {
         if (damage > 0 && Harm.allowed(player, target)) {
             // With a weapon in each hand, a hit is the striking one's: the other's gems stay out.
             Optional<ItemStack> striking = DualWield.striking(player);

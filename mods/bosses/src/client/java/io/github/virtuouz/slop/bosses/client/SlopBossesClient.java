@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.bosses.client;
 
 import io.github.virtuouz.slop.bosses.LargeEntities;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
+import io.github.virtuouz.slop.bosses.client.hole.HoleClient;
 import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
 import io.github.virtuouz.slop.bosses.client.scene.ClientScenes;
+import io.github.virtuouz.slop.bosses.client.sky.SkyClient;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
@@ -22,6 +25,9 @@ public final class SlopBossesClient implements ClientModInitializer {
         ClientSettings.load();
         ForceFieldClient.register();
         ClientScenes.register();
+        ClientBeams.register();
+        HoleClient.register();
+        SkyClient.register();
         EntityRendererRegistry.register(Bosses.partType(), NoopRenderer::new);
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LargeEntities.remove(entity));

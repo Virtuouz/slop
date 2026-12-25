@@ -1,0 +1,5 @@
+{
+  "signal": "slop_core:boss_died",
+  "where": { "source": "minecraft", "boss": "minecraft:ender_dragon" },
+  "facts": ["minecraft:slain/ender_dragon"]
+}
