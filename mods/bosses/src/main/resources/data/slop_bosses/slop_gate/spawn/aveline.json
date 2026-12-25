@@ -1,0 +1,18 @@
+{
+  "opens_when": {
+    "at_least": 3,
+    "of": [
+      { "fact": "slop_mob_affixes:slain_title/gravelord" },
+      { "fact": "slop_mob_affixes:slain_title/bone_sovereign" },
+      { "fact": "slop_mob_affixes:slain_title/walking_cataclysm" },
+      { "fact": "slop_mob_affixes:slain_title/silk_tyrant" },
+      { "fact": "slop_mob_affixes:slain_title/void_herald" },
+      { "fact": "slop_mob_affixes:slain_title/hexmother" },
+      { "fact": "slop_mob_affixes:slain_title/archsummoner" }
+    ]
+  },
+  "hint": {
+    "translate": "gate.slop_bosses.aveline",
+    "fallback": "The throne stays empty until three great horrors lie dead"
+  }
+}

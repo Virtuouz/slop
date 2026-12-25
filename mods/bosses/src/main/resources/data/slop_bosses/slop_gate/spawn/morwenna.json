@@ -1,0 +1,12 @@
+{
+  "opens_when": {
+    "all": [
+      { "fact": "slop_bosses:slain/aveline" },
+      { "fact": "slop_bosses:slain/ondine" }
+    ]
+  },
+  "hint": {
+    "translate": "gate.slop_bosses.morwenna",
+    "fallback": "The black sun waits for the ash and the dream to die"
+  }
+}

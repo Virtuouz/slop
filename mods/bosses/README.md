@@ -33,6 +33,44 @@ The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+## The order of our world
+
+[Gates](../../core/README.md#gates) say which boss opens what. Today only [scenes](SCENES.md) ask
+them; nothing brings these bosses into a world by itself yet, and `/slop_bosses spawn` ignores them.
+
+| Boss | Comes after | Hint |
+| --- | --- | --- |
+| Aveline | Three great horrors | The throne stays empty until three great horrors lie dead |
+| Ondine | Three great horrors | Her dream holds until three great nightmares lie dead |
+| Morwenna | Aveline and Ondine, both | The black sun waits for the ash and the dream to die |
+| Celophane | The first death of the Ender Dragon, whatever was skipped before | No star will fall while the dragon still flies |
+
+A **great horror** is a Netherite or Nether Star boss of Slop Mob Affixes. Three of different
+families count: the Charnel Titan, the Marrow King, the Bloodfire Behemoth, the Crimson Matriarch,
+the Rift Colossus, the Blight Matron and the Crimson Pontiff are the seven. Killing one of them again
+adds nothing. Without Slop Mob Affixes, Aveline and Ondine are open from the start. The Ender Dragon,
+the Nether, the End and Frater 474 have no gate.
+
+**A world that was already played.** Bosses that fell before the world kept count aren't known,
+apart from the dragon. Fight them again, or as an operator open a gate for good:
+
+```
+/slop gates open slop_bosses:spawn/aveline
+/slop gates open slop_bosses:spawn/ondine
+/slop gates open slop_bosses:spawn/morwenna
+```
+
+`/slop gates reset <gate>` undoes it. `"gates": false` in `config/slop_core.json` switches all gates
+off.
+
+**Fewer than three titles.** If the config of Slop Mob Affixes leaves fewer than three of those
+bosses (their titles switched off, or their mobs excluded), Aveline and Ondine can't be earned. The
+log warns at the server's start. Switch titles on again, open the two gates as above, or replace them
+in a data pack. The same helps if the config never lets Netherite bosses spawn, which is not noticed.
+
+**For pack makers.** The gates are `data/slop_bosses/slop_gate/spawn/<boss>.json`; a data pack
+replaces them, with their number and hint. Aveline and Ondine each have their own copy of the list.
+
 ## Black hole
 
 A drawing of one, for fights to come: a black sphere, a thin ring round it and a turning disk whose
