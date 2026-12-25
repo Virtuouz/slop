@@ -7,8 +7,11 @@ import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /** What belongs to a room: its windows, a balcony, a chimney; and the frame of the way in. */
@@ -36,6 +39,7 @@ final class Openings {
     private final Style style;
     private final List<Side> sides = new ArrayList<>();
     private final Side balcony;
+    private final Set<BlockPos> glazed = new HashSet<>();
 
     Openings(Job job, Roofs roofs, Style style) {
         this.job = job;
@@ -178,6 +182,7 @@ final class Openings {
         int z = face.z(along, 0);
         for (int y = sill; y < sill + high; y++) {
             pen.set(x, y, z, paint.state(x, y, z, Palette.WINDOW));
+            glazed.add(new BlockPos(x, y, z));
         }
         int outX = face.x(along, 1);
         int outZ = face.z(along, 1);
@@ -206,6 +211,11 @@ final class Openings {
                 }
             }
         }
+    }
+
+    /** Whether a window is in this cell, once the windows are in. */
+    boolean glazed(int x, int y, int z) {
+        return glazed.contains(new BlockPos(x, y, z));
     }
 
     private Side chooseBalcony() {

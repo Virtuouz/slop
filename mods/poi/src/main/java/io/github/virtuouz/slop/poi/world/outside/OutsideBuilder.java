@@ -44,7 +44,7 @@ public final class OutsideBuilder implements Builder {
             roofs.draw();
             openings.balcony();
             openings.chimneys();
-            Features.draw(job, feature);
+            Features.draw(job, feature, openings);
             Ground.path(job);
             // After the path, which would cut the frame away again.
             openings.entrance();

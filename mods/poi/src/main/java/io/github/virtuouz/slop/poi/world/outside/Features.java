@@ -26,7 +26,7 @@ final class Features {
         return "";
     }
 
-    static void draw(Job job, String feature) {
+    static void draw(Job job, String feature, Openings openings) {
         if (job.volumes().isEmpty() || !feature.equals(BROKEN_BRIDGE) && !feature.equals(GIBBET)) {
             return;
         }
@@ -45,7 +45,11 @@ final class Features {
             }
             Job.Face face = new Job.Face(box, side);
             int along = face.length() / 2;
-            if (feature.equals(GIBBET) ? gibbet(job, face, along) : bridge(job, face, along)) {
+            boolean hung =
+                    feature.equals(GIBBET)
+                            ? gibbet(job, openings, face, along)
+                            : bridge(job, openings, face, along);
+            if (hung) {
                 return;
             }
         }
@@ -63,9 +67,10 @@ final class Features {
     }
 
     /** A beam with a cage on a chain. */
-    private static boolean gibbet(Job job, Job.Face face, int along) {
+    private static boolean gibbet(Job job, Openings openings, Job.Face face, int along) {
         int y = Job.top(face.box()) - 1;
-        if (!clear(job, face, along, y, 3)) {
+        if (!clear(job, face, along, y, 3)
+                || openings.glazed(face.x(along, 0), y, face.z(along, 0))) {
             return false;
         }
         Palette paint = job.paint();
@@ -89,10 +94,18 @@ final class Features {
     }
 
     /** What is left of a bridge to somewhere that is gone. */
-    private static boolean bridge(Job job, Job.Face face, int along) {
+    private static boolean bridge(Job job, Openings openings, Job.Face face, int along) {
         int y = face.box().from().y() + Math.max(6, (face.box().height() - 1) / 2);
         if (y >= Job.top(face.box()) - 3 || !clear(job, face, along, y, 6)) {
             return false;
+        }
+        // No window may end up looking into the deck or the corbels under it.
+        for (int beside = -1; beside <= 1; beside++) {
+            for (int up = -2; up <= 1; up++) {
+                if (openings.glazed(face.x(along + beside, 0), y + up, face.z(along + beside, 0))) {
+                    return false;
+                }
+            }
         }
         Palette paint = job.paint();
         Pen pen = job.pen();

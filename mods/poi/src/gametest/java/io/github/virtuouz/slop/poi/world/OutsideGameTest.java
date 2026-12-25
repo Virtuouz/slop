@@ -310,8 +310,12 @@ public final class OutsideGameTest implements FabricGameTest {
             List<BlockPos> way,
             long seed) {
         BlockPos first = origin.offset(way.get(0));
-        // Onto whatever is there, the landing or a slab of it.
-        player.setPos(first.getX() + 0.5, first.getY() + 0.6, first.getZ() + 0.5);
+        // Onto whatever is there: up out of a slab or a stair, then it falls onto it.
+        double lift = 0;
+        do {
+            player.setPos(first.getX() + 0.5, first.getY() + lift, first.getZ() + 0.5);
+            lift += 0.5;
+        } while (lift <= 1.5 && !level.noCollision(player));
         player.setOnGround(true);
         double fall = -0.08;
         for (int i = 1; i < way.size(); i++) {
@@ -344,8 +348,9 @@ public final class OutsideGameTest implements FabricGameTest {
             player.move(MoverType.SELF, new Vec3(0, -0.2, 0));
         }
         int meant = origin.getY() + way.get(way.size() - 1).getY();
+        // The last cell may be a stair, on whose high half one stands a block above its height.
         helper.assertTrue(
-                Math.abs(player.getY() - meant) <= 0.6,
+                player.getY() - meant >= -0.6 && player.getY() - meant <= 1,
                 "At height "
                         + (player.getY() - origin.getY())
                         + ", not "
@@ -379,10 +384,6 @@ public final class OutsideGameTest implements FabricGameTest {
                             drawn.built(new BlockPos(x, top, z)) || roof > top,
                             "A hole over " + x + " " + z + " of " + what);
                     for (int y = top + 1; y < roof; y++) {
-                        if (sky.contains(new BlockPos(x, y, z))) {
-                            SlopPoi.LOGGER.info("DBG volumes {}", drawn.plan.volumes());
-                            drawn.dump(new BlockPos(x, y, z), sky);
-                        }
                         helper.assertTrue(
                                 !sky.contains(new BlockPos(x, y, z)),
                                 "The sky gets under the roof at "
@@ -420,7 +421,6 @@ public final class OutsideGameTest implements FabricGameTest {
         }
         drawn.blocks.forEach((pos, state) -> {
             if (!state.isAir() && !held.contains(pos)) {
-                drawn.dump(pos, Set.of());
                 helper.fail("Floating " + state + " at " + pos + " of " + what);
             }
         });
@@ -459,10 +459,6 @@ public final class OutsideGameTest implements FabricGameTest {
                     }
                     found++;
                     BlockState beyond = drawn.blocks.get(out);
-                    if (beyond != null && beyond.isSolidRender(EmptyBlockGetter.INSTANCE, out)) {
-                        SlopPoi.LOGGER.info("DBG window {} {}", pos, drawn.plan.volumes());
-                        drawn.dump(pos, Set.of());
-                    }
                     helper.assertTrue(
                             out.getY() >= drawn.land.applyAsInt(out.getX(), out.getZ())
                                     && (beyond == null
@@ -527,13 +523,6 @@ public final class OutsideGameTest implements FabricGameTest {
                 }
             }
         }
-        SlopPoi.LOGGER.info(
-                "DBG {} door {} path {} up {}",
-                what,
-                door.box(),
-                drawn.setting.path(),
-                drawn.setting.up());
-        drawn.dump(goals.iterator().next(), seen);
         helper.fail("The door can't be reached: " + what);
     }
 
@@ -714,30 +703,6 @@ public final class OutsideGameTest implements FabricGameTest {
                 }
             }
             return sky;
-        }
-
-        void dump(BlockPos at, Set<BlockPos> marked) {
-            for (int y = at.getY() - 2; y <= at.getY() + 2; y++) {
-                StringBuilder out = new StringBuilder("y " + y + " around " + at + "\n");
-                for (int z = at.getZ() - 8; z <= at.getZ() + 8; z++) {
-                    for (int x = at.getX() - 9; x <= at.getX() + 9; x++) {
-                        BlockPos pos = new BlockPos(x, y, z);
-                        BlockState state = blocks.get(pos);
-                        char c =
-                                state == null
-                                        ? (solid(pos) ? ':' : ' ')
-                                        : state.isAir()
-                                                ? (marked.contains(pos) ? '*' : '.')
-                                                : state.getBlock()
-                                                        .getDescriptionId()
-                                                        .replace("block.minecraft.", "")
-                                                        .charAt(0);
-                        out.append(x == at.getX() && z == at.getZ() ? '@' : c);
-                    }
-                    out.append('\n');
-                }
-                SlopPoi.LOGGER.info("DBG {}", out);
-            }
         }
 
         @Override
