@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Block;
  * @param sourceRadius for a beam that comes out of an opening, such as a face: how wide it and its
  *     light are there, only as they are drawn. It widens to the full radius over two radii of its
  *     way. Without it the light at the start is as large as the column asks for.
+ * @param colors what it and its flames are drawn in
  */
 public record BeamDefinition(
         double radius,
@@ -29,11 +30,12 @@ public record BeamDefinition(
         Timing timing,
         Effect effect,
         Sounds sounds,
-        Optional<Double> sourceRadius) {
+        Optional<Double> sourceRadius,
+        Colors colors) {
 
     public BeamDefinition(
             double radius, double length, Timing timing, Effect effect, Sounds sounds) {
-        this(radius, length, timing, effect, sounds, Optional.empty());
+        this(radius, length, timing, effect, sounds, Optional.empty(), Colors.BLUE);
     }
 
     /** How long each phase lasts, in seconds. */
@@ -60,6 +62,19 @@ public record BeamDefinition(
 
         private static MapCodec<Double> seconds(String name, double usual) {
             return Codec.doubleRange(0, 120).optionalFieldOf(name, usual);
+        }
+    }
+
+    /** Pink and white are in both, as is the warning on the ground. */
+    public enum Colors implements StringRepresentable {
+        /** With blue around it and in its flames. */
+        BLUE,
+        /** Violet around it, with gold in it and in its flames. */
+        GOLD;
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -151,6 +166,9 @@ public record BeamDefinition(
                                     Sounds.CODEC.forGetter(BeamDefinition::sounds),
                                     Codec.doubleRange(0.1, 16)
                                             .optionalFieldOf("source_radius")
-                                            .forGetter(BeamDefinition::sourceRadius))
+                                            .forGetter(BeamDefinition::sourceRadius),
+                                    StringRepresentable.fromEnum(Colors::values)
+                                            .optionalFieldOf("colors", Colors.BLUE)
+                                            .forGetter(BeamDefinition::colors))
                             .apply(i, BeamDefinition::new));
 }

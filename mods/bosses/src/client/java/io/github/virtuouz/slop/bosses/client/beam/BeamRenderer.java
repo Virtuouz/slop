@@ -4,6 +4,7 @@ import static io.github.virtuouz.slop.bosses.client.beam.Mesh.blend;
 import static io.github.virtuouz.slop.bosses.client.beam.Mesh.color;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import io.github.virtuouz.slop.bosses.beam.BeamDefinition;
 import io.github.virtuouz.slop.bosses.beam.BeamFootprint;
 import java.util.Collection;
 import java.util.function.ToDoubleFunction;
@@ -65,6 +66,7 @@ final class BeamRenderer {
     private static void draw(Mesh mesh, ClientBeam beam, float age, boolean soft) {
         var clock = beam.clock;
         float column = age - clock.column();
+        golden = beam.definition.colors() == BeamDefinition.Colors.GOLD;
         warning(mesh, beam, age, soft);
         boolean fromSky = beam.shape.sky().isPresent();
         if (fromSky && column > 0) {
@@ -125,17 +127,18 @@ final class BeamRenderer {
     private static void column(
             Mesh mesh, Vec3 start, Vec3 end, double radius, double light, float age, boolean soft) {
         double core = soft ? 0.72 : 1;
+        float[] edge = golden ? VIOLET : BLUE;
         // Far sides first, then the heart, then the near sides: the shells lie around each other.
-        shell(mesh, start, end, radius, BLUE, 0.85 * light, age * 0.02F, false);
+        shell(mesh, start, end, radius, edge, 0.85 * light, age * 0.02F, false);
         shell(mesh, start, end, radius * 0.82, PINK, 0.95 * light, age * 0.035F, false);
         solid(mesh, start, end, radius * 0.5, WHITE, core * light, age);
         tube(mesh, start, end, radius * 0.6, PALE, 0.9 * core * light, age, false, 1);
         shell(mesh, start, end, radius * 0.7, PALE, 0.6 * core * light, age * 0.05F, true);
         shell(mesh, start, end, radius * 0.84, PINK, 0.5 * light, age * 0.035F, true);
-        shell(mesh, start, end, radius, BLUE, 0.55 * light, age * 0.02F, true);
+        shell(mesh, start, end, radius, edge, 0.55 * light, age * 0.02F, true);
         if (!soft) {
             tube(mesh, start, end, radius * 0.86, PINK, 0.3 * light, age * 1.3F, true, 3);
-            tube(mesh, start, end, radius, BLUE, 0.22 * light, age * 0.7F, true, 2);
+            tube(mesh, start, end, radius, edge, 0.22 * light, age * 0.7F, true, 2);
         }
         strands(mesh, start, end, radius, light * (soft ? 0.6 : 1), age);
         rings(mesh, start, end, radius, light * (soft ? 0.5 : 0.85), age);
@@ -149,9 +152,13 @@ final class BeamRenderer {
         mesh.end();
     }
 
-    // The beam being drawn: its width at the start as a share of the full, or NaN. All drawing is
-    // on one thread.
+    // Of the beam being drawn, as all drawing is on one thread.
+
+    /** Its width at the start as a share of the full, or NaN. */
     private static double neck = Double.NaN;
+
+    /** Whether it is violet and gold instead of blue. */
+    private static boolean golden;
 
     /** How wide a part of the column is this far along, as a share of its radius. */
     private static double width(double along, double radius) {
@@ -283,7 +290,7 @@ final class BeamRenderer {
                 }
                 int shade =
                         color(
-                                PALE,
+                                golden && strand == 0 ? GOLD : PALE,
                                 0.4 * light * Math.min(1, (length - length * piece / pieces) / 24));
                 mesh.vertex(corner[0], 0, 0, shade);
                 mesh.vertex(corner[1], 0, 0, shade);
@@ -365,14 +372,16 @@ final class BeamRenderer {
                     mesh,
                     spark,
                     0.28 * (1 - life),
-                    color(i % 3 == 0 ? WHITE : PINK, light * (1 - life)));
+                    color(
+                            i % 3 == 0 ? WHITE : golden && i % 3 == 1 ? GOLD : PINK,
+                            light * (1 - life)));
         }
         mesh.end();
     }
 
     // Before the column.
 
-    /** Blue, then pink, then white: motes fall into a light that grows. */
+    /** Blue or violet, then pink, then white: motes fall into a light that grows. */
     private static void gathering(
             Mesh mesh,
             Vec3 start,
@@ -383,7 +392,7 @@ final class BeamRenderer {
             boolean soft) {
         float[] rgb =
                 share < 0.5
-                        ? blend(BLUE, PINK, share * 2 - 0.2)
+                        ? blend(golden ? VIOLET : BLUE, PINK, share * 2 - 0.2)
                         : blend(PINK, WHITE, share * 2 - 1.1);
         double grown = 0.25 + 0.75 * share;
         double size = mouth > 0 ? mouth * (0.1 + 0.75 * share * share) : radius * 1.25 * grown;
@@ -400,7 +409,7 @@ final class BeamRenderer {
             Vec3 head = start.add(way.scale(away));
             Vec3 tail = start.add(way.scale(away + 0.6 + 2.2 * life));
             double thick = (0.2 + 0.2 * random(i, 3)) * (mouth > 0 ? 0.6 : 1);
-            streak(mesh, head, tail, thick, color(rgb, life * 1.6));
+            streak(mesh, head, tail, thick, color(golden && i % 4 == 0 ? GOLD : rgb, life * 1.6));
         }
         mesh.end();
     }
@@ -636,9 +645,8 @@ final class BeamRenderer {
             }
         }
         mesh.end();
-        boolean fromSky = beam.shape.sky().isPresent();
-        float[] third = fromSky ? GOLD : BLUE;
-        double few = fromSky ? 0.16 : 0.3;
+        float[] third = golden ? GOLD : BLUE;
+        double few = golden ? 0.16 : 0.3;
         for (boolean glowing : new boolean[] {false, true}) {
             if (glowing && soft) {
                 continue;

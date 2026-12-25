@@ -1,5 +1,6 @@
 {
   "radius": 32,
+  "colors": "gold",
   "length": 110,
   "charge_seconds": 10,
   "silence_seconds": 1,

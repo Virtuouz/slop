@@ -28,8 +28,9 @@ For operators.
 | --- | --- | --- |
 | `radius` | 6 | Of the column: what is hit and what is drawn |
 | `source_radius` | none | For a beam out of a face or hand: how wide it is drawn there. It widens to `radius` on its way |
+| `colors` | `blue` | `blue`, or `gold`: violet around it instead of blue, with gold in it and in its flames |
 | `length` | 128 | From its start; for a beam [out of the sky](#out-of-the-sky) onward from what it aims at |
-| `charge_seconds` | 7 | Light gathers, from blue over pink to white |
+| `charge_seconds` | 7 | Light gathers, from blue (or violet) over pink to white |
 | `silence_seconds` | 1 | All sounds stop |
 | `line_seconds` | 0.75 | A thin line along the way |
 | `column_seconds` | 5 | The column stands, or sweeps its way. Only this hurts |
@@ -108,4 +109,4 @@ To use a great beam for it, none of which is done here:
 - A file with a small radius, short times, `kill` false and its damage, and `burn_seconds` 0.
 - A `BeamSource` at the lance's tip and `BeamPath.at` the locked spot, with `cover` for the blocks
   that stop it today.
-- The colors and textures are fixed now. They would have to become settings of the file.
+- There are two sets of `colors` and one of textures. Others would have to be added.
