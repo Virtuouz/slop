@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.field.ForceField;
 import io.github.virtuouz.slop.bosses.field.ForceFields;
 import io.github.virtuouz.slop.bosses.hole.BlackHole;
 import java.util.List;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -19,6 +20,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -39,6 +41,12 @@ public class DoomGameTest implements FabricGameTest {
 
     /** One second of warning, two of pause, no beam. */
     private static final DoomSettings QUICK = new DoomSettings(5, 2.0 / 3, 1, 2, 30, 24, 0);
+
+    /** On the floor, and no more than a step from the column under the hole. */
+    private static boolean underTheHole(AABB floor, Vec3 hole, Entity entity) {
+        return floor.intersects(entity.getBoundingBox())
+                && Math.hypot(entity.getX() - hole.x, entity.getZ() - hole.z) < 1.5;
+    }
 
     private static DoomFight fight(Boss boss) {
         return (DoomFight) boss.behavior();
@@ -320,6 +328,7 @@ public class DoomGameTest implements FabricGameTest {
         Boss boss = celophane(scene, QUICK);
         DoomFight doom = fight(boss);
         String[] message = new String[1];
+        Vec3[] under = new Vec3[1];
         start(scene, boss);
         scene.after(
                 OPEN,
@@ -327,7 +336,13 @@ public class DoomGameTest implements FabricGameTest {
                     player.setGameMode(GameType.SURVIVAL);
                     player.getInventory().add(new ItemStack(Items.DIAMOND, 7));
                     player.giveExperienceLevels(10);
-                    scene.move(player, doom.field().center());
+                    // Single things, so that the game throws each its own way.
+                    for (int i = 0; i < 20; i++) {
+                        player.getInventory().add(new ItemStack(Items.WOODEN_SWORD));
+                    }
+                    under[0] = doom.field().center();
+                    // Off the very middle, as someone pulled in from one side is.
+                    scene.move(player, under[0].add(2, 0, 0));
                 });
         scene.after(
                 OPEN + 5,
@@ -347,14 +362,34 @@ public class DoomGameTest implements FabricGameTest {
                 OPEN + 120,
                 () -> {
                     AABB floor = new AABB(scene.floor).inflate(24, 3, 24);
+                    // All that could have been thrown, also off the floor and down to the ground.
+                    AABB anywhere = new AABB(scene.floor).inflate(64, 128, 64);
                     List<ItemEntity> items =
-                            scene.level.getEntitiesOfClass(ItemEntity.class, floor);
+                            scene.level.getEntitiesOfClass(ItemEntity.class, anywhere);
+                    String where =
+                            items.stream()
+                                            .map(i -> i.getItem().getItem() + " " + i.position())
+                                            .collect(Collectors.joining(", "))
+                                    + " with the hole at "
+                                    + under[0];
                     scene.check(
                             items.stream().anyMatch(i -> i.getItem().is(Items.DIAMOND)),
-                            "The diamonds aren't on the ground");
+                            "The diamonds aren't on the ground: " + where);
                     scene.check(
-                            !scene.level.getEntitiesOfClass(ExperienceOrb.class, floor).isEmpty(),
-                            "The experience isn't on the ground");
+                            items.stream().filter(i -> i.getItem().is(Items.WOODEN_SWORD)).count()
+                                    == 20,
+                            "Not every sword is there: " + where);
+                    scene.check(
+                            items.stream().allMatch(i -> underTheHole(floor, under[0], i)),
+                            "Not everything lies under the hole: " + where);
+                    List<ExperienceOrb> orbs =
+                            scene.level.getEntitiesOfClass(ExperienceOrb.class, anywhere);
+                    scene.check(
+                            !orbs.isEmpty()
+                                    && orbs.stream()
+                                            .allMatch(o -> underTheHole(floor, under[0], o)),
+                            "The experience isn't under the hole: "
+                                    + orbs.stream().map(o -> o.position().toString()).toList());
                     scene.level
                             .getEntitiesOfClass(ExperienceOrb.class, floor)
                             .forEach(ExperienceOrb::discard);
