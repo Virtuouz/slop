@@ -1,7 +1,7 @@
 # Unreleased
 
-- Armor of our own: the families Bone (heavy) and Rift (light), with a look for each of the five tiers
-  and bonuses for two and four pieces.
+- Two named sets, Bone (heavy) and Rift (light), with a look for each of the five tiers and bonuses for
+  two and four pieces.
 - Eight linings, and swapping them at a workbench.
 - The armor workbench sets and replaces gems in rolled armor. With Slop Weapons it also takes
   weapons, and the weapon workbench takes armor.
