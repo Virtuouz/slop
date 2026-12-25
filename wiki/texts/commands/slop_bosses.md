@@ -1,0 +1,44 @@
+title: Slop Bosses
+
+Most of these are for trying things out. They mean the boss nearest to you.
+
+- `slop_bosses spawn`: Summons a [boss](/bosses/), facing you.
+- `slop_bosses weak`: Starts its weak state.
+- `slop_bosses move`: Starts one of its moves.
+- `slop_bosses play`: Has its model play an animation. With `true` it repeats.
+- `slop_bosses look`: Shows another of its models. `usual` brings back the first.
+- `slop_bosses stage`: Sets how far its model has changed.
+- `slop_bosses hide`: Stops drawing a part of it.
+- `slop_bosses show`: Draws that part again.
+- `slop_bosses prop`: Puts one more of its models into the arena for half a minute.
+- `slop_bosses followers`: Lists its followers with their numbers.
+- `slop_bosses followers defeat`: Defeats the one with this number.
+- `slop_bosses followers revive`: Raises it again.
+- `slop_bosses doom start`: Has [Celophane](/bosses/celophane/) open her black hole.
+- `slop_bosses doom stop`: Ends it.
+- `slop_bosses doom left`: Hits her left hand once.
+- `slop_bosses doom right`: Hits her right hand once.
+- `slop_bosses doom beam`: Has her fire her beam.
+- `slop_bosses scene play`: Plays a [scene](/makers/scenes/).
+- `slop_bosses scene stop`: Stops the nearest one.
+- `slop_bosses scene jump`: Moves the nearest one to this second.
+- `slop_bosses beam`: Fires a great beam from one place at another. With a third place it sweeps there.
+- `slop_bosses beam follow`: Fires one that goes after somebody.
+- `slop_bosses beam stop`: Takes all beams away.
+- `slop_bosses field place`: Places a force field, which pulls, pushes or lifts.
+- `slop_bosses field end`: Ends all force fields around.
+- `slop_bosses hole open`: Opens a black hole that is only to look at.
+- `slop_bosses hole close`: Lets all of them collapse.
+- `slop_bosses sky crack`: Lets the sky crack.
+- `slop_bosses sky break`: Breaks it like glass.
+- `slop_bosses sky air`: Breaks a small pane in the air in front of you.
+- `slop_bosses sky close`: Closes them again, in so many seconds.
+- `slop_bosses sky clear`: Takes them away at once.
+- `slop_bosses reset preview`: Counts what clearing an arena would remove, and changes nothing.
+- `slop_bosses reset preview everything`: The same for all that doesn't belong there.
+- `slop_bosses reset preview recorded`: The same for only what somebody was seen placing.
+- `slop_bosses reset confirm`: Clears it, within a minute of your own preview. **It deletes for good.**
+- `slop_bosses reset cancel`: Stops it. What is gone stays gone.
+- `slop_bosses reset status`: How far it is.
+- `slop_bosses possess` (surprise): Has a player's body fight for a caster, as Bula does.
+- `slop_bosses possess alone` (surprise): The same for a player who has nobody near.

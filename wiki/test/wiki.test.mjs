@@ -57,9 +57,9 @@ test('a mob without a text fails the build and says what to do', () => {
 
 test('a new mob fails the build until it has its texts', () => {
   const copy = path.join(place, 'project');
-  // The resources and nothing else, with a cow that looks like a zombie.
+  // The resources, and the tests that examples are taken from, with a cow that looks like a zombie.
   for (const mod of ['core', ...fs.readdirSync(path.join(root, 'mods')).map(m => `mods/${m}`)]) {
-    for (const part of ['src/main/resources', 'sample-config.json', 'build.gradle']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
+    for (const part of ['src/main/resources', 'src/gametest', 'src/test', 'sample-config.json', 'build.gradle', 'gradle.properties']) if (fs.existsSync(path.join(root, mod, part))) fs.cpSync(path.join(root, mod, part), path.join(copy, mod, part), { recursive: true });
   }
   for (const part of ['facts', 'site', 'spoilers.json']) fs.cpSync(path.join(root, 'wiki', part), path.join(copy, 'wiki', part), { recursive: true });
   const assets = path.join(copy, 'mods/mob-affixes/src/main/resources/assets/slop_mob_affixes');
