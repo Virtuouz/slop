@@ -139,7 +139,8 @@ public final class ResetPathGameTest implements FabricGameTest {
         Arena.whenDone(
                 helper,
                 level,
-                () -> {
+                // A mob looks for a new way at most once a second: give it that long.
+                () -> helper.runAfterDelay(25, () -> {
                     scene.check(crosses(before[0], gap, 5), "no way over the bridge: " + before[0]);
                     scene.check(before[1].getNodeCount() > 10, "no way round: " + before[1]);
                     Path blocked = above.getNavigation().getPath();
@@ -153,6 +154,6 @@ public final class ResetPathGameTest implements FabricGameTest {
                     above.discard();
                     below.discard();
                     scene.end();
-                });
+                }));
     }
 }
