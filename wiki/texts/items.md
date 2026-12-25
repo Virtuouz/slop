@@ -1,4 +1,4 @@
-What the mods add to find, to win or to fight with. Weapons, gems and armor get pages of their own later; [Slop Weapons](/mods/weapons/) and [Slop Armor](/mods/armor/) say what there is.
+What the mods add to find, to win or to fight with. Trophies and named weapons are here; [Gear](/gear/) has everything about weapons, gems and armor.
 
 ## trophy_walking_cataclysm
 A creeper head that every titled creeper boss leaves when a player kills it. It names the boss and who killed it.
