@@ -204,7 +204,7 @@ public record Look(
      */
     public static int blendTicks(String animation) {
         return switch (animation) {
-            case "hurt", "weak_hurt", "sink", "rise", "dance" -> 0;
+            case "hurt", "weak_hurt", "sink", "rise", "dance", "lightning_left", "lightning_right" -> 0;
             default -> 4;
         };
     }
