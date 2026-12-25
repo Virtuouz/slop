@@ -11,3 +11,5 @@
   taken out, and a plan that still doesn't work is drawn again.
 - Places are built in the world, chunk by chunk, from a plan saved with the world. `/locate` finds
   them, and the settings `enabled`, `distance` and `left_out` work. The mod ships no places yet.
+- Review commands for operators: `/slop_poi place` puts one place in the world and `/slop_poi grid`
+  25 variations side by side.

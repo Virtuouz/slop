@@ -1,0 +1,254 @@
+package io.github.virtuouz.slop.poi.review;
+
+import io.github.virtuouz.slop.poi.world.SavedPlace;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The commands of {@code /slop_poi}. Each test has its own far corner of the world and its own
+ * batch, because a server builds one job at a time.
+ */
+public final class CommandGameTest implements FabricGameTest {
+    /** Ticks a job gets; a loaded machine only makes chunks arrive later. */
+    private static final int TIMEOUT = 6000;
+
+    /** Who sends the commands, and what was said to them. */
+    private static final class Sender implements CommandSource {
+        final List<String> heard = new ArrayList<>();
+        final ServerLevel level;
+        final BlockPos feet;
+
+        Sender(GameTestHelper helper, int x) {
+            this.level = helper.getLevel();
+            this.feet = new BlockPos(x, 100, 20_000);
+        }
+
+        CommandSourceStack stack(int permission) {
+            return level.getServer()
+                    .createCommandSourceStack()
+                    .withSource(this)
+                    .withLevel(level)
+                    .withPermission(permission)
+                    .withPosition(Vec3.atBottomCenterOf(feet))
+                    // Looking south.
+                    .withRotation(Vec2.ZERO);
+        }
+
+        void run(String command) {
+            level.getServer().getCommands().performPrefixedCommand(stack(2), command);
+        }
+
+        boolean told(String part) {
+            return heard.stream().anyMatch(line -> line.contains(part));
+        }
+
+        @Override
+        public void sendSystemMessage(Component message) {
+            heard.add(message.getString());
+        }
+
+        @Override
+        public boolean acceptsSuccess() {
+            return true;
+        }
+
+        @Override
+        public boolean acceptsFailure() {
+            return true;
+        }
+
+        @Override
+        public boolean shouldInformAdmins() {
+            return false;
+        }
+    }
+
+    /** The places the commands put ahead of a sender. */
+    private static List<SavedPlace> built(Sender sender) {
+        BoundingBox around = new BoundingBox(sender.feet).inflatedBy(200);
+        return Placed.of(sender.level).places().stream()
+                .filter(place -> around.isInside(place.origin()))
+                .toList();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiNames")
+    public void wrongNamesAreSaidClearlyAndRightOnesSuggested(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 30_000);
+        sender.run("slop_poi place slop_poi_test:castle");
+        helper.assertTrue(
+                sender.told("There is no place slop_poi_test:castle. There are: ")
+                        && sender.told("slop_poi_test:watchtower"),
+                "Unknown place: " + sender.heard);
+        sender.run("slop_poi grid slop_poi_test:castle");
+        sender.run("slop_poi grid slop_poi_test:watchtower slop_poi_test:marble");
+        helper.assertTrue(
+                sender.told("is no style of slop_poi_test:watchtower. It has: slop_poi_test:stone"),
+                "Unknown style: " + sender.heard);
+        sender.run("slop_poi grid slop_poi_test:watchtower slop_poi_test:stone x:y");
+        helper.assertTrue(sender.told("x:y is no history of"), "Unknown history: " + sender.heard);
+        sender.run("slop_poi place slop_poi_test:watchtower 1 x:y");
+        sender.run("slop_poi confirm");
+        helper.assertTrue(sender.told("nothing of yours to confirm"), "Confirm: " + sender.heard);
+        helper.assertTrue(Jobs.current() == null, "A wrong name started a job");
+
+        var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        String typed = "slop_poi place slop_poi_test:w";
+        var suggested =
+                dispatcher
+                        .getCompletionSuggestions(dispatcher.parse(typed, sender.stack(2)))
+                        .join()
+                        .getList()
+                        .stream()
+                        .map(s -> s.getText())
+                        .toList();
+        helper.assertTrue(
+                suggested.equals(List.of("slop_poi_test:watchtower")), "Suggests " + suggested);
+        String style = "slop_poi grid slop_poi_test:watchtower ";
+        helper.assertTrue(
+                dispatcher
+                        .getCompletionSuggestions(dispatcher.parse(style, sender.stack(2)))
+                        .join()
+                        .getList()
+                        .stream()
+                        .anyMatch(s -> s.getText().equals("slop_poi_test:stone")),
+                "No style is suggested");
+        helper.assertFalse(
+                dispatcher.getRoot().getChild("slop_poi").canUse(sender.stack(1)),
+                "Not only for operators");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiPlace", timeoutTicks = TIMEOUT)
+    public void aSeedGivesTheSamePlaceAgain(GameTestHelper helper) {
+        Sender first = new Sender(helper, 40_000);
+        Sender second = new Sender(helper, 41_000);
+        first.run("slop_poi place slop_poi_test:watchtower 77");
+        helper.startSequence()
+                .thenWaitUntil(() -> done(helper))
+                .thenExecute(() -> second.run("slop_poi place slop_poi_test:watchtower 77"))
+                .thenWaitUntil(() -> done(helper))
+                .thenExecute(() -> {
+                    helper.assertTrue(first.told("with seed 77"), "No seed: " + first.heard);
+                    SavedPlace a = built(first).get(0);
+                    SavedPlace b = built(second).get(0);
+                    helper.assertTrue(a.plan().equals(b.plan()), "Two plans of one seed");
+                    BoundingBox area = Outline.of(a);
+                    int solid = 0;
+                    for (BlockPos pos :
+                            BlockPos.betweenClosed(
+                                    area.minX(),
+                                    area.minY(),
+                                    area.minZ(),
+                                    area.maxX(),
+                                    area.maxY(),
+                                    area.maxZ())) {
+                        var there = first.level.getBlockState(pos);
+                        var again = second.level.getBlockState(pos.offset(1000, 0, 0));
+                        // The ground below the floor is the world's own.
+                        if (pos.getY() >= a.origin().getY()) {
+                            helper.assertTrue(
+                                    there.getBlock() == again.getBlock(), "Differs at " + pos);
+                            solid += there.isAir() ? 0 : 1;
+                        }
+                    }
+                    helper.assertTrue(solid > 50, "Only " + solid + " blocks");
+                })
+                .thenSucceed();
+    }
+
+    private static void done(GameTestHelper helper) {
+        helper.assertTrue(Jobs.current() == null, "Still building");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiGrid", timeoutTicks = TIMEOUT)
+    public void aGridIsBuiltOverManyTicksInTheNamedTheme(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 50_000);
+        sender.run(
+                "slop_poi grid slop_poi_test:cellar slop_poi_test:stone slop_poi_test:abandoned");
+        helper.assertTrue(built(sender).isEmpty(), "Built at once");
+        int[] seen = {0};
+        // At most one more place in any tick.
+        helper.onEachTick(() -> {
+            int now = built(sender).size();
+            helper.assertTrue(now - seen[0] <= 1, now - seen[0] + " places in one tick");
+            seen[0] = now;
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> done(helper))
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            sender.told("Built 25 of 25 places"), "Report: " + sender.heard);
+                    List<SavedPlace> places = built(sender);
+                    helper.assertTrue(places.size() == 25, places.size() + " places");
+                    for (SavedPlace place : places) {
+                        helper.assertTrue(
+                                place.plan().theme().history().equals("slop_poi_test:abandoned"),
+                                "Another history: " + place.plan().theme());
+                    }
+                    helper.assertTrue(
+                            places.stream().map(p -> p.plan().seed()).distinct().count() == 25,
+                            "The same seed twice");
+                    for (int i = 0; i < 25; i++) {
+                        for (int j = 0; j < i; j++) {
+                            helper.assertFalse(
+                                    Outline.of(places.get(i)).intersects(Outline.of(places.get(j))),
+                                    "Two places touch");
+                        }
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "slopPoiBuiltUp", timeoutTicks = TIMEOUT)
+    public void builtUpGroundIsOnlyOverwrittenWhenConfirmed(GameTestHelper helper) {
+        Sender sender = new Sender(helper, 60_000);
+        // A place starts 8 blocks ahead and is at least 7 long and wide.
+        BlockPos someones = sender.feet.offset(0, 1, 11);
+        sender.level.setBlockAndUpdate(someones, Blocks.GOLD_BLOCK.defaultBlockState());
+        sender.run("slop_poi place slop_poi_test:watchtower 5");
+        helper.startSequence()
+                .thenWaitUntil(() -> asking(helper))
+                .thenExecute(() -> {
+                    helper.assertTrue(sender.told("look built"), "No question: " + sender.heard);
+                    helper.assertTrue(built(sender).isEmpty(), "Built without asking");
+                    helper.assertTrue(
+                            sender.level.getBlockState(someones).is(Blocks.GOLD_BLOCK), "Gone");
+                    sender.run("slop_poi cancel");
+                    helper.assertTrue(Jobs.current() == null, "Not cancelled");
+                    helper.assertTrue(
+                            sender.level.getBlockState(someones).is(Blocks.GOLD_BLOCK), "Gone");
+                    sender.run("slop_poi place slop_poi_test:watchtower 5");
+                })
+                .thenWaitUntil(() -> asking(helper))
+                .thenExecute(() -> sender.run("slop_poi confirm"))
+                .thenWaitUntil(() -> done(helper))
+                .thenExecute(() -> {
+                    helper.assertTrue(built(sender).size() == 1, "Not built");
+                    helper.assertFalse(
+                            sender.level.getBlockState(someones).is(Blocks.GOLD_BLOCK),
+                            "The block is still there");
+                    // And a place itself counts as built up.
+                    sender.run("slop_poi place slop_poi_test:watchtower 6");
+                })
+                .thenWaitUntil(() -> asking(helper))
+                .thenExecute(() -> sender.run("slop_poi cancel"))
+                .thenSucceed();
+    }
+
+    private static void asking(GameTestHelper helper) {
+        BuildJob job = Jobs.current();
+        helper.assertTrue(job != null && job.state() == BuildJob.State.ASKING, "No question yet");
+    }
+}

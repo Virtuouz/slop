@@ -253,6 +253,27 @@ In the package `world`, two parts are meant to be replaced, both named in `PoiWo
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
 `Canvas`, which can't be read, so the order of chunks can't matter.
 
+## Review commands
+
+For operators. A place is planned on a flat site at the height of your feet, ahead of you, whatever
+land is there, and built by the builder that world generation uses. Its seed decides everything,
+the side of the way in too.
+
+| Command | |
+|---|---|
+| `/slop_poi place <poi> [seed] [style] [history]` | One place. Without a seed its way in faces you, and the seed is shown |
+| `/slop_poi grid <poi> [style] [history]` | 25 of them in five rows, their ways in facing you. Cellars are under the ground |
+| `/slop_poi confirm` | Builds over ground that looks built up |
+| `/slop_poi cancel` | Stops placing; what was built stays |
+
+The space above the floor of each site is cleared first, hills and trees too. If anything there
+looks built up, nothing is changed until `confirm`, which waits a minute. Built up means any block
+that isn't air, a fluid or in the block tag `#slop_poi:natural`, any block that keeps data (chest,
+sign, spawner) and leaves a player placed. A house of dirt or logs passes as natural.
+
+Placing goes on a chunk per tick, one job at a time. It stops if the player who asked leaves or the
+server stops, and leaves what it built.
+
 ## The planner
 
 The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of
