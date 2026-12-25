@@ -2,13 +2,13 @@ title: Slop Armor
 state: work
 label: mod:armor
 
-Tiers, rarity and effects for any armor, the game's own and that of other mods. It adds [gems](/items/#coffin_sleep) and a workbench, but no armor of its own. Armor that never rolled stays as it was, and rolled armor keeps its look and only gains.
+Tiers, rarity and effects for any armor, the game's own and that of other mods. It adds [gems](/gear/gems/) and a workbench, but no armor of its own. Armor that never rolled stays as it was, and rolled armor keeps its look and only gains.
 
 ### Effects
-They change how you move and fight, and none of them prevents death. Some examples: a hit from behind makes enemies glow, a hard landing slows everyone around you, and standing still makes you hard to push.
+[All effects](/gear/armor/#effects) change how you move and fight, and none of them prevents death. Some examples: a hit from behind makes enemies glow, a hard landing slows everyone around you, and standing still makes you hard to push.
 
 ### Gems
-Epic armor holds one gem and legendary armor two, and two work at once on everything you wear. Everyone sees them on you, each with its own cut and color in a plain metal setting; a gem that sleeps is dark. There are eight, and each changes how you fight rather than how much you can take: jump again in the air, cling to a wall, sleep like the dead, or bleed for a friend. See [all of them](/items/#coffin_sleep). The workbench below sets them.
+Epic armor holds one gem and legendary armor two, and two work at once on everything you wear. Everyone sees them on you, each with its own cut and color in a plain metal setting; a gem that sleeps is dark. There are eight, and each changes how you fight rather than how much you can take: jump again in the air, cling to a wall, sleep like the dead, or bleed for a friend. See [all of them](/gear/gems/). The workbench below sets them.
 
 They lie in chests, and most places have only some of them. All eight are in ancient cities, bastion treasure rooms, end cities and stronghold libraries.
 

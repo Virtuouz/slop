@@ -1,5 +1,6 @@
 // The 3D view of a page. Draws with WebGL alone; model.js knows how a creature stands.
 import { Creature } from './model.js';
+import { forge } from './weapon.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const LIGHT = [1, 1, 1], NIGHT = [0.3, 0.33, 0.48];
@@ -81,13 +82,13 @@ function figure() {
 }
 
 const files = new Map();
-/** The files of one creature, read once. */
-function load({ file, glow }) {
+/** The files of one creature, read once. A weapon has only its layers, which are put together here. */
+function load({ file, glow, choice }) {
   if (!files.has(file)) {
     const picture = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
     const all = Promise.all([
       fetch(`${file}.json`).then(r => { if (!r.ok) throw new Error(`${file}.json: ${r.status}`); return r.json(); }),
-      picture(`${file}.png`), glow ? picture(`${file}_glow.png`) : null,
+      choice ? null : picture(`${file}.png`), glow ? picture(`${file}_glow.png`) : null,
     ]);
     all.catch(() => files.delete(file));
     files.set(file, all);
@@ -110,8 +111,10 @@ const option = (value, text) => { const o = document.createElement('option'); o.
 export function view(stage) {
   const canvas = stage.querySelector('canvas'), status = stage.querySelector('.status'), controls = stage.nextElementSibling;
   const { models, under } = JSON.parse(stage.querySelector('script').textContent);
+  // A weapon has no animations, but parts to choose from.
   const box = name => controls.querySelector(`[data-set="${name}"]`);
-  const press = (name, does) => { (stage.querySelector(`[data-do="${name}"]`) || controls.querySelector(`[data-do="${name}"]`)).onclick = does; };
+  const press = (name, does) => { const b = stage.querySelector(`[data-do="${name}"]`) || controls.querySelector(`[data-do="${name}"]`); if (b) b.onclick = does; };
+  const choices = [...controls.querySelectorAll('[data-choice]')];
   const gl = canvas.getContext('webgl', { antialias: true });
   if (!gl) {
     status.textContent = 'This browser can’t show 3D here.';
@@ -174,7 +177,24 @@ export function view(stage) {
     distance = fit * share;
   }
 
-  async function show(next, wanted = 'idle') {
+  /** What is chosen now; a named weapon is a recipe of its own. */
+  function chosen({ choice, named = {} }) {
+    const now = { ...choice };
+    for (const c of choices) if (c.value) now[c.dataset.choice] = c.dataset.choice === 'tier' ? +c.value : c.value;
+    const recipe = named[now.named];
+    for (const c of choices) if (c.dataset.choice !== 'named') {
+      c.disabled = !!recipe;
+      if (recipe) c.value = recipe[c.dataset.choice];
+    }
+    return recipe ? { ...recipe, named: now.named } : now;
+  }
+  function build(m, files) {
+    if (!m.choice) return make(files, m.look);
+    const { model, look, picture } = forge(files[0], chosen(m));
+    return make([model, new ImageData(picture.colors, picture.size), null], look);
+  }
+
+  async function show(next, wanted = 'idle', keep = false) {
     const mine = ++asked, m = models[next];
     index = next;
     if (box('model')) box('model').value = next;
@@ -184,17 +204,19 @@ export function view(stage) {
       if (mine !== asked || lost) return;
       drop(current);
       drop(extra);
-      current = make(own, m.look);
+      current = build(m, own);
       extra = pool && make(pool, under.look);
-      const names = current.names(), stages = m.forms || [];
-      box('animation').replaceChildren(...names.map(n => option(n, label(n))));
-      box('stage').replaceChildren(...stages.map((n, i) => option(i, n)));
-      box('stage').parentElement.hidden = !stages.length;
-      animation = names.includes(wanted) ? wanted : names[0];
-      box('animation').value = animation;
+      if (!m.choice) {
+        const names = current.names(), stages = m.forms || [];
+        box('animation').replaceChildren(...names.map(n => option(n, label(n))));
+        box('stage').replaceChildren(...stages.map((n, i) => option(i, n)));
+        box('stage').parentElement.hidden = !stages.length;
+        animation = names.includes(wanted) ? wanted : names[0];
+        box('animation').value = animation;
+      }
       time = 0;
       current.pose('idle', 0);
-      frame(false);
+      if (keep) resize(); else frame(false);
       status.textContent = '';
       stage.classList.add('ready');
     } catch (e) {
@@ -203,7 +225,7 @@ export function view(stage) {
     }
   }
 
-  const setPlaying = on => { playing = on; controls.querySelector('[data-do="play"]').textContent = on ? 'Pause' : 'Play'; };
+  const setPlaying = on => { playing = on; const b = controls.querySelector('[data-do="play"]'); if (b) b.textContent = on ? 'Pause' : 'Play'; };
   const begin = name => { animation = name; time = 0; setPlaying(true); dirty = true; };
   setPlaying(playing);
   press('play', () => {
@@ -211,8 +233,9 @@ export function view(stage) {
     if (!playing && a && a.m !== 1 && time >= a.l) time = 0;
     setPlaying(!playing);
   });
-  box('animation').onchange = e => begin(e.target.value);
-  box('stage').onchange = e => { if (current) { current.stage = +e.target.value; time = 0; dirty = true; } };
+  if (box('animation')) box('animation').onchange = e => begin(e.target.value);
+  if (box('stage')) box('stage').onchange = e => { if (current) { current.stage = +e.target.value; time = 0; dirty = true; } };
+  choices.forEach(c => { c.onchange = () => show(index, undefined, !!current); });
   if (box('model')) box('model').onchange = e => show(+e.target.value);
   box('night').onchange = e => { stage.classList.toggle('night', e.target.checked); dirty = true; };
   box('turn').onchange = () => { dirty = true; };
@@ -364,6 +387,14 @@ export function view(stage) {
   requestAnimationFrame(draw);
 
   return {
+    /** Shows one part of a weapon, or a named one, and leaves the other choices. */
+    choose(name, value) {
+      for (const c of choices) {
+        if (c.dataset.choice === name) c.value = value;
+        else if (c.dataset.choice === 'named') c.value = '';
+      }
+      show(index, undefined, !!current);
+    },
     async play(which, name) {
       if (which !== index || !current) await show(which, name);
       if (!current) return;
