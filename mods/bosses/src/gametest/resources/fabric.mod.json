@@ -21,7 +21,8 @@
       "io.github.virtuouz.slop.bosses.test.ResetUnloadGameTest",
       "io.github.virtuouz.slop.bosses.test.FollowerGameTest",
       "io.github.virtuouz.slop.bosses.test.SceneGameTest",
-      "io.github.virtuouz.slop.bosses.test.BeamGameTest"
+      "io.github.virtuouz.slop.bosses.test.BeamGameTest",
+      "io.github.virtuouz.slop.bosses.test.DoomGameTest"
     ]
   }
 }

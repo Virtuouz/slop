@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -134,7 +135,7 @@ public final class Bosses {
                                     .withHeight(4),
                             100,
                             BossConfig.Numbers::celophane,
-                            BossBehavior::new),
+                            DoomFight::new),
                     new BossKind(
                             "ondine",
                             1.2F,

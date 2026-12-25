@@ -10,7 +10,8 @@ import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
 
 /** {@code config/slop_bosses.json}. */
-public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig followers) {
+public record BossConfig(
+        GroupRules group, Numbers bosses, FollowerConfig followers, DoomSettings doom) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -26,7 +27,8 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
                 new Numbers(
                         big(600, 8, TWO_PHASES, 48, 32, 64, 3),
                         big(800, 8, TWO_PHASES, 48, 32, 64, 3.4),
-                        big(1500, 10, TWO_PHASES, 128, 64, 128, 1),
+                        // Her last phase, and with it Doom, starts at 30 %.
+                        big(1500, 10, List.of(0.66, 0.3), 128, 64, 128, 1),
                         big(700, 6, TWO_PHASES, 64, 32, 64, 3),
                         new BossSettings(
                                 300,
@@ -98,7 +100,11 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
     }
 
     public static final BossConfig DEFAULT =
-            new BossConfig(GroupRules.DEFAULT, Numbers.DEFAULT, FollowerConfig.DEFAULT);
+            new BossConfig(
+                    GroupRules.DEFAULT,
+                    Numbers.DEFAULT,
+                    FollowerConfig.DEFAULT,
+                    DoomSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -111,7 +117,9 @@ public record BossConfig(GroupRules group, Numbers bosses, FollowerConfig follow
                                                     "followers",
                                                     FollowerConfig.CODEC,
                                                     DEFAULT.followers)
-                                            .forGetter(BossConfig::followers))
+                                            .forGetter(BossConfig::followers),
+                                    Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
+                                            .forGetter(BossConfig::doom))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;
