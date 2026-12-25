@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.miniboss;
 
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -156,6 +157,15 @@ public final class BossPoses {
     }
 
     private static void send(Mob mob, Iterable<ServerPlayer> players, boolean isNew) {
+        Parts.NETWORK.enter();
+        try {
+            sendUnmeasured(mob, players, isNew);
+        } finally {
+            Parts.NETWORK.exit();
+        }
+    }
+
+    private static void sendUnmeasured(Mob mob, Iterable<ServerPlayer> players, boolean isNew) {
         for (Keyword keyword : AffixedMobs.get(mob).keywords()) {
             if (titles.contains(keyword)) {
                 send(pose(mob, keyword, isNew), players);

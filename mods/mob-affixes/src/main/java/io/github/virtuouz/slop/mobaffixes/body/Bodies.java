@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.mobaffixes.body;
 
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
@@ -134,6 +135,15 @@ public final class Bodies {
 
     /** Sends how it lies to those who see it and have the mod. */
     private static void tell(Mob mob, Body body) {
+        Parts.NETWORK.enter();
+        try {
+            tellUnmeasured(mob, body);
+        } finally {
+            Parts.NETWORK.exit();
+        }
+    }
+
+    private static void tellUnmeasured(Mob mob, Body body) {
         body.untold = false;
         BodyPose pose = pose(mob, body);
         // A floating boss without parts has nothing to tell.

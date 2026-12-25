@@ -52,23 +52,28 @@ public final class Bosses {
     private static final List<BossKind> KINDS =
             List.of(
                     new BossKind(
-                            "aveline",
-                            0.8F,
-                            2.9F,
-                            2.6F,
-                            false,
-                            0,
-                            false,
-                            BossBarColor.RED,
-                            7,
-                            5,
-                            List.of(),
-                            Map.of("", AVELINE),
-                            1.5F,
-                            WeakPose.NONE,
-                            0,
-                            BossConfig.Numbers::aveline,
-                            BossBehavior::new),
+                                    "aveline",
+                                    0.8F,
+                                    2.9F,
+                                    2.6F,
+                                    false,
+                                    0,
+                                    false,
+                                    BossBarColor.RED,
+                                    7,
+                                    5,
+                                    // Standing it is inside her own box.
+                                    List.of(new PartSpec("head", 0, 2.35, 0, 0.6F, 0.6F)),
+                                    Map.of("", AVELINE),
+                                    1.5F,
+                                    // On her knees her head comes down and forward.
+                                    WeakPose.of(new PartSpec("head", -0.1, 1.45, 0.4, 0.6F, 0.6F))
+                                            .withHeight(2.2F),
+                                    0,
+                                    BossConfig.Numbers::aveline,
+                                    BossBehavior::new)
+                            // She ends kneeling: no puff covers her.
+                            .withOwnDeath(),
                     new BossKind(
                             "morwenna",
                             2,

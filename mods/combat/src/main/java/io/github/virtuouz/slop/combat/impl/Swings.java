@@ -93,7 +93,8 @@ public final class Swings {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(
-                server -> server.getPlayerList().getPlayers().forEach(Swings::tick));
+                Parts.SWINGS.server(
+                        server -> server.getPlayerList().getPlayers().forEach(Swings::tick)));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             slow(handler.player, 1);
             PLAYERS.remove(handler.player.getUUID());
@@ -145,6 +146,15 @@ public final class Swings {
 
     /** A request to swing. Returns whether it was accepted. */
     public static boolean attack(ServerPlayer player, int number, int kind) {
+        Parts.SWINGS.enter();
+        try {
+            return attackUnmeasured(player, number, kind);
+        } finally {
+            Parts.SWINGS.exit();
+        }
+    }
+
+    private static boolean attackUnmeasured(ServerPlayer player, int number, int kind) {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         if (flooded(player, state)) {
             return false;
@@ -234,6 +244,15 @@ public final class Swings {
      * each entity is still checked on its own.
      */
     public static boolean hits(ServerPlayer player, int number, List<Integer> entities) {
+        Parts.SWINGS.enter();
+        try {
+            return hitsUnmeasured(player, number, entities);
+        } finally {
+            Parts.SWINGS.exit();
+        }
+    }
+
+    private static boolean hitsUnmeasured(ServerPlayer player, int number, List<Integer> entities) {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         if (flooded(player, state)) {
             return false;
