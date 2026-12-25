@@ -448,6 +448,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
                     scene.near(boss.getHealth(), left[0], 0, "The same one has to wait");
                     boss.hurt(from.playerAttack(two), 20);
                     scene.check(boss.getHealth() < left[0], "Another doesn't");
+                    scene.near(boss.fight().group(), 2, 0, "So he has twice the health");
                     left[0] = boss.getHealth();
                     boss.hurt(from.playerAttack(one), 20);
                     scene.near(boss.getHealth(), left[0], 0, "The first one still has to");
@@ -492,6 +493,37 @@ public final class BulaHandsGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 600)
+    public void betweenTwoAttacksHeSinksToTheSwords(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 468);
+        ServerPlayer near = sturdy(scene, 0, 0);
+        Boss boss = scene.boss("bula", 0, -10);
+        double ground = scene.spot(0, 0).y;
+        double[] lowest = {100};
+        double[] highest = {0};
+        for (int i = READY; i < 500; i++) {
+            scene.after(
+                    i,
+                    () -> {
+                        scene.move(near, scene.spot(0, 0));
+                        near.setHealth(near.getMaxHealth());
+                        double high = boss.getY() - ground;
+                        // His hands bring him lower still, but then he is busy.
+                        if (!boss.attacks().isBusy()) {
+                            lowest[0] = Math.min(lowest[0], high);
+                        }
+                        highest[0] = Math.max(highest[0], high);
+                    });
+        }
+        scene.after(
+                500,
+                () -> {
+                    scene.check(lowest[0] < 3.5, "In reach at " + lowest[0]);
+                    scene.check(highest[0] > 5, "And up again to " + highest[0]);
+                    scene.end();
+                });
+    }
+
     private static Arrow arrow(Scene scene, ServerPlayer by) {
         return new Arrow(scene.level, by, new ItemStack(Items.ARROW), null);
     }
@@ -500,8 +532,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
             Scene scene, Boss boss, DamageSource source, boolean should, String what) {
         float before = boss.getHealth();
         boss.hurt(source, 20);
-        scene.check(
-                boss.getHealth() < before == should, what + (should ? " counts" : " doesn't"));
+        scene.check(boss.getHealth() < before == should, what + (should ? " counts" : " doesn't"));
     }
 
     private static double shot(Scene scene, Boss boss, ServerPlayer by) {

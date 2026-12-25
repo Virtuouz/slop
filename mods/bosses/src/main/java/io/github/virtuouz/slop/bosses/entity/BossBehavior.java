@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.entity;
 
+import io.github.virtuouz.slop.bosses.config.GroupRules;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -103,6 +104,11 @@ public class BossBehavior {
      */
     public boolean pausesForEach() {
         return false;
+    }
+
+    /** What counts for a group that fights it, given the config's rules for all bosses. */
+    public GroupRules rules(GroupRules usual) {
+        return usual;
     }
 
     /** What a hit takes from it, given what it would take. */

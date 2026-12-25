@@ -130,14 +130,7 @@ final class BladePainter {
                         false);
             }
         }
-        sickle(
-                paint,
-                blade,
-                way,
-                half,
-                size,
-                0.3 + 0.7 * paint.clear(blade.add(0, 1.2, 0)),
-                true);
+        sickle(paint, blade, way, half, size, 0.3 + 0.7 * paint.clear(blade.add(0, 1.2, 0)), true);
     }
 
     /** A dark cut with light in it stays in the ground, and closes. */
@@ -162,7 +155,13 @@ final class BladePainter {
      * @param whole with its body, not only the light of its edge
      */
     private static void sickle(
-            Paint paint, Vec3 foot, Vec3 way, double half, double size, double seen, boolean whole) {
+            Paint paint,
+            Vec3 foot,
+            Vec3 way,
+            double half,
+            double size,
+            double seen,
+            boolean whole) {
         Vec3 right = new Vec3(-way.z, 0, way.x).scale(size);
         Vec3 lean = new Vec3(-way.x * LEAN, 1, -way.z * LEAN).normalize().scale(size);
         Vec3 thick = right.cross(lean).normalize();

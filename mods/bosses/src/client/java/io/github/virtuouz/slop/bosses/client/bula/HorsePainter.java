@@ -132,9 +132,7 @@ final class HorsePainter {
                                     0.5 + 0.7 * since,
                                     Paint.random(seed, 2) - 0.5);
             puff.sprite(
-                    at,
-                    0.7 + 0.8 * since,
-                    Paint.alpha(MIST, 0.4 * (1 - since) * paint.clear(at)));
+                    at, 0.7 + 0.8 * since, Paint.alpha(MIST, 0.4 * (1 - since) * paint.clear(at)));
         }
     }
 
@@ -154,8 +152,7 @@ final class HorsePainter {
         Vec3 crown = up.scale(Math.cos(pitch)).subtract(ahead.scale(Math.sin(pitch)));
         Vec3 middle = foot.add(up.scale((0.1 + 0.5 * leap) * size));
         Boxes.Frame frame =
-                new Boxes.Frame(
-                        middle, nose.scale(size), crown.scale(size), right.scale(size));
+                new Boxes.Frame(middle, nose.scale(size), crown.scale(size), right.scale(size));
         // The hind part first: it is behind the rest, and hardly there.
         puffs(paint, frame, beat, seen);
         Paint.Brush hide = paint.covering("bula_horse");
@@ -331,7 +328,8 @@ final class HorsePainter {
         double spark = down * down * down;
         if (spark > 0.05) {
             Vec3 hoof = frame.at(hoofX, hoofY - 0.1, out);
-            paint.glowing("bula_glow").sprite(hoof, 0.5 * spark, Paint.light(COLD, 0.8 * seen * spark));
+            paint.glowing("bula_glow")
+                    .sprite(hoof, 0.5 * spark, Paint.light(COLD, 0.8 * seen * spark));
         }
     }
 

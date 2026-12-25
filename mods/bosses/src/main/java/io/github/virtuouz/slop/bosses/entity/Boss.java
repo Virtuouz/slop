@@ -13,7 +13,6 @@ import io.github.virtuouz.slop.bosses.follower.Followers;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
-import java.util.UUID;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -206,7 +205,7 @@ public class Boss extends Monster implements Animated {
     }
 
     public GroupRules rules() {
-        return testRules != null ? testRules : BossConfig.get().group();
+        return testRules != null ? testRules : behavior.rules(BossConfig.get().group());
     }
 
     /** Other rules than the config's, for this one boss. For tests. */

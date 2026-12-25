@@ -174,6 +174,10 @@ each one for its attack.
   nothing solid is between them and the cross after 2.2 seconds, their body [fights for
   him](POSSESSION.md).
 
+Between two attacks he sinks to 2.5 blocks, where a sword reaches him. With several players each has
+their own half second of pause after a hit, so all their blows count, and his health grows by 100 %
+for each player after the first, instead of the usual 50 %.
+
 While he hovers, arrows, tridents, potions and spells glance off his crust, with sparks and a dull
 sound, and are worth half (`shot_worth` in the settings of `hand`). While he kneels or is weak they
 are worth all of it, and sound different.

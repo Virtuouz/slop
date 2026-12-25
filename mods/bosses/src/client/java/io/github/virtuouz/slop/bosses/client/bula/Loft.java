@@ -22,11 +22,7 @@ final class Loft {
             double dx = x - aboutX;
             double dy = y - aboutY;
             return new Ring(
-                    aboutX + dx * cos - dy * sin,
-                    aboutY + dx * sin + dy * cos,
-                    high,
-                    wide,
-                    seen);
+                    aboutX + dx * cos - dy * sin, aboutY + dx * sin + dy * cos, high, wide, seen);
         }
     }
 
@@ -35,7 +31,12 @@ final class Loft {
      * @param color its alpha is replaced by the strength of each section, times {@code seen}
      */
     static void draw(
-            Paint.Brush brush, Boxes.Frame frame, double out, int color, double seen, Ring... rings) {
+            Paint.Brush brush,
+            Boxes.Frame frame,
+            double out,
+            int color,
+            double seen,
+            Ring... rings) {
         Vec3[][] corners = new Vec3[rings.length][];
         for (int i = 0; i < rings.length; i++) {
             corners[i] = corners(frame, out, rings, i);

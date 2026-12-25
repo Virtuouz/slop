@@ -45,7 +45,7 @@ From his second phase on, a ring of golden ribbons draws together around you. St
 Near his end he closes his eye and draws in about the globe. Then his surface breaks from there outward and flakes away, until the light inside shows through.
 
 ### When he is weak
-Where he hovers, a sword doesn't reach him, and arrows, tridents and spells glance off his crust with a dull sound and do half their harm. Kneeling or weak, he feels all of it. Each time he has lost a third of his health he falls weak. Then he sinks to the ground and bows, and the globe, his feet and his lower hands are in reach.
+While he attacks, he hovers where a sword doesn't reach him. Between two attacks he sinks for a moment: get in, strike, and get out. Up in the air, arrows, tridents and spells glance off his crust with a dull sound and do half their harm. Kneeling or weak, he feels all of it. Each time he has lost a third of his health he falls weak. Then he sinks to the ground and bows, and the globe, his feet and his lower hands are in reach.
 
 ### Possession
 From his second phase on he holds out a wooden cross, and its strings show from the first moment whom he is after. Get something solid between you and the cross. If you don't, for a few seconds your body fights for him, while you can only watch. The others hold out or kill it, and killed means dead. Nobody who fights alone is taken.

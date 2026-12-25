@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.attack.Attacks;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
+import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.Locale;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -92,6 +93,14 @@ public class Bula extends BossBehavior {
 
     /** How high the lowest of his cloud hovers. */
     private static final double HOVER = 6;
+
+    /** Between two attacks he sinks to here, where a sword reaches his cloud and his feet. */
+    private static final double LOW = 2.5;
+
+    private static final double SETTLE = 0.25;
+
+    /** Percent more health for each player after the first. */
+    private static final double PER_EXTRA_PLAYER = 100;
 
     /** In blocks a tick. */
     private static final double DRIFT = 0.07;
@@ -197,6 +206,18 @@ public class Bula extends BossBehavior {
     @Override
     public boolean pausesForEach() {
         return true;
+    }
+
+    /** As all their blows count, two do twice as much as one. */
+    @Override
+    public GroupRules rules(GroupRules usual) {
+        return new GroupRules(
+                PER_EXTRA_PLAYER,
+                PER_EXTRA_PLAYER,
+                usual.maxExtraPlayers(),
+                usual.rewardDamagePercent(),
+                usual.calmSeconds(),
+                usual.healPercent());
     }
 
     /** Arrows, tridents, potions, blasts and spells: all but a blow by hand. */
@@ -400,8 +421,12 @@ public class Bula extends BossBehavior {
         }
         // The hills ahead count too, so that he is up before he is over them.
         Vec3 ahead = boss.position().add(way.normalize().scale(6));
-        double height = Math.max(ground(boss, boss.position()), ground(boss, ahead)) + HOVER;
-        double climb = Mth.clamp((height - boss.getY()) * 0.05, -LIFT, LIFT);
+        boolean rests = target != null && !attacks.isBusy();
+        double height =
+                Math.max(ground(boss, boss.position()), ground(boss, ahead))
+                        + (rests ? LOW : HOVER);
+        double most = rests ? SETTLE : LIFT;
+        double climb = Mth.clamp((height - boss.getY()) * (rests ? 0.15 : 0.05), -most, LIFT);
         boss.setDeltaMovement(way.x, climb, way.z);
     }
 
