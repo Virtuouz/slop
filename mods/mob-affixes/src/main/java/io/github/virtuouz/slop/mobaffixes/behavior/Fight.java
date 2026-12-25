@@ -280,8 +280,7 @@ public final class Fight {
                     }
                 });
         for (Mob called : Summons.of(mob)) {
-            ((ServerLevel) called.level())
-                    .sendParticles(
+            Fx.particles(((ServerLevel) called.level()), 
                             ParticleTypes.POOF,
                             called.getX(),
                             called.getY(0.5),

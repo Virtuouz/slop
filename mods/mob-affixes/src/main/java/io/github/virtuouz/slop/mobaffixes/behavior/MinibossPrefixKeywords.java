@@ -141,19 +141,15 @@ final class MinibossPrefixKeywords {
                 player.igniteForTicks(values.ticks("ignite_seconds"));
             }
             ServerLevel level = (ServerLevel) mob.level();
-            for (int i = 0; i < 32; i++) {
-                double angle = Math.PI * 2 * i / 32;
-                level.sendParticles(
-                        ParticleTypes.FLAME,
-                        mob.getX() + Math.cos(angle) * range,
-                        mob.getY() + 0.2,
-                        mob.getZ() + Math.sin(angle) * range,
-                        1,
-                        0,
-                        0,
-                        0,
-                        0);
-            }
+            // How far the fire reaches, which a player has to see to stay out of it.
+            Fx.warning(() ->
+                    Fx.ring(
+                            level,
+                            ParticleTypes.FLAME,
+                            mob.position().add(0, 0.2, 0),
+                            range,
+                            32,
+                            0));
         }
     }
 
@@ -253,8 +249,7 @@ final class MinibossPrefixKeywords {
             mob.setOnGround(false);
             mob.hasImpulse = true;
             mob.playSound(SoundEvents.GOAT_LONG_JUMP, 2, 0.8F);
-            ((ServerLevel) mob.level())
-                    .sendParticles(
+            Fx.particles(((ServerLevel) mob.level()), 
                             ParticleTypes.CLOUD,
                             mob.getX(),
                             mob.getY(),

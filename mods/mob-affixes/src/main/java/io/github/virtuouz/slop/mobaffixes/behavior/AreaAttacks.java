@@ -35,29 +35,19 @@ final class AreaAttacks {
             Delayed.run(
                     level,
                     at,
-                    () -> {
-                        ring(level, spot, particle, radius, 24);
-                        level.sendParticles(
-                                particle, spot.x, spot.y + 1, spot.z, 8, 0.2, 0.8, 0.2, 0.02);
-                    });
+                    () ->
+                            Fx.warning(() -> {
+                                ring(level, spot, particle, radius, 24);
+                                Fx.particles(
+                                        level, particle, spot.x, spot.y + 1, spot.z, 8, 0.2, 0.8,
+                                        0.2, 0.02);
+                            }));
         }
     }
 
     static void ring(
             ServerLevel level, Vec3 spot, ParticleOptions particle, double radius, int points) {
-        for (int i = 0; i < points; i++) {
-            double angle = Math.PI * 2 * i / points;
-            level.sendParticles(
-                    particle,
-                    spot.x + Math.cos(angle) * radius,
-                    spot.y + 0.2,
-                    spot.z + Math.sin(angle) * radius,
-                    1,
-                    0,
-                    0,
-                    0,
-                    0);
-        }
+        Fx.ring(level, particle, spot.add(0, 0.2, 0), radius, points, 0);
     }
 
     /** Across the ground, from the edge of the mob's body to the edge of the target's. */

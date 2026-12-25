@@ -107,7 +107,7 @@ final class Attack {
     private void begin() {
         begun = true;
         BossPoses.play(mob, move.name(), windUp);
-        move.begin(this);
+        Fx.warning(() -> move.begin(this));
     }
 
     /** It is over. A move that never got to its warning has nothing to undo. */
@@ -160,7 +160,7 @@ final class Attack {
             face();
         }
         if (tick < windUp) {
-            move.warn(this, tick);
+            Fx.warning(() -> move.warn(this, tick));
         } else if (tick == windUp) {
             move.strike(this);
         } else {

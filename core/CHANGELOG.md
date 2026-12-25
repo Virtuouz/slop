@@ -1,5 +1,8 @@
 # Unreleased
 
+- Mods can have shapes of particles drawn (lines, rings, arcs, clouds): one message a tick for each
+  player instead of a packet for every dot, with a smaller share for players without the core. New
+  setting `vanilla_effect_packets`.
 - The world remembers what happened: mods send signals, data files in `data/<namespace>/slop_fact`
   make facts of them, for the world and for each player who took part. Mods can read and set facts
   from code, and operators with `/slop facts`. The Ender Dragon's death is remembered, also in worlds

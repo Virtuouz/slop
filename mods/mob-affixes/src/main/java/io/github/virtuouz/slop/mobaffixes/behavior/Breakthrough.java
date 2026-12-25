@@ -284,7 +284,7 @@ public final class Breakthrough {
                     level,
                     i * 4,
                     () -> {
-                        level.sendParticles(
+                        Fx.particles(level, 
                                 style.mist,
                                 middle.x,
                                 middle.y,
@@ -295,7 +295,7 @@ public final class Breakthrough {
                                 wide,
                                 0.02);
                         if (style.cry != null) {
-                            level.sendParticles(
+                            Fx.particles(level, 
                                     dust, middle.x, middle.y, middle.z, 15, wide, high, wide, 0);
                         }
                     });
@@ -355,7 +355,7 @@ public final class Breakthrough {
 
         private void rubble(BlockPos pos, ParticleOptions particle) {
             Vec3 at = Vec3.atCenterOf(pos);
-            level.sendParticles(particle, at.x, at.y, at.z, 8, 0.3, 0.3, 0.3, 0.15);
+            Fx.particles(level, particle, at.x, at.y, at.z, 8, 0.3, 0.3, 0.3, 0.15);
         }
 
         /** Without drops, and leaving the water or lava that was in it. */

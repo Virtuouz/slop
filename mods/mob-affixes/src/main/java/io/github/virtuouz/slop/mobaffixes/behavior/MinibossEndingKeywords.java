@@ -168,8 +168,7 @@ final class MinibossEndingKeywords {
                 return;
             }
             mob.heal((float) (mob.getMaxHealth() * values.get("heal")));
-            ((ServerLevel) mob.level())
-                    .sendParticles(
+            Fx.particles(((ServerLevel) mob.level()), 
                             ParticleTypes.HEART,
                             mob.getX(),
                             mob.getY(1),

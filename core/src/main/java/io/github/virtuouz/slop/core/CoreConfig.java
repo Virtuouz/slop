@@ -14,6 +14,10 @@ import io.github.virtuouz.slop.core.api.config.Settings;
 public record CoreConfig(boolean debugLogging, boolean gates, int vanillaEffectPackets) {
     public static final CoreConfig DEFAULT = new CoreConfig(false, true, 16);
 
+    public CoreConfig(boolean debugLogging, boolean gates) {
+        this(debugLogging, gates, DEFAULT.vanillaEffectPackets);
+    }
+
     public static final Codec<CoreConfig> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(

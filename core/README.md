@@ -7,6 +7,21 @@ It has config files with `/slop reload`, the interfaces through which mods meet 
 other (`api.combat`, `api.loot`), the world's memory (`api.memory`), and gates that open once it
 remembers something (`api.gate`).
 
+## Effects
+
+```java
+Effects.draw(level, particle, new Shape.Arc(center, radius, 0, Math.PI * 2, 48)); // decoration
+Effects.warn(level, particle, new Shape.Line(from, to, 0.5));                     // warns of an attack
+```
+
+The shapes are `Dot`, `Fling`, `Cloud`, `Line` and `Arc`. Everything drawn in a tick goes to each
+player as one message at its end, and their game draws the dots. Players see what is within 32
+blocks, and warnings within 64.
+
+A player whose game lacks the core gets at most `vanilla_effect_packets` particle packets a tick
+(16, in the settings file and screen). Decoration is left out first. Warnings are thinned evenly
+along their whole shape and are never left out, even if that takes more packets than the setting.
+
 ## The world's memory
 
 Mods send **signals** about what happened. Data files say which signal is remembered as which
