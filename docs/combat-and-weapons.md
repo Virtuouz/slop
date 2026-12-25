@@ -230,6 +230,21 @@ Factors [own]: the hammer's 1.1 pays for the missing off hand, the dagger's 0.9 
 - Attack speed is limited to 0.5 to 2.0. Vanilla ignores most of a hit that lands within 10 ticks of the last one, so a faster weapon would lose damage without the engine.
 - The opposite direction (item to score) exists as `Scores.evaluate`, for tests, vanilla weapons and other mods.
 - Damage is rounded only in the tooltip.
+- 🟦 Score, budget and tier describe a weapon **without enchantments**.
+
+### Enchantments on top
+
+🟦 (decided by the owner later, issue #204; it replaces "no vanilla enchantments") A damage enchantment is worth the same power points on every one of our weapons, as many as on a vanilla sword:
+
+```
+added damage per hit = what it adds on a sword x 1.6 x damage_factor / attack_speed
+```
+
+| Sharpness V (+3 on a sword, 4.8 points) | Sword | Dagger | Hammer |
+|---|---|---|---|
+| Added per hit | 3.0 | 2.16 | 6.6 |
+
+So fast weapons don't win by it, and an enchanted tier V weapon is about 1.36 times an enchanted netherite sword instead of 1.5 times. What an enchantment adds as a part of the damage stays that part. The rule is in one place (`EnchantmentPower`), for own enchantments or a rework of enchanting later. Vanilla's and other mods' weapons keep vanilla's numbers, rolled or not.
 - Numbers that aren't finite or are below 0 are rejected on loading. A broken item becomes a tier I weapon of its type, and the log says why.
 
 ## 6. Item components
@@ -246,7 +261,9 @@ Factors [own]: the hammer's 1.1 pays for the missing off hand, the dagger's 0.9 
 - It holds what was rolled, never the results. Damage, speed, health and durability are written to vanilla's attribute and durability components, so other mods and vanilla see a normal weapon.
 - If balance data or `power_scale` changes, the server rebuilds those vanilla components when it next sees the item in an inventory. Old weapons are never left behind or too strong.
 - `version` allows later changes to the format.
-- 🟦 No vanilla enchantments: enchantability 0, in no enchantable tag, and the anvil refuses books.
+- 🟦 Weapons take enchantments (enchantability 15, as netherite): enchanting table, books at the anvil, two weapons of one kind at the anvil, `/enchant`. They are vanilla's own component, apart from ours, so repair, workbench, re-roll and rebuilding the numbers keep them. The grindstone removes them and nothing else; it won't grind two weapons into one, as one roll would be lost. Curses stay, as in vanilla.
+- What fits is vanilla's item tags (`enchantable/sword`, `sharp_weapon`, `durability`), less the enchantment tag `slop_weapons:unfit/<item>`: Sweeping Edge, as nothing sweeps. The mace's don't fit.
+- [own] Found weapons are plain. `found_enchant_levels` (config, 0) enchants those from loot tables and rewards as an enchanting table of that level would.
 - [own] A weapon at 0 durability is broken but not lost: it does 1 damage and has no effects until repaired. Repair with its material in an anvil.
 
 ## 7. Effects and gems
@@ -310,7 +327,7 @@ The two first gems [own] work without the engine:
 - 🟦 You move slower while swinging (60%).
 - 🟦 A roll can cancel a swing until just before the hit (2 ticks).
 - If you aim at a block in reach and no enemy is in the swing's area, the click mines as usual.
-- Damage goes through vanilla's own player attack, so enchantments, armor and other mods still work. The vanilla sweep is off, because the shape already hits several enemies.
+- Damage goes through vanilla's own player attack, so enchantments (scaled on our weapons, see chapter 5), armor and other mods still work. The vanilla sweep is off, because the shape already hits several enemies.
 - [own] Each player has their own hit protection timer on a target. In vanilla, two players hitting one boss lose damage to each other.
 
 **Stamina** 🟦 for rolls, heavy attacks and blocks

@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,7 +36,15 @@ public abstract class ItemStackMixin {
         if (player != null && player.hasInfiniteMaterials()) {
             return;
         }
-        int damage = Math.min(stack.getDamageValue() + amount, stack.getMaxDamage());
+        // Unbreaking, as vanilla asks it.
+        int wear =
+                amount > 0
+                        ? EnchantmentHelper.processDurabilityChange(level, stack, amount)
+                        : amount;
+        if (wear == 0) {
+            return;
+        }
+        int damage = Math.min(stack.getDamageValue() + wear, stack.getMaxDamage());
         if (player != null) {
             CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(player, stack, damage);
         }

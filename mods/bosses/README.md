@@ -22,12 +22,43 @@ For operators.
 | `/slop_bosses stage <number>` | Its model's stage |
 | `/slop_bosses hide <bone>`, `show <bone>` | Stops or starts drawing a bone |
 | `/slop_bosses prop <look>` | Puts a further model in its arena for half a minute |
+| `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
+| `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
 
 `/slop_bosses scene` plays [scenes](SCENES.md), timelines for entrances and other big moments.
+`/slop_bosses sky` breaks [the sky](SKY.md) like glass.
+
+`/slop_bosses beam` fires [great beams](BEAMS.md).
+
+## Black hole
+
+A drawing of one, for fights to come: a black sphere, a thin ring round it and a turning disk whose
+far side shows bent over the sphere. It pulls and hurts nobody, is not saved, and needs no shader.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses hole open <position> [settings]` | Opens one, its disk turned towards you |
+| `/slop_bosses hole close` | Lets all of them collapse |
+
+The usual one is Doom's: violet with dust of lavender and white, gold sparks and a gold lip on the
+disk like her jewelry, its sphere 6 blocks in radius.
+
+Settings are written like `{preset:"doom_plain",speed:2.0f,seconds:15}`. `preset` is the look to start
+from: `doom`, `doom_plain` (without the gold) or
+`orange`. The rest changes it: `radius` of the sphere in blocks, `disk` (its reach in radii), `tilt`
+and `heading` of the disk in degrees, `speed`, the colors `hot`, `mid` and `cool`, `lift` (how bright
+the faintest parts of the disk are), the dust's `dust_far` and `dust_mid`, `accent` and
+`accent_amount` (the gold, from 0 to 1), `dust` (how many streaks), `reach` (how far out they start),
+`open_ticks`, `close_ticks`, and `seconds` until it collapses by itself. The glow at the end is
+weaker with the game's "Hide Lightning Flashes".
+
+For developers, in `hole`: `BlackHoles.open(level, at, HoleLook.DOOM, ticks)` gives a `BlackHole` to
+move or `collapse()`, and `HoleLook.aimedAt(viewer, lean, roll)` turns the disk for whoever should
+see it from its side. A disk seen from straight below or above looks like a plain ring.
 
 ## A fight
 
@@ -56,7 +87,7 @@ She is slow and solemn and never walks after anyone.
 **The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves
 one hand after the other, one wave every 0.8 seconds for about 10 seconds, turning a little so that
 her target is on the side of the waving hand. Each wave marks a circle on the ground, and one beat
-later a pillar of black flame stands there. The waves go around among the players, in turn at their
+later a pillar of black flame with a red-orange rim stands there. The waves go around among the players, in turn at their
 place and where they are heading. A last wave of both hands makes a ring around her, and she stands
 spent for a moment. Below a third of her health the beat quickens toward the end and each wave calls
 two. The pillars hurt and set on fire but leave the blocks alone; fire resistance takes most of the
@@ -67,6 +98,50 @@ Its numbers are in the config under `morwenna.dance`: `beat_seconds`, `fast_beat
 `ring_radius`, `ring_pillars` and `pillar` with its `width`, `height`, `rise_seconds`,
 `burn_seconds`, `fade_seconds`, `damage`, `hit_seconds`, `fire_seconds` and
 `fire_resistant_share`.
+
+## Arena reset
+
+Clears an area of what players built, a little in each tick. **It deletes for good.** Nothing
+starts it by itself yet.
+
+Its commands need permission level 3, which command blocks don't have.
+
+| Command | What it does |
+| --- | --- |
+| `/slop_bosses reset preview <area> [recorded\|everything]` | Counts what would go, and changes nothing |
+| `/slop_bosses reset confirm` | Does it, within a minute of your own preview |
+| `/slop_bosses reset status`, `cancel` | How far it is, or stops it. What is gone stays gone |
+
+- `everything` removes placed blocks and all else that doesn't belong to the area; `recorded` only
+  what a player, or a dispenser, was seen placing. The record starts when the mod is installed. The
+  area's list of entities goes in both.
+- Blocks leave nothing. Contents of containers, armor stands and item frames drop, a share in each
+  tick; shulker boxes drop with their contents. Items already lying around stay, as do holes.
+- Only chunks that are loaded when it starts are touched, and none is loaded for it. It goes on
+  after a restart. It waits for covered chunks that unload, and gives them up after players have
+  been in the dimension for a minute without them.
+- Mobs stay, also ones a player built. So does the second half of a door, bed or double chest that
+  reaches out of the area, together with the first.
+
+`config/slop_bosses_reset.json`: `mode` (`everything`, `recorded` or `off`, which also halts a
+running reset), `always_stays` (block ids and `#tags`; the dragon egg and operators' blocks),
+`millis_per_tick` (3) and `max_stacks_per_tick` (32). A mistake in it, also a setting that doesn't
+exist, refuses a new reset.
+
+An area is `data/<namespace>/arena_reset/<name>.json`; `slop_bosses:end_island` is the End's main
+island. All of its settings are needed, and a file with a mistake is refused:
+
+| Setting | Meaning |
+| --- | --- |
+| `dimension`, `center`, `radius`, `min_y`, `max_y` | An upright cylinder. `center` is `[x, z]` |
+| `belongs` | Lists of `blocks` (ids, `#tags`), each with an optional `where`. A block that was seen being placed goes all the same |
+| `removes_entities` | Which entities go |
+| `belonging_entities` | An `entity` that stays, with an optional `where` |
+
+`where` is `{"type": "slop_bosses:box", "from": [x, y, z], "to": [x, y, z]}` or
+`{"type": "slop_bosses:end_towers"}`, the towers of the world's seed. `ArenaPlaces` takes more
+types, `ArenaReset` starts a reset from code along a `Sweep`, and `PlacedBlocks.isPlaced` answers
+whether a player placed a block.
 
 ## Configuration
 
@@ -124,6 +199,8 @@ A boss is plugged in like this:
 a pool, a copy of the boss. They are only seen, have no hitbox and are not saved. Each plays what it
 is told, at once or after a delay, and stays a second and a half after its boss has died.
 
+Bones whose names start with `extra_` (such as damage) are left out until `hideBone(name, false)`.
+
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
 `phase` and `death`, each as `<name>_<stage>` where the model has that. `weak_start` plays once
 before the weak loop and `weak_end` after it, for a second, if the model has them. While weak it
@@ -172,6 +249,8 @@ The boss's `BossBehavior` drives them with `boss.followers()`: `revive` or `revi
 A kind with `farewellTicks` plays `farewell` when its health runs out, before `death`. It is
 defeated from the start of it: the drops are out and nothing hurts it.
 
+A kind `withOwnDeath()` goes without the puff of smoke at the end of its death.
+
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`
 at once; `Look.blendTicks` has the value for each. A bone called `look` or `head_look`
@@ -179,3 +258,72 @@ that no animation moves turns toward the target. Sound keyframes make a footstep
 
 A new boss also needs a field in `BossConfig.Numbers`, its name in the language file and in the tag
 `c:bosses`, and a loot table.
+
+## Force fields
+
+Places that pull, push or lift. Nothing in a normal world places one yet; only the command does.
+
+The one that ships, `slop_bosses:doom`, is meant to hang 30 blocks above the ground:
+
+| Zone | Where | What it does |
+| --- | --- | --- |
+| Pull | Up to 64 blocks to the side | Drags toward it. Walking against it is slow, sprinting is better |
+| Grasp | Within 8 blocks to the side, at any height | Takes the ground away and draws up in a spiral. Only an ender pearl frees |
+| Center | Within 3 blocks of it | Kills, through totems and rolls |
+
+Behind obsidian, seen from the center, it has 40% of its strength.
+
+| What | In a pull | When the ground is gone |
+| --- | --- | --- |
+| Elytra | Flies as usual, and drifts | Stops gliding |
+| Wind charges, explosions, knockback | Throw as usual | No effect |
+| Riding | Thrown off, and can't mount | The same |
+| Levitation, slow falling | As usual, and drifts | No effect |
+| Knockback resistance | Doesn't weaken a field | The same |
+| Chorus fruit | As usual | Moves, but still held, unless the field says it frees |
+| Ender pearl | As usual, and isn't pulled | Frees, if the field says so. No pearl is given |
+| Slop Combat's roll | As usual, and drifts | Does nothing, unless the field says a dash frees. It protects from no center |
+| Creative, spectator | Not touched | Not touched |
+
+Fields add up, to at most 0.6 blocks a tick. They end with their time, their owner or the server,
+and are not saved. Whoever had no ground when a field ends, or lets them go any way but a
+teleport, or when they leave the game or the server stops, gets Slow Falling for 10 seconds.
+Items aren't pulled, unless the field lists them.
+
+`view_turning` in `config/slop_bosses_client.json` switches off that the view turns with the
+spiral. The force stays.
+
+### A field of your own
+
+A data pack adds `data/<namespace>/force_field/<name>.json`. See
+[`doom.json`](src/main/resources/data/slop_bosses/force_field/doom.json).
+
+| Setting | Meaning |
+| --- | --- |
+| `duration_ticks` | How long it lasts |
+| `zones` | Innermost first. The first one a place is in counts there |
+| `affects` | Entity types and `#tags` of them; players if left out |
+| `escapes` | What frees a held player: `by` `ender_pearl`, `chorus_fruit`, `dash`, `damage` (to the field's owner, `needs` so much) or `time` (held `needs` ticks), and for `free_ticks` after it nothing takes them again |
+| `cover` | `blocks` of a tag between a place and the center leave `strength` of the field |
+
+A zone has a `radius`, a `shape` (`sphere`, or `column` to measure sideways only), a `strength`
+curve of `distance` and `speed` in blocks a tick, a `swirl` around the center, `control` (how much
+of their own movement someone keeps; 0 takes the ground away), `flat` (only sideways), a
+`direction` to carry along instead of toward the center, such as wind, and `kills` (a damage type).
+
+A boss places one like this, in `io.github.virtuouz.slop.bosses.field`:
+
+```java
+ForceField doom =
+        ForceFields.start(level, center, FieldTypes.get(id).orElseThrow(), boss, 300);
+doom.holdsAnyone(); // hold back attacks
+doom.end();
+```
+
+Other dashes than Slop Combat's roll call `ForceFields.dash(player)`.
+
+A player's own game moves them, from what the server announces (`FieldMotion`). The server counts
+how far they fall behind that, allowing for what walking, sprinting and jumping can undo, and moves
+them there once it is more than 2 blocks. So a game that ignores a field gets no farther than the
+best play without that could.
+

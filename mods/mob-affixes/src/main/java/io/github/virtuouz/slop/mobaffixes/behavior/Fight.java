@@ -137,6 +137,12 @@ public final class Fight {
         }
     }
 
+    /** Everyone in the fight, there or not. */
+    public static Set<UUID> fighters(Mob mob) {
+        Record record = mob.getAttached(RECORD);
+        return record == null ? Set.of() : Set.copyOf(record.dealt.keySet());
+    }
+
     /** Those in the fight who are still there. */
     public static List<ServerPlayer> present(Mob mob) {
         Record record = mob.getAttached(RECORD);

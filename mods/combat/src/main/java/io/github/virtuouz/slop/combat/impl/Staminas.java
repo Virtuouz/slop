@@ -20,7 +20,8 @@ public final class Staminas {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(
-                server -> server.getPlayerList().getPlayers().forEach(Staminas::sync));
+                Parts.STAMINA.server(
+                        server -> server.getPlayerList().getPlayers().forEach(Staminas::sync)));
         ServerPlayConnectionEvents.DISCONNECT.register(
                 (handler, server) -> SENT.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

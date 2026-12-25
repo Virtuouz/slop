@@ -4,8 +4,8 @@ A generator for places (towers, crypts, outposts) that differ every time and sti
 Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs Fabric API and
 nothing else, no Slop core and none of the other Slop mods.
 
-**Nothing is generated in the world yet.** So far there are the data pack files, the settings and
-the first steps of the planner: up to which room stands where on the map.
+**The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
+gets places generated, for now as plain stone: walls, floors, doorways and stairs.
 
 ## Settings
 
@@ -16,6 +16,9 @@ the first steps of the planner: up to which room stands where on the map.
 | `enabled` | `true` | Generate places at all |
 | `distance` | `24` | Average distance between places, in chunks |
 | `left_out` | `[]` | Ids of `poi` files that are never built |
+
+They only affect what is generated from then on. Changing `distance` moves the spots of places that
+don't exist yet.
 
 ## Data pack files
 
@@ -37,9 +40,41 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 |---|---|
 | `purpose` | A purpose |
 | `styles`, `histories` | Choices, at least one |
-| `site` | `{ "kind": ... }`: `slop_poi:surface`, `underground`, `nether` or `end` |
-| `size` | Size of the whole place |
+| `site` | Where it may stand, see below |
+| `size` | Size of the whole place; no more than 48 wide and long is used |
+| `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
+
+#### `site`
+
+`{ "kind": "slop_poi:surface" }` and, all optional:
+
+| Field | Default | |
+|---|---|---|
+| `biomes` | all | Ids, or tags with `#`, of the biome at the middle of the floor |
+| `dimensions` | all | Ids of dimensions |
+| `min_y`, `max_y` | none | Lowest and highest floor |
+| `spawn_distance` | 0 | Fewest blocks from where the world spawns (`/setworldspawn` changes nothing) |
+| `apart` | 0 | Fewest blocks from any other chunk where a place is tried, built there or not |
+| `settings` | | What only this kind reads |
+
+The kinds say what the land has to be like, not which dimension it is:
+
+| Kind | Stands | Settings (default) |
+|---|---|---|
+| `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1) |
+| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `shaft` (false): the land above the way in has to be dry |
+| `slop_poi:below_ceiling` | on solid ground above the sea, with room below the ceiling, as in the Nether | `max_slope` (4). `roof_margin` (8): distance to the highest block of the ceiling |
+| `slop_poi:floating_island` | on an island over the void, with ground all around | `max_slope` (4). `margin` (4): island around it. `thickness` (3) |
+
+Another mod adds a kind with `SiteKinds.register(id, kind)` while the game starts; `SiteKind` says
+what it has to do.
+
+`SiteFinder.find` looks for room near a chunk. It only asks the chunk generator, so no chunk is
+loaded or made, and the same seed, chunk and poi give the same answer. It tries 4 positions and
+sizes and looks at columns about every 4 blocks at most 400 columns in all, so a
+narrow crack between them can be missed. A column of the Overworld costs a few milliseconds. Minecraft carves its caves later: what stands underground has to close
+its own walls. A height here is what the noise makes, before grass, trees and lakes.
 
 ### `purpose/<name>.json`: which rooms it needs
 
@@ -114,8 +149,21 @@ as often as one where nothing is preferred. Rooms are named by id or `#` tag.
 | `not_reached_through`: rooms | can be reached without passing any of these |
 
 A misspelled condition or a wrong value is a mistake of that file. Code adds conditions with
-`Conditions.register`. Size, outer walls and height aren't known before the layout, so there are no
-conditions about them yet.
+`Conditions.register`.
+
+These are about the room itself, which the layout makes:
+
+| Condition | The room |
+|---|---|
+| `floor: {min, max}` | is on one of these storeys; 0 is the entrance's, below it is negative |
+| `area: {min, max}` | has this much floor, in blocks |
+| `height: {min, max}` | is this high inside |
+| `outer_wall`: true or false | has a wall with the open air beyond, or none; never below ground |
+| `largest_room`: true or false | has as much floor as any other, or less |
+
+Rooms are chosen before the layout exists, so these don't count while they are chosen. The layout
+then draws floors and sizes that keep them, checks them once more at the end, and if it can't, the
+planner draws another map. A purpose's `rules` can use them like any other.
 
 Every category brings rules, so that a room with nothing but a category ends up somewhere sensible:
 
@@ -158,6 +206,53 @@ and where else the map alone rules it out.
 | `light` | Share of its lights that still burn, 0 to 1 (default) |
 | `mobs`, `loot` | Choices of mobs and loot tables, none by default |
 
+## In the world
+
+Places are a normal structure type, `slop_poi:place`. The mod has one structure for each kind of
+site, `slop_poi:surface`, `slop_poi:underground`, `slop_poi:below_ceiling` and
+`slop_poi:floating_island`, all in the
+structure set `slop_poi:places`. So `/locate structure slop_poi:surface` finds the nearest one.
+Where they may stand is set by the biome tags `#slop_poi:has_place/<kind>`. A structure with no
+`poi` file for its kind is never looked for, and costs nothing.
+
+A data pack can add structures of its own, such as one for a single place in certain biomes, and
+needs its own structure set for them:
+
+```json
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:surface",
+  "pois": ["mypack:watchtower"],
+  "biomes": "#minecraft:is_taiga",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {}
+}
+```
+
+The set's `placement` can be `{ "type": "slop_poi:spread", "salt": <number> }`, which takes the
+distance from the settings, or any of the game's.
+
+The whole plan is made when a structure starts and is saved with the world, together with a copy of
+its style and history. Each chunk then builds its own part. A place that was started is finished
+the same way even if its data pack has changed or gone. A saved plan that can't be read is left as
+it is, with a line in the log. A place may reach 8 chunks from where it starts.
+
+Out of the box they are looked for in the Overworld (`surface`, `underground`), the Nether
+(`below_ceiling`) and the outer End (`floating_island`). A structure searches for a site only where
+its biomes are at the middle of the chunk, and for 3 of its places at most.
+
+Until there are proper builders, a plan is turned into plain stone in the blocks of its style:
+the volumes as shells, walls all around every room, corridor and flight of stairs, open doorways,
+straight stairs, spirals of slabs and ladders, and one block or mob for each marker. Cellars and
+places below ground are closed on every side, so no water or lava runs in; there the entrance ends
+in the rock. The layout puts no markers yet, so there are no chests, mobs or lights before a step
+does that.
+
+In the package `world`, two parts are meant to be replaced, both named in `PoiWorld`: the planner,
+with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a
+`Canvas`, which can't be read, so the order of chunks can't matter.
+
 ## The planner
 
 The package `planner` uses no Minecraft class, and a test keeps it so. A `Planner` is a list of
@@ -167,7 +262,8 @@ steps. It takes a `Recipe` (everything about one kind of place), a `Site` and a 
 - A step names what it reads and writes (`Key`), and can touch nothing else.
 - Each step gets its own random numbers from the seed, so changing one doesn't reshuffle the others.
 - `replace` and `after` make a planner with another or an additional step.
-- A step that fails makes the planner try again with new numbers, 8 times in all.
+- A step that fails makes the planner try again with new numbers, 8 times in all. A step can name
+  an earlier step to go back to first (`redoFrom`).
 - `Plan.CODEC` saves and loads a plan, with a version number.
 
 The steps so far:
@@ -175,6 +271,51 @@ The steps so far:
 - `theme` chooses the style and history.
 - `map` draws the room map and works out the facts about each of its spots.
 - `rooms` gives every spot a room.
+- `layout` makes floors, stairs, rooms and doors of them.
+- `walk` checks that a player gets through, see [The walk](#the-walk).
+
+### Layout
+
+`x` and `z` count from the site's corner, `y` from the floor block of the entrance's storey. Rooms
+are boxes of air; walls, floors and ceilings are what is left between them.
+
+- Above ground the place is one large part (a tower or a hall) and up to two side buildings: the
+  `volumes`. Below ground, and in cellars, there is no outer shape.
+- Stairs are reserved first. Flights that share a stairwell stand on top of each other. They are
+  straight, spiral or a ladder; see `Stairs`.
+- Rooms sit on a grid of two blocks, so that walls line up, and grow into what is left over.
+- Every connection of the map is a door (with a corridor if the rooms share no wall) or a flight of
+  stairs, with the map's mark, and there are no other openings but the way in (`Opening` of kind
+  `doorway`), on the side the site's entrance faces.
+- The search is limited. If a map doesn't fit, the reason names the spot and floor, and the planner
+  draws another map.
+
+`LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
+pictures of a few sample places.
+
+### The walk
+
+The last step lets a player walk the finished plan block by block (`Walkthrough`), knowing it only
+by its records. A plan is kept only if
+
+- every room and the goal are reached from the way in without a fall that hurts, locked parts only
+  after their key and shortcuts from their own side; a hidden way is never the only one to a room
+  that the map reaches otherwise,
+- no spot a player can get or fall into is one that can't be left, with or without finding the
+  hidden ways,
+- every chest can be reached and nothing stands on it or before it, mobs have room,
+- no furniture is in or before a doorway or an end of stairs.
+
+A player jumps one block up and falls up to 3 without harm. A chest and a piece of furniture are one
+solid block each, but `slop_poi:fence` can't be jumped, and `slop_poi:water` and `slop_poi:lava` are
+what they say. An `Opening` of kind `window` is shut, every other kind open. Damage that is not
+written as an opening is not seen. A spiral stair counts as climbable all round its post, since the
+plan doesn't say how it winds.
+
+If the walk fails, up to 3 pieces of furniture are taken out. If that doesn't help, the layout is
+drawn again on the same map, then a new map. Chests, mobs and bosses are never taken out.
+`-PwalkPlans=10000` walks that many plans of each sample recipe in the unit tests and prints how
+many attempts they took and how long.
 
 ### Facts about each spot
 

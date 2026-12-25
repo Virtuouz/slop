@@ -25,6 +25,10 @@ final class Examples {
     static final Catalog.Known EVERYTHING = new Catalog.Known(id -> true, id -> true, id -> true);
     static final Site SITE = new Site("slop_poi:surface", 20, 20, 40, Facing.SOUTH, List.of());
 
+    /** Up to the rooms, for places that are not made to fit the example site. */
+    static final Planner ROOMS =
+            new Planner(List.of(new ThemeStep(), new MapStep(), new RoomStep()));
+
     private Examples() {}
 
     static String id(String name) {
