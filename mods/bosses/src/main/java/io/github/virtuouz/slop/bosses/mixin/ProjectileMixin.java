@@ -23,7 +23,7 @@ abstract class ProjectileMixin {
                 && part.boss() != null) {
             Boss boss = part.boss();
             if (!boss.level().isClientSide) {
-                boss.behavior().projectileHit(boss, part.partName(), (Projectile) (Object) this);
+                boss.projectileHit(part, (Projectile) (Object) this);
             }
             return new EntityHitResult(boss, hit.getLocation());
         }

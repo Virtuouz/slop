@@ -1,0 +1,82 @@
+{
+  "first_pause_seconds": 2,
+  "phases": {
+    "1": {
+      "pause_seconds": 2.5
+    },
+    "2": {
+      "pause_seconds": 2
+    },
+    "3": {
+      "pause_seconds": 1.2
+    }
+  },
+  "attacks": {
+    "gaze": {
+      "weight": 10,
+      "settings": {
+        "warn_seconds": 2,
+        "seconds": 6,
+        "speed": 7.6,
+        "acceleration": 11,
+        "radius": 1.1,
+        "free_seconds": 0.25,
+        "hit_seconds": 0.5,
+        "damage": 10,
+        "damage_growth": 4,
+        "switch_seconds": 2.5
+      }
+    },
+    "vortex": {
+      "weight": 10,
+      "settings": {
+        "warn_seconds": 1.5,
+        "pull_seconds": 2.5,
+        "burst_radius": 6.5,
+        "damage": 40,
+        "edge_damage": 18,
+        "throw_strength": 1.2
+      }
+    },
+    "severance": {
+      "weight": 0,
+      "settings": {
+        "warn_seconds": 1.5,
+        "turn_seconds": 0.7,
+        "speed": 24,
+        "width": 5.5,
+        "beyond": 9,
+        "damage": 26,
+        "returns": 1
+      }
+    },
+    "judgment": {
+      "weight": 0,
+      "settings": {
+        "warn_seconds": 1.9,
+        "rings": 3,
+        "between": 1.5,
+        "uneven": 0.35,
+        "speed": 9,
+        "reach": 30,
+        "width": 0.9,
+        "height": 0.8,
+        "damage": 22,
+        "fire_seconds": 3
+      }
+    },
+    "cavalcade": {
+      "weight": 0,
+      "settings": {
+        "warn_seconds": 1.8,
+        "lanes": 5,
+        "width": 3,
+        "speed": 20,
+        "length": 60,
+        "second_seconds": 1.8,
+        "damage": 28,
+        "throw_strength": 1.1
+      }
+    }
+  }
+}

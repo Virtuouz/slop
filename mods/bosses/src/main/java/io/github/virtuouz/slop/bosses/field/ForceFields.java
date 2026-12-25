@@ -145,6 +145,16 @@ public final class ForceFields {
         return field;
     }
 
+    /** The fields whose center is this near to a place. */
+    public static List<ForceField> near(ServerLevel level, Vec3 at, double radius) {
+        return FIELDS.stream()
+                .filter(field ->
+                        field.level == level
+                                && field.isActive()
+                                && field.center().distanceTo(at) <= radius)
+                .toList();
+    }
+
     /** From the mixin, before someone who leaves is saved. */
     public static void left(ServerPlayer player) {
         softLandingIfInTheAir(player);

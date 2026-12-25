@@ -3,6 +3,8 @@ for: server
 
 `/slop reload` reads it again. Health, armor and size apply to bosses that are summoned afterwards. The boss called Placeholder and its followers are only for trying things out.
 
+What a boss does, and how hard, can be in a file of its own instead. [This page](/makers/boss-attacks/) says how to change it.
+
 - `group.health_percent_per_extra_player`: How much more health a boss has for each further player, in percent.
 - `group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above. With it a group's hits don't get lost, so it kills faster.
 - `group.max_extra_players`: No more than these are counted.
