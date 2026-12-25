@@ -1,5 +1,6 @@
 {
   "slot": "handle",
+  "length": "slop_weapons:long",
   "speed_factor": 1.0,
   "reach": 0.5,
   "share": 0.06,

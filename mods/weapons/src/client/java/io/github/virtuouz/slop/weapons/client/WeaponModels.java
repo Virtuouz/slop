@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.look.MaterialColors;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
@@ -32,6 +33,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** The model of each weapon, built the first time it is seen and kept. */
@@ -64,10 +66,7 @@ public final class WeaponModels {
 
     static void register() {
         ColorProviderRegistry.ITEM.register(
-                (stack, color) -> 0xFF000000 | color,
-                WeaponItems.SWORD,
-                WeaponItems.DAGGER,
-                WeaponItems.HAMMER);
+                (stack, color) -> 0xFF000000 | color, WeaponItems.all().toArray(Item[]::new));
         // Another world may have other materials, other resource packs other pictures.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> MODELS.clear());
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
@@ -98,8 +97,7 @@ public final class WeaponModels {
                         data.named(),
                         Tiers.of(data.score()));
         Stuff blade = stuff(level, data.material());
-        // Until a weapon says what its handle is made of.
-        Stuff handle = blade;
+        Stuff handle = stuff(level, data.material(Part.Slot.HANDLE));
         OptionalDouble size =
                 level == null
                         ? OptionalDouble.empty()

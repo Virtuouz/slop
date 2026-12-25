@@ -1,5 +1,13 @@
 # Unreleased
 
+- Head and handle decide the kind of weapon: classes of heads and lengths of handles are data, and a
+  pack adds a kind, its parts and its item with files only. Another blade makes a dagger of a
+  sword at the workbench. `/slopweapons kinds` lists what makes what.
+- Blade and handle have their own materials, colors and share of the durability. A new part is made
+  of what lies in the workbench. One found weapon in ten is mixed (`mixed_materials`).
+- Lapis lazuli, the first arcane material. Only the workbench makes parts of it yet.
+- The Short Haft is called Stout Haft now. Its ID and all saved weapons stay as they are.
+- Numbers of weapons are worked out once instead of every tick.
 - The workbench shows the item as it will be before you press the button; point at it for its
   tooltip. With Slop Armor it also takes rolled armor. Costs and results are as before.
 - Weapons are held raised in the third person, and swords and hammers of tiers IV and V larger,

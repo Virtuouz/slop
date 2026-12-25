@@ -23,13 +23,14 @@ function dye({ color, fleck }) {
 /**
  * Lays the chosen parts over each other.
  * @param kit the layers of one kind of weapon, each as x, y, color and thickness of its pixels in a row
- * @param choice `tier` from 1 to 5, `material`, and `blade`, `handle` and `named` if they are to be seen
+ * @param choice `tier` from 1 to 5, `material`, `handleMaterial` if the handle's is another,
+ *   and `blade`, `handle` and `named` if they are to be seen
  * @returns {{size: number, colors: Uint8ClampedArray, depths: Uint8Array}}
  */
-export function compose(kit, { blade, handle, material, tier, named }) {
+export function compose(kit, { blade, handle, material, handleMaterial, tier, named }) {
   const { size } = kit, colors = new Uint8ClampedArray(size * size * 4), depths = new Uint8Array(size * size);
-  const color = dye(kit.materials[material]), at = kit.handles[handle]?.at || [0, 0];
-  const lay = (layer, [dx, dy] = [0, 0]) => {
+  const head = dye(kit.materials[material]), grip = dye(kit.materials[handleMaterial || material]), at = kit.handles[handle]?.at || [0, 0];
+  const lay = (layer, color, [dx, dy] = [0, 0]) => {
     for (let i = 0; i < (layer || []).length; i += 4) {
       const x = layer[i] + dx, y = layer[i + 1] + dy;
       if (x < 0 || y < 0 || x >= size || y >= size) continue;
@@ -38,11 +39,11 @@ export function compose(kit, { blade, handle, material, tier, named }) {
     }
   };
   const grown = blade && kit.blades[blade].growth[tier - 1];
-  if (grown) lay(grown[0], at);
-  if (handle) lay(kit.handles[handle].layer);
-  if (blade) lay(kit.blades[blade].layer, at);
-  if (grown) lay(grown[1], at);
-  if (named) lay(kit.named[named].layer, at);
+  if (grown) lay(grown[0], head, at);
+  if (handle) lay(kit.handles[handle].layer, grip);
+  if (blade) lay(kit.blades[blade].layer, head, at);
+  if (grown) lay(grown[1], head, at);
+  if (named) lay(kit.named[named].layer, head, at);
   return { size, colors, depths };
 }
 

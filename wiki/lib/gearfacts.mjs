@@ -36,14 +36,21 @@ export function readGear(root, problems) {
 
   const weapons = readJson(path.join(root, 'wiki/facts/weapons.json')), armor = readJson(path.join(root, 'wiki/facts/armor.json'));
   const parts = registry('slop_weapons/part', 'part'), materials = registry('slop_weapons/material', 'material');
+  const lengths = registry('slop_weapons/handle_length');
   const movesets = registry('slop_combat/moveset'), fights = [...registry('slop_combat/weapon').values()];
   const named = registry('slop_weapons/named', 'named');
 
   const types = new Map([...registry('slop_weapons/weapon_type')].map(([id, t]) => {
-    const fitting = of => tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`));
+    // As in Kinds.java: the parts of its class or length, and those that its tags name.
+    const fitting = (slot, of, key, wanted) => [...new Set([
+      ...(of ? tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`)) : []),
+      ...[...parts.values()].filter(p => p.data.slot === slot && wanted && p.data[key] === wanted).map(p => p.id),
+    ])];
+    const hands = t.data.two_handed ?? lengths.get(plainId(t.data.handle || ''))?.data.two_handed ?? false;
     const fight = fights.filter(f => f.data.items === t.data.item).sort((a, b) => (b.data.priority || 0) - (a.data.priority || 0))[0];
     const type = {
-      ...t, name: name(`item.${t.data.item.replace(':', '.')}`), blades: fitting(t.data.blades), handles: fitting(t.data.handles),
+      ...t, data: { ...t.data, two_handed: hands }, name: name(`item.${t.data.item.replace(':', '.')}`),
+      blades: fitting('blade', t.data.blades, 'class', t.data.head), handles: fitting('handle', t.data.handles, 'length', t.data.handle),
       damage: weapons.damage[id], moves: fight && movesets.get(plainId(fight.data.moveset))?.data,
       named: [...named.values()].filter(n => plainId(n.data.type) === id),
     };
@@ -56,8 +63,10 @@ export function readGear(root, problems) {
   function kit(type) {
     const [ns, item] = type.data.item.split(':'), size = 32;
     const looks = (space, file) => under('assets', `weapon_looks/${file}`).find(x => x.ns === space)?.at;
+    // A part's pictures for this weapon, else those it has for all.
+    const folder = (space, file) => [item, 'part'].find(f => looks(space, `${f}/${file}.png`)) || item;
     const layer = (space, file, column = 0, row = 0) => {
-      const at = looks(space, `${item}/${file}.png`), thick = looks(space, `${item}/${file}_depth.png`);
+      const dir = folder(space, file), at = looks(space, `${dir}/${file}.png`), thick = looks(space, `${dir}/${file}_depth.png`);
       if (!at) return null;
       const image = png(at), depth = thick && png(thick), out = [];
       for (let y = 0; y < size; y++) {
@@ -70,14 +79,14 @@ export function readGear(root, problems) {
       return out;
     };
     // As in the game: what nobody has drawn shows as a blank.
-    const drawn = (id, blank) => (looks(parts.get(id).ns, `${item}/${id}.png`) ? [parts.get(id).ns, id] : [ns, blank]);
+    const drawn = (id, blank) => (looks(parts.get(id).ns, `${folder(parts.get(id).ns, id)}/${id}.png`) ? [parts.get(id).ns, id] : [ns, blank]);
     const blades = Object.fromEntries(type.blades.map(id => {
       const [space, file] = drawn(id, 'missing_blade');
-      const grown = looks(space, `${item}/growth/${file}.png`) ? [space, file] : [ns, 'missing_blade'];
+      const grown = looks(space, `${folder(space, `growth/${file}`)}/growth/${file}.png`) ? [space, file] : [ns, 'missing_blade'];
       return [id, { layer: layer(space, file), growth: [0, 1, 2, 3, 4].map(c => [0, 1].map(r => layer(grown[0], `growth/${grown[1]}`, c, r) || [])) }];
     }));
     const handles = Object.fromEntries(type.handles.map(id => {
-      const [space, file] = drawn(id, 'missing_handle'), at = looks(space, `${item}/${file}.json`);
+      const [space, file] = drawn(id, 'missing_handle'), at = looks(space, `${folder(space, file)}/${file}.json`);
       return [id, { layer: layer(space, file), at: (at && readJson(at).blade_offset) || [0, 0] }];
     }));
     if (![...Object.values(blades), ...Object.values(handles)].every(p => p.layer)) problems.add(`weapon_looks/${item}`, `the weapon type "${type.id}" has no pictures, not even missing_blade.png and missing_handle.png`);

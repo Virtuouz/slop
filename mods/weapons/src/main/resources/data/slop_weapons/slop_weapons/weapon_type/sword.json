@@ -1,10 +1,14 @@
 {
   "item": "slop_weapons:sword",
+  "head": "slop_weapons:straight",
+  "handle": "slop_weapons:short",
   "attack_speed": 1.6,
   "damage_factor": 1.0,
-  "two_handed": false,
   "blades": "#slop_weapons:sword_blades",
   "handles": "#slop_weapons:short_handles",
   "weight": 10,
-  "sizes": { "4": "slop_weapons:large", "5": "slop_weapons:large" }
+  "sizes": {
+    "4": "slop_weapons:large",
+    "5": "slop_weapons:large"
+  }
 }

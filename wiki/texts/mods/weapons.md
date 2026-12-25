@@ -13,7 +13,10 @@ Weapons with random effects whose whole power is still known, shown as a tier fr
 - The game's own melee weapons, and those of other mods, can roll effects too.
 
 ### Reworking
-A weapon workbench swaps blades and handles and sets gems. It shows the finished weapon before you agree. With Slop Armor, it takes armor too. At an anvil, amethyst shards give a weapon a new roll.
+A weapon workbench swaps blades and handles and sets gems. A new part is made of the material you give, and it can make another kind of weapon. It shows the finished weapon before you agree. With Slop Armor, it takes armor too. At an anvil, amethyst shards give a weapon a new roll.
+
+### New kinds
+Head and handle decide the kind of weapon. A pack can add heads, handles, materials and kinds with files alone.
 
 ### What you need
 The server and every player need the mod. It works without Slop Combat and gets better with it.
