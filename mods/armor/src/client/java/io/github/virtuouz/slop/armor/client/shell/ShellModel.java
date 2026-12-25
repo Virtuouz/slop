@@ -75,9 +75,14 @@ final class ShellModel {
     };
 
     private final float[][] faces;
+    private final boolean[] has = new boolean[Layer.values().length * PIECES];
 
     private ShellModel(float[][] faces) {
         this.faces = faces;
+        int each = faces.length / has.length;
+        for (int i = 0; i < faces.length; i++) {
+            has[i / each] |= faces[i].length > 0;
+        }
     }
 
     /**
@@ -199,16 +204,15 @@ final class ShellModel {
     }
 
     boolean has(Layer layer, int piece) {
-        int from = index(layer, piece, Limb.HEAD, false, false, 0);
-        int to = layer == Layer.TRIM && piece == PIECES - 1 ? faces.length : from + length();
-        return Arrays.stream(faces, from, Math.min(to, faces.length)).anyMatch(f -> f.length > 0);
+        return has[layer.ordinal() * PIECES + piece];
     }
 
-    private static int length() {
-        return Limb.ALL.size() * 2 * 2 * LEVELS;
-    }
-
-    /** Draws what is on one limb and rides on one level of its bend. */
+    /**
+     * Draws what is on one limb and rides on one level of its bend.
+     *
+     * @param fromCamera whether the pose starts at the camera. Then the faces that look away are
+     *     left out, about half of all: the boxes are closed, so nobody sees them
+     */
     void draw(
             Layer layer,
             int piece,
@@ -218,7 +222,8 @@ final class ShellModel {
             int level,
             PoseStack.Pose pose,
             VertexConsumer out,
-            int light) {
+            int light,
+            boolean fromCamera) {
         float[] data = faces[index(layer, piece, limb, slim, back, level)];
         if (data.length == 0) {
             return;
@@ -234,6 +239,18 @@ final class ShellModel {
             float nx = turn.m00 * x + turn.m10 * y + turn.m20 * z;
             float ny = turn.m01 * x + turn.m11 * y + turn.m21 * z;
             float nz = turn.m02 * x + turn.m12 * y + turn.m22 * z;
+            if (fromCamera) {
+                x = data[at];
+                y = data[at + 1];
+                z = data[at + 2];
+                float away =
+                        nx * (place.m00() * x + place.m10() * y + place.m20() * z + place.m30())
+                                + ny * (place.m01() * x + place.m11() * y + place.m21() * z + place.m31())
+                                + nz * (place.m02() * x + place.m12() * y + place.m22() * z + place.m32());
+                if (away > 0) {
+                    continue;
+                }
+            }
             int own = (int) data[at + 4 * CORNER + 3];
             int lit = own > block ? LightTexture.pack(own, sky) : light;
             for (int c = at; c < at + 4 * CORNER; c += CORNER) {
@@ -254,20 +271,5 @@ final class ShellModel {
                         nz);
             }
         }
-    }
-
-    /** How many faces a wearer of all four pieces has, for the log. */
-    int faces(Layer layer) {
-        int count = 0;
-        for (int piece = 0; piece < PIECES; piece++) {
-            for (Limb limb : Limb.ALL) {
-                for (int level = 0; level < LEVELS; level++) {
-                    count +=
-                            faces[index(layer, piece, limb, false, false, level)].length
-                                    + faces[index(layer, piece, limb, false, true, level)].length;
-                }
-            }
-        }
-        return count / FACE;
     }
 }

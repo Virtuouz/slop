@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.armor.client.shell;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -194,6 +195,10 @@ public final class ShellRenderer implements ArmorRenderer {
         private final List<Limb> limbs;
         private final PoseStack.Pose[][] poses;
 
+        // Not in the inventory, and not when a shader looks from the sun: both draw without
+        // perspective.
+        private final boolean fromCamera = RenderSystem.getProjectionMatrix().m33() == 0;
+
         private Placed(PoseStack stack, HumanoidModel<?> model, int piece) {
             this.piece = piece;
             limbs = LIMBS.get(piece);
@@ -274,9 +279,9 @@ public final class ShellRenderer implements ArmorRenderer {
                 for (int level = 0; level < ShellModel.LEVELS; level++) {
                     PoseStack.Pose at = poses[i][level];
                     Limb limb = limbs.get(i);
-                    shell.draw(layer, piece, limb, slim, false, level, at, out, light);
+                    shell.draw(layer, piece, limb, slim, false, level, at, out, light, fromCamera);
                     if (!cape) {
-                        shell.draw(layer, piece, limb, slim, true, level, at, out, light);
+                        shell.draw(layer, piece, limb, slim, true, level, at, out, light, fromCamera);
                     }
                 }
             }
