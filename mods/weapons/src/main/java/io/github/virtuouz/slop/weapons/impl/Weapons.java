@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
+import io.github.virtuouz.slop.weapons.impl.data.Trade;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -29,6 +30,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -36,6 +38,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
@@ -46,6 +49,8 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 public final class Weapons {
     private static final ResourceLocation REACH =
             ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "reach");
+    private static final ResourceLocation MATERIAL =
+            ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "material");
     // What a player does without a weapon; vanilla's modifiers add to it.
     private static final double PLAYER_DAMAGE = 1;
     private static final double PLAYER_ATTACK_SPEED = 4;
@@ -123,8 +128,19 @@ public final class Weapons {
         if (blade.isEmpty()) {
             return OptionalInt.empty();
         }
-        int handle = material(registries, stack, Part.Slot.HANDLE).orElse(blade.get()).durability();
-        return OptionalInt.of((int) Math.round((blade.get().durability() * 2.0 + handle) / 3));
+        Material handle = material(registries, stack, Part.Slot.HANDLE).orElse(blade.get());
+        return OptionalInt.of(
+                (int)
+                        Math.round(
+                                Trade.mix(
+                                        durability(registries, blade.get()),
+                                        durability(registries, handle))));
+    }
+
+    private static double durability(HolderLookup.Provider registries, Material material) {
+        // The same with and without Slop Combat.
+        return material.durability()
+                * Trades.of(registries, material, true, LesserSpells.exist()).durability();
     }
 
     /** Whether this kind of weapon takes both hands, before what is on this one. */
@@ -169,8 +185,13 @@ public final class Weapons {
 
         OptionalInt durability = durability(registries, stack);
         if (durability.isPresent() && stack.getMaxDamage() != durability.getAsInt()) {
+            boolean usedUp = isBroken(stack);
             stack.set(DataComponents.MAX_DAMAGE, durability.getAsInt());
-            stack.setDamageValue(stack.getDamageValue());
+            // Changed data may make it weaker, but doesn't break it.
+            stack.setDamageValue(
+                    usedUp
+                            ? stack.getDamageValue()
+                            : Math.min(stack.getDamageValue(), durability.getAsInt() - 1));
         }
 
         boolean broken = isBroken(stack);
@@ -214,7 +235,8 @@ public final class Weapons {
     private static final Map<WeaponComponent, Numbers> NUMBERS =
             new MapMaker().weakKeys().makeMap();
 
-    private record Loadout(WeaponStats stats, double reach, List<GearEffect> effects) {}
+    private record Loadout(
+            WeaponStats stats, double reach, Trade trade, List<GearEffect> effects) {}
 
     /** The effects of the weapon, or none if the stack is no weapon. */
     public static List<GearEffect> effects(ItemStack stack, HolderLookup.Provider registries) {
@@ -297,13 +319,18 @@ public final class Weapons {
                 .toList();
     }
 
-    /** What type and parts give the weapon before its score. */
+    /** What type and parts give the weapon before its score, whatever it is made of. */
     static WeaponBase base(ItemStack stack, HolderLookup.Provider registries, WeaponType type) {
+        return base(stack, registries, type, Trade.NONE);
+    }
+
+    private static WeaponBase base(
+            ItemStack stack, HolderLookup.Provider registries, WeaponType type, Trade trade) {
         double speedFactor = 1;
         for (Part part : parts(data(stack), registries)) {
             speedFactor *= part.speedFactor();
         }
-        return new WeaponBase(type.attackSpeed(), speedFactor, type.damageFactor());
+        return new WeaponBase(type.attackSpeed(), speedFactor, type.damageFactor(), trade.damage());
     }
 
     private static Loadout loadout(
@@ -312,6 +339,7 @@ public final class Weapons {
             Kinds.Kind kind,
             Network.Settings shared) {
         WeaponData data = data(stack);
+        Trade trade = Trades.acting(registries, stack, shared.engine());
         List<Double> shares = new ArrayList<>();
         double reach = 0;
         for (Part part : parts(data, registries)) {
@@ -323,11 +351,11 @@ public final class Weapons {
                         stack,
                         registries,
                         Optional.of(kind),
-                        base(stack, registries, kind.type()),
+                        base(stack, registries, kind.type(), trade),
                         shares,
                         data.score(),
                         shared);
-        return new Loadout(loadout.stats(), reach, loadout.effects());
+        return new Loadout(loadout.stats(), reach, trade, loadout.effects());
     }
 
     private static Loadout loadout(
@@ -408,7 +436,7 @@ public final class Weapons {
             }
             effects.add(new GearEffect(id, Optional.ofNullable(effect), strength, reason));
         });
-        return new Loadout(stats, 0, effects);
+        return new Loadout(stats, 0, Trade.NONE, effects);
     }
 
     /**
@@ -455,6 +483,9 @@ public final class Weapons {
                     new AttributeModifier(REACH, reach, AttributeModifier.Operation.ADD_VALUE),
                     EquipmentSlotGroup.MAINHAND);
         }
+        // Of the main hand only, so a second weapon in the off hand adds nothing.
+        material(builder, Attributes.ARMOR, loadout.trade().armor());
+        material(builder, Attributes.KNOCKBACK_RESISTANCE, loadout.trade().knockbackResistance());
         // Vanilla takes these away whenever the weapon leaves the hand.
         for (GearEffect effect : loadout.effects()) {
             if (effect.asleep().isEmpty()) {
@@ -474,6 +505,16 @@ public final class Weapons {
             }
         }
         return builder.build();
+    }
+
+    private static void material(
+            ItemAttributeModifiers.Builder builder, Holder<Attribute> attribute, double amount) {
+        if (amount > 0) {
+            builder.add(
+                    attribute,
+                    new AttributeModifier(MATERIAL, amount, AttributeModifier.Operation.ADD_VALUE),
+                    EquipmentSlotGroup.MAINHAND);
+        }
     }
 
     private static ResourceLocation boost(ResourceLocation effect) {
