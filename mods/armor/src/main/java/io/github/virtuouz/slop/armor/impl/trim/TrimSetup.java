@@ -1,0 +1,20 @@
+package io.github.virtuouz.slop.armor.impl.trim;
+
+import io.github.virtuouz.slop.armor.api.trim.TrimRules;
+
+/** Registers what trim files can name, and starts looking at what players wear. */
+public final class TrimSetup {
+    private TrimSetup() {}
+
+    /** After the core's own conditions, before any data is read. */
+    public static void register() {
+        TrimConditions.register();
+        TrimRules.register(Magnet.ID, Magnet.CODEC);
+        TrimRules.register(UseWalk.ID, UseWalk.CODEC);
+        TrimRules.register(Ward.ID, Ward.CODEC);
+        TrimRules.register(Host.ID, Host.CODEC);
+        TrimRules.register(NightEyes.ID, NightEyes.CODEC);
+        TrimRules.register(PiglinFriend.ID, PiglinFriend.CODEC);
+        WornTrims.register();
+    }
+}

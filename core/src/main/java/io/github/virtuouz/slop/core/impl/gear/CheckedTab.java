@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchRow;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchTab;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.api.gear.bench.Benches;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -18,6 +19,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -78,6 +80,11 @@ final class CheckedTab implements BenchTab {
     }
 
     @Override
+    public boolean makes(ItemStack item, Item other) {
+        return ask(() -> tab.makes(item, other), false);
+    }
+
+    @Override
     public boolean isFor(BenchView view) {
         return ask(() -> tab.isFor(view), false);
     }
@@ -128,7 +135,8 @@ final class CheckedTab implements BenchTab {
     /** What a tab must never offer, or nothing. */
     private String mistake(ItemStack item, int materials, int parts, BenchOffer.Change change) {
         ItemStack result = change.result();
-        if (result.getCount() != 1 || !result.is(item.getItem())) {
+        boolean other = !result.is(item.getItem());
+        if (result.getCount() != 1 || other && !tab.makes(item.copy(), result.getItem())) {
             return "it makes " + result + " of " + item;
         }
         if (change.materials() < 0
@@ -140,11 +148,20 @@ final class CheckedTab implements BenchTab {
         Set<DataComponentType<?>> all = new HashSet<>(item.getComponents().keySet());
         all.addAll(result.getComponents().keySet());
         for (DataComponentType<?> type : all) {
-            if (!changes.components().contains(type) && !same(type, item, result)) {
+            if (!changes.components().contains(type)
+                    && !same(type, item, result)
+                    && !(other && isTheItems(type, item, result))) {
                 return "it changes " + type + ", which it doesn't say";
             }
         }
         return "";
+    }
+
+    /** Whether another item differs in this by itself, and not by what was on the stack. */
+    private static boolean isTheItems(DataComponentType<?> type, ItemStack item, ItemStack result) {
+        return !Benches.KEPT.contains(type)
+                && item.getComponentsPatch().get(type) == null
+                && result.getComponentsPatch().get(type) == null;
     }
 
     private boolean same(DataComponentType<?> type, ItemStack item, ItemStack result) {

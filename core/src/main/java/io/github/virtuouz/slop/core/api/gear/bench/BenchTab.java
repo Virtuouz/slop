@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -23,6 +24,15 @@ public interface BenchTab {
 
     /** All that its offers may change. Nothing of {@link Benches#KEPT} can be in it. */
     BenchChanges changes();
+
+    /**
+     * Whether an offer may turn the item into this other one, such as a hammer into a mace. Without
+     * it an offer that makes another item is refused. Everything stored on the item has to come
+     * along, as {@link ItemStack#transmuteCopy} does it, except what {@link #changes} names.
+     */
+    default boolean makes(ItemStack item, Item other) {
+        return false;
+    }
 
     /** Whether the item gets this tab. What no tab is for can't be put in. */
     boolean isFor(BenchView view);

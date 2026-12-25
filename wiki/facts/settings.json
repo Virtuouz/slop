@@ -37,6 +37,10 @@
       ]
     },
     "trade_chance": 0.25,
+    "trims": {
+      "disabled": [],
+      "enabled": true
+    },
     "weight": {
       "enabled": true,
       "heavy": {
@@ -338,6 +342,9 @@
         "up_seconds": 1.0
       }
     }
+  },
+  "slop_bosses_arrival": {
+    "celophane_after_first_dragon": true
   },
   "slop_bosses_client": {
     "camera_shake": true,
@@ -2258,6 +2265,7 @@
     ],
     "gems_per_weapon": 2,
     "max_share": 0.4,
+    "mixed_materials": 0.1,
     "other_weapons": {
       "boss_chance": 1.0,
       "chest_chance": 0.25,

@@ -11,6 +11,7 @@ for: server
 - `reroll_materials`: How many amethyst shards a new roll at the anvil takes.
 - `reroll_levels`: How many levels it takes.
 - `found_enchant_levels`: Found weapons are enchanted as for this many levels at an enchanting table, up to 50. 0 leaves them plain.
+- `mixed_materials`: How often the handle of a found weapon is of another material than its blade. 1 is always.
 - `other_weapons.enabled`: Whether the game's own weapons and those of other mods roll. Off, what has a roll keeps it.
 - `other_weapons.chest_chance`: How often such a weapon from a chest rolls. 1 is always.
 - `other_weapons.fishing_chance`: The same for one that is fished.

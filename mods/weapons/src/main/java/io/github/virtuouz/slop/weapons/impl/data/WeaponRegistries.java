@@ -7,17 +7,13 @@ import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 /**
@@ -29,6 +25,9 @@ public final class WeaponRegistries {
 
     public static final ResourceKey<Registry<Loaded<WeaponType>>> TYPES = key("weapon_type");
     public static final ResourceKey<Registry<Loaded<Part>>> PARTS = key("part");
+    public static final ResourceKey<Registry<Loaded<HeadClass>>> HEAD_CLASSES = key("head_class");
+    public static final ResourceKey<Registry<Loaded<HandleLength>>> HANDLE_LENGTHS =
+            key("handle_length");
     public static final ResourceKey<Registry<Loaded<Material>>> MATERIALS = key("material");
     public static final ResourceKey<Registry<Loaded<Rarity>>> RARITIES = key("rarity");
     public static final ResourceKey<Registry<Loaded<PowerCurve>>> CURVES = key("power_curve");
@@ -47,6 +46,8 @@ public final class WeaponRegistries {
     public static void register() {
         DynamicRegistries.registerSynced(TYPES, Loaded.codec(WeaponType.CODEC));
         DynamicRegistries.registerSynced(PARTS, Loaded.codec(Part.CODEC));
+        DynamicRegistries.registerSynced(HEAD_CLASSES, Loaded.codec(HeadClass.CODEC));
+        DynamicRegistries.registerSynced(HANDLE_LENGTHS, Loaded.codec(HandleLength.CODEC));
         DynamicRegistries.registerSynced(MATERIALS, Loaded.codec(Material.CODEC));
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(CURVES, Loaded.codec(CurveData.CODEC));
@@ -54,6 +55,7 @@ public final class WeaponRegistries {
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
         DynamicRegistries.registerSynced(NAMED, Loaded.codec(Named.CODEC));
         DynamicRegistries.registerSynced(SIZES, Loaded.codec(WeaponSize.CODEC));
+        Kinds.register();
     }
 
     private static ResourceLocation id(String path) {
@@ -76,36 +78,11 @@ public final class WeaponRegistries {
     }
 
     public static Optional<WeaponType> typeOf(HolderLookup.Provider registries, Item item) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
-        return registries.lookup(TYPES).stream()
-                .flatMap(lookup -> lookup.listElements())
-                .map(Holder::value)
-                .flatMap(loaded -> loaded.value().stream())
-                .filter(type -> type.item().equals(itemId))
-                .findFirst();
+        return Kinds.of(registries).of(item).map(Kinds.Kind::type);
     }
 
     /** A blade or handle and its ID. */
     public record Fitting(ResourceLocation id, Part part) {}
-
-    /** The blades or handles that fit this kind of weapon, sorted by ID. */
-    public static List<Fitting> fitting(
-            HolderLookup.Provider registries, WeaponType type, Part.Slot slot) {
-        TagKey<Part> wanted = slot == Part.Slot.BLADE ? type.blades() : type.handles();
-        return registries
-                .lookup(PARTS)
-                .flatMap(lookup -> lookup.get(TagKey.create(PARTS, wanted.location())))
-                .stream()
-                .flatMap(holders -> holders.stream())
-                .flatMap(holder ->
-                        holder.unwrapKey().stream()
-                                .flatMap(key ->
-                                        holder.value().value().stream()
-                                                .map(part -> new Fitting(key.location(), part))))
-                .filter(fitting -> fitting.part().slot() == slot)
-                .sorted(Comparator.comparing(Fitting::id))
-                .toList();
-    }
 
     public static PowerCurve curve(HolderLookup.Provider registries) {
         return get(registries, CURVES, DEFAULT_CURVE).orElse(PowerCurve.DEFAULT);
@@ -116,6 +93,8 @@ public final class WeaponRegistries {
         List<String> problems = new ArrayList<>();
         Loaded.report(registries, TYPES, problems);
         Loaded.report(registries, PARTS, problems);
+        Loaded.report(registries, HEAD_CLASSES, problems);
+        Loaded.report(registries, HANDLE_LENGTHS, problems);
         Loaded.report(registries, MATERIALS, problems);
         Loaded.report(registries, RARITIES, problems);
         Loaded.report(registries, CURVES, problems);

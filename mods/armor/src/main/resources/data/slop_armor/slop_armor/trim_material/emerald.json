@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:emerald",
+  "when": {"type": "slop_armor:companion", "blocks": 16},
+  "lingers": 3
+}

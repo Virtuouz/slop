@@ -464,6 +464,22 @@ public class Boss extends Monster implements Animated {
     }
 
     /**
+     * Keeps it in its arrival, unhurt and still, until {@link #finishArrival}: for a scene that
+     * brings it in and takes longer than the arrival of the settings.
+     */
+    public void awaitArrival() {
+        arrivalLeft = Integer.MAX_VALUE;
+        entityData.set(ARRIVING, true);
+    }
+
+    /** Ends the arrival in the next tick. */
+    public void finishArrival() {
+        if (arrivalLeft > 0) {
+            arrivalLeft = 1;
+        }
+    }
+
+    /**
      * Puts it elsewhere at once. Players' games would otherwise show it gliding there, which a boss
      * that sank here and rises there must not.
      */
@@ -1350,7 +1366,7 @@ public class Boss extends Monster implements Animated {
         behavior.load(own);
         // Its arrival goes on, with the animation from the start.
         if (arrivalLeft > 0) {
-            play("spawn", arrivalLeft);
+            play("spawn", Math.min(arrivalLeft, ticks(settings().arrivalSeconds())));
         }
     }
 }

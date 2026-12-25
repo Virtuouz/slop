@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -53,6 +54,7 @@ public final class NamedWeapons {
                                 score,
                                 Optional.of(named.rarity()),
                                 Optional.of(named.material()),
+                                named.handleMaterial(),
                                 Optional.of(named.blade()),
                                 Optional.of(named.handle()),
                                 named.effects(),
@@ -81,29 +83,29 @@ public final class NamedWeapons {
             HolderLookup.Provider registries, ResourceLocation id, Named named) {
         String file =
                 "data/" + id.getNamespace() + "/slop_weapons/named/" + id.getPath() + ".json: ";
-        Optional<WeaponType> type =
-                WeaponRegistries.get(registries, WeaponRegistries.TYPES, named.type())
+        Optional<Kinds.Kind> type =
+                Kinds.of(registries)
+                        .of(named.type())
                         // As for rolled ones: an item there is, and one that doesn't stack.
-                        .filter(t -> BuiltInRegistries.ITEM.containsKey(t.item()))
-                        .filter(t ->
-                                new ItemStack(BuiltInRegistries.ITEM.get(t.item()))
-                                                .getMaxStackSize()
-                                        == 1);
+                        .filter(t -> BuiltInRegistries.ITEM.containsKey(t.type().item()))
+                        .filter(t -> new ItemStack(t.item()).getMaxStackSize() == 1);
         if (type.isEmpty()) {
             return Optional.of(file + "type: no weapon type " + named.type());
         }
         if (WeaponRegistries.get(registries, WeaponRegistries.RARITIES, named.rarity()).isEmpty()) {
             return Optional.of(file + "rarity: there is no " + named.rarity());
         }
-        if (WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, named.material())
-                .isEmpty()) {
-            return Optional.of(file + "material: there is no " + named.material());
+        for (ResourceLocation material :
+                List.of(named.material(), named.handleMaterial().orElse(named.material()))) {
+            if (WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, material).isEmpty()) {
+                return Optional.of(file + "material: there is no " + material);
+            }
         }
         double shares = 0;
         for (Part.Slot slot : Part.Slot.values()) {
             ResourceLocation wanted = slot == Part.Slot.BLADE ? named.blade() : named.handle();
             Optional<WeaponRegistries.Fitting> part =
-                    WeaponRegistries.fitting(registries, type.get(), slot).stream()
+                    type.get().parts(slot).stream()
                             .filter(fitting -> fitting.id().equals(wanted))
                             .findFirst();
             if (part.isEmpty()) {

@@ -11,12 +11,14 @@ import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.look.MaterialColors;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -32,6 +34,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** The model of each weapon, built the first time it is seen and kept. */
@@ -39,22 +42,33 @@ public final class WeaponModels {
     // A material a data pack no longer has.
     private static final int UNKNOWN_COLOR = 0x9A8F9E;
 
-    private static final Map<Key, WeaponModel> MODELS = new HashMap<>();
+    // Parts, materials, tiers and sizes make more of them than anyone looks at. The one that wasn't
+    // seen for the longest goes first.
+    private static final int MOST = 512;
+    private static final Map<Key, WeaponModel> MODELS =
+            new LinkedHashMap<>(16, 0.75F, true) {
+                private static final long serialVersionUID = 1;
+
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<Key, WeaponModel> eldest) {
+                    return size() > MOST;
+                }
+            };
+
+    /**
+     * @param color the one in the material's data, or null if there is none
+     * @param family the folder of its family's pictures, or empty
+     */
+    private record Stuff(Optional<ResourceLocation> material, Integer color, String family) {}
 
     private record Key(
-            WeaponLook.Request request,
-            Integer color,
-            Optional<ResourceLocation> material,
-            OptionalDouble size) {}
+            WeaponLook.Request request, Stuff blade, Stuff handle, OptionalDouble size) {}
 
     private WeaponModels() {}
 
     static void register() {
         ColorProviderRegistry.ITEM.register(
-                (stack, color) -> 0xFF000000 | color,
-                WeaponItems.SWORD,
-                WeaponItems.DAGGER,
-                WeaponItems.HAMMER);
+                (stack, color) -> 0xFF000000 | color, WeaponItems.all().toArray(Item[]::new));
         // Another world may have other materials, other resource packs other pictures.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> MODELS.clear());
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
@@ -77,8 +91,6 @@ public final class WeaponModels {
     public static BakedModel of(ItemStack stack, BakedModel base) {
         ClientLevel level = Minecraft.getInstance().level;
         WeaponData data = Weapons.data(stack);
-        Optional<Material> material =
-                level == null ? Optional.empty() : Weapons.material(level.registryAccess(), stack);
         WeaponLook.Request request =
                 new WeaponLook.Request(
                         BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(),
@@ -86,19 +98,34 @@ public final class WeaponModels {
                         data.handle(),
                         data.named(),
                         Tiers.of(data.score()));
-        Integer color = material.map(found -> found.color().getValue()).orElse(null);
+        Stuff blade = stuff(level, data.material());
+        Stuff handle = stuff(level, data.material(Part.Slot.HANDLE));
         OptionalDouble size =
                 level == null
                         ? OptionalDouble.empty()
                         : Sizes.factor(stack, level.registryAccess());
         return MODELS.computeIfAbsent(
-                new Key(request, color, data.material(), size), key -> build(key, base));
+                new Key(request, blade, handle, size), key -> build(key, base));
+    }
+
+    private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
+        Optional<Material> found =
+                material.filter(id -> level != null)
+                        .flatMap(id ->
+                                WeaponRegistries.get(
+                                        level.registryAccess(), WeaponRegistries.MATERIALS, id));
+        return new Stuff(
+                material,
+                found.map(known -> known.color().getValue()).orElse(null),
+                found.map(known -> known.family().getPath()).orElse(""));
     }
 
     private static WeaponModel build(Key key, BakedModel base) {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         WeaponLook.Files files = new ResourceFiles(resources);
-        WeaponLook.Result look = WeaponLook.compose(files, key.request(), colors(files, key));
+        WeaponLook.Result look =
+                WeaponLook.compose(
+                        files, key.request(), made(files, key.blade()), made(files, key.handle()));
         return WeaponModel.of(
                 look,
                 key.request().tier(),
@@ -111,13 +138,17 @@ public final class WeaponModels {
                                         SlopWeapons.MOD_ID, "item/weapon_pixel")));
     }
 
+    private static WeaponLook.Made made(WeaponLook.Files files, Stuff stuff) {
+        return new WeaponLook.Made(colors(files, stuff), stuff.family());
+    }
+
     /** A resource pack's colors for the material, else ones made from the color in its data. */
-    private static MaterialColors colors(WeaponLook.Files files, Key key) {
+    private static MaterialColors colors(WeaponLook.Files files, Stuff stuff) {
         // A weapon without a material looks like iron.
         ResourceLocation id =
-                key.material()
+                stuff.material()
                         .orElse(ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "iron"));
-        int color = key.color() == null ? UNKNOWN_COLOR : key.color();
+        int color = stuff.color() == null ? UNKNOWN_COLOR : stuff.color();
         ResourceLocation file = id.withPath("weapon_looks/material/" + id.getPath() + ".json");
         try {
             Optional<JsonObject> look =

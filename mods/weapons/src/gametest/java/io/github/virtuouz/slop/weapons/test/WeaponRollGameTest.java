@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.WeaponRoller;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.HashMap;
 import java.util.List;
@@ -110,12 +111,39 @@ public final class WeaponRollGameTest implements FabricGameTest {
             ItemStack ticked = first.copy();
             Weapons.refresh(ticked, registries);
             helper.assertTrue(ItemStack.matches(first, ticked), "Not finished: " + first);
-            int durability = Weapons.material(registries, first).orElseThrow().durability();
+            // Now and then the handle is of another material and counts a third.
+            int durability = Weapons.durability(registries, first).orElseThrow();
             helper.assertTrue(first.getMaxDamage() == durability, "Durability");
             helper.assertTrue(
                     !first.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers().isEmpty(),
                     "No damage");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fewFindsAreMixedAndNoneIsOfAMaterialWithoutWeight(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        RandomSource random = RandomSource.create(4);
+        int mixed = 0;
+        for (int i = 0; i < ROLLS; i++) {
+            ItemStack stack = roll(request(1, 5, null), registries, random);
+            WeaponData data = Weapons.data(stack);
+            for (Part.Slot slot : Part.Slot.values()) {
+                String material = data.material(slot).orElseThrow().toString();
+                helper.assertTrue(
+                        List.of("slop_weapons:iron", "slop_weapons:bone").contains(material),
+                        "Found " + material);
+            }
+            if (data.handleMaterial().isPresent()) {
+                mixed++;
+                boolean iron = data.handleMaterial().get().getPath().equals("iron");
+                helper.assertTrue(
+                        stack.getMaxDamage() == (iron ? 1000 : 1100),
+                        "Durability " + stack.getMaxDamage());
+            }
+        }
+        near(helper, ROLLS / 10, mixed, "Mixed");
         helper.succeed();
     }
 

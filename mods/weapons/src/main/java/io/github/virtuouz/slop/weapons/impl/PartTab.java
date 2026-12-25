@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchRow;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchTab;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** The blades or the handles of our own weapons, at a bench. */
@@ -48,8 +50,13 @@ record PartTab(Part.Slot slot) implements BenchTab {
     }
 
     @Override
+    public boolean makes(ItemStack item, Item other) {
+        return item.getItem() instanceof WeaponItem && other instanceof WeaponItem;
+    }
+
+    @Override
     public boolean isFor(BenchView view) {
-        return WeaponRegistries.typeOf(view.registries(), view.item().getItem()).isPresent();
+        return Rework.kind(view.registries(), view.item()).isPresent();
     }
 
     @Override
@@ -63,17 +70,20 @@ record PartTab(Part.Slot slot) implements BenchTab {
     @Override
     public List<BenchRow> rows(BenchView view) {
         Optional<ResourceLocation> fitted = Rework.fitted(view.item(), slot);
+        Optional<ResourceLocation> of =
+                Rework.material(view.registries(), view.item(), slot, view.material());
         return Rework.offered(view.registries(), view.item(), slot).stream()
                 .map(part ->
                         new BenchRow(
                                 part.id().toString(),
                                 Rework.name(part.id()),
-                                about(part.part()),
+                                about(view, part),
                                 fitted.equals(Optional.of(part.id())),
                                 Rework.partRefusal(
                                         view.registries(),
                                         view.item(),
                                         part.id(),
+                                        of,
                                         Rework.settings(view).maxShare())))
                 .toList();
     }
@@ -93,8 +103,13 @@ record PartTab(Part.Slot slot) implements BenchTab {
         return Rework.offer(view, slot, row);
     }
 
-    private static Component about(Part part) {
+    private Component about(BenchView view, WeaponRegistries.Fitting fitting) {
+        Part part = fitting.part();
         List<Component> lines = new ArrayList<>();
+        Rework.becomes(view.registries(), view.item(), slot, fitting.id())
+                .map(Kinds.Kind::item)
+                .filter(item -> !view.item().is(item))
+                .ifPresent(item -> lines.add(Rework.line("becomes", item.getDescription())));
         if (part.speedFactor() != 1) {
             lines.add(Rework.line("speed", number(part.speedFactor())));
         }

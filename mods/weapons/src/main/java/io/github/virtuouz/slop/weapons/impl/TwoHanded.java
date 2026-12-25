@@ -1,7 +1,5 @@
 package io.github.virtuouz.slop.weapons.impl;
 
-import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
-import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -20,11 +18,9 @@ public final class TwoHanded {
 
     public static boolean blocksOffHand(LivingEntity entity) {
         ItemStack main = entity.getMainHandItem();
-        return main.getItem() instanceof WeaponItem weapon
+        return main.getItem() instanceof WeaponItem
                 && !Weapons.oneHanded(entity.registryAccess(), main)
-                && WeaponRegistries.typeOf(entity.registryAccess(), weapon)
-                        .map(WeaponType::twoHanded)
-                        .orElse(false);
+                && Weapons.twoHanded(entity.registryAccess(), main);
     }
 
     static void register() {

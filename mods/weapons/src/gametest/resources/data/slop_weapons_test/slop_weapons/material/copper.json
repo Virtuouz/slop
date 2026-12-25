@@ -1,0 +1,8 @@
+{
+  "items": "#c:ingots/copper",
+  "family": "slop_weapons_test:soft",
+  "durability": 600,
+  "color": "#D07A4E",
+  "swap_cost": 2,
+  "weight": 0
+}
