@@ -6,9 +6,12 @@ import io.github.virtuouz.slop.bosses.bolt.Bolts;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.config.LightningSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.Look;
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,21 +22,37 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Her quick attack: a hand goes up, a ring shows on the ground, the hand snaps down and lightning
- * strikes there. One at a time at first, later several in a row at where players are heading, and
- * never two waiting for the same player. Whether it is its turn is for {@link CelophaneFight}.
+ * Her quick attack. She lifts a hand, a ring shows on the ground, and lightning strikes there. One
+ * at a time at first, later several in a row at where players are heading, one hand handing over to
+ * the other, and never two waiting for the same player. Whether it is its turn is for {@link
+ * CelophaneFight}.
+ *
+ * <p>Only the bolts are quick. Her hands go up before the first ring and home after the last
+ * strike, and between two strikes the clip of the next begins where the last one ended, stretched
+ * to end with the bolt. The clips are made in {@code art/scripts/celophane_lightning.mjs}.
  */
 public final class LightningStrikes {
-    // From the start of her animation until players see the hand come down, in ticks.
-    private static final int SNAP = 16;
-    // The animation, a little longer than to the snap.
-    private static final int CLIP = 16;
-    // How fast she turns to where she strikes, in degrees a tick: round in a warning's time.
-    private static final float TURN = 12;
-    // How long she keeps looking there after the strike.
-    private static final int LOOKS_ON = 6;
+    /** What the names of all her clips for this begin with. */
+    static final String CLIPS = "lightning_";
+
+    // How long the clips take, in ticks. The raise begins by blending out of how she stands.
+    private static final int RAISE = 30 + Look.blendTicks(CLIPS + "raise");
+    private static final int BEAT = 16;
+    private static final int DOWN = 42;
+    // How long a clip's last pose is held if what comes next is late.
+    private static final int HOLD = 40;
+    // How fast she turns to where she strikes, in degrees a tick, and how quickly she gets there.
+    private static final float TURN = 4;
+    private static final float TURN_GAIN = 0.25F;
     // A step this long in one tick is not running, so nobody is led by it.
     private static final double JUMP = 1.5;
+
+    private enum Hands {
+        HOME,
+        RISING,
+        UP,
+        SINKING
+    }
 
     @Nullable private LightningSettings override;
     // Those not struck yet, by the player each was aimed at.
@@ -46,10 +65,24 @@ public final class LightningStrikes {
     private int gap;
     // Strikes of the current turn that are still to be cast.
     private int left;
-    private int raise = -1;
+    // Places given by the command, which go first.
+    private final Deque<Vec3> asked = new ArrayDeque<>();
+
+    private int now;
+    private Hands hands = Hands.HOME;
+    // When the hands are up or home.
+    private int handsDone;
+    // The hand of the clip that plays now, or played last.
     private boolean rightHand;
+    // The tick at whose strike the clip of now ends, or -1 when none has begun since they rose.
+    private int beatEnds = -1;
+    // Whether that strike is cast already, or only expected.
+    private boolean beatCast;
+    // When the strikes after it fall.
+    private final Deque<Integer> strikes = new ArrayDeque<>();
     @Nullable private Vec3 facing;
-    private int facingTicks;
+    private float yaw;
+    private float turning;
 
     public LightningSettings settings() {
         return override != null ? override : BossConfig.get().lightning();
@@ -61,32 +94,66 @@ public final class LightningStrikes {
         wait = -1;
     }
 
-    void tick(Boss boss) {
+    /** Her hands are home, so that another move can have them. */
+    boolean handsFree() {
+        return hands == Hands.HOME;
+    }
+
+    /**
+     * @param wanted another move waits for her hands: no new turn begins, and they come down. If
+     *     they are on their way up already, the strikes they rise for still fall
+     */
+    void tick(Boss boss, boolean wanted) {
+        now++;
         LightningSettings settings = settings();
         List<ServerPlayer> targets =
                 boss.fight().picks(boss, boss.settings().calmRange(), Fight.Pick.ALL);
         follow(targets);
         pending.values().removeIf(bolt -> bolt.struck() || bolt.isRemoved());
-        if (raise >= 0 && raise-- == 0) {
-            boss.play(rightHand ? "lightning_right" : "lightning_left", CLIP);
-        }
-        face(boss);
-        if (settings.pauseSeconds() <= 0) {
+        if (!boss.animation().isEmpty() && !boss.animation().startsWith(CLIPS)) {
+            // Her cry at the change of phase. What is cast already falls all the same.
+            rest();
+            left = 0;
             return;
         }
+        if (settings.pauseSeconds() > 0 && asked.isEmpty()) {
+            turn(boss, targets, settings, wanted);
+        }
+        if (!asked.isEmpty()) {
+            if (hands == Hands.HOME) {
+                raise(boss, asked.getFirst());
+            } else if (hands == Hands.UP && pending.isEmpty()) {
+                cast(boss, UUID.randomUUID(), asked.removeFirst(), settings);
+            }
+        }
+        conduct(boss, settings, !targets.isEmpty(), wanted);
+        face(boss);
+    }
+
+    private void turn(
+            Boss boss, List<ServerPlayer> targets, LightningSettings settings, boolean wanted) {
         if (wait < 0) {
             wait = ticks(settings.pauseSeconds());
         }
         if (left == 0) {
             if (wait > 0) {
                 wait--;
-            } else if (!targets.isEmpty()) {
-                left = boss.phase() >= settings.volleyPhase() ? settings.volley() : 1;
-                gap = 0;
             }
-        }
-        if (left == 0) {
-            return;
+            boolean risen = hands != Hands.HOME && beatEnds < 0;
+            if (targets.isEmpty() || wanted && !risen) {
+                return;
+            }
+            if (hands == Hands.HOME && wait <= RAISE) {
+                ServerPlayer first = next(targets);
+                if (first != null) {
+                    raise(boss, first.position());
+                }
+            }
+            if (wait > 0 || hands != Hands.UP) {
+                return;
+            }
+            left = boss.phase() >= settings.volleyPhase() ? settings.volley() : 1;
+            gap = 0;
         }
         if (targets.isEmpty()) {
             left = 0;
@@ -95,6 +162,80 @@ public final class LightningStrikes {
         } else {
             strike(boss, targets, settings);
         }
+    }
+
+    private void raise(Boss boss, Vec3 toward) {
+        rightHand = !rightHand;
+        hands = Hands.RISING;
+        handsDone = now + RAISE;
+        beatEnds = -1;
+        if (facing == null) {
+            yaw = boss.getYRot();
+            turning = 0;
+        }
+        facing = toward;
+        play(boss, "raise", RAISE + HOLD, 1);
+    }
+
+    /** Has her hands do what the strikes ask for. */
+    private void conduct(Boss boss, LightningSettings settings, boolean anyone, boolean wanted) {
+        if (hands == Hands.RISING && now >= handsDone) {
+            hands = Hands.UP;
+        } else if (hands == Hands.SINKING && now >= handsDone) {
+            hands = Hands.HOME;
+        }
+        if (hands != Hands.UP || now < beatEnds) {
+            return;
+        }
+        boolean first = beatEnds < 0;
+        int next = nextStrike(settings, anyone && !wanted);
+        if (next >= 0) {
+            if (!first) {
+                rightHand = !rightHand;
+            }
+            beatCast = !strikes.isEmpty();
+            if (beatCast) {
+                strikes.removeFirst();
+            }
+            beatEnds = next;
+            int time = Math.max(1, next - now);
+            play(boss, first ? "first" : "pass", time + HOLD, (float) BEAT / time);
+        } else if (first) {
+            // Nobody is left to strike. Only waiting for the first ring is no reason to give up.
+            if (!anyone && left == 0 && asked.isEmpty()) {
+                rest();
+                boss.stopAnimation();
+            }
+        } else {
+            hands = Hands.SINKING;
+            handsDone = now + DOWN + 1;
+            facing = null;
+            play(boss, "down", DOWN + 1, 1);
+        }
+    }
+
+    /**
+     * The tick of the strike the next clip is for, or -1 if her hands should come down. Unless it
+     * is cast already it is a guess, so that the clip can begin at once and nothing stands still.
+     */
+    private int nextStrike(LightningSettings settings, boolean goesOn) {
+        if (!strikes.isEmpty()) {
+            return strikes.getFirst();
+        }
+        if (beatEnds < 0) {
+            return -1;
+        }
+        int warning = ticks(settings.warningSeconds());
+        if (left > 0 || !asked.isEmpty()) {
+            return now + Math.max(1, gap) + warning;
+        }
+        // Too short a pause to bring them home and lift them again: they stay up, and move slowly.
+        boolean stay = goesOn && settings.pauseSeconds() > 0 && wait < DOWN + RAISE;
+        return stay ? now + Math.max(1, wait) + warning : -1;
+    }
+
+    private void play(Boss boss, String clip, int ticks, float pace) {
+        boss.play(CLIPS + clip + (rightHand ? "_right" : "_left"), ticks, pace);
     }
 
     private void strike(Boss boss, List<ServerPlayer> targets, LightningSettings settings) {
@@ -118,9 +259,11 @@ public final class LightningStrikes {
         }
     }
 
-    /** One strike at a place, whoever's turn it is: for the command. */
-    void cast(Boss boss, Vec3 at) {
-        cast(boss, UUID.randomUUID(), at, settings());
+    /** So many strikes at a place, one after the other, whoever's turn it is: for the command. */
+    void ask(Vec3 at, int count) {
+        for (int i = 0; i < count; i++) {
+            asked.add(at);
+        }
     }
 
     private void cast(Boss boss, UUID waiting, Vec3 at, LightningSettings settings) {
@@ -133,25 +276,30 @@ public final class LightningStrikes {
         Bolt bolt = Bolts.call(boss, at, spec);
         if (bolt != null) {
             pending.put(waiting, bolt);
-            rightHand = !rightHand;
-            raise = Math.max(0, bolt.warnTicks() - SNAP);
             facing = bolt.position();
-            facingTicks = bolt.warnTicks() + LOOKS_ON;
+            int falls = now + bolt.warnTicks();
+            if (now < beatEnds && !beatCast) {
+                // The clip that was begun for it.
+                beatCast = true;
+                beatEnds = falls;
+            } else {
+                strikes.add(falls);
+            }
         }
     }
 
-    /** She looks where she strikes, so that who is meant can see it coming. */
+    /** She turns to where she strikes, as slowly as someone of her size does. */
     private void face(Boss boss) {
-        if (facing == null || facingTicks-- <= 0) {
-            facing = null;
+        if (facing == null) {
             return;
         }
         Vec3 way = facing.subtract(boss.position());
-        if (way.horizontalDistanceSqr() < 1) {
-            return;
+        if (way.horizontalDistanceSqr() >= 1) {
+            float goal = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
+            float wish = Mth.clamp(Mth.wrapDegrees(goal - yaw) * 0.15F, -TURN, TURN);
+            turning += (wish - turning) * TURN_GAIN;
+            yaw = Mth.wrapDegrees(yaw + turning);
         }
-        float goal = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
-        float yaw = Mth.approachDegrees(boss.getYRot(), goal, TURN);
         boss.setYRot(yaw);
         boss.setYBodyRot(yaw);
         boss.setYHeadRot(yaw);
@@ -192,13 +340,21 @@ public final class LightningStrikes {
         pending.values().stream().filter(bolt -> !bolt.struck()).forEach(Bolt::discard);
         pending.clear();
         last.clear();
+        asked.clear();
         left = 0;
-        raise = -1;
         wait = -1;
-        facing = null;
-        if (boss.animation().startsWith("lightning_")) {
-            boss.play("", 1);
+        rest();
+        if (boss.animation().startsWith(CLIPS)) {
+            boss.stopAnimation();
         }
+    }
+
+    /** Her hands belong to something else now. The model blends out of wherever they are. */
+    private void rest() {
+        hands = Hands.HOME;
+        beatEnds = -1;
+        strikes.clear();
+        facing = null;
     }
 
     private static int ticks(double seconds) {

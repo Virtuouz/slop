@@ -10,11 +10,15 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
-/** A clip that goes by two names was once scaled twice and sank her out of sight. */
+/** What her clips must keep to, whoever makes them anew. */
 class CelophaneClipsTest {
     /**
      * How far down her body may go, in pixels of the model, of 16 a block: as far as the bow takes
@@ -25,16 +29,84 @@ class CelophaneClipsTest {
     /** The bones that carry all of her body. */
     private static final List<String> BODY = List.of("root", "float");
 
+    /** The clips of her lightning that follow each other, for a hand and the other one. */
+    private static final List<List<String>> FOLLOW =
+            List.of(
+                    List.of("raise_%s", "first_%s"),
+                    List.of("first_%s", "pass_%o"),
+                    List.of("first_%s", "down_%s"),
+                    List.of("pass_%s", "pass_%o"),
+                    List.of("pass_%s", "down_%s"));
+
+    /** They follow without blending, so a difference would be a jump. In degrees and pixels. */
+    @Test
+    void herLightningJoinsUp() throws IOException {
+        JsonObject clips = clips();
+        List<String> jumps = new ArrayList<>();
+        for (String hand : List.of("left", "right")) {
+            String other = hand.equals("left") ? "right" : "left";
+            for (List<String> pair : FOLLOW) {
+                String[] names =
+                        pair.stream()
+                                .map(name -> "lightning_" + name)
+                                .map(name -> name.replace("%s", hand).replace("%o", other))
+                                .toArray(String[]::new);
+                compare(clips, names[0], true, names[1], jumps);
+            }
+            // And home again: standing begins where they end.
+            compare(clips, "lightning_down_" + hand, true, "idle", jumps);
+            compare(clips, "lightning_raise_" + hand, false, "idle", jumps);
+        }
+        assertTrue(jumps.isEmpty(), "Jumps: " + jumps);
+    }
+
+    private static void compare(
+            JsonObject clips, String from, boolean atItsEnd, String to, List<String> jumps) {
+        JsonObject a = clips.getAsJsonObject(from).getAsJsonObject("bones");
+        JsonObject b = clips.getAsJsonObject(to).getAsJsonObject("bones");
+        Set<String> bones = new TreeSet<>(a.keySet());
+        bones.addAll(b.keySet());
+        for (String bone : bones) {
+            for (String channel : List.of("rotation", "position")) {
+                double[] one = pose(a, bone, channel, atItsEnd);
+                double[] two = pose(b, bone, channel, false);
+                for (int i = 0; i < 3; i++) {
+                    double apart = Math.abs(one[i] - two[i]);
+                    if (channel.equals("rotation")) {
+                        apart = Math.abs(Math.IEEEremainder(apart, 360));
+                    }
+                    // The light in a hand has no size at a seam, wherever it is.
+                    if (apart > 0.6 && !bone.startsWith("glow_")) {
+                        jumps.add(from + " to " + to + ": " + bone + " " + channel + " " + apart);
+                    }
+                }
+            }
+        }
+    }
+
+    /** The first or last key of a bone, or rest. */
+    private static double[] pose(JsonObject bones, String bone, String channel, boolean last) {
+        if (!bones.has(bone) || !bones.getAsJsonObject(bone).has(channel)) {
+            return new double[3];
+        }
+        JsonObject keys = bones.getAsJsonObject(bone).getAsJsonObject(channel);
+        if (!keys.has("vector")) {
+            Comparator<String> byTime = Comparator.comparingDouble(Double::parseDouble);
+            keys =
+                    keys.getAsJsonObject(
+                            last
+                                    ? Collections.max(keys.keySet(), byTime)
+                                    : Collections.min(keys.keySet(), byTime));
+        }
+        return keys.getAsJsonArray("vector").asList().stream()
+                .mapToDouble(JsonElement::getAsDouble)
+                .toArray();
+    }
+
+    /** A clip that goes by two names was once scaled twice and sank her out of sight. */
     @Test
     void noClipSinksHerBodyIntoTheGround() throws IOException {
-        JsonObject clips;
-        try (Reader file =
-                new InputStreamReader(
-                        CelophaneClipsTest.class.getResourceAsStream(
-                                "/assets/slop_bosses/animations/entity/celophane.animation.json"),
-                        StandardCharsets.UTF_8)) {
-            clips = JsonParser.parseReader(file).getAsJsonObject().getAsJsonObject("animations");
-        }
+        JsonObject clips = clips();
         List<String> sunk = new ArrayList<>();
         for (Map.Entry<String, JsonElement> clip : clips.entrySet()) {
             double depth = 0;
@@ -49,6 +121,16 @@ class CelophaneClipsTest {
             }
         }
         assertTrue(sunk.isEmpty(), "Sunk into the ground: " + sunk);
+    }
+
+    private static JsonObject clips() throws IOException {
+        try (Reader file =
+                new InputStreamReader(
+                        CelophaneClipsTest.class.getResourceAsStream(
+                                "/assets/slop_bosses/animations/entity/celophane.animation.json"),
+                        StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(file).getAsJsonObject().getAsJsonObject("animations");
+        }
     }
 
     /** The lowest height among a bone's keys, or 0. */

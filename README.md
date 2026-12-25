@@ -13,6 +13,7 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 
 Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md). The
 agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
+How bosses and mobs should move, and the tool that films them, is in [docs/animation.md](docs/animation.md).
 
 ## Requirements
 

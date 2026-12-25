@@ -41,7 +41,8 @@ import org.slf4j.LoggerFactory;
  * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code hud off} hides
- * the hud and the hand, {@code flashes off} turns off the game's flashes.
+ * the hud and the hand, {@code flashes off} turns off the game's flashes. {@code view} and {@code
+ * film} are those of {@link Film}.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -80,6 +81,7 @@ public final class BossShots implements ClientModInitializer {
             return;
         }
         tick++;
+        Film.tick();
         String step = steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
@@ -87,7 +89,7 @@ public final class BossShots implements ClientModInitializer {
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null) {
+        if (steps.isEmpty() && measuring == null && !Film.busy()) {
             game.stop();
         }
     }
@@ -117,6 +119,9 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
+        if (Film.run(game, line)) {
+            return;
+        }
         if (line.startsWith("measure ")) {
             String[] parts = line.split(" ");
             measuring = parts[1];

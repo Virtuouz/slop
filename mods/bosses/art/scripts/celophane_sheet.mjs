@@ -55,9 +55,9 @@ if(on('strips')){const strip=(name,times,o={},items=[])=>grid('strip_'+name+'.pn
  strip('weak_start',[0,.6,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);strip('weak',[0,1,2,3],{yaw:215,scale:1.5,base:580},[pl]);strip('weak_end',[0,.5,.9,1.2,1.5,1.8,2.1,2.5],{scale:.9,base:600},[pl]);
  for(const n of['left','right']){const c=where('crack_'+n,null,0),o={yaw:180,pitch:4},r=[c[0]-where('arm_'+n,null,0)[0],0,c[2]-where('arm_'+n,null,0)[2]],ring={m:crack(c,r)};
   strip('arm_in_'+n,[0,.4,.6,.8,.95,1.1,1.25,1.4],o,[ring]);strip('arm_held_'+n,[0,.5,1,1.5],o,[ring]);strip('arm_out_'+n,[0,.2,.4,.55,.7,.85,1,1.2],o,[ring])}
- for(const n of['left','right'])strip('lightning_'+n,[0,.12,.24,.34,.46,.55,.62,.8],{yaw:n=='left'?200:160});
- M.anims.lightning_over_held={length:.8,loop:'once',keys:{...M.anims.arm_held_left.keys,...M.anims.lightning_right.keys}};
- strip('lightning_over_held',[0,.24,.46,.62],{yaw:180},[{m:crack(where('crack_left',null,0),[where('crack_left',null,0)[0]-where('arm_left',null,0)[0],0,where('crack_left',null,0)[2]-where('arm_left',null,0)[2]])}]);
+ for(const n of['left','right'])for(const[part,times]of[['raise',[0,.4,.8,1.1,1.5]],['first',[.3,.5,.6,.8]],['pass',[.2,.4,.6,.8]],['down',[.3,.7,1.2,1.6,2.1]]])strip('lightning_'+part+'_'+n,times,{yaw:n=='left'?200:160});
+ M.anims.lightning_over_held={length:.8,loop:'once',keys:{...M.anims.arm_held_left.keys,...M.anims.lightning_first_right.keys}};
+ strip('lightning_over_held',[0,.3,.55,.8],{yaw:180},[{m:crack(where('crack_left',null,0),[where('crack_left',null,0)[0]-where('arm_left',null,0)[0],0,where('crack_left',null,0)[2]-where('arm_left',null,0)[2]])}]);
  strip('spawn',[0,.4,.8,1.2,1.5,1.8,2.2,2.5],{scale:.55,base:670});
  // as the game plays it: over the bow
  M.anims.weak_hurt_over_weak={length:.4,loop:'once',keys:{...M.anims.weak.keys,...M.anims.weak_hurt.keys}};

@@ -4,10 +4,12 @@
 //  weak_start, weak, weak_end        she bows to the ground, breathes there with her face in reach, and rises
 //  arm_in_*, arm_held_*, arm_out_*  one arm into a crack beside her, up to the elbow (celophane_arm comes out above)
 //  weak_hurt                        a hit while she is down
-//  lightning_left, lightning_right   a quick strike: one hand up, light between the fingers, snapped down
+//  always                           what never stops, whatever else she does: her rings turn, the broken stones drift
+//  lightning_*                      she conducts the lightning (celophane_lightning.mjs)
 //  spawn, beam_charge, beam_fire, beam_end, face_open, hurt, phase, farewell, death
 //  doom*, bowed                     the cast with raised hands and what happens to it (celophane_doom.mjs)
 import{doomClips}from'./celophane_doom.mjs';
+import{lightningClips}from'./celophane_lightning.mjs';
 import{h2,add,sub,mul,dot,unit,cross,lerp,ease,angles,euler,mm,T,mv,frame,turn}from'./celophane_lib.mjs';
 
 /** Leaves out the samples that playing straight from the one before to a later one gives anyway. */
@@ -51,11 +53,13 @@ export function animate(m,{ARM,CHAINS}){
  const L=16,wave=(a,cycles=1,ph=0,len=L,n=16)=>[...Array(n*cycles+1)].map((_,i)=>[+(len*i/(n*cycles)).toFixed(4),a.map(v=>v*Math.sin((i/n+ph)*2*Math.PI))]);
  const spin=(d,len)=>[[0,[0,0,0]],[len,[0,0,d]]];
  const notice=(rest,look)=>[[0,rest],[6,rest],[8,look],[11,look],[13.5,rest],[L,rest]];
- const idle={float:{p:wave([0,3,0],2)},torso:{r:wave([1,0,0],2,.1)},ring1:{r:spin(360,L)},ring2:{r:spin(-360,L)},ring3:{r:spin(360,L)},
+ const idle={float:{p:wave([0,3,0],2)},torso:{r:wave([1,0,0],2,.1)},
   head:{r:notice([0,0,0],[-6,5,-4])},neck:{r:notice([0,0,0],[-3,3,0])},
   // the eyes move before the head does
-  eye_left:{p:[[0,[0,0,0]],[3,[0,0,0]],[3.4,[-.5,0,0]],[5,[-.5,0,0]],[5.6,[.35,0,0]],[11,[.35,0,0]],[12,[0,0,0]],[L,[0,0,0]]]},
-  shard1:{p:wave([0,2,0],2,.3),r:wave([0,8,0],1)},shard2:{p:wave([0,3,0],2,.7),r:wave([0,-12,0],1)},};
+  eye_left:{p:[[0,[0,0,0]],[3,[0,0,0]],[3.4,[-.5,0,0]],[5,[-.5,0,0]],[5.6,[.35,0,0]],[11,[.35,0,0]],[12,[0,0,0]],[L,[0,0,0]]]}};
+ // the game plays these under every other clip, which is why no clip has to stop or start them
+ const always={ring1:{r:spin(360,L)},ring2:{r:spin(-360,L)},ring3:{r:spin(360,L)},
+  shard1:{p:wave([0,2,0],2,.3),r:wave([0,8,0],1)},shard2:{p:wave([0,3,0],2,.7),r:wave([0,-12,0],1)}};
  idle.eye_right=idle.eye_left;
  for(const[s,n]of SIDES){const ph=s<0?0:.3;Object.assign(idle,{['arm_'+n]:{r:wave([1.6,0,s*2.4],1,ph)},['forearm_'+n]:{r:wave([2.5,0,0],1,ph+.15)},['hand_'+n]:{r:wave([3,s*3,0],2,ph)},['drape_'+n]:{r:wave([3,0,s*3],1,ph+.4)}});
   ARM[n].fingers.forEach((f,i)=>f.names.forEach((b,j)=>idle[b]={r:wave([3+j,0,0],2,ph+i*.07+j*.09)}))}
@@ -137,22 +141,6 @@ export function animate(m,{ARM,CHAINS}){
   arms['arm_held_'+n]=clip(m,2,'loop',t=>{const k=t/2*2*Math.PI,now=portal(n,1,1,2*Math.sin(k));R(now,'torso',[1.2*Math.sin(k),0,0]);return now},10);
   arms['arm_out_'+n]=clip(m,1.2,'hold',t=>portal(n,1-Math.min(1,t/.7),1-ease((t-.7)/.5)))}
  // the torso's turn would carry the elbow off the crack: that is why it stays small
-
- // ---- lightning: a hand rises, the fingers spread, light gathers between them, and she snaps the hand down
- const zaps={};for(const[s,n]of SIDES){const sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);
-  zaps['lightning_'+n]=clip(m,.76,'once',T=>{
-   // the light takes its time. The hand comes down at 0.5 s: a player sees it a few ticks late, just before the bolt
-   const t=T<.25?T:T<.48?.25+(T-.25)*.27/.23:.52+(T-.48);const w=ease(t/.22)*(1-ease((t-.62)/.18)),hit=ease((t-.52)/.08),now={},go=(b,up,down)=>set(now,b,frame(unit(lerp(up[0],down[0],hit)),unit(lerp(up[1],down[1],hit))),w);
-   const tremble=t>.25&&t<.52?Math.sin(t*70)*.03:0;
-   // high and out to the side, above her shoulder and clear of her hair
-   go('arm_'+n,[[s*.85,.42,-.32],[0,0,-1]],[[s*.45,-.4,-.8],[0,0,-1]]);
-   go('forearm_'+n,[[s*.22+tremble,.97,-.15],[0,0,-1]],[[s*.1,-.45,-.9],[0,-1,0]]);
-   go('hand_'+n,[[s*.1,1,-.1+tremble],[0,0,-1]],[[s*.05,-.65,-.76],[0,-1,-.2]]);
-   fingers(now,n,(F,i,j)=>{const thumb=F.names.length==2,apart=j?[0,0,0]:[0,0,s*(thumb?14:[9,3,-3,-10][i])];return mul(add(sub(F.flat[j],F.rest[j]),add(apart,thumb?[0,0,0]:[[14,24,18][j]*(1-hit),0,0])),w)});
-   m.pose=now;set(now,'drape_'+n,turn(sleeve.v[0],[s*.35,-1,.2]),w);
-   // the light between her fingers: it swells, and leaves her hand as she snaps it down
-   const g=ease((t-.1)/.28);sc(now,'glow_'+n,t<.14||t>.58?0:+(g*30*(1+.18*Math.sin(t*90))).toFixed(2));mv_(now,'glow_'+n,[0,-9*w,-5*w]);
-   return now},40)}
 
  // ---- arrival: down from the hole, her hair and gown streaming up, rings and ruin last
  const flare=(now,w,up=.55,skirt=up)=>{if(w<=0)return;for(const c of CHAINS)c.bones.forEach((b,i)=>{const v=c.v[i],len=Math.hypot(...v),d0=unit(v),out=unit(c.out??[v[0],0,v[2]||1]),d=unit(lerp(d0,add(mul(out,c.gown>19?.2:.8),[0,c.gown?skirt:up,0]),Math.min(1,w*(c.gown?.75:1)*(.7+.3*i))));set(now,b,turn(v,d))})};
@@ -237,5 +225,7 @@ export function animate(m,{ARM,CHAINS}){
  m.pose=null;
  const doom=doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open});
  m.pose=null;
+ const lightning=lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip});
+ m.pose=null;
  // the bow without the way down into it, for after doom_broken
- return{...doom,bowed:weak,idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...zaps,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death}}
+ return{...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...lightning,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death}}

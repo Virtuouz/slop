@@ -1,0 +1,1051 @@
+# Every move of every boss and mob
+
+Made by `testbed/film/measure.py`: don't edit it here, but `testbed/film/verdicts.json`. The rules it goes by are in
+[animation.md](animation.md).
+
+- **Before, after**: seconds from the first movement to the fastest moment, and from there to the last movement.
+- **Bones**: how many move, of those that aren't light or sparks.
+- **Pace**: the fastest bone, in body heights a second.
+- **Spread**: from the first bones that set off to the last.
+- **Left out**: bones that move while it stands and have no key here. They jump to rest.
+- **From**: `film` is a first verdict after looking at pictures of the move in the game, from the front. `numbers` is a
+  guess: too short, no echo, all at once, doesn't come home. Numbers can't see beauty or character, so film the move
+  before working on it.
+
+The looks from Leather to Diamond were not filmed. Their `attack` and `death` keep to the times of the game.
+
+| Verdict | Seen on film | From numbers only |
+| --- | --- | --- |
+| Fine | 35 | 421 |
+| Touch up | 15 | 184 |
+| Make anew | 5 | 13 |
+
+## Aveline
+
+4 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle_0` | 5 s | loop | 38 of 148 | 0.04 | 0.55 s |  | Fine | numbers |  |
+| `walk_0` | 0.9 s | loop | 44 of 148 | 0.83 | 0.05 s |  | Fine | numbers |  |
+| `run_0` | 0.64 s | loop | 45 of 148 | 1.44 | 0.05 s |  | Fine | numbers |  |
+| `dash_0` | 1.4 s | 0.75, 0.5 | 53 of 148 | 6.25 | 0.5 s |  | Touch up | film | wind-up and cut read well; it ends as a still pose and leaves the way back to blending |
+| `turn_0` | 1.2 s | 0.6, 0.55 | 49 of 148 | 9.64 | 0.45 s |  | Fine | film | a real turn on one foot, coat and hair follow |
+| `idle_1` | 6 s | loop | 50 of 148 | 0.12 | 0.8 s |  | Fine | numbers |  |
+| `walk_1` | 0.72 s | loop | 44 of 148 | 0.99 | 0.05 s |  | Fine | numbers |  |
+| `run_1` | 0.56 s | loop | 44 of 148 | 1.74 | 0.05 s |  | Fine | numbers |  |
+| `dash_1` | 1.4 s | 0.45, 0.65 | 52 of 148 | 15.6 | 0.5 s |  | Touch up | film | wind-up and cut read well; it ends as a still pose and leaves the way back to blending |
+| `turn_1` | 1.2 s | 0.6, 0.5 | 49 of 148 | 13.6 | 0.45 s |  | Fine | numbers | not filmed, made like `turn_0` |
+| `idle_2` | 4 s | loop | 48 of 148 | 0.24 | 2.1 s |  | Fine | numbers |  |
+| `walk_2` | 1 s | loop | 44 of 148 | 0.69 | 0.1 s |  | Fine | numbers |  |
+| `run_2` | 0.62 s | loop | 44 of 148 | 1.51 | 0.05 s |  | Fine | numbers |  |
+| `dash_2` | 1.4 s | 0.75, 0.5 | 52 of 148 | 6.64 | 0.5 s |  | Touch up | numbers | not filmed, made like `dash_0` |
+| `turn_2` | 1.2 s | 0.6, 0.5 | 49 of 148 | 12.87 | 0.45 s |  | Fine | numbers | not filmed, made like `turn_0` |
+| `idle_3` | 2.8 s | loop | 50 of 148 | 0.87 | 0.55 s |  | Fine | numbers |  |
+| `walk_3` | 0.66 s | loop | 45 of 148 | 1.22 | 0.05 s |  | Fine | numbers |  |
+| `run_3` | 0.5 s | loop | 45 of 148 | 2.33 | 0.05 s |  | Fine | numbers |  |
+| `dash_3` | 1.4 s | 0.55, 0.65 | 53 of 148 | 11.05 | 0.5 s |  | Touch up | numbers | not filmed, made like `dash_0` |
+| `turn_3` | 1.2 s | 0.55, 0.55 | 48 of 148 | 12.12 | 0.44 s |  | Fine | numbers | not filmed, made like `turn_0` |
+| `arrival` | 2.5 s | 0.3, 1.35 | 53 of 148 | 2.94 | 0.55 s |  | Fine | film | looks up out of the kneeling pose, the hair swings out |
+| `death` | 3 s | 0.35, 1.75 | 115 of 148 | 4.08 | 0.35 s |  | Fine | film | slow, leaning on the scythe |
+| `change_0_1` | 2.5 s | 1.45, 0.95 | 61 of 148 | 8.01 | 0.25 s |  | Fine | film | wind-up, act and echo are all there |
+| `change_1_2` | 2.5 s | 2.3, 0.2 | 79 of 148 | 2.86 | 0.4 s |  | Fine | film | wind-up, act and echo are all there |
+| `change_2_3` | 2.5 s | 1.2, 1.15 | 84 of 148 | 9.26 | 0.55 s |  | Fine | numbers | not filmed, made like `change_0_1` |
+| `hurt_0` | 0.55 s | 0, 0.55 | 37 of 148 | 5.58 | 0.09 s |  | Touch up | film | the free arm is flung straight out each time she is hit |
+| `weak_0` | 2.6 s | loop | 23 of 148 | 0.16 | 0.15 s |  | Fine | numbers |  |
+| `hurt_1` | 0.55 s | 0, 0.55 | 37 of 148 | 5.49 | 0.05 s |  | Touch up | numbers | not filmed, made like `hurt_0` |
+| `weak_1` | 2.6 s | loop | 22 of 148 | 0.16 | 0.2 s |  | Fine | numbers |  |
+| `hurt_2` | 0.55 s | 0, 0.55 | 38 of 148 | 5.14 | 0.05 s |  | Touch up | numbers | not filmed, made like `hurt_0` |
+| `weak_2` | 2.6 s | loop | 22 of 148 | 0.22 | 0.1 s |  | Fine | numbers |  |
+| `hurt_3` | 0.55 s | 0.05, 0.5 | 38 of 148 | 5.37 | 0.05 s |  | Touch up | numbers | not filmed, made like `hurt_0` |
+| `weak_3` | 2.6 s | loop | 27 of 148 | 0.23 | 0.8 s |  | Fine | numbers |  |
+
+## Celophane
+
+40 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `doom_start` | 3 s | 0.9, 1.45 | 238 of 254 | 0.45 | 0.45 s | 1 | Fine | film | slow and symmetrical, reads well from far away |
+| `doom` | 4 s | loop | 93 of 254 | 0.53 | 0.3 s | 1 | Fine | numbers |  |
+| `doom_limp_left` | 4 s | loop | 75 of 254 | 0.53 | 0 s | 4 | Fine | numbers |  |
+| `doom_limp_right` | 4 s | loop | 77 of 254 | 0.53 | 0 s | 3 | Fine | numbers |  |
+| `doom_hit_left` | 0.5 s | 0, 0.5 | 29 of 254 | 0.95 | 0 s | 1 | Touch up | film | a hand 30 blocks up is knocked aside at once; let it give way and come back |
+| `doom_last_hit_left` | 0.5 s | 0, 0.5 | 29 of 254 | 0.94 | 0 s | 3 | Touch up | numbers | a jerk of 0.5 s for 40 blocks |
+| `doom_down_left` | 1 s | 0.55, 0.2 | 197 of 254 | 3.68 | 0.5 s |  | Touch up | film | the arm drops in half a second and hits its end; shoulder and hips should go with it |
+| `doom_hit_right` | 0.5 s | 0, 0.5 | 28 of 254 | 1.02 | 0 s | 1 | Touch up | numbers | not filmed, made like `doom_hit_left` |
+| `doom_last_hit_right` | 0.5 s | 0, 0.5 | 28 of 254 | 1.03 | 0 s | 4 | Touch up | numbers | a jerk of 0.5 s for 40 blocks |
+| `doom_down_right` | 1 s | 0.55, 0.2 | 191 of 254 | 3.72 | 0.4 s |  | Touch up | numbers | not filmed, made like `doom_down_left` |
+| `doom_broken` | 2.5 s | 0.55, 1.9 | 268 of 254 | 3.96 | 1.25 s |  | Touch up | film | both arms fall 40 blocks a quarter second before she follows; the bow after it is good |
+| `doom_broken_left` | 2.5 s | 0.55, 1.9 | 267 of 254 | 3.71 | 1.2 s |  | Touch up | numbers | not filmed, made like `doom_broken` |
+| `doom_broken_right` | 2.5 s | 0.55, 1.9 | 267 of 254 | 3.7 | 1.5 s |  | Touch up | numbers | not filmed, made like `doom_broken` |
+| `doom_hurt` | 0.4 s | 0, 0.4 | 2 of 254 | 0.7 | 0 s | 82 | Touch up | numbers | a jerk of 0.4 s for 40 blocks |
+| `doom_face_open` | 2.5 s | 1, 1.5 | 97 of 254 | 0.53 | 0.75 s | 1 | Fine | numbers |  |
+| `doom_beam_charge` | 3 s | 2.9, 0.1 | 100 of 254 | 0.87 | 0.5 s | 1 | Fine | numbers |  |
+| `doom_beam_fire` | 1 s | loop | 35 of 254 | 2.1 | 0 s | 1 | Fine | numbers |  |
+| `doom_beam_end` | 1.5 s | 1, 0.5 | 97 of 254 | 0.53 | 0.35 s | 1 | Touch up | numbers | short for 40 blocks |
+| `doom_limp_left_face_open` | 2.5 s | 0.95, 1.55 | 79 of 254 | 0.53 | 0.8 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_charge` | 3 s | 2.85, 0.15 | 82 of 254 | 0.87 | 0.4 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_fire` | 1 s | loop | 20 of 254 | 2.1 | 0 s | 4 | Fine | numbers |  |
+| `doom_limp_left_beam_end` | 1.5 s | 0.95, 0.55 | 81 of 254 | 0.53 | 0.4 s | 4 | Touch up | numbers | short for 40 blocks |
+| `doom_limp_right_face_open` | 2.5 s | 0.95, 1.55 | 81 of 254 | 0.53 | 0.8 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_charge` | 3 s | 2.85, 0.15 | 84 of 254 | 0.87 | 0.4 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_fire` | 1 s | loop | 20 of 254 | 2.1 | 0 s | 3 | Fine | numbers |  |
+| `doom_limp_right_beam_end` | 1.5 s | 0.95, 0.55 | 80 of 254 | 0.53 | 0.4 s | 3 | Touch up | numbers | short for 40 blocks |
+| `bowed` | 4 s | loop | 109 of 254 | 0.03 | 0.3 s |  | Fine | numbers |  |
+| `always` | 16 s | loop | 5 of 254 | 0.13 | 0 s | 83 | Fine | numbers |  |
+| `idle` | 16 s | loop | 123 of 254 | 0.03 | 2.5 s |  | Fine | numbers |  |
+| `walk` | 8 s | loop | 133 of 254 | 0.08 | 1.5 s | 29 | Fine | film | she glides and hardly moves, as she should |
+| `weak_start` | 2.5 s | 1.2, 1.1 | 226 of 254 | 0.95 | 0.8 s |  | Fine | film | the bow is slow and dignified |
+| `weak` | 4 s | loop | 109 of 254 | 0.03 | 0.3 s |  | Fine | numbers |  |
+| `weak_end` | 2.5 s | 1.05, 1.25 | 226 of 254 | 0.95 | 0.9 s |  | Fine | film |  |
+| `weak_hurt` | 0.4 s | 0, 0.4 | 50 of 254 | 0.89 | 0 s | 36 | Touch up | numbers | a jerk of 0.4 s for 40 blocks |
+| `arm_in_left` | 1.4 s | 1.1, 0.05 | 24 of 254 | 5.1 | 0.25 s | 64 | Make anew | film | the forearm whips through the crack and the elbow folds as if broken; the rest of her doesn't take part |
+| `arm_held_left` | 2 s | loop | 2 of 254 | 0.02 | 0 s | 64 | Fine | numbers |  |
+| `arm_out_left` | 1.2 s | 0, 1 | 24 of 254 | 5.01 | 0.65 s | 64 | Make anew | film | the same backward, and it starts with a jump |
+| `arm_in_right` | 1.4 s | 1.1, 0.05 | 24 of 254 | 5.08 | 0.3 s | 64 | Make anew | numbers | not filmed, made like `arm_in_left` |
+| `arm_held_right` | 2 s | loop | 2 of 254 | 0.02 | 0 s | 64 | Fine | numbers |  |
+| `arm_out_right` | 1.2 s | 0, 1 | 24 of 254 | 4.99 | 0.7 s | 64 | Make anew | numbers | not filmed, made like `arm_out_left` |
+| `lightning_raise_left` | 1.5 s | 0.7, 0.65 | 184 of 254 | 0.91 | 0.9 s | 1 | Fine | numbers | not filmed, made like `lightning_pass_left` |
+| `lightning_first_left` | 0.8 s | 0.2, 0.1 | 175 of 254 | 1.36 | 0.32 s | 1 | Fine | numbers | not filmed, made like `lightning_pass_left` |
+| `lightning_pass_left` | 0.8 s | 0.7, 0.1 | 222 of 254 | 1.35 | 0.35 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_down_left` | 2.1 s | 0, 1.8 | 210 of 254 | 0.97 | 0.45 s | 1 | Fine | numbers | not filmed, made like `lightning_pass_left` |
+| `lightning_raise_right` | 1.5 s | 0.65, 0.7 | 185 of 254 | 0.89 | 0.9 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_first_right` | 0.8 s | 0.2, 0.1 | 178 of 254 | 1.36 | 0.3 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_pass_right` | 0.8 s | 0.7, 0.1 | 222 of 254 | 1.34 | 0.35 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_down_right` | 2.1 s | 0, 1.85 | 210 of 254 | 0.97 | 0.45 s | 1 | Fine | film | the sample of docs/animation.md, for the owner to judge |
+| `lightning_hurt` | 0.4 s | 0, 0.4 | 1 of 254 | 0.5 | 0 s | 82 | Fine | numbers | only her head, over the raised hands |
+| `spawn` | 2.5 s | 1.8, 0.65 | 212 of 254 | 2.65 | 0.2 s |  | Fine | film | grand: she comes down out of the sky, the castle rises to meet her |
+| `face_open` | 2.5 s | 0.95, 1.55 | 4 of 254 | 0.03 | 0 s | 83 | Fine | numbers |  |
+| `beam_charge` | 3 s | 0, 3 | 228 of 254 | 1.42 | 0.55 s |  | Fine | film | calm, and the pose is unmistakable |
+| `beam_fire` | 1 s | loop | 103 of 254 | 2.1 | 0 s |  | Fine | numbers |  |
+| `beam_end` | 1.5 s | 1.1, 0.05 | 225 of 254 | 1.42 | 0.6 s |  | Fine | film |  |
+| `hurt` | 0.5 s | 0, 0.5 | 128 of 254 | 1.12 | 0.05 s | 30 | Make anew | film | her whole body jerks in 0.1 s, like something small; `lightning_hurt` shows how |
+| `phase` | 2.8 s | 1.05, 1.6 | 226 of 254 | 9.22 | 0.2 s |  | Make anew | film | 40 blocks burst open within two pictures and hold; the best pose she has deserves a way there |
+| `farewell` | 5 s | 0.9, 3 | 49 of 254 | 1.74 | 0.6 s | 48 | Fine | film | the crossed arms are hers alone |
+| `death` | 0.9 s | 0.2, 0.25 | 308 of 254 | 0.08 | 0 s |  | Touch up | numbers | all bones set off at once |
+
+## Celophane arm
+
+4.1 blocks tall. Her hand that comes through the crack. The height is that of the part one sees.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `out_left` | 0.8 s | 0.35, 0.35 | 34 of 80 | 6.11 | 0.03 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
+| `strike_left` | 0.6 s | 0.3, 0.05 | 2 of 80 | 14.38 | 0 s |  | Make anew | numbers | 0.6 s with two moving bones: a stick that falls. The hand of someone this large needs weight and an echo |
+| `rest_left` | 2 s | loop | 9 of 80 | 0.18 | 0 s |  | Fine | numbers |  |
+| `fist_left` | 1.5 s | 0.8, 0.65 | 16 of 80 | 9.18 | 0.18 s |  | Fine | numbers |  |
+| `back_left` | 0.9 s | 0.55, 0.3 | 35 of 80 | 6.97 | 0.05 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
+| `out_right` | 0.8 s | 0.35, 0.35 | 34 of 80 | 6.11 | 0.03 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
+| `strike_right` | 0.6 s | 0.3, 0.05 | 2 of 80 | 14.27 | 0 s |  | Make anew | numbers | 0.6 s with two moving bones: a stick that falls. The hand of someone this large needs weight and an echo |
+| `rest_right` | 2 s | loop | 9 of 80 | 0.18 | 0 s |  | Fine | numbers |  |
+| `fist_right` | 1.5 s | 0.8, 0.65 | 16 of 80 | 9.1 | 0.18 s |  | Fine | numbers |  |
+| `back_right` | 0.9 s | 0.55, 0.3 | 35 of 80 | 6.97 | 0.05 s |  | Touch up | numbers | short for so large an arm, and all of it sets off at once |
+
+## Frater
+
+3 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 12 s | loop | 30 of 93 | 0.07 | 0 s |  | Fine | numbers |  |
+| `watched` | 1 s | loop | 0 of 93 | 0 | 0 s | 20 | Fine | numbers |  |
+| `walk` | 4 s | loop | 36 of 93 | 0.02 | 0 s | 15 | Fine | numbers |  |
+| `vanish` | 0.7 s | 0.05, 0.1 | 28 of 93 | 0.3 | 0 s | 7 | Fine | film | folds up and is gone; quick on purpose |
+| `appear` | 0.9 s | 0.05, 0.2 | 28 of 93 | 0.15 | 0 s | 7 | Fine | film | quick on purpose |
+| `gesture` | 4 s | 0, 2.9 | 29 of 93 | 1.26 | 0 s | 16 | Touch up | film | both hands go up alike in 0.3 s and stay there like a doll's |
+| `behind` | 3 s | 0, 2 | 2 of 93 | 0.2 | 0 s | 20 | Fine | numbers |  |
+| `spawn` | 2.5 s | 0.05, 0.65 | 28 of 93 | 0.43 | 0 s | 7 | Fine | film | unfolds like a page, nobody else could do it |
+| `hurt` | 0.45 s | 0, 0.45 | 6 of 93 | 1.06 | 0 s | 17 | Fine | film | only the ring in his face answers |
+| `weak` | 6 s | loop | 12 of 93 | 0.02 | 0 s | 13 | Fine | numbers |  |
+| `phase` | 1.5 s | 0.1, 0.55 | 7 of 93 | 3.21 | 0.65 s | 17 | Touch up | film | the mask flips up at once, and the rest of him doesn't notice |
+| `death` | 3 s | 1.25, 1.35 | 49 of 93 | 1.24 | 0.26 s | 5 | Fine | film | falls apart and leaves the robe |
+| `idle_1` | 12 s | loop | 30 of 93 | 0.07 | 0 s |  | Fine | numbers |  |
+| `watched_1` | 1 s | loop | 0 of 93 | 0 | 0 s | 17 | Fine | numbers |  |
+| `walk_1` | 4 s | loop | 36 of 93 | 0.02 | 0 s | 13 | Fine | numbers |  |
+| `weak_1` | 6 s | loop | 12 of 93 | 0.01 | 0 s | 12 | Fine | numbers |  |
+| `vanish_1` | 0.7 s | 0.05, 0.1 | 28 of 93 | 0.3 | 0 s | 5 | Fine | numbers | not filmed, made like `vanish` |
+| `appear_1` | 0.9 s | 0.05, 0.2 | 28 of 93 | 0.15 | 0 s | 5 | Fine | numbers | not filmed, made like `appear` |
+| `gesture_1` | 4 s | 0, 2.9 | 29 of 93 | 1.26 | 0 s | 16 | Touch up | numbers | not filmed, made like `gesture` |
+| `hurt_1` | 0.45 s | 0, 0.45 | 5 of 93 | 0.91 | 0 s | 17 | Fine | numbers | not filmed, made like `hurt` |
+| `death_1` | 3 s | 1.15, 1.25 | 51 of 93 | 2.92 | 0.36 s | 5 | Fine | numbers |  |
+| `weak_start` | 1 s | 0.5, 0.5 | 47 of 93 | 0.84 | 0 s | 13 | Fine | film | the mask slides off its place |
+| `weak_end` | 1 s | 0.45, 0.55 | 47 of 93 | 0.84 | 0 s | 13 | Touch up | numbers | all bones set off at once |
+| `weak_hurt` | 0.45 s | 0, 0.45 | 6 of 93 | 1.06 | 0 s | 17 | Fine | numbers |  |
+| `weak_start_1` | 1 s | 0.5, 0.5 | 47 of 93 | 0.84 | 0 s | 12 | Fine | numbers | not filmed, made like `weak_start` |
+| `weak_end_1` | 1 s | 0.45, 0.55 | 47 of 93 | 0.84 | 0 s | 12 | Touch up | numbers | all bones set off at once |
+| `weak_hurt_1` | 0.45 s | 0, 0.45 | 6 of 93 | 1.06 | 0 s | 17 | Fine | numbers |  |
+
+## Frater brother
+
+3.5 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 12 s | loop | 27 of 77 | 0.01 | 1.5 s |  | Fine | numbers |  |
+| `watched` | 1 s | loop | 0 of 77 | 0 | 0 s | 16 | Fine | numbers |  |
+| `walk` | 4 s | loop | 27 of 77 | 0.01 | 0.5 s |  | Fine | numbers |  |
+| `vanish` | 0.7 s | 0, 0.05 | 11 of 77 | 0 | 0 s | 10 | Touch up | numbers | short for 3.5 blocks, all bones set off at once |
+| `appear` | 0.9 s | 0, 0.05 | 11 of 77 | 0 | 0 s | 10 | Touch up | numbers | all bones set off at once |
+| `gesture` | 4 s | 1.1, 2.9 | 7 of 77 | 0.83 | 0.6 s | 16 | Fine | numbers |  |
+| `spawn` | 2.5 s | 0, 0.05 | 12 of 77 | 0 | 0 s | 10 | Touch up | numbers | all bones set off at once |
+| `hurt` | 0.45 s | 0, 0.05 | 1 of 77 | 0 | 0 s | 16 | Fine | numbers |  |
+| `weak` | 6 s | loop | 1 of 77 | 0 | 0 s | 16 | Fine | numbers |  |
+| `phase` | 1.5 s | 0.55, 0.35 | 2 of 77 | 0.09 | 0 s | 16 | Touch up | numbers | no echo |
+| `death` | 3 s | 0.65, 0.05 | 12 of 77 | 11.17 | 0 s | 10 | Touch up | numbers | all bones set off at once |
+| `idle_1` | 12 s | loop | 27 of 77 | 0.01 | 1.5 s |  | Fine | numbers |  |
+| `walk_1` | 4 s | loop | 27 of 77 | 0.01 | 0.5 s |  | Fine | numbers |  |
+| `hurt_1` | 0.5 s | 0, 0.5 | 32 of 77 | 1.61 | 0 s |  | Fine | numbers |  |
+| `idle_2` | 12 s | loop | 27 of 77 | 0.01 | 1.5 s |  | Fine | numbers |  |
+| `walk_2` | 4 s | loop | 27 of 77 | 0.01 | 0.5 s |  | Fine | numbers |  |
+| `hurt_2` | 0.5 s | 0, 0.35 | 33 of 77 | 3.48 | 0 s |  | Fine | numbers |  |
+| `idle_3` | 12 s | loop | 27 of 77 | 0.01 | 1.5 s |  | Fine | numbers |  |
+| `walk_3` | 4 s | loop | 27 of 77 | 0.01 | 0.5 s |  | Fine | numbers |  |
+| `hurt_3` | 0.5 s | 0, 0.35 | 33 of 77 | 5.02 | 0 s |  | Fine | numbers |  |
+| `break` | 1.2 s | 0.1, 0.95 | 22 of 77 | 0.68 | 0 s | 10 | Touch up | numbers | all bones set off at once |
+| `gone` | 1 s | loop | 0 of 77 | 0 | 0 s | 16 | Fine | numbers |  |
+| `return` | 1.5 s | 0.15, 1.3 | 22 of 77 | 0.55 | 0 s | 10 | Touch up | numbers | all bones set off at once |
+
+## Frater mirror
+
+2 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 12 s | loop | 4 of 35 | 0.62 | 0 s |  | Touch up | numbers | only 4 bones move while it stands |
+| `watched` | 1 s | loop | 0 of 35 | 0 | 0 s | 2 | Fine | numbers |  |
+| `walk` | 4 s | loop | 3 of 35 | 0.01 | 0 s |  | Fine | numbers |  |
+| `vanish` | 0.7 s | 0, 0.05 | 15 of 35 | 0 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `appear` | 0.9 s | 0, 0.05 | 15 of 35 | 0 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `gesture` | 4 s | 1.35, 2.65 | 7 of 35 | 1.42 | 0.6 s |  | Fine | numbers |  |
+| `spawn` | 2.5 s | 0, 0.05 | 15 of 35 | 0 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `hurt` | 0.45 s | 0, 0.45 | 3 of 35 | 1.23 | 0 s | 3 | Fine | numbers |  |
+| `weak` | 6 s | loop | 1 of 35 | 0 | 0 s |  | Fine | numbers |  |
+| `phase` | 1.5 s | 0.35, 0.9 | 1 of 35 | 0.43 | 0 s | 2 | Fine | numbers |  |
+| `death` | 3 s | 0.6, 0.3 | 26 of 35 | 0.18 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `break` | 1.2 s | 0.35, 0.7 | 9 of 35 | 0.88 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `gone` | 1 s | loop | 0 of 35 | 0 | 0 s | 3 | Fine | numbers |  |
+| `return` | 1.5 s | 0.2, 1 | 8 of 35 | 0.76 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `idle_1` | 12 s | loop | 4 of 35 | 0.62 | 0 s |  | Touch up | numbers | only 4 bones move while it stands |
+| `walk_1` | 4 s | loop | 3 of 35 | 0.01 | 0 s |  | Fine | numbers |  |
+| `hurt_1` | 0.5 s | 0, 0.35 | 11 of 35 | 2.63 | 0 s |  | Fine | numbers |  |
+| `idle_2` | 12 s | loop | 4 of 35 | 0.62 | 0 s |  | Touch up | numbers | only 4 bones move while it stands |
+| `walk_2` | 4 s | loop | 3 of 35 | 0.01 | 0 s |  | Fine | numbers |  |
+| `hurt_2` | 0.5 s | 0, 0.35 | 11 of 35 | 4.15 | 0 s |  | Fine | numbers |  |
+| `idle_3` | 12 s | loop | 4 of 35 | 0.62 | 0 s |  | Touch up | numbers | only 4 bones move while it stands |
+| `walk_3` | 4 s | loop | 3 of 35 | 0.01 | 0 s |  | Fine | numbers |  |
+| `hurt_3` | 0.5 s | 0, 0.35 | 11 of 35 | 4.57 | 0 s |  | Fine | numbers |  |
+
+## Morwenna
+
+7 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 42 of 76 | 0.02 | 0.75 s |  | Fine | numbers |  |
+| `walk` | 6 s | loop | 49 of 76 | 0.34 | 1.25 s |  | Fine | numbers |  |
+| `spawn` | 2.5 s | 0.8, 1.35 | 30 of 76 | 1.19 | 1.4 s | 14 | Fine | film | the pool, the hands, the crown, then she |
+| `sink` | 0.8 s | 0.6, 0.15 | 26 of 76 | 4.84 | 0.25 s |  | Touch up | film | 8 blocks gone in 0.6 s; good idea, but the hair and crown should be dragged after her |
+| `rise` | 1 s | 0.35, 0.5 | 14 of 76 | 4.43 | 0 s |  | Touch up | film | she jumps into standing at the end; the sun arriving first is good |
+| `hurt` | 0.5 s | 0.05, 0.45 | 31 of 76 | 3.28 | 0 s | 9 | Touch up | film | the crown and both arms jerk; head and shoulders are enough |
+| `weak_start` | 1 s | 0.3, 0.6 | 68 of 76 | 0.96 | 0.2 s |  | Fine | film | sinks to her knees, legible |
+| `weak` | 4 s | loop | 42 of 76 | 0.03 | 0.6 s |  | Fine | numbers |  |
+| `weak_hurt` | 0.5 s | 0.05, 0.45 | 22 of 76 | 1.29 | 0 s |  | Touch up | numbers | a jerk of 0.5 s for 7 blocks |
+| `weak_end` | 1 s | 0.4, 0.4 | 68 of 76 | 0.96 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `dance_start` | 1 s | 0.9, 0.1 | 52 of 76 | 1.13 | 0.55 s |  | Fine | film | the example of docs/animation.md |
+| `dance` | 1.6 s | loop | 45 of 76 | 1.09 | 0.15 s |  | Fine | film | the example of docs/animation.md |
+| `dance_end` | 1.2 s | 0.6, 0.6 | 52 of 76 | 2.13 | 0.05 s |  | Fine | film | the example of docs/animation.md |
+| `revive_start` | 0.6 s | 0.3, 0.3 | 43 of 76 | 0.82 | 0 s |  | Touch up | film | everything sets off at once and the sun hops off her back |
+| `revive` | 1.6 s | loop | 37 of 76 | 0.63 | 0 s |  | Fine | numbers |  |
+| `revive_end` | 0.6 s | 0.1, 0.5 | 43 of 76 | 2.61 | 0.3 s |  | Make anew | film | the arms are flung up in 0.1 s without any wind-up, and she is standing again at once |
+| `phase` | 2.4 s | 1.05, 1.25 | 40 of 76 | 2.71 | 0.25 s | 9 | Fine | film | folds in and opens; the sun swells after her hands |
+| `death` | 3 s | 2.6, 0.25 | 41 of 76 | 1.81 | 1.05 s | 6 | Fine | numbers |  |
+| `shut` | 1 s | loop | 0 of 76 | 0 | 0 s | 27 | Fine | numbers |  |
+
+## Morwenna nun
+
+1.7 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4 s | loop | 7 of 21 | 0.06 | 0 s |  | Fine | numbers |  |
+| `walk` | 2 s | loop | 10 of 21 | 0.25 | 0.08 s |  | Fine | numbers |  |
+| `cast` | 1.2 s | 0.4, 0.8 | 10 of 21 | 2.97 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `cast_hold` | 2 s | loop | 7 of 21 | 0.11 | 0 s |  | Fine | numbers |  |
+| `hurt` | 0.4 s | 0, 0.4 | 8 of 21 | 3.11 | 0 s |  | Fine | numbers |  |
+| `death` | 0.9 s | 0.15, 0.5 | 16 of 21 | 1.89 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `revive` | 1.5 s | 0.55, 0.3 | 16 of 21 | 1.91 | 0 s |  | Touch up | numbers | all bones set off at once |
+
+## Ondine
+
+6.5 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4.8 s | loop | 53 of 100 | 0.49 | 0.6 s |  | Fine | numbers |  |
+| `walk` | 1.6 s | loop | 45 of 100 | 0.59 | 0.1 s |  | Fine | numbers |  |
+| `hover` | 3.2 s | loop | 55 of 100 | 0.65 | 0.3 s |  | Fine | numbers |  |
+| `fly` | 2.4 s | loop | 54 of 100 | 0.83 | 0.2 s |  | Fine | numbers |  |
+| `takeoff` | 1.2 s | 0.35, 0.7 | 33 of 100 | 1.33 | 0.5 s | 5 | Fine | film |  |
+| `land` | 1.2 s | 0.45, 0.75 | 35 of 100 | 0.52 | 0.15 s | 5 | Fine | film |  |
+| `pose_tail_bite` | 0.5 s | 0.45, 0.05 | 12 of 100 | 1.6 | 0 s | 29 | Touch up | numbers | 0.5 s and only the tail |
+| `pose_tail_reach` | 0.5 s | 0.45, 0.05 | 12 of 100 | 2.06 | 0 s | 29 | Touch up | film | only the tail moves; her hips and shoulders should throw it |
+| `pose_tail_swallow` | 1.6 s | 0, 0.4 | 19 of 100 | 0.15 | 0 s | 29 | Touch up | numbers | all bones set off at once |
+| `pose_shroud` | 1 s | 0.5, 0.5 | 36 of 100 | 1.62 | 0.5 s | 10 | Fine | film | the wings close one behind the other, very legible |
+| `spawn` | 2.5 s | 0.5, 1.05 | 49 of 100 | 4.85 | 0.25 s |  | Fine | film | the cocoon with the two eyes opens into her; the best arrival of all |
+| `hurt` | 0.45 s | 0.1, 0.25 | 30 of 100 | 2.96 | 0 s | 21 | Touch up | film | wings and tail jerk at once |
+| `weak` | 3.6 s | loop | 21 of 100 | 0.08 | 0.1 s |  | Fine | numbers |  |
+| `phase` | 1.5 s | 0.5, 0.9 | 54 of 100 | 1.59 | 0.65 s |  | Touch up | film | the burst is good, the crouch before it is hardly visible |
+| `death` | 3 s | 1.85, 0.85 | 71 of 100 | 1.14 | 1.75 s |  | Fine | film | wings first, then she, the tail last |
+| `weak_hurt` | 0.45 s | 0.1, 0.3 | 30 of 100 | 1.61 | 0 s | 21 | Touch up | numbers | a jerk of 0.45 s for 6.5 blocks |
+
+## Creeper diamond
+
+2.7 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 5 s | loop | 3 of 38 | 0.72 | 0 s |  | Touch up | numbers | only 3 bones move while it stands |
+| `walk` | 0.85 s | loop | 17 of 38 | 2.6 | 0.22 s |  | Fine | numbers |  |
+| `attack` | 0.45 s | 0.15, 0.3 | 14 of 38 | 3.08 | 0.1 s |  | Touch up | numbers | short for 2.7 blocks |
+| `hurt` | 0.4 s | 0.05, 0.35 | 6 of 38 | 1.28 | 0.04 s |  | Fine | numbers |  |
+| `death` | 0.9 s | 0.5, 0.4 | 17 of 38 | 1.87 | 0.45 s |  | Fine | numbers |  |
+| `cinder_spit` | 1.8 s | 0.75, 0.05 | 17 of 38 | 7.05 | 0.52 s |  | Touch up | numbers | no echo |
+| `cinder_dash` | 2.5 s | 0.85, 1 | 16 of 38 | 3.76 | 0.9 s |  | Fine | numbers |  |
+| `lesser_fissure` | 2.5 s | 0.7, 0.1 | 16 of 38 | 6.57 | 0.8 s |  | Touch up | numbers | no echo |
+| `swell` | 1.5 s | 1.2, 0.15 | 6 of 38 | 1.41 | 1.19 s |  | Fine | numbers |  |
+| `burnt_out` | 1.6 s | loop | 2 of 38 | 0.12 | 0 s | 1 | Fine | numbers |  |
+
+## Creeper gold
+
+2 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4.6 s | loop | 3 of 37 | 1.17 | 0 s |  | Touch up | numbers | only 3 bones move while it stands |
+| `walk` | 0.9 s | loop | 16 of 37 | 3.04 | 0.51 s |  | Fine | numbers |  |
+| `attack` | 0.45 s | 0.15, 0.3 | 13 of 37 | 3.67 | 0.1 s |  | Touch up | numbers | short for 2 blocks |
+| `hurt` | 0.4 s | 0.05, 0.35 | 5 of 37 | 1.46 | 0 s | 1 | Fine | numbers |  |
+| `death` | 0.9 s | 0.35, 0.55 | 16 of 37 | 2.08 | 0.45 s |  | Fine | numbers |  |
+| `cinder_spit` | 1.8 s | 0.95, 0.05 | 16 of 37 | 7.65 | 0.52 s |  | Touch up | numbers | no echo |
+| `cinder_dash` | 2.5 s | 0.1, 1.05 | 15 of 37 | 4.18 | 0.9 s |  | Fine | numbers |  |
+| `lesser_fissure` | 2.5 s | 0, 0.1 | 15 of 37 | 8.09 | 0.8 s |  | Touch up | numbers | no echo |
+| `swell` | 1.5 s | 1.25, 0.15 | 5 of 37 | 0.93 | 1.19 s |  | Fine | numbers |  |
+| `burnt_out` | 1.6 s | loop | 2 of 37 | 0.08 | 0 s |  | Fine | numbers |  |
+
+## Creeper iron
+
+2.2 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4 s | loop | 5 of 38 | 1.91 | 1.12 s |  | Touch up | numbers | only 5 bones move while it stands |
+| `walk` | 0.8 s | loop | 18 of 38 | 2.18 | 0.27 s | 1 | Fine | numbers |  |
+| `attack` | 0.45 s | 0.15, 0.3 | 14 of 38 | 3.84 | 0.1 s | 2 | Touch up | numbers | short for 2.2 blocks |
+| `hurt` | 0.4 s | 0, 0.4 | 6 of 38 | 1.2 | 0.04 s |  | Fine | numbers |  |
+| `death` | 0.9 s | 0.45, 0.45 | 17 of 38 | 1.71 | 0.45 s |  | Fine | numbers |  |
+| `cinder_spit` | 1.8 s | 0.45, 0.05 | 17 of 38 | 6.37 | 0.52 s |  | Touch up | numbers | no echo |
+| `cinder_dash` | 2.5 s | 0.85, 1.05 | 16 of 38 | 4.55 | 0.9 s |  | Fine | numbers |  |
+| `lesser_fissure` | 2.5 s | 0.75, 1.05 | 16 of 38 | 5.98 | 0.8 s |  | Fine | numbers |  |
+| `swell` | 1.5 s | 1.1, 0.15 | 6 of 38 | 1.33 | 1.19 s |  | Fine | numbers |  |
+| `burnt_out` | 1.6 s | loop | 2 of 38 | 0.11 | 0 s | 1 | Fine | numbers |  |
+
+## Creeper leather
+
+1.7 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 3.4 s | loop | 3 of 37 | 1.85 | 0 s |  | Touch up | numbers | only 3 bones move while it stands |
+| `walk` | 0.66 s | loop | 16 of 37 | 2.52 | 0.36 s |  | Fine | numbers |  |
+| `attack` | 0.45 s | 0.15, 0.3 | 12 of 37 | 3.86 | 0.1 s |  | Touch up | numbers | short for 1.7 blocks |
+| `hurt` | 0.4 s | 0.05, 0.35 | 5 of 37 | 1.72 | 0 s | 1 | Fine | numbers |  |
+| `death` | 0.9 s | 0.4, 0.5 | 16 of 37 | 2.13 | 0.45 s |  | Fine | numbers |  |
+| `cinder_spit` | 1.8 s | 0.95, 0.05 | 16 of 37 | 9.54 | 0.52 s |  | Touch up | numbers | no echo |
+| `cinder_dash` | 2.5 s | 0.1, 1.05 | 15 of 37 | 4.68 | 0.9 s |  | Fine | numbers |  |
+| `lesser_fissure` | 2.5 s | 0.05, 0.05 | 15 of 37 | 9.64 | 0.8 s |  | Touch up | numbers | no echo |
+| `swell` | 1.5 s | 1.25, 0.15 | 5 of 37 | 1.21 | 1.19 s |  | Fine | numbers |  |
+| `burnt_out` | 1.6 s | loop | 2 of 37 | 0.11 | 0 s |  | Fine | numbers |  |
+
+## Creeper nether star
+
+8 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 29 of 41 | 1.79 | 4.9 s |  | Fine | numbers |  |
+| `walk` | 1.9 s | loop | 31 of 41 | 7.27 | 0.2 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.2, 0.1 | 29 of 41 | 5.75 | 0.25 s |  | Touch up | numbers | no echo |
+| `pulse` | 1.8 s | 1.35, 0.4 | 28 of 41 | 2.06 | 0.2 s |  | Touch up | numbers | no echo |
+| `magma_breath` | 4.3 s | 1.25, 2.8 | 29 of 41 | 3.31 | 0.65 s |  | Fine | numbers |  |
+| `fissure` | 2.5 s | 1.35, 0.1 | 29 of 41 | 6.19 | 0.15 s |  | Touch up | numbers | no echo, all bones set off at once |
+| `hurt` | 0.4 s | 0.05, 0.35 | 25 of 41 | 1.28 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 8 blocks |
+| `death` | 0.9 s | 0.05, 0.8 | 31 of 41 | 1.61 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `lunge` | 2.5 s | 1.3, 1.05 | 30 of 41 | 4.52 | 0.4 s |  | Fine | numbers |  |
+| `ember_spit` | 1.8 s | 0.85, 0.65 | 29 of 41 | 3.96 | 0.25 s |  | Fine | numbers |  |
+| `headbutt` | 0.95 s | 0.35, 0.5 | 30 of 41 | 7.03 | 0.05 s |  | Make anew | numbers | short for 8 blocks, no echo, all bones set off at once |
+| `enrage` | 1.8 s | 0.25, 0.9 | 29 of 41 | 6.24 | 0.5 s |  | Fine | numbers |  |
+| `relight` | 2 s | 0.55, 0.8 | 30 of 41 | 5.24 | 1.1 s |  | Fine | numbers |  |
+| `burnout` | 3.2 s | loop | 28 of 41 | 0.82 | 0.55 s |  | Fine | numbers |  |
+| `spawn` | 2.5 s | 0.1, 1.7 | 31 of 41 | 6.48 | 1.1 s |  | Fine | numbers |  |
+| `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 24 | Fine | numbers |  |
+
+## Creeper netherite
+
+5.7 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6 s | loop | 29 of 41 | 0.93 | 3.65 s |  | Fine | numbers |  |
+| `walk` | 1.3 s | loop | 30 of 41 | 2.57 | 0.2 s |  | Fine | numbers |  |
+| `cataclysm` | 3 s | 1.8, 0.9 | 28 of 41 | 4 | 0.2 s |  | Fine | numbers |  |
+| `pulse` | 1.8 s | 1.4, 0.35 | 27 of 41 | 1.6 | 0 s |  | Touch up | numbers | no echo, all bones set off at once |
+| `magma_breath` | 4.3 s | 1.25, 2.85 | 28 of 41 | 2.36 | 0.65 s |  | Fine | numbers |  |
+| `fissure` | 2.5 s | 1.35, 0.1 | 28 of 41 | 4.26 | 0.2 s |  | Touch up | numbers | no echo |
+| `hurt` | 0.4 s | 0.05, 0.35 | 24 of 41 | 0.74 | 0.05 s |  | Touch up | numbers | a jerk of 0.4 s for 5.7 blocks |
+| `death` | 0.9 s | 0.05, 0.8 | 28 of 41 | 1.02 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `lunge` | 2.5 s | 1.3, 1.05 | 29 of 41 | 4.84 | 0.95 s |  | Fine | numbers |  |
+| `ember_spit` | 1.8 s | 0.85, 0.8 | 28 of 41 | 2.09 | 0.2 s |  | Fine | numbers |  |
+| `headbutt` | 0.95 s | 0.35, 0.5 | 29 of 41 | 5.98 | 0.11 s |  | Make anew | numbers | short for 5.7 blocks, no echo, all bones set off at once |
+| `enrage` | 1.8 s | 0.6, 0.9 | 28 of 41 | 3.91 | 0.35 s |  | Fine | numbers |  |
+| `relight` | 2 s | 0.5, 0.75 | 27 of 41 | 3.42 | 1 s |  | Fine | numbers |  |
+| `burnout` | 2.4 s | loop | 27 of 41 | 0.43 | 0.4 s |  | Fine | numbers |  |
+| `spawn` | 2.5 s | 2.15, 0.25 | 28 of 41 | 1.17 | 0.95 s |  | Fine | numbers |  |
+| `swell` | 1.5 s | 0, 0.05 | 1 of 41 | 0 | 0 s | 22 | Fine | numbers |  |
+
+## Enderman diamond
+
+4 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 10 s | loop | 2 of 55 | 0.28 | 0 s |  | Touch up | numbers | only 2 bones move while it stands |
+| `walk` | 0.85 s | loop | 20 of 55 | 1.62 | 0.17 s |  | Fine | numbers |  |
+| `run` | 0.76 s | loop | 21 of 55 | 2.28 | 0.15 s |  | Fine | numbers |  |
+| `attack` | 0.55 s | 0.2, 0.35 | 8 of 55 | 7.94 | 0.04 s |  | Make anew | numbers | short for 4 blocks, no echo, all bones set off at once |
+| `hurt` | 0.35 s | 0, 0.35 | 6 of 55 | 2.29 | 0 s |  | Fine | numbers |  |
+| `death` | 0.9 s | 0, 0.9 | 15 of 55 | 3.29 | 0.55 s |  | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 4 of 55 | 0.18 | 0 s | 1 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 55 | 0 | 0 s | 1 | Fine | numbers |  |
+| `rift_step` | 2.2 s | 0.05, 0.75 | 6 of 55 | 6.61 | 0.7 s |  | Fine | numbers |  |
+| `stray_orb` | 1.8 s | 0.95, 0.85 | 5 of 55 | 4.84 | 0.2 s |  | Fine | numbers |  |
+| `glance` | 2.9 s | 0.15, 1.5 | 10 of 55 | 1.64 | 0.12 s |  | Touch up | numbers | all bones set off at once |
+| `undertow` | 2.1 s | 1.45, 0.65 | 8 of 55 | 3.89 | 0 s |  | Touch up | numbers | all bones set off at once |
+
+## Enderman gold
+
+3.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6.5 s | loop | 4 of 46 | 0.39 | 0 s |  | Touch up | numbers | only 4 bones move while it stands |
+| `walk` | 0.7 s | loop | 20 of 46 | 2.05 | 0.14 s |  | Fine | numbers |  |
+| `run` | 0.65 s | loop | 21 of 46 | 2.99 | 0.13 s |  | Fine | numbers |  |
+| `attack` | 0.55 s | 0.2, 0.35 | 5 of 46 | 10.28 | 0.04 s |  | Touch up | numbers | short for 3.1 blocks, no echo |
+| `hurt` | 0.35 s | 0, 0.35 | 4 of 46 | 1.56 | 0 s |  | Fine | numbers |  |
+| `death` | 0.9 s | 0, 0.9 | 13 of 46 | 2.3 | 0.55 s |  | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 4 of 46 | 0.22 | 0 s | 1 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 46 | 0 | 0 s | 1 | Fine | numbers |  |
+
+## Enderman iron
+
+3.5 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 3 of 50 | 0.16 | 0 s |  | Touch up | numbers | only 3 bones move while it stands |
+| `walk` | 0.73 s | loop | 19 of 50 | 1.85 | 0.15 s | 1 | Fine | numbers |  |
+| `run` | 0.67 s | loop | 20 of 50 | 2.67 | 0.13 s | 1 | Fine | numbers |  |
+| `attack` | 0.55 s | 0.2, 0.35 | 8 of 50 | 13.24 | 0.04 s |  | Make anew | numbers | short for 3.5 blocks, no echo, all bones set off at once |
+| `hurt` | 0.35 s | 0, 0.35 | 4 of 50 | 2.51 | 0 s | 2 | Fine | numbers |  |
+| `death` | 0.9 s | 0, 0.9 | 13 of 50 | 3.61 | 0.55 s | 1 | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 4 of 50 | 0.2 | 0 s | 3 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 50 | 0 | 0 s | 1 | Fine | numbers |  |
+| `rift_step` | 2.2 s | 0.05, 0.75 | 6 of 50 | 7.94 | 0.7 s |  | Fine | numbers |  |
+| `stray_orb` | 1.8 s | 0.95, 0.85 | 7 of 50 | 5.49 | 0.2 s | 2 | Fine | numbers |  |
+
+## Enderman leather
+
+3 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 5 s | loop | 15 of 44 | 0.3 | 0 s |  | Fine | numbers |  |
+| `walk` | 0.67 s | loop | 20 of 44 | 2.1 | 0.13 s | 1 | Fine | numbers |  |
+| `run` | 0.63 s | loop | 21 of 44 | 3.17 | 0.13 s | 1 | Fine | numbers |  |
+| `attack` | 0.55 s | 0.2, 0.35 | 5 of 44 | 9.89 | 0.04 s |  | Touch up | numbers | short for 3 blocks, no echo |
+| `hurt` | 0.35 s | 0, 0.35 | 4 of 44 | 1.62 | 0 s | 1 | Fine | numbers |  |
+| `death` | 0.9 s | 0, 0.9 | 13 of 44 | 2.4 | 0.55 s | 1 | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 4 of 44 | 0.23 | 0 s | 2 | Fine | numbers |  |
+| `carry` | 1 s | loop | 0 of 44 | 0 | 0 s | 1 | Fine | numbers |  |
+
+## Enderman nether star
+
+9.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 10 s | loop | 22 of 56 | 0.32 | 1.52 s |  | Fine | numbers |  |
+| `walk` | 1.17 s | loop | 24 of 56 | 1.2 | 0.24 s | 5 | Fine | numbers |  |
+| `run` | 1.14 s | loop | 24 of 56 | 1.23 | 0.24 s | 5 | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 6 of 56 | 0.1 | 0 s | 5 | Fine | numbers |  |
+| `attack` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
+| `swipe` | 1.15 s | 0.45, 0.7 | 25 of 56 | 9.44 | 0.1 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
+| `veil` | 2.3 s | 1.45, 0.85 | 32 of 56 | 5.12 | 1.15 s | 5 | Fine | numbers |  |
+| `void_pull` | 2.5 s | 1.45, 1.05 | 33 of 56 | 5.02 | 0 s | 5 | Touch up | numbers | all bones set off at once |
+| `hurt` | 0.4 s | 0, 0.4 | 7 of 56 | 1.73 | 0 s | 4 | Touch up | numbers | a jerk of 0.4 s for 9.1 blocks |
+| `death` | 0.9 s | 0, 0.9 | 13 of 56 | 2.82 | 0.6 s | 5 | Fine | numbers |  |
+| `void_gaze` | 4.2 s | 4.15, 0.05 | 14 of 56 | 0.34 | 0.1 s | 4 | Touch up | numbers | no echo, all bones set off at once |
+| `rift_orbs` | 3 s | 2.95, 0.05 | 25 of 56 | 3.68 | 0.3 s | 5 | Touch up | numbers | no echo |
+| `enrage` | 1.8 s | 0.05, 0.85 | 29 of 56 | 8.43 | 0.2 s | 5 | Fine | numbers |  |
+| `eye_seals` | 0.8 s | 0, 0.4 | 10 of 56 | 3.46 | 0 s | 5 | Touch up | numbers | short for 9.1 blocks, all bones set off at once |
+| `sightless` | 2.4 s | loop | 2 of 56 | 0.66 | 0 s | 5 | Fine | numbers |  |
+| `sightless_walk` | 1.17 s | loop | 24 of 56 | 1.2 | 0.53 s | 5 | Fine | numbers |  |
+| `eye_opens` | 1 s | 0.15, 0.05 | 10 of 56 | 6.37 | 0 s | 5 | Touch up | numbers | all bones set off at once |
+| `carry` | 1 s | loop | 0 of 56 | 0 | 0 s | 6 | Fine | numbers |  |
+| `spawn` | 2 s | 1.5, 0.5 | 12 of 56 | 2.38 | 0.42 s | 5 | Fine | numbers |  |
+
+## Enderman netherite
+
+6.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 14 of 48 | 0.79 | 0 s |  | Fine | numbers |  |
+| `walk` | 1.17 s | loop | 22 of 48 | 1.79 | 0.24 s | 1 | Fine | numbers |  |
+| `run` | 0.95 s | loop | 22 of 48 | 1.98 | 0.2 s | 1 | Fine | numbers |  |
+| `angry` | 1.6 s | loop | 6 of 48 | 0.15 | 0 s | 2 | Fine | numbers |  |
+| `attack` | 1.15 s | 0.4, 0.75 | 13 of 48 | 7.17 | 0.1 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
+| `swipe` | 1.15 s | 0.4, 0.75 | 13 of 48 | 7.17 | 0.1 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
+| `veil` | 2.3 s | 1.35, 0.95 | 20 of 48 | 5.11 | 0.45 s | 1 | Fine | numbers |  |
+| `void_pull` | 2.5 s | 1.45, 1.05 | 21 of 48 | 3.62 | 0 s | 1 | Touch up | numbers | all bones set off at once |
+| `hurt` | 0.4 s | 0, 0.4 | 7 of 48 | 1.62 | 0 s | 1 | Touch up | numbers | a jerk of 0.4 s for 6.1 blocks |
+| `death` | 0.9 s | 0.65, 0.25 | 13 of 48 | 3.22 | 0.6 s | 2 | Fine | numbers |  |
+| `void_gaze` | 4.2 s | 1.4, 2.8 | 12 of 48 | 0.38 | 0.4 s |  | Fine | numbers |  |
+| `rift_orbs` | 3 s | 0.95, 2.05 | 19 of 48 | 6.56 | 0.3 s | 1 | Fine | numbers |  |
+| `enrage` | 1.8 s | 0.9, 0.9 | 23 of 48 | 11.02 | 0.2 s | 1 | Fine | numbers |  |
+| `eye_seals` | 0.8 s | 0, 0.4 | 10 of 48 | 1.33 | 0 s | 1 | Touch up | numbers | short for 6.1 blocks, all bones set off at once |
+| `sightless` | 2.4 s | loop | 2 of 48 | 1.02 | 0 s | 1 | Fine | numbers |  |
+| `sightless_walk` | 1.17 s | loop | 22 of 48 | 1.79 | 0.53 s | 1 | Fine | numbers |  |
+| `eye_opens` | 1 s | 0.15, 0.25 | 10 of 48 | 2.54 | 0 s | 1 | Touch up | numbers | all bones set off at once |
+| `carry` | 1 s | loop | 0 of 48 | 0 | 0 s | 3 | Fine | numbers |  |
+| `spawn` | 2 s | 1.55, 0.45 | 12 of 48 | 1.96 | 0.42 s | 2 | Fine | numbers |  |
+
+## Evoker diamond
+
+3.3 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4 s | loop | 19 of 51 | 0.03 | 0.35 s |  | Fine | numbers |  |
+| `walk` | 1 s | loop | 24 of 51 | 0.41 | 0.12 s | 2 | Fine | numbers |  |
+| `hurt` | 0.4 s | 0.05, 0.35 | 18 of 51 | 1.65 | 0.05 s | 3 | Fine | numbers |  |
+| `death` | 1 s | 0.45, 0.55 | 28 of 51 | 2.26 | 0.4 s |  | Fine | numbers |  |
+| `fang_line` | 1.7 s | 0.95, 0.75 | 25 of 51 | 5.72 | 0.8 s | 1 | Fine | numbers |  |
+| `dark_congregation` | 3.4 s | 2.45, 0.95 | 28 of 51 | 3.97 | 0.9 s |  | Fine | numbers |  |
+| `iron_halo` | 1.8 s | 0.95, 0.85 | 24 of 51 | 4.43 | 0.55 s |  | Fine | numbers |  |
+| `crimson_verdict` | 6.3 s | 1.5, 4.8 | 28 of 51 | 0.99 | 1.4 s |  | Fine | numbers |  |
+| `grimoire_pages` | 2.5 s | 0.95, 1.55 | 28 of 51 | 2.63 | 0.95 s |  | Fine | numbers |  |
+| `blood_sigil` | 3 s | 1.6, 0.85 | 29 of 51 | 7.7 | 1.05 s |  | Fine | numbers |  |
+| `enrage` | 1.8 s | 0.95, 0.85 | 29 of 51 | 5.89 | 0.95 s |  | Fine | numbers |  |
+| `blood_price` | 3 s | loop | 14 of 51 | 0.07 | 0 s |  | Fine | numbers |  |
+| `price_paid` | 1.5 s | 0.15, 1.05 | 30 of 51 | 1.81 | 0.55 s |  | Fine | numbers |  |
+| `attack` | 0.9 s | 0.4, 0.5 | 14 of 51 | 6.27 | 0.32 s | 6 | Touch up | numbers | short for 3.3 blocks |
+| `cast` | 2.6 s | loop | 21 of 51 | 1.12 | 1.1 s | 1 | Fine | numbers |  |
+| `fang_cross` | 1.9 s | 1.1, 0.8 | 19 of 51 | 3.98 | 0.63 s | 1 | Fine | numbers |  |
+| `rusted_halo` | 1.7 s | 1, 0.7 | 29 of 51 | 3.1 | 0.84 s | 1 | Fine | numbers |  |
+| `single_verdict` | 5.1 s | 1.45, 3.65 | 19 of 51 | 2.05 | 0.6 s | 2 | Fine | numbers |  |
+| `blood_ward` | 2.4 s | loop | 1 of 51 | 0 | 0 s | 13 | Fine | numbers |  |
+
+## Evoker gold
+
+2.7 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `walk` | 0.95 s | loop | 23 of 52 | 0.44 | 0.12 s | 1 | Fine | numbers |  |
+| `attack` | 0.9 s | 0.4, 0.1 | 19 of 52 | 8.4 | 0.32 s | 1 | Touch up | numbers | no echo |
+| `cast` | 2.6 s | loop | 26 of 52 | 1.56 | 1.1 s |  | Fine | numbers |  |
+| `hurt` | 0.4 s | 0.05, 0.35 | 17 of 52 | 0.22 | 0.15 s | 2 | Fine | numbers |  |
+| `idle` | 6 s | loop | 19 of 52 | 0.76 | 0.34 s |  | Fine | numbers |  |
+| `death` | 1 s | 0.65, 0.2 | 30 of 52 | 3.11 | 0.46 s | 1 | Fine | numbers |  |
+
+## Evoker iron
+
+3.2 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `walk` | 1.1 s | loop | 58 of 136 | 0.32 | 0.14 s | 2 | Fine | numbers |  |
+| `attack` | 0.9 s | 0.4, 0.5 | 34 of 136 | 8.3 | 0.32 s | 4 | Touch up | numbers | short for 3.2 blocks |
+| `cast` | 2.6 s | loop | 61 of 136 | 1.51 | 1.06 s | 2 | Fine | numbers |  |
+| `hurt` | 0.4 s | 0, 0.4 | 12 of 136 | 0.44 | 0.15 s | 4 | Fine | numbers |  |
+| `fang_cross` | 1.9 s | 1.1, 0.8 | 59 of 136 | 5.21 | 0.77 s | 4 | Fine | numbers |  |
+| `rusted_halo` | 1.7 s | 1, 0.7 | 70 of 136 | 4.14 | 0.77 s | 4 | Fine | numbers |  |
+| `idle` | 6 s | loop | 56 of 136 | 0.35 | 3.35 s |  | Fine | numbers |  |
+| `death` | 1 s | 0.8, 0.15 | 22 of 136 | 2.93 | 0.42 s | 2 | Fine | numbers |  |
+
+## Evoker leather
+
+2.5 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `walk` | 0.8 s | loop | 20 of 51 | 0.68 | 0.03 s |  | Fine | numbers |  |
+| `attack` | 0.9 s | 0.4, 0.5 | 15 of 51 | 7.58 | 0.32 s | 1 | Fine | numbers |  |
+| `cast` | 2.6 s | loop | 22 of 51 | 1.37 | 1.1 s |  | Fine | numbers |  |
+| `hurt` | 0.4 s | 0.05, 0.35 | 13 of 51 | 0.24 | 0.15 s |  | Fine | numbers |  |
+| `idle` | 6 s | loop | 13 of 51 | 0.05 | 0 s |  | Fine | numbers |  |
+| `death` | 1 s | 0.45, 0.15 | 26 of 51 | 3.67 | 0.37 s |  | Fine | numbers |  |
+
+## Evoker nether star
+
+7.5 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `blood_price` | 4 s | loop | 8 of 96 | 0.02 | 0 s | 10 | Fine | numbers |  |
+| `idle` | 12 s | loop | 37 of 96 | 0.11 | 1.35 s |  | Fine | numbers |  |
+| `walk` | 3.2 s | loop | 39 of 96 | 0.07 | 0.4 s |  | Fine | numbers |  |
+| `hurt` | 0.4 s | 0, 0.4 | 9 of 96 | 0.16 | 0 s | 24 | Fine | numbers |  |
+| `death` | 1 s | 0.45, 0.5 | 26 of 96 | 1.72 | 0.25 s | 13 | Fine | numbers |  |
+| `iron_halo` | 1.8 s | 0.15, 1.6 | 38 of 96 | 6.03 | 0.59 s | 20 | Touch up | numbers | doesn't come home |
+| `crimson_verdict` | 6.3 s | 0.15, 5.75 | 49 of 96 | 5.98 | 0.64 s | 1 | Touch up | numbers | doesn't come home |
+| `blood_sigil` | 3 s | 1.75, 1 | 49 of 96 | 8.98 | 0.59 s | 2 | Touch up | numbers | doesn't come home |
+| `fang_line` | 1.7 s | 0.1, 1.35 | 39 of 96 | 5.9 | 0.31 s | 9 | Touch up | numbers | doesn't come home |
+| `dark_congregation` | 3.4 s | 0.3, 2.55 | 51 of 96 | 6.3 | 0.4 s | 2 | Touch up | numbers | doesn't come home |
+| `grimoire_pages` | 2.5 s | 2, 0.3 | 38 of 96 | 5.95 | 0.31 s | 8 | Touch up | numbers | no echo, doesn't come home |
+| `enrage` | 1.8 s | 0.7, 0.9 | 47 of 96 | 8.3 | 0.25 s | 6 | Touch up | numbers | doesn't come home |
+| `price_paid` | 1.5 s | 0.65, 0.6 | 28 of 96 | 0.77 | 0.05 s | 10 | Touch up | numbers | all bones set off at once |
+| `cast` | 1 s | loop | 9 of 96 | 0.09 | 0 s | 20 | Fine | numbers |  |
+| `spawn` | 2.5 s | 1.05, 1.15 | 24 of 96 | 1.18 | 0.78 s | 14 | Fine | numbers |  |
+
+## Evoker netherite
+
+4.8 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `blood_price` | 4 s | loop | 3 of 54 | 0.02 | 0 s |  | Fine | numbers |  |
+| `idle` | 10 s | loop | 16 of 54 | 0.16 | 5.9 s |  | Fine | numbers |  |
+| `walk` | 2.4 s | loop | 15 of 54 | 0.47 | 0.15 s | 6 | Fine | numbers |  |
+| `hurt` | 0.4 s | 0, 0.4 | 2 of 54 | 0.12 | 0 s | 7 | Fine | numbers |  |
+| `death` | 1 s | 0.55, 0.4 | 23 of 54 | 1.13 | 0.2 s | 2 | Fine | numbers |  |
+| `iron_halo` | 1.8 s | 1.1, 0.55 | 22 of 54 | 8.52 | 0.2 s | 2 | Fine | numbers |  |
+| `crimson_verdict` | 6.3 s | 1.35, 4.9 | 23 of 54 | 1.88 | 0.3 s |  | Fine | numbers |  |
+| `blood_sigil` | 3 s | 1.8, 0.95 | 26 of 54 | 9.08 | 1.65 s | 1 | Fine | numbers |  |
+| `fang_line` | 1.7 s | 0.6, 0.85 | 19 of 54 | 2.85 | 0.15 s |  | Fine | numbers |  |
+| `dark_congregation` | 3.4 s | 2.3, 0.9 | 19 of 54 | 4.43 | 0.4 s |  | Fine | numbers |  |
+| `grimoire_pages` | 2.5 s | 2.2, 0.25 | 17 of 54 | 1.59 | 0.15 s | 1 | Touch up | numbers | no echo |
+| `enrage` | 1.8 s | 0.05, 0.9 | 23 of 54 | 7.85 | 0.1 s |  | Touch up | numbers | all bones set off at once |
+| `price_paid` | 1.5 s | 0.7, 0.6 | 36 of 54 | 0.67 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `cast` | 1 s | loop | 2 of 54 | 0.08 | 0 s | 6 | Fine | numbers |  |
+| `spawn` | 2.5 s | 1.05, 1.05 | 23 of 54 | 0.62 | 0.45 s | 2 | Fine | numbers |  |
+
+## Skeleton diamond
+
+2.3 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4 s | loop | 22 of 45 | 0.28 | 0.35 s |  | Fine | numbers |  |
+| `walk` | 2 s | loop | 22 of 45 | 0.62 | 0.2 s |  | Fine | numbers |  |
+| `attack` | 0.7 s | 0.25, 0.45 | 12 of 45 | 4.58 | 0 s | 9 | Make anew | numbers | short for 2.3 blocks, all bones set off at once, doesn't come home |
+| `hurt` | 0.4 s | 0, 0.4 | 12 of 45 | 3.6 | 0 s | 11 | Fine | numbers |  |
+| `ride` | 1 s | loop | 0 of 45 | 0 | 0 s | 16 | Fine | numbers |  |
+| `death` | 0.9 s | 0.2, 0.5 | 18 of 45 | 7.73 | 0.24 s | 4 | Fine | numbers |  |
+| `bone_throw` | 1.4 s | 0.9, 0.5 | 10 of 45 | 5.38 | 0.73 s | 12 | Touch up | numbers | doesn't come home |
+| `rune_circle` | 2.2 s | 1.4, 0.75 | 22 of 45 | 4.74 | 0.57 s |  | Fine | numbers |  |
+
+## Skeleton gold
+
+1.8 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 3 s | loop | 10 of 35 | 4.91 | 1.9 s |  | Fine | numbers |  |
+| `walk` | 0.9 s | loop | 14 of 35 | 2.17 | 0.05 s | 1 | Fine | numbers |  |
+| `attack` | 0.7 s | 0.05, 0.65 | 5 of 35 | 11.01 | 0 s | 5 | Touch up | numbers | short for 1.8 blocks |
+| `hurt` | 0.4 s | 0, 0.4 | 8 of 35 | 4.38 | 0.03 s | 2 | Fine | numbers |  |
+| `ride` | 1 s | loop | 0 of 35 | 0 | 0 s | 10 | Fine | numbers |  |
+| `death` | 0.9 s | 0.1, 0.65 | 15 of 35 | 7.75 | 0.49 s | 3 | Fine | numbers |  |
+| `draw_bow` | 1 s | 0.15, 0.65 | 11 of 35 | 4.55 | 0.27 s | 3 | Fine | numbers |  |
+
+## Skeleton iron
+
+1.9 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 5 s | loop | 10 of 38 | 1.59 | 2.55 s |  | Fine | numbers |  |
+| `walk` | 0.92 s | loop | 15 of 38 | 3.24 | 0.05 s |  | Fine | numbers |  |
+| `attack` | 0.7 s | 0.05, 0.65 | 5 of 38 | 10.82 | 0 s | 4 | Touch up | numbers | short for 1.9 blocks, doesn't come home |
+| `hurt` | 0.4 s | 0, 0.4 | 7 of 38 | 4.03 | 0 s | 1 | Fine | numbers |  |
+| `ride` | 1 s | loop | 0 of 38 | 0 | 0 s | 9 | Fine | numbers |  |
+| `death` | 0.9 s | 0.6, 0.15 | 15 of 38 | 6.29 | 0.55 s | 2 | Fine | numbers |  |
+| `draw_bow` | 1 s | 0.15, 0.65 | 11 of 38 | 4.6 | 0.3 s | 2 | Fine | numbers |  |
+| `rune_arrow` | 2.1 s | 1.65, 0.35 | 13 of 38 | 16.12 | 0.6 s |  | Touch up | numbers | doesn't come home |
+| `unsteady_magic` | 1.5 s | 0.05, 1.3 | 15 of 38 | 12.75 | 0 s |  | Touch up | numbers | all bones set off at once, doesn't come home |
+
+## Skeleton leather
+
+1.8 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6 s | loop | 10 of 35 | 1.64 | 3.85 s |  | Fine | numbers |  |
+| `walk` | 0.84 s | loop | 12 of 35 | 2.47 | 0.1 s |  | Fine | numbers |  |
+| `attack` | 0.7 s | 0.05, 0.65 | 5 of 35 | 9.84 | 0 s | 4 | Touch up | numbers | short for 1.8 blocks |
+| `hurt` | 0.4 s | 0, 0.4 | 7 of 35 | 2.67 | 0 s | 2 | Fine | numbers |  |
+| `ride` | 1 s | loop | 0 of 35 | 0 | 0 s | 9 | Fine | numbers |  |
+| `death` | 0.9 s | 0.45, 0.25 | 17 of 35 | 4.78 | 0.41 s |  | Fine | numbers |  |
+| `draw_bow` | 1 s | 0.15, 0.65 | 11 of 35 | 4.17 | 0.27 s | 3 | Fine | numbers |  |
+
+## Skeleton nether star
+
+6.9 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 11 of 66 | 0.88 | 4.35 s |  | Fine | numbers |  |
+| `walk` | 3.2 s | loop | 12 of 66 | 0.44 | 0.25 s |  | Fine | numbers |  |
+| `spawn` | 2.5 s | 1.65, 0.85 | 14 of 66 | 2.94 | 1.55 s |  | Fine | numbers |  |
+| `aimed_arrow` | 1.8 s | 0.95, 0.7 | 18 of 66 | 3.23 | 0.25 s |  | Fine | numbers |  |
+| `arrow_rain` | 2.3 s | 1.3, 0.2 | 18 of 66 | 4.2 | 0.4 s |  | Touch up | numbers | no echo |
+| `soul_lance` | 2.4 s | 1.35, 0.85 | 18 of 66 | 6.02 | 0.45 s |  | Fine | numbers |  |
+| `enrage` | 1.8 s | 0.05, 0.9 | 14 of 66 | 4.53 | 0.7 s |  | Fine | numbers |  |
+| `royal_guard` | 2.8 s | 1.7, 0.85 | 14 of 66 | 3.15 | 1.7 s |  | Fine | numbers |  |
+| `bone_prison` | 2.3 s | 1.3, 0.85 | 14 of 66 | 7.41 | 0.3 s |  | Fine | numbers |  |
+| `collapse` | 1 s | 0.65, 0.2 | 15 of 66 | 1.81 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `death` | 0.9 s | 0.5, 0.35 | 15 of 66 | 2.05 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `rebuild` | 1.5 s | 0.65, 0.55 | 15 of 66 | 2.7 | 0 s |  | Touch up | numbers | all bones set off at once |
+| `rebuild_cracked` | 4 s | 1.35, 2.15 | 15 of 66 | 2.91 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `unstrung` | 0.4 s | loop | 3 of 66 | 3.09 | 0 s | 2 | Fine | numbers |  |
+| `unstrung_rest` | 0.8 s | loop | 3 of 66 | 0.66 | 0 s | 2 | Fine | numbers |  |
+| `hurt` | 0.45 s | 0, 0.4 | 9 of 66 | 1.74 | 0.05 s |  | Touch up | numbers | a jerk of 0.45 s for 6.9 blocks |
+
+## Skeleton netherite
+
+6.2 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 19 of 50 | 0.49 | 0 s |  | Fine | numbers |  |
+| `walk` | 1.4 s | loop | 24 of 50 | 2.01 | 0.15 s |  | Fine | numbers |  |
+| `aimed_arrow` | 1.8 s | 0.7, 0.35 | 33 of 50 | 2.32 | 0.75 s |  | Touch up | numbers | no echo |
+| `arrow_rain` | 2.3 s | 0.95, 0.7 | 32 of 50 | 2.31 | 1 s |  | Fine | numbers |  |
+| `soul_lance` | 2.4 s | 1.45, 0.1 | 34 of 50 | 4.37 | 1.1 s |  | Touch up | numbers | no echo |
+| `enrage` | 1.8 s | 0.85, 0.85 | 31 of 50 | 4.53 | 0.85 s |  | Fine | numbers |  |
+| `royal_guard` | 2.8 s | 1.6, 0.9 | 32 of 50 | 4.01 | 1.65 s |  | Fine | numbers |  |
+| `bone_prison` | 2.3 s | 1.2, 0.85 | 31 of 50 | 6.8 | 1.25 s |  | Fine | numbers |  |
+| `hurt` | 0.45 s | 0, 0.4 | 15 of 50 | 0.8 | 0 s | 6 | Touch up | numbers | a jerk of 0.45 s for 6.2 blocks |
+| `collapse` | 1 s | 0.65, 0.2 | 24 of 50 | 1.92 | 0 s | 5 | Touch up | numbers | all bones set off at once |
+| `death` | 0.9 s | 0.5, 0.35 | 24 of 50 | 2.17 | 0 s | 5 | Touch up | numbers | all bones set off at once |
+| `rebuild` | 1.5 s | 0.8, 0.4 | 24 of 50 | 1.5 | 0 s | 5 | Touch up | numbers | all bones set off at once |
+| `rebuild_cracked` | 4 s | 1.25, 2.15 | 24 of 50 | 2.57 | 0 s | 5 | Touch up | numbers | all bones set off at once |
+| `unstrung` | 0.4 s | loop | 3 of 50 | 2.81 | 0 s | 6 | Fine | numbers |  |
+| `unstrung_rest` | 0.8 s | loop | 3 of 50 | 0.33 | 0 s | 6 | Fine | numbers |  |
+
+## Spider diamond
+
+4.4 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 30 of 69 | 0.47 | 4.34 s |  | Fine | numbers |  |
+| `walk` | 1.2 s | loop | 30 of 69 | 4.27 | 0.35 s | 2 | Fine | numbers |  |
+| `attack` | 0.55 s | loop | 12 of 69 | 4.03 | 0 s | 13 | Fine | numbers |  |
+| `hurt` | 0.5 s | loop | 12 of 69 | 1.85 | 0 s | 13 | Fine | numbers |  |
+| `death` | 0.9 s | 0.25, 0.45 | 25 of 69 | 6.39 | 0.1 s | 3 | Touch up | numbers | all bones set off at once |
+| `climb` | 1.2 s | loop | 29 of 69 | 4.27 | 0.35 s | 2 | Fine | numbers |  |
+| `silk_strand` | 1.7 s | loop | 25 of 69 | 3.12 | 0.2 s | 3 | Fine | numbers |  |
+| `snare_leap` | 2.5 s | loop | 29 of 69 | 1.96 | 1.3 s | 3 | Fine | numbers |  |
+| `ceiling_drop` | 4.6 s | loop | 36 of 69 | 11.83 | 0.47 s | 1 | Fine | numbers |  |
+| `brood_wrap` | 2 s | loop | 19 of 69 | 0.8 | 0.15 s | 2 | Fine | numbers |  |
+
+## Spider gold
+
+1.8 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6.4 s | loop | 31 of 61 | 1.5 | 3.02 s |  | Fine | numbers |  |
+| `walk` | 0.88 s | loop | 27 of 61 | 8.68 | 0.27 s | 2 | Fine | numbers |  |
+| `attack` | 0.55 s | loop | 16 of 61 | 10.71 | 0 s | 12 | Fine | numbers |  |
+| `hurt` | 0.5 s | loop | 16 of 61 | 4.98 | 0 s | 12 | Fine | numbers |  |
+| `death` | 0.9 s | 0.25, 0.5 | 28 of 61 | 6.97 | 0.1 s | 3 | Fine | numbers |  |
+| `climb` | 0.88 s | loop | 26 of 61 | 8.68 | 0.27 s | 2 | Fine | numbers |  |
+
+## Spider iron
+
+2.2 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 7 s | loop | 28 of 64 | 1.01 | 3.8 s |  | Fine | numbers |  |
+| `walk` | 1 s | loop | 29 of 64 | 7.34 | 0.3 s | 2 | Fine | numbers |  |
+| `attack` | 0.55 s | loop | 12 of 64 | 6.17 | 0 s | 12 | Touch up | numbers | jumps where the loop begins again |
+| `hurt` | 0.5 s | loop | 12 of 64 | 2.79 | 0 s | 12 | Fine | numbers |  |
+| `death` | 0.9 s | 0.25, 0.45 | 25 of 64 | 6.75 | 0.13 s | 3 | Fine | numbers |  |
+| `climb` | 1 s | loop | 28 of 64 | 7.34 | 0.3 s | 2 | Fine | numbers |  |
+| `silk_strand` | 1.7 s | loop | 25 of 64 | 4.55 | 0.23 s | 3 | Fine | numbers |  |
+| `snare_leap` | 2.5 s | loop | 29 of 64 | 3.62 | 1.23 s | 3 | Fine | numbers |  |
+
+## Spider leather
+
+1.5 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6 s | loop | 26 of 57 | 1.82 | 2.83 s |  | Fine | numbers |  |
+| `walk` | 0.72 s | loop | 27 of 57 | 7.26 | 0.2 s | 2 | Fine | numbers |  |
+| `attack` | 0.55 s | loop | 10 of 57 | 7.3 | 0 s | 14 | Touch up | numbers | jumps where the loop begins again |
+| `hurt` | 0.5 s | loop | 10 of 57 | 3.72 | 0 s | 14 | Fine | numbers |  |
+| `death` | 0.9 s | 0.3, 0.4 | 23 of 57 | 10.15 | 0.1 s | 3 | Fine | numbers |  |
+| `climb` | 0.72 s | loop | 26 of 57 | 7.26 | 0.2 s | 2 | Fine | numbers |  |
+
+## Spider nether star
+
+5 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 8 of 72 | 1.28 | 4.45 s |  | Fine | numbers |  |
+| `walk` | 2.4 s | loop | 27 of 72 | 2.04 | 0.4 s | 2 | Fine | numbers |  |
+| `reel` | 2 s | loop | 1 of 72 | 0 | 0 s | 2 | Fine | numbers |  |
+| `slash` | 1.3 s | 0.4, 0.05 | 30 of 72 | 12.39 | 0.05 s |  | Make anew | numbers | short for 5 blocks, no echo, all bones set off at once |
+| `web_pounce` | 2.8 s | 1.85, 0.65 | 37 of 72 | 4.02 | 1.85 s |  | Fine | numbers |  |
+| `silk_spit` | 1.7 s | 0.8, 0.7 | 12 of 72 | 3.28 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `silk_lash` | 3.6 s | 3, 0.35 | 18 of 72 | 1.7 | 0.25 s |  | Touch up | numbers | no echo |
+| `ambush` | 1.4 s | 0.85, 0.2 | 30 of 72 | 4.39 | 0.55 s |  | Fine | numbers |  |
+| `ambush_drop` | 2.3 s | 0.1, 0.95 | 35 of 72 | 5.86 | 0.35 s |  | Fine | numbers |  |
+| `enrage` | 1.8 s | 0.8, 0.85 | 36 of 72 | 5.29 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `cocoon_spin` | 1.5 s | 1.15, 0.2 | 29 of 72 | 0.6 | 0.05 s | 2 | Touch up | numbers | all bones set off at once |
+| `cocoon` | 2 s | loop | 4 of 72 | 0.04 | 0 s | 2 | Fine | numbers |  |
+| `cocoon_heal` | 0.7 s | 0, 0.05 | 1 of 72 | 0 | 0 s | 2 | Touch up | numbers | short for 5 blocks |
+| `cocoon_frayed` | 0.8 s | loop | 6 of 72 | 0.57 | 0 s | 2 | Fine | numbers |  |
+| `cocoon_torn` | 1 s | 0.25, 0.75 | 40 of 72 | 1.69 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `cocoon_back` | 1.2 s | loop | 23 of 72 | 1.16 | 0.15 s |  | Fine | numbers |  |
+| `cocoon_rise` | 0.7 s | 0.15, 0.25 | 38 of 72 | 2.14 | 0.1 s |  | Touch up | numbers | short for 5 blocks, all bones set off at once |
+| `cocoon_burst` | 0.5 s | 0, 0.5 | 38 of 72 | 1.16 | 0 s | 2 | Touch up | numbers | short for 5 blocks, all bones set off at once |
+| `hurt` | 0.4 s | 0.05, 0.35 | 25 of 72 | 0.72 | 0 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5 blocks |
+| `spawn` | 2.5 s | 0, 2.3 | 37 of 72 | 4.91 | 1.85 s |  | Fine | numbers |  |
+| `death` | 0.9 s | 0.55, 0.3 | 30 of 72 | 1.19 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+
+## Spider netherite
+
+3.2 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 36 of 99 | 2.98 | 4.2 s |  | Fine | numbers |  |
+| `walk` | 1.5 s | loop | 33 of 99 | 1.47 | 0.25 s | 3 | Fine | numbers |  |
+| `slash` | 1.15 s | 0.4, 0.6 | 39 of 99 | 10.44 | 0.05 s | 1 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
+| `web_pounce` | 2.6 s | 1.45, 1.15 | 39 of 99 | 3.49 | 0.3 s | 1 | Fine | numbers |  |
+| `silk_spit` | 1.7 s | 0.9, 0.8 | 40 of 99 | 5.05 | 0.15 s | 1 | Fine | numbers |  |
+| `silk_lash` | 3.6 s | 3.15, 0.45 | 40 of 99 | 1.82 | 0.35 s | 1 | Fine | numbers |  |
+| `ambush` | 1.4 s | 1, 0.4 | 37 of 99 | 5.82 | 0.3 s | 3 | Fine | numbers |  |
+| `ambush_drop` | 2.3 s | 0.1, 1.05 | 37 of 99 | 10.66 | 0.6 s | 3 | Fine | numbers |  |
+| `enrage` | 1.8 s | 0.95, 0.85 | 40 of 99 | 4.45 | 0.1 s | 1 | Touch up | numbers | all bones set off at once |
+| `cocoon_spin` | 1.5 s | 1.2, 0.3 | 44 of 99 | 0.82 | 0.15 s | 3 | Fine | numbers |  |
+| `cocoon` | 3 s | loop | 9 of 99 | 0.46 | 0 s | 3 | Fine | numbers |  |
+| `cocoon_heal` | 0.7 s | 0.35, 0.35 | 8 of 99 | 0.47 | 0 s | 3 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
+| `cocoon_frayed` | 0.8 s | loop | 9 of 99 | 0.97 | 0 s | 3 | Fine | numbers |  |
+| `cocoon_torn` | 1 s | 0.15, 0.85 | 44 of 99 | 9.62 | 0.15 s | 3 | Fine | numbers |  |
+| `cocoon_back` | 1.2 s | loop | 31 of 99 | 2.47 | 0.05 s | 3 | Fine | numbers |  |
+| `cocoon_rise` | 0.7 s | 0.2, 0.5 | 36 of 99 | 10.05 | 0.05 s | 3 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
+| `cocoon_burst` | 0.5 s | 0, 0.5 | 40 of 99 | 3.38 | 0 s | 3 | Touch up | numbers | short for 3.2 blocks, all bones set off at once |
+| `hurt` | 0.4 s | 0, 0.4 | 31 of 99 | 1.61 | 0 s | 3 | Fine | numbers |  |
+| `death` | 0.9 s | 0.05, 0.75 | 30 of 99 | 3.88 | 0.1 s | 3 | Touch up | numbers | all bones set off at once |
+| `climb` | 1.5 s | loop | 33 of 99 | 1.47 | 0.25 s | 3 | Fine | numbers |  |
+
+## Witch diamond
+
+4.6 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6.4 s | loop | 27 of 97 | 0.1 | 0.3 s |  | Fine | numbers |  |
+| `walk` | 1.2 s | loop | 46 of 97 | 0.27 | 0.05 s | 3 | Fine | numbers |  |
+| `attack` | 1 s | 0.35, 0.6 | 7 of 97 | 5.97 | 0.05 s | 10 | Touch up | numbers | short for 4.6 blocks, all bones set off at once |
+| `drink` | 1.2 s | loop | 12 of 97 | 0.51 | 0 s | 7 | Fine | numbers |  |
+| `hurt` | 0.45 s | 0, 0.45 | 24 of 97 | 2.95 | 0 s | 4 | Fine | numbers |  |
+| `lesser_hex` | 2.1 s | 1.3, 0.75 | 29 of 97 | 2.68 | 0.1 s | 1 | Touch up | numbers | all bones set off at once |
+| `lantern_thread` | 4.1 s | 0.7, 2.15 | 23 of 97 | 1.01 | 0.8 s | 8 | Fine | numbers |  |
+| `ash_step` | 1 s | 0.2, 0.8 | 28 of 97 | 2.96 | 0 s | 4 | Touch up | numbers | short for 4.6 blocks, all bones set off at once |
+| `death` | 0.9 s | 0.35, 0.4 | 52 of 97 | 2.24 | 0.15 s | 3 | Fine | numbers |  |
+
+## Witch gold
+
+3.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4.8 s | loop | 17 of 82 | 0.32 | 0.05 s |  | Fine | numbers |  |
+| `walk` | 1.75 s | loop | 24 of 82 | 1.08 | 0.1 s |  | Fine | numbers |  |
+| `attack` | 1 s | 0.3, 0.6 | 9 of 82 | 5.8 | 0.05 s | 8 | Touch up | numbers | short for 3.1 blocks, all bones set off at once |
+| `drink` | 1.2 s | loop | 7 of 82 | 0.28 | 0 s | 7 | Fine | numbers |  |
+| `hurt` | 0.45 s | 0, 0.45 | 15 of 82 | 2.17 | 0 s | 2 | Fine | numbers |  |
+| `death` | 0.9 s | 0.2, 0.4 | 43 of 82 | 3.72 | 0.1 s | 2 | Touch up | numbers | all bones set off at once |
+
+## Witch iron
+
+3.3 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 5.6 s | loop | 14 of 90 | 1.02 | 1 s |  | Fine | numbers |  |
+| `walk` | 1 s | loop | 24 of 90 | 1.35 | 0.15 s | 1 | Fine | numbers |  |
+| `attack` | 1 s | 0.3, 0.6 | 11 of 90 | 6.55 | 0.25 s | 7 | Touch up | numbers | short for 3.3 blocks |
+| `drink` | 1.2 s | loop | 8 of 90 | 0.31 | 0 s | 5 | Fine | numbers |  |
+| `hurt` | 0.45 s | 0, 0.45 | 15 of 90 | 2.75 | 0.1 s | 3 | Fine | numbers |  |
+| `lesser_hex` | 2.1 s | 1.3, 0.15 | 18 of 90 | 8.96 | 0.15 s | 3 | Touch up | numbers | no echo |
+| `death` | 0.9 s | 0.15, 0.5 | 44 of 90 | 3.13 | 0.15 s | 1 | Fine | numbers |  |
+
+## Witch leather
+
+2.3 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 5.2 s | loop | 12 of 73 | 1.41 | 1.1 s |  | Fine | numbers |  |
+| `walk` | 0.8 s | loop | 21 of 73 | 1.83 | 0.1 s |  | Fine | numbers |  |
+| `attack` | 1 s | 0.3, 0.6 | 9 of 73 | 7.46 | 0 s | 6 | Touch up | numbers | all bones set off at once |
+| `drink` | 1.2 s | loop | 6 of 73 | 0.36 | 0 s | 5 | Fine | numbers |  |
+| `hurt` | 0.45 s | 0, 0.45 | 13 of 73 | 2.88 | 0 s | 3 | Fine | numbers |  |
+| `death` | 0.9 s | 0.2, 0.45 | 38 of 73 | 4.29 | 0.15 s |  | Fine | numbers |  |
+
+## Witch nether star
+
+5.7 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 8 s | loop | 78 of 116 | 0.73 | 0.4 s |  | Fine | numbers |  |
+| `walk` | 1 s | loop | 79 of 116 | 3.56 | 0.05 s |  | Fine | numbers |  |
+| `hurt` | 0.4 s | 0, 0.4 | 75 of 116 | 4.4 | 0.05 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5.7 blocks |
+| `death` | 0.9 s | 0.45, 0.25 | 80 of 116 | 3.9 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `potion_bolt` | 1.6 s | 0.85, 0.55 | 79 of 116 | 11.05 | 0.1 s | 2 | Touch up | numbers | no echo, all bones set off at once |
+| `triple_hex` | 2.9 s | 1.85, 0.8 | 82 of 116 | 12.61 | 0.25 s |  | Fine | numbers |  |
+| `smoke_step` | 1.3 s | 0.7, 0.45 | 80 of 116 | 4.97 | 0.05 s |  | Make anew | numbers | short for 5.7 blocks, no echo, all bones set off at once |
+| `lantern_ray` | 6.2 s | 1.4, 4.8 | 81 of 116 | 3.3 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `crow_swarm` | 1.8 s | 0.85, 0.85 | 79 of 116 | 5.2 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `reckoning` | 0.9 s | loop | 81 of 116 | 4.18 | 0.05 s |  | Fine | numbers |  |
+| `relight` | 1.5 s | 1.35, 0.15 | 79 of 116 | 5.48 | 0 s | 1 | Touch up | numbers | all bones set off at once |
+| `enrage` | 1.8 s | 0.8, 0.8 | 78 of 116 | 12.03 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `spawn` | 3 s | 1.45, 0.85 | 78 of 116 | 4.04 | 1.45 s | 1 | Fine | numbers |  |
+
+## Witch netherite
+
+5.9 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6 s | loop | 69 of 101 | 0.28 | 0.25 s |  | Fine | numbers |  |
+| `walk` | 1.6 s | loop | 70 of 101 | 1.55 | 0.05 s |  | Fine | numbers |  |
+| `hurt` | 0.4 s | 0, 0.4 | 65 of 101 | 3.44 | 0.05 s | 5 | Touch up | numbers | a jerk of 0.4 s for 5.9 blocks |
+| `death` | 0.9 s | 0.4, 0.35 | 73 of 101 | 5.82 | 0.2 s | 1 | Fine | numbers |  |
+| `potion_bolt` | 1.6 s | 0.85, 0.65 | 71 of 101 | 9.31 | 0.1 s | 4 | Touch up | numbers | all bones set off at once |
+| `triple_hex` | 2.9 s | 1.8, 0.75 | 72 of 101 | 8.95 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `smoke_step` | 1.3 s | 0.65, 0.5 | 70 of 101 | 3.96 | 0.05 s | 3 | Make anew | numbers | short for 5.9 blocks, no echo, all bones set off at once |
+| `lantern_ray` | 6.2 s | 1.3, 4.7 | 69 of 101 | 2.9 | 0.2 s | 4 | Fine | numbers |  |
+| `crow_swarm` | 1.8 s | 0.9, 0.8 | 72 of 101 | 4.99 | 0.05 s |  | Touch up | numbers | all bones set off at once |
+| `reckoning` | 1.2 s | loop | 73 of 101 | 3.05 | 0.05 s |  | Fine | numbers |  |
+| `relight` | 1.5 s | 1.4, 0.1 | 69 of 101 | 3.46 | 0 s | 4 | Touch up | numbers | all bones set off at once |
+| `enrage` | 1.8 s | 0.55, 0.8 | 69 of 101 | 9.6 | 0.15 s | 2 | Touch up | numbers | all bones set off at once |
+
+## Zombie diamond
+
+3.3 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4.8 s | loop | 7 of 36 | 0.02 | 0 s |  | Fine | numbers |  |
+| `walk` | 1.15 s | loop | 12 of 36 | 1.37 | 0.36 s |  | Fine | numbers |  |
+| `attack` | 0.9 s | 0.45, 0.45 | 7 of 36 | 2.78 | 0.1 s |  | Touch up | numbers | short for 3.3 blocks, all bones set off at once |
+| `hurt` | 0.45 s | 0.05, 0.4 | 2 of 36 | 0.4 | 0 s | 3 | Fine | numbers |  |
+| `death` | 0.9 s | 0.45, 0.2 | 10 of 36 | 5.02 | 0.49 s |  | Fine | numbers |  |
+| `grave_slam` | 1.85 s | 0.65, 0.85 | 11 of 36 | 7.79 | 0.36 s |  | Fine | numbers |  |
+| `short_chain` | 2.4 s | 1.4, 0.8 | 13 of 36 | 8.88 | 0.46 s |  | Fine | numbers |  |
+| `buried` | 4 s | loop | 1 of 36 | 0 | 0 s |  | Fine | numbers |  |
+| `rise` | 2.2 s | 1.95, 0.25 | 14 of 36 | 1.75 | 0.97 s |  | Fine | numbers |  |
+
+## Zombie gold
+
+2.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 3.8 s | loop | 12 of 28 | 1.4 | 1.1 s |  | Fine | numbers |  |
+| `walk` | 0.95 s | loop | 17 of 28 | 4.76 | 0.29 s |  | Fine | numbers |  |
+| `attack` | 0.8 s | 0.35, 0.4 | 11 of 28 | 9.01 | 0.05 s | 1 | Make anew | numbers | short for 2.1 blocks, all bones set off at once, doesn't come home |
+| `hurt` | 0.45 s | 0.05, 0.4 | 3 of 28 | 1.65 | 0 s | 7 | Fine | numbers |  |
+| `death` | 0.9 s | 0.05, 0.8 | 17 of 28 | 3.54 | 0.19 s |  | Fine | numbers |  |
+
+## Zombie iron
+
+2.6 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 4.2 s | loop | 13 of 29 | 0.06 | 0.59 s |  | Fine | numbers |  |
+| `walk` | 0.95 s | loop | 18 of 29 | 2.71 | 0.12 s |  | Fine | numbers |  |
+| `attack` | 1 s | 0.5, 0.4 | 11 of 29 | 10 | 0.12 s | 1 | Fine | numbers |  |
+| `hurt` | 0.45 s | 0.05, 0.4 | 4 of 29 | 2.22 | 0 s | 7 | Fine | numbers |  |
+| `death` | 0.9 s | 0.7, 0.2 | 15 of 29 | 6.23 | 0.33 s | 1 | Fine | numbers |  |
+| `grave_slam` | 1.85 s | 0.9, 0.15 | 18 of 29 | 18.68 | 0.33 s |  | Touch up | numbers | no echo |
+
+## Zombie leather
+
+2.1 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 3.2 s | loop | 12 of 30 | 2.68 | 1.7 s |  | Fine | numbers |  |
+| `walk` | 0.9 s | loop | 17 of 30 | 3.56 | 0.13 s |  | Fine | numbers |  |
+| `attack` | 0.7 s | 0.3, 0.35 | 12 of 30 | 8.21 | 0.06 s |  | Touch up | numbers | short for 2.1 blocks, all bones set off at once |
+| `hurt` | 0.45 s | 0.05, 0.4 | 3 of 30 | 2.11 | 0 s | 7 | Fine | numbers |  |
+| `death` | 0.9 s | 0.3, 0.55 | 17 of 30 | 5.1 | 0.47 s |  | Fine | numbers |  |
+
+## Zombie nether star
+
+5.6 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6 s | loop | 54 of 100 | 0.81 | 3.8 s |  | Touch up | numbers | jumps where the loop begins again |
+| `walk` | 1.2 s | loop | 54 of 100 | 1.38 | 0.1 s |  | Fine | numbers |  |
+| `cleave` | 1.6 s | 0.45, 0.7 | 17 of 100 | 18.45 | 0.27 s |  | Touch up | numbers | doesn't come home |
+| `raise_dead` | 2.75 s | 1.75, 0.8 | 54 of 100 | 10.07 | 1.15 s |  | Fine | numbers |  |
+| `chain_drag` | 2.4 s | 1.3, 0.6 | 16 of 100 | 20.97 | 0.25 s |  | Touch up | numbers | doesn't come home |
+| `hurt` | 0.4 s | 0, 0.4 | 14 of 100 | 1.03 | 0 s | 2 | Touch up | numbers | a jerk of 0.4 s for 5.6 blocks |
+| `death` | 0.9 s | 0.5, 0.4 | 44 of 100 | 2.79 | 0.37 s |  | Fine | numbers |  |
+| `grasping_dead` | 2.3 s | 1.3, 0.75 | 18 of 100 | 5.97 | 0.6 s |  | Touch up | numbers | doesn't come home |
+| `enrage` | 1.8 s | 0.45, 1.35 | 55 of 100 | 3.21 | 1.43 s |  | Touch up | numbers | doesn't come home |
+| `stone_falls` | 1.2 s | 0.85, 0.35 | 18 of 100 | 0.91 | 0.27 s |  | Fine | numbers |  |
+| `unburdened` | 1.4 s | loop | 15 of 100 | 0.22 | 0.07 s |  | Fine | numbers |  |
+| `unburdened_walk` | 1 s | loop | 54 of 100 | 1.51 | 0.1 s |  | Fine | numbers |  |
+| `unburdened_cleave` | 1.45 s | 0.4, 0.8 | 18 of 100 | 18.83 | 0.26 s |  | Touch up | numbers | short for 5.6 blocks, doesn't come home |
+| `stone_lift` | 1.5 s | 1.25, 0.2 | 17 of 100 | 7.1 | 0.15 s |  | Touch up | numbers | all bones set off at once |
+| `spawn` | 2.5 s | 1.3, 1.2 | 54 of 100 | 2.21 | 0.37 s |  | Fine | numbers |  |
+
+## Zombie netherite
+
+3.4 blocks tall.
+
+| Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `idle` | 6 s | loop | 21 of 40 | 1.71 | 1.3 s |  | Touch up | numbers | jumps where the loop begins again |
+| `walk` | 2 s | loop | 30 of 40 | 2.94 | 0.43 s |  | Fine | numbers |  |
+| `cleave` | 1.6 s | 0.5, 1.05 | 15 of 40 | 19.75 | 0.23 s | 11 | Touch up | numbers | doesn't come home |
+| `raise_dead` | 2.75 s | 1.85, 0.25 | 23 of 40 | 14.22 | 0.8 s | 3 | Fine | numbers |  |
+| `chain_drag` | 2.4 s | 1.35, 0.7 | 14 of 40 | 17.75 | 0.29 s | 11 | Touch up | numbers | doesn't come home |
+| `hurt` | 0.4 s | 0, 0.4 | 12 of 40 | 0.87 | 0.03 s | 11 | Fine | numbers |  |
+| `death` | 0.9 s | 0.4, 0.45 | 29 of 40 | 5.77 | 0.47 s |  | Fine | numbers |  |
+| `grasping_dead` | 2.3 s | 1.35, 0.9 | 22 of 40 | 4.56 | 0.2 s | 3 | Touch up | numbers | doesn't come home |
+| `enrage` | 1.8 s | 0.85, 0.95 | 23 of 40 | 6.52 | 0.16 s | 3 | Touch up | numbers | doesn't come home |
+| `stone_falls` | 1.2 s | 0.95, 0.25 | 24 of 40 | 1.44 | 0.27 s |  | Fine | numbers |  |
+| `unburdened` | 1.4 s | loop | 22 of 40 | 0.33 | 0.07 s |  | Fine | numbers |  |
+| `unburdened_walk` | 1.6 s | loop | 29 of 40 | 3.2 | 0.35 s |  | Fine | numbers |  |
+| `unburdened_cleave` | 1.45 s | 0.45, 0.5 | 21 of 40 | 19.48 | 0.13 s | 3 | Touch up | numbers | all bones set off at once, doesn't come home |
+| `stone_lift` | 1.5 s | 1.3, 0.1 | 25 of 40 | 21.36 | 0.2 s |  | Fine | numbers |  |

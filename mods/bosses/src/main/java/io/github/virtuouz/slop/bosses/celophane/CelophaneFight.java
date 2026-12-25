@@ -7,7 +7,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 
 /**
  * Her fight: each of her moves has its own class, and this one says whose turn it is. Doom goes
- * first: while she casts it nothing else happens, and the lightning fills the time between.
+ * first: while she casts it nothing else happens, and the lightning fills the time between. Doom
+ * waits until the lightning has brought her hands down, so that she can raise them.
  */
 public final class CelophaneFight extends BossBehavior {
     private final DoomFight doom = new DoomFight();
@@ -23,11 +24,12 @@ public final class CelophaneFight extends BossBehavior {
 
     @Override
     public void tick(Boss boss) {
+        doom.handsFree(lightning.handsFree());
         doom.tick(boss);
         if (doom.casting() || boss.isArriving() || boss.isWeak() || !boss.isAlive()) {
             lightning.stop(boss);
         } else {
-            lightning.tick(boss);
+            lightning.tick(boss, doom.waitsForHands());
         }
     }
 

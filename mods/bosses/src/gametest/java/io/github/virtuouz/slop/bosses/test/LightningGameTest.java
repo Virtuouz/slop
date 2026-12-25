@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.config.DoomSettings;
 import io.github.virtuouz.slop.bosses.config.LightningSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -32,6 +33,10 @@ public class LightningGameTest implements FabricGameTest {
             new LightningSettings(0.8, 2.5, 9, 1, 3, 0, 2, 0.6, 1);
 
     private static final int FIRST = Scene.ARRIVED + 15;
+
+    /** Her hand has gone up, the first ring shows and nothing has struck yet. */
+    private static final int WAITING = Scene.ARRIVED + 45;
+
     private static final int LAST = Scene.ARRIVED + 160;
 
     private static Boss celophane(Scene scene, LightningSettings settings) {
@@ -290,7 +295,7 @@ public class LightningGameTest implements FabricGameTest {
         fight(boss).doom().setSettings(new DoomSettings(5, 2.0 / 3, 1, 2, 30, 24, 0));
         Bolt[] waiting = new Bolt[1];
         scene.after(
-                FIRST + 10,
+                WAITING,
                 () -> {
                     scene.check(bolts(scene).size() == 1, "no bolt to begin with");
                     waiting[0] = bolts(scene).getFirst();
@@ -298,7 +303,7 @@ public class LightningGameTest implements FabricGameTest {
                 });
         eachTick(
                 scene,
-                FIRST + 12,
+                WAITING + 2,
                 LAST,
                 () -> {
                     scene.check(bolts(scene).isEmpty(), "a bolt during Doom");
@@ -320,7 +325,7 @@ public class LightningGameTest implements FabricGameTest {
         Boss boss = celophane(scene, SINGLE);
         Bolt[] waiting = new Bolt[1];
         scene.after(
-                FIRST + 10,
+                WAITING,
                 () -> {
                     scene.check(bolts(scene).size() == 1, "no bolt to begin with");
                     waiting[0] = bolts(scene).getFirst();
@@ -328,12 +333,135 @@ public class LightningGameTest implements FabricGameTest {
                 });
         eachTick(
                 scene,
-                FIRST + 12,
+                WAITING + 2,
                 LAST,
                 () -> {
                     scene.check(bolts(scene).isEmpty(), "a bolt after her death");
                     scene.near(player.getHealth(), player.getMaxHealth(), 0.01, "health");
                 });
         scene.after(LAST + 1, scene::end);
+    }
+
+    /** Every clip she plays between two ticks, and when. */
+    private static void listClips(Scene scene, Boss boss, int from, int to, List<String> clips) {
+        int[] serial = {-1};
+        eachTick(
+                scene,
+                from,
+                to,
+                () -> {
+                    if (serial[0] != boss.animationSerial()
+                            && boss.animation().startsWith("lightning_")) {
+                        clips.add(boss.animation());
+                    }
+                    serial[0] = boss.animationSerial();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void herHandsRiseOnceHandOverAndComeHome(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 248);
+        ServerPlayer player = scene.player(0, 8);
+        // Rows of three, with time between them to bring the hands home.
+        Boss boss = celophane(scene, new LightningSettings(0.8, 2.5, 9, 1, 3, 0, 8, 0.6, 1));
+        List<String> clips = new ArrayList<>();
+        listClips(scene, boss, Scene.ARRIVED, Scene.ARRIVED + 170, clips);
+        int[] ringsBefore = new int[1];
+        eachTick(
+                scene,
+                Scene.ARRIVED,
+                Scene.ARRIVED + 170,
+                () -> {
+                    if (boss.animation().startsWith("lightning_raise")
+                            && bolts(scene).stream().anyMatch(bolt -> bolt.tickCount > 2)) {
+                        ringsBefore[0]++;
+                    }
+                    player.setHealth(player.getMaxHealth());
+                });
+        scene.after(
+                Scene.ARRIVED + 171,
+                () -> {
+                    scene.check(
+                            clips.equals(
+                                    List.of(
+                                            "lightning_raise_right",
+                                            "lightning_first_right",
+                                            "lightning_pass_left",
+                                            "lightning_pass_right",
+                                            "lightning_down_right")),
+                            "her clips: " + clips);
+                    scene.check(ringsBefore[0] == 0, "a ring before her hand was up");
+                    scene.check(boss.animation().isEmpty(), "her hands are still up");
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void withShortPausesHerHandsStayUp(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 249);
+        ServerPlayer player = scene.player(0, 8);
+        Boss boss = celophane(scene, SINGLE);
+        List<String> clips = new ArrayList<>();
+        listClips(scene, boss, Scene.ARRIVED, LAST, clips);
+        eachTick(scene, FIRST, LAST, () -> player.setHealth(player.getMaxHealth()));
+        scene.after(
+                LAST + 1,
+                () -> {
+                    scene.check(clips.size() >= 4, "her clips: " + clips);
+                    scene.check(
+                            clips.stream().noneMatch(clip -> clip.contains("down"))
+                                    && clips.stream().filter(c -> c.contains("raise")).count() == 1,
+                            "her clips: " + clips);
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 700)
+    public void doomWaitsUntilHerHandsAreHome(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 250);
+        ServerPlayer player = scene.player(0, 8);
+        Boss boss = celophane(scene, SINGLE);
+        fight(boss).doom().setSettings(new DoomSettings(5, 2.0 / 3, 3, 2, 30, 24, 0));
+        String[] before = {""};
+        String[] last = {""};
+        int[] casts = {0};
+        eachTick(
+                scene,
+                Scene.ARRIVED,
+                Scene.ARRIVED + 330,
+                () -> {
+                    player.setHealth(player.getMaxHealth());
+                    if (fight(boss).doom().casting() && casts[0] < 2) {
+                        casts[0]++;
+                        before[0] = last[0];
+                        if (casts[0] == 1) {
+                            // Lightning takes her hands again long before the next one is due.
+                            fight(boss).doom().cancel(boss);
+                        }
+                    }
+                    if (boss.animation().startsWith("lightning_")) {
+                        last[0] = boss.animation();
+                    }
+                });
+        // She casts it by herself in her last phase.
+        eachTick(
+                scene,
+                WAITING,
+                Scene.ARRIVED + 200,
+                () -> {
+                    if (boss.phase() < boss.settings().phaseHealth().size()
+                            && boss.tickCount % 12 == 0) {
+                        scene.hit(boss, player, boss.getMaxHealth() / 4);
+                    }
+                });
+        scene.after(
+                Scene.ARRIVED + 331,
+                () -> {
+                    scene.check(casts[0] == 2, "Dooms: " + casts[0]);
+                    scene.check(
+                            before[0].startsWith("lightning_down"), "before Doom: " + before[0]);
+                    fight(boss).doom().cancel(boss);
+                    scene.end();
+                });
     }
 }

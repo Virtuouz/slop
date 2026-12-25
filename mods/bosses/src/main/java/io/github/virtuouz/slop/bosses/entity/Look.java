@@ -203,17 +203,23 @@ public record Look(
      * flinch, has to start at once, or most of it would be lost.
      */
     public static int blendTicks(String animation) {
+        // Celophane's conducting: each clip goes on where the one before it ends.
+        if (animation.startsWith("lightning_")) {
+            return animation.startsWith("lightning_raise") ? 6 : 0;
+        }
         return switch (animation) {
-            case "hurt",
-                    "weak_hurt",
-                    "sink",
-                    "rise",
-                    "dance",
-                    "lightning_left",
-                    "lightning_right" ->
-                    0;
+            case "hurt", "weak_hurt", "sink", "rise", "dance" -> 0;
             default -> 4;
         };
+    }
+
+    /**
+     * The same, for when it is known what played before. Raised hands that something else needs, or
+     * that a blow brings down, take longer to come home than a small change of pose.
+     */
+    public static int blendTicks(String before, String animation) {
+        boolean raised = before.startsWith("lightning_") && !before.startsWith("lightning_down");
+        return raised && !animation.startsWith("lightning_") ? 12 : blendTicks(animation);
     }
 
     /** The names to look for, in order, for an animation at a stage. */

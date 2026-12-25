@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.Comparator;
@@ -61,21 +62,32 @@ final class CelophaneCommand {
                                                         Commands.argument(
                                                                         "position",
                                                                         Vec3Argument.vec3())
-                                                                .executes(context -> {
-                                                                    Vec3 at =
-                                                                            Vec3Argument.getVec3(
-                                                                                    context,
-                                                                                    "position");
-                                                                    return run(
-                                                                            context,
-                                                                            (fight, boss) -> {
-                                                                                fight.lightning()
-                                                                                        .cast(
-                                                                                                boss,
-                                                                                                at);
-                                                                                return true;
-                                                                            });
-                                                                })))));
+                                                                .executes(context ->
+                                                                        lightning(context, 1))
+                                                                .then(
+                                                                        Commands.argument(
+                                                                                        "strikes",
+                                                                                        IntegerArgumentType
+                                                                                                .integer(
+                                                                                                        1,
+                                                                                                        20))
+                                                                                .executes(context ->
+                                                                                        lightning(
+                                                                                                context,
+                                                                                                IntegerArgumentType
+                                                                                                        .getInteger(
+                                                                                                                context,
+                                                                                                                "strikes"))))))));
+    }
+
+    private static int lightning(CommandContext<CommandSourceStack> context, int strikes) {
+        Vec3 at = Vec3Argument.getVec3(context, "position");
+        return run(
+                context,
+                (fight, boss) -> {
+                    fight.lightning().ask(at, strikes);
+                    return true;
+                });
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> hit(
