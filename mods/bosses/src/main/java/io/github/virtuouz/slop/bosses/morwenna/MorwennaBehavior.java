@@ -45,15 +45,19 @@ public final class MorwennaBehavior extends BossBehavior {
     // The loop dance has a wave of each hand, made for this beat.
     private static final int MADE_BEAT = 16;
     // From this phase on the beat quickens and each wave calls two.
-    private static final int LATE_PHASE = 2;
+    static final int LATE_PHASE = 2;
     private static final float TURN = 3;
     private static final float SLOW_TURN = 2;
     // Where someone is heading is taken from the last moments, and no farther than this.
     private static final int TRAIL = 6;
+    // In so long, the damage done to her up close is forgotten.
+    private static final int FORGET_TICKS = 100;
     private static final double LEAD = 8;
 
     private Move move = Move.NONE;
     private int tick;
+    // The closing ring alone, drawn in close: her answer when she can't leave.
+    private boolean answering;
     private int cycle;
     private int cycles;
     private int beat = MADE_BEAT;
@@ -63,6 +67,12 @@ public final class MorwennaBehavior extends BossBehavior {
     private final Map<UUID, Deque<Vec3>> trails = new HashMap<>();
     // Whose next pillar goes where they are heading, and not where they are.
     private final Set<UUID> ahead = new HashSet<>();
+    private final Teleport teleport = new Teleport();
+    private int teleportPause;
+    // How long someone has been close, and what she lost to them lately.
+    private int closeTicks;
+    private float harm;
+    private float health = -1;
     @Nullable private MorwennaConfig testConfig;
 
     private MorwennaConfig config() {
@@ -89,11 +99,14 @@ public final class MorwennaBehavior extends BossBehavior {
 
     @Override
     public boolean perform(Boss boss, String name) {
-        if (name.equals("dance") && move == Move.NONE && free(boss)) {
+        if (move != Move.NONE || teleport.isMoving() || !free(boss)) {
+            return false;
+        }
+        if (name.equals("dance")) {
             startDance(boss);
             return true;
         }
-        return false;
+        return name.equals("teleport") && startTeleport(boss, fighters(boss));
     }
 
     private static boolean free(Boss boss) {
@@ -102,8 +115,7 @@ public final class MorwennaBehavior extends BossBehavior {
 
     @Override
     public void tick(Boss boss) {
-        List<ServerPlayer> fighters =
-                boss.fight().picks(boss, boss.settings().calmRange(), Fight.Pick.ALL);
+        List<ServerPlayer> fighters = fighters(boss);
         follow(fighters);
         if (boss.isArriving()) {
             return;
@@ -112,11 +124,17 @@ public final class MorwennaBehavior extends BossBehavior {
         if (pause < 0) {
             pause = ticks(dance.firstSeconds());
         }
+        // Also the pool she left behind, whatever she does now.
+        teleport.tick(boss, config().teleport(), fighters);
+        crowding(boss, fighters);
+        if (teleport.isMoving()) {
+            return;
+        }
         if (isDancing()) {
             boss.followers().hold(2);
         }
         switch (move) {
-            case NONE -> wait(boss, dance);
+            case NONE -> wait(boss, dance, fighters);
             case DANCE_START -> {
                 sway(boss, fighters, true);
                 if (++tick >= START_TICKS) {
@@ -127,10 +145,14 @@ public final class MorwennaBehavior extends BossBehavior {
             case DANCE -> step(boss, fighters);
             case DANCE_END -> {
                 if (tick == RING_TICK) {
-                    ring(boss);
+                    if (answering) {
+                        closeRing(boss);
+                    } else {
+                        ring(boss);
+                    }
                 }
                 if (++tick >= END_TICKS) {
-                    move = Move.RECOVER;
+                    move = answering ? Move.NONE : Move.RECOVER;
                     tick = 0;
                 }
             }
@@ -143,12 +165,59 @@ public final class MorwennaBehavior extends BossBehavior {
         }
     }
 
-    private void wait(Boss boss, DanceSettings dance) {
+    private static List<ServerPlayer> fighters(Boss boss) {
+        return boss.fight().picks(boss, boss.settings().calmRange(), Fight.Pick.ALL);
+    }
+
+    /** Keeps count of what makes her leave. */
+    private void crowding(Boss boss, List<ServerPlayer> fighters) {
+        TeleportSettings settings = config().teleport();
+        boolean close =
+                fighters.stream()
+                        .anyMatch(player -> boss.distanceTo(player) <= settings.closeRange());
+        closeTicks = close ? closeTicks + 1 : Math.max(0, closeTicks - 2);
+        float most = (float) (settings.closeDamageShare() * boss.getMaxHealth());
+        harm = Math.max(0, harm - most / FORGET_TICKS);
+        if (close && health >= 0) {
+            harm += Math.max(0, health - boss.getHealth());
+        }
+        health = boss.getHealth();
+        if (teleportPause > 0) {
+            teleportPause--;
+        }
+    }
+
+    private boolean wantsToLeave(Boss boss) {
+        TeleportSettings settings = config().teleport();
+        return teleportPause == 0
+                && (closeTicks >= ticks(settings.closeSeconds())
+                        || harm >= settings.closeDamageShare() * boss.getMaxHealth());
+    }
+
+    private boolean startTeleport(Boss boss, List<ServerPlayer> fighters) {
+        TeleportSettings settings = config().teleport();
+        boolean started = teleport.start(boss, settings, fighters);
+        // Without a place to go, she asks again in a while and not every tick.
+        teleportPause = started ? ticks(settings.pauseSeconds()) : 0;
+        if (started) {
+            closeTicks = 0;
+            harm = 0;
+        }
+        return started;
+    }
+
+    private void wait(Boss boss, DanceSettings dance, List<ServerPlayer> fighters) {
         if (pause > 0) {
             pause--;
         }
         LivingEntity target = boss.getTarget();
         if (target == null || !free(boss)) {
+            return;
+        }
+        if (wantsToLeave(boss)) {
+            if (!startTeleport(boss, fighters)) {
+                answer(boss);
+            }
             return;
         }
         if (pause == 0 && boss.distanceTo(target) <= dance.range()) {
@@ -158,7 +227,29 @@ public final class MorwennaBehavior extends BossBehavior {
         }
     }
 
+    /** Nowhere to go, so that standing by her is made unsafe in another way. */
+    private void answer(Boss boss) {
+        move = Move.DANCE_END;
+        answering = true;
+        tick = 0;
+        closeTicks = 0;
+        harm = 0;
+        teleportPause = ticks(config().teleport().answerPauseSeconds());
+        pillars.clear();
+        boss.play("dance_end", END_TICKS);
+        boss.followers().hold(2);
+    }
+
+    /** Pillars at her feet and in two rings around them. */
+    private void closeRing(Boss boss) {
+        double near = config().teleport().answerRadius() * boss.getScale();
+        call(boss, boss.position());
+        circle(boss, near, 8);
+        circle(boss, near + 2 * boss.getScale(), 13);
+    }
+
     private void startDance(Boss boss) {
+        answering = false;
         DanceSettings dance = config().dance();
         move = Move.DANCE_START;
         tick = 0;
@@ -293,9 +384,12 @@ public final class MorwennaBehavior extends BossBehavior {
 
     private void ring(Boss boss) {
         DanceSettings dance = config().dance();
-        for (int i = 0; i < dance.ringPillars(); i++) {
-            double angle = i * Mth.TWO_PI / dance.ringPillars();
-            double radius = dance.ringRadius() * boss.getScale();
+        circle(boss, dance.ringRadius() * boss.getScale(), dance.ringPillars());
+    }
+
+    private void circle(Boss boss, double radius, int count) {
+        for (int i = 0; i < count; i++) {
+            double angle = i * Mth.TWO_PI / count;
             call(boss, boss.position().add(radius * Math.cos(angle), 0, radius * Math.sin(angle)));
         }
     }
@@ -311,22 +405,31 @@ public final class MorwennaBehavior extends BossBehavior {
         }
         pillars.clear();
         move = Move.NONE;
-        pause = ticks(config().dance().pauseSeconds());
+        if (!answering) {
+            pause = ticks(config().dance().pauseSeconds());
+        }
     }
 
     @Override
     public void weakStarted(Boss boss) {
+        teleport.cancel(boss, config().teleport());
         stop(boss);
     }
 
     @Override
     public void died(Boss boss) {
+        teleport.stop();
         stop(boss);
     }
 
     @Override
     public void reset(Boss boss) {
+        teleport.reset(boss);
         stop(boss);
+        teleportPause = 0;
+        closeTicks = 0;
+        harm = 0;
+        health = -1;
         trails.clear();
         pause = -1;
         turnOf = 0;
@@ -337,10 +440,14 @@ public final class MorwennaBehavior extends BossBehavior {
     public void save(CompoundTag tag) {
         tag.putInt(
                 "dance_pause", move == Move.NONE ? pause : ticks(config().dance().pauseSeconds()));
+        tag.putInt("teleport_pause", teleportPause);
+        teleport.save(tag, config().teleport());
     }
 
     @Override
     public void load(CompoundTag tag) {
         pause = tag.contains("dance_pause") ? tag.getInt("dance_pause") : -1;
+        teleportPause = tag.getInt("teleport_pause");
+        teleport.load(tag);
     }
 }
