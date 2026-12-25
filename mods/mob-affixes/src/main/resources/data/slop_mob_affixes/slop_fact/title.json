@@ -1,0 +1,5 @@
+{
+  "signal": "slop_core:boss_died",
+  "where": { "source": "slop_mob_affixes", "titled": "true" },
+  "facts": ["slop_mob_affixes:slain_title/{title}"]
+}

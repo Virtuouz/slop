@@ -1,0 +1,4 @@
+{
+  "opens_when": { "fact": "slop_bosses_test:called" },
+  "hint": "Something still sleeps in its silk"
+}

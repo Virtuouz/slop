@@ -1,0 +1,4 @@
+{
+  "opens_when": { "fact": "slop_core_test:own_deed", "whose": "player" },
+  "hint": "You were not there"
+}
