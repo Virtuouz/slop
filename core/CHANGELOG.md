@@ -2,6 +2,10 @@
 
 - Boss slots: generated places name the boss they keep room for, and the mod that has it
   registers a provider (`api.poi.BossSlots`).
+- For gear mods: the places where vanilla items get their one roll (chests, fishing, trades,
+  crafting, mobs), rolls stored in an item's custom data, settings sent to players, and a way to add
+  items to other mods' loot requests moved here from Slop Weapons or are new. Mods can say that
+  something else holds a player's body. On its own this adds nothing to the game.
 - Mods can have shapes of particles drawn (lines, rings, arcs, clouds): one message a tick for each
   player instead of a packet for every dot, with a smaller share for players without the core. New
   setting `vanilla_effect_packets`.

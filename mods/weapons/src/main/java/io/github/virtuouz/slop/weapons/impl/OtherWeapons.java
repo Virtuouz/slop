@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.GearChances;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
@@ -99,5 +100,16 @@ public record OtherWeapons(
 
     private static MapCodec<Double> chance(String name, double usual) {
         return Settings.setting(name, Codec.doubleRange(0, 1), usual);
+    }
+
+    GearChances chances() {
+        return new GearChances(
+                chestChance,
+                fishingChance,
+                tradeChance,
+                mobChance,
+                bossChance,
+                craftedChance,
+                craftedMaxRarity);
     }
 }

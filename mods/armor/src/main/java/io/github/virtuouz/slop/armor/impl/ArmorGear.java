@@ -1,0 +1,119 @@
+package io.github.virtuouz.slop.armor.impl;
+
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearDraw;
+import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.GearMod;
+import io.github.virtuouz.slop.core.api.gear.GearPiece;
+import io.github.virtuouz.slop.core.api.gear.GearReroll;
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/** Armor as the core sees it: the rolled pieces a player wears. */
+final class ArmorGear implements GearMod {
+    private static final List<EquipmentSlot> SLOTS =
+            List.of(
+                    EquipmentSlot.HEAD,
+                    EquipmentSlot.CHEST,
+                    EquipmentSlot.LEGS,
+                    EquipmentSlot.FEET);
+    private static final GearDraw DRAWS = new Draws();
+
+    @Override
+    public ResourceKey<Registry<Loaded<EffectData>>> effects() {
+        return ArmorRegistries.EFFECTS;
+    }
+
+    @Override
+    public Optional<TextColor> nameColor(ItemStack stack, HolderLookup.Provider registries) {
+        return Armor.rarity(stack, registries).map(Rarity::color);
+    }
+
+    @Override
+    public Optional<GearReroll> reroll() {
+        return Optional.of(ArmorReroll.REROLL);
+    }
+
+    @Override
+    public Optional<GearDraw> draw() {
+        return Optional.of(DRAWS);
+    }
+
+    @Override
+    public boolean hasRoll(ItemStack stack) {
+        return ArmorRoll.present(stack);
+    }
+
+    @Override
+    public List<GearPiece> worn(Player player) {
+        List<GearPiece> pieces = new ArrayList<>();
+        for (EquipmentSlot slot : SLOTS) {
+            ItemStack stack = player.getItemBySlot(slot);
+            // Armor without a roll has nothing the core could use, and this is asked every tick.
+            if (ArmorRoll.read(stack).isPresent() && Armor.slot(stack).equals(Optional.of(slot))) {
+                pieces.add(new Worn(player, Armor.gearSlot(slot), stack));
+            }
+        }
+        return pieces;
+    }
+
+    private record Worn(Player player, GearSlot slot, ItemStack stack) implements GearPiece {
+        @Override
+        public List<GearEffect> effects() {
+            return Armor.effects(stack, slot, player.registryAccess(), ArmorSettings.shown());
+        }
+
+        @Override
+        public List<ResourceLocation> gems() {
+            return Armor.roll(stack).gems();
+        }
+
+        @Override
+        public int gemSlots() {
+            return Armor.gemSlots(stack, player.registryAccess(), ArmorSettings.shown().config());
+        }
+    }
+
+    /** The one draw of armor, as it is found or made. */
+    private static final class Draws implements GearDraw {
+        @Override
+        public void draw(
+                ItemStack stack,
+                GearSource source,
+                HolderLookup.Provider registries,
+                RandomSource random) {
+            ArmorConfig config = ArmorConfig.file().get();
+            if (!Armor.canRoll(stack, config)
+                    || ArmorRoll.present(stack)
+                    || random.nextDouble() >= config.chances().of(source)) {
+                return;
+            }
+            ArmorRoller.roll(
+                    stack,
+                    registries,
+                    random,
+                    source == GearSource.CRAFTED
+                            ? Optional.of(config.chances().craftedMaxRarity())
+                            : Optional.empty());
+        }
+
+        @Override
+        public boolean isGear(ItemStack ingredient) {
+            return Armor.slot(ingredient).isPresent();
+        }
+    }
+}
