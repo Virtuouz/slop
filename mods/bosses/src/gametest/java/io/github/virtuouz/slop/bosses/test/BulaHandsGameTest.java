@@ -421,6 +421,37 @@ public final class BulaHandsGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void theBlowsOfSeveralAllCount(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 466);
+        ServerPlayer one = sturdy(scene, 0, 6);
+        ServerPlayer two = sturdy(scene, 3, 6);
+        Boss boss = scene.still("bula", 0, -14);
+        float[] left = new float[1];
+        scene.after(
+                READY,
+                () -> {
+                    // Both are known to fight him.
+                    scene.hit(boss, one, 20);
+                    scene.hit(boss, two, 20);
+                });
+        scene.after(
+                READY + 30,
+                () -> {
+                    scene.hit(boss, one, 20);
+                    left[0] = boss.getHealth();
+                    boss.hurt(scene.level.damageSources().playerAttack(two), 20);
+                    scene.near(boss.getHealth(), left[0], 0, "Not in the same moment");
+                });
+        scene.after(
+                READY + 36,
+                () -> {
+                    boss.hurt(scene.level.damageSources().playerAttack(two), 20);
+                    scene.check(boss.getHealth() < left[0], "But a quarter of a second later");
+                    scene.end();
+                });
+    }
+
     private static double shot(Scene scene, Boss boss, ServerPlayer by) {
         Arrow arrow = new Arrow(scene.level, by, new ItemStack(Items.ARROW), null);
         boss.invulnerableTime = 0;

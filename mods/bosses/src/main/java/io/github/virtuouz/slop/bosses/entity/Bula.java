@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -98,6 +99,11 @@ public class Bula extends BossBehavior {
 
     private static final double CLOSE_IN = 0.12;
     private static final double LIFT = 0.15;
+
+    /** He can be hurt again once his invulnerable time is down to this, which takes so long. */
+    private static final int OPEN = 10;
+
+    private static final int REST = 10;
 
     /** On his way to his knees he sinks faster, and so much of him goes into the ground. */
     private static final double SINK = 0.4;
@@ -183,6 +189,9 @@ public class Bula extends BossBehavior {
     /** Up there his crust is hard: what comes from afar is worth all of it only when he is down. */
     @Override
     public float damageTaken(Boss boss, DamageSource source, float amount) {
+        if (source.getEntity() instanceof Player) {
+            shareRest(boss);
+        }
         if (!fromAfar(source)) {
             return amount;
         }
@@ -191,6 +200,17 @@ public class Bula extends BossBehavior {
             showShot(level, boss, source, glances);
         }
         return glances ? (float) (amount * BulaAttacks.shotWorth(boss)) : amount;
+    }
+
+    /**
+     * After a hit nothing hurts him for half a second. With several players that time is split
+     * between them: his health grows with their number, so their blows have to count as well.
+     */
+    private static void shareRest(Boss boss) {
+        int players = boss.fight().present(boss, boss.settings().calmRange()).size();
+        if (players > 1) {
+            boss.invulnerableTime = OPEN + Mth.positiveCeilDiv(REST, players);
+        }
     }
 
     /** Arrows, tridents, potions, blasts and spells: all but a blow by hand. */
@@ -215,7 +235,9 @@ public class Bula extends BossBehavior {
                     null, at.x, at.y, at.z, SoundEvents.TURTLE_EGG_CRACK, hostile, 2.5F, 0.6F);
             return;
         }
-        var crust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState());
+        var crust =
+                new BlockParticleOption(
+                        ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState());
         level.sendParticles(crust, at.x, at.y, at.z, 8, 0.15, 0.15, 0.15, 0.1);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0.4);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, hostile, 2, 0.55F);

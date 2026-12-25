@@ -164,7 +164,10 @@ final class FirmamentAttack extends BulaAttack<FirmamentAttack.Numbers> {
                 CompoundTag shape = new CompoundTag();
                 shape.putInt("stays", stays);
                 show(BulaAttacks.FALLEN_STAR, place, stays, shape)
-                        .hittable(WIDE, TALL, (effect, source, amount) -> struck(effect, source, amount));
+                        .hittable(
+                                WIDE,
+                                TALL,
+                                (effect, source, amount) -> struck(effect, source, amount));
             }
         }
     }

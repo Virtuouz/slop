@@ -128,13 +128,16 @@ final class ProcessionAttack extends BulaAttack<ProcessionAttack.Numbers> {
                     new Skull(
                             show(BulaAttacks.SKULL, from, end - tick + 2 * BREAK_TICKS, shape),
                             one);
-            skull.effect.hittable(SIZE, SIZE, (effect, source, amount) -> {
-                boolean broke = shatter(skull);
-                if (broke) {
-                    wound(source, amount);
-                }
-                return broke;
-            });
+            skull.effect.hittable(
+                    SIZE,
+                    SIZE,
+                    (effect, source, amount) -> {
+                        boolean broke = shatter(skull);
+                        if (broke) {
+                            wound(source, amount);
+                        }
+                        return broke;
+                    });
             skulls.add(skull);
         }
         sound(boss.position(), SoundEvents.WITHER_SHOOT, 3, 0.6F);

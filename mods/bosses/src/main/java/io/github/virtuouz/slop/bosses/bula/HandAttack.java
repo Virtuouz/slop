@@ -131,9 +131,9 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
                 (bula == null || !bula.swept())
                         && !prey.isEmpty()
                         && prey.stream()
-                        .allMatch(one ->
-                                one.position().subtract(middle).horizontalDistance()
-                                        < settings.sweepReach());
+                                .allMatch(one ->
+                                        one.position().subtract(middle).horizontalDistance()
+                                                < settings.sweepReach());
         if (bula != null) {
             bula.swept(sweeps);
         }
