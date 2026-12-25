@@ -1,0 +1,168 @@
+# The wiki
+
+The site at <https://virtuouz.github.io/slop/>. It is built from the project's own files and
+published again with every push to `main` and whenever an issue changes.
+
+```sh
+node wiki/build.mjs --serve
+```
+
+builds it and shows it at <http://localhost:4173/>. It needs Node 24 or newer and nothing else. What
+is missing or wrong is listed with the file to change, and the same list fails the build on GitHub.
+
+## The last step of every task
+
+Whoever changes what a player sees, meets or reads updates the wiki **in the same pull request**:
+
+1. Run `./gradlew build`. If numbers changed, it writes `wiki/facts/` anew and fails once. Run it
+   again and commit the files.
+2. Run `node wiki/build.mjs` and do what it says.
+3. Read the texts about what you changed. Are they still true? The build can't tell.
+4. If a clip shows it, `node wiki/clips.mjs` says whether it is outdated.
+
+If there is nothing to change, say so in the description of the pull request, with a reason:
+
+```
+Wiki: nothing to change, because only the order of two log lines is different
+```
+
+A check asks for one or the other when game code or data changes. Tests, documents, models,
+animations, textures and sounds don't need it.
+
+## Texts
+
+They are in `wiki/texts`, short and in plain English, for players: what happens, and what to do about
+it. One to three sentences for an ability.
+
+| File | About |
+|---|---|
+| `mobs/<mob>.md` | A family of mobs: its forms, abilities and boss moves |
+| `bosses/<boss>.md` | A boss with its own story: its abilities, followers and further models |
+| `keywords.md` | Every prefix and suffix |
+| `items.md` | Trophies and named weapons |
+| `mods/<folder>.md` | One mod, or the core |
+| `pages/<address>.md` | Any other page |
+
+```
+name: Creepers
+color: #5c2412
+label: mob:creeper
+
+Living furnaces. This is the text about the whole family.
+
+## headbutt
+Its normal attack.
+
+## weak: Burnt Out
+animation: burnout
+It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage through.
+```
+
+- Lines with `field: value` come first, then an empty line, then the text.
+- `## <id>` begins the text for one thing. The ID is the one from the project. Write a name behind it
+  where the ID isn't a good one.
+- **Numbers aren't typed.** Write the name of the setting in braces, without the ability's name in
+  front: under `cleave`, `{damage}` is `cleave_damage`. `{name%}` shows a share as percent. On bosses'
+  pages the names are those under the ability in `config/slop_bosses.json`, or a whole path such as
+  `{bosses.morwenna.health}`. On other pages it is a path in Mob Affixes' config, or in that of the
+  bosses with `bosses.` in front.
+- `**bold**`, `` `code` ``, `[a link](/mobs/creeper/)`, `### headings`, lists with `- ` and tables with
+  `|` work. Nothing else does.
+
+Names, tiers, health, damage, loot and sizes come from the project and need no text.
+
+| Field | Where | Meaning |
+|---|---|---|
+| `state` | pages, mods | `done`, `work` or `planned` |
+| `issues` | pages, mods, bosses | Numbers of issues that tell the state instead, such as `12, 34` |
+| `label` | pages, mods, mobs | Open issues with this label are listed under "Still coming" |
+| `color` | mobs, bosses, pages | The color behind it |
+| `met` | bosses | `world` if players meet it in a normal world, else `command` |
+| `forms` | bosses, `look_` texts | Names of the model's stages |
+| `under` | bosses | Another look that is drawn together with it |
+| `animation` | abilities | The animation that shows it, if it isn't called like the ability |
+| `spoiler` | everywhere | See below |
+
+## Adding things
+
+**A mob or a tier look.** Its files in `mods/mob-affixes` are found by themselves. Copy a file in
+`texts/mobs`, change it, and run the build until it is content.
+
+**An ability or a move.** Build it in the mod. The build then says in which file `## <id>` is
+missing. Its numbers appear if they are called `<id>_windup_seconds`, `<id>_cooldown_seconds`,
+`<id>_damage`, `<id>_range` and so on. For a small damage the build asks whether it is a share of the
+melee hit or points.
+
+**A boss.** Its line in `Bosses` brings it into `wiki/facts/bosses.json`. Then add
+`texts/bosses/<id>.md`. Its abilities are the groups in its part of the config.
+
+**An item.** Trophies and named weapons are found by themselves and only need a text in `items.md`.
+For a new kind of item, add where its files are to `lib/facts.mjs`, next to the other two.
+
+**A page.** Add `texts/pages/<address>.md` with a `title:` and a `state:`. Link it from another page.
+
+**A mod.** Its folder is found by itself. Add `texts/mods/<folder>.md`.
+
+## Surprises
+
+What players should find out by themselves is only shown after a click. Until then it is in no title,
+no link preview, no list and no search result.
+
+- `spoiler:` as a field hides a whole page, a boss, an ability or an item. A teaser may follow, such
+  as `spoiler: Someone who wanders`.
+- `spoilers.json` lists issues that are hidden, and words that may nowhere be read without a click. An
+  issue with such a word in its title is hidden too, also a new one.
+
+The build searches the whole site for those words and for the names of hidden pages, bosses and items,
+and fails if it finds one. It doesn't search for the names of hidden abilities, as they are often
+everyday words: add a telling one to `words`. The site's source is public, so this hides things from
+readers, not from those who dig.
+
+## Clips
+
+An ability shows "Clip follows" until there is a clip of it, filmed in the real game. A clip is three
+files in `wiki/clips`, named like the ability's place: `morwenna/dance.json`, `creeper/cinder_spit.json`,
+or `creeper/netherite/fissure.json` where the two bosses of a family need one each.
+
+```json
+{
+  "video": "dance.mp4",
+  "still": "dance.jpg",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/Dance.java",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance"
+  ],
+  "fingerprint": "0123456789abcdef"
+}
+```
+
+- `from` lists what the clip was filmed from: files, or a part of a JSON file after `#`. When one of
+  them changes, the fingerprint no longer fits and the page marks the clip as outdated.
+- `node wiki/clips.mjs stamp morwenna/dance` writes the date and the fingerprint after filming.
+- `node wiki/clips.mjs` lists the clips that are missing or outdated.
+- Videos and stills may be in another folder with the same names: `node wiki/build.mjs --media <folder>`.
+
+Clips play without sound while they can be seen, and only on demand for those who prefer less motion.
+Sounds of the game don't belong on the site; neither do its textures or models.
+
+## How it works
+
+| | |
+|---|---|
+| `build.mjs` | The command. `--out`, `--port`, `--media`, `--refresh-issues` |
+| `lib/` | Reads facts, texts, models, issues and clips, and writes the pages |
+| `site/` | What the browser gets: styles, search and the 3D view |
+| `facts/` | Numbers that only exist in code, written by the two `WikiFactsTest` |
+| `sample/` | The issues as they were once, for building without GitHub |
+| `test/` | `node --test wiki/test/*.test.mjs` |
+
+- The site is built with GitHub's issues if `GITHUB_TOKEN` is set, else with the sample. Only issues
+  with one of our own labels are shown, and of those only number, title, labels and state.
+  `--refresh-issues` saves a new sample.
+- `WIKI_URL` is where the site will be. Moving to a domain of its own takes only that:
+  `WIKI_URL=https://wiki.example.org/`.
+- The site uses no packages and asks no other server for anything.
+- `.github/workflows/wiki.yml` builds and publishes it. A pull request is only built and checked.

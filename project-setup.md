@@ -44,9 +44,10 @@ slop/
 │       └── gametest/       in-game tests
 ├── mods/                   one folder per feature mod, empty for now
 ├── testbed/                runs the core and all mods together, never published
+├── wiki/                  the wiki's texts and the script that builds it, needs only Node
 ├── gradle/libs.versions.toml     every version number
 ├── .githooks/pre-push      local checks before a push
-└── .github/workflows/      the same checks on GitHub, plus releases
+└── .github/workflows/      the same checks on GitHub, plus releases and the wiki
 ```
 
 Any folder in `mods/` that has a `build.gradle` joins the build automatically.

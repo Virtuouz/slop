@@ -1,0 +1,20 @@
+title: Slop Combat
+state: done
+label: mod:combat
+
+Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stagger bar for bosses. Holding a weapon is enough, there is no combat mode.
+
+### Attacking
+Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing.
+
+### Two weapons
+Put a weapon into each hand and both fight. A two-handed weapon needs both hands, unless a gem or an effect says otherwise.
+
+### Rolling and blocking
+A roll keeps every hit off you for a moment. Blocking with a weapon takes away part of a hit, and a shield all of it. Raise either just before the hit for a perfect block, which costs nothing.
+
+### Stagger
+Heavy attacks and perfect blocks fill a boss's stagger bar. A full bar brings on its weak state.
+
+### What you need
+The server and every player need the mod.

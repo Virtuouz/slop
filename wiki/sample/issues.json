@@ -1,0 +1,1972 @@
+{
+ "saved": "2026-12-25",
+ "issues": [
+  {
+   "number": 2,
+   "title": "Roadmap: boss vulnerability, tier ladder and tier looks",
+   "state": "open",
+   "labels": [
+    "mod:mob-affixes",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 3,
+   "title": "Shared engine for boss vulnerability states",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Spider bosses: Cocoon vulnerability state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mob:spider",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Creeper bosses: Burnt Out vulnerability state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mob:creeper",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 6,
+   "title": "Zombie bosses: Unburdened vulnerability state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mob:zombie",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 7,
+   "title": "Skeleton bosses: Unstrung vulnerability state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mob:skeleton",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 8,
+   "title": "Enderman bosses: Sightless vulnerability state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mob:enderman",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 9,
+   "title": "Witch bosses: The Reckoning vulnerability state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mob:witch",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 10,
+   "title": "Evoker bosses: Blood Price vulnerability state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mob:evoker",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 11,
+   "title": "Balance the seven vulnerability states against each other",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:balance"
+   ]
+  },
+  {
+   "number": 12,
+   "title": "Rework the tiers: new chances, ability slots, form names and config upgrade",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:balance",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 13,
+   "title": "Let Iron and Diamond mobs use lesser boss abilities",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 14,
+   "title": "Creeper: Iron and Diamond abilities from the Bloodfire Behemoth",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:creeper",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 15,
+   "title": "Zombie: Iron and Diamond abilities from the Charnel Titan",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:zombie",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 16,
+   "title": "Skeleton: Iron and Diamond abilities from the Marrow King",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:skeleton",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 17,
+   "title": "Spider: Iron and Diamond abilities from the Crimson Matriarch",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:spider",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 18,
+   "title": "Enderman: Iron and Diamond abilities from the Rift Colossus",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:enderman",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 19,
+   "title": "Witch: Iron and Diamond abilities from the Blight Matron",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:witch",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 20,
+   "title": "Evoker: Iron and Diamond abilities from the Crimson Pontiff",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:evoker",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 21,
+   "title": "Balance spawn rates, difficulty and rewards across the whole ladder",
+   "state": "open",
+   "labels": [
+    "area:tiers",
+    "mod:mob-affixes",
+    "status:ready",
+    "type:balance"
+   ]
+  },
+  {
+   "number": 22,
+   "title": "Show tier looks: model for every tier, fallbacks and the style guide",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 23,
+   "title": "Creeper looks: Charred Creeper to Furnace Abomination",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:creeper",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 24,
+   "title": "Zombie looks: Barrow Zombie to Corpse Goliath",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:zombie",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 25,
+   "title": "Skeleton looks: Antlered Skeleton to Carrion Stag",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:skeleton",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 26,
+   "title": "Spider looks: Pallid Spider to Brood Horror",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:spider",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 27,
+   "title": "Enderman looks: Shrouded Enderman to Faceless Omen",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:enderman",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 28,
+   "title": "Witch looks: Horned Witch to Rotwood Horror",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:witch",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 29,
+   "title": "Evoker looks: Chained Evoker to Flesh Hierophant",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:evoker",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 30,
+   "title": "Creeper boss models: the Bloodfire Behemoth and the World-Ender",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mob:creeper",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 31,
+   "title": "Final check: server, whole playthrough, docs and preview",
+   "state": "open",
+   "labels": [
+    "mod:mob-affixes",
+    "status:blocked",
+    "type:docs",
+    "type:testing"
+   ]
+  },
+  {
+   "number": 33,
+   "title": "Sizes for every tier: hitboxes, reach, movement and spawning of giants",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 34,
+   "title": "Zombie boss models: the Charnel Titan and the Grave of Nations",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mob:zombie",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 35,
+   "title": "Skeleton boss models: the Marrow King and the Ossuary Leviathan",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mob:skeleton",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 36,
+   "title": "Spider boss models: the Crimson Matriarch and the Thousandfold Maw",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mob:spider",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 37,
+   "title": "Enderman boss models: the Rift Colossus and the Star-Eater",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mob:enderman",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 38,
+   "title": "Witch boss models: the Blight Matron and the Mother of Plagues",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mob:witch",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 39,
+   "title": "Evoker boss models: the Crimson Pontiff and the Sleeping God",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mob:evoker",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 42,
+   "title": "Aggro by damage: mobs turn to whoever hurts them most",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 43,
+   "title": "Aim boss moves at other players too, not only at the main target",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 44,
+   "title": "Make every boss mechanic work for groups",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:balance",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 50,
+   "title": "Bodies that hover, dig or are long: movement and hitboxes for the Nether Star bosses",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 62,
+   "title": "Groundwork: Two empty mods and the shared interface in the core",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "mod:core",
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 63,
+   "title": "Combat: Movesets as data, and which weapon uses which",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 64,
+   "title": "Combat: Light attacks: swing, hit check, damage",
+   "state": "done",
+   "labels": [
+    "area:network",
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 65,
+   "title": "Combat: Stamina and heavy attacks",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 66,
+   "title": "Combat: Roll",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 67,
+   "title": "Combat: Block and perfect block",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 68,
+   "title": "Combat: Stagger bar",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 69,
+   "title": "Combat: Simple swing, roll and block poses",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mod:combat",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 70,
+   "title": "Weapons: The score",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:balance",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 71,
+   "title": "Weapons: Sword, dagger and hammer as items",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 72,
+   "title": "Weapons: Creating weapons from a request",
+   "state": "done",
+   "labels": [
+    "area:loot",
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 73,
+   "title": "Weapons: Effects: triggers, conditions, actions",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 74,
+   "title": "Weapons: Gems: Blood Debt and Left-Behind Shade",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 75,
+   "title": "Weapons: Named item: Gravemaker",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 76,
+   "title": "Weapons: Workbench: swap blade and handle",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 77,
+   "title": "Weapons: Re-roll at the anvil",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 78,
+   "title": "Mob Affixes: Stagger brings on the weak state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 79,
+   "title": "Mob Affixes: Weapons as boss drops",
+   "state": "done",
+   "labels": [
+    "area:loot",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 80,
+   "title": "Finish: Everything together, and the balance",
+   "state": "open",
+   "labels": [
+    "mod:combat",
+    "mod:mob-affixes",
+    "mod:weapons",
+    "status:ready",
+    "type:balance",
+    "type:testing"
+   ]
+  },
+  {
+   "number": 81,
+   "title": "Morwenna, Bride of the Black Sun: concept for a boss of the Nether",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "needs:owner-approval",
+    "type:art"
+   ]
+  },
+  {
+   "number": 82,
+   "title": "Celophane, She Who Outlived the Stars: concept for the last boss, after the Ender Dragon",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 83,
+   "title": "Ondine, Our Lady of Delirium: concept for a flying poison boss",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "needs:owner-approval",
+    "type:art"
+   ]
+  },
+  {
+   "number": 84,
+   "title": "Aveline, Champion of the Ashen Throne: concept for the woman with the scythe",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "needs:owner-approval",
+    "type:art"
+   ]
+  },
+  {
+   "number": 86,
+   "title": "Concept: Frater 474, a miniboss of Da'at",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "needs:owner-approval",
+    "type:art"
+   ]
+  },
+  {
+   "number": 87,
+   "title": "Diamond skeleton throws bone shards instead of using a bow",
+   "state": "done",
+   "labels": [
+    "area:tiers",
+    "mob:skeleton",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 96,
+   "title": "Raid captain's banner on the evoker looks",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mob:evoker",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 105,
+   "title": "Weapons: Looks for the sword, dagger and hammer",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mod:weapons",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 127,
+   "title": "Slop Tooltips: standalone mod for readable and styled tooltips",
+   "state": "open",
+   "labels": [
+    "mod:tooltips",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 128,
+   "title": "Slop Tooltips: wrap, scroll and expand",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mod:tooltips",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 129,
+   "title": "Slop Tooltips: styles, animated frames and the API for them",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mod:tooltips",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 130,
+   "title": "Slop Weapons: tooltips for weapons and gems with Slop Tooltips",
+   "state": "done",
+   "labels": [
+    "area:client",
+    "mod:tooltips",
+    "mod:weapons",
+    "needs:owner-approval",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 131,
+   "title": "Combat: dual wielding, defined by data, guessed for other mods' items",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 132,
+   "title": "Weapons: featherweight roll and a gem that let two-handed weapons be dual wielded",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 134,
+   "title": "Weapons: vanilla and other mods' melee weapons roll a rarity, effects and gem slots",
+   "state": "done",
+   "labels": [
+    "area:loot",
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 135,
+   "title": "Weapons: bows, crossbows and tridents roll too",
+   "state": "open",
+   "labels": [
+    "area:loot",
+    "mod:weapons",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 142,
+   "title": "POI engine: random places that make sense, in every dimension",
+   "state": "open",
+   "labels": [
+    "mod:poi",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 143,
+   "title": "POI engine: base mod, planner without Minecraft code, data formats",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 144,
+   "title": "POI engine: room map with entrance, main route, branches, loops and goal",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 145,
+   "title": "POI engine: placement rules, so that rooms are only where they make sense",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 146,
+   "title": "POI engine: layout with floors, stairs, rooms and doors, upward or downward",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 147,
+   "title": "POI engine: a simulated player walks every plan",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature",
+    "type:testing"
+   ]
+  },
+  {
+   "number": 148,
+   "title": "POI engine: finding a site on the surface, underground, in the Nether and in the End",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 149,
+   "title": "POI engine: place the saved plan in the world, chunk by chunk",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 150,
+   "title": "POI engine: the outside, with walls, windows, roofs and foundations",
+   "state": "open",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 151,
+   "title": "POI engine: the inside, with hand-built pieces, loot, mobs and a boss slot",
+   "state": "open",
+   "labels": [
+    "area:loot",
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 152,
+   "title": "POI engine: history, so that a place was abandoned, burned or is still occupied",
+   "state": "open",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 153,
+   "title": "POI engine: review tools, a grid of variations and \"why is this room here?\"",
+   "state": "done",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "status:in-progress",
+    "type:feature",
+    "type:testing"
+   ]
+  },
+  {
+   "number": 154,
+   "title": "POI engine: three sample places and a guide for adding more",
+   "state": "open",
+   "labels": [
+    "area:worldgen",
+    "mod:poi",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art",
+    "type:docs",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 160,
+   "title": "Standalone bosses: Aveline, Morwenna, Celophane, Ondine and Frater 474",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 161,
+   "title": "Slop Bosses: the mod for the standalone bosses",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 162,
+   "title": "Aveline: the model for the game, with animations",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 163,
+   "title": "Morwenna: the model for the game, with animations",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 164,
+   "title": "Celophane: the model for the game, very large and mostly in one place",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 165,
+   "title": "Ondine: the model for the game, with animations",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 166,
+   "title": "Frater 474: the model for the game, with his shadow brothers",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 168,
+   "title": "Boss entrances: scenes, a breaking sky, great beams and an arena reset",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 169,
+   "title": "Scenes: a shared timeline for boss entrances and other big moments",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:core",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 170,
+   "title": "Sky effects: cracks, holes, falling shards and something behind the sky",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mod:core",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 171,
+   "title": "Great beams: charge, silence, line, column and sweep",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mod:core",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 172,
+   "title": "Arena reset: clear what players built, without freezing the server",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:core",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 173,
+   "title": "Celophane's entrance: the sky breaks after the dragon",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 174,
+   "title": "Calling Celophane back with a shard of the sky",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 175,
+   "title": "Our own sounds for bosses (deferred)",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 176,
+   "title": "Bosses last as long with Slop Combat as without it",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:combat",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:balance"
+   ]
+  },
+  {
+   "number": 178,
+   "title": "Celophane: Doom, a black hole that pulls players away from her",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 179,
+   "title": "Force fields: places that pull, push or lift players",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 180,
+   "title": "A black hole with a turning disk",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "area:client",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 183,
+   "title": "Morwenna: sinks into her pool and rises somewhere else",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 184,
+   "title": "Celophane: fast lightning strikes",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 187,
+   "title": "Morwenna: dance of the flame pillars",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 189,
+   "title": "Slop Bosses: farewell, bowed heads and hitboxes per state",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 190,
+   "title": "Morwenna: nuns who cast spells, can be killed and are revived",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 192,
+   "title": "Named weapons: rare, made by hand, each with a reason to exist",
+   "state": "open",
+   "labels": [
+    "mod:weapons",
+    "needs:owner-approval",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 193,
+   "title": "Slop Bosses: followers that fight beside a boss and can be revived",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 203,
+   "title": "Gear: armor, trims, gems and accessories",
+   "state": "open",
+   "labels": [
+    "mod:armor",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 204,
+   "title": "Weapons accept enchantments, and every weapon gains the same from them",
+   "state": "done",
+   "labels": [
+    "mod:weapons",
+    "status:in-progress",
+    "type:balance",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 205,
+   "title": "Shared base for gear: rarity, effects, gems and rolls move to the core",
+   "state": "done",
+   "labels": [
+    "mod:armor",
+    "mod:core",
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 206,
+   "title": "Slop Armor: tiers, rarity and effects on any armor",
+   "state": "done",
+   "labels": [
+    "area:loot",
+    "mod:armor",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 207,
+   "title": "Armor weight: light, medium and heavy change rolls and stamina",
+   "state": "done",
+   "labels": [
+    "mod:armor",
+    "mod:combat",
+    "status:in-progress",
+    "type:balance",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 208,
+   "title": "Armor trims with passive abilities",
+   "state": "open",
+   "labels": [
+    "mod:armor",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 209,
+   "title": "Gems for armor, visible to everyone",
+   "state": "open",
+   "labels": [
+    "area:client",
+    "mod:armor",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 210,
+   "title": "Armor families: Bone and Rift, with bonuses for two and four pieces",
+   "state": "open",
+   "labels": [
+    "mod:armor",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 211,
+   "title": "Custom trims from our bosses",
+   "state": "open",
+   "labels": [
+    "mod:armor",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 212,
+   "title": "Rings, necklaces and trinkets: the plan",
+   "state": "open",
+   "labels": [
+    "mod:armor",
+    "needs:owner-approval",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 216,
+   "title": "Performance: a stress test and a share for each mod",
+   "state": "done",
+   "labels": [
+    "area:performance",
+    "mod:core",
+    "status:in-progress",
+    "type:testing"
+   ]
+  },
+  {
+   "number": 217,
+   "title": "Core: a small job system for heavy work",
+   "state": "done",
+   "labels": [
+    "area:performance",
+    "mod:core",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 219,
+   "title": "Core: the world remembers what happened (signals and facts)",
+   "state": "done",
+   "labels": [
+    "mod:core",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 220,
+   "title": "Core: gates that open once something has happened",
+   "state": "done",
+   "labels": [
+    "mod:core",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 221,
+   "title": "Core: share scenes and the record of placed blocks",
+   "state": "open",
+   "labels": [
+    "mod:bosses",
+    "mod:core",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 222,
+   "title": "Slop Events: a mod for events described by data",
+   "state": "open",
+   "labels": [
+    "mod:events",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 223,
+   "title": "Slop Events: a director that decides when events happen",
+   "state": "open",
+   "labels": [
+    "mod:events",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 224,
+   "title": "Slop Events: swarms that attack a base",
+   "state": "open",
+   "labels": [
+    "mod:events",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 225,
+   "title": "Slop Events: the blood moon",
+   "state": "open",
+   "labels": [
+    "mod:events",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 226,
+   "title": "Slop Events: the first random encounters",
+   "state": "open",
+   "labels": [
+    "mod:events",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 227,
+   "title": "The order of our world: which boss opens what",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:events",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 228,
+   "title": "Event engine: overview",
+   "state": "open",
+   "labels": [
+    "mod:events",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 229,
+   "title": "New boss: Bula, the fallen angel (model)",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art"
+   ]
+  },
+  {
+   "number": 230,
+   "title": "Possession: a player's body fights for the caster",
+   "state": "done",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 231,
+   "title": "Bula: his fight",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 244,
+   "title": "Performance: draw effects from one message instead of a packet per dot",
+   "state": "done",
+   "labels": [
+    "area:performance",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 245,
+   "title": "Performance: arena reset asks every mob about every block",
+   "state": "done",
+   "labels": [
+    "area:performance",
+    "mod:bosses",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 248,
+   "title": "Core: share a time budget for work that has to stay on the server thread",
+   "state": "open",
+   "labels": [
+    "area:performance",
+    "mod:core",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 250,
+   "title": "Spawn eggs for our mobs and bosses in an own creative tab",
+   "state": "open",
+   "labels": [
+    "mod:bosses",
+    "mod:mob-affixes",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 256,
+   "title": "Combat: real player animations for every kind of weapon",
+   "state": "open",
+   "labels": [
+    "mod:combat",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 257,
+   "title": "Combat: clicks during a swing do nothing, and never restart its animation",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "status:in-progress",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 268,
+   "title": "Combat: an elder guardian sometimes doesn't fire again after a stun",
+   "state": "done",
+   "labels": [
+    "mod:combat",
+    "status:in-progress",
+    "type:testing"
+   ]
+  },
+  {
+   "number": 271,
+   "title": "POI: the grid test fails when a random seed gives no plan",
+   "state": "done",
+   "labels": [
+    "mod:poi",
+    "status:in-progress",
+    "type:testing"
+   ]
+  },
+  {
+   "number": 277,
+   "title": "Animation polish: every mob and boss",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "type:art",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 278,
+   "title": "Animation polish: rules, a film tool, and Celophane's lightning as the sample",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:in-progress",
+    "type:art",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 279,
+   "title": "Animation polish: Celophane, She Who Outlived the Stars",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 280,
+   "title": "Animation polish: Morwenna, Bride of the Black Sun, and her nuns",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 281,
+   "title": "Animation polish: Aveline, Champion of the Ashen Throne",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 282,
+   "title": "Animation polish: Ondine, Our Lady of Delirium",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 283,
+   "title": "Animation polish: Frater 474 and his shadow brothers",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "mod:bosses",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 284,
+   "title": "Animation polish: Creepers: Bloodfire Behemoth and World-Ender",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mob:creeper",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 285,
+   "title": "Animation polish: Zombies: Charnel Titan and Grave of Nations",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mob:zombie",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 286,
+   "title": "Animation polish: Skeletons: Marrow King and Ossuary Leviathan",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mob:skeleton",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 287,
+   "title": "Animation polish: Spiders: Crimson Matriarch and Thousandfold Maw",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mob:spider",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 288,
+   "title": "Animation polish: Endermen: Rift Colossus and Star-Eater",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mob:enderman",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 289,
+   "title": "Animation polish: Witches: Blight Matron and Mother of Plagues",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mob:witch",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 290,
+   "title": "Animation polish: Evokers: Crimson Pontiff and Sleeping God",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "mob:evoker",
+    "mod:mob-affixes",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:art"
+   ]
+  },
+  {
+   "number": 291,
+   "title": "Wiki: a public site that keeps itself up to date",
+   "state": "open",
+   "labels": [
+    "area:wiki",
+    "type:docs",
+    "type:tracking"
+   ]
+  },
+  {
+   "number": 292,
+   "title": "Wiki: the site, built from the project and published on every push",
+   "state": "open",
+   "labels": [
+    "area:wiki",
+    "status:in-progress",
+    "type:docs",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 293,
+   "title": "Wiki: clips of abilities from the real game, with one boss as the sample",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:wiki",
+    "needs:owner-approval",
+    "status:blocked",
+    "type:docs",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 294,
+   "title": "Wiki: clips of all other mobs and bosses",
+   "state": "open",
+   "labels": [
+    "area:bosses",
+    "area:tiers",
+    "area:wiki",
+    "status:blocked",
+    "type:docs"
+   ]
+  },
+  {
+   "number": 295,
+   "title": "Wiki: weapons, gems, armor and trims",
+   "state": "open",
+   "labels": [
+    "area:wiki",
+    "mod:armor",
+    "mod:weapons",
+    "status:blocked",
+    "type:docs",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 296,
+   "title": "Wiki: the engine, the core, places and events",
+   "state": "open",
+   "labels": [
+    "area:wiki",
+    "mod:combat",
+    "mod:core",
+    "mod:poi",
+    "status:blocked",
+    "type:docs"
+   ]
+  },
+  {
+   "number": 297,
+   "title": "POI: finding a place on normal ground can take minutes and stop the server",
+   "state": "open",
+   "labels": [
+    "area:performance",
+    "area:worldgen",
+    "mod:poi",
+    "status:ready",
+    "type:feature"
+   ]
+  },
+  {
+   "number": 298,
+   "title": "Core: one workbench for weapons and armor",
+   "state": "open",
+   "labels": [
+    "mod:armor",
+    "mod:core",
+    "mod:weapons",
+    "status:in-progress",
+    "type:feature"
+   ]
+  }
+ ]
+}
