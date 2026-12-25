@@ -19,8 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Garden of Ruin. Buds come up around the players, open, and wait. Whoever steps close makes one
- * close: a moment later it bites and holds. Blows and arrows cut them down.
+ * The Garden of Ruin. Buds come up around the players, open, and wait. Whoever steps close makes
+ * one close: a moment later it bites and holds. Blows and arrows cut them down.
  */
 final class GardenAttack extends BulaAttack<GardenAttack.Numbers> {
     /**
@@ -114,8 +114,7 @@ final class GardenAttack extends BulaAttack<GardenAttack.Numbers> {
                 Vec3 place = near(middle);
                 // Never under someone's feet, never where there is no ground.
                 if (place != null
-                        && prey.stream()
-                                .noneMatch(one -> across(one.position(), place) < NEAREST)
+                        && prey.stream().noneMatch(one -> across(one.position(), place) < NEAREST)
                         && places.stream().noneMatch(one -> across(one, place) < APART)) {
                     places.add(place);
                     break;

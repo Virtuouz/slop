@@ -78,8 +78,7 @@ public final class BulaWanders {
             if (!level.isPositionEntityTicking(at) || !level.getWorldBorder().isWithinBounds(at)) {
                 continue;
             }
-            BlockPos ground =
-                    level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+            BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
             Boss boss = Bosses.type("bula").create(level);
             boss.moveTo(ground, random.nextFloat() * 360, 0);
             boss.finalizeSpawn(

@@ -236,8 +236,7 @@ final class HandAttack extends BulaAttack<HandAttack.Numbers> {
         double reach = settings.sweepReach();
         for (LivingEntity one : victims(new AABB(middle, middle).inflate(reach, HIGH, reach))) {
             Vec3 way = one.position().subtract(middle);
-            float at =
-                    Mth.wrapDegrees((float) (Mth.atan2(-way.x, way.z) * Mth.RAD_TO_DEG) - yaw);
+            float at = Mth.wrapDegrees((float) (Mth.atan2(-way.x, way.z) * Mth.RAD_TO_DEG) - yaw);
             if (way.horizontalDistance() <= reach
                     && at <= from
                     && at >= to - BLUR

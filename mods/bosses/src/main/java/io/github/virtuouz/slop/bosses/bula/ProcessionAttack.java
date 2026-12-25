@@ -118,13 +118,16 @@ final class ProcessionAttack extends BulaAttack<ProcessionAttack.Numbers> {
             double side = (i % 2 == 0 ? 1 : -1) * (1.5 + 0.6 * (i / 2 % 3));
             Vec3 from =
                     boss.position()
-                            .add(new Vec3(-ahead.z * side, 9 - i / 2 % 3, ahead.x * side)
-                                    .add(ahead.scale(3))
-                                    .scale(boss.getScale()));
+                            .add(
+                                    new Vec3(-ahead.z * side, 9 - i / 2 % 3, ahead.x * side)
+                                            .add(ahead.scale(3))
+                                            .scale(boss.getScale()));
             CompoundTag shape = new CompoundTag();
             shape.putInt("prey", one.getId());
             Skull skull =
-                    new Skull(show(BulaAttacks.SKULL, from, end - tick + 2 * BREAK_TICKS, shape), one);
+                    new Skull(
+                            show(BulaAttacks.SKULL, from, end - tick + 2 * BREAK_TICKS, shape),
+                            one);
             skull.effect.hittable(SIZE, SIZE, (effect, source, amount) -> shatter(skull));
             skulls.add(skull);
         }
@@ -186,7 +189,8 @@ final class ProcessionAttack extends BulaAttack<ProcessionAttack.Numbers> {
         effect.setPos(next.x, next.y, next.z);
         // Never by drifting into someone from behind.
         if (effect.stage() == DIVES) {
-            victims(effect.getBoundingBox().expandTowards(skull.way.scale(-1)).inflate(0.15)).stream()
+            victims(effect.getBoundingBox().expandTowards(skull.way.scale(-1)).inflate(0.15))
+                    .stream()
                     .findFirst()
                     .ifPresent(one -> {
                         hurt(one, DAMAGE, settings.damage(), effect);

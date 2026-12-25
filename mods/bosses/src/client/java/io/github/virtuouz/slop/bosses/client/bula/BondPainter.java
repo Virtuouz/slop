@@ -22,13 +22,15 @@ final class BondPainter {
     private static final int FADES = 10;
     private static final double CLOSED = 0.55;
     // Head, hands and feet, in blocks from the feet: to the right and up.
-    private static final double[][] TIES = {{0, 1.75}, {0.4, 1}, {-0.4, 1}, {0.15, 0.2}, {-0.15, 0.2}};
+    private static final double[][] TIES = {
+        {0, 1.75}, {0.4, 1}, {-0.4, 1}, {0.15, 0.2}, {-0.15, 0.2}
+    };
 
     private BondPainter() {}
 
     /**
-     * Shape: {@code warn} ticks, {@code radius}. Stages: 0 draws together, 1 holds someone, 2 caught
-     * nobody.
+     * Shape: {@code warn} ticks, {@code radius}. Stages: 0 draws together, 1 holds someone, 2
+     * caught nobody.
      */
     static void ribbons(Paint paint, AttackEffect effect, Vec3 at, float age, float partialTick) {
         int warn = effect.shape().getInt("warn");
@@ -41,8 +43,16 @@ final class BondPainter {
             double drawn = Paint.ease(age, 0, warn);
             for (int i = 0; i < LOOPS; i++) {
                 double wide = radius * (1 - drawn * (0.35 + 0.2 * i));
-                loop(paint, at, wide, 0.1 + 0.3 * drawn * i, 0.2, age * 0.12 * (i % 2 == 0 ? 1 : -1),
-                        0.12, i % 2 == 0 ? GOLD : DARK, left * (0.35 + 0.65 * drawn));
+                loop(
+                        paint,
+                        at,
+                        wide,
+                        0.1 + 0.3 * drawn * i,
+                        0.2,
+                        age * 0.12 * (i % 2 == 0 ? 1 : -1),
+                        0.12,
+                        i % 2 == 0 ? GOLD : DARK,
+                        left * (0.35 + 0.65 * drawn));
             }
             return;
         }
@@ -50,15 +60,30 @@ final class BondPainter {
         for (int i = 0; i < LOOPS; i++) {
             double wide = radius * 0.5 + (CLOSED - radius * 0.5) * shut;
             // Low enough that whoever is held still sees what comes.
-            loop(paint, at, wide, 0.25 + 0.38 * i, 0.2, age * 0.05 + i, 0.1,
-                    i % 2 == 0 ? GOLD : DARK, 0.95);
+            loop(
+                    paint,
+                    at,
+                    wide,
+                    0.25 + 0.38 * i,
+                    0.2,
+                    age * 0.05 + i,
+                    0.1,
+                    i % 2 == 0 ? GOLD : DARK,
+                    0.95);
         }
     }
 
     /** One ribbon around a place, standing on its edge and waving a little. */
     private static void loop(
-            Paint paint, Vec3 at, double radius, double over, double high, double turn, double wave,
-            int rgb, double alpha) {
+            Paint paint,
+            Vec3 at,
+            double radius,
+            double over,
+            double high,
+            double turn,
+            double wave,
+            int rgb,
+            double alpha) {
         Paint.Brush brush = paint.covering("bula_plain");
         int color = Paint.alpha(rgb, alpha);
         Vec3 up = new Vec3(0, high, 0);
@@ -78,8 +103,8 @@ final class BondPainter {
     }
 
     /**
-     * Shape: {@code prey} the number of whom he is after, {@code warn} ticks. Stages: 0 reaches them,
-     * 1 something is between, 2 he has them.
+     * Shape: {@code prey} the number of whom he is after, {@code warn} ticks. Stages: 0 reaches
+     * them, 1 something is between, 2 he has them.
      */
     static void strings(Paint paint, AttackEffect effect, Vec3 at, float age, float partialTick) {
         Boss boss = effect.boss();
@@ -101,7 +126,12 @@ final class BondPainter {
             Vec3 from = cross.add(right.scale(0.9 * (i - 2)));
             // They hang loose at first and grow taut; loose again behind cover.
             double hang = slack ? 3 : 2.5 * (1 - drawn);
-            thread(paint, from, tie, hang, Paint.ease(age, 0, 8),
+            thread(
+                    paint,
+                    from,
+                    tie,
+                    hang,
+                    Paint.ease(age, 0, 8),
                     Paint.alpha(color, left * (slack ? 0.4 : 0.9)));
         }
     }

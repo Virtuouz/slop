@@ -6,13 +6,12 @@ import io.github.virtuouz.slop.bosses.client.attack.Paint;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 
-
 /**
  * The rings of Solar Judgment. Light runs inward over the ground until the first goes out. A ring
  * is a low wall of flame, drawn as high as what has to be jumped, with a scorched rim before it.
  *
- * <p>Shape: {@code out} the ticks at which each goes, {@code start}, {@code speed} a tick,
- * {@code reach}, {@code height}.
+ * <p>Shape: {@code out} the ticks at which each goes, {@code start}, {@code speed} a tick, {@code
+ * reach}, {@code height}.
  */
 final class RingPainter {
     private static final int GOLD = 0xFFECA84A;
@@ -26,15 +25,22 @@ final class RingPainter {
     static void paint(Paint paint, AttackEffect effect, Vec3 at, float age, float partialTick) {
         CompoundTag shape = effect.shape();
         double reach = shape.getDouble("reach");
-        Track[] spokes = WaveShapes.tracks(effect, () -> {
-            Track[] made = new Track[SPOKES];
-            for (int i = 0; i < SPOKES; i++) {
-                double angle = i * Math.PI * 2 / SPOKES;
-                made[i] = new Track(effect.level(), at,
-                        new Vec3(Math.cos(angle), 0, Math.sin(angle)), reach);
-            }
-            return made;
-        });
+        Track[] spokes =
+                WaveShapes.tracks(
+                        effect,
+                        () -> {
+                            Track[] made = new Track[SPOKES];
+                            for (int i = 0; i < SPOKES; i++) {
+                                double angle = i * Math.PI * 2 / SPOKES;
+                                made[i] =
+                                        new Track(
+                                                effect.level(),
+                                                at,
+                                                new Vec3(Math.cos(angle), 0, Math.sin(angle)),
+                                                reach);
+                            }
+                            return made;
+                        });
         int[] out = shape.getIntArray("out");
         double start = shape.getDouble("start");
         float before = out[0] - age;
@@ -64,9 +70,16 @@ final class RingPainter {
         Vec3 up = new Vec3(0, 0.08, 0);
         for (int i = 0; i < spokes.length; i++) {
             plain.face(
-                    on(spokes, i, radius - half).add(up), on(spokes, i + 1, radius - half).add(up),
-                    on(spokes, i + 1, radius + half).add(up), on(spokes, i, radius + half).add(up),
-                    0, 0, 1, 1, color, color);
+                    on(spokes, i, radius - half).add(up),
+                    on(spokes, i + 1, radius - half).add(up),
+                    on(spokes, i + 1, radius + half).add(up),
+                    on(spokes, i, radius + half).add(up),
+                    0,
+                    0,
+                    1,
+                    1,
+                    color,
+                    color);
         }
     }
 
@@ -81,8 +94,17 @@ final class RingPainter {
             Vec3 a = on(spokes, i, radius);
             Vec3 b = on(spokes, i + 1, radius);
             int color = Paint.alpha(-1, left * (0.3 + 0.7 * paint.clear(a, b)));
-            fire.face(a.add(up), b.add(up), b, a, i * around + slide, 0,
-                    (i + 1) * around + slide, 1, color, color);
+            fire.face(
+                    a.add(up),
+                    b.add(up),
+                    b,
+                    a,
+                    i * around + slide,
+                    0,
+                    (i + 1) * around + slide,
+                    1,
+                    color,
+                    color);
         }
     }
 }

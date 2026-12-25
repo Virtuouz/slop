@@ -36,7 +36,12 @@ final class HandPainter {
                 paint.covering("bula_hand_shadow")
                         .decal(at, radius, turn, 0, Paint.alpha(-1, left * (0.3 + 0.7 * near)));
                 paint.covering("bula_hand_rim")
-                        .decal(at, radius, turn, 0.01, Paint.alpha(-1, left * Paint.ease(age, 0, 4)));
+                        .decal(
+                                at,
+                                radius,
+                                turn,
+                                0.01,
+                                Paint.alpha(-1, left * Paint.ease(age, 0, 4)));
             }
         }
         double most = effect.shape().getFloat("dust");
@@ -57,7 +62,16 @@ final class HandPainter {
             double seen = left * (0.4 + 0.6 * paint.clear(a, b));
             int thick = Paint.alpha(DUST, seen);
             brush.face(a.add(up), b.add(up), b, a, i * 0.4, 0, (i + 1) * 0.4, 0.3, thick, thick);
-            brush.face(a.add(up), b.add(up), c, d, i * 0.4, 0, (i + 1) * 0.4, 0.5, thick,
+            brush.face(
+                    a.add(up),
+                    b.add(up),
+                    c,
+                    d,
+                    i * 0.4,
+                    0,
+                    (i + 1) * 0.4,
+                    0.5,
+                    thick,
                     Paint.alpha(DUST, 0));
         }
     }

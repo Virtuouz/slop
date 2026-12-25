@@ -98,7 +98,10 @@ public final class BulaHandsGameTest implements FabricGameTest {
                 READY + 60,
                 () ->
                         scene.near(
-                                shown(scene, BulaAttacks.SKULL).size(), 2, 0, "Two for one player"));
+                                shown(scene, BulaAttacks.SKULL).size(),
+                                2,
+                                0,
+                                "Two for one player"));
         scene.after(
                 READY + 245,
                 () -> {
@@ -251,10 +254,8 @@ public final class BulaHandsGameTest implements FabricGameTest {
                     READY + i,
                     () ->
                             shown(scene, BulaAttacks.GAZE_RAY)
-                                    .forEach(
-                                            ray ->
-                                                    stopped[0] |=
-                                                            ray.getY() > scene.spot(0, 0).y + 0.4));
+                                    .forEach(ray ->
+                                            stopped[0] |= ray.getY() > scene.spot(0, 0).y + 0.4));
         }
         scene.after(
                 READY + 271,
@@ -309,7 +310,8 @@ public final class BulaHandsGameTest implements FabricGameTest {
                         strike(scene, hand, under, 12);
                     }
                     scene.check(boss.isWeak(), "Enough blows break him");
-                    scene.check(before - boss.getHealth() >= boss.getMaxHealth() * 0.06 - 0.01,
+                    scene.check(
+                            before - boss.getHealth() >= boss.getMaxHealth() * 0.06 - 0.01,
                             "And they hurt him");
                 });
         scene.after(
@@ -388,8 +390,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
         scene.after(
                 READY,
                 () -> {
-                    scene.check(
-                            boss.attacks().cast("possession") != null, "He can't possess them");
+                    scene.check(boss.attacks().cast("possession") != null, "He can't possess them");
                     begin(scene, boss, "binding");
                 });
         scene.after(

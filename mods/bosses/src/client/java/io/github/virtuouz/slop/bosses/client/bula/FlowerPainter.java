@@ -44,14 +44,26 @@ final class FlowerPainter {
         }
         double seen = left * (0.3 + 0.7 * paint.clear(at.add(0, 0.6, 0)));
         if (effect.stage() != WITHERS) {
-            paint.covering("bula_flower_reach").decal(at, notices, effect.getId(), 0,
-                    Paint.alpha(-1, 0.25 + 0.75 * Paint.ease(age, 0, open)));
+            paint.covering("bula_flower_reach")
+                    .decal(
+                            at,
+                            notices,
+                            effect.getId(),
+                            0,
+                            Paint.alpha(-1, 0.25 + 0.75 * Paint.ease(age, 0, open)));
         }
         Vec3 foot = paint.onGround(at, 0);
         double high = STEM * grown;
         Boxes.Frame stem = Boxes.upright(foot, new Vec3(1, 0, 0));
-        Boxes.box(paint.covering("bula_leaf"), stem, new Vec3(sway / 2, high / 2, 0), 0.12, high,
-                0.12, -sway, Paint.alpha(-1, seen));
+        Boxes.box(
+                paint.covering("bula_leaf"),
+                stem,
+                new Vec3(sway / 2, high / 2, 0),
+                0.12,
+                high,
+                0.12,
+                -sway,
+                Paint.alpha(-1, seen));
         Vec3 head = foot.add(sway, high, 0);
         double size = LONG * (0.25 + 0.75 * grown);
         Paint.Brush petals = paint.covering("bula_petal");
@@ -59,7 +71,12 @@ final class FlowerPainter {
             double lean = SHUT + (WIDE - 0.45 * ring - SHUT) * bloom;
             for (int i = 0; i < PETALS; i++) {
                 double turn = (i + ring * 0.5) * Math.PI * 2 / PETALS + effect.getId();
-                petal(petals, head, turn, lean, size * (1 - 0.25 * ring),
+                petal(
+                        petals,
+                        head,
+                        turn,
+                        lean,
+                        size * (1 - 0.25 * ring),
                         Paint.alpha(ring == 0 ? 0xFFD8C8C8 : -1, seen));
             }
         }
@@ -70,7 +87,16 @@ final class FlowerPainter {
         Vec3 out = new Vec3(Math.cos(turn), 0, Math.sin(turn));
         Vec3 side = new Vec3(-out.z, 0, out.x).scale(size * 0.36);
         Vec3 tip = foot.add(out.scale(Math.sin(lean) * size)).add(0, Math.cos(lean) * size, 0);
-        brush.face(tip.subtract(side), tip.add(side), foot.add(side), foot.subtract(side), 0, 0, 1,
-                1, color, color);
+        brush.face(
+                tip.subtract(side),
+                tip.add(side),
+                foot.add(side),
+                foot.subtract(side),
+                0,
+                0,
+                1,
+                1,
+                color,
+                color);
     }
 }

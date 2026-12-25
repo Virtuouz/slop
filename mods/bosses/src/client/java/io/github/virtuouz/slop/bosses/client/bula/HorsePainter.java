@@ -6,7 +6,6 @@ import io.github.virtuouz.slop.bosses.client.attack.Paint;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 
-
 /**
  * One row of the Pale Cavalcade: lanes of mist that thicken until the horses come, and the horses.
  * They are made of a few boxes and gallop by their age.
@@ -26,14 +25,21 @@ final class HorsePainter {
         int count = shape.getInt("lanes");
         Vec3 way = new Vec3(shape.getDouble("x"), 0, shape.getDouble("z"));
         Vec3 side = new Vec3(-way.z, 0, way.x).scale(2 * width);
-        Track[] lanes = WaveShapes.tracks(effect, () -> {
-            Track[] made = new Track[count];
-            for (int i = 0; i < count; i++) {
-                made[i] = new Track(effect.level(), at.add(side.scale(i - (count - 1) / 2.0)), way,
-                        shape.getDouble("length"));
-            }
-            return made;
-        });
+        Track[] lanes =
+                WaveShapes.tracks(
+                        effect,
+                        () -> {
+                            Track[] made = new Track[count];
+                            for (int i = 0; i < count; i++) {
+                                made[i] =
+                                        new Track(
+                                                effect.level(),
+                                                at.add(side.scale(i - (count - 1) / 2.0)),
+                                                way,
+                                                shape.getDouble("length"));
+                            }
+                            return made;
+                        });
         int warn = shape.getInt("warn");
         double run = Math.max(0, (age - warn) * shape.getDouble("speed"));
         for (int i = 0; i < count; i++) {
@@ -43,19 +49,41 @@ final class HorsePainter {
                 continue;
             }
             double thick = Paint.ease(age, 0, warn);
-            WaveShapes.strip(paint, paint.covering("bula_mist"), lane, run, end, width / 2, 0,
-                    age * 0.12, Paint.alpha(MIST, 0.35 + 0.5 * thick));
+            WaveShapes.strip(
+                    paint,
+                    paint.covering("bula_mist"),
+                    lane,
+                    run,
+                    end,
+                    width / 2,
+                    0,
+                    age * 0.12,
+                    Paint.alpha(MIST, 0.35 + 0.5 * thick));
             for (int edge : new int[] {-1, 1}) {
-                WaveShapes.strip(paint, paint.covering("bula_plain"), lane, run, end, 0.07,
-                        edge * width / 2, 0, Paint.alpha(EDGE, 0.85 * Paint.ease(age, 0, 5)));
+                WaveShapes.strip(
+                        paint,
+                        paint.covering("bula_plain"),
+                        lane,
+                        run,
+                        end,
+                        0.07,
+                        edge * width / 2,
+                        0,
+                        Paint.alpha(EDGE, 0.85 * Paint.ease(age, 0, 5)));
             }
             double seen = Paint.ease(age, warn - 5, warn + 2) * (1 - Paint.ease(run, end - 6, end));
             if (seen > 0) {
                 Vec3 foot = lane.at(run);
                 Vec3 next = lane.at(Math.min(end, run + 1));
-                Vec3 ahead = next.subtract(foot).lengthSqr() < 0.01
-                        ? way : next.subtract(foot).normalize().lerp(way, 0.5).normalize();
-                horse(paint, foot, ahead, age * 0.75 + i * 1.7,
+                Vec3 ahead =
+                        next.subtract(foot).lengthSqr() < 0.01
+                                ? way
+                                : next.subtract(foot).normalize().lerp(way, 0.5).normalize();
+                horse(
+                        paint,
+                        foot,
+                        ahead,
+                        age * 0.75 + i * 1.7,
                         seen * (0.25 + 0.75 * paint.clear(foot.add(0, 1.5, 0))));
             }
         }
@@ -83,7 +111,8 @@ final class HorsePainter {
             double swing = 0.95 * Math.sin(beat + (front ? 0 : 2.3) + (leg % 2) * 0.55);
             double hip = front ? 0.65 : -0.65;
             double out = leg % 2 == 0 ? 0.2 : -0.2;
-            Vec3 middle = new Vec3(hip + Math.sin(swing) * 0.55, 1.15 - Math.cos(swing) * 0.55, out);
+            Vec3 middle =
+                    new Vec3(hip + Math.sin(swing) * 0.55, 1.15 - Math.cos(swing) * 0.55, out);
             Boxes.box(brush, frame, middle, 0.17, 1.1, 0.17, swing, dark);
         }
     }

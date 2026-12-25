@@ -45,11 +45,25 @@ final class SkullPainter {
         double bob = glows || dives ? 0 : 0.08 * Math.sin(age * 0.3 + effect.getId());
         Boxes.Frame frame = Boxes.along(middle.add(0, bob, 0), to);
         int bone = Paint.alpha(-1, seen);
-        Boxes.box(paint.covering("bula_bone"), frame, new Vec3(-0.06, 0.08, shake), 0.62, 0.56,
-                0.62, 0, bone);
+        Boxes.box(
+                paint.covering("bula_bone"),
+                frame,
+                new Vec3(-0.06, 0.08, shake),
+                0.62,
+                0.56,
+                0.62,
+                0,
+                bone);
         double jaw = 0.12 + 0.5 * rage;
-        Boxes.box(paint.covering("bula_bone"), frame, new Vec3(0.05, -0.27 - 0.1 * rage, shake),
-                0.46, 0.13, 0.46, -jaw, bone);
+        Boxes.box(
+                paint.covering("bula_bone"),
+                frame,
+                new Vec3(0.05, -0.27 - 0.1 * rage, shake),
+                0.46,
+                0.13,
+                0.46,
+                -jaw,
+                bone);
         // The face, just before the box.
         Vec3 a = frame.at(0.262, 0.37, shake - 0.31);
         Vec3 b = frame.at(0.262, 0.37, shake + 0.31);
@@ -57,12 +71,21 @@ final class SkullPainter {
         Vec3 d = frame.at(0.262, -0.21, shake - 0.31);
         paint.covering("bula_skull").face(a, b, c, d, 0, 0, 1, 1, bone, bone);
         for (int side : new int[] {-1, 1}) {
-            paint.glowing("bula_glow").sprite(frame.at(0.3, 0.1, shake + side * 0.14),
-                    0.1 + 0.2 * rage, Paint.light(EMBER, (0.35 + 0.45 * rage) * seen));
+            paint.glowing("bula_glow")
+                    .sprite(
+                            frame.at(0.3, 0.1, shake + side * 0.14),
+                            0.1 + 0.2 * rage,
+                            Paint.light(EMBER, (0.35 + 0.45 * rage) * seen));
         }
         if (dives) {
-            paint.covering("bula_plain").band(middle, middle.subtract(moved.scale(3)), 0.5, 0.05,
-                    Paint.alpha(TRAIL, 0.5 * seen), Paint.alpha(TRAIL, 0));
+            paint.covering("bula_plain")
+                    .band(
+                            middle,
+                            middle.subtract(moved.scale(3)),
+                            0.5,
+                            0.05,
+                            Paint.alpha(TRAIL, 0.5 * seen),
+                            Paint.alpha(TRAIL, 0));
         }
     }
 
@@ -72,11 +95,21 @@ final class SkullPainter {
         for (int i = 0; i < PIECES; i++) {
             double turn = Math.PI * 2 * i / PIECES + Paint.random(effect.getId(), i);
             double out = since * (0.05 + 0.08 * Paint.random(effect.getId(), i + 50));
-            Vec3 at = middle.add(Math.cos(turn) * out, 0.1 * since - 0.022 * since * since,
-                    Math.sin(turn) * out);
+            Vec3 at =
+                    middle.add(
+                            Math.cos(turn) * out,
+                            0.1 * since - 0.022 * since * since,
+                            Math.sin(turn) * out);
             Vec3 way = new Vec3(Math.cos(turn), 0, Math.sin(turn));
-            Boxes.box(paint.covering("bula_bone"), Boxes.upright(at, way), Vec3.ZERO, 0.24, 0.2,
-                    0.16, since * 0.5 + i, Paint.alpha(-1, left * seen));
+            Boxes.box(
+                    paint.covering("bula_bone"),
+                    Boxes.upright(at, way),
+                    Vec3.ZERO,
+                    0.24,
+                    0.2,
+                    0.16,
+                    since * 0.5 + i,
+                    Paint.alpha(-1, left * seen));
         }
     }
 }

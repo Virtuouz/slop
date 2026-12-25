@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The binding. A ring of his golden ribbons lies around each player and draws together. Whoever is
- * still in it can't walk for a while, for longer if they fight alone. It doesn't hurt: what hurts is
- * what he does next.
+ * still in it can't walk for a while, for longer if they fight alone. It doesn't hurt: what hurts
+ * is what he does next.
  */
 final class BindingAttack extends BulaAttack<BindingAttack.Numbers> {
     /**
@@ -88,8 +88,7 @@ final class BindingAttack extends BulaAttack<BindingAttack.Numbers> {
         double radius = settings.radius();
         List<LivingEntity> in =
                 victims(new AABB(at, at).inflate(radius, HIGH, radius)).stream()
-                        .filter(one ->
-                                one.position().subtract(at).horizontalDistance() <= radius)
+                        .filter(one -> one.position().subtract(at).horizontalDistance() <= radius)
                         .toList();
         if (in.isEmpty()) {
             ring.stage(EMPTY);

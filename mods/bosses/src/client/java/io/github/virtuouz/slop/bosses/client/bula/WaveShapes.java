@@ -8,7 +8,6 @@ import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import net.minecraft.world.phys.Vec3;
 
-
 /** What Bula's blade, rings and lanes are drawn with. */
 final class WaveShapes {
     private WaveShapes() {}
@@ -27,8 +26,15 @@ final class WaveShapes {
      * @param shift to the right of the track
      */
     static void strip(
-            Paint paint, Paint.Brush brush, Track track, double from, double to,
-            double half, double shift, double run, int color) {
+            Paint paint,
+            Paint.Brush brush,
+            Track track,
+            double from,
+            double to,
+            double half,
+            double shift,
+            double run,
+            int color) {
         int columns = Math.max(1, (int) Math.ceil(half));
         for (double s = from; s < to; s += 1) {
             double next = Math.min(to, s + 1);
@@ -40,16 +46,19 @@ final class WaveShapes {
                         beside(paint, track, s, right),
                         beside(paint, track, next, right),
                         beside(paint, track, next, left),
-                        left / 4, (s - run) / 4, right / 4, (next - run) / 4,
-                        color, color);
+                        left / 4,
+                        (s - run) / 4,
+                        right / 4,
+                        (next - run) / 4,
+                        color,
+                        color);
             }
         }
     }
 
     static Vec3 beside(Paint paint, Track track, double along, double right) {
         Vec3 way = way(track);
-        return paint.onGround(
-                track.at(along).add(-way.z * right, 0, way.x * right), 0.08);
+        return paint.onGround(track.at(along).add(-way.z * right, 0, way.x * right), 0.08);
     }
 
     static Vec3 way(Track track) {

@@ -33,8 +33,14 @@ final class Boxes {
 
     /** A box turned about its middle in the plane of its run. */
     static void box(
-            Paint.Brush brush, Frame frame, Vec3 middle, double long_, double high, double wide,
-            double turn, int color) {
+            Paint.Brush brush,
+            Frame frame,
+            Vec3 middle,
+            double long_,
+            double high,
+            double wide,
+            double turn,
+            int color) {
         Vec3[] p = new Vec3[8];
         double cos = Math.cos(turn);
         double sin = Math.sin(turn);
@@ -42,9 +48,15 @@ final class Boxes {
             double x = ((i & 1) == 0 ? -0.5 : 0.5) * long_;
             double y = ((i & 2) == 0 ? -0.5 : 0.5) * high;
             double z = ((i & 4) == 0 ? -0.5 : 0.5) * wide;
-            p[i] = frame.at(middle.x + x * cos - y * sin, middle.y + x * sin + y * cos, middle.z + z);
+            p[i] =
+                    frame.at(
+                            middle.x + x * cos - y * sin,
+                            middle.y + x * sin + y * cos,
+                            middle.z + z);
         }
-        int[][] faces = {{2, 3, 1, 0}, {6, 7, 5, 4}, {2, 3, 7, 6}, {0, 1, 5, 4}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+        int[][] faces = {
+            {2, 3, 1, 0}, {6, 7, 5, 4}, {2, 3, 7, 6}, {0, 1, 5, 4}, {0, 2, 6, 4}, {1, 3, 7, 5}
+        };
         for (int[] f : faces) {
             brush.face(p[f[0]], p[f[1]], p[f[2]], p[f[3]], 0, 0, 1, 1, color, color);
         }
