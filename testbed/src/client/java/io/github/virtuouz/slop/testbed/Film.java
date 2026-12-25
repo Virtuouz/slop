@@ -1,0 +1,123 @@
+package io.github.virtuouz.slop.testbed;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.Util;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Films the real game for {@link BossShots}, three pictures a tick, which makes 60 for each second
+ * of the game. With {@code /tick rate} the game is slowed until the computer can draw that many.
+ *
+ * <p>{@code view own} looks through the player's eyes and {@code view <x> <y> <z> <x> <y> <z>} from
+ * the first place to the second. {@code film <name> <ticks>} films into {@code film/<name>}.
+ */
+public final class Film {
+    /** Where the camera is and what it looks at. */
+    public record View(Vec3 eye, Vec3 at) {}
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("film");
+    private static final int PER_TICK = 3;
+    private static final int OWN_FOV = 70;
+    private static final int VIEW_FOV = 60;
+    private static final AtomicInteger UNSAVED = new AtomicInteger();
+
+    @Nullable private static View view;
+    @Nullable private static String name;
+    private static int ticks;
+    private static int frame;
+    private static int frames;
+    private static int late;
+
+    private Film() {}
+
+    static void tick() {
+        ticks++;
+    }
+
+    /** Whether the step was one of this class's. */
+    static boolean run(Minecraft game, String line) {
+        String[] parts = line.split(" ");
+        if (line.equals("view own")) {
+            view = null;
+            game.options.setCameraType(CameraType.FIRST_PERSON);
+            game.options.fov().set(OWN_FOV);
+        } else if (line.startsWith("view ")) {
+            view = new View(point(parts, 1), point(parts, 4));
+            // Any that is not the player's own: this one draws the player too.
+            game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            game.options.fov().set(VIEW_FOV);
+        } else if (line.startsWith("film ")) {
+            name = parts[1];
+            ticks = 0;
+            frame = 0;
+            late = 0;
+            frames = Integer.parseInt(parts[2]) * PER_TICK;
+            folder(name).mkdirs();
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    private static Vec3 point(String[] parts, int from) {
+        return new Vec3(
+                Double.parseDouble(parts[from]),
+                Double.parseDouble(parts[from + 1]),
+                Double.parseDouble(parts[from + 2]));
+    }
+
+    private static File folder(String of) {
+        return new File(System.getProperty("slop.shots.folder"), "film/" + of);
+    }
+
+    static boolean busy() {
+        return name != null || UNSAVED.get() > 0;
+    }
+
+    @Nullable
+    public static View view() {
+        return view;
+    }
+
+    /** A frame of the game has been drawn. */
+    public static void drawn() {
+        Minecraft game = Minecraft.getInstance();
+        if (name == null || game.player == null) {
+            return;
+        }
+        double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
+        // If the last one took too long, this picture stands in for those missed.
+        for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
+            late += i > 0 ? 1 : 0;
+            save(game, new File(folder(name), String.format("%05d.png", frame++)));
+        }
+        if (frame >= frames) {
+            LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
+            name = null;
+        }
+    }
+
+    private static void save(Minecraft game, File file) {
+        var image = Screenshot.takeScreenshot(game.getMainRenderTarget());
+        UNSAVED.incrementAndGet();
+        Util.ioPool()
+                .execute(() -> {
+                    try (image) {
+                        image.writeToFile(file);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    } finally {
+                        UNSAVED.decrementAndGet();
+                    }
+                });
+    }
+}

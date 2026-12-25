@@ -60,8 +60,8 @@ public final class WorkbenchGameTest implements FabricGameTest {
                     menu.getSlot(WEAPON).set(hammer);
                     menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 10));
 
-                    // 6% for the handle, 12% for Bleeding.
-                    double budget = 16.32;
+                    // 6% for the handle, 12% for Bleeding, and what is left a tenth less in bone.
+                    double budget = 16.32 * 0.9;
                     near(helper, budget * 0.82 * 1.1 / 0.8, damage(hammer), "Before");
 
                     helper.assertTrue(press(helper, player, "short_haft"), "Refused");

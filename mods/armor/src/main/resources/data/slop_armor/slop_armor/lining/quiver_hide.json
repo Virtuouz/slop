@@ -1,0 +1,8 @@
+{
+  "does": "spare_arrows",
+  "amount": 0.5,
+  "material": {
+    "item": "minecraft:leather"
+  },
+  "cost": 6
+}

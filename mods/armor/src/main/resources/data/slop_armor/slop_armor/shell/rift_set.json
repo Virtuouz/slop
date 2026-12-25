@@ -1,0 +1,17 @@
+{
+  "look": "slop_armor:rift_set",
+  "weight": "light",
+  "repair": {
+    "item": "minecraft:ender_pearl"
+  },
+  "two_pieces": {
+    "type": "slop_armor:thin_place",
+    "blocks": 4,
+    "rests": 10
+  },
+  "four_pieces": {
+    "type": "slop_armor:open_rift",
+    "open": 4,
+    "radius": 1.25
+  }
+}

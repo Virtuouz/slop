@@ -8,6 +8,7 @@
     "main": ["io.github.virtuouz.slop.testbed.stress.Stress"],
     "client": ["io.github.virtuouz.slop.testbed.BossShots"]
   },
+  "mixins": [{ "config": "slop_testbed.film.mixins.json", "environment": "client" }],
   "depends": {
     "slop_core": "*"
   }

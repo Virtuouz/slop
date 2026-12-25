@@ -18,7 +18,7 @@ Whoever changes what a player sees, meets or reads updates the wiki **in the sam
    again and commit the files.
 2. Run `node wiki/build.mjs` and do what it says.
 3. Read the texts about what you changed. Are they still true? The build can't tell.
-4. If a clip shows it, `node wiki/clips.mjs` says whether it is outdated.
+4. If a picture or clip shows it, `node wiki/clips.mjs` says whether it is outdated. Then [film it again](#clips).
 
 If there is nothing to change, say so in the description of the pull request, with a reason:
 
@@ -43,6 +43,7 @@ it. One to three sentences for an ability.
 | `weapons/<type>.md` | One kind of weapon: when to take it, its combo and its heavy attack |
 | `gear/parts.md`, `gear/gems.md` | Every blade, head and handle, and every gem |
 | `gear/weapon_effects.md`, `gear/armor_effects.md` | Every effect |
+| `gear/sets.md` | The named armor sets: each shell, its bonuses for two and four pieces, each lining |
 | `gear/planned.md` | Gear that isn't in the game yet, each with its issue |
 | `gear/<page>.md` | The other pages about gear, a text for each heading |
 | `mods/<folder>.md` | One mod, or the core |
@@ -91,7 +92,8 @@ Names, tiers, health, damage, loot and sizes come from the project and need no t
 | `color` | mobs, bosses, weapons, pages | The color behind it |
 | `met` | bosses | `world` if players meet it in a normal world, else `command` |
 | `material` | `gear/weapons.md` | The material that the pictures of weapons show |
-| `issues`, `page` | `gear/planned.md` | Its issue, and the page about gear that shows it. Remove the text once the issue is closed: it is hidden then, and the build reminds you |
+| `issues`, `page` | `gear/sets.md` | The named armor sets: each shell, its bonuses for two and four pieces, each lining |
+| `gear/planned.md` | Its issue, and the page about gear that shows it. Remove the text once the issue is closed: it is hidden then, and the build reminds you |
 | `forms` | bosses, `look_` texts | Names of the model's stages |
 | `under` | bosses | Another look that is drawn together with it |
 | `animation` | abilities | The animation that shows it, if it isn't called like the ability |
@@ -123,6 +125,9 @@ and when to take it, not how it looks: looks come from parts and materials, and 
 
 **An item.** Trophies and named weapons are found by themselves and only need a text in `items.md`.
 For a new kind of item, add where its files are to `lib/facts.mjs`, next to the other two.
+
+**A shell or a lining of our armor.** Its files in `mods/armor` are found by themselves. The build says
+which texts are missing in `gear/sets.md`. The models come from `shell_models`, on a plain figure.
 
 **A page.** Add `texts/pages/<address>.md` with a `title:` and a `state:`. Link it from another page.
 
@@ -171,15 +176,25 @@ readers, not from those who dig.
 
 ## Clips
 
-An ability shows "Clip follows" until there is a clip of it, filmed in the real game. A clip is three
-files in `wiki/clips`, named like the ability's place: `morwenna/dance.json`, `creeper/cinder_spit.json`,
+An ability shows a clip filmed in the real game. Until there is one it shows a picture, taken there too,
+and says that the clip follows. All are filmed with one command, which also writes the files below:
+
+```sh
+testbed/film/wiki.py film morwenna/dance     # films it, and leaves a sheet to look at
+testbed/film/wiki.py still morwenna/dance    # cuts the picture
+testbed/film/wiki.py clip morwenna/dance     # cuts the clip and the picture
+```
+
+[testbed/film/README.md](../testbed/film/README.md) explains it. In `wiki/clips` are the picture, of 60 KB
+or less, and a description, named like the ability's place: `morwenna/dance.json`, `creeper/cinder_spit.json`,
 or `creeper/netherite/fissure.json` where the two bosses of a family need one each. Weapons have
-`sword/combo.json` and `sword/heavy.json`.
+`sword/combo.json` and `sword/heavy.json`, keywords `keywords/storm.json`. A keyword that shows nothing
+needs none.
 
 ```json
 {
   "video": "dance.mp4",
-  "still": "dance.jpg",
+  "still": "dance.webp",
   "width": 960,
   "height": 540,
   "filmed": "2026-12-25",
@@ -187,15 +202,27 @@ or `creeper/netherite/fissure.json` where the two bosses of a family need one ea
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/Dance.java",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance"
   ],
-  "fingerprint": "0123456789abcdef"
+  "fingerprint": "0123456789abcdef",
+  "asset": "morwenna-dance-1a2b3c4d.mp4",
+  "sha256": "…"
 }
 ```
 
-- `from` lists what the clip was filmed from: files, or a part of a JSON file after `#`. When one of
-  them changes, the fingerprint no longer fits and the page marks the clip as outdated.
+- Without `video`, `asset` and `sha256` it is a picture alone.
+- `from` lists what it was filmed from: files, a part of a JSON file after `#`, or a class of a Java file
+  after `#`. When one of them changes, the fingerprint no longer fits and the page marks it as outdated.
 - `node wiki/clips.mjs stamp morwenna/dance` writes the date and the fingerprint after filming.
-- `node wiki/clips.mjs` lists the clips that are missing or outdated.
-- Videos and stills may be in another folder with the same names: `node wiki/build.mjs --media <folder>`.
+- `node wiki/clips.mjs` lists what is missing or outdated, and what has only a picture.
+- **Videos aren't in the project**, as each new version would stay in its history. They are attached to
+  the release `wiki-clips` on GitHub, as `asset`, with a part of their checksum in the name. Upload them
+  before the change is merged; `wiki.py` puts them into `testbed/build/film/wiki/release`:
+  `gh release upload wiki-clips testbed/build/film/wiki/release/*.mp4 --clobber`. Don't delete old
+  ones as long as an older version of the site may be built.
+- `node wiki/clips.mjs fetch` gets the videos into `build/wiki-clips`, and checks each against `sha256`.
+  GitHub does it before every build. If one is missing, the page shows its picture, and the build only
+  warns. `--media <folder>` builds with videos and pictures from elsewhere.
+- What is behind a veil gets an address on the site that says nothing. The names in the project and in
+  the release are public.
 
 Clips play without sound while they can be seen, and only on demand for those who prefer less motion.
 Sounds of the game don't belong on the site; neither do its textures or models.
@@ -205,6 +232,7 @@ Sounds of the game don't belong on the site; neither do its textures or models.
 | | |
 |---|---|
 | `build.mjs` | The command. `--out`, `--port`, `--media`, `--refresh-issues` |
+| `clips.mjs` | Lists, stamps and fetches clips |
 | `lib/` | Reads facts, texts, models, issues and clips, and writes the pages |
 | `site/` | What the browser gets: styles, search and the 3D view |
 | `facts/` | What only exists in code, written by the four `WikiFactsTest`, by `WikiFactsGameTest` (settings and commands) and by `WikiPlacesTest` |

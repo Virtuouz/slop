@@ -1,0 +1,13 @@
+{
+  "still": "grasping_dead.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_nether_star.animation.json#animations/grasping_dead",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#GraspingDead"
+  ],
+  "fingerprint": "cb9c33fbe8049a00"
+}

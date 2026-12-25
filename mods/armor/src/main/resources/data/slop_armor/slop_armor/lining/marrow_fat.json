@@ -1,0 +1,8 @@
+{
+  "does": "store_food",
+  "amount": 10,
+  "material": {
+    "item": "minecraft:bone_meal"
+  },
+  "cost": 16
+}

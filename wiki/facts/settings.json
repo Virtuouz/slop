@@ -375,6 +375,8 @@
       "cost_max": 40.0,
       "cost_per_damage": 1.0,
       "guard_break_seconds": 1.0,
+      "max_reduction": 0.8,
+      "min_cost_factor": 0.5,
       "move_speed": 0.5,
       "perfect_seconds": 0.25,
       "perfect_stagger": 15.0,

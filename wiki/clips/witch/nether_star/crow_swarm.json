@@ -1,0 +1,13 @@
+{
+  "still": "crow_swarm.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_nether_star.animation.json#animations/crow_swarm",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HexmotherMoves.java#CrowSwarm"
+  ],
+  "fingerprint": "f3b58aa1e3afb5b1"
+}

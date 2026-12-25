@@ -12,6 +12,8 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *
  * @param costBase what every block costs, before the damage
  * @param costPerDamage added for each point of damage prevented
+ * @param minCostFactor the least that armor and weapon together leave of a weapon block's cost
+ * @param maxReduction the most that a weapon's block prevents with their help
  * @param shieldCostFactor the part of the cost a shield pays
  * @param shieldAngle never below vanilla's 180, so that a shield is never worse
  * @param moveSpeed the speed while blocking with a weapon, as a part of the normal one
@@ -20,6 +22,8 @@ public record BlockSettings(
         double costBase,
         double costPerDamage,
         double costMax,
+        double minCostFactor,
+        double maxReduction,
         double shieldCostFactor,
         double shieldAngle,
         double perfectSeconds,
@@ -29,7 +33,7 @@ public record BlockSettings(
         double moveSpeed,
         double perfectStagger) {
     public static final BlockSettings DEFAULT =
-            new BlockSettings(5, 1, 40, 0.5, 180, 0.25, 0.35, 0.5, 1, 0.5, 15);
+            new BlockSettings(5, 1, 40, 0.5, 0.8, 0.5, 180, 0.25, 0.35, 0.5, 1, 0.5, 15);
 
     public static final Codec<BlockSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -40,6 +44,10 @@ public record BlockSettings(
                                             .forGetter(BlockSettings::costPerDamage),
                                     of("cost_max", 0, 10_000, DEFAULT.costMax())
                                             .forGetter(BlockSettings::costMax),
+                                    of("min_cost_factor", 0, 1, DEFAULT.minCostFactor())
+                                            .forGetter(BlockSettings::minCostFactor),
+                                    of("max_reduction", 0, 1, DEFAULT.maxReduction())
+                                            .forGetter(BlockSettings::maxReduction),
                                     of("shield_cost_factor", 0, 1, DEFAULT.shieldCostFactor())
                                             .forGetter(BlockSettings::shieldCostFactor),
                                     of("shield_angle", 180, 360, DEFAULT.shieldAngle())

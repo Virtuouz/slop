@@ -1,0 +1,17 @@
+{
+  "still": "nun_ember.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/EmberBall.java"
+  ],
+  "fingerprint": "b841c64dbc91a69e",
+  "video": "nun_ember.mp4",
+  "asset": "morwenna-nun_ember-0644e0ed.mp4",
+  "sha256": "0644e0edc487e6a7a1ef42f00c776326bf5dd94d1d0725efb2cf15dc904b8a10"
+}
