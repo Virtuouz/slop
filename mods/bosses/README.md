@@ -215,16 +215,17 @@ Their spells are under `morwenna.nuns` in the config: `spell_range`, `ember_dama
 
 ## Lightning
 
-Celophane's quick attack (#184), between the large ones. Only the bolts are quick: she takes 1.8
-seconds to lift a hand (#278). Then a ring shows on the ground and light swells in her palm. 0.8
-seconds after the ring she turns the hand over, and a bolt strikes there. A few steps are enough to
-get out.
+Celophane's quick attack (#184), between the large ones. Only the bolts are quick: a wave runs through
+her arm for 1.8 seconds and ends in a pointing finger (#278). The moment the finger arrives, a ring
+shows on the ground there, and a light grows at the fingertip. 0.8 seconds later a bolt strikes. A
+few steps are enough to get out.
 
-- One strike every 4 seconds at first. From her second phase on, three in a row, each aimed where the
-  player is heading: go on as you are and you are hit. One hand hands over to the other, the next
-  rising while the last one sinks.
-- After the last strike both hands take 2 seconds to sink home. With pauses too short for that they
-  stay up.
+- One strike every 4 seconds at first, with the hand on your side; straight ahead of her they take
+  turns. From her second phase on she conducts three in a row with both hands, each aimed where the
+  player is heading: go on as you are and you are hit. The hands point in turn, so the one that is
+  coming shows where and when the next falls.
+- After the last strike she cuts it off with a gesture, and her hands sink home (2 to 3 seconds).
+  With pauses too short for that a single hand stays up and points anew.
 - With several players she takes turns, and no one ever has two rings waiting for them.
 - 9 damage, less with armor. It isn't the game's lightning: no fire, no block changes, rods don't
   draw it.

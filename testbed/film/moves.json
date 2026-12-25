@@ -64,35 +64,29 @@
     }
   },
   "moves": {
-    "celophane_lightning": {
+    "celophane_point_left": {
       "boss": "celophane",
       "time": "night",
-      "start": { "0": ["slop_bosses lightning {ahead 17}"] },
-      "ticks": 96,
-      "old": { "start": { "36": ["slop_bosses lightning {ahead 17}"] } }
+      "start": { "0": ["slop_bosses lightning {ahead 17 left 11}"] },
+      "ticks": 100
     },
-    "celophane_lightning_row": {
+    "celophane_point_right": {
       "boss": "celophane",
       "time": "night",
-      "start": { "0": ["slop_bosses lightning {ahead 17} 3"] },
-      "ticks": 132,
-      "old": {
-        "start": {
-          "36": ["slop_bosses lightning {ahead 17}"],
-          "53": ["slop_bosses lightning {ahead 17}"],
-          "70": ["slop_bosses lightning {ahead 17}"]
-        }
-      }
+      "start": { "0": ["slop_bosses lightning {ahead 17 right 11}"] },
+      "ticks": 100
     },
-    "celophane_lightning_hit": {
+    "celophane_conduct": {
       "boss": "celophane",
       "time": "night",
       "start": {
-        "0": ["slop_bosses lightning {ahead 17} 3"],
-        "44": ["damage @e[type=slop_bosses:celophane,limit=1] 5 minecraft:player_attack by @p"],
-        "74": ["slop_bosses weak"]
+        "0": [
+          "slop_bosses lightning {ahead 18 right 10}",
+          "slop_bosses lightning {ahead 18 left 10}",
+          "slop_bosses lightning {ahead 14}"
+        ]
       },
-      "ticks": 132
+      "ticks": 150
     },
     "morwenna_dance": {
       "boss": "morwenna",

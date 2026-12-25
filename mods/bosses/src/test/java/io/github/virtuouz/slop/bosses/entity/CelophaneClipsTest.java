@@ -32,11 +32,26 @@ class CelophaneClipsTest {
     /** The clips of her lightning that follow each other, for a hand and the other one. */
     private static final List<List<String>> FOLLOW =
             List.of(
-                    List.of("raise_%s", "first_%s"),
-                    List.of("first_%s", "pass_%o"),
-                    List.of("first_%s", "down_%s"),
-                    List.of("pass_%s", "pass_%o"),
-                    List.of("pass_%s", "down_%s"));
+                    List.of("wave_%s", "hold_%s"),
+                    List.of("reach_%s", "hold_%s"),
+                    List.of("hold_%s", "again_%s"),
+                    List.of("again_%s", "hold_%s"),
+                    List.of("hold_%s", "down_%s"),
+                    // Both hands, named by the one that gives the beat.
+                    List.of("upbeat_%s", "open_%s"),
+                    List.of("open_%s", "cross_%s"),
+                    List.of("cross_%s", "sweep_%s"),
+                    List.of("sweep_%s", "cross_%s"),
+                    List.of("open_%s", "last_%s_other"),
+                    List.of("sweep_%s", "last_%s_other"),
+                    List.of("cross_%s", "last_%s_beat"),
+                    List.of("last_%s_beat", "cut_%s_beat"),
+                    List.of("last_%s_other", "cut_%s_other"));
+
+    /** The first and the last of them: she stands before and after. */
+    private static final List<String> BEGIN = List.of("wave_%s", "reach_%s", "upbeat_%s");
+
+    private static final List<String> END = List.of("down_%s", "cut_%s_beat", "cut_%s_other");
 
     /** They follow without blending, so a difference would be a jump. In degrees and pixels. */
     @Test
@@ -44,18 +59,21 @@ class CelophaneClipsTest {
         JsonObject clips = clips();
         List<String> jumps = new ArrayList<>();
         for (String hand : List.of("left", "right")) {
-            String other = hand.equals("left") ? "right" : "left";
             for (List<String> pair : FOLLOW) {
                 String[] names =
                         pair.stream()
                                 .map(name -> "lightning_" + name)
-                                .map(name -> name.replace("%s", hand).replace("%o", other))
+                                .map(name -> name.replace("%s", hand))
                                 .toArray(String[]::new);
                 compare(clips, names[0], true, names[1], jumps);
             }
             // And home again: standing begins where they end.
-            compare(clips, "lightning_down_" + hand, true, "idle", jumps);
-            compare(clips, "lightning_raise_" + hand, false, "idle", jumps);
+            for (String name : END) {
+                compare(clips, "lightning_" + name.replace("%s", hand), true, "idle", jumps);
+            }
+            for (String name : BEGIN) {
+                compare(clips, "lightning_" + name.replace("%s", hand), false, "idle", jumps);
+            }
         }
         assertTrue(jumps.isEmpty(), "Jumps: " + jumps);
     }
@@ -76,7 +94,9 @@ class CelophaneClipsTest {
                         apart = Math.abs(Math.IEEEremainder(apart, 360));
                     }
                     // The light in a hand has no size at a seam, wherever it is.
-                    if (apart > 0.6 && !bone.startsWith("glow_")) {
+                    // How far she points at the place is told by a height of up to one pixel.
+                    double most = bone.startsWith("aim_") ? 0.05 : 0.6;
+                    if (apart > most && !bone.startsWith("glow_")) {
                         jumps.add(from + " to " + to + ": " + bone + " " + channel + " " + apart);
                     }
                 }

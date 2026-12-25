@@ -72,7 +72,8 @@ def script(jobs, places, rate, views):
     for name, move in jobs:
         place = places.get(move.get("boss"), {}) | {k: move[k] for k in ("height", "stand", "spawn", "setup") if k in move}
         tall, stand = place["height"], place["stand"]
-        fill = lambda text: re.sub(r"\{ahead ([\d.]+)\}", lambda m: f"0.5 {GROUND} {0.5 + float(m[1])}", text)
+        fill = lambda text: re.sub(r"\{ahead ([\d.]+)(?: (left|right) ([\d.]+))?\}", lambda m:
+                                   f"{0.5 + float(m[3] or 0) * (1 if m[2] == 'left' else -1)} {GROUND} {0.5 + float(m[1])}", text)
         # Single animations of one boss are filmed one after the other without spawning it again.
         again = move.get("single") and there == move["boss"]
         there = move["boss"] if move.get("single") else None

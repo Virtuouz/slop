@@ -54,6 +54,7 @@ public record Look(
     /** The prefix of the bones that only the overlay draws. */
     public static final String OVERLAY_BONES = "over_";
 
+    private static final Pattern LIFTS = Pattern.compile("lightning_(wave|reach|upbeat)_");
     private static final Pattern CHANGE = Pattern.compile("change_(\\d{1,2})_(\\d{1,2})");
 
     /**
@@ -203,9 +204,10 @@ public record Look(
      * flinch, has to start at once, or most of it would be lost.
      */
     public static int blendTicks(String animation) {
-        // Celophane's conducting: each clip goes on where the one before it ends.
+        // Celophane's lightning: each clip goes on where the one before it ends, but for those that
+        // lift her hands out of whatever she did.
         if (animation.startsWith("lightning_")) {
-            return animation.startsWith("lightning_raise") ? 6 : 0;
+            return LIFTS.matcher(animation).lookingAt() ? 6 : 0;
         }
         return switch (animation) {
             case "hurt", "weak_hurt", "sink", "rise", "dance" -> 0;
@@ -218,6 +220,10 @@ public record Look(
      * that a blow brings down, take longer to come home than a small change of pose.
      */
     public static int blendTicks(String before, String animation) {
+        // A row that ends with its first strike, for want of players: no clips are made for that.
+        if (before.startsWith("lightning_upbeat") && animation.startsWith("lightning_last")) {
+            return 6;
+        }
         boolean raised = before.startsWith("lightning_") && !before.startsWith("lightning_down");
         return raised && !animation.startsWith("lightning_") ? 12 : blendTicks(animation);
     }

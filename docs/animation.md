@@ -29,7 +29,8 @@ her raised hands, left and right in turn. Why it works:
 3. **Size sets the pace.** Something large never twitches. A bolt may be fast while the one who calls it
    is calm: start the body long before the effect rather than hurry it.
 4. **It belongs to this boss.** Say in one sentence who is moving and how, before setting a key. If
-   another boss could do the same movement, look for a better one.
+   another boss could do the same movement, look for a better one. See
+   [everyone's language](#everyone-has-a-language-of-their-own).
 5. **Moves join up.** A move starts in the pose the body is in. Strikes in a row flow into each other: one
    hand rises while the other sinks, and nobody goes back to standing in between.
 6. **Standing still is alive.** Breath, weight from foot to foot, hair and cloth, each with its own length
@@ -66,28 +67,81 @@ These are for finding what is wrong, not proof that something is right. Look at 
 - Blending is a straight line to the first pose of the next clip, and that clip waits meanwhile. It hides
   a small difference, not a large one. `Look.blendTicks` in `mods/bosses` has the times.
 - With a blend of 0, the next clip must begin in the pose, and at the speed, in which the last one ends.
-  `CelophaneClipsTest` checks this for her lightning. The simplest way: work out one long movement and cut
-  clips out of it, as `celophane_lightning.mjs` does.
+  `CelophaneClipsTest` checks this for her lightning. The simplest way: name the poses, and have every clip
+  begin and end in one of them where the movement rests for an instant, as `celophane_lightning.mjs` does.
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so
   change both.
 
+## Everyone has a language of their own
+
+The dance taught us how a movement is made. It did not teach us what others should do. The first lightning
+for Celophane kept every rule and still failed: arms spread, both hands rising, the body swaying. That was
+Morwenna in Celophane's gown. So every boss has a language, one sentence long, and **no boss may borrow
+another's**. Take the timing from the example, never the gestures.
+
+These two are the owner's:
+
+| Boss | Language |
+| --- | --- |
+| Morwenna | **She dances.** Her whole body calls: hips against arms, turns, a train that follows |
+| Celophane | **She commands, by hand and finger.** The body stays calm. One finger is enough, and later she conducts |
+
+These are suggestions, taken from who they are, until the owner has judged them:
+
+| Boss or family | Language |
+| --- | --- |
+| Aveline | **She fences with a scythe.** Exact steps on pointed feet and a hero's salute; the more the growth has of her, the more an arm acts before she does |
+| Ondine | **She flutters and settles.** Never a straight line: she drifts, stops dead in the air and opens her wings like eyes; the tail behind her always wants something else |
+| Frater 474 | **He performs a rite.** Few, square, equal gestures with a pause after each, hands back in the sleeves; his brothers do the same a moment later, or wrongly |
+| Bula | **He juggles.** Many hands, each busy with its own thing, about a body that hovers without moving; when he means it, all hands stop at once |
+| Zombies | **They haul.** Dead weight is dragged up and let fall; the body follows the load, never the other way round |
+| Skeletons | **They recite.** Students of magic: a sign drawn in the air joint by joint, held to be read, and then the bones click into place |
+| Creepers | **They hold it in.** Everything draws inward, shivers and swells; the release is the only wide movement they have |
+| Spiders | **They feel their way.** One leg tests, the rest are still; then all of them at once |
+| Endermen | **They are simply elsewhere.** Long stillness, a head that tilts too far, and no way seen between two poses |
+| Witches | **They stir.** Round movements close to the body, from the wrist, with things picked, dropped in and offered |
+| Evokers | **They preside.** An upright body and lifted, open palms: they give the sign, and others do the work |
+
 ## The sample: Celophane's lightning
 
-She is 40 blocks tall, ancient and calm. She doesn't throw lightning; she lifts a hand and the sky answers.
+She is 40 blocks tall, ancient and calm. She doesn't throw lightning; she points, and the sky obeys.
+
+**One hand**, in her first phase. It is the hand on the side of whoever she means; straight ahead they take
+turns. The other arm hangs still, and body and head hardly move.
 
 | Clip | Length | What happens |
 | --- | --- | --- |
-| `lightning_raise_*` | 1.5 s | Her weight goes over, the elbow leads, the hand opens finger by finger. No ring yet |
-| `lightning_first_*` | 0.8 s | The ring shows. Light swells in her hand, leaves it upward, and she turns the hand over. The bolt falls at the end |
-| `lightning_pass_*` | 0.8 s | The next strike: the other hand comes up as this one sinks |
-| `lightning_down_*` | 2.1 s | Both hands sink home and she breathes out |
+| `lightning_wave_*` | 1.5 s | A wave runs from the shoulder through elbow, wrist and fingers, over her shoulder and down into the point. The first finger stays out, the others fold |
+| `lightning_reach_*` | 1.5 s | Another way there, from across her waist. One time in three |
+| `lightning_hold_*` | 0.8 s | The ring shows as the finger arrives, and the finger stays on it. A light at its tip grows; the wrist tips down, and the bolt falls |
+| `lightning_again_*` | 0.8 s | With short pauses: round and into the point anew |
+| `lightning_down_*` | 2.1 s | The elbow sinks, the hand floats after it |
 
-`LightningStrikes` strings them together. The old clip was 0.76 s for everything, and her hand crossed
-6.6 body heights a second. Now nothing is faster than 1.3, and the warning is as long as before.
+**Both hands**, for a row. She conducts, and the strikes are the music. `*` is the hand that gives the beat.
+
+| Clip | Length | What happens |
+| --- | --- | --- |
+| `lightning_upbeat_*` | 1.5 s | The beat hand waves into the first cue; the other waits low with an open palm |
+| `lightning_open_*` | 0.8 s | First strike. The other hand draws the sound up and points: second cue |
+| `lightning_cross_*` | 0.8 s | Second strike. The beat hand goes across her and high over into the third cue, the largest movement |
+| `lightning_sweep_*` | 0.8 s | In longer rows: the other hand sweeps out wide and points |
+| `lightning_last_*` | 0.8 s | The last strike. The hand that isn't pointing is drawn up |
+| `lightning_cut_*` | 2.8 s | The hand that struck is gathered in and cuts it off, flat to the side; the raised one closes. Silence, then both sink |
+
+What to take from it:
+
+- **A clip runs from cue to cue.** A cue is the instant a finger arrives, and also the instant the ring
+  appears. `LightningStrikes` stretches clips to the time between two cues, so the hands always tell the truth.
+- **The snap comes last.** The wave takes 1.2 s, the way into the point 0.3 s (rule 8).
+- **The hand reads against the sky.** With a stretched arm, whoever she points at saw the hand in front of
+  her gown and nothing else. The elbow stays high beside her, and only the forearm points.
+- **She really points there.** A clip can't know where a player stands. The bone `aim_*` tells how much of
+  the turn towards the true place is made (its height, 0 to 1), and `Aim` in the client turns the forearm.
+  Any model with `aim_*` and `aim_*_at` can use it, together with `Boss.aim`.
 
 ## Filming a move
 
-    testbed/film/film.py celophane_lightning --old origin/main
+    testbed/film/film.py celophane_conduct --old origin/main
 
 films it in the real game, with its effects, from the front, from the side and through the eyes of a player
 who stands where players stand. It starts the game by itself and needs a screen (or Xvfb) and ffmpeg.
@@ -102,7 +156,7 @@ In `testbed/build/film` (or `--out`) it leaves:
 
 | To film | Name |
 | --- | --- |
-| A move of `testbed/film/moves.json` | `celophane_lightning_row` |
+| A move of `testbed/film/moves.json` | `celophane_conduct` |
 | Any animation of our own bosses | `morwenna:phase` |
 | A move of a mob's Nether Star boss, as a fight starts it | `zombie_nether_star:cleave` |
 
@@ -133,7 +187,7 @@ Needed when a move is more than one animation, or has effects that the server ma
 | Key | Meaning |
 | --- | --- |
 | `boss` | One of `bosses`, which gives the height and how far away a player stands (`stand`) |
-| `start` | Commands by tick: `{"0": ["slop_bosses move dance"]}`. `{ahead 17}` is the ground 17 blocks before the boss |
+| `start` | Commands by tick: `{"0": ["slop_bosses move dance"]}`. `{ahead 17}` is the ground 17 blocks before the boss, `{ahead 17 left 9}` as far ahead and 9 blocks to its left |
 | `ticks` | Length of the film |
 | `old` | What is different in the old commit, such as other start ticks so that the strikes fall together |
 | `time` | `night` or `day` |

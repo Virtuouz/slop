@@ -228,4 +228,7 @@ export function animate(m,{ARM,CHAINS}){
  const lightning=lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip});
  m.pose=null;
  // the bow without the way down into it, for after doom_broken
- return{...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...lightning,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death}}
+ const all={...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,weak_hurt,...arms,...lightning,spawn,face_open,beam_charge,beam_fire,beam_end,hurt,phase,farewell,death};
+ // what comes after her lightning lets go of what she pointed at, and blends out of it. Flinches play on top of it
+ for(const[k,c]of Object.entries(all))if(!/^(lightning|always)|hurt/.test(k))c.keys={...c.keys,aim_left:{p:[[0,[0,0,0]]]},aim_right:{p:[[0,[0,0,0]]]}};
+ return all}

@@ -359,7 +359,7 @@ public class LightningGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
-    public void herHandsRiseOnceHandOverAndComeHome(GameTestHelper helper) {
+    public void bothHandsConductARow(GameTestHelper helper) {
         Scene scene = new Scene(helper, 248);
         ServerPlayer player = scene.player(0, 8);
         // Rows of three, with time between them to bring the hands home.
@@ -372,7 +372,7 @@ public class LightningGameTest implements FabricGameTest {
                 Scene.ARRIVED,
                 Scene.ARRIVED + 170,
                 () -> {
-                    if (boss.animation().startsWith("lightning_raise")
+                    if (boss.animation().startsWith("lightning_upbeat")
                             && bolts(scene).stream().anyMatch(bolt -> bolt.tickCount > 2)) {
                         ringsBefore[0]++;
                     }
@@ -384,13 +384,13 @@ public class LightningGameTest implements FabricGameTest {
                     scene.check(
                             clips.equals(
                                     List.of(
-                                            "lightning_raise_right",
-                                            "lightning_first_right",
-                                            "lightning_pass_left",
-                                            "lightning_pass_right",
-                                            "lightning_down_right")),
+                                            "lightning_upbeat_right",
+                                            "lightning_open_right",
+                                            "lightning_cross_right",
+                                            "lightning_last_right_beat",
+                                            "lightning_cut_right_beat")),
                             "her clips: " + clips);
-                    scene.check(ringsBefore[0] == 0, "a ring before her hand was up");
+                    scene.check(ringsBefore[0] == 0, "a ring before her finger pointed");
                     scene.check(boss.animation().isEmpty(), "her hands are still up");
                     scene.end();
                 });
@@ -410,8 +410,50 @@ public class LightningGameTest implements FabricGameTest {
                     scene.check(clips.size() >= 4, "her clips: " + clips);
                     scene.check(
                             clips.stream().noneMatch(clip -> clip.contains("down"))
-                                    && clips.stream().filter(c -> c.contains("raise")).count() == 1,
+                                    && clips.stream()
+                                                    .filter(c -> c.matches(".*_(wave|reach)_.*"))
+                                                    .count()
+                                            == 1,
                             "her clips: " + clips);
+                    scene.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void theHandOnThatSidePointsAtTheRingWhenItAppears(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 251);
+        // She looks south, so that east is to her left.
+        ServerPlayer player = scene.player(14, -8);
+        Boss boss = celophane(scene, SINGLE);
+        Set<Bolt> seen = new HashSet<>();
+        String[] before = {""};
+        eachTick(
+                scene,
+                Scene.ARRIVED,
+                Scene.ARRIVED + 50,
+                () -> {
+                    for (Bolt bolt : bolts(scene)) {
+                        if (seen.add(bolt)) {
+                            scene.check(
+                                    before[0].matches("lightning_(wave|reach)_left"),
+                                    "before the ring: " + before[0]);
+                            scene.check(
+                                    boss.animation().equals("lightning_hold_left"),
+                                    "with the ring: " + boss.animation());
+                            scene.near(
+                                    boss.aim(false).distanceTo(bolt.position()),
+                                    0,
+                                    0.01,
+                                    "from where she points to the ring");
+                        }
+                    }
+                    before[0] = boss.animation();
+                    player.setHealth(player.getMaxHealth());
+                });
+        scene.after(
+                Scene.ARRIVED + 51,
+                () -> {
+                    scene.check(seen.size() == 1, "rings: " + seen.size());
                     scene.end();
                 });
     }
