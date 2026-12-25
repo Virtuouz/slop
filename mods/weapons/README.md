@@ -50,7 +50,10 @@ A damage enchantment is worth the same on every weapon: what it adds on a vanill
 1.6, times the type's damage factor, divided by the attack speed. Sharpness V adds 3 to a sword,
 2.16 to a dagger and 6.6 to a hammer per hit. This holds for other mods' enchantments that add to a
 hit, with and without Slop Combat. A broken weapon gains nothing. The details of the tooltip show
-the damage with them.
+the damage with them, right under the enchantments. A language names an enchantment's targets with
+`tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>`. An
+enchanted weapon's name keeps the color of its rarity instead of vanilla's color for enchanted
+items; a name from the anvil is shown as vanilla shows it.
 
 Enchantments stay when repairing, at the workbench and in a re-roll. The grindstone removes them
 and leaves the rest of the weapon; it won't combine two weapons. Combining two at the anvil keeps
@@ -178,7 +181,7 @@ weapons keep theirs. An effect's own `other_weapons` number scales it further.
 With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name, tier and
 rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
 with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
-draws it.
+draws it, with long lines wrapped to fit the screen.
 
 Rolled weapons, vanilla's and other mods' too, get a frame for their rarity, and tier V and the
 named weapons one that moves (`animate` in Slop Tooltips' settings stops it). The frames are

@@ -144,7 +144,6 @@ public final class WeaponItem extends Item {
         if (preview) {
             AnvilReroll.describe(lines, data, registries);
         } else {
-            Enchanting.describe(lines, stack, registries);
             GemTooltip.add(lines, stack, registries, Network.viewer());
         }
 

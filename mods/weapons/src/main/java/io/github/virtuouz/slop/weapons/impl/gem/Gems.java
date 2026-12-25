@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
+import io.github.virtuouz.slop.weapons.impl.Parts;
 import io.github.virtuouz.slop.weapons.impl.WeaponGear;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -27,12 +28,13 @@ public final class Gems {
         Shade.register();
         GemParticles.register();
         GemLoot.register();
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                BloodDebt.tick(player);
-                Shade.tick(player);
-            }
-        });
+        ServerTickEvents.END_SERVER_TICK.register(
+                Parts.GEMS.server(server -> {
+                    for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                        BloodDebt.tick(player);
+                        Shade.tick(player);
+                    }
+                }));
     }
 
     /** What is wrong with a gem file, or nothing. */

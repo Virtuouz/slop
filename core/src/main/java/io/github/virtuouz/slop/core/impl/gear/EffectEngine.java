@@ -77,6 +77,16 @@ public final class EffectEngine {
     /** With the damage a hit did, for effects that go by it. */
     static void fire(
             ResourceLocation event, ServerPlayer owner, LivingEntity target, float damage) {
+        Parts.EFFECTS.enter();
+        try {
+            fireUnmeasured(event, owner, target, damage);
+        } finally {
+            Parts.EFFECTS.exit();
+        }
+    }
+
+    private static void fireUnmeasured(
+            ResourceLocation event, ServerPlayer owner, LivingEntity target, float damage) {
         if (acting) {
             return;
         }

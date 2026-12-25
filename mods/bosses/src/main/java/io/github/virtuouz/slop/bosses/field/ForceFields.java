@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.field;
 
+import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -108,7 +109,7 @@ public final class ForceFields {
         FieldTypes.register();
         FieldMessages.register();
         ForceFieldCommand.register();
-        ServerTickEvents.END_SERVER_TICK.register(ForceFields::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Parts.FIELDS.server(ForceFields::tick));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             server.getPlayerList().getPlayers().forEach(ForceFields::softLandingIfInTheAir);
             FIELDS.clear();

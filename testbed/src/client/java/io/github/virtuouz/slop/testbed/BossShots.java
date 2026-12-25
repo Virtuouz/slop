@@ -40,7 +40,8 @@ import org.slf4j.LoggerFactory;
  * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
  * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
- * {@code gui <scale> <width> <height>} resizes the window and its screens.
+ * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code hud off} hides
+ * the hud and the hand, {@code flashes off} turns off the game's flashes.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -130,6 +131,13 @@ public final class BossShots implements ClientModInitializer {
             game.getWindow().setWindowed(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
             game.options.guiScale().set(Integer.valueOf(parts[1]));
             game.resizeDisplay();
+        } else if (line.startsWith("hud ") || line.startsWith("flashes ")) {
+            // Without the hud the pictures show only the world; flashes off is the game's setting.
+            if (line.startsWith("hud ")) {
+                game.options.hideGui = line.endsWith("off");
+            } else {
+                game.options.hideLightningFlash().set(line.endsWith("off"));
+            }
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {

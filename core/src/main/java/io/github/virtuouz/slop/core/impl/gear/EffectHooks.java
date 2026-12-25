@@ -72,7 +72,7 @@ public final class EffectHooks {
                                 : null);
             }
         });
-        ServerTickEvents.END_SERVER_TICK.register(EffectHooks::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Parts.EFFECTS.server(EffectHooks::tick));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> EffectEngine.clear());
     }
 

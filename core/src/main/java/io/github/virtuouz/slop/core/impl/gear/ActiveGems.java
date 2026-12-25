@@ -143,6 +143,15 @@ public final class ActiveGems {
 
     /** The player's own attack took this much from the target. */
     static void hit(ServerPlayer player, LivingEntity target, float damage) {
+        Parts.GEMS.enter();
+        try {
+            hitUnmeasured(player, target, damage);
+        } finally {
+            Parts.GEMS.exit();
+        }
+    }
+
+    private static void hitUnmeasured(ServerPlayer player, LivingEntity target, float damage) {
         if (damage > 0 && Harm.allowed(player, target)) {
             // With a weapon in each hand, a hit is the striking one's: the other's gems stay out.
             var striking = DualWield.striking(player);
