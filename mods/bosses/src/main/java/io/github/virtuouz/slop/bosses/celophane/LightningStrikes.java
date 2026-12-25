@@ -27,7 +27,7 @@ public final class LightningStrikes {
     // From the start of her animation until players see the hand come down, in ticks.
     private static final int SNAP = 16;
     // The animation, a little longer than to the snap.
-    private static final int CLIP = 18;
+    private static final int CLIP = 16;
     // How fast she turns to where she strikes, in degrees a tick: round in a warning's time.
     private static final float TURN = 12;
     // How long she keeps looking there after the strike.

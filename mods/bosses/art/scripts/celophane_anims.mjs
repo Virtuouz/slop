@@ -140,9 +140,9 @@ export function animate(m,{ARM,CHAINS}){
 
  // ---- lightning: a hand rises, the fingers spread, light gathers between them, and she snaps the hand down
  const zaps={};for(const[s,n]of SIDES){const sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);
-  zaps['lightning_'+n]=clip(m,.9,'once',T=>{
-   // the light takes its time. The hand comes down at 0.7 s: a player sees it a tick or two late, with the bolt
-   const t=T<.25?T:T<.62?.25+(T-.25)*.27/.37:.52+(T-.62);const w=ease(t/.22)*(1-ease((t-.62)/.18)),hit=ease((t-.52)/.08),now={},go=(b,up,down)=>set(now,b,frame(unit(lerp(up[0],down[0],hit)),unit(lerp(up[1],down[1],hit))),w);
+  zaps['lightning_'+n]=clip(m,.76,'once',T=>{
+   // the light takes its time. The hand comes down at 0.5 s: a player sees it a few ticks late, just before the bolt
+   const t=T<.25?T:T<.48?.25+(T-.25)*.27/.23:.52+(T-.48);const w=ease(t/.22)*(1-ease((t-.62)/.18)),hit=ease((t-.52)/.08),now={},go=(b,up,down)=>set(now,b,frame(unit(lerp(up[0],down[0],hit)),unit(lerp(up[1],down[1],hit))),w);
    const tremble=t>.25&&t<.52?Math.sin(t*70)*.03:0;
    // high and out to the side, above her shoulder and clear of her hair
    go('arm_'+n,[[s*.85,.42,-.32],[0,0,-1]],[[s*.45,-.4,-.8],[0,0,-1]]);
