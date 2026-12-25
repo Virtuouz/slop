@@ -1,5 +1,6 @@
 # Unreleased
 
+- Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
 - What armor shares with weapons moved to the core: drawing rolls, stored rolls, some tooltip lines
   and the pictures of the frames. Weapons are as before.
 - Rarity, effects, gems, rolling and re-rolling are the core's now. Weapons, data packs, configs and

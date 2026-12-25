@@ -1,5 +1,8 @@
 # Unreleased
 
+- Eight gems for armor: Dead Man's Leap, Marrow Shell, Old Grudge, Coffin Sleep, Spider's Patience,
+  Swallowed Arrow, Gallows Thread and Shared Vein. They are found in chests, each where its material
+  lies, and everyone sees them on your armor. `/sloparmor gem` sets them until there is a workbench.
 - Armor is light, medium or heavy, which with Slop Combat changes rolls, stamina and blocks. Leather
   and chainmail are light, iron is heavy, everything else is medium and plays as before.
 - Vanilla's and other mods' armor rolls a rarity, effects and gem slots: found, traded, crafted,

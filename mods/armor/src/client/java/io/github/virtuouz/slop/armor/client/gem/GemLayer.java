@@ -101,12 +101,13 @@ public final class GemLayer {
             }
             (near ? setting.holder : setting.farHolder)
                     .draw(pose.last(), solid, light, 0xFFFFFF, inWorld);
-            setting.stone.draw(
-                    pose.last(),
-                    solid,
-                    gem.awake() ? glow : light,
-                    gem.awake() ? gem.color() : GemMesh.shade(gem.color(), ASLEEP),
-                    inWorld);
+            setting.stone(gem.look())
+                    .draw(
+                            pose.last(),
+                            solid,
+                            gem.awake() ? glow : light,
+                            gem.awake() ? gem.color() : GemMesh.shade(gem.color(), ASLEEP),
+                            inWorld);
             pose.popPose();
             shines |= gem.awake();
         }

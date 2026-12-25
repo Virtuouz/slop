@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.impl.gear;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
@@ -12,6 +13,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /** What sets effects off. */
 public final class EffectHooks {
@@ -25,6 +29,17 @@ public final class EffectHooks {
 
     public static void register() {
         EffectTypes.register();
+        GearSettings.register();
+        CombatSignals.SWING.register((attacker, heavy) -> ActiveGems.attacked(attacker));
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            // One that was saved in flight or in the ground doesn't move yet or any more.
+            if ((entity instanceof AbstractArrow || entity instanceof AbstractHurtingProjectile)
+                    && entity.tickCount == 0
+                    && entity.getDeltaMovement().lengthSqr() > 0.01
+                    && ((Projectile) entity).getOwner() instanceof ServerPlayer player) {
+                ActiveGems.attacked(player);
+            }
+        });
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
             if (attacker instanceof ServerPlayer player) {
                 EffectEngine.fire(EffectTypes.HIT, player, target, damage);
@@ -63,6 +78,12 @@ public final class EffectHooks {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (entity instanceof ServerPlayer player
                     && taken > 0
+                    && source.getEntity() instanceof ServerPlayer other
+                    && other != player) {
+                Friends.quarrel(player, other);
+            }
+            if (entity instanceof ServerPlayer player
+                    && taken > 0
                     && !source.is(EffectEngine.DAMAGE)) {
                 EffectEngine.fire(
                         EffectTypes.HURT,
@@ -73,7 +94,10 @@ public final class EffectHooks {
             }
         });
         ServerTickEvents.END_SERVER_TICK.register(Parts.EFFECTS.server(EffectHooks::tick));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> EffectEngine.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            EffectEngine.clear();
+            Friends.clear();
+        });
     }
 
     /** What an attack on this entity hurts, or null. */

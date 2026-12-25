@@ -1,12 +1,12 @@
 # Slop Armor
 
-Tiers, rarity and effects for armor, vanilla's and other mods'. **It is in development: gem slots
-are rolled already, but there is no gem for armor yet.**
+Tiers, rarity and effects for armor, vanilla's and other mods'. **It is in development: there are
+eight gems, but no workbench yet that sets them in armor.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
 mods. Fabric API is required, and the Slop core is included.
 
-It adds no items. Armor that never rolled stays exactly as it was, and rolled armor keeps its look,
+Its only items are the [gems](#gems). Armor that never rolled stays exactly as it was, and rolled armor keeps its look,
 durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
 custom data, so without this mod the armor is still there.
 
@@ -96,6 +96,45 @@ piece counts half.
 - Mobs and armor stands can wear rolled armor. They get its armor points, less what the effects
   cost, but not the effects.
 
+## Gems
+
+Epic armor has a slot for one gem, Legendary for two. Any gem goes into any piece. A gem changes how
+you fight and never prevents death. At most two work at once on everything you wear
+(`armor_gems` in `config/slop_core.json`), and the same gem works once.
+
+| Gem | What it does |
+|---|---|
+| Dead Man's Leap | You can jump once more in the air. Until you stand again, every hit on you does 25% more. It doesn't break a fall: the way down before the leap still counts |
+| Marrow Shell | For every 3 s without attacking you grow a plate of bone, up to three. Each takes a third off one hit. Your own attack breaks them all, also a miss or a shot |
+| Old Grudge | Whoever hit you last does 30% less to you for 6 s, and meanwhile everyone else 15% more |
+| Coffin Sleep | Sneak twice quickly: you stand stiff for 2 s, can't move, strike or use anything, and hits do 60% less. Then it rests 12 s. Whatever grabs or possesses you wakes you |
+| Spider's Patience | Sneak against a wall in the air to cling to it, and jump to leap off. You have 3 s until you stand again, and each hold costs at least one |
+| Swallowed Arrow | Every 8 s, a shot that hits you does half its damage. Your next hit within 10 s gives the other half to whom you strike |
+| Gallows Thread | Sneak and press the skill key (V): a thread pulls you to the block you look at, up to 12 blocks away, in at most 1 s. A hit on the way cuts it. Then it rests 10 s |
+| Shared Vein | You take a third of what friends within 8 blocks lose, only while you have more than half your health and never below it |
+
+- "Hit" means damage by someone. Falling, fire, hunger and poison are none.
+- Friends are in your team, or, if neither of you has one, all who haven't hurt each other for a
+  minute. What you take for a friend counts as their attacker's.
+- Sneaking and the skill key reach only Gallows Thread while it works, and nothing on your weapon.
+  Slop Weapons brings the key; without it Slop Armor has one of its own.
+- Rests belong to you, not to the piece. Changing armor or leaving the game doesn't end them.
+- Everyone sees the gems on your armor. One that sleeps is dark.
+
+**Where they are found:** each place has gems made of what lies there.
+
+| Chests | Chance | Gems |
+|---|---|---|
+| Ancient city, bastion treasure room, end city, stronghold library | 10% | All |
+| Mineshaft | 5% | Spider's Patience |
+| Desert pyramid | 8% | Coffin Sleep, Dead Man's Leap |
+| Dungeon, nether fortress | 6% | Marrow Shell, Dead Man's Leap |
+| Pillager outpost, jungle temple | 8% | Swallowed Arrow, Old Grudge |
+| Woodland mansion, a shipwreck's treasure | 10% | Gallows Thread, Old Grudge |
+| Other bastion chests | 5% | Shared Vein, Marrow Shell |
+
+`/sloparmor gem <gem> [place]` (operators) sets one in the armor you hold.
+
 ## Weight
 
 Only with [Slop Combat](../combat/README.md). Without it, weight does nothing and isn't shown.
@@ -155,6 +194,7 @@ again.
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
+| `gem_chests` | see [gems](#gems) | Loot tables, and the table with gems that each also rolls. Applied by `/reload` |
 | `reroll_materials`, `reroll_levels` | 8, 10 | |
 
 ## For data packs
@@ -173,7 +213,9 @@ left out:
   "functions": [ { "function": "slop_armor:armor", "tiers": [4, 5], "type": "slop_armor:head" } ] }
 ```
 
-What a deep chest holds is the loot table `slop_armor:deep`.
+What a deep chest holds is the loot table `slop_armor:deep`. Those with gems are in
+`slop_armor:gems/`. Their function `slop_armor:gem` picks one of `gems`, or of all if that is left out,
+by the gems' `weight`.
 
 **Rarities** are `data/<pack>/slop_armor/rarity/<name>.json`, **effects**
 `data/<pack>/slop_armor/effect/<name>.json`, read when the world starts. A file with a mistake is
@@ -197,6 +239,28 @@ actions work. Armor adds:
 | `actions` on a target | `reveal` (`amount` in seconds), `shove` (`amount`) |
 | `actions` on the wearer | `root` (`amount`), `hide` (`amount`), `quicken` (`amount`, `seconds`) |
 | `actions` that hold others | `around` (`radius`, `actions`), `trail` (`seconds`, `actions`) |
+
+**Gems** are `data/<pack>/slop_armor/gem/<name>.json`:
+
+```json
+{ "behavior": { "type": "slop_armor:marrow_shell", "seconds": 3, "plates": 3, "part": 0.3333 },
+  "color": "#E6D48A", "weight": 10, "model": 2, "slots": ["head", "chest", "legs", "feet"] }
+```
+
+| `behavior` (`slop_armor:`) | Numbers |
+|---|---|
+| `dead_mans_leap` | `speed` (blocks a tick), `more_damage` |
+| `marrow_shell` | `seconds`, `plates`, `part` |
+| `old_grudge` | `seconds`, `less`, `more` |
+| `coffin_sleep` | `seconds`, `less`, `rest` |
+| `spiders_patience` | `seconds`, `up`, `away` (blocks a tick) |
+| `swallowed_arrow` | `rest`, `part`, `seconds` |
+| `gallows_thread` | `range`, `seconds`, `rest` |
+| `shared_vein` | `range`, `part`, `kept` (the part of the health that is never touched) |
+
+`color` is the gem's on armor and of its name. `model` (1 to 8, 0 for a plain stone) is its item and
+what is caught in the worn stone; a resource pack gives other numbers an item in
+`slop_armor:item/gem`. The item is `slop_armor:gem[slop_armor:gem="<pack>:<name>"]`.
 
 A trail in a trail's own actions does nothing, as it would never end.
 

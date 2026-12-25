@@ -2,20 +2,28 @@ package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -24,8 +32,11 @@ import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -51,7 +62,10 @@ import org.slf4j.LoggerFactory;
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code hud off} hides
  * the hud and the hand, {@code flashes off} turns off the game's flashes. {@code players <n>} shows
  * that many other players in rows of five around 0, 0, who wear what the player wears, every other
- * one with slim arms; {@code inventory} opens the player's inventory.
+ * one with slim arms; {@code inventory} opens the player's inventory. {@code friend <name> <x> <y>
+ * <z>} lets a second player join the server, who stands still. {@code key <key> <ticks>} holds a
+ * key down, such as {@code key.jump}, and {@code view <first_person|third_person_back|
+ * third_person_front>} moves the camera.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -60,6 +74,7 @@ public final class BossShots implements ClientModInitializer {
     private final Map<Integer, String> steps = new TreeMap<>();
     private final List<Float> frames = new ArrayList<>();
     private final List<Integer> others = new ArrayList<>();
+    private final Map<Integer, List<KeyMapping>> releases = new HashMap<>();
     private boolean opened;
     private String measuring;
     private int measureUntil;
@@ -91,6 +106,9 @@ public final class BossShots implements ClientModInitializer {
             return;
         }
         tick++;
+        for (KeyMapping key : releases.getOrDefault(tick, List.of())) {
+            key.setDown(false);
+        }
         String step = steps.remove(tick);
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
@@ -153,6 +171,14 @@ public final class BossShots implements ClientModInitializer {
             showPlayers(game, Integer.parseInt(line.substring(8)));
         } else if (line.equals("inventory")) {
             game.setScreen(new InventoryScreen(game.player));
+        } else if (line.startsWith("friend ")) {
+            server.execute(() -> join(server, line.split(" ")));
+        } else if (line.startsWith("key ")) {
+            String[] parts = line.split(" ");
+            press(game, parts[1], Integer.parseInt(parts[2]));
+        } else if (line.startsWith("view ")) {
+            game.options.setCameraType(
+                    CameraType.valueOf(line.substring(5).toUpperCase(Locale.ROOT)));
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {
@@ -166,6 +192,44 @@ public final class BossShots implements ClientModInitializer {
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
         }
+    }
+
+    private void press(Minecraft game, String name, int ticks) {
+        for (KeyMapping key : game.options.keyMappings) {
+            if (key.getName().equals(name)) {
+                KeyMapping.click(KeyBindingHelper.getBoundKeyOf(key));
+                key.setDown(true);
+                releases.merge(tick + ticks, List.of(key), BossShots::both);
+            }
+        }
+    }
+
+    private static List<KeyMapping> both(List<KeyMapping> some, List<KeyMapping> more) {
+        return Stream.concat(some.stream(), more.stream()).toList();
+    }
+
+    /** A player whom nobody steers. Unlike {@code players}, the server knows them. */
+    private static void join(MinecraftServer server, String[] parts) {
+        var cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(
+                                UUID.nameUUIDFromBytes(parts[1].getBytes(StandardCharsets.UTF_8)),
+                                parts[1]),
+                        false);
+        ServerPlayer player =
+                new ServerPlayer(
+                        server,
+                        server.overworld(),
+                        cookie.gameProfile(),
+                        cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        player.teleportTo(
+                Double.parseDouble(parts[2]),
+                Double.parseDouble(parts[3]),
+                Double.parseDouble(parts[4]));
     }
 
     /** Only in this game: the server knows nothing of them. */

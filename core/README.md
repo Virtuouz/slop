@@ -254,7 +254,8 @@ For items that are vanilla's or another mod's, there is more:
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
-  possession. Don't set off an effect of moving then.
+  possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
+  them neither swing, block nor roll.
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
@@ -271,6 +272,13 @@ All pieces act at once. The same effect on several pieces acts once: the stronge
 every other one half, up to the effect's `maximum`. The same gem works once. Gems on weapons are
 limited by `active_gems` in `config/slop_weapons.json`, those on worn gear by `armor_gems` (2) in
 `config/slop_core.json`.
+
+### What a gem hears
+
+`GemBehavior` is asked while its gem is at work: `attacked` (every attack, also a miss or a shot),
+`hit`, `damaged`, `friendDamaged` (a friend is about to lose health) and `skill`. A gem with
+`sneakSkill` hears the skill key only while its owner sneaks, and then nothing else does. Friends are
+in one team, or both in none and haven't hurt each other for a minute.
 
 ### Names that start with `slop_weapons`
 

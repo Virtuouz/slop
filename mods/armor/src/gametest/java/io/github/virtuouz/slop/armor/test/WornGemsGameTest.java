@@ -16,12 +16,13 @@ import net.minecraft.world.item.Items;
 
 /** Which gems others see on armor, and which of them are dark. */
 public final class WornGemsGameTest implements FabricGameTest {
-    private static final Seen RED = new Seen(EquipmentSlot.HEAD, 0, 0xC8321E, true);
-    private static final Seen GREEN = new Seen(EquipmentSlot.HEAD, 1, 0x2FA39A, true);
+    private static final Seen RED = new Seen(EquipmentSlot.HEAD, 0, 0xC8321E, 0, true);
+    private static final Seen GREEN = new Seen(EquipmentSlot.HEAD, 1, 0x2FA39A, 0, true);
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void theThirdGemIsDarkOnPlayersAndArmorStands(GameTestHelper helper) {
-        List<Seen> wanted = List.of(RED, GREEN, new Seen(EquipmentSlot.CHEST, 0, 0x8A5AD0, false));
+        List<Seen> wanted =
+                List.of(RED, GREEN, new Seen(EquipmentSlot.CHEST, 0, 0x8A5AD0, 0, false));
         LivingEntity stand = helper.spawn(EntityType.ARMOR_STAND, 1, 2, 1);
         wear(stand);
         expect(helper, stand, wanted);
@@ -34,7 +35,7 @@ public final class WornGemsGameTest implements FabricGameTest {
                     expect(
                             helper,
                             player,
-                            List.of(new Seen(EquipmentSlot.CHEST, 0, 0x8A5AD0, true)));
+                            List.of(new Seen(EquipmentSlot.CHEST, 0, 0x8A5AD0, 0, true)));
                 });
         helper.succeed();
     }

@@ -23,10 +23,11 @@ public final class WornGems {
 
     /**
      * @param place 0 or 1, in the order in which the gems were set
+     * @param look the number of its look, as for its item
      * @param awake whether it is at work. On mobs and armor stands: whether it would be, if a
      *     player wore just this
      */
-    public record Seen(EquipmentSlot slot, int place, int color, boolean awake) {}
+    public record Seen(EquipmentSlot slot, int place, int color, int look, boolean awake) {}
 
     public static List<Seen> of(LivingEntity wearer) {
         if (!any(wearer)) {
@@ -52,6 +53,7 @@ public final class WornGems {
                                         .map(GemData::color)
                                         .map(color -> color.getValue())
                                         .orElse(UNKNOWN),
+                                gem.data().map(GemData::model).orElse(0),
                                 gem.asleep().isEmpty()));
             }
         }

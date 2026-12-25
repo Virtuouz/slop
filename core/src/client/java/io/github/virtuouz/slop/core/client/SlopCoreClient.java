@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.core.impl.effect.EffectsPayload;
+import io.github.virtuouz.slop.core.impl.gear.GearSettings;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
@@ -16,6 +17,7 @@ public final class SlopCoreClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         AnvilMarks.register();
+        GearSettings.synced().ifPresent(SettingsReceiver::register);
         // Vanilla draws a line as long as it is, off the screen if need be. Slop Tooltips wraps.
         if (!FabricLoader.getInstance().isModLoaded("slop_tooltips")) {
             TooltipLines.wrapWith(LineWrap::wrap);

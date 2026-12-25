@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.armor.client;
 
+import io.github.virtuouz.slop.armor.client.gem.GemControls;
 import io.github.virtuouz.slop.armor.client.gem.GemLayer;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorSettings;
@@ -21,6 +22,7 @@ public final class SlopArmorClient implements ClientModInitializer {
         });
         SettingsReceiver.register(ArmorSettings.synced());
         GemLayer.register();
+        GemControls.register();
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (context.registries() != null && !lines.isEmpty()) {
                 lines.addAll(

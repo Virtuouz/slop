@@ -25,6 +25,8 @@ enum GemSetting {
     RIGHT_FOOT(GemPlace.usual(Part.RIGHT_LEG, 9, -2.9F, 0), 1.15F, 1.15F, 2.9F, 2.9F),
     LEFT_FOOT(GemPlace.usual(Part.LEFT_LEG, 9, -2.9F, 0), 1.15F, 1.15F, 2.9F, 2.9F);
 
+    private static final int LOOKS = 8;
+
     /** Where it is on armor of vanilla's shape. */
     final GemPlace usual;
 
@@ -33,7 +35,8 @@ enum GemSetting {
     /** The same with fewer sides, for far away. */
     final GemMesh farHolder;
 
-    final GemMesh stone;
+    // One for each look, the plain one first.
+    private final GemMesh[] stones = new GemMesh[LOOKS + 1];
 
     /** The metal around the head, body or leg, if it has any. */
     final GemMesh band;
@@ -61,8 +64,15 @@ enum GemSetting {
             default -> {}
         }
         band = around.build();
-        stone = stone(new Builder(), wide, high);
+        for (int look = 0; look <= LOOKS; look++) {
+            stones[look] = stone(new Builder(), wide, high, look);
+        }
         shine = shine(new Builder(), Math.max(wide, high) + 1.9F, lightWide, lightHigh);
+    }
+
+    /** The stone with what is caught in it, by the gem file's {@code model}. */
+    GemMesh stone(int look) {
+        return stones[look <= LOOKS ? look : 0];
     }
 
     private Builder holder(Builder to, float wide, float high) {
@@ -104,7 +114,7 @@ enum GemSetting {
     }
 
     /** A cut stone: eight slanted sides around a flat top. */
-    private static GemMesh stone(Builder to, float wide, float high) {
+    private static GemMesh stone(Builder to, float wide, float high, int look) {
         float cut = 0.5F;
         float[][] ring = {
             {-wide + cut, -high},
@@ -135,22 +145,25 @@ enum GemSetting {
                     bright[i]);
         }
         // Four pieces make the flat top: left, middle and right would leave the corners open.
-        top(to, ring, in, top, 7, 0, 1, 2);
-        top(to, ring, in, top, 7, 2, 3, 6);
-        top(to, ring, in, top, 6, 3, 4, 5);
+        top(to, ring, in, top, look, 7, 0, 1, 2);
+        top(to, ring, in, top, look, 7, 2, 3, 6);
+        top(to, ring, in, top, look, 6, 3, 4, 5);
         return to.build();
     }
 
     private static void top(
-            Builder to, float[][] ring, float in, float z, int a, int b, int c, int d) {
+            Builder to, float[][] ring, float in, float z, int look, int a, int b, int c, int d) {
         Vector3f[] corners = new Vector3f[4];
         float[] texture = new float[8];
         int[] picked = {a, b, c, d};
+        // The middle of its picture: the plain one, and below it two rows of four.
+        float u = look == 0 ? 44 : 36 + (look - 1) % 4 * 8;
+        float v = look == 0 ? 4 : 20 + (look - 1) / 4 * 8;
         for (int i = 0; i < 4; i++) {
             float[] point = ring[picked[i]];
             corners[i] = at(point[0] * in, point[1] * in, z);
-            texture[i * 2] = 44 + point[0] / ring[2][0] * 4;
-            texture[i * 2 + 1] = 4 + point[1] / ring[4][1] * 4;
+            texture[i * 2] = u + point[0] / ring[2][0] * 4;
+            texture[i * 2 + 1] = v + point[1] / ring[4][1] * 4;
         }
         to.side(corners, texture, 1);
     }

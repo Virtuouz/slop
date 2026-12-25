@@ -195,6 +195,42 @@ public final class ArmorRollGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void gemsBeyondTheNewSlotsBreakTheLastFirst(GameTestHelper helper) {
+        List<ResourceLocation> gems =
+                List.of(SlopArmor.id("marrow_shell"), SlopArmor.id("old_grudge"));
+        withPlayer(
+                helper,
+                player -> {
+                    AnvilMenu anvil = new AnvilMenu(1, player.getInventory(), at(helper));
+                    for (int i = 0; i < 60; i++) {
+                        helper.setBlock(AT, Blocks.ANVIL);
+                        player.experienceLevel = 100;
+                        anvil.getSlot(0)
+                                .set(
+                                        rolled(
+                                                Items.IRON_HELMET,
+                                                "{rarity:'slop_armor:legendary',"
+                                                        + "gems:['slop_armor:marrow_shell',"
+                                                        + "'slop_armor:old_grudge']}"));
+                        anvil.getSlot(1).set(new ItemStack(Items.AMETHYST_SHARD, 8));
+                        anvil.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+                        ArmorRoll roll = ArmorRoll.read(anvil.getCarried()).orElseThrow();
+                        anvil.setCarried(ItemStack.EMPTY);
+                        int slots =
+                                switch (roll.rarity().orElseThrow().getPath()) {
+                                    case "legendary" -> 2;
+                                    case "epic" -> 1;
+                                    default -> 0;
+                                };
+                        helper.assertTrue(
+                                roll.gems().equals(gems.subList(0, slots)),
+                                roll.rarity() + " keeps " + roll.gems());
+                    }
+                });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void theAnvilRollsAgainAndKeepsTheRest(GameTestHelper helper) {
         withPlayer(
                 helper,

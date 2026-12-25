@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.armor.impl;
 
+import io.github.virtuouz.slop.armor.impl.gem.GemItem;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearDraw;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -43,6 +44,11 @@ final class ArmorGear implements GearMod {
     @Override
     public Optional<ResourceKey<Registry<Loaded<GemData>>>> gems() {
         return Optional.of(ArmorRegistries.GEMS);
+    }
+
+    @Override
+    public Optional<ResourceLocation> gemOf(ItemStack stack) {
+        return Optional.ofNullable(stack.get(GemItem.GEM));
     }
 
     @Override

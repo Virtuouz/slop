@@ -1,5 +1,9 @@
 # Unreleased
 
+- For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
+  is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
+  alone). Combat engines tell of each swing with `CombatSignals.SWING`.
+- The server's `armor_gems` reaches players, so their game shows the right gems as asleep.
 - The weight of a player's armor (`ArmorWeight`): a mod about armor says what it changes, a combat
   engine does it.
 - For gear mods: the places where vanilla items get their one roll (chests, fishing, trades,
