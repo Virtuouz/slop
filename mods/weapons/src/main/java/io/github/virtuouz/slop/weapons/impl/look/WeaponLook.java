@@ -8,18 +8,29 @@ import com.google.gson.JsonPrimitive;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * Puts a weapon's picture together from the files under {@code assets/<pack>/weapon_looks}, which
- * {@code art/draw.mjs} draws. A blade or handle of a data pack is looked for under its own ID, and
- * shows as a plain blank until a resource pack draws it.
+ * {@code art/draw.mjs} draws. A part is looked for under its own ID, first in the folder of the
+ * weapon it is on and then in {@code part}, for all weapons; in each first in the folder of its
+ * material's family. One that nobody drew shows as a plain blank.
  */
 public final class WeaponLook {
     /** The size of the big picture, and of the icon for the smallest inventory. */
     public static final int SIZE = 32;
 
     public static final int ICON = SIZE / 2;
+
+    /** Pictures of parts that look the same on every weapon. */
+    private static final String SHARED = "part";
+
+    // Its blanks stand in for those of a weapon that has none, such as a pack's.
+    private static final String BLANKS = "sword";
+
+    private static final String GROWTH = "growth/";
+    private static final String NAMED = "named/";
 
     // What a weapon without parts shows, such as one from a plain /give.
     private static final Map<String, String[]> PLAIN =
@@ -39,7 +50,7 @@ public final class WeaponLook {
     public record Image(int width, int[] argb) {}
 
     /**
-     * @param item {@code sword}, {@code dagger} or {@code hammer}
+     * @param item the item's name, such as {@code sword}
      * @param tier 1 to 5
      */
     public record Request(
@@ -55,17 +66,58 @@ public final class WeaponLook {
      */
     public record Result(Picture picture, Picture icon, double gripX, double gripY) {}
 
+    /**
+     * What a part is made of.
+     *
+     * @param family the name of the material's family, such as {@code bone}, or empty
+     */
+    public record Made(MaterialColors colors, String family) {}
+
     private WeaponLook() {}
 
+    /** A part's pictures, or a blank's. */
+    private record Drawing(ResourceLocation id, String folder) {
+        private ResourceLocation file(String kind, String ending) {
+            return id.withPath("weapon_looks/" + folder + "/" + kind + id.getPath() + ending);
+        }
+    }
+
+    /** Both parts of one material, whatever its family. */
     public static Result compose(Files files, Request request, MaterialColors material) {
+        Made made = new Made(material, "");
+        return compose(files, request, made, made);
+    }
+
+    /**
+     * @param madeBlade what the blade is made of, and what grows on it
+     */
+    public static Result compose(Files files, Request request, Made madeBlade, Made madeHandle) {
+        MaterialColors ofBlade = madeBlade.colors();
+        MaterialColors ofHandle = madeHandle.colors();
         String item = request.item();
         String[] plain = PLAIN.getOrDefault(item, PLAIN.get("sword"));
-        ResourceLocation blade =
-                drawn(files, item, request.blade().orElse(own(plain[0])), "missing_blade");
-        ResourceLocation handle =
-                drawn(files, item, request.handle().orElse(own(plain[1])), "missing_handle");
+        Drawing blade =
+                drawn(
+                        files,
+                        item,
+                        madeBlade.family(),
+                        request.blade().orElse(own(plain[0])),
+                        "missing_blade");
+        Drawing handle =
+                drawn(
+                        files,
+                        item,
+                        madeHandle.family(),
+                        request.handle().orElse(own(plain[1])),
+                        "missing_handle");
+        // A part drawn by a resource pack without tier growth of its own takes the blank's.
+        Drawing growth =
+                files.image(blade.file(GROWTH, ".png")).isPresent()
+                        ? blade
+                        : blank(files, item, "missing_blade");
+        Optional<Drawing> named = request.named().flatMap(id -> find(files, item, "", id, NAMED));
 
-        JsonObject at = json(files, file(handle, item, "", ".json"));
+        JsonObject at = json(files, handle.file("", ".json"));
         double[] grip = pair(at, "grip", 7, SIZE - 7);
         double[] offset = pair(at, "blade_offset", 0, 0);
 
@@ -73,18 +125,18 @@ public final class WeaponLook {
         for (int i = 0; i < 2; i++) {
             int size = i == 0 ? SIZE : ICON;
             String suffix = i == 0 ? "" : "_icon";
-            Canvas canvas = new Canvas(size, material);
+            Canvas canvas = new Canvas(files, size, suffix);
             int dx = (int) Math.round(offset[0] * size / SIZE);
             int dy = (int) Math.round(offset[1] * size / SIZE);
             int column = Math.clamp(request.tier(), 1, 5) - 1;
-            ResourceLocation growth = growth(files, item, blade);
-            canvas.draw(files, growth, item, "growth/", suffix, column, 0, dx, dy);
-            canvas.draw(files, handle, item, "", suffix, 0, 0, 0, 0);
-            canvas.draw(files, blade, item, "", suffix, 0, 0, dx, dy);
-            canvas.draw(files, growth, item, "growth/", suffix, column, 1, dx, dy);
-            request.named()
-                    .ifPresent(named ->
-                            canvas.draw(files, named, item, "named/", suffix, 0, 0, dx, dy));
+            canvas.draw(growth, GROWTH, ofBlade, column, 0, dx, dy);
+            // Few handles grow. One without such a file stays as it is.
+            canvas.draw(handle, GROWTH, ofHandle, column, 0, 0, 0);
+            canvas.draw(handle, "", ofHandle, 0, 0, 0, 0);
+            canvas.draw(handle, GROWTH, ofHandle, column, 1, 0, 0);
+            canvas.draw(blade, "", ofBlade, 0, 0, dx, dy);
+            canvas.draw(growth, GROWTH, ofBlade, column, 1, dx, dy);
+            named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 0, 0, dx, dy));
             pictures[i] = new Picture(size, canvas.colors, canvas.depths);
         }
         return new Result(pictures[0], pictures[1], grip[0], grip[1]);
@@ -94,21 +146,25 @@ public final class WeaponLook {
         return ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, path);
     }
 
-    private static ResourceLocation file(
-            ResourceLocation id, String item, String folder, String ending) {
-        return id.withPath("weapon_looks/" + item + "/" + folder + id.getPath() + ending);
+    private static Optional<Drawing> find(
+            Files files, String item, String family, ResourceLocation id, String kind) {
+        return Stream.of(item, SHARED)
+                .flatMap(folder ->
+                        family.isEmpty()
+                                ? Stream.of(folder)
+                                : Stream.of(folder + "/" + family, folder))
+                .map(folder -> new Drawing(id, folder))
+                .filter(drawing -> files.image(drawing.file(kind, ".png")).isPresent())
+                .findFirst();
     }
 
-    private static ResourceLocation drawn(
-            Files files, String item, ResourceLocation part, String missing) {
-        return files.image(file(part, item, "", ".png")).isPresent() ? part : own(missing);
+    private static Drawing drawn(
+            Files files, String item, String family, ResourceLocation part, String missing) {
+        return find(files, item, family, part, "").orElseGet(() -> blank(files, item, missing));
     }
 
-    /** A part drawn by a resource pack without tier growth of its own takes the blank's. */
-    private static ResourceLocation growth(Files files, String item, ResourceLocation blade) {
-        return files.image(file(blade, item, "growth/", ".png")).isPresent()
-                ? blade
-                : own("missing_blade");
+    private static Drawing blank(Files files, String item, String missing) {
+        return find(files, item, "", own(missing), "").orElse(new Drawing(own(missing), BLANKS));
     }
 
     private static JsonObject json(Files files, ResourceLocation file) {
@@ -135,14 +191,16 @@ public final class WeaponLook {
     }
 
     private static final class Canvas {
+        private final Files files;
         private final int size;
-        private final MaterialColors material;
+        private final String suffix;
         private final int[] colors;
         private final int[] depths;
 
-        private Canvas(int size, MaterialColors material) {
+        private Canvas(Files files, int size, String suffix) {
+            this.files = files;
             this.size = size;
-            this.material = material;
+            this.suffix = suffix;
             colors = new int[size * size];
             depths = new int[size * size];
         }
@@ -152,23 +210,21 @@ public final class WeaponLook {
          * under another. Without a thickness file, and in the icon, every pixel is 2 thick.
          */
         private void draw(
-                Files files,
-                ResourceLocation id,
-                String item,
-                String folder,
-                String suffix,
+                Drawing drawing,
+                String kind,
+                MaterialColors material,
                 int column,
                 int row,
                 int dx,
                 int dy) {
-            Optional<Image> found = files.image(file(id, item, folder, suffix + ".png"));
+            Optional<Image> found = files.image(drawing.file(kind, suffix + ".png"));
             if (found.isEmpty()) {
                 return;
             }
             Image image = found.get();
             Optional<Image> thickness =
                     suffix.isEmpty()
-                            ? files.image(file(id, item, folder, "_depth.png"))
+                            ? files.image(drawing.file(kind, "_depth.png"))
                             : Optional.empty();
             for (int y = 0; y < size; y++) {
                 for (int x = 0; x < size; x++) {

@@ -7,15 +7,19 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.virtuouz.slop.core.api.gear.score.TierRange;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +28,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * {@code /slopweapons give <tiers> [type]} gives the operator who runs it a rolled weapon, {@code
  * /slopweapons named <id>} a named one. {@code /slopweapons size <size>} sets the size the weapon
- * in their main hand is held at.
+ * in their main hand is held at. {@code /slopweapons kinds} says which heads and handles make which
+ * kind, and which make none.
  */
 public final class WeaponCommand {
     private static final String TIERS = "tiers";
@@ -43,7 +48,10 @@ public final class WeaponCommand {
                                         source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.literal("give").then(tiers()))
                                 .then(Commands.literal("named").then(named()))
-                                .then(Commands.literal("size").then(size()))));
+                                .then(Commands.literal("size").then(size()))
+                                .then(
+                                        Commands.literal("kinds")
+                                                .executes(context -> kinds(context.getSource())))));
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> tiers() {
@@ -83,6 +91,29 @@ public final class WeaponCommand {
                                 builder))
                 .executes(context ->
                         giveNamed(context, ResourceLocationArgument.getId(context, NAMED)));
+    }
+
+    private static int kinds(CommandSourceStack source) {
+        Kinds kinds = Kinds.of(source.registryAccess());
+        kinds.table()
+                .forEach((head, row) -> {
+                    MutableComponent line = Component.literal(Kinds.shown(head) + ": ");
+                    String between = "";
+                    for (var entry : row.entrySet()) {
+                        line.append(between + Kinds.shown(entry.getKey()) + " = ");
+                        line.append(
+                                entry.getValue().isEmpty()
+                                        ? Component.translatable("commands.slop_weapons.kinds.none")
+                                                .withStyle(ChatFormatting.RED)
+                                        : Component.literal(
+                                                entry.getValue().stream()
+                                                        .map(Kinds::shown)
+                                                        .collect(Collectors.joining(", "))));
+                        between = ", ";
+                    }
+                    source.sendSuccess(() -> line, false);
+                });
+        return kinds.all().size();
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> size() {

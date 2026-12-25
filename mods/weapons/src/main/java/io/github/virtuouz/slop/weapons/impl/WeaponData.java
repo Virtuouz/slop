@@ -12,11 +12,16 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * What was rolled, never the results. IDs, not references, so an item stays when a data pack drops
  * what it names.
+ *
+ * @param material the blade's
+ * @param handleMaterial the handle's, only if it is another: a weapon of one material is saved as
+ *     it was before parts had their own
  */
 public record WeaponData(
         double score,
         Optional<ResourceLocation> rarity,
         Optional<ResourceLocation> material,
+        Optional<ResourceLocation> handleMaterial,
         Optional<ResourceLocation> blade,
         Optional<ResourceLocation> handle,
         List<RolledEffect> effects,
@@ -24,6 +29,36 @@ public record WeaponData(
         Optional<ResourceLocation> named,
         int version) {
     public static final int VERSION = 1;
+
+    public WeaponData {
+        if (handleMaterial.equals(material)) {
+            handleMaterial = Optional.empty();
+        }
+    }
+
+    /** Both parts of one material. */
+    public WeaponData(
+            double score,
+            Optional<ResourceLocation> rarity,
+            Optional<ResourceLocation> material,
+            Optional<ResourceLocation> blade,
+            Optional<ResourceLocation> handle,
+            List<RolledEffect> effects,
+            List<ResourceLocation> gems,
+            Optional<ResourceLocation> named,
+            int version) {
+        this(
+                score,
+                rarity,
+                material,
+                Optional.empty(),
+                blade,
+                handle,
+                effects,
+                gems,
+                named,
+                version);
+    }
 
     /** A weapon nothing was rolled for, such as one from a plain {@code /give}. */
     public static final WeaponData PLAIN =
@@ -38,14 +73,26 @@ public record WeaponData(
                     Optional.empty(),
                     VERSION);
 
-    /** The same weapon with another blade or handle; everything else stays. */
-    public WeaponData withPart(Part.Slot slot, ResourceLocation part) {
+    public Optional<ResourceLocation> part(Part.Slot slot) {
+        return slot == Part.Slot.BLADE ? blade : handle;
+    }
+
+    /** What this part is made of. */
+    public Optional<ResourceLocation> material(Part.Slot slot) {
+        return slot == Part.Slot.HANDLE && handleMaterial.isPresent() ? handleMaterial : material;
+    }
+
+    /** The same weapon with another blade or handle of this material; everything else stays. */
+    public WeaponData withPart(
+            Part.Slot slot, ResourceLocation part, Optional<ResourceLocation> of) {
+        boolean head = slot == Part.Slot.BLADE;
         return new WeaponData(
                 score,
                 rarity,
-                material,
-                slot == Part.Slot.BLADE ? Optional.of(part) : blade,
-                slot == Part.Slot.HANDLE ? Optional.of(part) : handle,
+                head ? of : material,
+                head ? material(Part.Slot.HANDLE) : of,
+                head ? Optional.of(part) : blade,
+                head ? handle : Optional.of(part),
                 effects,
                 gems,
                 named,
@@ -54,8 +101,25 @@ public record WeaponData(
 
     /** The same weapon with other gems. */
     public WeaponData withGems(List<ResourceLocation> gems) {
+        return rolled(rarity, effects, List.copyOf(gems));
+    }
+
+    /** The same weapon with another roll. */
+    WeaponData rolled(
+            Optional<ResourceLocation> rarity,
+            List<RolledEffect> effects,
+            List<ResourceLocation> gems) {
         return new WeaponData(
-                score, rarity, material, blade, handle, effects, List.copyOf(gems), named, version);
+                score,
+                rarity,
+                material,
+                handleMaterial,
+                blade,
+                handle,
+                effects,
+                gems,
+                named,
+                version);
     }
 
     static final Codec<WeaponData> CODEC =
@@ -68,6 +132,9 @@ public record WeaponData(
                                     ResourceLocation.CODEC
                                             .optionalFieldOf("material")
                                             .forGetter(WeaponData::material),
+                                    ResourceLocation.CODEC
+                                            .optionalFieldOf("handle_material")
+                                            .forGetter(WeaponData::handleMaterial),
                                     ResourceLocation.CODEC
                                             .optionalFieldOf("blade")
                                             .forGetter(WeaponData::blade),

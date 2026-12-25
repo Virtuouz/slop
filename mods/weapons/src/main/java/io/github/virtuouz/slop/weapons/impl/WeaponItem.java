@@ -4,10 +4,10 @@ import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
-import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
@@ -29,12 +29,17 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 
-/** A sword, dagger or hammer. All its numbers come from data and the weapon component. */
+/** One kind of weapon, such as a sword. All its numbers come from data and the weapon component. */
 public final class WeaponItem extends Item {
     // As good at the enchanting table as netherite.
     private static final int ENCHANTABILITY = 15;
     // Until the material says otherwise.
     private static final int DURABILITY = 250;
+
+    private static final TagKey<Enchantment> UNFIT =
+            TagKey.create(
+                    Registries.ENCHANTMENT,
+                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "unfit/any"));
 
     WeaponItem() {
         super(new Item.Properties().durability(DURABILITY));
@@ -46,7 +51,12 @@ public final class WeaponItem extends Item {
         if (level.isClientSide()) {
             return;
         }
-        Weapons.refresh(stack, level.registryAccess());
+        Parts.NUMBERS.enter();
+        try {
+            Weapons.refresh(stack, level.registryAccess());
+        } finally {
+            Parts.NUMBERS.exit();
+        }
         if (selected && entity instanceof LivingEntity living) {
             TwoHanded.stopOffHandUse(living);
         }
@@ -69,7 +79,8 @@ public final class WeaponItem extends Item {
 
     /**
      * Vanilla's item tags say what may fit, and the enchantment tag {@code
-     * slop_weapons:unfit/<item>} takes out what does nothing with this kind of weapon.
+     * slop_weapons:unfit/<item>} takes out what does nothing with this kind of weapon, {@code
+     * unfit/any} what does nothing with any.
      */
     @Override
     public boolean canBeEnchantedWith(
@@ -78,7 +89,9 @@ public final class WeaponItem extends Item {
                 TagKey.create(
                         Registries.ENCHANTMENT,
                         BuiltInRegistries.ITEM.getKey(this).withPrefix("unfit/"));
-        return !enchantment.is(unfit) && super.canBeEnchantedWith(stack, enchantment, context);
+        return !enchantment.is(UNFIT)
+                && !enchantment.is(unfit)
+                && super.canBeEnchantedWith(stack, enchantment, context);
     }
 
     @Override
@@ -105,8 +118,7 @@ public final class WeaponItem extends Item {
         boolean preview = stack.has(WeaponComponent.PREVIEW);
         GearTooltip.tier(lines, Tiers.of(data.score()), data.rarity(), rarity, preview);
 
-        if (WeaponRegistries.typeOf(registries, this).map(WeaponType::twoHanded).orElse(false)
-                && !Weapons.oneHanded(registries, stack)) {
+        if (Weapons.twoHanded(registries, stack) && !Weapons.oneHanded(registries, stack)) {
             lines.add(line("tooltip.slop_weapons.two_handed"));
         }
         for (Optional<ResourceLocation> part : List.of(data.blade(), data.handle())) {
@@ -122,15 +134,16 @@ public final class WeaponItem extends Item {
                                     .withStyle(ChatFormatting.GRAY)));
         }
         data.material()
-                .ifPresent(id -> {
-                    Optional<Material> material = Weapons.material(registries, stack);
-                    MutableComponent name = name("material", id, material.isPresent());
-                    TooltipLines.add(
-                            lines,
-                            material.map(found ->
-                                            name.withStyle(style -> style.withColor(found.color())))
-                                    .orElseGet(() -> name.withStyle(ChatFormatting.GRAY)));
-                });
+                .map(id -> material(registries, id))
+                .map(blade ->
+                        data.handleMaterial()
+                                .map(id ->
+                                        line(
+                                                "tooltip.slop_weapons.materials",
+                                                blade,
+                                                material(registries, id)))
+                                .orElse(blade))
+                .ifPresent(line -> TooltipLines.add(lines, line));
         Weapons.shownEffects(stack, registries)
                 .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {
@@ -152,8 +165,17 @@ public final class WeaponItem extends Item {
         return GearTooltip.roman(tier);
     }
 
-    private static MutableComponent line(String key) {
-        return Component.translatable(key).withStyle(ChatFormatting.GRAY);
+    private static MutableComponent material(
+            HolderLookup.Provider registries, ResourceLocation id) {
+        Optional<Material> material =
+                WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, id);
+        MutableComponent name = name("material", id, material.isPresent());
+        return material.map(found -> name.withStyle(style -> style.withColor(found.color())))
+                .orElseGet(() -> name.withStyle(ChatFormatting.GRAY));
+    }
+
+    private static MutableComponent line(String key, Object... values) {
+        return Component.translatable(key, values).withStyle(ChatFormatting.GRAY);
     }
 
     static MutableComponent name(String kind, ResourceLocation id, boolean known) {

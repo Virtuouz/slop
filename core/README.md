@@ -353,7 +353,9 @@ BenchScreen.register(MENU, id("textures/gui/bench.png"));  // in the player's ga
   for its preview and the server when the button is pressed, so both get the same answer. Go by
   `view.client()` to choose between your own settings and those the server sent.
 - `changes()` names every item component and every key in the custom data that an offer may change.
-  An offer that changes more, makes another item, costs more than there is or fails is refused, and
+  A tab that turns one item into another, such as a hammer into a mace, says so in `makes(item,
+  other)`; everything stored on the item still has to come along (`ItemStack.transmuteCopy`).
+  An offer that changes more, makes any other item, costs more than there is or fails is refused, and
   the log names the tab once.
 - The player's game sends only the tab, the row and what it showed as breaking. The server works the
   offer out again from what lies in the slots, and does nothing if something else would break.
@@ -367,6 +369,7 @@ What an item keeps (each of these is a test, for weapons and for armor):
 |---|---|---|---|---|
 | Tier or power score, rarity, effects | stays | stays | stays | stays |
 | Blade, handle | the chosen one is new, the old one breaks | stays | | |
+| Kind of weapon | follows blade and handle: a scythe with a short handle is a sickle | stays | | |
 | Shell, lining | | | stay | the lining is new, the old one is lost; the shell stays |
 | Gems | stay | that slot's is new, the old one breaks | that slot's is new, the old one breaks | stay |
 | Damage, speed, reach, what effects do | worked out again | stays | stays | stays |
@@ -374,7 +377,7 @@ What an item keeps (each of these is a test, for weapons and for armor):
 | Size in the hand | stays | stays | | |
 | Damage taken, repair cost, unbreakable | stays | stays | stays | stays |
 | What other mods put on it | stays | stays | stays | stays |
-| Costs | 4 of the weapon's material | the gem | the gem | what the lining is made of |
+| Costs | 4 of the material for the new part | the gem | the gem | what the lining is made of |
 
 ### Names that start with `slop_weapons`
 

@@ -4,8 +4,12 @@ import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearLoot;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
@@ -16,6 +20,8 @@ import net.minecraft.world.item.Item;
 
 /** Registers the items and what belongs to them. */
 public final class WeaponItems {
+    private static final List<Item> ALL = new CopyOnWriteArrayList<>();
+
     public static final Item SWORD = new WeaponItem();
     public static final Item DAGGER = new WeaponItem();
     public static final Item HAMMER = new WeaponItem();
@@ -26,9 +32,10 @@ public final class WeaponItems {
         WeaponConfig.register();
         WeaponRegistries.register();
         WeaponComponent.register();
-        item("sword", SWORD);
-        item("dagger", DAGGER);
-        item("hammer", HAMMER);
+        register(id("sword"), SWORD);
+        register(id("dagger"), DAGGER);
+        register(id("hammer"), HAMMER);
+        PackItems.register();
         Workbench.register();
         TwoHanded.register();
         Gear.register(
@@ -52,21 +59,37 @@ public final class WeaponItems {
                                         Enchanting.found(weapon, level.registryAccess(), random))
                                 .toList());
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
-                .register(entries -> {
-                    entries.accept(SWORD);
-                    entries.accept(DAGGER);
-                    entries.accept(HAMMER);
-                });
+                .register(entries -> ALL.forEach(entries::accept));
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             WeaponRegistries.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
             NamedWeapons.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
+            PackItems.problems().forEach(SlopWeapons.LOGGER::warn);
+            Kinds kinds = Kinds.of(server.registryAccess());
+            kinds.problems().forEach(SlopWeapons.LOGGER::warn);
+            if (!kinds.gaps().isEmpty()) {
+                SlopWeapons.LOGGER.info(
+                        "These heads and handles make no kind of weapon: {}",
+                        String.join(", ", kinds.gaps()));
+            }
         });
     }
 
-    private static void item(String name, Item item) {
-        Registry.register(
-                BuiltInRegistries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, name),
-                item);
+    /** Every weapon of ours, also the items of packs and other mods. */
+    public static List<Item> all() {
+        return Collections.unmodifiableList(ALL);
+    }
+
+    /** A new item for a kind of weapon. */
+    public static Item register(ResourceLocation id) {
+        return register(id, new WeaponItem());
+    }
+
+    private static Item register(ResourceLocation id, Item item) {
+        ALL.add(Registry.register(BuiltInRegistries.ITEM, id, item));
+        return item;
+    }
+
+    private static ResourceLocation id(String name) {
+        return ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, name);
     }
 }

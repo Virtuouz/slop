@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.mixin;
 
+import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.scene.step.DragonFightEnded;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -27,6 +28,7 @@ abstract class EndDragonFightMixin {
     private void slop$fightEnded(EnderDragon dragon, CallbackInfo info) {
         if (dragon.getUUID().equals(dragonUUID)) {
             DragonFightEnded.happened(level, origin, !previouslyKilled);
+            CelophaneArrival.dragonDied(level, !previouslyKilled);
         }
     }
 }
