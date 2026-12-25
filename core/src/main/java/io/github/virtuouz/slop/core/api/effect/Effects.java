@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Particle drawings the server shows to players. All that is drawn in a tick goes to each player in
+ * Shapes one sees, drawn with particles; not what gear does, which is {@code api.gear.effect}. All that is drawn in a tick goes to each player in
  * one message at the end of it, holding what is near enough for them to see, and their game makes
  * the particles: the same ones, at the same places, as the game's own particle packets would.
  *
