@@ -1,0 +1,13 @@
+{
+  "still": "grimoire_pages.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-25",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_netherite.animation.json#animations/grimoire_pages",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#GrimoirePages"
+  ],
+  "fingerprint": "2a0afa287c99e681"
+}

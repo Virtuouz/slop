@@ -12,6 +12,7 @@ import fnmatch
 import hashlib
 import json
 import math
+import os
 import random
 import re
 import shutil
@@ -250,12 +251,15 @@ def shoot(options, data, entries):
 
 def play(options, data, jobs):
     lines = script(jobs, data, options.rate)
-    (OUT / "script.txt").write_text(lines)
+    # The game reads its script only when it has started, which can be long after this. So nobody else may write to it.
+    file = OUT / ("dry.txt" if options.dry else f"script-{os.getpid()}.txt")
+    file.write_text(lines)
     if options.dry:
-        print(f"{len(jobs)} entries, {sum(e['ticks'] for e in jobs) / 20:.0f} s of film, in {OUT / 'script.txt'}")
+        print(f"{len(jobs)} entries, {sum(e['ticks'] for e in jobs) / 20:.0f} s of film, in {file}")
         return
-    game, log, folder = film.play(ROOT, "@" + str(OUT / "script.txt"), OUT)
+    game, log, folder = film.play(ROOT, "@" + str(file), OUT)
     failed = game.wait() != 0
+    file.unlink()
     log.close()
     said = Path(log.name).read_text(errors="replace")
     for line in sorted(set(re.findall(
