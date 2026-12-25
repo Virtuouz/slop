@@ -3,6 +3,9 @@ package io.github.virtuouz.slop.weapons.test;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
+import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
+import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.weapons.impl.GemTooltip;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
@@ -218,18 +221,18 @@ public final class GemGameTest implements FabricGameTest {
     public void theShadeTakesItsOwnerBack(GameTestHelper helper) {
         ServerPlayer player = shadePlayer(helper);
         Vec3 spot = player.position();
-        Gems.skill(player);
+        ActiveGems.skill(player);
         helper.assertTrue(waiting(player), "No shade");
         player.moveTo(spot.add(4, 0, 3));
         // Swapping the weapon away and back changes nothing.
         ItemStack sword = player.getMainHandItem();
         hold(player, new ItemStack(Items.STICK));
         hold(player, sword);
-        Gems.skill(player);
+        ActiveGems.skill(player);
         helper.assertTrue(player.position().distanceTo(spot) < CLOSE, "Not back");
         helper.assertTrue(!waiting(player), "The shade is used up");
         // Resting: no new shade.
-        Gems.skill(player);
+        ActiveGems.skill(player);
         helper.assertTrue(!waiting(player), "No rest");
         int rest = Shade.state(player).orElseThrow().rest();
         helper.assertTrue(rest == 240, "12 s, not " + rest);
@@ -241,10 +244,10 @@ public final class GemGameTest implements FabricGameTest {
         ServerPlayer player = shadePlayer(helper);
         Vec3 spot = player.position();
         player.setOnGround(false);
-        Gems.skill(player);
+        ActiveGems.skill(player);
         helper.assertTrue(!waiting(player), "No shade in the air");
         player.setOnGround(true);
-        Gems.skill(player);
+        ActiveGems.skill(player);
 
         Vec3 away = spot.add(4, 0, 3);
         player.moveTo(away);
@@ -265,7 +268,7 @@ public final class GemGameTest implements FabricGameTest {
 
         // Back home it works.
         player.teleportTo(helper.getLevel(), away.x, away.y, away.z, 0, 0);
-        Gems.skill(player);
+        ActiveGems.skill(player);
         helper.assertTrue(player.position().distanceTo(spot) < CLOSE, "Not back");
         done(helper, player);
     }
@@ -273,7 +276,7 @@ public final class GemGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void theShadeFadesAfterSixSeconds(GameTestHelper helper) {
         ServerPlayer player = shadePlayer(helper);
-        Gems.skill(player);
+        ActiveGems.skill(player);
         helper.runAfterDelay(110, () -> helper.assertTrue(waiting(player), "Too early"));
         helper.runAfterDelay(
                 130,
@@ -289,10 +292,10 @@ public final class GemGameTest implements FabricGameTest {
         ServerPlayer player = player(helper, weapon(WeaponItems.SWORD, "legendary", DEBT, SHADE));
         ItemStack off = weapon(WeaponItems.DAGGER, "legendary", SHADE, DEBT);
         player.setItemInHand(InteractionHand.OFF_HAND, off);
-        List<List<Gems.Socket>> sockets = sockets(helper, player, 2);
+        List<List<GemSocket>> sockets = sockets(helper, player, 2);
         helper.assertTrue(awake(sockets.get(0)) == 2, "Main hand first");
         helper.assertTrue(awake(sockets.get(1)) == 0, "Off hand sleeps");
-        helper.assertTrue(Gems.active(player).size() == 2, "Two work");
+        helper.assertTrue(GemBehaviors.active(player).size() == 2, "Two work");
 
         sockets = sockets(helper, player, 1);
         helper.assertTrue(awake(sockets.get(0)) == 1, "A cap of one");
@@ -300,7 +303,7 @@ public final class GemGameTest implements FabricGameTest {
         WeaponConfig before = WeaponConfig.file().get();
         WeaponConfig.file().save(new WeaponConfig(1, 0.4, 2, 1, before.gemChests(), 8, 10));
         try {
-            helper.assertTrue(Gems.active(player).size() == 1, "The config's cap");
+            helper.assertTrue(GemBehaviors.active(player).size() == 1, "The config's cap");
             helper.assertTrue(asleep(player, player.getMainHandItem()) == 1, "Main: one");
             helper.assertTrue(asleep(player, off) == 2, "Off: both, and the tooltip says so");
         } finally {
@@ -445,7 +448,7 @@ public final class GemGameTest implements FabricGameTest {
     }
 
     private static void stays(GameTestHelper helper, ServerPlayer player, Vec3 where, String what) {
-        Gems.skill(player);
+        ActiveGems.skill(player);
         helper.assertTrue(player.position().distanceTo(where) < CLOSE, what + ": moved");
         helper.assertTrue(waiting(player), what + ": the shade stays");
     }
@@ -462,16 +465,16 @@ public final class GemGameTest implements FabricGameTest {
         return player;
     }
 
-    private static List<List<Gems.Socket>> sockets(
+    private static List<List<GemSocket>> sockets(
             GameTestHelper helper, ServerPlayer player, int atOnce) {
         return Gems.sockets(helper.getLevel().registryAccess(), Gems.places(player), 2, atOnce);
     }
 
-    private static long awake(List<Gems.Socket> sockets) {
+    private static long awake(List<GemSocket> sockets) {
         return sockets.stream().filter(socket -> socket.asleep().isEmpty()).count();
     }
 
-    private static String why(Gems.Socket socket) {
+    private static String why(GemSocket socket) {
         return socket.asleep()
                 .map(reason -> ((TranslatableContents) reason.getContents()).getKey())
                 .orElse("");

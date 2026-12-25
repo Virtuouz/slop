@@ -1,9 +1,10 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.Gear;
+import io.github.virtuouz.slop.core.api.gear.GearLoot;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
-import io.github.virtuouz.slop.weapons.impl.effect.EffectHooks;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -30,10 +31,17 @@ public final class WeaponItems {
         item("hammer", HAMMER);
         Workbench.register();
         TwoHanded.register();
-        EffectHooks.register();
+        Gear.register(
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),
+                new WeaponGear());
         Gems.register();
         Network.register();
-        WeaponLootFunction.register();
+        GearLoot.register(
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapon"),
+                (request, level, random) ->
+                        WeaponRoller.roll(request, level.registryAccess(), random)
+                                .map(weapon ->
+                                        Enchanting.found(weapon, level.registryAccess(), random)));
         WeaponCommand.register();
         LootRequests.register(
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),

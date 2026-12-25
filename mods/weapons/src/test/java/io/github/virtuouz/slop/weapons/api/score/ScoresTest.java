@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.virtuouz.slop.core.api.gear.score.EffectShare;
+import io.github.virtuouz.slop.core.api.gear.score.Price;
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

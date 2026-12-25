@@ -2,7 +2,8 @@ package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.Swings;
-import io.github.virtuouz.slop.weapons.api.effect.Effects;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
@@ -106,10 +107,10 @@ public final class SwingEffectGameTest implements FabricGameTest {
     }
 
     static ItemStack weapon(GameTestHelper helper, List<String> effects) {
-        List<WeaponData.Effect> rolled =
+        List<RolledEffect> rolled =
                 effects.stream()
                         .map(name ->
-                                new WeaponData.Effect(
+                                new RolledEffect(
                                         ResourceLocation.fromNamespaceAndPath("slop_weapons", name),
                                         0.1))
                         .toList();
