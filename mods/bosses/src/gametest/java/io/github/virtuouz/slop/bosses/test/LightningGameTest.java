@@ -104,6 +104,29 @@ public class LightningGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
+    public void sheFacesWhoSheStrikes(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 247);
+        // Behind and beside her: she is summoned facing south.
+        ServerPlayer player = scene.player(14, -20);
+        Boss boss = celophane(scene, SINGLE);
+        Set<Bolt> struck = new HashSet<>();
+        eachTick(scene, FIRST, LAST, () -> {
+            for (Bolt bolt : bolts(scene)) {
+                if (bolt.struck() && struck.add(bolt)) {
+                    Vec3 way = player.position().subtract(boss.position()).multiply(1, 0, 1);
+                    Vec3 looks = Vec3.directionFromRotation(0, boss.yBodyRot);
+                    scene.check(looks.dot(way.normalize()) > 0.95, "She looks elsewhere");
+                }
+            }
+            player.setHealth(player.getMaxHealth());
+        });
+        scene.after(LAST + 1, () -> {
+            scene.check(struck.size() >= 3, "only " + struck.size() + " strikes");
+            scene.end();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lightning", timeoutTicks = 500)
     public void aFewStepsAreEnoughToAvoidIt(GameTestHelper helper) {
         Scene scene = new Scene(helper, 241);
         ServerPlayer player = scene.player(0, 8);

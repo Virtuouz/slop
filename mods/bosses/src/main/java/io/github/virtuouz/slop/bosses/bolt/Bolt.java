@@ -27,8 +27,8 @@ import org.jetbrains.annotations.Nullable;
  * rods don't draw it. It is never saved and goes with whoever called it.
  */
 public class Bolt extends Entity {
-    /** How long the bolt can still be seen after it struck, in ticks. */
-    public static final int SHOWN_TICKS = 9;
+    /** How long something of it can still be seen after it struck, in ticks. */
+    public static final int SHOWN_TICKS = 20;
 
     // How high above the ground it still hits: someone who jumps is not safe.
     private static final double REACH_UP = 3;

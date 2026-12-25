@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,6 +28,10 @@ public final class LightningStrikes {
     private static final int SNAP = 16;
     // The animation, a fifth of a second longer than to the snap.
     private static final int CLIP = 20;
+    // How fast she turns to where she strikes, in degrees a tick: round in a warning's time.
+    private static final float TURN = 12;
+    // How long she keeps looking there after the strike.
+    private static final int LOOKS_ON = 6;
     // A step this long in one tick is not running, so nobody is led by it.
     private static final double JUMP = 1.5;
 
@@ -43,6 +48,8 @@ public final class LightningStrikes {
     private int left;
     private int raise = -1;
     private boolean rightHand;
+    @Nullable private Vec3 facing;
+    private int facingTicks;
 
     public LightningSettings settings() {
         return override != null ? override : BossConfig.get().lightning();
@@ -63,6 +70,7 @@ public final class LightningStrikes {
         if (raise >= 0 && raise-- == 0) {
             boss.play(rightHand ? "lightning_right" : "lightning_left", CLIP);
         }
+        face(boss);
         if (settings.pauseSeconds() <= 0) {
             return;
         }
@@ -127,7 +135,26 @@ public final class LightningStrikes {
             pending.put(waiting, bolt);
             rightHand = !rightHand;
             raise = Math.max(0, bolt.warnTicks() - SNAP);
+            facing = bolt.position();
+            facingTicks = bolt.warnTicks() + LOOKS_ON;
         }
+    }
+
+    /** She looks where she strikes, so that who is meant can see it coming. */
+    private void face(Boss boss) {
+        if (facing == null || facingTicks-- <= 0) {
+            facing = null;
+            return;
+        }
+        Vec3 way = facing.subtract(boss.position());
+        if (way.horizontalDistanceSqr() < 1) {
+            return;
+        }
+        float goal = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
+        float yaw = Mth.approachDegrees(boss.getYRot(), goal, TURN);
+        boss.setYRot(yaw);
+        boss.setYBodyRot(yaw);
+        boss.setYHeadRot(yaw);
     }
 
     /** The next after the one aimed at last, out of those no bolt is waiting for. */
@@ -168,6 +195,7 @@ public final class LightningStrikes {
         left = 0;
         raise = -1;
         wait = -1;
+        facing = null;
         if (boss.animation().startsWith("lightning_")) {
             boss.play("", 1);
         }
