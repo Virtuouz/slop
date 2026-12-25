@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.bosses.field;
 
 import io.github.virtuouz.slop.bosses.Parts;
+import io.github.virtuouz.slop.bosses.possession.Possessions;
+import io.github.virtuouz.slop.bosses.possession.Puppet;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -23,6 +26,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.RelativeMovement;
@@ -72,6 +76,8 @@ public final class ForceFields {
 
     private static final List<ForceField> FIELDS = new ArrayList<>();
     private static final Map<UUID, Tracked> PLAYERS = new HashMap<>();
+    private static final Map<ResourceKey<DamageType>, Function<Entity, DamageSource>> DEATHS =
+            new HashMap<>();
     private static int nextId = 1;
 
     private ForceFields() {}
@@ -231,7 +237,32 @@ public final class ForceFields {
 
     private static FieldMessages.Start start(ForceField field) {
         return new FieldMessages.Start(
-                field.id, field.level.dimension(), field.center(), field.type(), field.ticksLeft);
+                field.id,
+                field.level.dimension(),
+                field.center(),
+                field.type(),
+                field.ticksLeft,
+                (float) field.strength());
+    }
+
+    static void changed(ForceField field) {
+        field.level
+                .getServer()
+                .getPlayerList()
+                .getPlayers()
+                .forEach(player ->
+                        send(
+                                player,
+                                new FieldMessages.Strength(field.id, (float) field.strength())));
+    }
+
+    /**
+     * Gives the deaths of one damage type a source of their own, such as for a message that hints
+     * at what the dead lacked.
+     */
+    public static void deathSource(
+            ResourceKey<DamageType> how, Function<Entity, DamageSource> source) {
+        DEATHS.put(how, source);
     }
 
     private static void send(ServerPlayer player, CustomPacketPayload payload) {
@@ -338,7 +369,10 @@ public final class ForceFields {
                                         && !entity.isPassenger()
                                         && !entity.noPhysics
                                         && entity.isAlive()
-                                        && type.affects(entity.getType()))) {
+                                        && type.affects(
+                                                entity instanceof Puppet
+                                                        ? EntityType.PLAYER
+                                                        : entity.getType()))) {
             FieldMotion.Pull pull =
                     FieldMotion.pull(field.level, entity.getBoundingBox(), field.placed, null);
             if (!pull.acts()) {
@@ -361,12 +395,15 @@ public final class ForceFields {
     }
 
     private static void kill(Entity entity, ResourceKey<DamageType> how) {
+        Function<Entity, DamageSource> own = DEATHS.get(how);
         entity.hurt(
-                new DamageSource(
-                        entity.level()
-                                .registryAccess()
-                                .registryOrThrow(Registries.DAMAGE_TYPE)
-                                .getHolderOrThrow(how)),
+                own != null
+                        ? own.apply(entity)
+                        : new DamageSource(
+                                entity.level()
+                                        .registryAccess()
+                                        .registryOrThrow(Registries.DAMAGE_TYPE)
+                                        .getHolderOrThrow(how)),
                 Float.MAX_VALUE);
     }
 
@@ -398,7 +435,12 @@ public final class ForceFields {
         } else if (tracked.airborne > 0) {
             tracked.airborne--;
         }
-        boolean spared = !player.isAlive() || player.isCreative() || player.isSpectator();
+        // A held body is the puppet's to move.
+        boolean spared =
+                !player.isAlive()
+                        || player.isCreative()
+                        || player.isSpectator()
+                        || Possessions.isPossessed(player);
         FieldMotion.Pull pull = FieldMotion.Pull.NONE;
         for (ForceField field : FIELDS) {
             if (field.level != level) {

@@ -3,6 +3,7 @@
   "package": "io.github.virtuouz.slop.weapons.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GuiMixin",
     "ItemRendererMixin"
   ],
   "injectors": {
