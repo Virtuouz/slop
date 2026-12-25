@@ -30,6 +30,12 @@ tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
     }
 }
 
+// The settings and commands of all mods, for the wiki. See WikiFactsGameTest.
+tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
+    systemProperty 'slop.wiki.facts', rootProject.file('wiki/facts').absolutePath
+    systemProperty 'slop.wiki.mods', rootProject.file('mods').absolutePath
+}
+
 // Takes pictures of a miniboss in the real game. See BossShots for the script.
 // ./gradlew :testbed:runBossShots -Pshots='10 affix spawn creeper ancient walking_cataclysm;60 shot idle'
 loom.runs {
