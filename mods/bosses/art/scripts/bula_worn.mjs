@@ -62,7 +62,7 @@ function start(m,P,L){const w=new Wear(m,P),since=l=>L>=l;w.level=L;for(const b 
  for(const b of m.bones)if(OWN.test(b.name))w.awake.add(b.name);
  if(since(.65))w.empty(CLUTTER);if(since(.25))w.drop(/^veil$/,c=>c.size[2]==0&&c.size[0]<5);     // the bubbles
  if(since(.65))w.drop(/^lap$/,(c,i,p)=>len(sub(p,P(420,862,p[2])))<2||len(sub(p,P(362,772,p[2])))<2);  // the cheese and the gem
- w.globe={at:P(368,628,-26),r:12,reach:96,power:1.2*(.62+.38*L)};w.eye={at:P(370,193,-17),r:7,reach:32,power:since(.9)?.7:0};
+ w.globe={at:P(368,628,-26),r:12,reach:since(.9)?96:46+34*L,power:1.2*(.62+.38*L)};w.eye={at:P(370,193,-17),r:7,reach:32,power:since(.9)?.7:0};
  // antlers and ring broken off, a tooth here and there gone from the ruff
  w.drop(/^antler_left$/,({n})=>since(.65)&&n>8&&n<12||since(.4)&&n>15&&n<18);w.drop(/^antler_right$/,({n})=>since(.9)&&n>15&&n<18||since(.65)&&n>22&&n<26);
  w.drop(/^halo$/,({n})=>since(.9)?[6,7,8,17,18,24,25,26].includes(n)||n>33&&n%3==0:since(.65)?[7,17,18,25].includes(n)||n>33&&n%5==0:since(.4)&&n==7);
@@ -122,8 +122,8 @@ const ASH={skin:[[9,8,11],[17,15,19],[29,26,31],[48,44,48]],cloth:[[12,9,13],[23
  book:[[14,11,12],[27,21,20],[44,35,30],[88,76,54]],fish:[[18,17,20],[38,36,38],[66,62,61],[104,98,92]],skull:[[24,19,20],[80,72,64],[134,124,106],[178,166,142]],petal:[[26,22,20],[54,47,39],[86,76,60],[118,106,84]],flower:[[24,18,18],[62,50,45],[108,92,77],[150,133,111]]};
 /** What a material is worth while it holds out: what our light has done to its color (a factor for red, green and blue),
  *  and how early it gives in to ash compared with the others. White goes to ivory, red to dark wine, gold dulls. */
-const HOLD={skin:[[.86,.8,.92],1],cloth:[[.6,.42,.62],1],wound:[[.8,.72,.62],1],fur:[[.86,.78,.64],1.1],hand:[[.92,.84,.7],.7],bone:[[.88,.78,.6],.9],feather:[[.66,.6,.66],1.2],gold:[[.7,.6,.44],1],star:[[.8,.7,.5],.6],moss:[[.66,.74,.58],1.1],cloud:[[.5,.5,.62],1],
- horse:[[.93,.85,.71],.6],pit:[[.4,.4,.4],1],white:[[.93,.86,.73],.7],stone:[[.74,.7,.66],1],moon:[[.93,.87,.75],.5],sun:[[.84,.72,.46],.4],book:[[.8,.68,.58],.8],fish:[[.7,.76,.8],.8],skull:[[.88,.78,.6],.7],petal:[[.86,.8,.62],.8],flower:[[.78,.7,.7],.35]};
+const HOLD={skin:[[.86,.8,.92],1],cloth:[[.88,.5,.62],.85],wound:[[.8,.72,.62],1],fur:[[.92,.84,.68],1],hand:[[.92,.84,.7],.7],bone:[[.88,.78,.6],.9],feather:[[.66,.6,.66],1.2],gold:[[.7,.6,.44],1],star:[[.8,.7,.5],.6],moss:[[.8,.88,.62],1],cloud:[[.5,.5,.62],1],
+ horse:[[.93,.85,.71],.6],pit:[[.4,.4,.4],1],white:[[.93,.86,.73],.7],stone:[[.74,.7,.66],1],moon:[[.93,.87,.75],.5],sun:[[.84,.72,.46],.4],book:[[.8,.68,.58],.8],fish:[[.7,.76,.8],.8],skull:[[.88,.78,.6],.7],petal:[[.95,.86,.66],.6],flower:[[1,.9,.84],.3]};
 /** The value below which a share of the world's noise lies, so that a level says how much is worn. */
 const below=s=>s<=0?-1:s>=1?2:.5+.15*4.91*(s**.14-(1-s)**.14);
 /** The first color of a texel, as far as it has held out at a level below 1; null where only ash is left. */
@@ -134,7 +134,7 @@ function held(x,g,big,L){const[tint,early]=HOLD[g]||HOLD[{rag:'cloth'}[x.kind]]|
  let c=x.c.added?x.kind=='rag'?[118,26,34]:x.t.slice(0,3):x.t.slice(0,3);const grey=lum(c)*255,gild=/^(gold|sun|star)$/.test(g)&&worn,hue=(own?.24:.06)*a+clamp(L-.5)*(own?.7:1.1);
  c=c.map((q,i)=>(q+(grey-q)*hue)*(1+(tint[i]-1)*a*(gild?.25+clamp(L-.5)*1.6:1)));
  // asleep, an instrument lies a step darker than when it wakes
- const shade=1+a*((.56+.5*o+(big-.5)*.5-(p[2]>6?.12:0)+(x.e<0?-.1:0)+(gild?.14:0))*(own?.86:1)-1);return c.map(q=>Math.min(255,Math.round(q*Math.round(shade*9)/54)*6))}
+ const shade=1+a*((.7+.5*o+(big-.5)*.5-(p[2]>6?.12:0)+(x.e<0?-.1:0)+(gild?.14:0))*(own?.86:1)-1);return c.map(q=>Math.min(255,Math.round(q*Math.round(shade*9)/54)*6))}
 /** A few fine cracks that let his own light out, and more that don't. */
 function crackedAt(x,g,L){if(L<.2||x.card||/^(look|head)/.test(x.bone)||!/^(skin|hand|horse|moon|stone|bone|skull)$/.test(g))return 0;const q=cell(x.p,13,31);return q.edge>.34||q.rnd>L**1.5*1.15?0:q.rnd2<.3&&!/^(horse|moon|skull)$/.test(g)?2:1}
 const FLAT=g=>g=='moss'?.1:/^(gold|cloud|fur)$/.test(g)?.2:g=='fish'?.45:g=='horse'||g=='bone'||g=='hand'?.45:.8;

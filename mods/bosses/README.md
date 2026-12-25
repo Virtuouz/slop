@@ -139,7 +139,8 @@ brings him into a world yet except the command.
 
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
-itself; its color and light come back over about a second, and go again more slowly. His fight
+itself; its color and light come back over about a second, and go again more slowly. While one is
+awake it is a little larger and breathes, and the rest of him goes darker. His fight
 (#231) will wake each one for its attack.
 
 **His two states.** He wanders tarnished: cloth, bone and gold have lost their color, and only the
@@ -346,7 +347,9 @@ Bones whose names start with `extra_` (such as damage) are left out until `hideB
 **A model that changes over time** has a file `wear/<model>.json`, as Bula's does: it says for every
 box in which state and at which moment it is drawn, how a flake flies off, and which boxes wake with
 which instrument. `Boss.setWear` moves it between its states. `bula_worn.mjs` in `art/scripts`
-writes the model, its textures and this file.
+writes the model, its textures and this file. How worn he is is one number in it, `WORN`: 0 is
+pristine, 1 is tarnished through and through. `node bula_worn.mjs .5 bula_worn_50` writes another
+level under another name, for comparing; the peeling state and the awake colors follow by themselves.
 
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
 `phase` and `death`, each as `<name>_<stage>` where the model has that. `weak_start` plays once
