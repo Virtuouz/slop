@@ -6,5 +6,8 @@ Hostile mobs can come with prefixes and suffixes that change how they fight, in 
 
 [Some kinds of mobs](/mobs/) have their own bodies in every tier, and [keywords](/keywords/) work on other hostile mobs too, also on those of other mods.
 
+### Spawn eggs
+The creative menu has an egg for each of the mobs with their own bodies, in every tier.
+
 ### What you need
 Only the server needs the mod. Players who have it as well, together with GeckoLib, see the models on this site. Everyone else sees the usual mobs with the same attacks, sounds and warnings.

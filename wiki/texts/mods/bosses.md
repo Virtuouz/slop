@@ -2,7 +2,7 @@ title: Slop Bosses
 state: work
 label: mod:bosses
 
-[Bosses with their own stories](/bosses/), each with a body, a fight and a place in [the order of the world](/order/). It is in the making: only an operator's command summons them so far.
+[Bosses with their own stories](/bosses/), each with a body, a fight and a place in [the order of the world](/order/). It is in the making: only a spawn egg from the creative menu or an operator's command summons them so far.
 
 ### A fight
 - A boss arrives before it can be hurt, and changes as it loses health.

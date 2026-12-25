@@ -411,7 +411,7 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
       followers: b.followers.map(f => ({ ...f, creature: make(f.id.replaceAll('_', '-'), f.looks[''], f.name) })),
     });
   }
-  const METS = { command: 'Not met in a normal world yet: only an operator’s command summons it.', world: 'Met in a normal world.' };
+  const METS = { command: 'Not met in a normal world yet: only a spawn egg or an operator’s command summons it.', world: 'Met in a normal world.' };
   const pageOfFact = fact => {
     const [, kind, id] = /:(slain_title|slain)\/(.+)$/.exec(fact) || [];
     if (kind === 'slain_title') { const f = families.find(x => x.title?.id === id), x = f?.forms.find(y => y.tier === 'netherite'); return x && [x.to, x.name]; }
