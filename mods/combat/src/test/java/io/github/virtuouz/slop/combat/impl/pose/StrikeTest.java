@@ -63,7 +63,8 @@ class StrikeTest {
             double hit = attack.hitTick(length);
             double took = strike(tip(set, attack, i, heavy, length, twoHanded), hit);
             String which = kind + (heavy ? " heavy" : " light " + (i + 1));
-            System.out.printf("%s: hits after %.0f of %.1f ticks, strike %.2f%n", which, hit, length, took);
+            System.out.printf(
+                    "%s: hits after %.0f of %.1f ticks, strike %.2f%n", which, hit, length, took);
             assertTrue(took >= 0.9 && took <= 3.5, which + " strikes for " + took + " ticks");
         }
     }

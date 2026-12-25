@@ -147,7 +147,7 @@ public final class Edge {
         double time = times[i];
         if (time < Track.START) {
             // Drawn back it is turned already the way it will go.
-            return blade(path.at(2 * AHEAD), weapon).sub(blade);
+            return blade(path.at(2 * AHEAD), weapon).sub(blade(path.at(Track.START), weapon));
         }
         if (time <= Track.HIT) {
             // It stands still as it begins, which says nothing about the way.
