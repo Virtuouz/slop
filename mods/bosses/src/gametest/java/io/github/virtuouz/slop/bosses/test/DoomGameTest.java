@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.bosses.beam.BeamHandle;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.config.DoomSettings;
+import io.github.virtuouz.slop.bosses.config.LightningSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -48,6 +49,10 @@ public class DoomGameTest implements FabricGameTest {
     private static Boss celophane(Scene scene, DoomSettings settings) {
         Boss boss = scene.still("celophane", 0, -12);
         fight(boss).setSettings(settings);
+        // Lightning has tests of its own, and would strike the players these ones count on.
+        ((CelophaneFight) boss.behavior())
+                .lightning()
+                .setSettings(new LightningSettings(0.8, 2.5, 9, 0, 3, 1, 6, 0.6, 1));
         return boss;
     }
 

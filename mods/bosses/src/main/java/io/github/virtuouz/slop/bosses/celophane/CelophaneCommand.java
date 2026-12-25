@@ -30,16 +30,18 @@ final class CelophaneCommand {
                                                                         run(
                                                                                 context,
                                                                                 (fight, boss) ->
-                                                                                        fight.doom().start(
-                                                                                                boss))))
+                                                                                        fight.doom()
+                                                                                                .start(
+                                                                                                        boss))))
                                                 .then(
                                                         Commands.literal("stop")
                                                                 .executes(context ->
                                                                         run(
                                                                                 context,
                                                                                 (fight, boss) -> {
-                                                                                    fight.doom().cancel(
-                                                                                            boss);
+                                                                                    fight.doom()
+                                                                                            .cancel(
+                                                                                                    boss);
                                                                                     return true;
                                                                                 })))
                                                 .then(
@@ -48,8 +50,9 @@ final class CelophaneCommand {
                                                                         run(
                                                                                 context,
                                                                                 (fight, boss) ->
-                                                                                        fight.doom().fire(
-                                                                                                boss))))
+                                                                                        fight.doom()
+                                                                                                .fire(
+                                                                                                        boss))))
                                                 .then(hit("left", DoomHands.LEFT))
                                                 .then(hit("right", DoomHands.RIGHT)))
                                 .then(

@@ -20,10 +20,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The ring on the ground, a smaller one that closes on its middle as the time runs out, and then one
- * jagged bolt from high up, with a burst of light, splinters and a mark of light where it lands. The
- * bolt keeps its shape and goes out from the top down: nothing flickers. For players who turned
- * flashes off it is thinner, grows in, and the burst is weak.
+ * The ring on the ground, a smaller one that closes on its middle as the time runs out, and then
+ * one jagged bolt from high up, with a burst of light, splinters and a mark of light where it
+ * lands. The bolt keeps its shape and goes out from the top down: nothing flickers. For players who
+ * turned flashes off it is thinner, grows in, and the burst is weak.
  */
 public final class BoltRenderer extends EntityRenderer<Bolt> {
     // Just over the ground.
@@ -61,10 +61,7 @@ public final class BoltRenderer extends EntityRenderer<Bolt> {
         float radius = bolt.width() / 2;
         float warn = bolt.warnTicks();
         Vec3 eye =
-                entityRenderDispatcher
-                        .camera
-                        .getPosition()
-                        .subtract(bolt.getPosition(partialTick));
+                entityRenderDispatcher.camera.getPosition().subtract(bolt.getPosition(partialTick));
         PoseStack.Pose at = pose.last();
         if (age < warn) {
             VertexConsumer ring = solid(buffers, bolt, "ring");
