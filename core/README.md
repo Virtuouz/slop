@@ -5,7 +5,8 @@ nothing a player notices.
 
 It has config files with `/slop reload`, the interfaces through which mods meet without knowing each
 other (`api.combat`, `api.loot`), the world's memory (`api.memory`), and gates that open once it
-remembers something (`api.gate`).
+remembers something (`api.gate`). And it has what all gear shares: rarity, effects, gems, rolling
+and re-rolling (`api.gear`).
 
 ## The world's memory
 
@@ -170,3 +171,54 @@ all are open and nobody sees a hint. Facts are still recorded. `/slop reload` ap
 | `/slop gates close <gate>` | Holds it closed |
 | `/slop gates reset <gate>` | Lets its conditions decide again |
 | `/slop gates show <gate> [players]` | Shows them the hint as they would see it now |
+
+## Gear
+
+What weapons, armor and jewelry share: rarities, rolled effects, gems in slots, rolling and
+re-rolling, their loot function and tooltip lines. The core does nothing with any of it until a mod
+registers a kind of gear: no items, components, commands, loot or registries.
+
+### Adding a kind of gear
+
+1. Register your own synced data pack registries of effects and gems, with
+   `Loaded.codec(EffectData.CODEC)` and `Loaded.codec(GemData.CODEC)` (rarities the same way with
+   `Rarity`), and your own item components for what was rolled.
+2. Implement `GearMod` and pass it to `Gear.register(id, mod)` while the mod starts:
+
+   | Method | What it tells the core |
+   |---|---|
+   | `effects()`, `gems()` | Your registries |
+   | `worn(player)` | The `GearPiece`s the player holds or wears: slot, effects, gems, gem slots |
+   | `gemOf(stack)` | The gem an item is, if it is one of your gem items |
+   | `weaponGemLimit()` | Only for weapons: the most gems at work, from your config |
+   | `nameColor(stack)` | The color of the name, such as the rarity's |
+   | `reroll()` | What a new roll at the anvil does |
+
+3. Ship `data/slop_weapons/damage_type/effect.json`, the same file in every gear mod. If you use
+   them, also the entity tags `slop_weapons:bloodless` and `slop_weapons:bosses`.
+4. Roll with `GearRolls` and keep the `RolledEffect`s. For chests, register a loot function with
+   `GearLoot.register` and answer the core's `LootRequests`.
+5. Add the lines to your tooltips with `GearTooltip.effect` and `GearTooltip.gems`.
+
+`GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
+
+### Slots
+
+An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`, `legs`, `feet`,
+`ring`, `necklace`, `trinket`. Without it, it is for weapons. Elsewhere it sleeps. An ID is looked
+up across the registries of all gear mods, so one gem file serves every piece it names, and a gem
+needs only one gem item.
+
+### Several pieces
+
+All pieces act at once. The same effect on several pieces acts once: the strongest counts in full,
+every other one half, up to the effect's `maximum`. The same gem works once. Gems on weapons are
+limited by `active_gems` in `config/slop_weapons.json`, those on worn gear by `armor_gems` (2) in
+`config/slop_core.json`.
+
+### Names that start with `slop_weapons`
+
+Triggers, conditions, actions, prices, gem behaviors, data folders and translation keys keep the
+`slop_weapons` prefix, so that saved items and data packs stay as they are. The prefix is history:
+the core accepts them without Slop Weapons. See `Triggers`, `Conditions`, `Actions` and `Prices` in
+`api.gear.effect`, and `GemBehaviors` in `api.gear.gem`.

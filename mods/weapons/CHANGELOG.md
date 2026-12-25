@@ -3,6 +3,10 @@
 - Weapons are held raised in the third person, and swords and hammers of tiers IV and V larger,
   tier V a little more than IV. The size is data: `normal`, `large` and `huge`, set by weapon type
   and tier, a named weapon, loot, or `/slopweapons size <size>`. Looks only.
+- Rarity, effects, gems, rolling and re-rolling are the core's now. Weapons, data packs, configs and
+  commands are as before. Effect and gem files may name `slots`; without it they are for weapons.
+  For code: the packages `api.effect` and `api.gem` are now the core's `api.gear.effect` and
+  `api.gear.gem`.
 - Swords, daggers and hammers take enchantments: enchanting table, anvil and `/enchant`. A damage
   enchantment is worth the same on each, and repair, workbench and re-roll keep them. Found weapons
   are plain unless `found_enchant_levels` says otherwise.

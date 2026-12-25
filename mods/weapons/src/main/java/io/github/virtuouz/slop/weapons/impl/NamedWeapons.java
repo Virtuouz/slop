@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
@@ -118,13 +119,13 @@ public final class NamedWeapons {
             }
             shares += part.get().part().share();
         }
-        for (WeaponData.Effect effect : named.effects()) {
+        for (RolledEffect effect : named.effects()) {
             if (WeaponRegistries.get(registries, WeaponRegistries.EFFECTS, effect.id()).isEmpty()) {
                 return Optional.of(file + "effects: there is no " + effect.id());
             }
             shares += effect.share();
         }
-        if (named.effects().stream().map(WeaponData.Effect::id).distinct().count()
+        if (named.effects().stream().map(RolledEffect::id).distinct().count()
                 < named.effects().size()) {
             return Optional.of(file + "effects: one is named twice");
         }

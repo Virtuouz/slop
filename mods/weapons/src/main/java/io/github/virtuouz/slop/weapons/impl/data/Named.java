@@ -3,7 +3,8 @@ package io.github.virtuouz.slop.weapons.impl.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
@@ -26,7 +27,7 @@ public record Named(
         ResourceLocation blade,
         ResourceLocation handle,
         ResourceLocation material,
-        List<WeaponData.Effect> effects,
+        List<RolledEffect> effects,
         Component name,
         Optional<Component> lore,
         Optional<String> size) {
@@ -69,7 +70,7 @@ public record Named(
                                             ResourceLocation.CODEC
                                                     .fieldOf("material")
                                                     .forGetter(Named::material),
-                                            WeaponData.Effect.CODEC
+                                            RolledEffect.CODEC
                                                     .listOf()
                                                     .optionalFieldOf("effects", List.of())
                                                     .forGetter(Named::effects),

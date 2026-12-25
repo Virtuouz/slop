@@ -270,9 +270,11 @@ instead of trigger, conditions and actions, and `"one_handed": true` in their pl
 two-handed weapon one-handed (only such weapons roll it). `cooldown` (seconds), `maximum` and `requires` (a mod
 ID) may be added. A weapon type of your own gets effects once it is in the weapon type tag that
 `types` names. The entity tags `slop_weapons:bloodless` and `slop_weapons:bosses` can be extended.
+Effect and gem files may name `slots`, where they can be; without it they are for weapons. The
+[core's README](../../core/README.md#gear) says how gear of other mods uses them.
 
 Other mods add triggers, conditions, actions and prices through
-`io.github.virtuouz.slop.weapons.api.effect`.
+`io.github.virtuouz.slop.core.api.gear.effect`.
 
 ## Re-roll at an anvil
 
@@ -327,7 +329,7 @@ A gem is a file, `data/<pack>/slop_weapons/gem/<name>.json`:
 `left_behind_shade` takes `seconds`, `range` and `rest`, and
 `one_handed` takes nothing. `weight` is how often chests pick it, and
 `model` the item's look (0 a plain stone). Its name is the lang key `gem.<pack>.<name>`. Other mods
-add behaviors through `io.github.virtuouz.slop.weapons.api.gem`. The chance in chests is the loot
+add behaviors through `io.github.virtuouz.slop.core.api.gear.gem`. The chance in chests is the loot
 table `slop_weapons:gems`, and its function `slop_weapons:gem` picks a gem (or the one in `gem`).
 
 ## Settings and data
