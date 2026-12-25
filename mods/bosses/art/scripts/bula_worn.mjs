@@ -34,10 +34,10 @@ const up=(p,b)=>(p[1]-b.lo[1])/(b.hi[1]-b.lo[1]),out=(p,b,r)=>len(sub(p,b.mid))/
 const INSTRUMENTS=[
  {name:'eye',bones:/^eye(_white)?$/,order:(p,b)=>.75*Math.abs(p[1]-b.mid[1])/4.3,aura:{eye:[[150,226,130],15]}},
  {name:'staff',bones:/^staff(_spiral)?$/,order:(p,b)=>b.name=='staff'?.8*up(p,b):.7+.3*out(p,b,10),aura:{staff_spiral:[[236,186,84],19]}},
- {name:'moon',bones:/^moon$/,order:up,aura:{moon:[[150,186,236],19]}},
+ {name:'moon',bones:/^moon$/,order:up,aura:{moon:[[130,150,236],19]}},
  {name:'sun',bones:/^sun$/,order:(p,b)=>out(p,b,11),aura:{sun:[[255,184,70],22]}},
  {name:'horses',bones:/^horse_\d$/,order:(p,b)=>.13*(b.name.slice(-1)-1)+.48*(1-up(p,b)),aura:{horse:[[176,206,232],15]}},
- {name:'skulls',bones:/^(skull_(right|left)_\d|dangle_[048])$/,order:(p,b)=>b.name[0]=='d'?.8:.17*(b.name.slice(-1)-1)+.1*(b.name[6]=='l'),aura:{skull:[[255,140,56],7.5],dangle:[[255,140,56],6]}},
+ {name:'skulls',bones:/^(skull_(right|left)_\d|dangle_[048])$/,order:(p,b)=>b.name[0]=='d'?.8:.17*(b.name.slice(-1)-1)+.1*(b.name[6]=='l'),aura:{skull:[[200,84,24],6],dangle:[[200,84,24],5]}},
  {name:'flowers',bones:/^flower_/,order:(p,b)=>.6*hash(b.name.length,b.name.charCodeAt(8),3)+.4*out(p,b,6),aura:{orange:[[240,120,40],9],yellow:[[240,190,60],8],rose:[[232,60,90],8],blue:[[90,170,220],9],white:[[224,216,196],10],cornflower:[[80,150,220],9],poppy:[[240,84,40],8],anemone:[[230,170,190],7],dahlia:[[210,50,96],7],pink:[[236,112,132],7]}},
  {name:'stars',bones:/^star_(right|left|under_\d)$/,order:(p,b)=>b.name.startsWith('star_under')?.5+.12*b.name.slice(-1):b.name=='star_left'?.25:0,aura:{star:[[255,206,96],9]}},
  {name:'hands',bones:/^hand_(right|left)_1$/,order:up,aura:{hand:[[240,214,160],14]}}];
@@ -45,10 +45,10 @@ const instrument=n=>INSTRUMENTS.findIndex(i=>i.bones.test(n));
 /** An instrument's box awake: its first color, with more light in it than anything asleep. */
 function woken(name,x,W,H){const{u,v,f,t,kind}=x,c=t.slice(0,3),bright=(k,to=[255,255,255],w=0)=>[...blend(c.map(q=>Math.min(255,q*k)),to,w),1];
  if(name=='eye')return bright(1.2);
- if(name=='moon'){const l=lum(c);return[...blend([44,66,118],[196,218,250],clamp((l-.2)/.72)**1.3),1]}
+ if(name=='moon'){const l=lum(c);return[...blend([30,34,104],[240,244,255],clamp((l-.3)/.55)**1.7),1]}
  if(name=='horses'){if(kind=='horseEye')return[120,220,255,1];if(kind=='legP'&&v<.27)return bright(1.7);return[...blend([58,78,112],[216,220,222],clamp((lum(c)-.3)/.68)**1.5),1]}
  // a light in the sockets, whatever is dark in a skull's face
- if(name=='skulls')return lum(c)<.2?[255,Math.round(150+60*(1-v)),70,1]:bright(.86,[214,150,90],.28);
+ if(name=='skulls')return lum(c)<.2?[255,Math.round(150+60*(1-v)),70,1]:[...blend([84,34,22],[214,168,124],clamp((lum(c)-.25)/.65)**1.5),1];
  if(name=='hands'){if(f=='north'||f=='south'){const crack=Math.abs(Math.sin(x.p[0]*.9+Math.sin(x.p[1]*.8)*1.7))<.13;if(crack)return[255,196,86,1]}return[...blend([112,96,84],[222,208,186],clamp(lum(c)*2.2-.9)),1]}
  return lum(c)>.72?bright(.92):bright(name=='flowers'?1.35:1.2)}
 
