@@ -1,0 +1,23 @@
+{
+  "trigger": "slop_armor:stand_still",
+  "actions": [
+    {
+      "type": "slop_armor:root",
+      "amount": "$strength"
+    }
+  ],
+  "price": {
+    "type": "slop_weapons:per_unit",
+    "points": 0.2
+  },
+  "share": [
+    0.02,
+    0.04
+  ],
+  "slots": [
+    "chest",
+    "legs"
+  ],
+  "weight": 10,
+  "maximum": 1
+}

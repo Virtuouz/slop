@@ -130,7 +130,8 @@ you stand still. It costs 25 stamina.
   open, riding, sleeping, gliding, flying or using an item. It lowers a raised shield.
 - **Terrain:** walls and steps count as when walking. Over an edge you fall, with normal fall damage.
   On ice you slide on a little at the end. In water and lava you get 60% as far.
-- **Armor** changes nothing. Whatever slows you shortens the roll as much. Speed doesn't lengthen it.
+- **Armor** changes nothing, unless Slop Armor makes it [light or heavy](../armor/README.md#weight),
+  which only changes the cost. Whatever slows you shortens the roll as much. Speed doesn't lengthen it.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
@@ -458,6 +459,9 @@ vanilla:
 item's moveset, on the server and in the player's game, `HitShapes.register` adds a shape,
 `Stamina.get` and `Stamina.spend` read and use a player's stamina on the server. A roll fires the
 core's `CombatSignals.ROLL` once, on the server.
+
+What a player's armor changes about rolls, stamina, blocks and knockback comes from the core's
+`ArmorWeight`. A mod about armor gives it with `ArmorWeight.provide`.
 
 `DualWielding.of(player)` tells the pair a player fights with. `DualWielding.ALLOW` adds a rule for
 who may (register it on both sides), `DualWielding.grip()` is the grip attribute and

@@ -1,5 +1,6 @@
 # Unreleased
 
+- The weight of armor from Slop Armor changes what rolls and blocks cost. Needs Slop Core 0.10.0.
 - Weapons with a moveset now swing: a click with a sword, an axe or another such weapon plays the next
   attack of the combo, and it hits every enemy in its shape at the hit moment. Damage per second is
   what the weapon shows. Enchantments, armor, critical hits and sprint knockback work as before,

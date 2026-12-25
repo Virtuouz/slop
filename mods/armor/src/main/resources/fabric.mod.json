@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_armor",
+  "version": "${version}",
+  "name": "Slop Armor",
+  "description": "Tiers, rarity and effects for any armor. In development.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.armor.SlopArmor"],
+    "client": ["io.github.virtuouz.slop.armor.client.SlopArmorClient"]
+  },
+  "mixins": ["slop_armor.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.10.0"
+  },
+  "suggests": {
+    "slop_tooltips": "*"
+  },
+  "custom": {
+    "slop:side": "both"
+  }
+}

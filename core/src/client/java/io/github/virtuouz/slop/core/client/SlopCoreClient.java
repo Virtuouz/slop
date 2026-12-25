@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 public final class SlopCoreClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        AnvilMarks.register();
         // Vanilla draws a line as long as it is, off the screen if need be. Slop Tooltips wraps.
         if (!FabricLoader.getInstance().isModLoaded("slop_tooltips")) {
             TooltipLines.wrapWith(LineWrap::wrap);

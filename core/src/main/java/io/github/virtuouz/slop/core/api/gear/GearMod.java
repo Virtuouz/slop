@@ -47,6 +47,19 @@ public interface GearMod {
         return Optional.empty();
     }
 
+    /** The roll of items that exist without this mod, as they are found or made. */
+    default Optional<GearDraw> draw() {
+        return Optional.empty();
+    }
+
+    /**
+     * Whether this item carries something of this mod that combining it into another item would
+     * lose. The crafting grid and the grindstone then refuse.
+     */
+    default boolean hasRoll(ItemStack stack) {
+        return false;
+    }
+
     /** The pieces of this kind the player holds or wears, the most important first. */
     List<GearPiece> worn(Player player);
 }

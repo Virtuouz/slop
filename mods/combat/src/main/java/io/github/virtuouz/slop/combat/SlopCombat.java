@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.Shows;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.Weights;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.net.Messages;
@@ -37,6 +38,7 @@ public final class SlopCombat implements ModInitializer {
         Blocks.register();
         Shows.register();
         Rolls.register();
+        Weights.register();
         StaggerBars.register();
     }
 }

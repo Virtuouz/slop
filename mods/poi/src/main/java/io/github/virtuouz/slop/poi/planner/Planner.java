@@ -18,8 +18,11 @@ import java.util.function.BiConsumer;
  * planner never changes, so any number of threads can use one.
  */
 public final class Planner {
-    /** How often a plan is tried before giving up. */
-    private static final int ATTEMPTS = 8;
+    /**
+     * How often a plan is tried before giving up. On a small site most maps can have too many
+     * rooms, and only another attempt draws a smaller one.
+     */
+    static final int ATTEMPTS = 32;
 
     /** A plan, or why there is none. */
     public record Result(Optional<Plan> plan, String reason) {}

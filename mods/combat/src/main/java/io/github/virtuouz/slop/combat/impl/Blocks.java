@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.api.Guard;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
+import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import java.util.HashMap;
@@ -283,7 +284,10 @@ public final class Blocks {
             return;
         }
         // A shield never breaks, as in vanilla: it takes what stamina there is.
-        double cost = BlockRules.cost(settings, damage) * settings.shieldCostFactor();
+        double cost =
+                BlockRules.cost(settings, damage)
+                        * settings.shieldCostFactor()
+                        * ArmorWeight.of(player).blockCost();
         Staminas.spend(player, Math.min(cost, Staminas.get(player)));
         CombatSignals.BLOCK.invoker().onBlock(player, source, damage);
     }
@@ -309,13 +313,14 @@ public final class Blocks {
             }
             return true;
         }
-        float left = (float) (damage * (1 - guard.reduction()));
+        ArmorWeight weight = ArmorWeight.of(player);
+        float left = (float) (damage * Math.min(1, (1 - guard.reduction()) * weight.blockLeak()));
         if (!counts(player, source, damage, left) || !first(player, source, state)) {
             amount.set(left);
             return false;
         }
         float prevented = damage - left;
-        if (!Staminas.spend(player, BlockRules.cost(settings, prevented))) {
+        if (!Staminas.spend(player, BlockRules.cost(settings, prevented) * weight.blockCost())) {
             state.brokenUntil = now(player) + BlockRules.ticks(settings.guardBreakSeconds());
             guardBroke(player);
             drop(player, true);

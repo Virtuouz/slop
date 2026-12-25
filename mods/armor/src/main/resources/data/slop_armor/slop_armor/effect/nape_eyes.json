@@ -1,0 +1,30 @@
+{
+  "trigger": "slop_armor:hurt_from_behind",
+  "actions": [
+    {
+      "type": "slop_armor:around",
+      "radius": 16,
+      "actions": [
+        {
+          "type": "slop_armor:reveal",
+          "amount": "$strength"
+        }
+      ]
+    }
+  ],
+  "price": {
+    "type": "slop_weapons:per_unit",
+    "points": 0.025
+  },
+  "share": [
+    0.02,
+    0.04
+  ],
+  "slots": [
+    "head",
+    "chest"
+  ],
+  "weight": 10,
+  "maximum": 10,
+  "cooldown": 8
+}

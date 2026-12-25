@@ -2,6 +2,9 @@
 //
 //   node mods/weapons/art/tooltips.mjs
 //
+// The pictures for rarities and tiers go to the core, as Slop Armor wears them too; its styles are
+// written along with these.
+//
 // The frames are Slop Tooltips' own ornaments, so its art script draws them. Nothing of that is
 // needed to run either mod.
 import fs from 'node:fs';
@@ -23,7 +26,21 @@ const styles = {
     'named/gravemaker': { grade: 6, accent: '#7fd8b0', picture: true, named: true },
 };
 
+const core = path.join(resources, '../../../../../core/src/main/resources');
+const armor = path.join(resources, '../../../../armor/src/main/resources');
+const shared = ['rarity', 'tier'];
+
 for (const folder of ['tooltip_styles', 'textures/tooltip']) {
     fs.rmSync(path.join(resources, 'assets/slop_weapons', folder), { recursive: true, force: true });
 }
 draw(resources, directions[CHOSEN], 'slop_weapons', styles);
+
+for (const folder of shared) {
+    const pictures = `assets/slop_weapons/textures/tooltip/${folder}`;
+    fs.rmSync(path.join(core, pictures), { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(path.join(core, pictures)), { recursive: true });
+    fs.renameSync(path.join(resources, pictures), path.join(core, pictures));
+    const worn = path.join(armor, 'assets/slop_armor/tooltip_styles', folder);
+    fs.rmSync(worn, { recursive: true, force: true });
+    fs.cpSync(path.join(resources, 'assets/slop_weapons/tooltip_styles', folder), worn, { recursive: true });
+}
