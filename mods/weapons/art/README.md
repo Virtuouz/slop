@@ -50,3 +50,17 @@ overrides it.
 
 The first drafts, with the other direction ("Grave Goods", flat pictures), are in commit
 `0a7cab4`, under `mods/weapons/art/looks`.
+
+## Samples of other looks
+
+`looks/` holds the first drafts of metal weapons and of two directions for arcane ones (#307). The
+game shows none of it.
+
+```
+node mods/weapons/art/looks/samples.mjs <folder>          # sheets to look at
+node mods/weapons/art/looks/samples.mjs <folder> <pack>   # and a resource pack to try them in a game
+```
+
+In the pack a whole weapon is one blade, and its handle only says where the hand goes:
+`/give @s slop_weapons:hammer[slop_weapons:weapon={score:0.5d,blade:"looks:arcane_a_scythe_3",handle:"looks:scythe"}]`.
+Kinds are `sword`, `greatsword`, `sickle`, `scythe`, `mace` and `hammer`, tiers 1, 3 and 5.

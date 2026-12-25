@@ -16,7 +16,7 @@ export function ramp(color) {
 }
 
 // What isn't the material keeps its own color.
-const fixed = {
+export const fixed = {
     leather: ramp('#7A5238'),
     wood: ramp('#6B5446'),
     linen: ramp('#B7AC93'),
@@ -29,7 +29,7 @@ const fixed = {
     tooth: ramp('#EDE3C8'),
     dark: ramp('#3A3440'),
 };
-const flat = {
+export const flat = {
     hole: [16, 10, 16],
     flame: [255, 196, 92],
     flameCore: [255, 244, 200],
