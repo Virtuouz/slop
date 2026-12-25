@@ -239,7 +239,13 @@ public class Bula extends BossBehavior {
             if (fight.turns()) {
                 face(boss, across);
             }
-        } else if (!fight.still()) {
+        } else if (fight.still()) {
+            // Someone who only watches, as an operator who tries an attack.
+            Vec3 watched = fight.watched(boss);
+            if (watched != null && fight.turns()) {
+                face(boss, watched.subtract(boss.position()).multiply(1, 0, 1));
+            }
+        } else {
             if (--goalTicks <= 0 || goal == null) {
                 wander(boss);
             }

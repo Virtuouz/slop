@@ -32,13 +32,13 @@ final class VortexPainter {
                     .decal(at, Math.max(grown, 1.7), turn, 0, Paint.alpha(-1, 0.55 + 0.45 * share));
             Paint.Brush plain = paint.glowing("plain");
             wisps(paint, plain, spell, at, age, warn, reach);
-            threads(plain, at, age, share, turn);
-            thread(plain, spell, at, partialTick, share);
+            threads(plain, at, age, share * (0.25 + 0.75 * paint.clear(at)), turn);
+            thread(paint, spell, at, partialTick, share);
             paint.glowing("glow")
                     .sprite(
                             at.add(0, 0.6 + share, 0),
                             0.8 + 2.4 * share * share,
-                            Paint.light(GOLD, 0.35 + 0.65 * share));
+                            Paint.light(GOLD, (0.35 + 0.65 * share) * paint.clear(at)));
         } else {
             burst(paint, at, age - burst, radius);
         }
@@ -93,8 +93,7 @@ final class VortexPainter {
     }
 
     /** From the staff to the ground, so that it is plain whose it is. */
-    private static void thread(
-            Paint.Brush plain, Spell spell, Vec3 at, float partialTick, double share) {
+    private static void thread(Paint paint, Spell spell, Vec3 at, float partialTick, double share) {
         Boss boss = spell.boss();
         if (boss == null) {
             return;
@@ -108,13 +107,21 @@ final class VortexPainter {
                                         .add(front.scale(3.6))
                                         .add(0, 19.5, 0)
                                         .scale(boss.getScale()));
-        int color = Paint.light(GOLD, 0.25 + 0.55 * share);
-        plain.band(star, at.add(0, 6 * share * share, 0), 0.1, 0.2, color, color);
+        // It ends well over their heads: it says whose it is, and mustn't hang before their eyes.
+        paint.covering("plain")
+                .band(
+                        star,
+                        star.lerp(at, 0.6),
+                        0.35,
+                        0.05,
+                        Paint.alpha(GOLD, 0.4 + 0.5 * share),
+                        Paint.alpha(GOLD, 0));
     }
 
     private static void burst(Paint paint, Vec3 at, float since, double radius) {
         double out = 1 - Math.pow(1 - Math.min(1, since / 7), 3);
         double left = 1 - Paint.ease(since, 5, 22);
+        double light = left * (0.15 + 0.85 * paint.clear(at));
         paint.covering("spiral")
                 .decal(at, Math.max(1.7, radius * out), since * 0.5, 0, Paint.alpha(-1, left));
         Paint.Brush streaks = paint.glowing("streaks");
@@ -125,7 +132,8 @@ final class VortexPainter {
             Vec3 way = new Vec3(Math.cos(angle), 0, Math.sin(angle));
             Vec3 foot = at.add(way.scale(far * 0.35)).add(0, 0.1, 0);
             Vec3 tip = at.add(way.scale(far)).add(0, (1.2 + 3.6 * seed) * out, 0);
-            streaks.band(foot, tip, 0.9, 0.1, Paint.light(GOLD, left), Paint.light(PALE, left / 2));
+            streaks.band(
+                    foot, tip, 0.9, 0.1, Paint.light(GOLD, light), Paint.light(PALE, light / 2));
         }
         streaks.tube(
                 at,
@@ -134,12 +142,12 @@ final class VortexPainter {
                 0.4 * left,
                 8,
                 since * 0.3,
-                Paint.light(PALE, left),
+                Paint.light(PALE, light),
                 0xFF000000);
         paint.glowing("glow")
                 .sprite(
                         at.add(0, 1, 0),
                         radius * (0.6 + 0.5 * out),
-                        Paint.light(GOLD, left * left));
+                        Paint.light(GOLD, light * light));
     }
 }

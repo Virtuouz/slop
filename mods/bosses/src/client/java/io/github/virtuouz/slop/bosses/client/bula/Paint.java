@@ -263,6 +263,23 @@ final class Paint {
         private final Map<Long, Double> known = new HashMap<>();
     }
 
+    /**
+     * How strong something may be that a player may stand in: weak close to the eye, so that light
+     * never hides from them what comes next.
+     */
+    double clear(Vec3 at) {
+        return ease(at.distanceTo(camera), 1.5, 8);
+    }
+
+    /** The same for something long, by its nearest place. */
+    double clear(Vec3 from, Vec3 to) {
+        Vec3 way = to.subtract(from);
+        double share =
+                Math.clamp(
+                        camera.subtract(from).dot(way) / Math.max(1.0E-6, way.lengthSqr()), 0, 1);
+        return clear(from.add(way.scale(share)));
+    }
+
     /** A pseudo-random share from 0 to 1, the same for the same numbers. */
     static float random(int a, int b) {
         int mixed = a * 374761393 + b * 668265263;

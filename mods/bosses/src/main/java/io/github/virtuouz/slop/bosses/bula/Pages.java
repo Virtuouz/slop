@@ -7,10 +7,18 @@ import org.jetbrains.annotations.Nullable;
 
 /** All of his attacks. Phases and pairs will come from the shared engine of #319. */
 final class Pages {
-    record Page(String name, BiFunction<BulaFight, Boss, Attack> attack) {}
+    /**
+     * @param drawn players can see it coming. Without that he never chooses it himself
+     */
+    record Page(String name, boolean drawn, BiFunction<BulaFight, Boss, Attack> attack) {}
 
     static final List<Page> ALL =
-            List.of(new Page("gaze", GazeAttack::new), new Page("vortex", VortexAttack::new));
+            List.of(
+                    new Page("gaze", true, GazeAttack::new),
+                    new Page("vortex", true, VortexAttack::new),
+                    new Page("severance", false, SeveranceAttack::new),
+                    new Page("judgment", false, JudgmentAttack::new),
+                    new Page("cavalcade", false, CavalcadeAttack::new));
 
     private Pages() {}
 

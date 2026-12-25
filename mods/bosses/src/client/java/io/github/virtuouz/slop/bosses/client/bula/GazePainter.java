@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class GazePainter {
     private static final int GREEN = 0xFF96E282;
+    private static final int DEEP = 0xFF3FB45A;
     private static final int PALE = 0xFFE6FFCE;
 
     private GazePainter() {}
@@ -35,6 +36,21 @@ final class GazePainter {
         paint.covering("iris")
                 .decal(at, Math.max(grown, 0.7), age * 0.02, 0, Paint.alpha(-1, there * 0.9));
 
+        // Its color has to hold against a bright sky, where light alone turns white. Whoever stands
+        // in it sees through it.
+        double clear = 0.3 + 0.7 * paint.clear(eye, to);
+        if (open > 0.01) {
+            paint.covering("streaks")
+                    .tube(
+                            eye,
+                            to,
+                            0.35 * open,
+                            radius * open,
+                            10,
+                            age * 0.35,
+                            Paint.alpha(DEEP, 0.75 * open * clear),
+                            Paint.alpha(DEEP, 0.6 * open * clear));
+        }
         Paint.Brush streaks = paint.glowing("streaks");
         if (open > 0.01) {
             streaks.tube(
@@ -44,8 +60,8 @@ final class GazePainter {
                     radius * open,
                     10,
                     age * 0.35,
-                    Paint.light(GREEN, 0.5 * open),
-                    Paint.light(GREEN, 0.34 * open * flicker));
+                    Paint.light(GREEN, 0.2 * open * clear),
+                    Paint.light(GREEN, 0.14 * open * flicker * clear));
             streaks.tube(
                     eye,
                     to,
@@ -53,10 +69,20 @@ final class GazePainter {
                     radius * 0.45 * open,
                     8,
                     age * 0.6,
-                    Paint.light(PALE, 0.7 * open),
-                    Paint.light(GREEN, 0.6 * open));
+                    Paint.light(PALE, 0.45 * open * clear),
+                    Paint.light(GREEN, 0.35 * open * clear));
         }
         double thread = 0.05 + 0.12 * open;
+        paint.covering("plain")
+                .tube(
+                        eye,
+                        to,
+                        thread * 1.8,
+                        thread * 1.8,
+                        5,
+                        0,
+                        Paint.alpha(DEEP, there * clear),
+                        Paint.alpha(DEEP, there * clear));
         paint.glowing("plain")
                 .tube(
                         eye,
@@ -65,11 +91,14 @@ final class GazePainter {
                         thread,
                         5,
                         0,
-                        Paint.light(PALE, there),
-                        Paint.light(PALE, there * 0.8));
+                        Paint.light(GREEN, there * clear),
+                        Paint.light(GREEN, there * 0.8 * clear));
         Paint.Brush glow = paint.glowing("glow");
         glow.sprite(eye, 1.2 + 1.8 * open, Paint.light(GREEN, 0.8 * there * flicker));
         glow.sprite(eye, 0.5 + 0.7 * open, Paint.light(PALE, there));
-        glow.sprite(at.add(0, 0.4, 0), radius * (0.6 + 1.6 * open), Paint.light(GREEN, 0.6 * open));
+        glow.sprite(
+                at.add(0, 0.4, 0),
+                radius * (0.6 + 1.6 * open),
+                Paint.light(GREEN, 0.6 * open * clear));
     }
 }
