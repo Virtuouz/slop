@@ -170,9 +170,9 @@ all move as in vanilla.
 
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
-view then shows the arms too, as the plain blocks they are, with the grip through the hand. A weapon stands upright
-there as the game shows it, points outward as it strikes, and comes back up. It never changes what an attack does
-or when. Swords and hammers are drawn, also as pairs, in
+view then shows the arms too, as the plain blocks they are, with the grip through the hand. A weapon
+stands upright there as the game shows it, points outward as it strikes, and comes back up. It never
+changes what an attack does or when. Swords and hammers are drawn, also as pairs, in
 `assets/slop_combat/slop_combat/animation`. `sword.json` is a good one to start a new kind from, and
 `hammer.json` for one that takes both hands.
 
@@ -190,15 +190,15 @@ The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs t
 | `weight` | How heavy it is, 0 to 1: how far it lags behind the view as that turns, and rocks with the steps. 0.35 without it |
 | `pair` | The same parts once more, for one in each hand. `light` are then the main hand's attacks, `other_light` the other hand's, and `both_light` those of both at once |
 
-A key is a pose with a time, `at`. The time is told by the attack: `-1` is the attack key pressed, `0`
-wound up, `1` the hit and `2` the swing's end. From wound up to the hit it takes 3 ticks, or less if the
-hit comes sooner, and until `1.3` about 3 more. So a strike is fast with every weapon. A slow or heavy one is wound up
-for longer, which `hit_at` and `hit_ticks` of its attack say, and brought back for longer. A held heavy attack stays at
-`-0.25` until it is let go.
-In a pose, everything is seen from the player and mirrored for left-handed ones: to the weapon's side,
-up, and forward. Places are in the player model's pixels, 32 to a player's height, up from the ground.
-What a pose leaves out stays as in the stance, and what a key leaves out moves on from the key before
-to the one after.
+A key is a pose with a time, `at`. The time is told by the attack: `-1` is the attack key pressed,
+`0` wound up, `1` the hit and `2` the swing's end. From wound up to the hit it takes 3 ticks, or
+less if the hit comes sooner, and until `1.3` about 3 more. So a strike is fast with every weapon. A
+slow or heavy one is wound up for longer, which `hit_at` and `hit_ticks` of its attack say, and
+brought back for longer. A held heavy attack stays at `-0.25` until it is let go. In a pose,
+everything is seen from the player and mirrored for left-handed ones: to the weapon's side, up, and
+forward. Places are in the player model's pixels, 32 to a player's height, up from the ground. What
+a pose leaves out stays as in the stance, and what a key leaves out moves on from the key before to
+the one after.
 
 | In a pose | Meaning |
 |---|---|
@@ -215,16 +215,16 @@ to the one after.
 | `view_other`, `view_other_blade`, `view_other_flat` | The same for the other hand |
 | `aim` | How far the upper body follows the look, 0 to 1 |
 
-Walking, sprinting, sneaking, jumping and landing are added to the pose. Whatever begins goes on from
-the pose and the speed the body has. A long blade stays above the ground, and rolling, the weapon
-lies along the line the body tumbles around. A file with a mistake is reported in the log, saying where, and
-its weapons use the worked-out poses.
+Walking, sprinting, sneaking, jumping and landing are added to the pose. Whatever begins goes on
+from the pose and the speed the body has. A long blade stays above the ground, and rolling, the
+weapon lies along the line the body tumbles around. A file with a mistake is reported in the log,
+saying where, and its weapons use the worked-out poses.
 
-What the hands really do decides, not what a weapon is made for. With both hands on a weapon, the other
-one is on the shaft at all times, the arms bend to reach it, and it slides along where they are too
-short. If something makes the weapon one-handed, or the other hand carries a shield or a torch, the
-other hand goes to `other_hand` instead. Two weapons that fight as a pair move by the `pair` of the main
-hand's. Without one, they use the worked-out poses.
+What the hands really do decides, not what a weapon is made for. With both hands on a weapon, the
+other one is on the shaft at all times, the arms bend to reach it, and it slides along where they
+are too short. If something makes the weapon one-handed, or the other hand carries a shield or a
+torch, the other hand goes to `other_hand` instead. Two weapons that fight as a pair move by the
+`pair` of the main hand's. Without one, they use the worked-out poses.
 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
 `config/slop_combat_client.json`.

@@ -47,6 +47,16 @@ class StrikeTest {
         strikes("hammer", 0.8, true);
     }
 
+    /** Its longer wind-up is taken from the way back, at every speed and damage a tier gives. */
+    @Test
+    void aHammerIsNoSlowerAndNoWeakerForItsWindUp() throws IOException {
+        List<Attack> light = moveset("hammer").light();
+        for (Attack attack : light) {
+            assertEquals(1, attack.duration(), 1.0E-6);
+        }
+        assertEquals(2, light.stream().mapToDouble(Attack::damage).sum(), 1.0E-6);
+    }
+
     /** The hit may come later, but never the answer to a click: the wind-up shows at once. */
     @Test
     void aClickShowsWithinATick() throws IOException {
@@ -78,10 +88,7 @@ class StrikeTest {
     }
 
     private static void strikes(String kind, double speed, boolean twoHanded) throws IOException {
-        Moveset moveset =
-                Moveset.CODEC
-                        .parse(JsonOps.INSTANCE, json("/data/slop_combat/", "moveset/" + kind))
-                        .getOrThrow();
+        Moveset moveset = moveset(kind);
         JsonElement drawn = json("/assets/slop_combat/", "animation/" + kind);
         AnimationSet set = drawn == null ? null : AnimationSet.read(drawn.getAsJsonObject());
         List<Attack> attacks = new ArrayList<>(moveset.light());
@@ -96,6 +103,12 @@ class StrikeTest {
             // Measured in steps of a hundredth.
             assertTrue(took >= 0.9 && took <= 3.02, which + " strikes for " + took + " ticks");
         }
+    }
+
+    private static Moveset moveset(String kind) throws IOException {
+        return Moveset.CODEC
+                .parse(JsonOps.INSTANCE, json("/data/slop_combat/", "moveset/" + kind))
+                .getOrThrow();
     }
 
     /** Where the weapon's tip is, about. */
