@@ -102,9 +102,10 @@ final class HoleRenderer {
     private void draw(WorldRenderContext context, BlackHole hole, Vec3 camera) {
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         Vec3 eye = camera.subtract(hole.getPosition(partial));
-        HoleLook look = hole.look();
         HolePhase phase = hole.phase(partial);
-        double seconds = hole.seconds(partial);
+        HoleLook own = hole.look();
+        HoleLook look = own.rocked(hole.seconds(partial));
+        double seconds = own.turningSeconds(hole.seconds(partial));
         var window = Minecraft.getInstance().getMainRenderTarget();
         Matrix4f projection = context.projectionMatrix();
         double cell =

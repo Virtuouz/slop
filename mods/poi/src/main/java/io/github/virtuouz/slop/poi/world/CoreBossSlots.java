@@ -24,7 +24,7 @@ final class CoreBossSlots {
                 .getModContainer("slop_core")
                 .map(core -> {
                     try {
-                        return core.getMetadata().getVersion().compareTo(Version.parse("0.5.0-"))
+                        return core.getMetadata().getVersion().compareTo(Version.parse("0.6.0-"))
                                 >= 0;
                     } catch (VersionParsingException e) {
                         throw new IllegalStateException(e);

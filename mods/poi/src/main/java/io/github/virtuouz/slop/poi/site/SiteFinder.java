@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.site;
 
+import io.github.virtuouz.slop.poi.impl.Timing;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
@@ -115,6 +116,10 @@ public final class SiteFinder {
     }
 
     public static Result find(Request request, String id, Poi poi) {
+        return Timing.timed("site search", () -> search(request, id, poi));
+    }
+
+    private static Result search(Request request, String id, Poi poi) {
         SiteRules rules = poi.site();
         Optional<String> wrong = SiteKinds.check(rules);
         if (wrong.isPresent()) {

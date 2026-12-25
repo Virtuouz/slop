@@ -4,7 +4,8 @@ The library the Slop mods share. The jar of every mod that uses it contains it. 
 nothing a player notices.
 
 It has config files with `/slop reload`, the interfaces through which mods meet without knowing each
-other (`api.combat`, `api.loot`, `api.poi`), and the world's memory (`api.memory`).
+other (`api.combat`, `api.loot`, `api.poi`), the world's memory (`api.memory`), and gates that
+open once it remembers something (`api.gate`).
 
 ## Boss slots
 
@@ -89,7 +90,7 @@ Fact fact = Facts.world(server).get(id); // happened(), count(), first(), last()
 |---|---|---|
 | The core, for the Ender Dragon. Also `first`: `true` or `false` | `minecraft` | `minecraft:slain/ender_dragon` |
 | Slop Bosses | `slop_bosses` | `slop_bosses:slain/<boss>` |
-| Mob Affixes, for minibosses. Also `rank`: `netherite` or `nether_star` | `slop_mob_affixes` | `slop_mob_affixes:slain/<namespace>/<mob>` and `.../<mob>/<rank>` |
+| Mob Affixes, for minibosses. Also `rank`: `netherite` or `nether_star`, and for a titled one `titled`: `true` and `title` | `slop_mob_affixes` | `slop_mob_affixes:slain/<namespace>/<mob>`, `.../<mob>/<rank>`, and `slop_mob_affixes:slain_title/<title>` |
 
 Everyone in a boss's fight takes part, also those who are dead or gone when it falls, and so does
 whoever landed the last hit. A boss or miniboss that dies with no player in its fight counts for
@@ -98,7 +99,7 @@ nobody. For the dragon it is everyone who hurt it and everyone at the island whe
 If a world's dragon was slain before the core kept count, the world gets the fact when the server
 starts. Nobody's own record does, as the game doesn't say who fought.
 
-### Commands
+### Commands for facts
 
 For operators:
 
@@ -110,3 +111,83 @@ For operators:
 | `/slop facts player <players> list\|set\|clear ...` | The same for players' own records, also of those who are offline |
 
 The dragon's fact comes back at the next start if the game still knows the dragon was slain.
+
+## Gates
+
+A gate keeps something closed until its conditions hold. It is a data file,
+`data/<namespace>/slop_gate/<path>.json`:
+
+```json
+{
+  "opens_when": {
+    "at_least": 3,
+    "of": [
+      { "fact": "slop_mob_affixes:slain_title/gravelord" },
+      { "fact": "slop_mob_affixes:slain_title/hexmother" },
+      { "fact": "slop_mob_affixes:slain_title/void_herald" },
+      { "fact": "slop_mob_affixes:slain_title/silk_tyrant" }
+    ]
+  },
+  "hint": "Three of the dark's own still stand"
+}
+```
+
+The `hint` is what a player sees above the hotbar when they try too early. It is a text component,
+so it can be translated and coloured. The core has no gate of its own; Slop Bosses comes with
+[those for its bosses](../mods/bosses/README.md#the-order-of-our-world).
+
+Code asks one question, on the server thread. It only looks facts up, so it can be asked for every
+spawn attempt:
+
+```java
+Gates.Answer answer = Gates.check(server, gateId, playerUuid); // the player is optional
+if (!answer.open()) {
+    Gates.tell(player, answer);
+}
+```
+
+Whatever brings an entity into the world asks `Gates.spawnGate(type)`, which is
+`<namespace>:spawn/<path>`, so a gate for Slop Bosses' Morwenna is
+`data/slop_bosses/slop_gate/spawn/morwenna.json`.
+
+### Conditions
+
+| Condition | Holds if |
+|---|---|
+| `{ "fact": "a:b" }` | It happened. With `"at_least": 3`, three times. With `"whose": "player"`, it is in the record of the player who is trying, not the world's |
+| `{ "all": [ ... ] }` | Every one holds |
+| `{ "any": [ ... ] }` | One of them holds |
+| `{ "not": { ... } }` | It doesn't |
+| `{ "at_least": 2, "of": [ ... ] }` | That many of them hold |
+
+Code can use them in its own data files: `Condition.CODEC`, then `test(server, player)`.
+
+### What is never closed
+
+- A gate nobody defined is open.
+- A broken gate file leaves its gate **open**, is named in the log and in `/slop gates list`. A
+  mistake would otherwise lock a world, with nothing in the game to show why. A field that isn't
+  known counts as broken, so that a typo doesn't go unnoticed.
+- A condition that waits for a missing mod is left out: `all` and `any` go by the others, and
+  `"at_least": 3` is met with all that are left, if they are fewer than three. A gate with nothing
+  left is open. Our own mods are recognised by the fact's namespace (`slop_...`). For another mod's
+  facts, say so: `{ "fact": "other:thing", "needs": "other" }`. What has already happened stays
+  true without the mod.
+
+A data pack must not ask for something that can no longer happen for another reason, such as a
+miniboss that the config has switched off. `/slop gates open` helps then. A mod can say what its
+config has switched off with `Gates.neverHappens(fact -> ...)`: a gate that can't open for that
+reason is named in one warning when the server starts.
+
+`"gates": false` in `config/slop_core.json` switches every gate off, also one held closed by command:
+all are open and nobody sees a hint. Facts are still recorded. `/slop reload` applies it.
+
+### Commands for gates
+
+| Command | What it does |
+|---|---|
+| `/slop gates list` | Every gate, whether it is open, and the broken files |
+| `/slop gates open <gate>` | Holds it open, whatever its conditions say |
+| `/slop gates close <gate>` | Holds it closed |
+| `/slop gates reset <gate>` | Lets its conditions decide again |
+| `/slop gates show <gate> [players]` | Shows them the hint as they would see it now |

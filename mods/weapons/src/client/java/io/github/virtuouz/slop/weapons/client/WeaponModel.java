@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
@@ -237,6 +238,11 @@ public final class WeaponModel implements BakedModel {
             }
         }
 
+        /** Kept off the sprite's edges, as vanilla's items are, so that no neighbor bleeds in. */
+        private float inside(float across) {
+            return Mth.lerp(sprite.uvShrinkRatio(), across, 0.5F);
+        }
+
         private boolean open(int x, int y, Direction side) {
             // The picture's rows run down, the model's y up.
             return depth(x, y) > depth(x + side.getStepX(), y - side.getStepY());
@@ -265,8 +271,11 @@ public final class WeaponModel implements BakedModel {
                     data[i * 8 + axis] = Float.floatToRawIntBits(corners[i * 3 + axis]);
                 }
                 data[i * 8 + 3] = -1;
-                data[i * 8 + 4] = Float.floatToRawIntBits(sprite.getU(0.5F));
-                data[i * 8 + 5] = Float.floatToRawIntBits(sprite.getV(0.5F));
+                // Where the corner is in the picture. The sprite is white all over, so this only
+                // places the enchantment glint: one sweep across the weapon, as across vanilla's.
+                data[i * 8 + 4] = Float.floatToRawIntBits(sprite.getU(inside(corners[i * 3])));
+                data[i * 8 + 5] =
+                        Float.floatToRawIntBits(sprite.getV(inside(1 - corners[i * 3 + 1])));
             }
             // The tint index is the color itself, so one white sprite draws every weapon.
             int color = picture.colors()[y * size + x] & 0xFFFFFF;
