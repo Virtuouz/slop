@@ -1,7 +1,8 @@
 package io.github.virtuouz.slop.weapons.impl;
 
-import io.github.virtuouz.slop.weapons.api.score.Tiers;
-import io.github.virtuouz.slop.weapons.impl.data.Rarity;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
+import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +55,8 @@ public final class OtherTooltip {
         lines.add(
                 rarity.map(found -> tier.withStyle(style -> style.withColor(found.color())))
                         .orElseGet(() -> tier.withStyle(ChatFormatting.GRAY)));
-        Weapons.shownEffects(stack, registries).forEach(effect -> EffectTooltip.add(lines, effect));
+        Weapons.shownEffects(stack, registries)
+                .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {
             AnvilReroll.describe(lines, data, registries);
         } else {

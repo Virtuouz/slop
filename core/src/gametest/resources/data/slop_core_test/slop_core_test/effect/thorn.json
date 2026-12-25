@@ -1,0 +1,1 @@
+{"trigger": "slop_weapons:use", "actions": [{"type": "slop_weapons:bonus_damage", "amount": "$strength"}], "price": {"type": "per_unit", "points": 1}, "share": [0.1, 0.2], "slots": ["chest", "head"]}

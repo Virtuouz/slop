@@ -71,7 +71,7 @@ public final class WorldOrderGameTest implements FabricGameTest {
         forget(server);
         CoreConfig before = SlopCore.CONFIG.get();
         GateStore.of(server).set(gate("morwenna"), false);
-        SlopCore.CONFIG.save(new CoreConfig(before.debugLogging(), false));
+        SlopCore.CONFIG.save(new CoreConfig(before.debugLogging(), false, before.armorGems()));
         for (String boss : List.of("aveline", "ondine", "morwenna", "celophane")) {
             helper.assertTrue(
                     Gates.check(server, gate(boss)).equals(Gates.Answer.OPEN),

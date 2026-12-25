@@ -8,9 +8,11 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * Settings for the core itself, and the pattern for every mod's config record.
  *
  * @param gates whether gates close anything
+ * @param armorGems the most gems at work on everything a player wears, of all mods with gear; those
+ *     on weapons have their own limit
  */
-public record CoreConfig(boolean debugLogging, boolean gates) {
-    public static final CoreConfig DEFAULT = new CoreConfig(false, true);
+public record CoreConfig(boolean debugLogging, boolean gates, int armorGems) {
+    public static final CoreConfig DEFAULT = new CoreConfig(false, true, 2);
 
     public static final Codec<CoreConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -21,6 +23,8 @@ public record CoreConfig(boolean debugLogging, boolean gates) {
                                                     DEFAULT.debugLogging())
                                             .forGetter(CoreConfig::debugLogging),
                                     Settings.setting("gates", Codec.BOOL, DEFAULT.gates())
-                                            .forGetter(CoreConfig::gates))
+                                            .forGetter(CoreConfig::gates),
+                                    Settings.setting("armor_gems", Codec.intRange(0, 16), 2)
+                                            .forGetter(CoreConfig::armorGems))
                             .apply(i, CoreConfig::new));
 }
