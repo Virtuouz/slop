@@ -2,10 +2,12 @@ package io.github.virtuouz.slop.bosses.client.possession;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.bosses.possession.Puppet;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -128,15 +130,19 @@ final class PuppetRenderer extends EntityRenderer<Puppet> {
                 MultiBufferSource buffers,
                 int light,
                 float partialTick) {
-            // Above the strings' cross.
+            // Above the strings' cross. Only the word is in the caster's color: the name is what
+            // tells friends who this is, so it is white and lit whatever the light around it.
             pose.pushPose();
             pose.translate(0, 1.05F * puppet.getScale(), 0);
+            Component owner = Component.literal(puppet.ownerName()).withStyle(ChatFormatting.WHITE);
             super.renderNameTag(
                     puppet,
-                    name.copy().withColor(puppet.color()),
+                    Component.translatableWithFallback(
+                                    "entity.slop_bosses.puppet.named", "Possessed %s", owner)
+                            .withColor(puppet.color()),
                     pose,
                     buffers,
-                    light,
+                    LightTexture.FULL_BRIGHT,
                     partialTick);
             pose.popPose();
         }
