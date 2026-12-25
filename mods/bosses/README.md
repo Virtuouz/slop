@@ -25,6 +25,7 @@ For operators.
 | `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
 | `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
+| `/slop_bosses move <name>` | Starts one of its moves: `dance` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
 
@@ -97,12 +98,15 @@ For developers, in `hole`: `BlackHoles.open(level, at, HoleLook.DOOM, ticks)` gi
 move or `collapse()`, and `HoleLook.aimedAt(viewer, lean, roll)` turns the disk for whoever should
 see it from its side. A disk seen from straight below or above looks like a plain ring.
 
+`/slop_bosses possess <player>` tries [possession](POSSESSION.md): a player's body fights for the
+caster.
+
 ## A fight
 
 - It arrives for 2.5 seconds, in which it can't be hurt.
 - A player who comes within 32 blocks in its sight, or hurts it, is in the fight. It turns to
   whoever did the most damage lately.
-- At 66% and 33% of its health a new phase starts.
+- At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%).
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
 - Everyone who did 10% of the damage gets their own drops, and so does whoever lands the last hit.
@@ -116,6 +120,52 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
+
+## Doom
+
+Celophane's attack (#178). From her last phase on, at 30 % health, she raises both hands and holds a
+black hole open about 30 blocks above the ground, on the side of the arena away from her. It has no
+time limit.
+
+- A star on one of her rings goes out, light runs to one point in the sky, and after 3 seconds the
+  hole opens.
+- It pulls (see [Force fields](#force-fields), `slop_bosses:doom`). Whoever comes within 8 blocks to
+  the side is lifted, and only an ender pearl frees them. The center kills.
+- Five ranged hits bring one hand down: arrows, bolts, tridents and thrown things, however strong.
+  The arrows of one shot count once, blades don't count.
+- One hand down: the pull is a third weaker and the disk turns unevenly. Both down: the hole
+  collapses and she falls into her weak state. After a pause of 60 seconds she casts it again.
+- Every 12 seconds she also fires her face beam (`slop_bosses:doom`), never at someone in the grasp.
+- While she casts, a full stagger bar doesn't bring her down.
+
+It also ends when she dies or gives up the fight. It isn't kept across a restart as it was: she gives
+the warning again, and her hands are as they were.
+
+The numbers are under `doom` in `config/slop_bosses.json`: `hits_per_hand`, `one_hand_strength`,
+`warning_seconds`, `pause_seconds`, `height`, `distance` (of the hole from the island's middle) and
+`beam_seconds`. The health it starts at is her last `phase_health`.
+
+For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|right|beam`. `left` and
+`right` hit that hand once.
+
+## Morwenna
+
+She is slow and solemn and never walks after anyone.
+
+**The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves
+one hand after the other, one wave every 0.8 seconds for about 10 seconds, turning a little so that
+her target is on the side of the waving hand. Each wave marks a circle on the ground, and one beat
+later a pillar of black flame with a red-orange rim stands there. The waves go around among the players, in turn at their
+place and where they are heading. A last wave of both hands makes a ring around her, and she stands
+spent for a moment. Below a third of her health the beat quickens toward the end and each wave calls
+two. The pillars hurt and set on fire but leave the blocks alone; fire resistance takes most of the
+harm and not all. A weak state or her death breaks the dance off.
+
+Its numbers are in the config under `morwenna.dance`: `beat_seconds`, `fast_beat_seconds`,
+`seconds`, `first_seconds`, `pause_seconds`, `recovery_seconds`, `range`, `sway_degrees`,
+`ring_radius`, `ring_pillars` and `pillar` with its `width`, `height`, `rise_seconds`,
+`burn_seconds`, `fade_seconds`, `damage`, `hit_seconds`, `fire_seconds` and
+`fire_resistant_share`.
 
 ## Arena reset
 
@@ -228,6 +278,13 @@ A kind's `WeakPose` moves and resizes hitboxes while it is weak, such as to a fa
 down, says how long `weak_start` and `weak_end` take, and can keep the head from turning. With
 `withHeight` the boss's own box is lower while it kneels; it gets up only into free room.
 
+### Pillars
+
+A ground attack for any boss: `Pillars.call(boss, place, spec)` marks a circle on the ground under
+the place and raises a pillar after the spec's warning. A `PillarSpec` has its size, times, damage
+and fire, and a `look`: the textures `textures/effect/<look>_ring.png`, `_fill`, `_core`, `_flame`
+and `_tip`, and the damage type `slop_bosses:<look>`, which needs its death message.
+
 ### Followers
 
 Followers are creatures of a boss: with their own health, hitbox and attacks, no boss bar, no
@@ -328,6 +385,7 @@ A boss places one like this, in `io.github.virtuouz.slop.bosses.field`:
 ForceField doom =
         ForceFields.start(level, center, FieldTypes.get(id).orElseThrow(), boss, 300);
 doom.holdsAnyone(); // hold back attacks
+doom.setStrength(0.5); // carries half as far; where it kills stays
 doom.end();
 ```
 

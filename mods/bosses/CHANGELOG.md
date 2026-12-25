@@ -1,7 +1,7 @@
 # Unreleased
 
-The base for five bosses of their own. None has its fight yet. Aveline, Morwenna, Celophane,
-Ondine and Frater 474 have their models.
+The base for five bosses of their own. Morwenna has the first of her fight; the others have none
+yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 
 - An order between the bosses: scenes can't bring Aveline or Ondine before three great horrors of
   different families have fallen, Morwenna before both of those, or Celophane before the Ender
@@ -32,3 +32,6 @@ Ondine and Frater 474 have their models.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. Nothing plays one by itself yet.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.
+- Morwenna dances: waves of her hands call pillars of black flame rimmed in red-orange, each warned of by a circle.
+- Possession, for the fights to come: a player's body attacks the others for a few seconds, with
+  their weapon and their health, while they look on. `/slop_bosses possess` tries it.

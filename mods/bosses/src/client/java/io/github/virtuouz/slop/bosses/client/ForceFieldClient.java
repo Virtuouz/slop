@@ -23,13 +23,13 @@ public final class ForceFieldClient {
     private static LocalPlayer player;
 
     private static final class Known {
-        final FieldMotion.Placed placed;
+        FieldMotion.Placed placed;
         final ResourceKey<Level> dimension;
         final Grip grip = new Grip();
         int ticksLeft;
 
         Known(FieldMessages.Start start) {
-            placed = new FieldMotion.Placed(start.field(), start.center());
+            placed = new FieldMotion.Placed(start.field(), start.center(), start.strength());
             dimension = start.dimension();
             ticksLeft = start.ticksLeft();
         }
@@ -49,6 +49,14 @@ public final class ForceFieldClient {
                     Known field = FIELDS.get(message.id());
                     if (field != null) {
                         field.grip.set(message.held(), message.freeTicks());
+                    }
+                });
+        ClientPlayNetworking.registerGlobalReceiver(
+                FieldMessages.Strength.TYPE,
+                (message, context) -> {
+                    Known field = FIELDS.get(message.id());
+                    if (field != null) {
+                        field.placed = field.placed.withStrength(message.strength());
                     }
                 });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FIELDS.clear());
