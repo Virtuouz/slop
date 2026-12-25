@@ -64,6 +64,7 @@ public final class SkyClient {
                 SkyMessage.TYPE, (message, context) -> receive(message));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(SkyClient::tick);
+        EarlyClouds.register();
         WorldRenderEvents.AFTER_SETUP.register(context -> {
             if (!shaderPack()) {
                 render(context, true, true, false);
@@ -240,7 +241,7 @@ public final class SkyClient {
     // Asked without depending on Iris; null without it.
     private static final BooleanSupplier SHADER_PACK = iris();
 
-    private static boolean shaderPack() {
+    static boolean shaderPack() {
         return SHADER_PACK != null && SHADER_PACK.getAsBoolean();
     }
 

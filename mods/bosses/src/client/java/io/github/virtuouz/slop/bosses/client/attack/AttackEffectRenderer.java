@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.client.attack;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
+import io.github.virtuouz.slop.bosses.client.sky.EarlyClouds;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -44,6 +45,7 @@ public final class AttackEffectRenderer extends EntityRenderer<AttackEffect> {
         if (painter == null) {
             return;
         }
+        EarlyClouds.want();
         Vec3 at = effect.getPosition(partialTick);
         Vec3 camera = entityRenderDispatcher.camera.getPosition();
         painter.paint(
