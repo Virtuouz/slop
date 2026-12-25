@@ -1,0 +1,534 @@
+package io.github.virtuouz.slop.bosses.attack;
+
+import io.github.virtuouz.slop.bosses.Parts;
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.fight.Fight;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.IntUnaryOperator;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The attacks of one boss: what goes on, and what comes next by its {@link FightRules}. The boss
+ * tells it of everything that breaks an attack off.
+ */
+public final class Attacks {
+    /** One that couldn't begin isn't asked again for so long. */
+    private static final int REFUSED_TICKS = 100;
+
+    /** The second of a pair is given up if it can't begin for so long. */
+    private static final int PAIR_TICKS = 100;
+
+    /** An operator who isn't in the fight can still try an attack from this near. */
+    private static final double WATCHED_FROM = 64;
+
+    private final Boss boss;
+    private final ResourceLocation fight;
+    private final AttackMemory memory = new AttackMemory();
+    private final List<Attack<?>> running = new ArrayList<>();
+    private final Situation situation = new Situation();
+    @Nullable private Next next;
+    @Nullable private AttackEntry awaited;
+    private boolean hadTarget;
+    private List<String> why = List.of();
+    private IntUnaryOperator chance;
+    @Nullable private FightRules testRules;
+
+    // From before a restart: whether an attack was cut short, and those that begin again.
+    private boolean interrupted;
+    private ListTag resumed = new ListTag();
+
+    /** The second of a pair, which begins when the first has let go. */
+    private static final class Next {
+        final PairEntry pair;
+        final Attack<?> first;
+        int gap;
+        int patience = PAIR_TICKS;
+
+        Next(PairEntry pair, Attack<?> first) {
+            this.pair = pair;
+            this.first = first;
+            gap = pair.gap();
+        }
+    }
+
+    /**
+     * @param fight the id of its file
+     */
+    public Attacks(Boss boss, ResourceLocation fight) {
+        this.boss = boss;
+        this.fight = fight;
+        chance = most -> boss.getRandom().nextInt(most);
+    }
+
+    public Boss boss() {
+        return boss;
+    }
+
+    /** Other rules than the files', for this one boss. For tests. See {@link FightFiles#with}. */
+    public void setRules(@Nullable FightRules rules) {
+        testRules = rules;
+    }
+
+    /** What draws among the possible attacks: a number from 0 to the given one, without it. */
+    public void setChance(IntUnaryOperator draw) {
+        chance = draw;
+    }
+
+    @Nullable
+    private FightRules rules() {
+        return testRules != null ? testRules : FightFiles.get(fight);
+    }
+
+    @Nullable
+    private FightTable table() {
+        FightRules rules = rules();
+        return rules == null ? null : rules.table(boss.level().getDifficulty(), boss.phase() + 1);
+    }
+
+    // What goes on
+
+    /** The names of those that go on, also those of which only something is left. */
+    public List<String> running() {
+        return running.stream().map(attack -> attack.entry().name()).toList();
+    }
+
+    /** One of them hasn't let go of the boss. */
+    public boolean isBusy() {
+        for (Attack<?> attack : running) {
+            if (!attack.isFree()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether it stays where it is, for an attack. */
+    public boolean still() {
+        return running.stream().anyMatch(attack -> !attack.isFree() && attack.still());
+    }
+
+    /** Whether it may turn to its target. */
+    public boolean turns() {
+        return running.stream().allMatch(attack -> attack.isFree() || attack.turns());
+    }
+
+    /**
+     * Another attack waits until those that go on are over. One that could go on for as long as it
+     * likes should come to its end.
+     */
+    public boolean isAwaited() {
+        return awaited != null || next != null;
+    }
+
+    /** Whether a full stagger bar brings it down now. */
+    public boolean staggers() {
+        return running.stream().noneMatch(attack -> attack.entry().kind().isSteadfast());
+    }
+
+    private boolean free() {
+        return boss.isAlive() && !boss.isArriving() && !boss.isWeak() && !boss.isGone();
+    }
+
+    public void tick() {
+        Parts.ATTACKS.enter();
+        try {
+            tickMeasured();
+        } finally {
+            Parts.ATTACKS.exit();
+        }
+    }
+
+    private void tickMeasured() {
+        if (interrupted) {
+            interrupted = false;
+            boss.behavior().tidy(boss);
+        }
+        FightTable table = table();
+        if (table != null && !resumed.isEmpty() && free()) {
+            resume(table);
+        }
+        for (Attack<?> attack : List.copyOf(running)) {
+            if (attack.isOver()) {
+                continue;
+            }
+            boolean finished = attack.step();
+            int limit = attack.entry().kind().limit();
+            if (finished) {
+                end(attack, Ending.WHOLE);
+            } else if (limit > 0 && attack.tick >= limit && !attack.isOver()) {
+                SlopBosses.LOGGER.error(
+                        "{} of {} didn't end by itself", attack.entry().name(), fight);
+                end(attack, Ending.STOPPED);
+            } else if (attack.entry().kind().isHoldingFollowers() && !attack.isFree()) {
+                boss.followers().hold(2);
+            }
+        }
+        // One of them may have brought the boss down.
+        if (table == null || !free()) {
+            awaited = null;
+            return;
+        }
+        if (boss.fight().engaged()) {
+            memory.tick();
+        }
+        boolean target = boss.getTarget() != null;
+        if (target && !hadTarget) {
+            memory.opening = Math.max(memory.opening, table.firstPause());
+        } else if (memory.opening > 0) {
+            memory.opening--;
+        }
+        hadTarget = target;
+        if (memory.pause > 0 && next == null && !isBusy()) {
+            memory.pause--;
+        }
+        if (next != null) {
+            second(table);
+        }
+        if (!boss.isNoAi()) {
+            choose(table);
+        }
+    }
+
+    private void choose(FightTable table) {
+        // Each that finds no way to begin leaves the turn to another.
+        for (int i = 0; i <= table.attacks().size(); i++) {
+            situation.refresh();
+            // While a second one waits for its turn, only what goes first may come before it.
+            Choice.Decision decision = Choice.decide(table, memory, situation, chance);
+            awaited = decision.awaited();
+            Choice.Pick pick = decision.pick();
+            if (pick == null) {
+                return;
+            }
+            List<String> reasons = new ArrayList<>();
+            reasons.add(
+                    (pick.pair() == null
+                                    ? pick.attack().name()
+                                    : pick.pair().first() + " + " + pick.pair().then())
+                            + ": chosen, "
+                            + pick.why());
+            reasons.addAll(Choice.explain(table, memory, situation));
+            Attack<?> begun = begin(table, pick.attack(), null);
+            if (begun != null) {
+                why = List.copyOf(reasons);
+                if (pick.pair() != null) {
+                    next = new Next(pick.pair(), begun);
+                }
+                return;
+            }
+        }
+    }
+
+    private void second(FightTable table) {
+        AttackEntry then = table.attack(next.pair.then());
+        if (then == null) {
+            next = null;
+            return;
+        }
+        if (!disjoint(next.first.reserved(), then.kind().reserves()) || --next.gap >= 0) {
+            return;
+        }
+        situation.refresh();
+        if (Choice.hard(then, table, memory, situation) == null) {
+            next = null;
+            begin(table, then, null);
+        } else if (--next.patience <= 0) {
+            next = null;
+        }
+    }
+
+    private static boolean disjoint(Set<String> one, Set<String> other) {
+        return one.stream().noneMatch(other::contains);
+    }
+
+    @Nullable
+    private Attack<?> begin(FightTable table, AttackEntry entry, @Nullable CompoundTag saved) {
+        Attack<?> attack = entry.kind().make(this, entry);
+        running.add(attack);
+        if (!attack.start(saved)) {
+            running.remove(attack);
+            attack.end(Ending.STOPPED);
+            memory.past(entry.name()).refused = REFUSED_TICKS;
+            return null;
+        }
+        memory.begun(table, entry.name());
+        return attack;
+    }
+
+    void letGo(Attack<?> attack) {
+        AttackEntry entry = attack.entry();
+        if (entry.pause() >= 0) {
+            memory.pause = entry.pause();
+        } else if (!entry.first()) {
+            FightTable table = table();
+            memory.pause = table == null ? 0 : table.pause();
+        }
+    }
+
+    private void end(Attack<?> attack, Ending ending) {
+        attack.end(ending);
+        running.remove(attack);
+        if (!attack.isFree()) {
+            letGo(attack);
+        }
+        memory.past(attack.entry().name()).cooldown = attack.entry().cooldown();
+    }
+
+    // What the boss tells
+
+    /** Ends all that don't survive this. */
+    public void breakOff(Ending ending) {
+        next = null;
+        awaited = null;
+        for (Attack<?> attack : List.copyOf(running)) {
+            if (!attack.isOver() && !attack.entry().kind().survives(ending)) {
+                end(attack, ending);
+            }
+        }
+        if (ending == Ending.PHASE) {
+            memory.phaseTicks = 0;
+        }
+        if (ending == Ending.GAVE_UP) {
+            memory.clear();
+            hadTarget = false;
+        }
+    }
+
+    public void bossHurt(@Nullable String part, DamageSource source, float lost) {
+        List.copyOf(running)
+                .forEach(attack -> {
+                    if (!attack.isOver()) {
+                        attack.bossHurt(part, source, lost);
+                    }
+                });
+    }
+
+    public void projectileHit(String part, Projectile projectile) {
+        List.copyOf(running)
+                .forEach(attack -> {
+                    if (!attack.isOver()) {
+                        attack.projectileHit(part, projectile);
+                    }
+                });
+    }
+
+    // Whom it is aimed at
+
+    /**
+     * Those its attacks may be aimed at, its target first. If nobody is in the fight, as when an
+     * operator in creative tries an attack, whoever is nearest.
+     */
+    public List<LivingEntity> prey(Fight.Pick pick) {
+        LivingEntity target = boss.getTarget();
+        List<LivingEntity> prey =
+                new ArrayList<>(boss.fight().picks(boss, boss.settings().calmRange(), pick));
+        prey.sort(
+                Comparator.<LivingEntity>comparingInt(one -> one == target ? 0 : 1)
+                        .thenComparingDouble(boss::distanceToSqr));
+        if (prey.isEmpty()) {
+            Player near =
+                    boss.level()
+                            .getNearestPlayer(
+                                    boss.getX(),
+                                    boss.getY(),
+                                    boss.getZ(),
+                                    WATCHED_FROM,
+                                    player -> !player.isSpectator() && player.isAlive());
+            if (near != null) {
+                prey.add(near);
+            }
+        }
+        return prey;
+    }
+
+    // For operators and tests
+
+    public List<String> names() {
+        FightRules rules = rules();
+        return rules == null ? List.of() : rules.names();
+    }
+
+    /**
+     * Starts one now, whatever its phase, range, rest and the pause say. Only what it needs of the
+     * boss has to be free.
+     *
+     * @return what is in the way, or null if it began
+     */
+    @Nullable
+    public String cast(String name) {
+        FightTable table = table();
+        AttackEntry entry = table == null ? null : table.attack(name);
+        if (entry == null) {
+            return "it has no attack " + name;
+        }
+        if (!free()) {
+            return "it can't attack now";
+        }
+        if (running().contains(name)) {
+            return Block.RUNNING.text("");
+        }
+        situation.refresh();
+        if (!disjoint(entry.kind().reserves(), situation.reserved())) {
+            return Block.RESERVED.text("");
+        }
+        return begin(table, entry, null) == null ? "it found no way to begin" : null;
+    }
+
+    /** What is possible now, a line for each attack. */
+    public List<String> describe() {
+        FightTable table = table();
+        if (table == null) {
+            return List.of("no file for " + fight);
+        }
+        situation.refresh();
+        List<String> lines = new ArrayList<>();
+        lines.add(
+                "phase "
+                        + situation.phase()
+                        + ", pause "
+                        + memory.pause / 20.0
+                        + " s, going on: "
+                        + (running.isEmpty() ? "nothing" : String.join(", ", running())));
+        lines.addAll(Choice.explain(table, memory, situation));
+        return lines;
+    }
+
+    /** Why the last one was chosen, and what kept the others back then. */
+    public List<String> why() {
+        return why;
+    }
+
+    /** Every setting of an attack that a file gives, with the file it is from. */
+    public List<String> settings(String name) {
+        FightRules rules = rules();
+        return rules == null ? List.of() : rules.describe(name);
+    }
+
+    // Saving
+
+    /** What goes on isn't saved, but for the kinds that begin again. */
+    public CompoundTag save() {
+        CompoundTag tag = memory.save();
+        ListTag again = resumed.copy();
+        int pause = memory.pause;
+        for (Attack<?> attack : running) {
+            AttackEntry entry = attack.entry();
+            if (entry.kind().isResumed()) {
+                CompoundTag own = new CompoundTag();
+                attack.save(own);
+                own.putString("attack", entry.name());
+                again.add(own);
+            } else {
+                // As if it had just ended.
+                if (!attack.isFree()) {
+                    FightTable table = table();
+                    int usual = entry.first() || table == null ? 0 : table.pause();
+                    pause = Math.max(pause, entry.pause() >= 0 ? entry.pause() : usual);
+                }
+                tag.getCompound("attacks")
+                        .getCompound(entry.name())
+                        .putInt("cooldown", entry.cooldown());
+            }
+        }
+        tag.putInt("pause", pause);
+        tag.putBoolean("interrupted", interrupted || !running.isEmpty());
+        tag.put("again", again);
+        return tag;
+    }
+
+    public void load(CompoundTag tag) {
+        memory.load(tag);
+        interrupted = tag.getBoolean("interrupted");
+        resumed = tag.getList("again", Tag.TAG_COMPOUND).copy();
+    }
+
+    private void resume(FightTable table) {
+        ListTag again = resumed;
+        resumed = new ListTag();
+        for (Tag each : again) {
+            CompoundTag own = (CompoundTag) each;
+            AttackEntry entry = table.attack(own.getString("attack"));
+            if (entry != null) {
+                begin(table, entry, own);
+            }
+        }
+    }
+
+    /** How things stand, worked out once for each choice. */
+    private final class Situation implements Choice.Situation {
+        private final List<AttackEntry> entries = new ArrayList<>();
+        private final Set<String> held = new HashSet<>();
+        private int players = -1;
+
+        void refresh() {
+            entries.clear();
+            held.clear();
+            players = -1;
+            for (Attack<?> attack : running) {
+                entries.add(attack.entry());
+                held.addAll(attack.reserved());
+            }
+        }
+
+        @Override
+        public int phase() {
+            return boss.phase() + 1;
+        }
+
+        @Override
+        public int lastPhase() {
+            return boss.settings().phaseHealth().size() + 1;
+        }
+
+        @Override
+        public int players() {
+            if (players < 0) {
+                players =
+                        boss.fight()
+                                .picks(boss, boss.settings().calmRange(), Fight.Pick.ALL)
+                                .size();
+            }
+            return players;
+        }
+
+        @Override
+        public double distance() {
+            LivingEntity target = boss.getTarget();
+            return target == null ? Double.NaN : boss.distanceTo(target);
+        }
+
+        @Override
+        public boolean wants(AttackEntry attack) {
+            return attack.kind().wants(boss, attack.settings());
+        }
+
+        @Override
+        public List<AttackEntry> running() {
+            return entries;
+        }
+
+        @Override
+        public Set<String> reserved() {
+            return held;
+        }
+
+        @Override
+        public boolean busy() {
+            // Between the two of a pair nothing else is drawn either.
+            return next != null || isBusy();
+        }
+    }
+}

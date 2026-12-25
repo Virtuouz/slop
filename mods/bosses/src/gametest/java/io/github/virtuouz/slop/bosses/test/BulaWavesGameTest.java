@@ -39,7 +39,10 @@ public final class BulaWavesGameTest implements FabricGameTest {
         Boss boss = scene.still("bula", 0, -14);
         scene.after(
                 READY,
-                () -> scene.check(boss.behavior().perform(boss, attack), "He begins " + attack));
+                () -> {
+                    String problem = boss.attacks().cast(attack);
+                    scene.check(problem == null, "He begins " + attack + ": " + problem);
+                });
         return boss;
     }
 

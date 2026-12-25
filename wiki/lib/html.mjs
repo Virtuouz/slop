@@ -2,6 +2,7 @@
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escape = text => String(text).replace(/[&<>"']/g, c => ENTITIES[c]);
+export const unescape = html => Object.entries(ENTITIES).reverse().reduce((text, [c, e]) => text.replaceAll(e, c), html);
 
 /** Bold, code and links of one paragraph. Links may only lead into the wiki or to https pages. */
 export function inline(text, link) {

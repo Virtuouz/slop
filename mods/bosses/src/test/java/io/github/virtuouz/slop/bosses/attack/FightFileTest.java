@@ -1,0 +1,179 @@
+package io.github.virtuouz.slop.bosses.attack;
+
+import static io.github.virtuouz.slop.bosses.attack.Kinds.layer;
+import static io.github.virtuouz.slop.bosses.attack.Kinds.read;
+import static io.github.virtuouz.slop.bosses.attack.Kinds.rules;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import net.minecraft.world.Difficulty;
+import org.junit.jupiter.api.Test;
+
+/** Reading a boss's file: what lies over what, and what is said about mistakes. */
+class FightFileTest {
+    private static final String BASE =
+            """
+            {"phases": {"1": {"pause_seconds": 2}, "3": {"pause_seconds": 1, "at_once": 2,
+              "attacks": {"a": {"settings": {"inner": {"rings": 5}}}}}},
+             "attacks": {"a": {"weight": 10, "settings": {"damage": 20}}, "b": {"weight": 5}}}
+            """;
+
+    private static Kinds.Numbers numbers(FightRules rules, Difficulty difficulty, int phase) {
+        return (Kinds.Numbers) rules.table(difficulty, phase).attack("a").settings();
+    }
+
+    @Test
+    void phasesChangeWhatComesAfterThem() {
+        FightRules rules = rules(4, BASE);
+        assertEquals(40, rules.table(Difficulty.NORMAL, 2).pause());
+        assertEquals(1, rules.table(Difficulty.NORMAL, 2).atOnce());
+        assertEquals(3, numbers(rules, Difficulty.NORMAL, 2).inner().rings());
+        // It goes on in the fourth, of which the file says nothing.
+        for (int phase = 3; phase <= 9; phase++) {
+            assertEquals(20, rules.table(Difficulty.NORMAL, phase).pause());
+            assertEquals(2, rules.table(Difficulty.NORMAL, phase).atOnce());
+            assertEquals(5, numbers(rules, Difficulty.NORMAL, phase).inner().rings());
+            assertEquals(20, numbers(rules, Difficulty.NORMAL, phase).damage());
+        }
+    }
+
+    @Test
+    void aLayerChangesOnlyWhatItNames() {
+        FightLayers.Stack stack =
+                read(
+                        3,
+                        layer("ours", BASE),
+                        layer("pack", "{\"attacks\": {\"a\": {\"settings\": {\"damage\": 30}}}}"),
+                        layer("owner", "{\"attacks\": {\"a\": {\"weight\": 1}}}"));
+        assertEquals(List.of(), stack.mistakes());
+        AttackEntry a = stack.rules().table(Difficulty.NORMAL, 1).attack("a");
+        assertEquals(30, ((Kinds.Numbers) a.settings()).damage());
+        assertEquals(1, a.weight());
+        assertEquals(5, stack.rules().table(Difficulty.NORMAL, 1).attack("b").weight());
+        assertEquals(
+                List.of(
+                        "attacks.a.settings.damage = 30 (pack)",
+                        "attacks.a.weight = 1 (owner)",
+                        "phases.3.attacks.a.settings.inner.rings = 5 (ours)"),
+                stack.rules().describe("a"));
+    }
+
+    @Test
+    void aLayerCanStartFromNothing() {
+        FightLayers.Stack stack =
+                read(
+                        3,
+                        layer("ours", BASE),
+                        layer(
+                                "pack",
+                                """
+                                {"replace": true, "phases": {"1": {"pause_seconds": 9}},
+                                 "attacks": {"c": {"weight": 1}}}
+                                """));
+        assertEquals(List.of("c"), stack.rules().names());
+        assertEquals(180, stack.rules().table(Difficulty.NORMAL, 3).pause());
+    }
+
+    @Test
+    void onlyTheWrongLayerIsLeftOut() {
+        FightLayers.Stack stack =
+                read(
+                        3,
+                        layer("ours", BASE),
+                        layer(
+                                "pack",
+                                "{\"attacks\": {\"a\": {\"weight\": 7}, \"b\": {\"wieght\": 1}}}"),
+                        layer("owner", "{\"attacks\": {\"b\": {\"weight\": 2}}}"));
+        assertEquals(List.of("pack: attacks.b.wieght is not a setting"), stack.mistakes());
+        assertEquals(10, stack.rules().table(Difficulty.NORMAL, 1).attack("a").weight());
+        assertEquals(2, stack.rules().table(Difficulty.NORMAL, 1).attack("b").weight());
+    }
+
+    @Test
+    void difficultyChangesTheSameThings() {
+        FightRules rules =
+                rules(
+                        3,
+                        """
+                        {"phases": {"1": {"pause_seconds": 2}},
+                         "attacks": {"a": {"weight": 1}, "b": {"weight": 1}},
+                         "difficulty": {"hard": {"phases": {"1": {"pause_seconds": 1}},
+                           "attacks": {"a": {"settings": {"damage": 50}}}}}}
+                        """);
+        assertEquals(20, rules.table(Difficulty.HARD, 1).pause());
+        assertEquals(50, numbers(rules, Difficulty.HARD, 1).damage());
+        assertEquals(40, rules.table(Difficulty.NORMAL, 1).pause());
+        assertEquals(10, numbers(rules, Difficulty.PEACEFUL, 1).damage());
+    }
+
+    /** The message has to name the place, or nobody finds it. */
+    @Test
+    void mistakesSayWhereTheyAre() {
+        wrong("{\"attacks\": {\"zz\": {\"weight\": 1}}}", "attacks.zz: there is no kind of attack");
+        wrong("{\"attacks\": {\"c\": {}}}", "attacks.c.weight is missing");
+        wrong(
+                "{\"attacks\": {\"a\": {\"settings\": {\"damage\": 1000}}}}",
+                "attacks.a.settings.damage: ");
+        wrong(
+                "{\"attacks\": {\"a\": {\"settings\": {\"inner\": {\"rongs\": 1}}}}}",
+                "attacks.a.settings.inner.rongs is not a setting");
+        wrong("{\"attacks\": {\"a\": {\"settings\": {\"damage\": 66}}}}", "66 is cursed");
+        wrong("{\"attacks\": {\"a\": {\"range\": [9, 1]}}}", "attacks.a.range must be");
+        wrong("{\"attacks\": {\"a\": {\"aim\": \"me\"}}}", "attacks.a.aim must be");
+        wrong("{\"attacks\": {\"a\": {\"from_phase\": 0}}}", "attacks.a.from_phase must be");
+        wrong("{\"attacks\": {\"a\": {\"never_with\": [\"q\"]}}}", "there is no attack q");
+        wrong(
+                "{\"phases\": {\"2\": {\"attacks\": {\"q\": {\"weight\": 1}}}}}",
+                "phases.2.attacks.q: there is no q to change");
+        wrong("{\"phases\": {\"0\": {}}}", "phases.0 is not a phase");
+        wrong("{\"new_thing\": 1}", "the file.new_thing is not a setting");
+        wrong(
+                "{\"pairs\": {\"p\": {\"first\": \"a\", \"then\": \"q\", \"weight\": 1}}}",
+                "pairs.p.then: there is no attack q");
+        wrong(
+                """
+                {"attacks": {"a": {"alone": true}},
+                 "pairs": {"p": {"first": "a", "then": "b", "weight": 1}}}
+                """,
+                "pairs.p: a and b exclude each other");
+        wrong(
+                "{\"difficulty\": {\"hard\": {\"attacks\": {\"a\": {\"wait\": 1}}}}}",
+                "difficulty.hard: attacks.a.wait is not a setting");
+        wrong("[]", "must be an object");
+    }
+
+    private static void wrong(String over, String message) {
+        FightLayers.Stack stack = read(3, layer("ours", BASE), layer("pack", over));
+        assertEquals(1, stack.mistakes().size(), over);
+        String said = stack.mistakes().getFirst();
+        assertTrue(said.startsWith("pack: ") && said.contains(message), said);
+        assertEquals(10, stack.rules().table(Difficulty.NORMAL, 1).attack("a").weight());
+    }
+
+    @Test
+    void thereIsAlwaysSomethingToDo() {
+        String none = "no attack is ever possible";
+        wrong(
+                "{\"attacks\": {\"a\": {\"weight\": 0}, \"b\": {\"weight\": 0}}}",
+                "in phase 1 with 1 player " + none);
+        wrong(
+                "{\"attacks\": {\"a\": {\"to_phase\": 2}, \"b\": {\"to_phase\": 2}}}",
+                "in phase 3 with 1 player " + none);
+        wrong(
+                "{\"attacks\": {\"a\": {\"players\": [2, 9]}, \"b\": {\"players\": [1, 4]},"
+                        + " \"c\": {\"weight\": 1, \"players\": [1, 7]}}}",
+                "in phase 1 with 10 players " + none);
+        // One that goes first when its code says so is nothing to count on.
+        wrong(
+                """
+                {"attacks": {"a": {"weight": 0, "first": true}, "b": {"weight": 0, "first": true}}}
+                """,
+                none);
+        // A pair is enough, but not where only one may go on at once.
+        String pair = "{\"pairs\": {\"p\": {\"first\": \"a\", \"then\": \"b\", \"weight\": 1}},";
+        wrong(
+                pair + " \"attacks\": {\"a\": {\"weight\": 0}, \"b\": {\"weight\": 0}}}",
+                "in phase 1 with 1 player " + none);
+    }
+}

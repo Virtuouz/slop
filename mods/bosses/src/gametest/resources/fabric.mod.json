@@ -5,6 +5,7 @@
   "name": "Slop Bosses tests",
   "environment": "*",
   "entrypoints": {
+    "main": ["io.github.virtuouz.slop.bosses.test.TrialAttacks"],
     "fabric-gametest": [
       "io.github.virtuouz.slop.bosses.test.SharedGameTest",
       "io.github.virtuouz.slop.bosses.test.BossMemoryGameTest",
@@ -14,6 +15,7 @@
       "io.github.virtuouz.slop.bosses.test.GroupGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
+      "io.github.virtuouz.slop.bosses.test.AttackGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaFightGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaWavesGameTest",

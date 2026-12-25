@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.bosses.bula;
+package io.github.virtuouz.slop.bosses.attack;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;

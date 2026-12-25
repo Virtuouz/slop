@@ -1,0 +1,2257 @@
+{
+  "slop_armor": {
+    "boss_chance": 1.0,
+    "chest_chance": 0.25,
+    "crafted_chance": 0.25,
+    "crafted_max_rarity": "rare",
+    "effects": {
+      "armor": 5.0,
+      "fall_blocks": 4.0,
+      "heavy_hit": 0.2,
+      "max_share": 0.12,
+      "still_seconds": 1.0
+    },
+    "enabled": true,
+    "excluded": [],
+    "fishing_chance": 0.25,
+    "gems_per_piece": 2,
+    "mob_chance": 0.1,
+    "reroll_levels": 10,
+    "reroll_materials": 8,
+    "tiers": {
+      "boss_chance": 0.1,
+      "deep_chest_chance": 0.01,
+      "deep_chests": [
+        "minecraft:chests/ancient_city",
+        "minecraft:chests/bastion_treasure",
+        "minecraft:chests/end_city_treasure"
+      ],
+      "tier_4_armor": 0.5,
+      "tier_5_armor": 1.0,
+      "weights": [
+        40,
+        30,
+        20,
+        8,
+        2
+      ]
+    },
+    "trade_chance": 0.25,
+    "weight": {
+      "enabled": true,
+      "heavy": {
+        "armor": 1.0,
+        "block_cost": 0.8,
+        "block_leak": 0.75,
+        "knockback_resistance": 0.3,
+        "roll_cost": 1.3,
+        "stamina_delay": 1.0
+      },
+      "light": {
+        "armor": 0.9,
+        "block_cost": 1.0,
+        "block_leak": 1.0,
+        "knockback_resistance": 0.0,
+        "roll_cost": 0.8,
+        "stamina_delay": 0.7
+      },
+      "pieces": 3
+    }
+  },
+  "slop_bosses": {
+    "bosses": {
+      "aveline": {
+        "aggro_range": 32.0,
+        "armor": 8.0,
+        "arrival_seconds": 2.5,
+        "bar_range": 48.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.0,
+        "health": 600.0,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "scale": 1.0,
+        "stagger_bar": 250.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 5,
+        "weapon_min_tier": 4,
+        "xp": 500
+      },
+      "celophane": {
+        "aggro_range": 64.0,
+        "armor": 10.0,
+        "arrival_seconds": 2.5,
+        "bar_range": 128.0,
+        "calm_range": 128.0,
+        "death_seconds": 1.0,
+        "health": 1500.0,
+        "phase_health": [
+          0.66,
+          0.3
+        ],
+        "scale": 1.0,
+        "stagger_bar": 250.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 5,
+        "weapon_min_tier": 4,
+        "xp": 500
+      },
+      "frater": {
+        "aggro_range": 32.0,
+        "armor": 4.0,
+        "arrival_seconds": 2.5,
+        "bar_range": 48.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.5,
+        "health": 300.0,
+        "phase_health": [
+          0.5
+        ],
+        "scale": 1.0,
+        "stagger_bar": 150.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 4,
+        "weapon_min_tier": 3,
+        "xp": 150
+      },
+      "morwenna": {
+        "aggro_range": 32.0,
+        "armor": 8.0,
+        "arrival_seconds": 2.5,
+        "bar_range": 48.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "health": 800.0,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "scale": 1.0,
+        "stagger_bar": 250.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 5,
+        "weapon_min_tier": 4,
+        "xp": 500
+      },
+      "ondine": {
+        "aggro_range": 32.0,
+        "armor": 6.0,
+        "arrival_seconds": 2.5,
+        "bar_range": 64.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.0,
+        "health": 700.0,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "scale": 1.0,
+        "stagger_bar": 250.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 5,
+        "weapon_min_tier": 4,
+        "xp": 500
+      },
+      "placeholder": {
+        "aggro_range": 32.0,
+        "armor": 0.0,
+        "arrival_seconds": 2.5,
+        "bar_range": 48.0,
+        "calm_range": 64.0,
+        "death_seconds": 1.0,
+        "health": 200.0,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "scale": 1.0,
+        "stagger_bar": 150.0,
+        "weak_damage_multiplier": 1.5,
+        "weak_min_gap_seconds": 25.0,
+        "weak_seconds": 6.0,
+        "weapon_max_tier": 0,
+        "weapon_min_tier": 0,
+        "xp": 0
+      }
+    },
+    "doom": {
+      "beam_seconds": 12.0,
+      "distance": 24.0,
+      "height": 30.0,
+      "hits_per_hand": 5,
+      "one_hand_strength": 0.6666666666666666,
+      "pause_seconds": 60.0,
+      "warning_seconds": 3.0
+    },
+    "followers": {
+      "morwenna": {
+        "attack_pause_seconds": 2.5,
+        "attackers": 1,
+        "revive_break_share": 0.04,
+        "revive_pause_seconds": 25.0,
+        "revive_seconds": 3.0,
+        "stay_behind_seconds": 8.0,
+        "stuck_seconds": 6.0
+      },
+      "nun_chain": {
+        "count": 1,
+        "health": 30.0,
+        "health_per_player": 25.0,
+        "return_seconds": 10.0,
+        "revive_health": 0.5
+      },
+      "nun_ember": {
+        "count": 1,
+        "health": 30.0,
+        "health_per_player": 25.0,
+        "return_seconds": 10.0,
+        "revive_health": 0.5
+      },
+      "nun_veil": {
+        "count": 1,
+        "health": 30.0,
+        "health_per_player": 25.0,
+        "return_seconds": 10.0,
+        "revive_health": 0.5
+      },
+      "placeholder": {
+        "attack_pause_seconds": 2.0,
+        "attackers": 1,
+        "revive_break_share": 0.05,
+        "revive_pause_seconds": 10.0,
+        "revive_seconds": 3.0,
+        "stay_behind_seconds": 3.0,
+        "stuck_seconds": 5.0
+      },
+      "placeholder_guard": {
+        "count": 1,
+        "health": 30.0,
+        "health_per_player": 25.0,
+        "return_seconds": 10.0,
+        "revive_health": 0.5
+      },
+      "placeholder_shade": {
+        "count": 1,
+        "health": 20.0,
+        "health_per_player": 25.0,
+        "return_seconds": 8.0,
+        "revive_health": 0.5
+      }
+    },
+    "group": {
+      "calm_heal_percent_per_second": 5.0,
+      "calm_seconds": 30.0,
+      "combat_health_percent_per_extra_player": 75.0,
+      "health_percent_per_extra_player": 50.0,
+      "max_extra_players": 4,
+      "reward_min_damage_percent": 10.0
+    },
+    "morwenna": {
+      "dance": {
+        "beat_seconds": 0.8,
+        "fast_beat_seconds": 0.65,
+        "first_seconds": 3.0,
+        "pause_seconds": 15.0,
+        "pillar": {
+          "burn_seconds": 1.5,
+          "damage": 6.0,
+          "fade_seconds": 0.4,
+          "fire_resistant_share": 0.4,
+          "fire_seconds": 4.0,
+          "height": 6.0,
+          "hit_seconds": 0.75,
+          "look": "black_flame",
+          "rise_seconds": 0.2,
+          "warn_seconds": 0.8,
+          "width": 2.0
+        },
+        "range": 24.0,
+        "recovery_seconds": 3.0,
+        "ring_pillars": 10,
+        "ring_radius": 6.0,
+        "seconds": 10.0,
+        "sway_degrees": 20.0
+      },
+      "nuns": {
+        "chain_radius": 2.0,
+        "chain_rest_seconds": 5.0,
+        "chain_slow_seconds": 2.0,
+        "chain_warn_seconds": 1.2,
+        "ember_damage": 5.0,
+        "ember_fire_seconds": 3.0,
+        "ember_speed": 8.0,
+        "revive_delay_seconds": 10.0,
+        "spell_range": 20.0,
+        "veil_rest_seconds": 8.0,
+        "veil_seconds": 10.0,
+        "veil_share": 0.5
+      },
+      "teleport": {
+        "answer_pause_seconds": 8.0,
+        "answer_radius": 2.5,
+        "arena_radius": 24.0,
+        "close_damage_share": 0.06,
+        "close_range": 7.0,
+        "close_seconds": 4.0,
+        "decoys": 2,
+        "down_seconds": 0.8,
+        "gone_seconds": 0.6,
+        "max_distance": 16.0,
+        "min_distance": 10.0,
+        "pause_seconds": 12.0,
+        "pool_damage": 2.0,
+        "pool_radius": 3.0,
+        "pool_seconds": 4.0,
+        "up_seconds": 1.0
+      }
+    }
+  },
+  "slop_bosses_client": {
+    "camera_shake": true,
+    "view_turning": true
+  },
+  "slop_bosses_reset": {
+    "always_stays": [
+      "minecraft:dragon_egg",
+      "minecraft:command_block",
+      "minecraft:chain_command_block",
+      "minecraft:repeating_command_block",
+      "minecraft:structure_block",
+      "minecraft:jigsaw",
+      "minecraft:barrier"
+    ],
+    "max_stacks_per_tick": 32,
+    "millis_per_tick": 3.0,
+    "mode": "everything"
+  },
+  "slop_combat": {
+    "block": {
+      "cost_base": 5.0,
+      "cost_max": 40.0,
+      "cost_per_damage": 1.0,
+      "guard_break_seconds": 1.0,
+      "move_speed": 0.5,
+      "perfect_seconds": 0.25,
+      "perfect_stagger": 15.0,
+      "rearm_seconds": 0.5,
+      "shield_angle": 180.0,
+      "shield_cost_factor": 0.5,
+      "shield_perfect_seconds": 0.35
+    },
+    "config_version": 2,
+    "dual": {
+      "block_reduction": 0.4,
+      "damage_bonus": 1.15,
+      "items": {},
+      "pairs": []
+    },
+    "heavy_cost": 20.0,
+    "heavy_hold_seconds": 0.3,
+    "roll_cost": 25.0,
+    "roll_distance": 3.5,
+    "roll_protection_seconds": 0.3,
+    "roll_rest_seconds": 0.4,
+    "roll_seconds": 0.4,
+    "stagger": {
+      "fall_delay_seconds": 8.0,
+      "fall_per_second": 3.0,
+      "full_hold_seconds": 60.0,
+      "max_extra_players": 4.0,
+      "per_extra_player": 0.5,
+      "player_memory_seconds": 60.0,
+      "stun_damage": 1.25,
+      "stun_seconds": 3.0,
+      "vanilla_bar": 100.0
+    },
+    "stamina_delay_seconds": 1.0,
+    "stamina_max": 100.0,
+    "stamina_per_second": 20.0
+  },
+  "slop_combat_client": {
+    "drawn_animations": true
+  },
+  "slop_core": {
+    "armor_gems": 2,
+    "debug_logging": false,
+    "gates": true,
+    "vanilla_effect_packets": 16
+  },
+  "slop_mob_affixes": {
+    "aggro": {
+      "boss_hold_seconds": 6.0,
+      "boss_min_damage_percent": 3.0,
+      "enabled": true,
+      "fight_seconds": 20.0,
+      "hold_seconds": 4.0,
+      "memory_seconds": 10.0,
+      "min_damage_percent": 10.0,
+      "switch_ratio": 1.3,
+      "unreachable_seconds": 8.0
+    },
+    "bodies": {
+      "centipede_length": 12.0,
+      "enabled": true,
+      "ground_sink": 1.5,
+      "hover_height": 1.25,
+      "stilt_body_height": 5.0,
+      "stilt_leg_spread": 4.5,
+      "stilt_lowered_height": 1.0
+    },
+    "config_version": 11,
+    "cosmetics": {
+      "form_names": true,
+      "particles": true,
+      "trophies": true
+    },
+    "enabled": true,
+    "excluded_entities": [
+      "minecraft:ender_dragon",
+      "minecraft:wither",
+      "minecraft:warden",
+      "minecraft:elder_guardian"
+    ],
+    "excluded_mods": [],
+    "giants": {
+      "step_height": 1.1,
+      "trample": true,
+      "unreachable_seconds": 10.0
+    },
+    "keywords": {
+      "abyssal": {
+        "enabled": true,
+        "values": {
+          "blindness_seconds": 3.0,
+          "interval_seconds": 15.0,
+          "range": 6.0
+        },
+        "weight": 1.0
+      },
+      "acidic": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 5.0
+        },
+        "weight": 1.0
+      },
+      "ancient": {
+        "enabled": true,
+        "values": {
+          "knockback_resistance": 0.8,
+          "resistance_level": 1.0
+        },
+        "weight": 1.0
+      },
+      "archsummoner": {
+        "enabled": true,
+        "values": {
+          "approach_range": 10.0,
+          "blood_sigil_cooldown_seconds": 18.0,
+          "blood_sigil_damage": 12.0,
+          "blood_sigil_picks": "other",
+          "blood_sigil_radius": 7.0,
+          "blood_sigil_width": 1.2,
+          "blood_sigil_windup_seconds": 2.0,
+          "crimson_verdict_cooldown_seconds": 18.0,
+          "crimson_verdict_damage": 7.0,
+          "crimson_verdict_picks": "cluster",
+          "crimson_verdict_range": 14.0,
+          "crimson_verdict_seconds": 4.0,
+          "crimson_verdict_start_degrees": 60.0,
+          "crimson_verdict_turn_degrees": 1.0,
+          "crimson_verdict_width": 0.8,
+          "crimson_verdict_windup_seconds": 1.5,
+          "dark_congregation_cooldown_seconds": 35.0,
+          "dark_congregation_max": 8.0,
+          "dark_congregation_per_extra_player": 1.0,
+          "dark_congregation_picks": "all",
+          "dark_congregation_range": 24.0,
+          "dark_congregation_resistance_level": 2.0,
+          "dark_congregation_vexes": 2.0,
+          "dark_congregation_vindicators": 2.0,
+          "dark_congregation_windup_seconds": 2.5,
+          "enrage_cooldown_seconds": 60.0,
+          "enrage_health": 0.35,
+          "enrage_windup_seconds": 1.0,
+          "fang_line_cooldown_seconds": 3.0,
+          "fang_line_picks": "main",
+          "fang_line_range": 16.0,
+          "fang_line_ring_gap": 3.0,
+          "fang_line_rings": 3.0,
+          "fang_line_row_degrees": 25.0,
+          "fang_line_rows": 3.0,
+          "fang_line_windup_seconds": 1.0,
+          "grimoire_pages_cooldown_seconds": 8.0,
+          "grimoire_pages_damage": 6.0,
+          "grimoire_pages_enraged_waves": 3.0,
+          "grimoire_pages_min_range": 4.0,
+          "grimoire_pages_pages": 9.0,
+          "grimoire_pages_picks": "all",
+          "grimoire_pages_range": 18.0,
+          "grimoire_pages_speed": 0.7,
+          "grimoire_pages_spread_degrees": 16.0,
+          "grimoire_pages_waves": 2.0,
+          "grimoire_pages_windup_seconds": 1.0,
+          "iron_halo_cooldown_seconds": 10.0,
+          "iron_halo_damage": 6.0,
+          "iron_halo_lift": 0.4,
+          "iron_halo_push": 1.4,
+          "iron_halo_radius": 4.5,
+          "iron_halo_windup_seconds": 1.0,
+          "pause_seconds": 1.0,
+          "price_call_range": 24.0,
+          "price_first_seconds": 2.5,
+          "price_gap_seconds": 1.0,
+          "price_heal_cap_percent": 12.0,
+          "price_heal_percent": 2.0,
+          "price_own_blood_percent": 0.5,
+          "price_ring_radius": 2.5,
+          "price_shorten_seconds": 1.5,
+          "price_throw_blocks": 8.0,
+          "price_walk_speed": 0.8,
+          "vulnerable_after_moves": 5.0,
+          "vulnerable_damage_multiplier": 1.5,
+          "vulnerable_enraged_after_moves": 4.0,
+          "vulnerable_min_gap_seconds": 25.0,
+          "vulnerable_seconds": 9.0
+        },
+        "weight": 1.0
+      },
+      "armored": {
+        "enabled": true,
+        "values": {
+          "armor": 8.0,
+          "toughness": 4.0
+        },
+        "weight": 1.0
+      },
+      "ascended": {
+        "enabled": true,
+        "values": {
+          "jump_boost_level": 2.0,
+          "leap_cooldown_seconds": 6.0,
+          "leap_max_distance": 16.0,
+          "leap_min_distance": 6.0,
+          "speed_bonus": 0.3
+        },
+        "weight": 1.0
+      },
+      "ash_step": {
+        "enabled": true,
+        "values": {
+          "ash_step_cooldown_seconds": 10.0,
+          "ash_step_distance": 5.0,
+          "ash_step_pause_seconds": 3.0,
+          "ash_step_range": 3.0,
+          "ash_step_windup_seconds": 0.5
+        },
+        "weight": 1.0
+      },
+      "blinking": {
+        "enabled": true,
+        "values": {
+          "chance": 0.3,
+          "cooldown_seconds": 5.0,
+          "range": 8.0
+        },
+        "weight": 1.0
+      },
+      "blood_ward": {
+        "enabled": true,
+        "values": {
+          "damage_multiplier": 0.8,
+          "range": 32.0
+        },
+        "weight": 1.0
+      },
+      "bone_sovereign": {
+        "enabled": true,
+        "values": {
+          "aimed_arrow_cooldown_seconds": 2.0,
+          "aimed_arrow_damage": 7.0,
+          "aimed_arrow_enraged_count": 3.0,
+          "aimed_arrow_picks": "other",
+          "aimed_arrow_range": 32.0,
+          "aimed_arrow_speed": 2.4,
+          "aimed_arrow_spread_degrees": 12.0,
+          "aimed_arrow_windup_seconds": 1.0,
+          "arrow_rain_cooldown_seconds": 14.0,
+          "arrow_rain_damage": 4.5,
+          "arrow_rain_min_range": 6.0,
+          "arrow_rain_picks": "cluster",
+          "arrow_rain_radius": 3.5,
+          "arrow_rain_range": 32.0,
+          "arrow_rain_waves": 3.0,
+          "arrow_rain_windup_seconds": 1.5,
+          "bone_prison_collapse_damage": 10.0,
+          "bone_prison_cooldown_seconds": 10.0,
+          "bone_prison_damage": 8.0,
+          "bone_prison_enraged_gap_degrees": 55.0,
+          "bone_prison_gap_degrees": 80.0,
+          "bone_prison_picks": "main",
+          "bone_prison_radius": 3.0,
+          "bone_prison_seconds": 2.5,
+          "bone_prison_slow_level": 2.0,
+          "bone_prison_step_back": 7.0,
+          "bone_prison_trigger_range": 5.0,
+          "bone_prison_windup_seconds": 1.5,
+          "enrage_cooldown_seconds": 60.0,
+          "enrage_health": 0.35,
+          "enrage_windup_seconds": 1.0,
+          "guard_leash": 6.0,
+          "pause_seconds": 1.0,
+          "royal_guard_cooldown_seconds": 30.0,
+          "royal_guard_count": 3.0,
+          "royal_guard_max": 6.0,
+          "royal_guard_picks": "all",
+          "royal_guard_windup_seconds": 2.0,
+          "sight_range": 32.0,
+          "soul_lance_cooldown_seconds": 9.0,
+          "soul_lance_damage": 14.0,
+          "soul_lance_lock_seconds": 0.5,
+          "soul_lance_min_range": 6.0,
+          "soul_lance_picks": "farthest",
+          "soul_lance_range": 32.0,
+          "soul_lance_slow_level": 2.0,
+          "soul_lance_slow_seconds": 3.0,
+          "soul_lance_width": 0.4,
+          "soul_lance_windup_seconds": 1.5,
+          "unstrung_collapse_seconds": 1.0,
+          "unstrung_crack_percent": 5.0,
+          "unstrung_cracked_rebuild_seconds": 4.0,
+          "unstrung_height": 0.29,
+          "unstrung_leash": 14.0,
+          "unstrung_rebuild_seconds": 1.5,
+          "unstrung_rest_seconds": 0.8,
+          "unstrung_run_seconds": 1.6,
+          "unstrung_speed": 0.42,
+          "vulnerable_after_moves": 5.0,
+          "vulnerable_damage_multiplier": 2.0,
+          "vulnerable_enraged_after_moves": 4.0,
+          "vulnerable_min_gap_seconds": 25.0,
+          "vulnerable_seconds": 8.0,
+          "ward_projectile_multiplier": 0.0
+        },
+        "weight": 1.0
+      },
+      "brood_wrap": {
+        "enabled": true,
+        "values": {
+          "break_damage": 4.0,
+          "heal": 0.05,
+          "health": 0.4,
+          "wrap_seconds": 3.0
+        },
+        "weight": 1.0
+      },
+      "broodmother": {
+        "enabled": true,
+        "values": {
+          "cooldown_seconds": 20.0,
+          "count": 2.0,
+          "max": 6.0
+        },
+        "weight": 1.0
+      },
+      "brutal": {
+        "enabled": true,
+        "values": {
+          "damage_bonus": 0.3
+        },
+        "weight": 1.0
+      },
+      "ceiling_drop": {
+        "enabled": true,
+        "values": {
+          "ceiling_drop_cooldown_seconds": 16.0,
+          "ceiling_drop_damage": 1.5,
+          "ceiling_drop_drop_seconds": 1.5,
+          "ceiling_drop_hidden_seconds": 1.0,
+          "ceiling_drop_lock_seconds": 0.7,
+          "ceiling_drop_other_chance": 0.25,
+          "ceiling_drop_pause_seconds": 3.0,
+          "ceiling_drop_radius": 1.5,
+          "ceiling_drop_range": 12.0,
+          "ceiling_drop_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "cinder_dash": {
+        "enabled": true,
+        "values": {
+          "cinder_dash_cooldown_seconds": 12.0,
+          "cinder_dash_damage": 4.0,
+          "cinder_dash_fire_seconds": 1.0,
+          "cinder_dash_max_range": 9.0,
+          "cinder_dash_min_range": 5.0,
+          "cinder_dash_pause_seconds": 3.0,
+          "cinder_dash_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "cinder_spit": {
+        "enabled": true,
+        "values": {
+          "cinder_spit_cooldown_seconds": 10.0,
+          "cinder_spit_damage": 4.0,
+          "cinder_spit_fire_seconds": 1.0,
+          "cinder_spit_flight_seconds": 1.2,
+          "cinder_spit_min_range": 5.0,
+          "cinder_spit_other_chance": 0.25,
+          "cinder_spit_pause_seconds": 3.0,
+          "cinder_spit_range": 14.0,
+          "cinder_spit_windup_seconds": 1.0,
+          "cinder_spit_zone_damage": 0.35,
+          "cinder_spit_zone_radius": 1.0,
+          "cinder_spit_zone_seconds": 3.0
+        },
+        "weight": 1.0
+      },
+      "corrosive": {
+        "enabled": true,
+        "values": {
+          "durability_damage": 4.0,
+          "player_cooldown_seconds": 2.0
+        },
+        "weight": 1.0
+      },
+      "coven": {
+        "enabled": true,
+        "values": {
+          "heal": 4.0,
+          "interval_seconds": 8.0,
+          "range": 10.0
+        },
+        "weight": 1.0
+      },
+      "curse_touch": {
+        "enabled": true,
+        "values": {
+          "curse_damage_per_mark": 0.15,
+          "curse_mark_seconds": 8.0,
+          "curse_max": 2.0
+        },
+        "weight": 1.0
+      },
+      "detonation": {
+        "enabled": true,
+        "values": {
+          "delay_seconds": 1.5,
+          "power": 2.0
+        },
+        "weight": 1.0
+      },
+      "devourer": {
+        "enabled": true,
+        "values": {
+          "heal": 0.1
+        },
+        "weight": 1.0
+      },
+      "dread": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 5.0
+        },
+        "weight": 1.0
+      },
+      "enfeebling": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 6.0
+        },
+        "weight": 1.0
+      },
+      "fang_cross": {
+        "enabled": true,
+        "values": {
+          "fang_cross_cooldown_seconds": 10.0,
+          "fang_cross_damage": 4.0,
+          "fang_cross_length": 6.0,
+          "fang_cross_pause_seconds": 3.0,
+          "fang_cross_windup_seconds": 1.2
+        },
+        "weight": 1.0
+      },
+      "flesh_price": {
+        "enabled": true,
+        "values": {
+          "damage_bonus": 0.06,
+          "health_cost": 0.08,
+          "max_stacks": 4.0,
+          "speed_bonus": 0.1
+        },
+        "weight": 1.0
+      },
+      "fortune": {
+        "enabled": true,
+        "values": {
+          "bonus_xp_multiplier": 2.0,
+          "extra_loot_rolls": 1.0
+        },
+        "weight": 1.0
+      },
+      "frost": {
+        "enabled": true,
+        "values": {
+          "level": 2.0,
+          "seconds": 4.0
+        },
+        "weight": 1.0
+      },
+      "frostbound": {
+        "enabled": true,
+        "values": {
+          "level": 2.0,
+          "seconds": 4.0
+        },
+        "weight": 1.0
+      },
+      "gilded": {
+        "enabled": true,
+        "values": {
+          "armor": 8.0,
+          "gold_ingots_max": 3.0,
+          "gold_ingots_min": 1.0
+        },
+        "weight": 1.0
+      },
+      "glance": {
+        "enabled": true,
+        "values": {
+          "glance_cooldown_seconds": 14.0,
+          "glance_damage": 3.0,
+          "glance_look_degrees": 30.0,
+          "glance_other_chance": 0.25,
+          "glance_pause_seconds": 3.0,
+          "glance_range": 16.0,
+          "glance_seconds": 1.0,
+          "glance_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "grave_slam": {
+        "enabled": true,
+        "values": {
+          "grave_slam_arc_degrees": 120.0,
+          "grave_slam_cooldown_seconds": 8.0,
+          "grave_slam_damage": 1.25,
+          "grave_slam_pause_seconds": 3.0,
+          "grave_slam_reach": 2.5,
+          "grave_slam_windup_seconds": 1.0
+        },
+        "weight": 1.0
+      },
+      "gravelord": {
+        "enabled": true,
+        "values": {
+          "chain_drag_cooldown_seconds": 9.0,
+          "chain_drag_damage": 8.0,
+          "chain_drag_min_range": 5.0,
+          "chain_drag_picks": "farthest",
+          "chain_drag_pull_seconds": 0.8,
+          "chain_drag_pull_speed": 0.9,
+          "chain_drag_range": 16.0,
+          "chain_drag_width": 1.0,
+          "chain_drag_windup_seconds": 1.5,
+          "cleave_cooldown_seconds": 1.5,
+          "cleave_damage": 1.0,
+          "cleave_picks": "main",
+          "cleave_reach": 1.5,
+          "cleave_windup_seconds": 0.6,
+          "combat_unburdened_max_seconds": 11.0,
+          "combat_vulnerable_seconds": 5.0,
+          "enrage_cooldown_seconds": 60.0,
+          "enrage_health": 0.35,
+          "enrage_windup_seconds": 1.0,
+          "enraged_cleave_cooldown_seconds": 0.8,
+          "enraged_cleave_windup_seconds": 0.4,
+          "grasping_dead_cooldown_seconds": 14.0,
+          "grasping_dead_damage": 10.0,
+          "grasping_dead_enraged_radius": 2.6,
+          "grasping_dead_hold_seconds": 2.0,
+          "grasping_dead_radius": 2.0,
+          "grasping_dead_range": 24.0,
+          "grasping_dead_slow_level": 5.0,
+          "grasping_dead_windup_seconds": 1.5,
+          "grave_max": 8.0,
+          "grave_seconds": 20.0,
+          "gravestone_arc_degrees": 140.0,
+          "gravestone_damage": 0.3,
+          "knockback_resistance": 0.8,
+          "pause_seconds": 1.0,
+          "raise_dead_cooldown_seconds": 30.0,
+          "raise_dead_count": 4.0,
+          "raise_dead_max": 8.0,
+          "raise_dead_picks": "all",
+          "raise_dead_range": 24.0,
+          "raise_dead_windup_seconds": 2.0,
+          "seal_radius": 0.9,
+          "seal_seconds": 1.0,
+          "unburdened_back_multiplier": 3.0,
+          "unburdened_cleave_speed": 1.25,
+          "unburdened_fall_damage": 4.0,
+          "unburdened_fall_radius": 2.0,
+          "unburdened_fall_windup_seconds": 1.0,
+          "unburdened_give_up_seconds": 3.0,
+          "unburdened_lift_delay_seconds": 0.5,
+          "unburdened_lift_seconds": 1.5,
+          "unburdened_max_seconds": 14.0,
+          "unburdened_return_speed": 1.2,
+          "unburdened_turn_seconds": 4.0,
+          "vulnerable_after_moves": 3.0,
+          "vulnerable_damage_multiplier": 1.0,
+          "vulnerable_enraged_after_moves": 3.0,
+          "vulnerable_min_gap_seconds": 25.0,
+          "vulnerable_seconds": 8.0
+        },
+        "weight": 1.0
+      },
+      "hexbound": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "range": 6.0
+        },
+        "weight": 1.0
+      },
+      "hexed": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 6.0
+        },
+        "weight": 1.0
+      },
+      "hexmother": {
+        "enabled": true,
+        "values": {
+          "crow_swarm_circle_seconds": 0.6,
+          "crow_swarm_cooldown_seconds": 13.0,
+          "crow_swarm_count": 5.0,
+          "crow_swarm_damage": 4.0,
+          "crow_swarm_enraged_count": 7.0,
+          "crow_swarm_interval_seconds": 0.9,
+          "crow_swarm_picks": "other",
+          "crow_swarm_range": 22.0,
+          "crow_swarm_speed": 0.6,
+          "crow_swarm_windup_seconds": 1.0,
+          "curse_damage_per_mark": 0.15,
+          "curse_heal_cap_percent": 10.0,
+          "curse_heal_per_mark": 0.1,
+          "curse_heal_range": 20.0,
+          "curse_mark_seconds": 8.0,
+          "curse_max": 5.0,
+          "enrage_cooldown_seconds": 60.0,
+          "enrage_health": 0.35,
+          "enrage_windup_seconds": 1.0,
+          "lantern_ray_cooldown_seconds": 16.0,
+          "lantern_ray_damage": 4.0,
+          "lantern_ray_heal_share": 0.5,
+          "lantern_ray_interval_seconds": 1.0,
+          "lantern_ray_picks": "marked",
+          "lantern_ray_range": 14.0,
+          "lantern_ray_seconds": 4.0,
+          "lantern_ray_windup_seconds": 1.5,
+          "pause_seconds": 1.0,
+          "potion_bolt_cooldown_seconds": 2.5,
+          "potion_bolt_damage": 7.0,
+          "potion_bolt_picks": "main",
+          "potion_bolt_poison_seconds": 3.0,
+          "potion_bolt_radius": 1.8,
+          "potion_bolt_range": 16.0,
+          "potion_bolt_windup_seconds": 1.0,
+          "reckoning_breath_seconds": 0.8,
+          "reckoning_cloud_damage": 2.0,
+          "reckoning_cloud_radius": 2.5,
+          "reckoning_cloud_seconds": 3.0,
+          "reckoning_health_step": 0.05,
+          "reckoning_max_multiplier": 2.5,
+          "reckoning_per_curse": 0.15,
+          "reckoning_range": 24.0,
+          "reckoning_relight_seconds": 1.5,
+          "reckoning_step_range": 6.0,
+          "reckoning_step_seconds": 2.0,
+          "smoke_step_blindness_seconds": 1.5,
+          "smoke_step_cooldown_seconds": 9.0,
+          "smoke_step_damage": 2.0,
+          "smoke_step_distance": 10.0,
+          "smoke_step_radius": 2.5,
+          "smoke_step_range": 5.0,
+          "smoke_step_seconds": 3.0,
+          "smoke_step_windup_seconds": 0.5,
+          "triple_hex_cooldown_seconds": 18.0,
+          "triple_hex_damage": 8.0,
+          "triple_hex_effect_seconds": 6.0,
+          "triple_hex_picks": "all",
+          "triple_hex_radius": 4.0,
+          "triple_hex_range": 20.0,
+          "triple_hex_windup_seconds": 2.0,
+          "vulnerable_after_moves": 5.0,
+          "vulnerable_damage_multiplier": 1.25,
+          "vulnerable_enraged_after_moves": 4.0,
+          "vulnerable_min_gap_seconds": 25.0,
+          "vulnerable_seconds": 7.0
+        },
+        "weight": 1.0
+      },
+      "horde": {
+        "enabled": true,
+        "values": {
+          "cooldown_seconds": 20.0,
+          "count": 2.0,
+          "max": 6.0
+        },
+        "weight": 1.0
+      },
+      "infernal": {
+        "enabled": true,
+        "values": {
+          "ignite_seconds": 3.0,
+          "range": 4.0
+        },
+        "weight": 1.0
+      },
+      "lantern_thread": {
+        "enabled": true,
+        "values": {
+          "lantern_thread_cooldown_seconds": 16.0,
+          "lantern_thread_curse_damage_per_mark": 0.15,
+          "lantern_thread_curse_mark_seconds": 8.0,
+          "lantern_thread_curse_max": 3.0,
+          "lantern_thread_damage": 1.5,
+          "lantern_thread_interval_seconds": 0.5,
+          "lantern_thread_other_chance": 0.25,
+          "lantern_thread_pause_seconds": 3.0,
+          "lantern_thread_range": 8.0,
+          "lantern_thread_seconds": 2.0,
+          "lantern_thread_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "leech": {
+        "enabled": true,
+        "values": {
+          "level": 2.0,
+          "regeneration_level": 1.0,
+          "regeneration_seconds": 4.0,
+          "seconds": 6.0
+        },
+        "weight": 1.0
+      },
+      "legion": {
+        "enabled": true,
+        "values": {
+          "cooldown_seconds": 30.0,
+          "count": 2.0,
+          "max": 4.0
+        },
+        "weight": 1.0
+      },
+      "lesser_fissure": {
+        "enabled": true,
+        "values": {
+          "lesser_fissure_cooldown_seconds": 14.0,
+          "lesser_fissure_damage": 6.0,
+          "lesser_fissure_lift": 0.3,
+          "lesser_fissure_min_range": 3.0,
+          "lesser_fissure_other_chance": 0.25,
+          "lesser_fissure_pause_seconds": 3.0,
+          "lesser_fissure_radius": 1.1,
+          "lesser_fissure_range": 8.0,
+          "lesser_fissure_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "lesser_hex": {
+        "enabled": true,
+        "values": {
+          "lesser_hex_cooldown_seconds": 12.0,
+          "lesser_hex_damage": 3.0,
+          "lesser_hex_effect_seconds": 4.0,
+          "lesser_hex_other_chance": 0.25,
+          "lesser_hex_pause_seconds": 3.0,
+          "lesser_hex_radius": 2.5,
+          "lesser_hex_range": 12.0,
+          "lesser_hex_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "levitation": {
+        "enabled": true,
+        "values": {
+          "cooldown_seconds": 8.0,
+          "level": 1.0,
+          "seconds": 2.0
+        },
+        "weight": 1.0
+      },
+      "miasma": {
+        "enabled": true,
+        "values": {
+          "cloud_seconds": 8.0,
+          "level": 1.0,
+          "radius": 3.0
+        },
+        "weight": 1.0
+      },
+      "molten": {
+        "enabled": true,
+        "values": {
+          "ignite_seconds": 4.0
+        },
+        "weight": 1.0
+      },
+      "ooze": {
+        "enabled": true,
+        "values": {
+          "level": 2.0,
+          "seconds": 4.0
+        },
+        "weight": 1.0
+      },
+      "pack": {
+        "enabled": true,
+        "values": {
+          "range": 10.0,
+          "speed_level": 1.0,
+          "strength_level": 1.0
+        },
+        "weight": 1.0
+      },
+      "phantom": {
+        "enabled": true,
+        "values": {
+          "interval_seconds": 15.0,
+          "invisible_seconds": 3.0
+        },
+        "weight": 1.0
+      },
+      "plagued": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "range": 4.0
+        },
+        "weight": 1.0
+      },
+      "regenerating": {
+        "enabled": true,
+        "values": {
+          "heal": 1.0,
+          "interval_seconds": 2.0
+        },
+        "weight": 1.0
+      },
+      "rift_step": {
+        "enabled": true,
+        "values": {
+          "rift_step_cooldown_seconds": 12.0,
+          "rift_step_damage": 0.85,
+          "rift_step_other_chance": 0.25,
+          "rift_step_pause_seconds": 3.0,
+          "rift_step_radius": 1.5,
+          "rift_step_range": 16.0,
+          "rift_step_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "rotting": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 6.0
+        },
+        "weight": 1.0
+      },
+      "ruin": {
+        "enabled": true,
+        "values": {
+          "durability_damage": 6.0,
+          "player_cooldown_seconds": 2.0
+        },
+        "weight": 1.0
+      },
+      "rune_arrow": {
+        "enabled": true,
+        "values": {
+          "rune_arrow_cooldown_seconds": 10.0,
+          "rune_arrow_damage": 5.0,
+          "rune_arrow_lock_seconds": 0.5,
+          "rune_arrow_min_range": 4.0,
+          "rune_arrow_other_chance": 0.25,
+          "rune_arrow_pause_seconds": 3.0,
+          "rune_arrow_range": 20.0,
+          "rune_arrow_speed": 1.4,
+          "rune_arrow_windup_seconds": 1.6
+        },
+        "weight": 1.0
+      },
+      "rune_circle": {
+        "enabled": true,
+        "values": {
+          "rune_circle_close_seconds": 2.0,
+          "rune_circle_cooldown_seconds": 12.0,
+          "rune_circle_damage": 5.0,
+          "rune_circle_gap_degrees": 80.0,
+          "rune_circle_other_chance": 0.25,
+          "rune_circle_pause_seconds": 3.0,
+          "rune_circle_radius": 3.5,
+          "rune_circle_range": 16.0,
+          "rune_circle_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "rust_plate": {
+        "enabled": true,
+        "values": {
+          "arc_degrees": 140.0,
+          "damage_multiplier": 0.6,
+          "hits": 3.0
+        },
+        "weight": 1.0
+      },
+      "rusted_halo": {
+        "enabled": true,
+        "values": {
+          "rusted_halo_cooldown_seconds": 10.0,
+          "rusted_halo_damage": 2.0,
+          "rusted_halo_lift": 0.35,
+          "rusted_halo_pause_seconds": 3.0,
+          "rusted_halo_push": 1.0,
+          "rusted_halo_radius": 3.0,
+          "rusted_halo_windup_seconds": 1.0
+        },
+        "weight": 1.0
+      },
+      "second_fuse": {
+        "enabled": true,
+        "values": {
+          "burnt_out_seconds": 4.0,
+          "damage_multiplier": 1.5,
+          "health": 0.3
+        },
+        "weight": 1.0
+      },
+      "shallow_grave": {
+        "enabled": true,
+        "values": {
+          "grave_seconds": 8.0,
+          "health": 0.35,
+          "seal_radius": 0.9,
+          "seal_seconds": 1.0
+        },
+        "weight": 1.0
+      },
+      "shieldbreaker": {
+        "enabled": true,
+        "values": {
+          "shield_disabled_seconds": 5.0,
+          "weakness_level": 1.0,
+          "weakness_seconds": 5.0
+        },
+        "weight": 1.0
+      },
+      "short_chain": {
+        "enabled": true,
+        "values": {
+          "short_chain_cooldown_seconds": 14.0,
+          "short_chain_damage": 4.0,
+          "short_chain_min_range": 5.0,
+          "short_chain_other_chance": 0.25,
+          "short_chain_pause_seconds": 3.0,
+          "short_chain_pull_seconds": 0.8,
+          "short_chain_pull_speed": 0.9,
+          "short_chain_range": 10.0,
+          "short_chain_width": 1.0,
+          "short_chain_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "silk_strand": {
+        "enabled": true,
+        "values": {
+          "silk_strand_bite_multiplier": 1.25,
+          "silk_strand_cooldown_seconds": 10.0,
+          "silk_strand_damage": 2.0,
+          "silk_strand_min_range": 3.0,
+          "silk_strand_other_chance": 0.25,
+          "silk_strand_pause_seconds": 3.0,
+          "silk_strand_range": 12.0,
+          "silk_strand_slow_level": 2.0,
+          "silk_strand_slow_seconds": 3.0,
+          "silk_strand_speed": 1.1,
+          "silk_strand_windup_seconds": 1.0
+        },
+        "weight": 1.0
+      },
+      "silk_tyrant": {
+        "enabled": true,
+        "values": {
+          "ambush_cooldown_seconds": 22.0,
+          "ambush_drop_damage": 11.0,
+          "ambush_drop_lock_seconds": 0.6,
+          "ambush_drop_radius": 2.5,
+          "ambush_drop_windup_seconds": 1.5,
+          "ambush_enraged_hidden_seconds": 0.75,
+          "ambush_hidden_seconds": 1.5,
+          "ambush_picks": "farthest",
+          "ambush_range": 20.0,
+          "ambush_windup_seconds": 1.0,
+          "cocoon_back_blocks": 4.0,
+          "cocoon_break_percent": 4.0,
+          "cocoon_burst_radius": 4.0,
+          "cocoon_burst_webs": 6.0,
+          "cocoon_fire_hit_factor": 2.0,
+          "cocoon_heal_cap_percent": 15.0,
+          "cocoon_heal_percent": 1.5,
+          "cocoon_hit_pause_seconds": 1.0,
+          "cocoon_spin_seconds": 1.5,
+          "cocoon_stun_damage_multiplier": 1.75,
+          "cocoon_stun_seconds": 3.0,
+          "cocoon_web_seconds": 5.0,
+          "enrage_cooldown_seconds": 60.0,
+          "enrage_health": 0.35,
+          "enrage_windup_seconds": 1.0,
+          "pause_seconds": 1.0,
+          "prey_damage_multiplier": 1.6,
+          "prey_range": 24.0,
+          "silk_lash_cooldown_seconds": 11.0,
+          "silk_lash_damage": 7.0,
+          "silk_lash_jump_height": 0.6,
+          "silk_lash_min_range": 0.0,
+          "silk_lash_picks": "marked",
+          "silk_lash_range": 10.0,
+          "silk_lash_seconds": 1.5,
+          "silk_lash_sweep_degrees": 120.0,
+          "silk_lash_windup_seconds": 1.5,
+          "silk_spit_cooldown_seconds": 8.0,
+          "silk_spit_damage": 7.0,
+          "silk_spit_min_range": 4.0,
+          "silk_spit_picks": "other",
+          "silk_spit_range": 20.0,
+          "silk_spit_slow_level": 3.0,
+          "silk_spit_slow_seconds": 4.0,
+          "silk_spit_speed": 1.1,
+          "silk_spit_windup_seconds": 1.0,
+          "slash_cooldown_seconds": 1.2,
+          "slash_damage": 0.7,
+          "slash_picks": "main",
+          "slash_reach": 1.2,
+          "slash_windup_seconds": 0.5,
+          "vulnerable_after_moves": 5.0,
+          "vulnerable_damage_multiplier": 2.0,
+          "vulnerable_enraged_after_moves": 4.0,
+          "vulnerable_min_gap_seconds": 25.0,
+          "vulnerable_seconds": 6.0,
+          "web_pounce_cooldown_seconds": 14.0,
+          "web_pounce_damage": 10.0,
+          "web_pounce_enraged_cooldown_seconds": 8.0,
+          "web_pounce_max_range": 12.0,
+          "web_pounce_min_range": 4.0,
+          "web_pounce_picks": "farthest",
+          "web_pounce_radius": 2.5,
+          "web_pounce_web_seconds": 5.0,
+          "web_pounce_webs": 5.0,
+          "web_pounce_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "single_verdict": {
+        "enabled": true,
+        "values": {
+          "single_verdict_cooldown_seconds": 18.0,
+          "single_verdict_damage": 4.0,
+          "single_verdict_other_chance": 0.25,
+          "single_verdict_pause_seconds": 3.0,
+          "single_verdict_range": 10.0,
+          "single_verdict_seconds": 3.0,
+          "single_verdict_start_degrees": 30.0,
+          "single_verdict_turn_degrees": 1.0,
+          "single_verdict_width": 0.6,
+          "single_verdict_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "smoke": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 3.0
+        },
+        "weight": 1.0
+      },
+      "snare_leap": {
+        "enabled": true,
+        "values": {
+          "snare_leap_cooldown_seconds": 12.0,
+          "snare_leap_damage": 1.0,
+          "snare_leap_min_range": 2.0,
+          "snare_leap_other_chance": 0.25,
+          "snare_leap_pause_seconds": 3.0,
+          "snare_leap_radius": 1.5,
+          "snare_leap_range": 8.0,
+          "snare_leap_web_seconds": 3.0,
+          "snare_leap_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "stalwart": {
+        "enabled": true,
+        "values": {
+          "health_bonus": 0.5,
+          "knockback_resistance": 0.5
+        },
+        "weight": 1.0
+      },
+      "storm": {
+        "enabled": true,
+        "values": {
+          "damage": 5.0,
+          "interval_seconds": 12.0,
+          "warning_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "stormcaller": {
+        "enabled": true,
+        "values": {
+          "damage": 5.0,
+          "interval_seconds": 15.0,
+          "strikes": 3.0,
+          "warning_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "stray_orb": {
+        "enabled": true,
+        "values": {
+          "stray_orb_cooldown_seconds": 12.0,
+          "stray_orb_damage": 4.0,
+          "stray_orb_min_range": 3.0,
+          "stray_orb_other_chance": 0.25,
+          "stray_orb_pause_seconds": 3.0,
+          "stray_orb_range": 20.0,
+          "stray_orb_seconds": 8.0,
+          "stray_orb_speed": 0.22,
+          "stray_orb_turn_degrees": 5.0,
+          "stray_orb_windup_seconds": 1.0
+        },
+        "weight": 1.0
+      },
+      "swift": {
+        "enabled": true,
+        "values": {
+          "speed_bonus": 0.25
+        },
+        "weight": 1.0
+      },
+      "talons": {
+        "enabled": true,
+        "values": {
+          "level": 2.0,
+          "seconds": 1.0
+        },
+        "weight": 1.0
+      },
+      "titanic": {
+        "enabled": true,
+        "values": {
+          "launch_strength": 0.8
+        },
+        "weight": 1.0
+      },
+      "umbral": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 4.0
+        },
+        "weight": 1.0
+      },
+      "undertow": {
+        "enabled": true,
+        "values": {
+          "undertow_cooldown_seconds": 16.0,
+          "undertow_interval_seconds": 0.2,
+          "undertow_offset": 3.0,
+          "undertow_other_chance": 0.25,
+          "undertow_pause_seconds": 3.0,
+          "undertow_range": 12.0,
+          "undertow_reach": 5.0,
+          "undertow_seconds": 1.5,
+          "undertow_strength": 0.2,
+          "undertow_windup_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "undying": {
+        "enabled": true,
+        "values": {
+          "revive_health": 0.5
+        },
+        "weight": 1.0
+      },
+      "unstable": {
+        "enabled": true,
+        "values": {
+          "fuse_reduction": 0.4
+        },
+        "weight": 1.0
+      },
+      "unsteady_magic": {
+        "enabled": true,
+        "values": {
+          "arrow_damage_multiplier": 1.2,
+          "backfire_damage_multiplier": 1.5,
+          "cooldown_seconds": 6.0,
+          "stagger_seconds": 1.5
+        },
+        "weight": 1.0
+      },
+      "vengeance": {
+        "enabled": true,
+        "values": {
+          "below_health": 0.35,
+          "strength_level": 2.0
+        },
+        "weight": 1.0
+      },
+      "venomous": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 5.0
+        },
+        "weight": 1.0
+      },
+      "void_herald": {
+        "enabled": true,
+        "values": {
+          "enrage_cooldown_seconds": 60.0,
+          "enrage_health": 0.35,
+          "enrage_windup_seconds": 1.0,
+          "pause_seconds": 1.0,
+          "rift_orbs_cooldown_seconds": 11.0,
+          "rift_orbs_count": 3.0,
+          "rift_orbs_damage": 6.0,
+          "rift_orbs_enraged_count": 5.0,
+          "rift_orbs_interval_seconds": 0.6,
+          "rift_orbs_levitation_seconds": 1.0,
+          "rift_orbs_min_range": 5.0,
+          "rift_orbs_picks": "all",
+          "rift_orbs_range": 24.0,
+          "rift_orbs_seconds": 10.0,
+          "rift_orbs_speed": 0.22,
+          "rift_orbs_turn_degrees": 5.0,
+          "rift_orbs_windup_seconds": 1.0,
+          "sightless_loud_range": 16.0,
+          "sightless_quiet_range": 5.0,
+          "sightless_speed": 1.2,
+          "sightless_swipe_windup": 1.1,
+          "swipe_arc_degrees": 120.0,
+          "swipe_cooldown_seconds": 1.5,
+          "swipe_damage": 1.0,
+          "swipe_picks": "main",
+          "swipe_reach": 2.0,
+          "swipe_windup_seconds": 0.5,
+          "veil_blindness_seconds": 3.0,
+          "veil_cooldown_seconds": 12.0,
+          "veil_damage": 1.0,
+          "veil_feint_seconds": 0.9,
+          "veil_picks": "other",
+          "veil_radius": 1.8,
+          "veil_range": 24.0,
+          "veil_windup_seconds": 1.5,
+          "void_gaze_cooldown_seconds": 15.0,
+          "void_gaze_damage": 4.5,
+          "void_gaze_darkness_seconds": 2.0,
+          "void_gaze_look_degrees": 30.0,
+          "void_gaze_picks": "all",
+          "void_gaze_range": 20.0,
+          "void_gaze_seconds": 2.0,
+          "void_gaze_windup_seconds": 1.5,
+          "void_pull_cooldown_seconds": 14.0,
+          "void_pull_damage": 12.0,
+          "void_pull_interval_seconds": 0.2,
+          "void_pull_offset": 4.0,
+          "void_pull_picks": "all",
+          "void_pull_radius": 2.5,
+          "void_pull_range": 20.0,
+          "void_pull_reach": 8.0,
+          "void_pull_seconds": 3.0,
+          "void_pull_strength": 0.25,
+          "void_pull_windup_seconds": 1.5,
+          "vulnerable_after_moves": 5.0,
+          "vulnerable_damage_multiplier": 1.75,
+          "vulnerable_enraged_after_moves": 4.0,
+          "vulnerable_min_gap_seconds": 25.0,
+          "vulnerable_seconds": 9.0
+        },
+        "weight": 1.0
+      },
+      "walking_cataclysm": {
+        "enabled": true,
+        "values": {
+          "burnout_crawl_speed": 0.6,
+          "burnout_douse_limit": 2.0,
+          "burnout_douse_seconds": 2.0,
+          "burnout_guard_radius": 4.0,
+          "burnout_nether_star_search_seconds": 1.0,
+          "burnout_relight_damage": 4.0,
+          "burnout_relight_radius": 3.0,
+          "burnout_relight_warning_seconds": 1.25,
+          "burnout_search_max_range": 24.0,
+          "burnout_search_range": 16.0,
+          "burnout_search_seconds": 0.5,
+          "burnt_out_grace_seconds": 3.0,
+          "burnt_out_snuff_max_radius": 8.0,
+          "burnt_out_snuff_radius": 5.0,
+          "cataclysm_cooldown_seconds": 25.0,
+          "cataclysm_power": 6.0,
+          "cataclysm_range": 5.0,
+          "cataclysm_windup_seconds": 2.0,
+          "ember_spit_cooldown_seconds": 11.0,
+          "ember_spit_count": 3.0,
+          "ember_spit_damage": 6.0,
+          "ember_spit_fire_seconds": 2.0,
+          "ember_spit_flight_seconds": 1.2,
+          "ember_spit_min_range": 4.0,
+          "ember_spit_picks": "all",
+          "ember_spit_range": 14.0,
+          "ember_spit_spread": 3.5,
+          "ember_spit_windup_seconds": 1.0,
+          "ember_spit_zone_damage": 2.0,
+          "ember_spit_zone_radius": 1.7,
+          "ember_spit_zone_seconds": 8.0,
+          "enrage_cooldown_seconds": 60.0,
+          "enrage_health": 0.35,
+          "enrage_windup_seconds": 1.0,
+          "fissure_cooldown_seconds": 13.0,
+          "fissure_damage": 11.0,
+          "fissure_enraged_cracks": 3.0,
+          "fissure_fork_degrees": 30.0,
+          "fissure_lift": 0.7,
+          "fissure_min_range": 3.0,
+          "fissure_picks": "cluster",
+          "fissure_radius": 1.1,
+          "fissure_range": 12.0,
+          "fissure_windup_seconds": 1.5,
+          "headbutt_cooldown_seconds": 1.5,
+          "headbutt_damage": 1.0,
+          "headbutt_picks": "main",
+          "headbutt_reach": 1.0,
+          "headbutt_windup_seconds": 0.5,
+          "heat": 5.0,
+          "lunge_cooldown_seconds": 10.0,
+          "lunge_damage": 1.0,
+          "lunge_fire_seconds": 3.0,
+          "lunge_max_range": 12.0,
+          "lunge_min_range": 5.0,
+          "lunge_picks": "farthest",
+          "lunge_windup_seconds": 1.5,
+          "magma_breath_angle_degrees": 70.0,
+          "magma_breath_cooldown_seconds": 14.0,
+          "magma_breath_damage": 4.0,
+          "magma_breath_fire_seconds": 3.0,
+          "magma_breath_picks": "main",
+          "magma_breath_range": 6.0,
+          "magma_breath_seconds": 2.0,
+          "magma_breath_windup_seconds": 1.5,
+          "pause_seconds": 1.0,
+          "pulse_damage": 0.35,
+          "pulse_power": 3.0,
+          "pulse_windup_seconds": 1.5,
+          "smoulder_seconds": 8.0,
+          "vulnerable_after_moves": 5.0,
+          "vulnerable_damage_multiplier": 1.5,
+          "vulnerable_enraged_after_moves": 4.0,
+          "vulnerable_min_gap_seconds": 25.0,
+          "vulnerable_seconds": 7.0
+        },
+        "weight": 1.0
+      },
+      "warband": {
+        "enabled": true,
+        "values": {
+          "range": 10.0,
+          "strength_level": 1.0
+        },
+        "weight": 1.0
+      },
+      "warlord": {
+        "enabled": true,
+        "values": {
+          "cooldown_seconds": 30.0,
+          "count": 3.0,
+          "max": 6.0
+        },
+        "weight": 1.0
+      },
+      "warped": {
+        "enabled": true,
+        "values": {
+          "range": 6.0
+        },
+        "weight": 1.0
+      },
+      "webs": {
+        "enabled": true,
+        "values": {
+          "cooldown_seconds": 10.0,
+          "web_seconds": 5.0
+        },
+        "weight": 1.0
+      },
+      "whiteflame": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 6.0
+        },
+        "weight": 1.0
+      },
+      "withering": {
+        "enabled": true,
+        "values": {
+          "level": 1.0,
+          "seconds": 5.0
+        },
+        "weight": 1.0
+      }
+    },
+    "max_blast_damage": 60.0,
+    "minibosses": {
+      "announce": true,
+      "announce_range": 48.0,
+      "area_cooldown_minutes": 10.0,
+      "boss_bar_range": 32.0,
+      "group": {
+        "calm_heal_percent_per_second": 5.0,
+        "calm_range": 64.0,
+        "calm_seconds": 30.0,
+        "combat_health_percent_per_extra_player": 0.0,
+        "health_percent_per_extra_player": 0.0,
+        "max_extra_players": 4,
+        "reward_min_damage_percent": 0.0,
+        "threshold_percent_per_extra_player": 60.0
+      },
+      "spacing": 128.0,
+      "world_spawn_distance": 200.0
+    },
+    "rewards": {
+      "diamond": [
+        {
+          "max": 1,
+          "chance": 0.25,
+          "item": "minecraft:diamond",
+          "min": 1
+        },
+        {
+          "max": 1,
+          "enchant_level": 15,
+          "chance": 0.25,
+          "item": "minecraft:book",
+          "min": 1
+        },
+        {
+          "weapon": {
+            "tiers": [
+              2,
+              3
+            ],
+            "type": "any"
+          },
+          "chance": 0.15
+        }
+      ],
+      "iron": [
+        {
+          "max": 1,
+          "item": "minecraft:iron_ingot",
+          "min": 1
+        },
+        {
+          "weapon": {
+            "tiers": [
+              1,
+              2
+            ],
+            "type": "any"
+          },
+          "chance": 0.04
+        }
+      ],
+      "nether_star": [
+        {
+          "max": 1,
+          "item": "minecraft:netherite_ingot",
+          "min": 1
+        },
+        {
+          "max": 1,
+          "item": "minecraft:netherite_upgrade_smithing_template",
+          "min": 1
+        },
+        {
+          "max": 1,
+          "item": "minecraft:enchanted_golden_apple",
+          "min": 1
+        },
+        {
+          "weapon": {
+            "tiers": [
+              4,
+              5
+            ],
+            "type": "any",
+            "named": {
+              "id": "slop_weapons:gravemaker",
+              "boss": "gravelord",
+              "chance": 0.25
+            }
+          }
+        }
+      ],
+      "netherite": [
+        {
+          "max": 2,
+          "item": "minecraft:netherite_scrap",
+          "min": 2
+        },
+        {
+          "max": 1,
+          "enchant_level": 30,
+          "item": "minecraft:book",
+          "min": 1
+        },
+        {
+          "weapon": {
+            "tiers": [
+              3,
+              4
+            ],
+            "type": "any",
+            "named": {
+              "id": "slop_weapons:gravemaker",
+              "boss": "gravelord",
+              "chance": 0.1
+            }
+          }
+        }
+      ]
+    },
+    "sizes": {
+      "blast_resistance_limit": 1200.0,
+      "break_blocks_to_spawn": true,
+      "loose_blocks_per_spawn": 256,
+      "mobs": {
+        "minecraft:creeper": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.5,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.1,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.25,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 0.0,
+            "scale": 3.5,
+            "width": 5.8
+          },
+          "netherite": {
+            "height": 0.0,
+            "scale": 2.2,
+            "width": 3.5
+          }
+        },
+        "minecraft:enderman": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.3,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.05,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.15,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 9.0,
+            "scale": 3.1,
+            "width": 1.6
+          },
+          "netherite": {
+            "height": 0.0,
+            "scale": 1.8,
+            "width": 1.8
+          }
+        },
+        "minecraft:evoker": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.45,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.1,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.25,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 0.0,
+            "scale": 3.2,
+            "width": 2.9
+          },
+          "netherite": {
+            "height": 4.9,
+            "scale": 2.1,
+            "width": 3.0
+          }
+        },
+        "minecraft:skeleton": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.5,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.1,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.25,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 4.0,
+            "scale": 3.4,
+            "width": 3.0
+          },
+          "netherite": {
+            "height": 5.5,
+            "scale": 2.2,
+            "width": 2.2
+          }
+        },
+        "minecraft:spider": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.6,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.1,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.3,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 4.2,
+            "scale": 4.2,
+            "width": 6.0
+          },
+          "netherite": {
+            "height": 2.8,
+            "scale": 2.6,
+            "width": 3.5
+          }
+        },
+        "minecraft:witch": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.45,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.1,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.25,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 5.5,
+            "scale": 3.2,
+            "width": 5.1
+          },
+          "netherite": {
+            "height": 5.2,
+            "scale": 2.1,
+            "width": 3.0
+          }
+        },
+        "minecraft:zombie": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.5,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.1,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.25,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 5.0,
+            "scale": 3.4,
+            "width": 3.0
+          },
+          "netherite": {
+            "height": 3.3,
+            "scale": 2.2,
+            "width": 3.5
+          }
+        },
+        "other": {
+          "diamond": {
+            "height": 0.0,
+            "scale": 1.2,
+            "width": 0.0
+          },
+          "gold": {
+            "height": 0.0,
+            "scale": 1.05,
+            "width": 0.0
+          },
+          "iron": {
+            "height": 0.0,
+            "scale": 1.1,
+            "width": 0.0
+          },
+          "leather": {
+            "height": 0.0,
+            "scale": 1.0,
+            "width": 0.0
+          },
+          "nether_star": {
+            "height": 0.0,
+            "scale": 2.0,
+            "width": 0.0
+          },
+          "netherite": {
+            "height": 0.0,
+            "scale": 1.5,
+            "width": 0.0
+          }
+        }
+      }
+    },
+    "specific_keyword_chance": 0.3,
+    "tiers": {
+      "bone_shard": {
+        "damage": 2.0,
+        "hard_pause_seconds": 1.0,
+        "pause_seconds": 2.0,
+        "range": 15.0,
+        "speed": 1.6,
+        "windup_seconds": 1.0
+      },
+      "diamond": {
+        "ability_slots": 2,
+        "chance_percent": 0.9,
+        "damage_multiplier": 1.6,
+        "health_multiplier": 3.0,
+        "keywords": 2,
+        "other_damage_multiplier": 1.4,
+        "xp_multiplier": 8.0
+      },
+      "gold": {
+        "ability_slots": 0,
+        "chance_percent": 8.0,
+        "damage_multiplier": 1.2,
+        "health_multiplier": 1.35,
+        "keywords": 2,
+        "other_damage_multiplier": 1.0,
+        "xp_multiplier": 2.0
+      },
+      "iron": {
+        "ability_slots": 1,
+        "chance_percent": 3.0,
+        "damage_multiplier": 1.35,
+        "health_multiplier": 1.75,
+        "keywords": 2,
+        "other_damage_multiplier": 1.15,
+        "xp_multiplier": 4.0
+      },
+      "leather": {
+        "ability_slots": 0,
+        "chance_percent": 16.0,
+        "damage_multiplier": 1.1,
+        "health_multiplier": 1.15,
+        "keywords": 1,
+        "other_damage_multiplier": 1.0,
+        "xp_multiplier": 1.5
+      },
+      "nether_star": {
+        "armor": 24.0,
+        "chance_percent": 0.01,
+        "combat_health_percent": 25.0,
+        "health": 900.0,
+        "melee_damage": 50.0,
+        "normal_keyword_count_weights": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "other_damage_multiplier": 3.0,
+        "stagger_bar": 250.0,
+        "toughness": 14.0,
+        "xp_multiplier": 60.0
+      },
+      "netherite": {
+        "armor": 16.0,
+        "chance_percent": 0.09,
+        "combat_health_percent": 55.0,
+        "health": 900.0,
+        "melee_damage": 30.0,
+        "normal_keyword_count_weights": [
+          25.0,
+          50.0,
+          25.0
+        ],
+        "other_damage_multiplier": 2.0,
+        "stagger_bar": 150.0,
+        "toughness": 8.0,
+        "xp_multiplier": 30.0
+      }
+    },
+    "unlocks": {
+      "ender_dragon_killed": "nether_star",
+      "nether_entered": "netherite",
+      "world_start": "iron"
+    }
+  },
+  "slop_mob_affixes_client": {
+    "camera_shake": true,
+    "detail_distance": 16,
+    "glow_distance": 32,
+    "look_distance": 48,
+    "tier_looks": true
+  },
+  "slop_poi": {
+    "distance": 24,
+    "enabled": true,
+    "left_out": []
+  },
+  "slop_tooltips": {
+    "animate": true,
+    "details": true,
+    "keep_on_screen": true,
+    "scroll": true,
+    "styles": true,
+    "wrap": true,
+    "wrap_min_width": 170,
+    "wrap_width_share": 0.45
+  },
+  "slop_weapons": {
+    "active_gems": 2,
+    "found_enchant_levels": 0,
+    "gem_chests": [
+      "minecraft:chests/ancient_city",
+      "minecraft:chests/bastion_treasure",
+      "minecraft:chests/end_city_treasure",
+      "minecraft:chests/stronghold_library"
+    ],
+    "gems_per_weapon": 2,
+    "max_share": 0.4,
+    "other_weapons": {
+      "boss_chance": 1.0,
+      "chest_chance": 0.25,
+      "crafted_chance": 0.25,
+      "crafted_max_rarity": "rare",
+      "effect_power": 0.5,
+      "enabled": true,
+      "excluded": [],
+      "fishing_chance": 0.25,
+      "kinds": {},
+      "mob_chance": 0.1,
+      "trade_chance": 0.25
+    },
+    "power_scale": 1.0,
+    "reroll_levels": 10,
+    "reroll_materials": 8
+  }
+}

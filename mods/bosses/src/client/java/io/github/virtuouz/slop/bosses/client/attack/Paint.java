@@ -1,10 +1,10 @@
-package io.github.virtuouz.slop.bosses.client.bula;
+package io.github.virtuouz.slop.bosses.client.attack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.SlopBosses;
-import io.github.virtuouz.slop.bosses.bula.Spell;
-import io.github.virtuouz.slop.bosses.bula.Terrain;
+import io.github.virtuouz.slop.bosses.attack.AttackEffect;
+import io.github.virtuouz.slop.bosses.attack.Terrain;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.LightTexture;
@@ -17,39 +17,44 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What the drawings of Bula's attacks are made with. Places are in the world; all of it gives its
- * own light.
+ * What the drawings of attacks are made with. Places are in the world; all of it gives its own
+ * light. Pictures are named without {@code textures/effect/} and {@code .png}.
  */
-final class Paint {
+public final class Paint {
     /** Just over the ground. */
-    static final double LIFT = 0.04;
+    public static final double LIFT = 0.04;
 
     /** What is on a ground picture ends at this share of its width from the middle. */
     private static final double DECAL = 0.35;
 
     private final MultiBufferSource buffers;
     private final PoseStack.Pose pose;
-    private final Spell spell;
+    private final AttackEffect effect;
     private final Vec3 origin;
     private final Vec3 camera;
 
     /**
      * @param origin what the pose is moved to
      */
-    Paint(MultiBufferSource buffers, PoseStack.Pose pose, Spell spell, Vec3 origin, Vec3 camera) {
+    Paint(
+            MultiBufferSource buffers,
+            PoseStack.Pose pose,
+            AttackEffect effect,
+            Vec3 origin,
+            Vec3 camera) {
         this.buffers = buffers;
         this.pose = pose;
-        this.spell = spell;
+        this.effect = effect;
         this.origin = origin;
         this.camera = camera;
     }
 
-    Vec3 camera() {
+    public Vec3 camera() {
         return camera;
     }
 
     /** A color out of its parts from 0 to 255, darker or weaker by its strength from 0 to 1. */
-    static int light(int rgb, double strength) {
+    public static int light(int rgb, double strength) {
         float s = (float) Math.clamp(strength, 0, 1);
         return FastColor.ARGB32.color(
                 255,
@@ -58,31 +63,31 @@ final class Paint {
                 (int) (FastColor.ARGB32.blue(rgb) * s));
     }
 
-    static int alpha(int rgb, double alpha) {
+    public static int alpha(int rgb, double alpha) {
         return FastColor.ARGB32.color((int) (Math.clamp(alpha, 0, 1) * 255), rgb);
     }
 
     /** Adds its light to what is behind. Its strength is in the color, see {@link #light}. */
-    Brush glowing(String picture) {
+    public Brush glowing(String picture) {
         return new Brush(buffers.getBuffer(RenderType.eyes(texture(picture))), true);
     }
 
     /** Covers what is behind, as far as its alpha says. */
-    Brush covering(String picture) {
+    public Brush covering(String picture) {
         return new Brush(
                 buffers.getBuffer(RenderType.entityTranslucentEmissive(texture(picture))), false);
     }
 
     /** Whole pixels, which hide each other as blocks do. */
-    Brush solid(String picture) {
+    public Brush solid(String picture) {
         return new Brush(buffers.getBuffer(RenderType.entityCutoutNoCull(texture(picture))), false);
     }
 
     private static net.minecraft.resources.ResourceLocation texture(String picture) {
-        return SlopBosses.id("textures/effect/bula_" + picture + ".png");
+        return SlopBosses.id("textures/effect/" + picture + ".png");
     }
 
-    final class Brush {
+    public final class Brush {
         private final VertexConsumer buffer;
         // Light is only drawn from the front by the game, so it is given both ways.
         private final boolean twice;
@@ -106,7 +111,7 @@ final class Paint {
         }
 
         /** A face from a to d, a and b with the first color, c and d with the second. */
-        void face(
+        public void face(
                 Vec3 a,
                 Vec3 b,
                 Vec3 c,
@@ -130,7 +135,7 @@ final class Paint {
         }
 
         /** The whole picture, turned to the viewer. */
-        void sprite(Vec3 at, double half, int color) {
+        public void sprite(Vec3 at, double half, int color) {
             Vec3 to = camera.subtract(at).normalize();
             Vec3 right = new Vec3(to.z, 0, -to.x).normalize().scale(half);
             Vec3 up = to.cross(right.normalize()).scale(half);
@@ -148,7 +153,7 @@ final class Paint {
         }
 
         /** A band from one place to another, its flat side turned to the viewer. */
-        void band(Vec3 from, Vec3 to, double wide, double wideAtEnd, int first, int second) {
+        public void band(Vec3 from, Vec3 to, double wide, double wideAtEnd, int first, int second) {
             Vec3 across = to.subtract(from).cross(camera.subtract(from.lerp(to, 0.5))).normalize();
             Vec3 a = across.scale(wide / 2);
             Vec3 b = across.scale(wideAtEnd / 2);
@@ -166,7 +171,7 @@ final class Paint {
         }
 
         /** A round tube that grows from one width to another, its picture running along it. */
-        void tube(
+        public void tube(
                 Vec3 from,
                 Vec3 to,
                 double radius,
@@ -211,7 +216,7 @@ final class Paint {
          * @param radius of what is on it
          * @param turn in radians
          */
-        void decal(Vec3 middle, double radius, double turn, double lift, int color) {
+        public void decal(Vec3 middle, double radius, double turn, double lift, int color) {
             double size = radius / DECAL;
             double cos = Math.cos(turn) / size;
             double sin = Math.sin(turn) / size;
@@ -242,19 +247,19 @@ final class Paint {
         }
     }
 
-    /** The height of the land, worked out once for each block of a spell. */
-    double ground(double x, double z, double near) {
-        if (!(spell.drawing instanceof Heights)) {
-            spell.drawing = new Heights();
+    /** The height of the land, worked out once for each block of a effect. */
+    public double ground(double x, double z, double near) {
+        if (!(effect.drawing instanceof Heights)) {
+            effect.drawing = new Heights();
         }
-        Heights heights = (Heights) spell.drawing;
+        Heights heights = (Heights) effect.drawing;
         return heights.known.computeIfAbsent(
                 BlockPos.asLong(Mth.floor(x), Mth.floor(near / 4), Mth.floor(z)),
-                key -> Terrain.height(spell.level(), x, z, near));
+                key -> Terrain.height(effect.level(), x, z, near));
     }
 
     /** That place on the land. */
-    Vec3 onGround(Vec3 at, double lift) {
+    public Vec3 onGround(Vec3 at, double lift) {
         double y = ground(at.x, at.z, at.y);
         return new Vec3(at.x, (Double.isNaN(y) ? at.y : y) + LIFT + lift, at.z);
     }
@@ -267,12 +272,12 @@ final class Paint {
      * How strong something may be that a player may stand in: weak close to the eye, so that light
      * never hides from them what comes next.
      */
-    double clear(Vec3 at) {
+    public double clear(Vec3 at) {
         return ease(at.distanceTo(camera), 1.5, 8);
     }
 
     /** The same for something long, by its nearest place. */
-    double clear(Vec3 from, Vec3 to) {
+    public double clear(Vec3 from, Vec3 to) {
         Vec3 way = to.subtract(from);
         double share =
                 Math.clamp(
@@ -281,14 +286,14 @@ final class Paint {
     }
 
     /** A pseudo-random share from 0 to 1, the same for the same numbers. */
-    static float random(int a, int b) {
+    public static float random(int a, int b) {
         int mixed = a * 374761393 + b * 668265263;
         mixed = (mixed ^ mixed >>> 13) * 1274126177;
         return ((mixed ^ mixed >>> 16) >>> 8 & 0xFFFF) / 65535F;
     }
 
     /** From 0 to 1 while a value goes from one to another, slow at both ends. */
-    static double ease(double value, double from, double to) {
+    public static double ease(double value, double from, double to) {
         double t = Math.clamp((value - from) / (to - from), 0, 1);
         return t * t * (3 - 2 * t);
     }
