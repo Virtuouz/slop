@@ -183,8 +183,7 @@ class FightFileTest {
     /** The files that the wiki shows to makers. */
     @Test
     void theExamplesAreRight() throws IOException {
-        FightLayers.Stack stack =
-                read(2, example("example"), example("example_change"));
+        FightLayers.Stack stack = read(2, example("example"), example("example_change"));
         assertEquals(List.of(), stack.mistakes());
         FightTable second = stack.rules().table(Difficulty.NORMAL, 2);
         assertEquals(80, second.pause());
