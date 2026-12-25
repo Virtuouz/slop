@@ -29,3 +29,5 @@ Ondine and Frater 474 have their models.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. Nothing plays one by itself yet.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.
+- Possession, for the fights to come: a player's body attacks the others for a few seconds, with
+  their weapon and their health, while they look on. `/slop_bosses possess` tries it.

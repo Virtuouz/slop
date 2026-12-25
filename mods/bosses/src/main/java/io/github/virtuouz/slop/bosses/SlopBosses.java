@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.bosses.hole.BlackHoles;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
+import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
@@ -42,6 +43,7 @@ public final class SlopBosses implements ModInitializer {
         JoinCheck.register();
         ShakeMessage.register();
         ForceFields.register();
+        Possessions.register();
         PlacedBlocks.register();
         ArenaReset.register();
         Scenes.register();
