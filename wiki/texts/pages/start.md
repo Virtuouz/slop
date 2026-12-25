@@ -10,6 +10,8 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 - [Slop Bosses](/mods/bosses/) brings bosses with their own stories.
 - [Slop POI](/mods/poi/) builds places, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable.
 
+New to the fighting? [Combat](/combat/) shows every move. Servers can change nearly everything in the [settings](/settings/).
+
 ### Your first nights
 At first mobs come in Leather, Gold and Iron. The first visit to the Nether brings Diamond mobs and the first bosses, and the death of the Ender Dragon brings the greatest ones. [All tiers](/tiers/)
 
