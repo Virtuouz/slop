@@ -176,7 +176,7 @@ testbed/film/wiki.py still morwenna/dance    # cuts the picture
 testbed/film/wiki.py clip morwenna/dance     # cuts the clip and the picture
 ```
 
-[testbed/film/README.md](../testbed/film/README.md) explains it. In `wiki/clips` are the picture, of 100 KB
+[testbed/film/README.md](../testbed/film/README.md) explains it. In `wiki/clips` are the picture, of 60 KB
 or less, and a description, named like the ability's place: `morwenna/dance.json`, `creeper/cinder_spit.json`,
 or `creeper/netherite/fissure.json` where the two bosses of a family need one each. Weapons have
 `sword/combo.json` and `sword/heavy.json`, keywords `keywords/storm.json`. A keyword that shows nothing

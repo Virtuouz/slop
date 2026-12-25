@@ -1,0 +1,67 @@
+# Filming the game
+
+Two tools film moves in the real game, with their effects. The game starts by itself, runs slowly while it
+is filmed (a few ticks a second), and the pictures are put together at full speed, 60 a second. So a slow
+computer, or one without a graphics card, makes no difference.
+
+| | |
+|---|---|
+| `film.py` | For working on an animation: one move from three sides, and beside an older version. `docs/animation.md` explains it, once #278 is in |
+| `wiki.py` | For the wiki: every attack and ability once, with a target, in a place that suits it |
+
+Both need a screen (or Xvfb) and ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
+`FFMPEG`. `SLOP_GRADLE` is another command for Gradle.
+
+## Filming for the wiki
+
+```sh
+testbed/film/wiki.py list                       # everything it knows, and what is done
+testbed/film/wiki.py film 'zombie/nether_star'  # all of that boss
+testbed/film/wiki.py still zombie/nether_star   # their pictures, into wiki/clips
+testbed/film/wiki.py clip zombie/nether_star    # their clips and pictures
+```
+
+1. **Film.** In `testbed/build/film/wiki` this leaves a film of each ability (`.mkv`) and a sheet of 16
+   moments (`.png`). If the tool says that pictures are doubled, take a lower `--rate`.
+   A long list is split into starts of the game of about ten minutes each.
+2. **Look at the sheet.** Is the creature clearly seen, and what the player has to avoid? If not, change the
+   camera or the distance in `wiki.json` and film again.
+3. **Choose** in `wiki.json` the second of the best moment, `still`, and the part for the clip, `clip`.
+   Three to eight seconds are enough. The end of a clip is drawn over its beginning, so it repeats without
+   a jump. It looks best if both show the creature standing.
+4. **Cut**, and look at the pictures. `wiki/README.md` says how the clips are published.
+
+When an ability changes later, `node wiki/clips.mjs` says so. Then only step 1 and 4 are needed, unless its
+timing has changed.
+
+### `wiki.json`
+
+`actors` are creatures with their `entries`: `nether_star/cleave` of the actor with `"wiki": "zombie"` is the
+picture of `wiki/clips/zombie/nether_star/cleave.json`. An entry overrides its actor, and the actor the
+`defaults`. The creature stands at 0, the player, its target, `away` blocks before it.
+
+| Key | Meaning |
+|---|---|
+| `spawn`, `type` | The command that brings the creature, and its entity type. It gets the tag `actor` |
+| `yaw`, `holds` | Where it looks at first. `holds` keeps it from walking |
+| `height`, `away` | How tall it is, and how far away the player stands. The camera is placed by both |
+| `arena`, `time` | One of `arenas`, and the time of the day if it isn't that of the arena |
+| `settle` | Ticks until it has arrived. Nobody is attacked meanwhile |
+| `before` | Commands after that, one each tick |
+| `wait`, `awake` | Ticks before the film in which it doesn't see the player yet, and then ones in which it does. Without `awake` it sees them with the first command of `start` |
+| `early` | Commands before the film: `-60` is 60 ticks before it |
+| `start` | Commands by tick of the film. `{actor}`, `{move}` and `{at x y z}` are filled in |
+| `after` | Commands after the film |
+| `ticks` | Length of the film |
+| `move` | The move's name, if it isn't that of the entry |
+| `camera` | `turn` (degrees from the player's side: 0 is behind the player, 90 beside), `lift` (degrees), `far`, and `at`, the place it looks at |
+| `still`, `clip` | Seconds. `clip` is `[from, to]` or several of them, which are joined |
+| `fps`, `bytes` | Pictures a second and the most bytes of the clip |
+| `player` | `creative` for what would kill the player |
+| `config` | Lines `<mod> <json>` that replace a mod's settings |
+| `code`, `class`, `animation` | What it is filmed from, for the wiki to notice changes: the Java file, its class and the animation, if they aren't called like the move |
+| `from` | The same as a list of files, instead or in addition |
+| `secret` | Its video gets a name that says nothing |
+
+An arena is a round floor of `radius` blocks, mixed from the first block of `floor` and the others (`mixed` is
+their share), with a broken `wall`, pillars and lamps on the sides the camera sees, at a `time` of the day.
