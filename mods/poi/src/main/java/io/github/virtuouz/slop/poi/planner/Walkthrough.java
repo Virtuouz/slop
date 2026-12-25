@@ -10,7 +10,6 @@ import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;

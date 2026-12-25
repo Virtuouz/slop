@@ -14,7 +14,6 @@ import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.SpotFacts;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -536,7 +535,10 @@ final class FurnishStep implements Step {
             List<Marker> markers,
             Random random) {
         List<Filling> rooms = new ArrayList<>(filled);
-        rooms.sort(Comparator.comparingDouble((Filling f) -> -f.facts.depth()));
+        // The goal before all others, so that a slot without its boss is never left unguarded.
+        rooms.sort(
+                Comparator.comparing((Filling f) -> f.room.spot() != map.goal())
+                        .thenComparingDouble(f -> -f.facts.depth()));
         int left = recipe.poi().maxMobs();
         for (Filling filling : rooms) {
             int spot = filling.room.spot();
@@ -551,7 +553,8 @@ final class FurnishStep implements Step {
                                             || mob.dimensions().contains(site.dimension()))
                             .map(mob -> new Weighted(mob.id(), mob.weight()))
                             .toList();
-            if (inside.mobs().isEmpty()) {
+            // Also when none of the room's own live in this dimension.
+            if (who.isEmpty()) {
                 who = history.mobs();
             }
             int count =

@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.poi.world;
 
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Planner;
-
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;

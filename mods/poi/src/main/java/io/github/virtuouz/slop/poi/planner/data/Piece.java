@@ -2,10 +2,8 @@ package io.github.virtuouz.slop.poi.planner.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
-
 import java.util.List;
 import java.util.Locale;
 

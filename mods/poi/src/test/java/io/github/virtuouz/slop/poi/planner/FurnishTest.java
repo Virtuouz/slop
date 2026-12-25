@@ -7,7 +7,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
-
 import io.github.virtuouz.slop.poi.impl.PieceLoader;
 import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
@@ -16,16 +15,6 @@ import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
-
-import net.minecraft.SharedConstants;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.server.Bootstrap;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
@@ -42,6 +31,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
+import net.minecraft.SharedConstants;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /** The shipped rooms and furniture in many sample places. */
 class FurnishTest {
@@ -195,14 +191,22 @@ class FurnishTest {
                         place.height()));
     }
 
-    /** Notes how many markers the furnishing made, for the last attempt on this thread. */
+    /**
+     * Notes how many markers there are and what a walk finds wrong at this point, for the last
+     * attempt on this thread.
+     */
     private static final class Count implements Step {
+        private final String name;
         final ThreadLocal<Integer> markers = new ThreadLocal<>();
         final ThreadLocal<List<Walkthrough.Problem>> problems = new ThreadLocal<>();
 
+        Count(String name) {
+            this.name = name;
+        }
+
         @Override
         public String name() {
-            return "count";
+            return name;
         }
 
         @Override
@@ -234,8 +238,10 @@ class FurnishTest {
 
     @Test
     void noDoorOrChestIsBlocked() {
-        Count count = new Count();
-        Planner planner = Planner.standard().after(FurnishStep.NAME, count);
+        Count before = new Count("before");
+        Count count = new Count("after");
+        Planner planner =
+                Planner.standard().after(LayoutStep.NAME, before).after(FurnishStep.NAME, count);
         for (Sample sample : samples()) {
             Map<String, AtomicInteger> seen = new ConcurrentHashMap<>();
             Map<String, AtomicInteger> without = new ConcurrentHashMap<>();
@@ -255,7 +261,10 @@ class FurnishTest {
                         String at = sample.name() + " seed " + seed;
                         assertEquals(List.of(), Walkthrough.walk(plan).problems(), at);
                         // Nothing the furnishing did may have needed the walk to repair it.
-                        assertEquals(List.of(), count.problems.get(), at + " as furnished");
+                        // The layout may leave something for the walk step to repair; the
+                        // furnishing may add nothing to it.
+                        assertEquals(
+                                before.problems.get(), count.problems.get(), at + " as furnished");
                         assertEquals(
                                 count.markers.get(), plan.markers().size(), at + " lost pieces");
                         int mobs =

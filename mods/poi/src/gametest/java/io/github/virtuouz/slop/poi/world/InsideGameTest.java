@@ -15,7 +15,12 @@ import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Theme;
-
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -36,13 +41,6 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
-import java.io.IOException;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** The furniture as it is built in the game, the loot tables and the boss slots. */
 public final class InsideGameTest implements FabricGameTest {

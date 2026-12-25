@@ -7,7 +7,6 @@ import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -88,8 +87,9 @@ final class RoomSpace {
         }
         int x = at.x() - from.x();
         int z = at.z() - from.z();
-        // A spiral has its half steps beside it; the others are entered at an end.
-        int around = flight.kind().equals(Stairs.SPIRAL) ? 1 : 0;
+        // A spiral has its half steps beside it, and a ladder is entered from whichever side there
+        // is floor: in a corner its front may be outside the room. Straight stairs have two ends.
+        int around = flight.kind().equals(Stairs.STRAIGHT) ? 0 : 1;
         boolean here = false;
         for (int i = x; i < x + way.width(); i++) {
             for (int j = z; j < z + way.length(); j++) {

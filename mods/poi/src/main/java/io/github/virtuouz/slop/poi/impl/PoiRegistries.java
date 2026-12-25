@@ -10,7 +10,12 @@ import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.site.SiteKinds;
-
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,13 +24,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * The data pack registries. Players never get them, so they can join without the mod. Like all such

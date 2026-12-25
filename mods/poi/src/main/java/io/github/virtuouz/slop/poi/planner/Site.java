@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
-
 import java.util.List;
 
 /**

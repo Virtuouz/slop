@@ -12,7 +12,6 @@ import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;

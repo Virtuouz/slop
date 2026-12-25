@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.poi.world;
 
 import io.github.virtuouz.slop.core.api.poi.BossSlots;
-
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.VersionParsingException;

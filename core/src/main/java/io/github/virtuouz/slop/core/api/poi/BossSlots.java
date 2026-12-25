@@ -1,16 +1,14 @@
 package io.github.virtuouz.slop.core.api.poi;
 
 import io.github.virtuouz.slop.core.SlopCore;
-
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Places that keep room for a boss say what they want by ID, and the mod that has that boss

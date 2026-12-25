@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.poi.planner;
 
 import static io.github.virtuouz.slop.poi.planner.Examples.id;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,7 +8,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
-
 import io.github.virtuouz.slop.poi.planner.data.Category;
 import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.IntRange;
@@ -18,13 +16,11 @@ import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Style;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import org.junit.jupiter.api.Test;
 
 class DataFilesTest {
     @Test

@@ -4,12 +4,10 @@ import io.github.virtuouz.slop.poi.impl.PoiRegistries;
 import io.github.virtuouz.slop.poi.impl.Settings;
 import io.github.virtuouz.slop.poi.planner.Catalog;
 import io.github.virtuouz.slop.poi.world.PoiWorld;
-
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

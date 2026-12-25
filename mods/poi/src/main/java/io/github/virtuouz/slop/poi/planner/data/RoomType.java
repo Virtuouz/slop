@@ -3,7 +3,6 @@ package io.github.virtuouz.slop.poi.planner.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-
 import java.util.List;
 import java.util.Map;
 

@@ -1,10 +1,10 @@
 package io.github.virtuouz.slop.poi.world;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
-
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,9 +14,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-
-import java.util.List;
-import java.util.Optional;
 
 /**
  * Draws one block of furniture, in the materials of the place's style. Pieces are built of oak,

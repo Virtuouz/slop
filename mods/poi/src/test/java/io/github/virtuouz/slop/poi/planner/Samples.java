@@ -2,10 +2,8 @@ package io.github.virtuouz.slop.poi.planner;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
-
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
