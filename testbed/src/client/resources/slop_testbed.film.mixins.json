@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.testbed.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["FilmCameraMixin", "FilmDrawnMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
