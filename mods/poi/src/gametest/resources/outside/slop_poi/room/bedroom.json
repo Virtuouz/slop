@@ -1,0 +1,4 @@
+{ "category": "living", "count": { "max": 3 },
+  "requires": [{ "not_next_to": ["#samples:precious"] },
+    { "not_reached_through": ["#samples:precious", "#samples:cells"] }],
+  "prefers": [{ "dead_end": true, "weight": 3 }] }

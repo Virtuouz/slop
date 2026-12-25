@@ -93,6 +93,63 @@ public final class PlacementGameTest implements FabricGameTest {
                 });
     }
 
+    /**
+     * The path reaches further than any piece of the place; the chunks there have to be built too,
+     * whenever they come.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "slopPoiPath")
+    public void aPathIsBuiltInChunksNoPieceReaches(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().getLevel(Level.NETHER);
+        StructureStart start = null;
+        SavedPlace place = null;
+        List<ChunkPos> beyond = List.of();
+        for (int i = 0; beyond.isEmpty(); i++) {
+            helper.assertTrue(i < 12, "No path leaves the chunks of its place");
+            start = locate(helper, level, new BlockPos(i * 2000, 64, -5000));
+            place = place(helper, start.createTag(context(level), start.getChunkPos()));
+            StructureStart built = start;
+            beyond =
+                    Recording.of(place, built.getBoundingBox()).blocks.keySet().stream()
+                            .map(ChunkPos::new)
+                            .distinct()
+                            .filter(chunk ->
+                                    built.getPieces().stream()
+                                            .noneMatch(piece ->
+                                                    piece.getBoundingBox()
+                                                            .intersects(
+                                                                    chunk.getMinBlockX(),
+                                                                    chunk.getMinBlockZ(),
+                                                                    chunk.getMaxBlockX(),
+                                                                    chunk.getMaxBlockZ())))
+                            .toList();
+        }
+        Recording drawn = Recording.of(place, start.getBoundingBox());
+        List<ChunkPos> chunks = new ArrayList<>(beyond);
+        Collections.shuffle(chunks, new Random(3));
+        chunks.forEach(chunk -> {
+            level.getChunk(chunk.x, chunk.z, ChunkStatus.FULL);
+            level.setChunkForced(chunk.x, chunk.z, true);
+        });
+        helper.runAfterDelay(
+                40,
+                () -> {
+                    int built = 0;
+                    for (Map.Entry<BlockPos, BlockState> entry : drawn.blocks.entrySet()) {
+                        if (chunks.contains(new ChunkPos(entry.getKey()))
+                                && !entry.getValue().isAir()) {
+                            BlockState found = level.getBlockState(entry.getKey());
+                            helper.assertTrue(
+                                    found.is(entry.getValue().getBlock()),
+                                    "At " + entry.getKey() + ": " + found);
+                            built++;
+                        }
+                    }
+                    chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+                    helper.assertTrue(built > 0, "Nothing was built there");
+                    helper.succeed();
+                });
+    }
+
     private static void check(
             GameTestHelper helper, ServerLevel level, SavedPlace place, Recording drawn) {
         int connecting = 0;

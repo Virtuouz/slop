@@ -1,0 +1,16 @@
+{
+  "rooms": {
+    "required": [{ "id": "samples:gate" }, { "id": "samples:antechamber" },
+      { "id": "samples:burial_chamber" }, { "id": "samples:shrine" }],
+    "optional": [{ "id": "samples:antechamber" }, { "id": "samples:ossuary", "weight": 5 }, { "id": "samples:prison", "weight": 2 },
+      { "id": "samples:crypt_well" }, { "id": "samples:guard_room" },
+      { "id": "samples:hidden_vault", "weight": 3 }],
+    "rare": [{ "id": "samples:treasury", "weight": 5 }]
+  },
+  "shape": "slop_poi:net",
+  "room_count": { "min": 10, "max": 20 },
+  "route_length": { "min": 5, "max": 8 },
+  "branches": { "min": 2, "max": 5 },
+  "loops": { "min": 1, "max": 3 },
+  "rules": [{ "rooms": ["samples:guard_room"], "requires": [{ "zone": ["public", "private"] }] }]
+}

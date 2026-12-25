@@ -1,0 +1,321 @@
+package io.github.virtuouz.slop.poi.world.outside;
+
+import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Volume;
+import net.minecraft.core.Direction;
+
+/** How a place meets the land: what it stands on, the path to its door and a way down to it. */
+final class Ground {
+    /** Steps of the path's end, which go down into the land in case it lies lower than measured. */
+    static final int TAIL = 5;
+
+    /** How deep a drop has to be for stilts and arches instead of solid footing. */
+    private static final int STILTS = 6;
+
+    /** Around the post of the way down, clockwise from the north. */
+    private static final int[][] RING = {
+        {0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}
+    };
+
+    /** Steps from the door to the post of the way down. */
+    static final int SHAFT_AT = 4;
+
+    private Ground() {}
+
+    /** How far around a place the land and what grows on it are cut back. */
+    private static final int MARGIN = 2;
+
+    /** Further out at the corners, where a spur of a hill is left most easily. */
+    private static final int CORNER = 4;
+
+    /**
+     * A strip around every volume on the land, so that no sliver of a hillside or tree is left
+     * against its walls. Drawn first: everything else goes over it.
+     */
+    static void clearing(Job job) {
+        if (job.setting().up().isPresent()) {
+            return;
+        }
+        for (Volume volume : job.volumes()) {
+            Box box = volume.box();
+            if (box.from().y() != 0) {
+                continue;
+            }
+            for (int i = -CORNER; i < box.width() + CORNER; i++) {
+                for (int j = -CORNER; j < box.length() + CORNER; j++) {
+                    int outX = Math.max(-i, i - box.width() + 1);
+                    int outZ = Math.max(-j, j - box.length() + 1);
+                    if (Math.max(outX, outZ) > MARGIN && Math.min(outX, outZ) <= 0) {
+                        continue;
+                    }
+                    int x = box.from().x() + i;
+                    int z = box.from().z() + j;
+                    int ground = job.setting().groundAt(x, z);
+                    // Far above the floor the place lies under the land, and stays covered.
+                    if (!job.pen().reaches(x, z) || ground > 12) {
+                        continue;
+                    }
+                    int high = Math.max(Math.min(Job.top(box), 14), ground + 3);
+                    for (int y = 1; y <= high; y++) {
+                        if (!job.taken(x, y, z, null)) {
+                            job.pen().cut(x, y, z);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Solid from the floor down into the land under every volume, on stilts over deep drops. */
+    static void foundation(Job job) {
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        for (Volume volume : job.volumes()) {
+            Box box = volume.box();
+            if (box.from().y() != 0) {
+                continue;
+            }
+            for (int i = 0; i < box.width(); i++) {
+                for (int j = 0; j < box.length(); j++) {
+                    int x = box.from().x() + i;
+                    int z = box.from().z() + j;
+                    if (!pen.reaches(x, z)) {
+                        continue;
+                    }
+                    boolean edgeX = i == 0 || i == box.width() - 1;
+                    boolean edgeZ = j == 0 || j == box.length() - 1;
+                    boolean post = (edgeX || i % 4 == 0) && (edgeZ || j % 4 == 0);
+                    boolean stilted = 1 - job.setting().groundAt(x, z) >= STILTS;
+                    for (int y = job.foot(x, z); y < 0; y++) {
+                        // Arches: the two courses under the floor stay.
+                        if (!stilted || post || y >= -2) {
+                            pen.set(x, y, z, paint.state(x, y, z, Palette.FOUNDATION));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * From the door outwards to where it meets the land, three wide with the air above cut free; in
+     * a cutting it has walls, and a roof where water or lava is near.
+     */
+    static void path(Job job) {
+        Way way = job.way();
+        Setting setting = job.setting();
+        if (way == null || setting.path().isEmpty()) {
+            return;
+        }
+        int before = way.y();
+        for (int i = 0; i < setting.path().size(); i++) {
+            int feet = setting.path().get(i);
+            int away = i + 1;
+            boolean lined = setting.lined().contains(i);
+            int land = setting.groundAt(way.x(away, 0), way.z(away, 0));
+            for (int side = -1; side <= 1; side++) {
+                step(job, way, away, side, before, feet);
+            }
+            if (lined || land > feet + 1) {
+                for (int side : new int[] {-2, 2}) {
+                    wall(job, way.x(away, side), way.z(away, side), feet, lined ? 3 : 2);
+                }
+            }
+            if (lined) {
+                for (int side = -2; side <= 2; side++) {
+                    int x = way.x(away, side);
+                    int z = way.z(away, side);
+                    int y = Math.max(before, feet) + 3;
+                    job.pen().set(x, y, z, job.paint().state(x, y, z, Palette.WALL));
+                }
+            }
+            before = feet;
+        }
+        if (!setting.lined().contains(setting.path().size() - 1)) {
+            tail(job, way, setting.path().size(), before);
+        }
+    }
+
+    private static void wall(Job job, int x, int z, int feet, int high) {
+        for (int y = feet - 1; y <= feet + high; y++) {
+            job.pen().set(x, y, z, job.paint().state(x, y, z, Palette.FOUNDATION));
+        }
+    }
+
+    /** One block of the path: its floor, the footing below and the room to walk above. */
+    private static void step(Job job, Way way, int away, int side, int before, int feet) {
+        int x = way.x(away, side);
+        int z = way.z(away, side);
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        if (!pen.reaches(x, z)) {
+            return;
+        }
+        int solid;
+        int free;
+        if (feet > before) {
+            solid = feet - 1;
+            pen.set(x, solid, z, paint.stair(x, solid, z, Palette.PATH_STAIR, way.front(), false));
+            free = feet;
+        } else if (feet < before) {
+            solid = feet;
+            pen.set(
+                    x,
+                    solid,
+                    z,
+                    paint.stair(x, solid, z, Palette.PATH_STAIR, way.front().getOpposite(), false));
+            free = feet + 1;
+        } else {
+            solid = feet - 1;
+            pen.set(x, solid, z, paint.state(x, solid, z, Palette.PATH));
+            free = feet;
+        }
+        int low = Math.min(solid - 4, job.setting().groundAt(x, z) - 3);
+        for (int y = Math.max(low, solid - 24); y < solid; y++) {
+            pen.set(x, y, z, paint.state(x, y, z, Palette.FOUNDATION));
+        }
+        for (int y = free; y <= Math.max(before, feet) + 2; y++) {
+            pen.air(x, y, z);
+        }
+    }
+
+    /**
+     * The land at the end may be off from what was measured by a few blocks, because of trees,
+     * caves or how the game smooths it around structures. So the path goes on as buried steps down,
+     * and what stands higher is cut back to a slope of one block for each step.
+     */
+    private static void tail(Job job, Way way, int length, int end) {
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        Direction back = way.front().getOpposite();
+        for (int k = 1; k <= TAIL; k++) {
+            for (int side = -1; side <= 1; side++) {
+                int x = way.x(length + k, side);
+                int z = way.z(length + k, side);
+                if (!pen.reaches(x, z)) {
+                    continue;
+                }
+                int y = end - k;
+                pen.set(x, y, z, paint.stair(x, y, z, Palette.PATH_STAIR, back, false));
+                for (int below = y - 1; below >= y - 3; below--) {
+                    pen.set(x, below, z, paint.state(x, below, z, Palette.FOUNDATION));
+                }
+                for (int above = end + k; above <= end + k + 5; above++) {
+                    pen.air(x, above, z);
+                }
+            }
+        }
+    }
+
+    /**
+     * A short gallery from the door to a lined shaft with a stair of half steps around a post, and
+     * what is left of the house over it.
+     */
+    static void wayDown(Job job) {
+        Way way = job.way();
+        if (way == null || job.setting().up().isEmpty()) {
+            return;
+        }
+        int up = job.setting().up().get();
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        int base = way.y();
+        // The gallery.
+        for (int side = -1; side <= 1; side++) {
+            for (int y = base - 1; y <= base + 2; y++) {
+                int x = way.x(1, side);
+                int z = way.z(1, side);
+                if (side == 0 && y >= base && y < base + 2) {
+                    pen.air(x, y, z);
+                } else {
+                    pen.set(x, y, z, paint.state(x, y, z, Palette.WALL));
+                }
+            }
+        }
+        int cx = way.x(SHAFT_AT, 0);
+        int cz = way.z(SHAFT_AT, 0);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                boolean lining = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+                for (int y = base - 1; y <= up - 1; y++) {
+                    int x = cx + dx;
+                    int z = cz + dz;
+                    if (y == base - 1) {
+                        pen.set(x, y, z, paint.state(x, y, z, Palette.FLOOR));
+                    } else if (lining) {
+                        pen.set(x, y, z, paint.state(x, y, z, Palette.WALL));
+                    } else {
+                        pen.air(x, y, z);
+                    }
+                }
+            }
+        }
+        // The doorway from the gallery.
+        for (int y = base; y < base + 2; y++) {
+            pen.air(way.x(2, 0), y, way.z(2, 0));
+        }
+        head(job, cx, cz, up);
+        for (int y = base; y <= up; y++) {
+            pen.set(cx, y, cz, paint.state(cx, y, cz, Palette.SUPPORT));
+        }
+        int start = 0;
+        for (int i = 0; i < 8; i += 2) {
+            if (RING[i][0] == -way.front().getStepX() && RING[i][1] == -way.front().getStepZ()) {
+                start = i;
+            }
+        }
+        int steps = 2 * (up - base);
+        for (int n = 1; n <= steps; n++) {
+            int x = cx + RING[(start + n) % 8][0];
+            int z = cz + RING[(start + n) % 8][1];
+            int y = base + (n - 1) / 2;
+            pen.set(x, y, z, paint.slab(x, y, z, Palette.ROOF_SLAB, n % 2 == 0));
+        }
+        // Out at the top, on the side where the stair ends.
+        int[] last = RING[(start + steps) % 8];
+        Direction out =
+                last[0] > 0
+                        ? Direction.EAST
+                        : last[0] < 0
+                                ? Direction.WEST
+                                : last[1] > 0 ? Direction.SOUTH : Direction.NORTH;
+        Way exit = new Way(cx + 2 * out.getStepX(), up, cz + 2 * out.getStepZ(), out, 1, 2);
+        for (int y = up; y <= up + 2; y++) {
+            pen.air(exit.x(), y, exit.z());
+        }
+        for (int away = 1; away <= 2; away++) {
+            for (int side = -1; side <= 1; side++) {
+                step(job, exit, away, side, up, up);
+            }
+        }
+        tail(job, exit, 2, up);
+    }
+
+    /** Broken walls and corner posts with lanterns over the shaft. */
+    private static void head(Job job, int cx, int cz, int up) {
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                int x = cx + dx;
+                int z = cz + dz;
+                boolean lining = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+                boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
+                // Two posts stand tall, to be seen from a distance.
+                int post = dx == dz ? 5 : 3;
+                int high = !lining ? -1 : corner ? post : (int) (paint.share(x, up, z, 61) * 2.6);
+                for (int y = up; y <= up + 6; y++) {
+                    if (y - up < high) {
+                        Palette.Role role = corner ? Palette.SUPPORT : Palette.WALL;
+                        pen.set(x, y, z, paint.state(x, y, z, role));
+                    } else {
+                        pen.air(x, y, z);
+                    }
+                }
+                if (corner && paint.glows(x, up + post, z)) {
+                    pen.set(x, up + post, z, paint.lantern(x, up + post, z, false));
+                }
+            }
+        }
+    }
+}
