@@ -45,6 +45,6 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses reset status`: How far it is.
 - `slop_bosses possess` (surprise): Has a player's body fight for a caster, as Bula does.
 - `slop_bosses possess alone` (surprise): The same for a player who has nobody near.
-- `slop_bosses bula wake`: Gives one of his instruments its color and light, or all of them.
-- `slop_bosses bula sleep`: Lets it go dull again.
-- `slop_bosses bula peel`: Lets his surface break and flake off.
+- `slop_bosses bula peel`: Lets the surface of the nearest Bula break, or sets how far it has broken, from 0 to 1, at once or over some seconds.
+- `slop_bosses bula wake`: Wakes one of his instruments, or `all`.
+- `slop_bosses bula sleep`: Puts one of his instruments to rest again, or `all`.

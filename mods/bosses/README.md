@@ -179,8 +179,9 @@ brings him into a world yet except the command.
 
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
-itself; its color and light come back over about a second, and go again more slowly. His fight
-(#231) wakes each one for its attack.
+itself; its color and light come back over about a second, and go again more slowly. While one is
+awake it is a little larger and breathes, and the rest of him goes darker. Each
+attack wakes the one it belongs to.
 
 **His attacks so far.** Which comes when, and every number, is in
 `data/slop_bosses/boss_fight/bula.json` ([how](#attacks)). `/slop_bosses move <attack>` starts one now.
@@ -191,8 +192,9 @@ itself; its color and light come back over about a second, and go again more slo
 - **Vortex of Will** (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and
   after 2.5 more a burst within 6.5 blocks, strongest in the middle.
 
-**His two states.** He wanders tarnished: cloth, bone and gold have lost their color, and only the
-globe gives light. In `peel` his surface breaks from the globe outward and flakes away over nine
+**His two states.** He wanders half worn: the red of his robe has gone dark and its hems hang in
+tatters, his gold is dull but for the edges, white has turned to ivory, and his own light shows about
+the globe and in a few cracks. In `peel` his surface breaks from the globe outward and flakes away over nine
 seconds, until the light inside shows through the holes. It goes on after a restart, and heals when
 he gives up a fight.
 
@@ -395,7 +397,9 @@ Bones whose names start with `extra_` (such as damage) are left out until `hideB
 **A model that changes over time** has a file `wear/<model>.json`, as Bula's does: it says for every
 box in which state and at which moment it is drawn, how a flake flies off, and which boxes wake with
 which instrument. `Boss.setWear` moves it between its states. `bula_worn.mjs` in `art/scripts`
-writes the model, its textures and this file.
+writes the model, its textures and this file. How worn he is is one number in it, `WORN`: 0 is
+pristine, 1 is ash through and through; it stands at .5. `node bula_worn.mjs .7 bula_worn_70` writes another
+level under another name, for comparing; the peeling state and the awake colors follow by themselves.
 
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
 `phase` and `death`, each as `<name>_<stage>` where the model has that. `weak_start` plays once
