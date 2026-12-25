@@ -50,6 +50,7 @@ abstract class ItemInHandRendererMixin {
                 partialTick,
                 hand,
                 stack,
+                lowered,
                 poseStack,
                 buffers,
                 light,

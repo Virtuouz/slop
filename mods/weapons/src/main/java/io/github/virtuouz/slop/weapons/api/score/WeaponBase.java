@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.weapons.api.score;
 
+import io.github.virtuouz.slop.core.api.gear.score.Checks;
+
 /**
  * What the weapon type and handle give a weapon before its score.
  *

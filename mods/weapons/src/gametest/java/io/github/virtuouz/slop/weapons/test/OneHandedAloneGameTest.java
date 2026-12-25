@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.test;
 
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.impl.TwoHanded;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -50,7 +51,7 @@ public final class OneHandedAloneGameTest implements FabricGameTest {
                                 Optional.empty(),
                                 Optional.empty(),
                                 Optional.empty(),
-                                List.of(new WeaponData.Effect(id("featherweight"), 0.15)),
+                                List.of(new RolledEffect(id("featherweight"), 0.15)),
                                 List.of(id("giants_grip")),
                                 Optional.empty(),
                                 1)));

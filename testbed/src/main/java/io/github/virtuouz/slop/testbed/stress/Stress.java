@@ -236,6 +236,10 @@ public final class Stress implements ModInitializer {
 
     private void step() {
         if (phase == PHASES.size()) {
+            // Over many ticks, and before /locate makes the chunks that are searched.
+            if (!search.beside(server.overworld(), table)) {
+                return;
+            }
             finish();
             return;
         }

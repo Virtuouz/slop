@@ -34,7 +34,7 @@ is not part of `build`.
 | fight, 10 players | 100 special mobs, a Netherite zombie and skeleton boss with what they call, a Slop Bosses boss with followers, a force field, and an arena that is filled and reset over and over |
 | fight, 30 players | The same with 30 players |
 | travel, 30 players | 10 stay and fight, 20 fly apart into new land while places are searched for |
-| search | Searches as `/locate` makes them, each one blocking the server |
+| search | The same searches with `/slop_poi locate`, then as `/locate` makes them, each one blocking the server |
 
 The table is `testbed/run/stress/results/stress-<time>.tsv`, and `stress-last.tsv` is a copy of
 the newest. Tabs separate the columns, so it opens in a spreadsheet.
