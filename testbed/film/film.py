@@ -46,7 +46,7 @@ def known(name, moves, places):
         sys.exit(f"{boss} has no {animation}. It has {', '.join(clips)}")
     seconds = clips[animation].get("animation_length", 1)
     if "play" in places[boss]:
-        return {"boss": boss, "single": True, "rest": 70, "start": {"4": [places[boss]["play"].replace("{move}", animation)]}, "ticks": int(seconds * 20) + 16}
+        return {"boss": boss, "start": {"4": [places[boss]["play"].replace("{move}", animation)]}, "ticks": int(seconds * 20) + 16}
     loops = clips[animation].get("loop") is True
     return {
         "boss": boss,
@@ -66,7 +66,7 @@ def script(jobs, places, rate, views):
         steps.append(f"{tick} {line}")
         tick += wait
 
-    for line in ("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamerule doWeatherCycle false",
+    for line in ("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamerule mobGriefing false", "gamerule doWeatherCycle false",
                  "hud off", f"gui 1 {SIZE} {SIZE}", "effect give @a minecraft:resistance infinite 9 true"):
         step(line, 1)
     for name, move in jobs:
@@ -87,10 +87,10 @@ def script(jobs, places, rate, views):
         spawn = place.get("spawn", f"slop_bosses spawn {move.get('boss')} ~ ~ ~")
         if not again:
             step(f"execute positioned 0.5 {GROUND} 0.5 rotated 180 0 run {spawn}", 110)
-        for line in place.get("again" if again else "setup", []):
+        for line in place.get("setup", []):
             step(fill(line), 5)
         for view in views:
-            far, at = tall * 1.2 + 1, f"0.5 {GROUND + tall * 0.55} 0.5"
+            far, at = tall * place.get("back", 1.2) + 1, f"0.5 {GROUND + tall * 0.55} 0.5"
             step({"front": f"view 0.5 {GROUND + tall * 0.5} {0.5 + far} {at}",
                   "side": f"view {0.5 - far} {GROUND + tall * 0.5} 0.5 {at}", "player": "view own"}[view], 10)
             step(f"tick rate {rate}", 3)
@@ -217,7 +217,7 @@ def main():
         log.close()
         said = Path(log.name).read_text(errors="replace")
         for line in sorted(set(re.findall(
-                r".*(?:Unknown or incomplete|Incorrect argument|No entity was found|error:|\(film\) ).*", said))):
+                r".*(?:Unknown or incomplete|Incorrect argument|No entity was found|can.t use that move|error:|\(film\) ).*", said))):
             print(f"{title}: {line[:200]}")
         if failed:
             sys.exit(f"The {title} game failed, see {log.name}")

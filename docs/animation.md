@@ -130,10 +130,13 @@ Needed when a move is more than one animation, or has effects that the server ma
 | `ticks` | Length of the film |
 | `old` | What is different in the old commit, such as other start ticks so that the strikes fall together |
 | `time` | `night` or `day` |
-| `config` | Lines `<file> <path> <value>` that change a config first |
+| `config` | Lines `<mod> <json>`, such as `slop_bosses {...}`, that replace the settings of a mod first |
 | `setup`, `end` | Commands before the film and after it |
 | `rest` | Ticks to wait after it, 40 if left out |
 | `spawn`, `height`, `stand` | Instead of the boss's own |
+
+A boss of `bosses` may also have `back` (how far away the camera is, in heights, 1.2 if left out), and a
+mob's boss needs `clips`, `spawn`, `play` and a target from `setup`, as those of the seven families have.
 
 ## Working on a move
 
