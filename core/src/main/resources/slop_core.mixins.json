@@ -14,7 +14,16 @@
     "PlayerAttackMixin",
     "PlayerDamageMixin",
     "AnvilRerollMixin",
-    "AnvilQuickMoveMixin"
+    "AnvilQuickMoveMixin",
+    "AbstractContainerMenuMixin",
+    "CrafterBlockMixin",
+    "GrindstoneMenuMixin",
+    "LootTableMixin",
+    "MerchantResultSlotMixin",
+    "MobMixin",
+    "RepairItemRecipeMixin",
+    "ResultSlotAccessor",
+    "ResultSlotMixin"
   ],
   "injectors": {
     "defaultRequire": 1

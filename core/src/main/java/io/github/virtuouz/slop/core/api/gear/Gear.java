@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.core.api.gear;
 
+import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
+import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.core.impl.gear.GearMods;
 import java.util.List;
 import java.util.Optional;
@@ -44,5 +46,14 @@ public final class Gear {
                 .flatMap(mod -> mod.gems().stream())
                 .flatMap(registry -> Loaded.get(registries, registry, id).stream())
                 .findFirst();
+    }
+
+    /**
+     * The gems of these pieces, in order, and why each of them sleeps, for a tooltip. The limits
+     * are this game's own.
+     */
+    public static List<List<GemSocket>> sockets(
+            HolderLookup.Provider registries, List<GearPiece> pieces) {
+        return ActiveGems.sockets(registries, pieces);
     }
 }

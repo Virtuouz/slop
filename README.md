@@ -6,12 +6,13 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Mob Affixes](mods/mob-affixes/README.md): hostile mobs with prefixes, suffixes and miniboss tiers
 - [Slop Combat](mods/combat/README.md): movesets, rolls, blocks and stagger
 - [Slop Weapons](mods/weapons/README.md): weapons with random effects and tiers (in preparation)
+- [Slop Armor](mods/armor/README.md): the same for any armor (in preparation)
 - [Slop Tooltips](mods/tooltips/README.md): tooltips that wrap, scroll and show details on Shift
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Bosses](mods/bosses/README.md): standalone bosses (in preparation)
 
 Architecture, decisions and the reasons for them are in [project-setup.md](project-setup.md). The
-agreed design of the last two mods is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
+agreed design of Slop Combat and Slop Weapons is in [docs/combat-and-weapons.md](docs/combat-and-weapons.md).
 
 ## Requirements
 

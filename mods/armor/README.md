@@ -1,0 +1,164 @@
+# Slop Armor
+
+Tiers, rarity and effects for armor, vanilla's and other mods'. **It is in development: gem slots
+are rolled already, but there is no gem for armor yet.**
+
+For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
+mods. Fabric API is required, and the Slop core is included.
+
+It adds no items. Armor that never rolled stays exactly as it was, and rolled armor keeps its look,
+durability, enchantments, trim and abilities; the roll only adds. It is kept in the item's vanilla
+custom data, so without this mod the armor is still there.
+
+## Tiers
+
+| Tier | Which armor | Armor points |
+|---|---|---|
+| I, II | Leather to iron, and diamond | its own |
+| III | Netherite, and other mods' armor that protects as well | its own |
+| IV | Found only | 0.5 more on each piece |
+| V | Found only | 1 more on each piece |
+
+Toughness stays the item's own. Vanilla's armor bar is full with netherite and can't show more, so
+the tooltip says what a piece is worth. These points help against hard hits. Damage a full set lets
+through:
+
+| Hit | III | IV | V | III with Protection IV | IV with it | V with it |
+|---|---|---|---|---|---|---|
+| 10 | 2.8 | 2.0 | 2.0 | 1.01 | 0.72 | 0.72 |
+| 20 | 7.2 | 5.6 | 4.0 | 2.59 | 2.02 | 1.44 |
+| 40 | 20.8 | 17.6 | 14.4 | 7.49 | 6.34 | 5.18 |
+| 60 | 40.8 | 36.0 | 31.2 | 14.69 | 12.96 | 11.23 |
+
+Armor of another mod counts by its armor points and toughness together, compared with vanilla's
+piece for the same slot. A smithing upgrade keeps the roll and raises the tier.
+
+## When armor rolls
+
+Anything rolls that is worn as armor and gives armor points. Elytra, heads, shields and animals'
+armor don't. Once in an item's life:
+
+| It comes from | Chance to roll |
+|---|---|
+| Chests, vaults, archaeology | 25% |
+| Fishing | 25% |
+| A trade, as you take it | 25% |
+| Crafting or a crafter, as it is made or taken; Rare at most | 25% |
+| A mob that came with it | 10% |
+| A boss | 100% |
+
+Armor you already have, armor from `/give` or the creative menu, and armor a mob picked up never
+draws. Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%, with 0, 1,
+2, 2 and 3 effects. Epic armor has one gem slot, Legendary two.
+
+**Tiers IV and V** have two sources, both much rarer than weapons of these tiers:
+
+- A boss that gives weapons of tier V gives a piece as well, 10% of the time. This is any boss that
+  asks the core for such a reward, such as the Nether Star bosses of Mob Affixes.
+- The chests of ancient cities, bastion treasure rooms and end cities hold one 1% of the time.
+
+`/sloparmor give <tiers> [type]` (operators) gives one: tiers such as `5` or `4-5`, and as type
+`slop_armor:head`, `chest`, `legs` or `feet`.
+
+## Re-roll at an anvil
+
+Armor on the left, 8 amethyst shards on the right: for 10 levels it gets a new rarity and new
+effects, of every rarity, the first time too. Tier, enchantments, trim, name and wear stay. The
+result shows `???` until you take it. Damaged armor with its own repair material is repaired
+instead. Gems without a slot in the new rarity break, and the tooltip warns first.
+
+Grid repair and the grindstone refuse combinations that would lose a roll.
+
+## Effects
+
+Effects change how you move and fight; none of them prevents death. Each costs a little protection,
+0.1 to 0.2 armor points, at most 0.6 on a piece. The tooltip shows it. The same effect on a second
+piece counts half.
+
+| Effect | Slots | What it does |
+|---|---|---|
+| Nape Eyes | Head, chest | A hit from behind makes every enemy within 16 blocks glow for 4 to 8 s. Rests 8 s |
+| Held Breath | Head, chest, feet | While you sneak without moving, enemies notice you from 36% to 71% less far, until you move or strike |
+| Rib Burst | Head, chest | A hit that takes 20% of your health throws every enemy within 3.5 blocks back. Rests 8 s |
+| Rooted | Chest, legs | While you stand still you are pushed 50% to 100% less, until you move |
+| Long Shanks | Legs, feet | You step 0.4 to 0.6 blocks higher, so onto a full block |
+| Fresh Blood | Head, legs | After a kill you are 15% to 31% faster for 4 s |
+| Gravefall | Legs, feet | Landing from 4 blocks or more slows every enemy within 3.5 blocks by 30% to 60% for 3 s. The fall hurts as always |
+| Cold Trail | Feet | Sprinting leaves a trail for 3 s that slows enemies on it by 20% to 40% |
+
+- Enemies are hostile mobs, whatever is after you, and whoever just hit you. Never villagers or your
+  pets, and other players only where PvP is allowed.
+- Standing still counts after 1 s.
+- While something else holds your body, such as a possession in Slop Bosses, none of this goes off.
+- A trail lasts its time, also when you die or change worlds, and goes when you leave the game.
+- Mobs and armor stands can wear rolled armor. They get its armor points, less what the effects
+  cost, but not the effects.
+
+## Tooltips
+
+The roll's lines come under the name. With [Slop Tooltips](../tooltips/README.md) the tooltip is
+short and shows its details while Shift is held, and rolled armor gets the same frames as weapons: a
+style `slop_armor:tier/5` for tier V, else `<namespace>:rarity/<name>`.
+
+## Settings
+
+`config/slop_armor.json`, applied by `/slop reload`. Armor that is worn follows once it is put on
+again.
+
+| Setting | Default | |
+|---|---|---|
+| `enabled` | `true` | Off, nothing new rolls. Rolled armor keeps its roll |
+| `tiers` | | `tier_4_armor` (0.5), `tier_5_armor` (1), `weights` (how often I to V come up where a range is asked for), `boss_chance` (0.1), `deep_chests` (loot tables, applied by `/reload`), `deep_chest_chance` (0.01) |
+| `effects` | | `armor` (5; an effect's share times this is what it costs), `max_share` (0.12, the most a piece pays), `still_seconds` (1), `fall_blocks` (4), `heavy_hit` (0.2) |
+| `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
+| `crafted_max_rarity` | `rare` | |
+| `excluded` | `[]` | Item IDs or mod IDs that never roll |
+| `gems_per_piece` | 2 | |
+| `reroll_materials`, `reroll_levels` | 8, 10 | |
+
+## For data packs
+
+**Item tags:** `slop_armor:no_roll` never rolls. `slop_armor:reroll_material` is what the anvil takes.
+`slop_armor:found/1`, `found/2` and `found/3` are what loot picks from; tiers IV and V are pieces of
+`found/3`, raised.
+
+**Loot tables** use the function `slop_armor:armor`, which replaces the entry's item. `type` may be
+left out:
+
+```json
+{ "type": "minecraft:item", "name": "minecraft:netherite_helmet",
+  "functions": [ { "function": "slop_armor:armor", "tiers": [4, 5], "type": "slop_armor:head" } ] }
+```
+
+What a deep chest holds is the loot table `slop_armor:deep`.
+
+**Rarities** are `data/<pack>/slop_armor/rarity/<name>.json`, **effects**
+`data/<pack>/slop_armor/effect/<name>.json`, read when the world starts. A file with a mistake is
+skipped and the log names it. Effects are written like [those of weapons](../weapons/README.md#own-effects),
+with the slots they may roll on:
+
+```json
+{ "trigger": "slop_armor:land",
+  "actions": [ { "type": "slop_armor:around", "radius": 3.5,
+    "actions": [ { "type": "slop_weapons:slow", "amount": "$strength", "seconds": 3 } ] } ],
+  "price": { "type": "slop_weapons:per_unit", "points": 0.33 }, "maximum": 0.6,
+  "share": [0.02, 0.04], "slots": ["legs", "feet"], "weight": 10 }
+```
+
+The strength is `share` × 5 / `points`: here 0.3 to 0.6. All of the weapons' triggers, conditions and
+actions work. Armor adds:
+
+| Part | Choices (`slop_armor:`) |
+|---|---|
+| `trigger` | `hurt_from_behind`, `heavily_hurt`, `stand_still` and `sneak_still` (again every half second), `land`, `sprint` (every half second) |
+| `actions` on a target | `reveal` (`amount` in seconds), `shove` (`amount`) |
+| `actions` on the wearer | `root` (`amount`), `hide` (`amount`), `quicken` (`amount`, `seconds`) |
+| `actions` that hold others | `around` (`radius`, `actions`), `trail` (`seconds`, `actions`) |
+
+A trail in a trail's own actions does nothing, as it would never end.
+
+A roll is stored as `slop_armor:roll` in the item's custom data:
+
+```
+/give @s netherite_boots[custom_data={"slop_armor:roll":{tier:5,rarity:"slop_armor:rare",effects:[{id:"slop_armor:gravefall",share:0.03d}]}}]
+```

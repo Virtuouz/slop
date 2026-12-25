@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,7 +31,6 @@ import net.minecraft.world.level.Level;
 
 /** A sword, dagger or hammer. All its numbers come from data and the weapon component. */
 public final class WeaponItem extends Item {
-    private static final String[] TIERS = {"I", "II", "III", "IV", "V"};
     // As good at the enchanting table as netherite.
     private static final int ENCHANTABILITY = 15;
     // Until the material says otherwise.
@@ -104,17 +102,8 @@ public final class WeaponItem extends Item {
                         .flatMap(id ->
                                 WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id));
 
-        MutableComponent tier =
-                Component.translatable("tooltip.slop_weapons.tier", roman(Tiers.of(data.score())));
         boolean preview = stack.has(WeaponComponent.PREVIEW);
-        data.rarity()
-                .ifPresent(id -> tier.append(" - ").append(name("rarity", id, rarity.isPresent())));
-        if (preview) {
-            tier.append(" - ???");
-        }
-        lines.add(
-                rarity.map(found -> tier.withStyle(style -> style.withColor(found.color())))
-                        .orElseGet(() -> tier.withStyle(ChatFormatting.GRAY)));
+        GearTooltip.tier(lines, Tiers.of(data.score()), data.rarity(), rarity, preview);
 
         if (WeaponRegistries.typeOf(registries, this).map(WeaponType::twoHanded).orElse(false)
                 && !Weapons.oneHanded(registries, stack)) {
@@ -160,7 +149,7 @@ public final class WeaponItem extends Item {
     }
 
     static String roman(int tier) {
-        return TIERS[tier - 1];
+        return GearTooltip.roman(tier);
     }
 
     private static MutableComponent line(String key) {
@@ -168,8 +157,6 @@ public final class WeaponItem extends Item {
     }
 
     static MutableComponent name(String kind, ResourceLocation id, boolean known) {
-        return known
-                ? Component.translatable(Util.makeDescriptionId(kind, id))
-                : Component.translatable("tooltip.slop_weapons.unknown." + kind, id.toString());
+        return GearTooltip.name(kind, id, known);
     }
 }
