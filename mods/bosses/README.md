@@ -180,8 +180,17 @@ brings him into a world yet except the command.
 **His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
 moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
 itself; its color and light come back over about a second, and go again more slowly. While one is
-awake it is a little larger and breathes, and the rest of him goes darker. His fight
-(#231) will wake each one for its attack.
+awake it is a little larger and breathes, and the rest of him goes darker. Each
+attack wakes the one it belongs to.
+
+**His attacks so far.** Which comes when, and every number, is in
+`data/slop_bosses/boss_fight/bula.json` ([how](#attacks)). `/slop_bosses move <attack>` starts one now.
+
+- **The All-Seeing Gaze** (eye): a ray stands beside its prey for 2 seconds, then hunts it for 6,
+  faster than a sprint but slow to turn. Running through it is free, staying in it hurts more and
+  more. Solid blocks stop it, leaves don't.
+- **Vortex of Will** (staff): a spiral on the ground, 1.5 seconds later a pull from 13 blocks, and
+  after 2.5 more a burst within 6.5 blocks, strongest in the middle.
 
 **His two states.** He wanders half worn: the red of his robe has gone dark and its hems hang in
 tatters, his gold is dull but for the edges, white has turned to ivory, and his own light shows about
@@ -400,6 +409,102 @@ stage is an animation `change_<n>_<m>` the fight plays: the bones of both stages
 A kind's `WeakPose` moves and resizes hitboxes while it is weak, such as to a face that comes
 down, says how long `weak_start` and `weak_end` take, and can keep the head from turning. With
 `withHeight` the boss's own box is lower while it kneels; it gets up only into free room.
+
+### Attacks
+
+A boss's attacks run on a shared engine (`bosses.attack`). What an attack does is code. Which ones a
+boss has, when each comes, and every number is in `data/slop_bosses/boss_fight/<boss>.json`.
+
+**A new boss** returns true from `hasFightFile()` in its `BossBehavior`, registers its kinds, and
+has a file. While it moves by itself it asks `boss.attacks().still()` and `turns()`.
+
+```java
+AttackKinds.register(
+        new AttackKind<>(SlopBosses.id("bula/vortex"), Settings.CODEC, VortexAttack::new)
+                .reserves(AttackKind.BODY, "staff")
+                .hurtsWith(DAMAGE));
+```
+
+**An attack** is a class that extends `Attack`, one object each time it is used. In `begin()` it says
+what happens when, counted back from the tick in which it hits:
+
+```java
+cue(80).warned(50).clip(CLIP).mark(this::spiral).hit(this::burst);
+at(116, this::finish);
+```
+
+- The clip starts so that its own moment falls on the hit. How long a clip is and where its moment
+  is come from `assets/slop_bosses/clips/<model>.json`, which the model's script writes.
+- `letGo()` gives the boss free for the next attack while something of this one is still there.
+  `finish()` ends it.
+- More cues can be added at any time, also a second warning in the middle of the strike.
+  `loop(clip, from, to)` holds a pose for as long as the settings say.
+- Whatever it changes needs its way back: `own(undo)`, `summon(entity, at)`, `show(...)`. They are
+  undone if the boss falls weak, changes its phase, dies, leaves or gives up.
+- `show(kind, at, ticks, shape)` lets players see something. Its kind is a name, and in the players'
+  games `AttackEffectRenderer.register(kind, painter)` draws it with a `Paint`. With
+  `.hittable(width, height, then)` it can be struck. `stage(n)` tells its painter that something
+  happened to it, and `breakUp(n, ticks)` that it is broken.
+- `Terrain` finds the land, `Track` follows it along a straight way, and `Pass` remembers whom a wave
+  has hit.
+- `hurt` takes a damage type of the attack's own, with its own death message.
+
+**The file:**
+
+```json
+{
+  "first_pause_seconds": 2,
+  "phases": {
+    "1": {"pause_seconds": 2.5},
+    "2": {"pause_seconds": 2, "at_once": 2, "attacks": {"gaze": {"settings": {"seconds": 8}}}}
+  },
+  "attacks": {
+    "gaze": {"weight": 10, "settings": {"damage": 10}},
+    "vortex": {"weight": 5, "from_phase": 2, "never_with": ["gaze"]}
+  }
+}
+```
+
+A phase changes what it names from there on. `first_pause_seconds` pass whenever the boss notices
+someone after nobody was there. An attack has:
+
+| Setting | |
+|---|---|
+| `weight` | Its chance against the others. 0: only by command, in a pair or when due |
+| `kind` | The code, `slop_bosses:<boss>/<name>` if left out |
+| `from_phase`, `to_phase` | From 1, or `"last"` |
+| `range`, `players` | `[least, most]`: blocks to the target, players in the fight |
+| `aim` | `main`, `farthest`, `other` or `all` |
+| `others_between` | How many others come before it does again, 1 if left out. Gives way if nothing else is left |
+| `at_latest_after` | After so many others it is due, and nothing begins before it |
+| `cooldown_seconds`, `first_after_seconds` | From its end; from the start of the phase |
+| `first` | Goes before all others and doesn't wait for the pause, as soon as its code wants to |
+| `alone`, `never_with` | What it isn't used beside |
+| `pause_seconds` | The pause after it, instead of the phase's |
+| `settings` | Its own numbers |
+
+`pairs` name two attacks that are used together: `{"first": "gaze", "then": "vortex", "gap_seconds":
+0.5, "weight": 3}`. The second begins when the first lets go. `difficulty` holds changes for `easy`
+and `hard`, in the same form.
+
+A boss can have numbers of its own too, under `"boss": {…}`. Its code registers a codec for them with
+`BossNumbers.register(id, codec)` and reads them with `boss.attacks().numbers(Numbers.class)`.
+
+**Changing it.** A data pack with a file of the same name only needs what it changes. The server
+owner's `config/slop_bosses/fights/<boss>.json` lies over all of them. `"replace": true` starts from
+nothing. A file with a mistake is left out whole, and operators are told in the game which and why.
+
+**Trying it out**, at the nearest boss, for operators:
+
+| Command | |
+|---|---|
+| `/slop_bosses move <attack>` | Starts one now, also with nobody in the fight. `stop` breaks all off |
+| `/slop_bosses attacks` | What could come now, and what keeps the others back |
+| `/slop_bosses attacks why` | Why the last one was chosen |
+| `/slop_bosses attacks show <attack>` | Its settings, each with the file it comes from. `boss` shows the boss's own |
+
+In tests, `boss.attacks().setRules(FightFiles.with(id, json))` gives one boss other settings, and
+`setChance` takes the chance out.
 
 ### Pillars
 
