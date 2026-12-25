@@ -429,8 +429,9 @@ public final class ShellGameTest implements FabricGameTest {
                     near(helper, Linings.stored(player), 4, "Kept food");
                     player.doTick();
                 });
+        // Materials are looked at once a second.
         helper.runAfterDelay(
-                4,
+                25,
                 () -> {
                     helper.assertTrue(Trims.step(player, shaper) == 5, "Gold doesn't help");
                     done(helper, player);
