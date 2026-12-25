@@ -95,6 +95,8 @@ melee hit or points.
 
 **A boss.** Its line in `Bosses` brings it into `wiki/facts/bosses.json`. Then add
 `texts/bosses/<id>.md`. Its abilities are the groups in its part of the config.
+A model with a file in `wear/` is offered in three forms, to be named with `forms:`: as it is met, with
+all it can wake awake, and broken.
 
 **An item.** Trophies and named weapons are found by themselves and only need a text in `items.md`.
 For a new kind of item, add where its files are to `lib/facts.mjs`, next to the other two.

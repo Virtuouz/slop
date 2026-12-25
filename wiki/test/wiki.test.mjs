@@ -9,7 +9,7 @@ import { changesWiki, judge, reason } from '../check-pr.mjs';
 import { fingerprint } from '../lib/clips.mjs';
 import { blocks, escape } from '../lib/html.mjs';
 import { pick, readSample, stateOf, together } from '../lib/issues.mjs';
-import { readJson, readModel, tierLook } from '../lib/models.mjs';
+import { bossLook, readJson, readModel, tierLook } from '../lib/models.mjs';
 import { readPng, writePng } from '../lib/png.mjs';
 import { buildSite } from '../lib/site.mjs';
 import { leaks, readSpoilers } from '../lib/spoilers.mjs';
@@ -229,6 +229,18 @@ test('models show what the game shows', () => {
     c.pose(name, 0.4);
     assert.ok(c.matrices.flat().every(Number.isFinite), name);
   }
+});
+
+test('a model with worn states shows one of them at a time', () => {
+  const { model, bones, glow } = readModel(path.join(root, 'mods/bosses/src/main/resources/assets/slop_bosses'), 'entity/bula_worn', 'entity/bula', 'bula_worn');
+  assert.match(glow, /_light\.png$/);
+  const c = new Creature(model, bossLook({ scale: 2, stages: [], dying: [] }, bones));
+  const seen = [0, 1, 2].map(stage => {
+    c.stage = stage;
+    c.pose('idle', 0);
+    return ['whole', 'asleep', 'awake', 'broken'].filter(form => [...bones].some(([name, i]) => name.startsWith(`worn_${form}_`) && c.visible[i]));
+  });
+  assert.deepEqual(seen, [['whole', 'asleep'], ['whole', 'awake'], ['broken']]);
 });
 
 test('png files survive a round trip', () => {

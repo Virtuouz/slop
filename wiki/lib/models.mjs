@@ -23,8 +23,34 @@ function thin(keys, tolerance) {
   return keys.filter((_, i) => keep.has(i));
 }
 
-function geometry(file) {
-  const g = readJson(file)['minecraft:geometry'][0], named = new Map(g.bones.map(b => [b.name, b])), index = new Map(), sorted = [];
+// A model with worn states holds the boxes of all of them. Here each state gets bones of its own, so
+// that the viewer offers them as forms: as it is met, with everything awake that can wake, and broken.
+const WORN = [
+  { bones: 'worn_whole_', first: 0, last: 1 }, { bones: 'worn_asleep_', first: 0, last: 0 },
+  { bones: 'worn_awake_', first: 1, last: 1 }, { bones: 'worn_broken_', first: 2 },
+];
+
+/** Puts the boxes that only one worn state has on bones below their own. See `WornParts` in the mod. */
+function splitWorn(bones, wear) {
+  const wakes = new Set(wear.instruments.flatMap(i => i.wakes));
+  return bones.flatMap(bone => {
+    const parts = { '': [] };
+    (bone.cubes || []).forEach((cube, i) => {
+      const kind = wear.bones[bone.name][i][0] & 7;
+      // Awake and broken at once would be a fourth form; the third is told by its holes.
+      if (kind === 4) return;
+      const form = kind === 5 ? '' : kind === 3 ? 'worn_awake_' : kind ? 'worn_broken_' : wakes.has(bone.name) ? 'worn_asleep_' : 'worn_whole_';
+      (parts[form] ??= []).push(cube);
+    });
+    const { '': always, ...forms } = parts;
+    return [{ ...bone, cubes: always }, ...Object.entries(forms).map(([form, cubes]) => ({ name: form + bone.name, parent: bone.name, pivot: bone.pivot, cubes }))];
+  });
+}
+
+function geometry(file, wearFile) {
+  const g = readJson(file)['minecraft:geometry'][0];
+  if (fs.existsSync(wearFile)) g.bones = splitWorn(g.bones, readJson(wearFile));
+  const named = new Map(g.bones.map(b => [b.name, b])), index = new Map(), sorted = [];
   // A bone comes after its parent.
   const add = b => {
     if (index.has(b.name)) return;
@@ -80,11 +106,11 @@ export function readModel(assets, geo, animation, texture) {
 const known = new Map();
 
 function readFiles(assets, geo, animation, texture) {
-  const { t, b, index } = geometry(path.join(assets, `geo/${geo}.geo.json`));
+  const { t, b, index } = geometry(path.join(assets, `geo/${geo}.geo.json`), path.join(assets, `wear/${path.basename(geo)}.json`));
   const a = animations(path.join(assets, `animations/${animation}.animation.json`), index);
-  const map = path.join(assets, `textures/entity/${texture}.png`), glow = map.replace(/\.png$/, '_glowmask.png');
+  const map = path.join(assets, `textures/entity/${texture}.png`), glow = ['_glowmask.png', '_light.png'].map(end => map.replace(/\.png$/, end)).find(f => fs.existsSync(f));
   const model = { t, b, a };
-  return { model, bones: index, map, glow: fs.existsSync(glow) ? glow : null };
+  return { model, bones: index, map, glow: glow || null };
 }
 
 const numbers = (bones, names) => names.filter(n => bones.has(n)).map(n => bones.get(n));
@@ -105,7 +131,7 @@ export function bossLook(facts, bones) {
   const starting = prefix => [...bones].filter(([name]) => name.startsWith(prefix)).map(([, i]) => i);
   return {
     scale: round(facts.scale, 4),
-    stages: facts.stages.map(s => ({ bones: starting(s.bones), first: s.first, ...(s.last == null ? {} : { last: s.last }) })),
+    stages: [...facts.stages, ...WORN.filter(w => starting(w.bones).length)].map(s => ({ bones: starting(s.bones), first: s.first, ...(s.last == null ? {} : { last: s.last }) })),
     dying: facts.dying,
     // Damage and such, which only a fight shows.
     never: starting('extra_'),
