@@ -10,7 +10,8 @@
       "io.github.virtuouz.slop.poi.test.DataPackGameTest",
       "io.github.virtuouz.slop.poi.test.SiteGameTest",
       "io.github.virtuouz.slop.poi.world.PlacementGameTest",
-      "io.github.virtuouz.slop.poi.world.StairsGameTest"
+      "io.github.virtuouz.slop.poi.world.StairsGameTest",
+      "io.github.virtuouz.slop.poi.world.OutsideGameTest"
     ]
   },
   "mixins": ["slop_poi_test.mixins.json"]

@@ -5,7 +5,8 @@ Minecraft 1.21.1 with Fabric. It is server side: players don't need it. It needs
 nothing else, no Slop core and none of the other Slop mods.
 
 **The mod ships no places yet, so nothing new appears in a world.** A data pack with `poi` files
-gets places generated, for now as plain stone: walls, floors, doorways and stairs.
+gets places generated: walls, floors, doorways and stairs, and for a style that says so, supports,
+windows and roofs.
 
 ## Settings
 
@@ -197,6 +198,36 @@ and where else the map alone rules it out.
 |---|---|
 | `blocks` | Choices of blocks for each of `wall`, `base`, `trim`, `floor` and `roof`; more roles are allowed |
 | `roof_shapes`, `window_shapes` | Choices of shape names |
+| `outside` | Optional, see below. Without it a place is a plain shell |
+
+Roof shapes are `slop_poi:steep` (a gable), `cone` (a spire, only on a volume that is close to
+square, else a gable), `parapet` (flat, with battlements) and `ruined` (fallen in from the ridge).
+Window shapes are `slop_poi:slit`, `lancet`, `shutter`, `grate` and `none`.
+
+#### `outside`
+
+Everything in it is optional.
+
+| Field | Default | |
+|---|---|---|
+| `walls.base` | 1 | Courses of `base` blocks at the foot, 0 to 3 |
+| `walls.plinth` | true | A step around the foot |
+| `walls.support` | `slop_poi:buttress` | Or `pilaster`, `timber` (posts and beams in the wall) or `none` |
+| `walls.spacing` | 4 | About how far apart the supports are, 3 to 8 |
+| `walls.cornice` | `slop_poi:corbels` | Or `ledge` or `none` |
+| `roof.pitch` | 1 | Blocks up for each block in, 1 to 3 |
+| `roof.overhang` | 1 | 0 to 2 |
+| `roof.tower` | `roof_shapes` | Choices of roof shapes for towers |
+| `windows` | | A window shape by room category or room id. Other rooms pick from `window_shapes`; treasure and secret rooms have none, defense rooms slits and prisons grates |
+| `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge` or `gibbet`. A place has at most one |
+
+Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, `accent`,
+`foundation`, `path`, `wall_stair`, `path_stair`, `rail`, `window`, `shutter`, `chimney`, `smoke`,
+`chain` and `light`. Each has a default.
+
+Two roofs that meet: the taller part's walls win, and a lower roof stops against them. A side
+building's ridge runs towards the wall it leans on. A chimney rises above every furniture marker
+`slop_poi:fireplace`, and some upper living and ceremonial rooms get a balcony.
 
 ### `history/<name>.json`: what happened since
 
@@ -242,12 +273,22 @@ Out of the box they are looked for in the Overworld (`surface`, `underground`), 
 (`below_ceiling`) and the outer End (`floating_island`). A structure searches for a site only where
 its biomes are at the middle of the chunk, and for 3 of its places at most.
 
-Until there are proper builders, a plan is turned into plain stone in the blocks of its style:
-the volumes as shells, walls all around every room, corridor and flight of stairs, open doorways,
-straight stairs, spirals of slabs and ladders, and one block or mob for each marker. Cellars and
-places below ground are closed on every side, so no water or lava runs in; there the entrance ends
-in the rock. The layout puts no markers yet, so there are no chests, mobs or lights before a step
-does that.
+A plan's inside is still plain: the rooms, walls all around every room, corridor and flight of
+stairs, open doorways, straight stairs, spirals of slabs and ladders, and one block or mob for each
+marker. Cellars and places below ground are closed on every side, so no water or lava runs in. The
+layout puts no markers yet, so there are no chests, mobs or lights before a step does that.
+
+Around it, every style gets:
+
+- footing from the floor down into the land, with stilts over deep drops,
+- a path from the door, one block up or down at a step, until it meets the land. It cuts through
+  what is higher and gets walls and a roof where water or lava is near,
+- for a place below ground whose site has `"shaft": true`, a way down: a lined shaft with a stair
+  before the door, and a ruined head on the land above. Without `shaft` the door ends in the rock.
+
+The land is measured once, when the place is planned, and saved with it. It is what the chunk
+generator foretells, without caves, trees or other structures, so the path's end goes on as buried
+steps. A place saved before this has none of it and is finished as it was started.
 
 In the package `world`, two parts are meant to be replaced, both named in `PoiWorld`: the planner,
 with `PoiWorld.use`, and the `Builder` that turns a plan into blocks. A builder only writes to a

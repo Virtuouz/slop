@@ -10,6 +10,8 @@ import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.site.SiteFinder;
+import io.github.virtuouz.slop.poi.world.outside.Setting;
+import io.github.virtuouz.slop.poi.world.outside.Surveyor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -59,6 +61,15 @@ public final class PoiStructure extends Structure {
     /** How many chunks from its start the game still looks for a structure. */
     private static final int REACH = 8;
 
+    /**
+     * How far beyond its pieces a place may draw: the path, a way down and what sticks out of the
+     * walls. Only which chunks are asked to build depends on it, not how the land is shaped.
+     */
+    private static final int BEYOND = 32;
+
+    /** How far what sticks out of the walls goes. */
+    private static final int OVERHANG = 7;
+
     private final String site;
 
     /** Only these, or every place of this site if empty. */
@@ -85,6 +96,11 @@ public final class PoiStructure extends Structure {
         return SlopPoi.catalog().recipes().values().stream().anyMatch(this::wanted)
                 ? super.biomes()
                 : HolderSet.direct();
+    }
+
+    @Override
+    public BoundingBox adjustBoundingBox(BoundingBox box) {
+        return box.inflatedBy(BEYOND);
     }
 
     /**
@@ -181,13 +197,30 @@ public final class PoiStructure extends Structure {
                 return;
             }
             Plan plan = result.plan().get();
+            // The finder says where one stands; a plan's y 0 is the floor.
+            BlockPos origin = spot.origin().below();
+            ChunkPos start = context.chunkPos();
+            Setting setting =
+                    Surveyor.survey(
+                            Surveyor.of(
+                                    context.chunkGenerator(),
+                                    context.heightAccessor(),
+                                    context.randomState(),
+                                    origin),
+                            recipe,
+                            spot.site(),
+                            plan,
+                            (x, z) ->
+                                    Math.abs(((origin.getX() + x) >> 4) - start.x) < REACH
+                                            && Math.abs(((origin.getZ() + z) >> 4) - start.z)
+                                                    < REACH);
             SavedPlace place =
                     new SavedPlace(
-                            // The finder says where one stands; a plan's y 0 is the floor.
-                            spot.origin().below(),
+                            origin,
                             plan,
                             recipe.styles().get(plan.theme().style()),
-                            recipe.histories().get(plan.theme().history()));
+                            recipe.histories().get(plan.theme().history()),
+                            Optional.of(setting));
             addPieces(context.chunkPos(), place, pieces);
         } catch (RuntimeException e) {
             // A mistake in a step costs one place, not the world.
@@ -222,10 +255,11 @@ public final class PoiStructure extends Structure {
 
         List<BoundingBox> boxes = new ArrayList<>();
         for (BoundingBox bounds : all) {
-            if (Math.abs((bounds.minX() >> 4) - start.x) > REACH
-                    || Math.abs((bounds.maxX() >> 4) - start.x) > REACH
-                    || Math.abs((bounds.minZ() >> 4) - start.z) > REACH
-                    || Math.abs((bounds.maxZ() >> 4) - start.z) > REACH) {
+            BoundingBox drawn = bounds.inflatedBy(OVERHANG);
+            if (Math.abs((drawn.minX() >> 4) - start.x) > REACH
+                    || Math.abs((drawn.maxX() >> 4) - start.x) > REACH
+                    || Math.abs((drawn.minZ() >> 4) - start.z) > REACH
+                    || Math.abs((drawn.maxZ() >> 4) - start.z) > REACH) {
                 SlopPoi.LOGGER.warn(
                         "{} at {} is too large to be built", plan.poi(), place.origin());
                 return;

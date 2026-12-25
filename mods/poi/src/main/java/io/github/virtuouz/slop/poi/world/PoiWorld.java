@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.world;
 
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Planner;
+import io.github.virtuouz.slop.poi.world.outside.OutsideBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 public final class PoiWorld {
     private static volatile Planner planner = Planner.standard();
 
-    public static final Builder BUILDER = new PlainBuilder();
+    public static final Builder BUILDER = new OutsideBuilder(new PlainBuilder());
 
     public static final StructureType<PoiStructure> STRUCTURE = () -> PoiStructure.CODEC;
     public static final StructurePieceType PIECE =

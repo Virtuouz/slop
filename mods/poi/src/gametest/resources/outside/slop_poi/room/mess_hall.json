@@ -1,0 +1,2 @@
+{ "category": "living", "count": { "max": 1 },
+  "prefers": [{ "main_route": true, "weight": 2 }] }
