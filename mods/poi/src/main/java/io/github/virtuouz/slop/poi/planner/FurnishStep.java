@@ -65,6 +65,9 @@ final class FurnishStep implements Step {
         /** The cell before the door that is come through, from the room's corner. */
         int[] door;
 
+        /** The wall that door is in: 0 north, 1 east, 2 south, 3 west, as pieces are turned. */
+        int doorWall;
+
         /** The first piece's columns, which the carpet leads to. */
         List<int[]> first = List.of();
 
@@ -114,6 +117,7 @@ final class FurnishStep implements Step {
                             new RoomSpace(room, doors, stairs, openings),
                             new Random(random.nextLong()));
             filling.door = door(filling, doors);
+            filling.doorWall = wall(filling, doors);
             fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
             filled.add(filling);
         }
@@ -142,6 +146,35 @@ final class FurnishStep implements Step {
                                 Math.abs(corner.x() + way[0] - at.x())
                                         + Math.abs(corner.z() + way[1] - at.z())))
                 .orElseThrow();
+    }
+
+    private static int wall(Filling filling, List<Door> doors) {
+        int spot = filling.room.spot();
+        Pos corner = filling.space.box.from();
+        Optional<Door> from = doors.stream().filter(door -> door.to() == spot).findFirst();
+        if (from.isPresent()) {
+            Door door = from.get();
+            Pos at = door.passage().isEmpty() ? door.box().from() : last(door);
+            if (at.z() < corner.z()) {
+                return 0;
+            }
+            if (at.x() >= corner.x() + filling.space.width) {
+                return 1;
+            }
+            if (at.z() >= corner.z() + filling.space.length) {
+                return 2;
+            }
+            if (at.x() < corner.x()) {
+                return 3;
+            }
+        }
+        if (filling.door[1] == 0) {
+            return 0;
+        }
+        if (filling.door[0] == filling.space.width - 1) {
+            return 1;
+        }
+        return filling.door[1] == filling.space.length - 1 ? 2 : 3;
     }
 
     private static Pos last(Door door) {
@@ -290,12 +323,17 @@ final class FurnishStep implements Step {
                         double far =
                                 Math.abs(middleX - filling.door[0] - 0.5)
                                         + Math.abs(middleZ - filling.door[1] - 0.5);
-                        // Far from the door and in the middle of its wall.
+                        // Facing whoever comes in: on the wall across from the door, else at a
+                        // side, far from the door and in the middle of its wall.
+                        int rank =
+                                turn == (filling.doorWall + 2) % 4
+                                        ? 0
+                                        : turn == filling.doorWall ? 2 : 1;
                         double aside =
                                 turn % 2 == 0
                                         ? Math.abs(middleX - space.width / 2.0)
                                         : Math.abs(middleZ - space.length / 2.0);
-                        order = -far + 2 * aside + order * 0.1;
+                        order = 100 * rank - far + 2 * aside + order * 0.1;
                     }
                     spots.add(new Spot(turn, x, y, z, order));
                 }

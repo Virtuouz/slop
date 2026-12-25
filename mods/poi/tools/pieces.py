@@ -86,7 +86,6 @@ piece("remains", "floor",
 piece("toppled_barrel", "floor",
       v({"b": "barrel[facing=east]", "w": "cobweb", "h": "hay_block[axis=x]"}, ["bh", ".w"]),
       v({"b": "barrel[facing=south]"}, ["b"]), count=(1, 2))
-piece("fallen_blade", "floor", v({"r": "end_rod[facing=east]", "d": DOT}, ["rd"]), count=(1, 2))
 
 # Throne room. The first piece of a room is what one sees from the door.
 piece("throne", "wall",
@@ -170,13 +169,13 @@ piece("crates", "corner",
 
 # Armory.
 piece("war_wall", "wall",
-      v({"f": "oak_fence[east=true,west=true]", "r": "end_rod[facing=up]", "b": "stone_bricks",
+      v({"f": "oak_fence[east=true,west=true]", "r": "chain[axis=y]", "b": "stone_bricks",
          "i": "iron_trapdoor[facing=south,open=true,half=bottom]", "l": "lantern", "a": "anvil[facing=east]",
          "w": "stone_brick_wall[up=true]", "q": BANNER},
         ["wffaffw"], ["wrr.rrw"], ["w.iqi.w"], ["l.....l"]),
-      v({"f": "oak_fence[east=true,west=true]", "r": "end_rod[facing=up]", "l": "lantern",
+      v({"f": "oak_fence[east=true,west=true]", "r": "chain[axis=y]", "l": "lantern",
          "i": "iron_trapdoor[facing=south,open=true,half=bottom]"}, ["fff"], ["rrr"], ["i.i"], [".l."]),
-      v({"f": "oak_fence", "r": "end_rod[facing=up]"}, ["f"], ["r"]))
+      v({"f": "oak_fence", "r": "chain[axis=y]"}, ["f"], ["r"]))
 piece("forge_bench", "wall",
       v({"g": "grindstone[face=floor,facing=south]", "a": "anvil[facing=east]", "s": "smithing_table"},
         ["gas"]),
@@ -220,8 +219,8 @@ piece("watch_table", "middle",
         ["wte"], [".c."]),
       v({"t": TOP, "c": CANDLE}, ["t"], ["c"]))
 piece("spear_rack", "wall",
-      v({"r": "end_rod[facing=up]", "f": "oak_fence[east=true,west=true]"}, ["fff"], ["r.r"]),
-      v({"f": "oak_fence", "r": "end_rod[facing=up]"}, ["f"], ["r"]))
+      v({"r": "chain[axis=y]", "f": "oak_fence[east=true,west=true]"}, ["fff"], ["r.r"]),
+      v({"f": "oak_fence", "r": "chain[axis=y]"}, ["f"], ["r"]))
 
 # Gate: barred against something outside, and not for long enough.
 piece("winch", "wall",
@@ -273,17 +272,20 @@ piece("prayer_mats", "middle",
       v({"m": "red_carpet"}, ["m.m"]))
 
 # Ossuary. Soul light is for the dead only.
+SHELF = "stone_brick_slab[type=top]"
 piece("skull_shrine", "wall",
-      v({"b": "bone_block[axis=z]", "s": SKULL, "l": "soul_lantern", "x": "wither_skeleton_skull[rotation=0]",
-         "p": "polished_blackstone"},
-        ["ppppp"], ["bsbsb"], ["bbbbb"], ["sbxbs"], ["l.s.l"]),
-      v({"b": "bone_block[axis=z]", "s": SKULL, "l": "soul_lantern"}, ["bbb"], ["sbs"], ["bbb"], ["lsl"]),
-      v({"b": "bone_block[axis=z]", "l": "soul_lantern"}, ["b"], ["l"]))
+      v({"b": "bone_block[axis=z]", "p": "polished_blackstone", "s": SKULL, "t": SHELF,
+         "l": "soul_lantern", "x": "wither_skeleton_skull[rotation=0]"},
+        ["pbbbp"], ["lsssl"], ["ttttt"], [".sxs."]),
+      v({"b": "bone_block[axis=z]", "s": SKULL, "t": SHELF, "x": "wither_skeleton_skull[rotation=0]"},
+        ["bbb"], ["sss"], ["ttt"], ["sxs"]),
+      v({"b": "bone_block[axis=z]", "s": SKULL}, ["b"], ["s"]))
 piece("bone_wall", "wall",
-      v({"b": "bone_block[axis=z]", "s": SKULL, "w": "cobweb"}, ["bbb"], ["s.s"], ["bbb"]),
+      v({"b": "bone_block[axis=z]", "s": SKULL, "t": SHELF, "w": "cobweb"},
+        ["bbb"], ["sss"], ["ttt"], ["s.w"]),
       v({"b": "bone_block[axis=z]", "s": SKULL}, ["b"], ["s"]), count=(2, 4))
 piece("bone_heap", "middle",
-      v({"b": "bone_block[axis=z]", "u": "bone_block[axis=x]", "s": SKULL}, ["sbs", "ubb"], [".s.", "..."]),
+      v({"b": "bone_block[axis=x]", "s": SKULL}, ["sbs"], [".s."]),
       v({"b": "bone_block[axis=z]", "s": SKULL}, ["b"], ["s"]))
 piece("bone_pile", "corner",
       v({"b": "bone_block[axis=x]", "s": SKULL}, ["bs", "s."]), v({"s": SKULL}, ["s"]),

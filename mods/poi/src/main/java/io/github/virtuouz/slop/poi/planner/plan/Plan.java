@@ -21,7 +21,7 @@ public record Plan(
         List<Opening> openings,
         List<Marker> markers) {
     /** Raised whenever an older plan can't be read as it is. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     private static final Codec<Plan> CONTENT =
             RecordCodecBuilder.create(instance ->
@@ -41,10 +41,7 @@ public record Plan(
                                             .listOf()
                                             .fieldOf("openings")
                                             .forGetter(Plan::openings),
-                                    Marker.CODEC
-                                            .listOf()
-                                            .fieldOf("markers")
-                                            .forGetter(Plan::markers))
+                                    Marker.LIST_CODEC.fieldOf("markers").forGetter(Plan::markers))
                             .apply(instance, Plan::new));
 
     private record Saved(int version, Plan plan) {}
