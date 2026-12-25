@@ -1,0 +1,10 @@
+title: Mob Affixes
+state: done
+label: mod:mob-affixes
+
+Hostile mobs can come with prefixes and suffixes that change how they fight, in [six tiers](/tiers/). The highest two are bosses with a title, a body and attacks of their own.
+
+[Some kinds of mobs](/mobs/) have their own bodies in every tier, and [keywords](/keywords/) work on other hostile mobs too, also on those of other mods.
+
+### What you need
+Only the server needs the mod. Players who have it as well, together with GeckoLib, see the models on this site. Everyone else sees the usual mobs with the same attacks, sounds and warnings.
