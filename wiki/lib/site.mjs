@@ -19,6 +19,8 @@ import { checkFields, checkSections, fill, number, readFolder } from './texts.mj
 const STATES = { done: 'Done', work: 'In work', planned: 'Planned', ready: 'Next', waiting: 'Waiting', dropped: 'Dropped' };
 // The code that draws the pictures: when it changes, all are drawn again.
 const DRAWING = ['draw.mjs', 'png.mjs', '../site/model.js', '../site/weapon.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join();
+// Looks of bosses that no player meets and that the wiki doesn't tell of either.
+const KEPT = new Set(['bula pristine']);
 const COMMON = ['state', 'issues', 'label', 'spoiler', 'color'];
 
 /**
@@ -78,18 +80,28 @@ export function buildSite(options) {
   /** @param told whether it is on a page that is hidden as a whole */
   const coming = (open, told = false) => (open.length ? `<section class="part"><h2>Still coming</h2><ul class="issues">${open.map(i => issueLine(i, told)).join('')}</ul></section>` : '');
 
-  function clipBox(ids, name) {
+  /** @param secret whether it is behind a veil, so that its address must not say what it shows */
+  function clipBox(ids, name, secret = false) {
     const id = ids.find(i => clips.has(i));
     ids.forEach(i => usedClips.add(i));
     const c = id && clips.get(id);
     if (!c) return '<div class="clip none"><span>Clip follows</span></div>';
-    if (!c.videoFile || !c.stillFile) {
-      warnings.push(`wiki/clips/${id}.json: ${c.videoFile ? c.still : c.video} wasn't found, so the page says that the clip follows`);
+    if (c.video && !c.videoFile) warnings.push(`wiki/clips/${id}.json: ${c.video} wasn't found, so the page shows no clip. Get it with: node wiki/clips.mjs fetch`);
+    if (!c.stillFile) {
+      warnings.push(`wiki/clips/${id}.json: ${c.still} wasn't found, so the page says that the clip follows`);
       return '<div class="clip none"><span>Clip follows</span></div>';
     }
-    const files = [c.video, c.still].map(f => `clips/${path.posix.join(path.posix.dirname(id), f)}`);
-    [c.videoFile, c.stillFile].forEach((from, i) => { if (!written.has(files[i])) write(files[i], fs.readFileSync(from)); });
-    return `<figure class="clip"><video src="${link(files[0])}" poster="${link(files[1])}" width="${+c.width}" height="${+c.height}" muted loop playsinline controls preload="none" aria-label="${escape(name)}, filmed in the game"></video>${c.outdated ? `<figcaption><b class="old">Outdated</b> Filmed on ${escape(c.filmed)}. The ability has changed since.</figcaption>` : ''}</figure>`;
+    const put = (from, file) => {
+      const to = `clips/${secret ? hiddenName(id) + path.extname(file) : path.posix.join(path.posix.dirname(id), file)}`;
+      if (!written.has(to)) write(to, fs.readFileSync(from));
+      return link(to);
+    };
+    const still = put(c.stillFile, c.still), size = `width="${+c.width}" height="${+c.height}"`;
+    const shown = c.videoFile
+      ? `<video src="${put(c.videoFile, c.video)}" poster="${still}" ${size} muted loop playsinline controls preload="none" aria-label="${escape(name)}, filmed in the game"></video>`
+      : `<a href="${still}"><img src="${still}" ${size} loading="lazy" alt="${escape(name)}, as it looks in the game"></a>`;
+    const says = [c.outdated && `<b class="old">Outdated</b> Filmed on ${escape(c.filmed)}. It has changed since.`, !c.videoFile && 'The clip follows.'].filter(Boolean);
+    return `<figure class="clip">${shown}${says.length ? `<figcaption>${says.join(' ')}</figcaption>` : ''}</figure>`;
   }
 
   /** Drawing takes a moment, so a picture is kept until something it is made of changes. */
@@ -179,11 +191,11 @@ export function buildSite(options) {
    * One ability with its text, numbers and clip.
    * @param play the animation that shows it, if the model has it
    */
-  function ability({ id, name, text, chips = [], clip, play, model = 0, teaser }) {
+  function ability({ id, name, text, chips = [], clip, play, model = 0, teaser, secret = false }) {
     const html = `<article class="ability" id="${id}">
   <div class="say"><h3>${escape(name)}</h3>${chips.length ? `<ul class="chips">${chips.map(([k, v]) => `<li><span>${escape(k)}</span> ${escape(v)}</li>`).join('')}</ul>` : ''}
   ${blocks(text, link)}${play ? `<button type="button" class="see" data-play="${escape(play)}" data-model="${model}">Show in 3D</button>` : ''}</div>
-  ${clipBox(clip, name)}
+  ${clipBox(clip, name, secret || teaser != null)}
 </article>`;
     return teaser == null ? html : veil(html, { teaser: teaser || undefined });
   }
@@ -381,7 +393,9 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
       checkFields(s.fields, [], `${kt.file}, "${k.id}"`, problems);
       const text = fill(s.text, numbersOf(k, 'iron'), `${kt.file}, "${k.id}"`, problems, true);
       found(keywordName(k), `keywords/#${k.id}`, 'Keyword', text);
-      return `<article class="entry" id="${k.id}"><h3>${escape(keywordName(k))}</h3>${k.mobs.length ? `<p class="soft">${k.mobs.map(words).join(', ')}</p>` : ''}${blocks(text, link)}</article>`;
+      // Many only change a number, so nothing is said of those without a picture.
+      const shot = `keywords/${k.id}`;
+      return `<article class="entry" id="${k.id}"><h3>${escape(keywordName(k))}</h3>${k.mobs.length ? `<p class="soft">${k.mobs.map(words).join(', ')}</p>` : ''}${blocks(text, link)}${clips.has(shot) ? clipBox([shot], keywordName(k)) : ''}</article>`;
     };
     page({
       to: 'keywords/', title: 'Keywords', about: 'What the prefixes and suffixes in a mob’s name do.', state: 'done',
@@ -402,7 +416,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     if (!text.intro) problems.add(text.file, 'the text about the boss, above the first heading, is missing');
     if (!['command', 'world'].includes(text.head.met)) problems.add(text.file, 'needs "met: world" if players meet this boss in a normal world, or "met: command"');
     // A model with the viewer's own skin can't be shown: the skin isn't ours.
-    const looks = Object.entries(b.looks).filter(([, l]) => !l.viewer_skin);
+    // Nor is one shown that is kept back for later.
+    const looks = Object.entries(b.looks).filter(([n, l]) => !l.viewer_skin && !KEPT.has(`${b.id} ${n}`));
     checkSections(text, new Map([
       ...[...b.abilities.keys()].map(a => [a, `the ability ${a}`]),
       ...b.followers.map(f => [f.id, f.name]),
@@ -454,7 +469,7 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
       const play = section.fields.animation || usual, teaser = section.fields.spoiler;
       if (section.fields.animation && !animations.has(play)) problems.add(`${text.file}, "${id}"`, `the model has no animation "${play}"`);
       if (teaser == null && !b.secret) found(`${section.name || name}, ${b.name.split(',')[0]}`, `${b.to}#${id}`, 'Ability', say(id, values));
-      abilities.push(ability({ id, name: section.name || name, text: say(id, values), clip: [`${b.id}/${id}`], play: animations.has(play) ? play : null, model: all.indexOf(creature), teaser }));
+      abilities.push(ability({ id, name: section.name || name, text: say(id, values), clip: [`${b.id}/${id}`], play: animations.has(play) ? play : null, model: all.indexOf(creature), teaser, secret: b.secret }));
     };
     const more = b.models.filter(([n]) => n).map(([n, c]) => [n, c, text.sections.get(`look_${n}`)]);
     const under = b.text.head.under && b.models.find(([n]) => n === b.text.head.under)?.[1];
@@ -642,7 +657,7 @@ ${viewer(star.name, `<a href="${link(star.to)}">${escape(star.name.split(',')[0]
     });
   }
 
-  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, or <mob>/<tier>/<ability>.json');
+  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json or keywords/<keyword>.json');
   problems.stop();
 
   search.sort((a, b) => a.t.localeCompare(b.t));

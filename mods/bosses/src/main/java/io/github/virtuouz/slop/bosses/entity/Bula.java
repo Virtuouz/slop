@@ -1,0 +1,260 @@
+package io.github.virtuouz.slop.bosses.entity;
+
+import java.util.Locale;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Bula hovers over the land and drifts across it, day and night. He passes through trees and hills
+ * rather than walking around them. Weak, he comes down to the ground.
+ *
+ * <p>For his fight: {@link #peel} takes him from the worn state he wanders in to the second one, in
+ * which he flakes off our world, and any value between. {@link #wake} gives one of his instruments
+ * its color and light back, and {@link #sleep} takes them again. His model's scripts say which
+ * boxes belong to what.
+ */
+public class Bula extends BossBehavior {
+    /** What he fights with. The names in small letters are those in {@code wear/bula_worn.json}. */
+    public enum Instrument {
+        EYE,
+        STAFF,
+        MOON,
+        SUN,
+        HORSES,
+        SKULLS,
+        FLOWERS,
+        STARS,
+        HANDS;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        private int bit() {
+            return 1 << ordinal();
+        }
+
+        /** The one of that name, or null. */
+        @Nullable
+        public static Instrument of(String id) {
+            for (Instrument instrument : values()) {
+                if (instrument.id().equals(id)) {
+                    return instrument;
+                }
+            }
+            return null;
+        }
+    }
+
+    /** How long an instrument takes to wake, and to fall asleep again. */
+    public static final int WAKE_TICKS = 26;
+
+    public static final int SLEEP_TICKS = 44;
+
+    /** How long the whole change to his second state takes, with the animation {@code peel}. */
+    public static final int PEEL_TICKS = 180;
+
+    /** How long his surface takes to close again when he gives up a fight. */
+    public static final int HEAL_TICKS = 100;
+
+    // In that animation his surface breaks from here to there.
+    private static final int PEEL_FROM = 44;
+    private static final int PEEL_TO = 146;
+
+    // When his body comes apart in his death and together in his arrival, in ticks.
+    private static final float SCATTER_FROM = 26;
+    private static final float SCATTER_TO = 66;
+    private static final float GATHER_FROM = 8;
+    private static final float GATHER_TO = 62;
+
+    /** How high the lowest of his cloud hovers. */
+    private static final double HOVER = 6;
+
+    /** In blocks a tick. */
+    private static final double DRIFT = 0.07;
+
+    private static final double CLOSE_IN = 0.12;
+    private static final double LIFT = 0.15;
+
+    /** He keeps this far from the one he is after. */
+    private static final double APART = 9;
+
+    private static final float TURN = 3;
+
+    /** Where he drifts to while nobody is there, and for how much longer. */
+    private Vec3 goal;
+
+    private int goalTicks;
+
+    // The change that is going on: until when it waits, and where to and how long it still goes.
+    private float peelTo;
+    private int peelWait;
+    private int peelLeft;
+
+    /**
+     * Changes how far he is in his second state.
+     *
+     * @param to 0 for as he wanders, 1 for all of him flaking off, or anything between
+     * @param ticks how long that takes, or 0 for at once
+     */
+    public void peel(Boss boss, float to, int ticks) {
+        peelTo = Math.clamp(to, 0, 1);
+        peelWait = 0;
+        peelLeft = ticks;
+        if (ticks <= 0) {
+            boss.setWear(peelTo);
+        }
+    }
+
+    /** The whole change as a scene of its own, of {@link #PEEL_TICKS}. */
+    public void peel(Boss boss) {
+        boss.play("peel", PEEL_TICKS);
+        peel(boss, 1, PEEL_TO - PEEL_FROM);
+        peelWait = PEEL_FROM;
+    }
+
+    public static void wake(Boss boss, Instrument instrument) {
+        boss.setAwake(boss.awake() | instrument.bit());
+    }
+
+    public static void sleep(Boss boss, Instrument instrument) {
+        boss.setAwake(boss.awake() & ~instrument.bit());
+    }
+
+    public static void sleepAll(Boss boss) {
+        boss.setAwake(0);
+    }
+
+    public static boolean isAwake(Boss boss, Instrument instrument) {
+        return (boss.awake() & instrument.bit()) != 0;
+    }
+
+    @Override
+    public float scattered(Boss boss, float partialTick) {
+        if (boss.isDying()) {
+            return share(boss.deathTime + partialTick, SCATTER_FROM, SCATTER_TO);
+        }
+        return boss.isArriving()
+                ? 1 - share(boss.tickCount + partialTick, GATHER_FROM, GATHER_TO)
+                : 0;
+    }
+
+    private static float share(float at, float from, float to) {
+        return Math.clamp((at - from) / (to - from), 0, 1);
+    }
+
+    @Override
+    public void reset(Boss boss) {
+        peel(boss, 0, HEAL_TICKS);
+        sleepAll(boss);
+    }
+
+    @Override
+    public boolean hovers() {
+        return true;
+    }
+
+    @Override
+    public void tick(Boss boss) {
+        boss.setNoGravity(true);
+        boss.noPhysics = true;
+        boss.resetFallDistance();
+        // The cross and its strings are only there while he possesses someone.
+        boss.hideBone("extra_cross", !boss.animation().equals("possess"));
+        if (peelWait > 0) {
+            peelWait--;
+        } else if (peelLeft > 0) {
+            boss.setWear(boss.wear() + (peelTo - boss.wear()) / peelLeft--);
+        }
+        if (boss.isArriving()) {
+            // He comes into being where he hovers.
+            double height = ground(boss, boss.position()) + HOVER;
+            if (boss.getY() < height) {
+                boss.setPos(boss.getX(), height, boss.getZ());
+            }
+            boss.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        if (boss.isNoAi()) {
+            return;
+        }
+        if (boss.isWeak()) {
+            double down = ground(boss, boss.position()) - boss.getY();
+            boss.setDeltaMovement(0, Mth.clamp(down, -LIFT, LIFT), 0);
+            return;
+        }
+        Vec3 way = Vec3.ZERO;
+        LivingEntity target = boss.getTarget();
+        if (target != null) {
+            Vec3 across = target.position().subtract(boss.position()).multiply(1, 0, 1);
+            if (across.length() > APART) {
+                way = across.normalize().scale(CLOSE_IN);
+            }
+            face(boss, across);
+        } else {
+            if (--goalTicks <= 0 || goal == null) {
+                wander(boss);
+            }
+            Vec3 across = goal.subtract(boss.position()).multiply(1, 0, 1);
+            if (across.length() > 1) {
+                way = across.normalize().scale(DRIFT);
+                face(boss, across);
+            }
+        }
+        // The hills ahead count too, so that he is up before he is over them.
+        Vec3 ahead = boss.position().add(way.normalize().scale(6));
+        double height = Math.max(ground(boss, boss.position()), ground(boss, ahead)) + HOVER;
+        double climb = Mth.clamp((height - boss.getY()) * 0.05, -LIFT, LIFT);
+        boss.setDeltaMovement(way.x, climb, way.z);
+    }
+
+    @Override
+    public void died(Boss boss) {
+        boss.setDeltaMovement(Vec3.ZERO);
+        sleepAll(boss);
+    }
+
+    @Override
+    public void save(CompoundTag tag) {
+        tag.putFloat("peel_to", peelTo);
+        tag.putInt("peel_wait", peelWait);
+        tag.putInt("peel_left", peelLeft);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        peelTo = tag.getFloat("peel_to");
+        peelWait = tag.getInt("peel_wait");
+        peelLeft = tag.getInt("peel_left");
+    }
+
+    private void wander(Boss boss) {
+        var random = boss.getRandom();
+        double turn = random.nextDouble() * Math.PI * 2;
+        double far = 12 + random.nextDouble() * 24;
+        goal = boss.position().add(Math.cos(turn) * far, 0, Math.sin(turn) * far);
+        // Some of the time he only hangs there.
+        goalTicks = 200 + random.nextInt(400);
+    }
+
+    private static void face(Boss boss, Vec3 way) {
+        float wanted = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
+        float yaw = Mth.approachDegrees(boss.yBodyRot, wanted, TURN);
+        boss.setYRot(yaw);
+        boss.setYBodyRot(yaw);
+    }
+
+    /** The top of the land there, without leaves; where he is now if it isn't loaded. */
+    private static double ground(Boss boss, Vec3 at) {
+        int x = Mth.floor(at.x);
+        int z = Mth.floor(at.z);
+        if (!boss.level().hasChunk(x >> 4, z >> 4)) {
+            return boss.getY() - HOVER;
+        }
+        return boss.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    }
+}

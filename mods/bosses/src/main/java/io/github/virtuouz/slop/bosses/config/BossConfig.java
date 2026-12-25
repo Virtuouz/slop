@@ -26,6 +26,7 @@ public record BossConfig(
             BossSettings celophane,
             BossSettings ondine,
             BossSettings frater,
+            BossSettings bula,
             BossSettings placeholder) {
 
         static final Numbers DEFAULT =
@@ -52,6 +53,24 @@ public record BossConfig(
                                 32,
                                 64,
                                 3.5),
+                        // So large, he needs longer to arrive.
+                        new BossSettings(
+                                700,
+                                6,
+                                1,
+                                4.2,
+                                TWO_PHASES,
+                                6,
+                                1.5,
+                                25,
+                                250,
+                                500,
+                                4,
+                                5,
+                                64,
+                                32,
+                                64,
+                                3.4),
                         new BossSettings(
                                 200,
                                 0,
@@ -94,6 +113,7 @@ public record BossConfig(
                                                 .forGetter(Numbers::celophane),
                                         boss("ondine", DEFAULT.ondine).forGetter(Numbers::ondine),
                                         boss("frater", DEFAULT.frater).forGetter(Numbers::frater),
+                                        boss("bula", DEFAULT.bula).forGetter(Numbers::bula),
                                         boss("placeholder", DEFAULT.placeholder)
                                                 .forGetter(Numbers::placeholder))
                                 .apply(i, Numbers::new));

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -51,14 +52,18 @@ import org.slf4j.LoggerFactory;
  * Opens a new flat world, spawns a miniboss, runs commands and takes pictures, then quits. Does
  * nothing unless started with {@code :testbed:runBossShots}.
  *
- * <p>{@code slop.shots} is a list of steps separated by semicolons, each a tick and then a command
- * or {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
+ * <p>{@code slop.shots} is a list of steps separated by semicolons, or {@code @} and the path of a
+ * file with one, as a long list doesn't fit on a command line. Each is a tick and then a command or
+ * {@code shot <name>}, such as {@code 20 time set night;40 shot dark}. {@code measure <name>
  * <ticks>} logs how long frames take over those ticks and how much processor time they cost, and
  * {@code config <mod> <json>} writes and loads a mod's settings file. {@code menu <n>} opens the
  * block the player looks at and moves the first {@code n} hotbar items into its first slots, and
  * {@code gui <scale> <width> <height>} resizes the window and its screens. {@code point <x> <y>}
  * and {@code click <x> <y>} do that in the open screen, counted from its middle. {@code hud off}
- * hides the hud and the hand, {@code flashes off} turns off the game's flashes. {@code players <n>}
+ * hides the hud and the hand, {@code flashes off} turns off the game's flashes, {@code
+ * steady} keeps the camera still when the player is hurt or slowed, and shows the dark brightly.
+ * {@code view} and {@code film} are those of {@link Film}, {@code press} that of {@link Keys}.
+ * {@code players <n>}
  * shows that many other players in rows of five around 0, 0, who wear what the player wears, every
  * other one with slim arms; {@code inventory} opens the player's inventory and {@code close} any
  * screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z>
@@ -88,12 +93,23 @@ public final class BossShots implements ClientModInitializer {
         if (script.isBlank()) {
             return;
         }
+        if (script.startsWith("@")) {
+            script = read(script.substring(1));
+        }
         for (String step : script.split(";")) {
             String[] parts = step.strip().split(" ", 2);
             steps.merge(Integer.valueOf(parts[0]), parts[1], (a, b) -> a + "\n" + b);
         }
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> frame());
+    }
+
+    private static String read(String file) {
+        try {
+            return Files.readString(Path.of(file)).strip();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void tick(Minecraft game) {
@@ -106,6 +122,8 @@ public final class BossShots implements ClientModInitializer {
             return;
         }
         tick++;
+        Film.tick();
+        Keys.tick();
         for (int id : others) {
             if (game.level.getEntity(id) instanceof RemotePlayer other) {
                 move(other);
@@ -118,7 +136,7 @@ public final class BossShots implements ClientModInitializer {
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty() && measuring == null) {
+        if (steps.isEmpty() && measuring == null && !Film.busy()) {
             game.stop();
         }
     }
@@ -150,6 +168,9 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
+        if (Film.run(game, line) || Keys.run(game, line)) {
+            return;
+        }
         if (line.startsWith("measure ")) {
             String[] parts = line.split(" ");
             measuring = parts[1];
@@ -215,6 +236,11 @@ public final class BossShots implements ClientModInitializer {
             game.player.closeContainer();
         } else if (line.equals("inventory")) {
             game.setScreen(new InventoryScreen(game.player));
+        } else if (line.equals("steady")) {
+            game.options.damageTiltStrength().set(0.0);
+            game.options.bobView().set(false);
+            game.options.fovEffectScale().set(0.0);
+            game.options.gamma().set(1.0);
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {

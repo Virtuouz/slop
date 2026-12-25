@@ -33,8 +33,13 @@ public final class SetupGameTest implements FabricGameTest {
         ServerPlayer player = scene.player(0, 22);
         List<Boss> bosses =
                 Bosses.kinds().stream().map(kind -> scene.still(kind.name(), 0, 0)).toList();
+        double slowest =
+                Bosses.kinds().stream()
+                        .mapToDouble(kind -> kind.settings().arrivalSeconds())
+                        .max()
+                        .orElse(0);
         scene.after(
-                Scene.ARRIVED,
+                (int) (slowest * 20) + 5,
                 () -> {
                     for (Boss boss : bosses) {
                         BossKind kind = boss.kind();
