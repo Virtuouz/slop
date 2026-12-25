@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.gear.Gear;
+import io.github.virtuouz.slop.core.api.gear.GearLoot;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -35,7 +36,12 @@ public final class WeaponItems {
                 new WeaponGear());
         Gems.register();
         Network.register();
-        WeaponLootFunction.register();
+        GearLoot.register(
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapon"),
+                (request, level, random) ->
+                        WeaponRoller.roll(request, level.registryAccess(), random)
+                                .map(weapon ->
+                                        Enchanting.found(weapon, level.registryAccess(), random)));
         WeaponCommand.register();
         LootRequests.register(
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),

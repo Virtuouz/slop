@@ -1,12 +1,12 @@
-package io.github.virtuouz.slop.weapons.impl;
+package io.github.virtuouz.slop.core.impl.gear;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.gear.GearLoot;
 import io.github.virtuouz.slop.core.api.gear.score.TierRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
-import io.github.virtuouz.slop.weapons.SlopWeapons;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Registry;
@@ -18,11 +18,8 @@ import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunct
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
-/**
- * {@code slop_weapons:weapon} for loot tables: replaces the entry's item with a rolled weapon, or
- * with nothing if none can be made.
- */
-public final class WeaponLootFunction extends LootItemConditionalFunction {
+/** The loot function behind {@link GearLoot#register}. */
+public final class GearLootFunction extends LootItemConditionalFunction {
     private static final String ANY = "any";
 
     private static final Codec<TierRange> TIERS =
@@ -39,7 +36,7 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
                                                             + list),
                             range -> List.of(range.min(), range.max()));
 
-    private static final Codec<Optional<ResourceLocation>> WEAPON_TYPE =
+    private static final Codec<Optional<ResourceLocation>> ITEM_TYPE =
             Codec.STRING.comapFlatMap(
                     text -> {
                         if (text.equals(ANY)) {
@@ -47,65 +44,79 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
                         }
                         ResourceLocation id = ResourceLocation.tryParse(text);
                         return id == null
-                                ? DataResult.error(() -> "type: not a weapon type: " + text)
+                                ? DataResult.error(() -> "type: not an item type: " + text)
                                 : DataResult.success(Optional.of(id));
                     },
                     type -> type.map(ResourceLocation::toString).orElse(ANY));
 
-    private static final MapCodec<WeaponLootFunction> CODEC =
-            RecordCodecBuilder.mapCodec(i ->
-                    commonFields(i)
-                            .and(
-                                    i.group(
-                                            TIERS.fieldOf("tiers").forGetter(f -> f.tiers),
-                                            WEAPON_TYPE
-                                                    .optionalFieldOf("type", Optional.empty())
-                                                    .forGetter(f -> f.type),
-                                            ResourceLocation.CODEC
-                                                    .optionalFieldOf("named")
-                                                    .forGetter(f -> f.named)))
-                            .apply(i, WeaponLootFunction::new));
-
-    private static final LootItemFunctionType<WeaponLootFunction> TYPE =
-            new LootItemFunctionType<>(CODEC);
-
     private final TierRange tiers;
     private final Optional<ResourceLocation> type;
-
     private final Optional<ResourceLocation> named;
+    private final Registration registration;
 
-    private WeaponLootFunction(
+    private GearLootFunction(
+            Registration registration,
             List<LootItemCondition> conditions,
             TierRange tiers,
             Optional<ResourceLocation> type,
             Optional<ResourceLocation> named) {
         super(conditions);
+        this.registration = registration;
         this.tiers = tiers;
         this.type = type;
         this.named = named;
     }
 
-    static void register() {
-        Registry.register(
-                BuiltInRegistries.LOOT_FUNCTION_TYPE,
-                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapon"),
-                TYPE);
+    /** Each mod's function is a type of its own, so that it is written under its own ID. */
+    private static final class Registration {
+        private final GearLoot.Roller roller;
+        private LootItemFunctionType<GearLootFunction> type;
+
+        private Registration(GearLoot.Roller roller) {
+            this.roller = roller;
+        }
+    }
+
+    public static void register(ResourceLocation id, GearLoot.Roller roller) {
+        Registration registration = new Registration(roller);
+        MapCodec<GearLootFunction> codec =
+                RecordCodecBuilder.mapCodec(i ->
+                        commonFields(i)
+                                .and(
+                                        i.group(
+                                                TIERS.fieldOf("tiers").forGetter(f -> f.tiers),
+                                                ITEM_TYPE
+                                                        .optionalFieldOf("type", Optional.empty())
+                                                        .forGetter(f -> f.type),
+                                                ResourceLocation.CODEC
+                                                        .optionalFieldOf("named")
+                                                        .forGetter(f -> f.named)))
+                                .apply(
+                                        i,
+                                        (conditions, tiers, type, named) ->
+                                                new GearLootFunction(
+                                                        registration,
+                                                        conditions,
+                                                        tiers,
+                                                        type,
+                                                        named)));
+        registration.type = new LootItemFunctionType<>(codec);
+        Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, id, registration.type);
     }
 
     @Override
-    public LootItemFunctionType<WeaponLootFunction> getType() {
-        return TYPE;
+    public LootItemFunctionType<GearLootFunction> getType() {
+        return registration.type;
     }
 
     @Override
     protected ItemStack run(ItemStack stack, LootContext context) {
-        return WeaponRoller.roll(
+        return registration
+                .roller
+                .roll(
                         new LootRequest(tiers.min(), tiers.max(), type, Optional.empty(), named),
-                        context.getLevel().registryAccess(),
+                        context.getLevel(),
                         context.getRandom())
-                .map(weapon ->
-                        Enchanting.found(
-                                weapon, context.getLevel().registryAccess(), context.getRandom()))
                 .orElse(ItemStack.EMPTY);
     }
 }
