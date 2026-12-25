@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.virtuouz.slop.weapons.impl.Details;
 import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
@@ -39,6 +40,9 @@ public final class SlopWeaponsClient implements ClientModInitializer {
         Network.viewer(() -> Minecraft.getInstance().player);
         if (FabricLoader.getInstance().isModLoaded("slop_tooltips")) {
             SlopTooltipsSupport.register();
+        } else {
+            // Vanilla draws a line as long as it is, off the screen if need be.
+            Details.wrapWith(LineWrap::wrap);
         }
         KeyMapping skill =
                 KeyBindingHelper.registerKeyBinding(

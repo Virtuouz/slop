@@ -14,12 +14,16 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -361,6 +365,12 @@ public final class EnchantmentGameTest implements FabricGameTest {
                         && lines.contains("11.0")
                         && lines.contains("enchantment.minecraft.sharpness"),
                 lines);
+        int damage = lines.indexOf("tooltip.slop_weapons.enchanted_damage'");
+        helper.assertTrue(
+                damage > lines.indexOf("enchantment.minecraft.sharpness")
+                        && damage > lines.indexOf("enchantment.minecraft.knockback")
+                        && damage < lines.indexOf("item.modifiers.mainhand"),
+                "Not under the enchantments: " + lines);
         sword = weapon(WeaponItems.SWORD);
         Weapons.refresh(sword, helper.getLevel().registryAccess());
         sword.enchant(enchantment(helper, Enchantments.SMITE), 5);
@@ -370,6 +380,27 @@ public final class EnchantmentGameTest implements FabricGameTest {
                         && lines.contains("20.5"),
                 lines);
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anEnchantedWeaponsNameKeepsItsRarityColor(GameTestHelper helper) {
+        ItemStack sword = weapon(WeaponItems.SWORD, data("rare"));
+        sword.enchant(enchantment(helper, Enchantments.SHARPNESS), 1);
+        helper.assertTrue(nameColor(helper, sword) == 0x4F7BD9, "Not the rarity's color");
+        sword.set(DataComponents.CUSTOM_NAME, Component.literal("Mine"));
+        helper.assertTrue(
+                nameColor(helper, sword) == ChatFormatting.AQUA.getColor(),
+                "An anvil's name changed color");
+        helper.succeed();
+    }
+
+    /** The color the tooltip's first line draws its text in. */
+    private static int nameColor(GameTestHelper helper, ItemStack stack) {
+        return stack.getTooltipLines(
+                        Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
+                .getFirst()
+                .visit((style, text) -> Optional.of(style.getColor().getValue()), Style.EMPTY)
+                .orElseThrow();
     }
 
     private static String tooltip(GameTestHelper helper, ItemStack stack) {

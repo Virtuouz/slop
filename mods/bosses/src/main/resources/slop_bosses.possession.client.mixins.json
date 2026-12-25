@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.bosses.client.possession.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "HeldGuiMixin",
+    "HeldKeyboardMixin",
+    "HeldMinecraftMixin",
+    "HeldOutlineMixin",
+    "HiddenPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

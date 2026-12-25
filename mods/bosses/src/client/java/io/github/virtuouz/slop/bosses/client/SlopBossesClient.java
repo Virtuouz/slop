@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.bosses.LargeEntities;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
 import io.github.virtuouz.slop.bosses.client.hole.HoleClient;
+import io.github.virtuouz.slop.bosses.client.possession.ClientPossession;
 import io.github.virtuouz.slop.bosses.client.render.BossRenderers;
 import io.github.virtuouz.slop.bosses.client.render.EmberBallRenderer;
 import io.github.virtuouz.slop.bosses.client.render.PillarRenderer;
@@ -29,6 +30,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientSettings.load();
         ForceFieldClient.register();
+        ClientPossession.register();
         ClientScenes.register();
         ClientBeams.register();
         HoleClient.register();

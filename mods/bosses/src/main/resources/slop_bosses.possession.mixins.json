@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.bosses.possession.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PossessedDeathMessageMixin",
+    "PossessedEntityMixin",
+    "PossessedInputMixin",
+    "PossessedLeaveMixin",
+    "PossessedLivingMixin",
+    "PossessedPlayerMixin",
+    "PossessedServerPlayerMixin",
+    "PossessedTurtleEggMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

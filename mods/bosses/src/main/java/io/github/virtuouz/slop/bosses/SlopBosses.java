@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses;
 
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
+import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
@@ -15,6 +16,7 @@ import io.github.virtuouz.slop.bosses.net.JoinCheck;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.bosses.pillar.Pillars;
 import io.github.virtuouz.slop.bosses.placed.PlacedBlocks;
+import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
@@ -46,12 +48,14 @@ public final class SlopBosses implements ModInitializer {
         JoinCheck.register();
         ShakeMessage.register();
         ForceFields.register();
+        Possessions.register();
         PlacedBlocks.register();
         ArenaReset.register();
         Scenes.register();
         GreatBeams.register();
         BossMemory.register();
         BlackHoles.register();
+        DoomFight.register();
         SkyBreaks.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));

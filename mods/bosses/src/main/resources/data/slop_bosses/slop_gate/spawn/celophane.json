@@ -1,0 +1,7 @@
+{
+  "opens_when": { "fact": "minecraft:slain/ender_dragon" },
+  "hint": {
+    "translate": "gate.slop_bosses.celophane",
+    "fallback": "No star will fall while the dragon still flies"
+  }
+}
