@@ -3,7 +3,7 @@
 - A creative tab with spawn eggs for the seven mobs at every tier from Leather to Nether Star.
   Players without the mod can still join. The middle button on a tiered mob picks its egg.
 - The world remembers which minibosses were slain, by mob and rank, and each player which fights
-  they were in.
+  they were in. Titled ones are also remembered by title.
 - With Slop Combat installed, Netherite and Nether Star bosses take less damage, so that their
   fights last about as long as without it (`combat_health_percent` in `tiers`: 55 and 25), and the
   Charnel Titan's weak state is shorter.

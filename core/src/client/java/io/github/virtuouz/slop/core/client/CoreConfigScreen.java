@@ -12,22 +12,31 @@ final class CoreConfigScreen {
     static Screen create(Screen parent) {
         CoreConfig current = SlopCore.CONFIG.get();
         boolean[] debugLogging = {current.debugLogging()};
+        boolean[] gates = {current.gates()};
 
         ConfigBuilder builder =
                 ConfigBuilder.create()
                         .setParentScreen(parent)
                         .setTitle(Component.translatable("config.slop_core.title"))
-                        .setSavingRunnable(
-                                () -> SlopCore.CONFIG.save(new CoreConfig(debugLogging[0])));
-        builder.getOrCreateCategory(Component.translatable("config.slop_core.general"))
-                .addEntry(
-                        builder.entryBuilder()
-                                .startBooleanToggle(
-                                        Component.translatable("config.slop_core.debug_logging"),
-                                        current.debugLogging())
-                                .setDefaultValue(CoreConfig.DEFAULT.debugLogging())
-                                .setSaveConsumer(value -> debugLogging[0] = value)
-                                .build());
+                        .setSavingRunnable(() ->
+                                SlopCore.CONFIG.save(new CoreConfig(debugLogging[0], gates[0])));
+        var general =
+                builder.getOrCreateCategory(Component.translatable("config.slop_core.general"));
+        general.addEntry(
+                builder.entryBuilder()
+                        .startBooleanToggle(
+                                Component.translatable("config.slop_core.debug_logging"),
+                                current.debugLogging())
+                        .setDefaultValue(CoreConfig.DEFAULT.debugLogging())
+                        .setSaveConsumer(value -> debugLogging[0] = value)
+                        .build());
+        general.addEntry(
+                builder.entryBuilder()
+                        .startBooleanToggle(
+                                Component.translatable("config.slop_core.gates"), current.gates())
+                        .setDefaultValue(CoreConfig.DEFAULT.gates())
+                        .setSaveConsumer(value -> gates[0] = value)
+                        .build());
         return builder.build();
     }
 }

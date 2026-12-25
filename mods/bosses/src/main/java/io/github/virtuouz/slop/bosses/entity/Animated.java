@@ -16,6 +16,11 @@ public interface Animated {
     /** Goes up each time one starts, so that the same one twice in a row plays twice. */
     int animationSerial();
 
+    /** How fast it plays, 1 as made. */
+    default float animationPace() {
+        return 1;
+    }
+
     /** An animation repeated instead of standing and walking, or empty. */
     String loop();
 

@@ -1,8 +1,12 @@
 package io.github.virtuouz.slop.bosses.test;
 
+import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.egg.BossEggItem;
 import io.github.virtuouz.slop.bosses.egg.BossEggs;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.core.api.gate.Gates;
+import io.github.virtuouz.slop.core.api.memory.Facts;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
@@ -12,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -113,6 +118,29 @@ public final class SpawnEggGameTest implements FabricGameTest {
             dispenser.clearContent();
             level.removeBlock(at, false);
         }
+        done(helper, player, floor);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void anEggNeverAsksAGate(GameTestHelper helper) {
+        BlockPos floor = floor(helper);
+        ServerPlayer player = player(helper, GameType.CREATIVE);
+        MinecraftServer server = helper.getLevel().getServer();
+        Facts.world(server).clear(SlopBosses.id("slain/aveline"));
+        Facts.world(server).clear(SlopBosses.id("slain/ondine"));
+        check(
+                helper,
+                !Gates.check(server, Gates.spawnGate(Bosses.type("morwenna"))).open(),
+                "Morwenna's gate is closed");
+        BossEggItem morwenna =
+                BossEggs.all().stream()
+                        .filter(egg -> egg.kind().name().equals("morwenna"))
+                        .findFirst()
+                        .orElseThrow();
+        use(player, new ItemStack(morwenna), floor);
+        List<Boss> bosses = bosses(helper.getLevel(), floor);
+        check(helper, bosses.size() == 1, bosses.size() + " bosses through a closed gate");
+        bosses.forEach(Boss::discard);
         done(helper, player, floor);
     }
 
