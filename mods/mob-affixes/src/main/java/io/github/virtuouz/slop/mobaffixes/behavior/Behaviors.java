@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import io.github.virtuouz.slop.core.api.perf.Perf;
+import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
@@ -112,7 +114,7 @@ public final class Behaviors {
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOADED.clear());
-        ServerTickEvents.END_WORLD_TICK.register(Behaviors::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Parts.KEYWORDS.world(Behaviors::tick));
         ServerLivingEntityEvents.AFTER_DAMAGE.register(
                 (target, source, baseDamage, damage, blocked) ->
                         afterDamage(target, source, damage, blocked));
@@ -288,19 +290,67 @@ public final class Behaviors {
                     && level.isPositionEntityTicking(mob.blockPosition())) {
                 // A skull is small on purpose.
                 if (mob.tickCount % SIZE_CHECK_TICKS == 1 && !isSkull(mob)) {
-                    Sizes.grow(mob);
+                    Parts.SIZES.enter();
+                    try {
+                        Sizes.grow(mob);
+                    } finally {
+                        Parts.SIZES.exit();
+                    }
                 }
                 if (AffixedMobs.get(mob).tier().isMiniboss()) {
-                    Fight.tick(mob);
+                    Parts.BOSS_FIGHT.enter();
+                    try {
+                        Fight.tick(mob);
+                    } finally {
+                        Parts.BOSS_FIGHT.exit();
+                    }
                 }
-                forEach(mob, (behavior, values) -> behavior.tick(mob, values));
+                forEach(
+                        mob,
+                        (behavior, values) -> {
+                            Perf.Part part =
+                                    behavior instanceof MoveSet
+                                            ? Parts.TITLE_MOVES
+                                            : Parts.KEYWORDS;
+                            part.enter();
+                            try {
+                                behavior.tick(mob, values);
+                            } finally {
+                                part.exit();
+                            }
+                        });
                 // Given one anyway, such as by a command.
                 BoneShards.takeBows(mob);
-                AbilityMoves.tick(mob);
-                Bodies.tick(mob);
-                HitProxy.sync(mob);
-                Giants.trample(level, mob);
-                TierParticles.show(level, mob);
+                Parts.ABILITIES.enter();
+                try {
+                    AbilityMoves.tick(mob);
+                } finally {
+                    Parts.ABILITIES.exit();
+                }
+                Parts.BODIES.enter();
+                try {
+                    Bodies.tick(mob);
+                } finally {
+                    Parts.BODIES.exit();
+                }
+                Parts.HITBOXES.enter();
+                try {
+                    HitProxy.sync(mob);
+                } finally {
+                    Parts.HITBOXES.exit();
+                }
+                Parts.SIZES.enter();
+                try {
+                    Giants.trample(level, mob);
+                } finally {
+                    Parts.SIZES.exit();
+                }
+                Parts.PARTICLES.enter();
+                try {
+                    TierParticles.show(level, mob);
+                } finally {
+                    Parts.PARTICLES.exit();
+                }
             }
         }
     }
@@ -313,6 +363,16 @@ public final class Behaviors {
     }
 
     public static double outgoingDamageMultiplier(
+            Mob mob, LivingEntity victim, DamageSource source) {
+        Parts.DAMAGE.enter();
+        try {
+            return outgoingDamageMultiplierUnmeasured(mob, victim, source);
+        } finally {
+            Parts.DAMAGE.exit();
+        }
+    }
+
+    private static double outgoingDamageMultiplierUnmeasured(
             Mob mob, LivingEntity victim, DamageSource source) {
         if (mob == victim
                 || mob.level().isClientSide
@@ -328,6 +388,16 @@ public final class Behaviors {
     }
 
     private static void afterDamage(
+            LivingEntity target, DamageSource source, float damage, boolean blocked) {
+        Parts.DAMAGE.enter();
+        try {
+            afterDamageUnmeasured(target, source, damage, blocked);
+        } finally {
+            Parts.DAMAGE.exit();
+        }
+    }
+
+    private static void afterDamageUnmeasured(
             LivingEntity target, DamageSource source, float damage, boolean blocked) {
         if (!blocked && target instanceof Mob mob) {
             MoveSet.hurtWhileExposed(mob, source);
@@ -366,6 +436,15 @@ public final class Behaviors {
     }
 
     public static double incomingDamageMultiplier(Mob mob, DamageSource source) {
+        Parts.DAMAGE.enter();
+        try {
+            return incomingDamageMultiplierUnmeasured(mob, source);
+        } finally {
+            Parts.DAMAGE.exit();
+        }
+    }
+
+    private static double incomingDamageMultiplierUnmeasured(Mob mob, DamageSource source) {
         if (mob.level().isClientSide || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return 1;
         }

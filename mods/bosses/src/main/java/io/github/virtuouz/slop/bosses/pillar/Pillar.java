@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.pillar;
 
+import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.follower.Followers;
@@ -122,6 +123,15 @@ public class Pillar extends Entity {
         if (!(level() instanceof ServerLevel level)) {
             return;
         }
+        Parts.PILLARS.enter();
+        try {
+            tickMeasured(level);
+        } finally {
+            Parts.PILLARS.exit();
+        }
+    }
+
+    private void tickMeasured(ServerLevel level) {
         if (owner == null || spec == null || owner.isRemoved() || !owner.isAlive()) {
             discard();
             return;

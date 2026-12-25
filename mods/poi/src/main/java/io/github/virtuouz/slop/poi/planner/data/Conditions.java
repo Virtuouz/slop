@@ -134,7 +134,61 @@ public final class Conditions {
         return false;
     }
 
+    /** A condition on the laid out room, false while there is none. */
+    private static <V> void space(
+            String name,
+            Codec<V> codec,
+            Check.Looks looks,
+            Function<V, Predicate<Place.Space>> test) {
+        register(
+                name,
+                codec,
+                value -> {
+                    Predicate<Place.Space> holds = test.apply(value);
+                    return check(
+                            looks,
+                            List.of(),
+                            place -> place.space() != null && holds.test(place.space()));
+                });
+    }
+
+    /** Both ends included, either may be left out, and below the entrance is less than 0. */
+    private static final Codec<IntRange> FLOORS =
+            Fields.strict(
+                    RecordCodecBuilder.mapCodec(instance ->
+                            instance.group(
+                                            Fields.optional(Codec.intRange(-16, 16), "min", -16)
+                                                    .forGetter(IntRange::min),
+                                            Fields.optional(Codec.intRange(-16, 16), "max", 16)
+                                                    .forGetter(IntRange::max))
+                                    .apply(instance, IntRange::new)));
+
+    private static boolean in(IntRange range, int value) {
+        return value >= range.min() && value <= range.max();
+    }
+
     static {
+        space("floor", FLOORS, Check.Looks.AT_THE_FLOOR, range -> room -> in(range, room.floor()));
+        space(
+                "area",
+                IntRange.open(),
+                Check.Looks.AT_THE_ROOM,
+                range -> room -> in(range, room.width() * room.length()));
+        space(
+                "height",
+                IntRange.open(),
+                Check.Looks.AT_THE_ROOM,
+                range -> room -> in(range, room.height()));
+        space(
+                "outer_wall",
+                Codec.BOOL,
+                Check.Looks.AT_THE_ROOM,
+                wanted -> room -> room.outerWall() == wanted);
+        space(
+                "largest_room",
+                Codec.BOOL,
+                Check.Looks.AT_THE_ROOM,
+                wanted -> room -> room.largest() == wanted);
         register("zone", ZONE.listOf(1, 4), zones -> place -> zones.contains(place.spot().zone()));
         register(
                 "depth",

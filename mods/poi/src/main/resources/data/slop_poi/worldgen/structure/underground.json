@@ -1,0 +1,8 @@
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:underground",
+  "biomes": "#slop_poi:has_place/underground",
+  "step": "underground_structures",
+  "terrain_adaptation": "bury",
+  "spawn_overrides": {}
+}

@@ -13,7 +13,6 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -25,15 +24,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.enchantment.EnchantmentInstance;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 
 public final class WeaponItemGameTest implements FabricGameTest {
@@ -159,48 +155,6 @@ public final class WeaponItemGameTest implements FabricGameTest {
                     "The broken data is kept as it was for score " + score);
         }
         helper.succeed();
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE)
-    public void noEnchantments(GameTestHelper helper) {
-        var sharpness =
-                helper.getLevel()
-                        .registryAccess()
-                        .lookupOrThrow(Registries.ENCHANTMENT)
-                        .getOrThrow(Enchantments.SHARPNESS);
-        ItemStack book =
-                EnchantedBookItem.createForEnchantment(new EnchantmentInstance(sharpness, 3));
-        withPlayer(
-                helper,
-                player -> {
-                    for (Item item :
-                            List.of(WeaponItems.SWORD, WeaponItems.DAGGER, WeaponItems.HAMMER)) {
-                        ItemStack stack = weapon(item, data(0.5, null, "bone"));
-                        helper.assertFalse(stack.isEnchantable(), "Enchanting table");
-                        helper.assertFalse(sharpness.value().canEnchant(stack), "In a tag");
-
-                        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-                        command(helper, player, "enchant @s minecraft:sharpness 1");
-                        helper.assertFalse(
-                                player.getMainHandItem().isEnchanted(), "/enchant worked");
-
-                        for (GameType mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
-                            player.setGameMode(mode);
-                            helper.assertTrue(
-                                    anvil(player, stack, book).isEmpty(), "Anvil " + mode);
-                            ItemStack enchanted = stack.copy();
-                            enchanted.enchant(sharpness, 1);
-                            helper.assertTrue(
-                                    anvil(player, stack, enchanted).isEmpty(),
-                                    "Anvil with an enchanted weapon " + mode);
-                        }
-
-                        ItemStack forced = stack.copy();
-                        forced.enchant(sharpness, 5);
-                        Weapons.refresh(forced, player.registryAccess());
-                        helper.assertFalse(forced.isEnchanted(), "Forced enchantment stays");
-                    }
-                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

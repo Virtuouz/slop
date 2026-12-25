@@ -1,3 +1,7 @@
 {
-  "values": ["slop_bosses:black_flame", "slop_bosses:drowned_hands"]
+  "values": [
+    "slop_bosses:black_flame",
+    "slop_bosses:drowned_hands",
+    "slop_bosses:great_beam"
+  ]
 }

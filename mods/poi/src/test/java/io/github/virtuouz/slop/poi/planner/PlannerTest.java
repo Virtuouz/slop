@@ -152,9 +152,11 @@ class PlannerTest {
                                                 0, 1, RoomMap.Mark.LOCKED, Optional.of(0))),
                                 List.of(0, 1)),
                         List.of(new Volume("tower", box)),
-                        List.of(new Room(0, box)),
-                        List.of(new Door(0, 1, box, Facing.EAST)),
-                        List.of(new Stairs("spiral", box, Facing.WEST)),
+                        List.of(new Room(0, box, -1, List.of(Facing.NORTH))),
+                        List.of(
+                                new Door(
+                                        0, 1, RoomMap.Mark.LOCKED, box, List.of(box), Facing.EAST)),
+                        List.of(new Stairs(1, 0, RoomMap.Mark.SECRET, "spiral", box, Facing.WEST)),
                         List.of(new Opening("window", box, Facing.NORTH)),
                         List.of(
                                 new Marker(

@@ -18,6 +18,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param gemChests loot tables that may hold a gem
  * @param rerollMaterials how many items a re-roll takes
  * @param rerollLevels how many levels a re-roll takes
+ * @param foundEnchantLevels found weapons are enchanted as at an enchanting table of this level; 0,
+ *     the default, leaves them plain
  */
 public record WeaponConfig(
         double powerScale,
@@ -27,7 +29,8 @@ public record WeaponConfig(
         List<ResourceLocation> gemChests,
         int rerollMaterials,
         int rerollLevels,
-        OtherWeapons otherWeapons) {
+        OtherWeapons otherWeapons,
+        int foundEnchantLevels) {
     private static final int GEMS_PER_WEAPON = 2;
     private static final int ACTIVE_GEMS = 2;
     private static final List<ResourceLocation> CHESTS =
@@ -52,7 +55,8 @@ public record WeaponConfig(
                 CHESTS,
                 REROLL_MATERIALS,
                 REROLL_LEVELS,
-                OtherWeapons.DEFAULT);
+                OtherWeapons.DEFAULT,
+                0);
     }
 
     /** With the usual settings for other weapons. */
@@ -72,7 +76,8 @@ public record WeaponConfig(
                 gemChests,
                 rerollMaterials,
                 rerollLevels,
-                OtherWeapons.DEFAULT);
+                OtherWeapons.DEFAULT,
+                0);
     }
 
     /** With the usual gem settings. */
@@ -85,7 +90,8 @@ public record WeaponConfig(
                 CHESTS,
                 rerollMaterials,
                 rerollLevels,
-                OtherWeapons.DEFAULT);
+                OtherWeapons.DEFAULT,
+                0);
     }
 
     public static final Codec<WeaponConfig> CODEC =
@@ -131,7 +137,12 @@ public record WeaponConfig(
                                                     "other_weapons",
                                                     OtherWeapons.CODEC,
                                                     OtherWeapons.DEFAULT)
-                                            .forGetter(WeaponConfig::otherWeapons))
+                                            .forGetter(WeaponConfig::otherWeapons),
+                                    Settings.setting(
+                                                    "found_enchant_levels",
+                                                    Codec.intRange(0, 50),
+                                                    0)
+                                            .forGetter(WeaponConfig::foundEnchantLevels))
                             .apply(i, WeaponConfig::new));
 
     private static ConfigFile<WeaponConfig> file;

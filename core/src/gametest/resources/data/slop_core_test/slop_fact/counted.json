@@ -1,0 +1,5 @@
+{
+  "signal": "slop_core_test:thing",
+  "where": { "kind": "counted" },
+  "facts": ["{what.namespace}:seen/{what.path}", "slop_core_test:any"]
+}
