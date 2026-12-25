@@ -18,7 +18,7 @@
               "function": "slop_armor:gem",
               "gems": [
                 "slop_armor:shared_vein",
-                "slop_armor:marrow_shell"
+                "slop_armor:patient_shell"
               ]
             }
           ]

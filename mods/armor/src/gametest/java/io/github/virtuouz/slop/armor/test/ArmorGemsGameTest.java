@@ -8,8 +8,8 @@ import io.github.virtuouz.slop.armor.impl.gem.Coffin;
 import io.github.virtuouz.slop.armor.impl.gem.GallowsThread;
 import io.github.virtuouz.slop.armor.impl.gem.GemItem;
 import io.github.virtuouz.slop.armor.impl.gem.Leap;
-import io.github.virtuouz.slop.armor.impl.gem.MarrowShell;
 import io.github.virtuouz.slop.armor.impl.gem.Patience;
+import io.github.virtuouz.slop.armor.impl.gem.PatientShell;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.gear.Gear;
@@ -156,18 +156,18 @@ public final class ArmorGemsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
     public void platesGrowInPeaceAndEachTakesAThirdOffOneHit(GameTestHelper helper) {
-        ServerPlayer player = wearing(helper, "marrow_shell");
+        ServerPlayer player = wearing(helper, "patient_shell");
         Mob husk = mob(helper, EntityType.HUSK);
         helper.runAfterDelay(
-                50, () -> helper.assertTrue(MarrowShell.plates(player) == 0, "Too early"));
+                50, () -> helper.assertTrue(PatientShell.plates(player) == 0, "Too early"));
         helper.runAfterDelay(
                 200,
                 () -> {
-                    helper.assertTrue(MarrowShell.plates(player) == 3, "Not three plates");
+                    helper.assertTrue(PatientShell.plates(player) == 3, "Not three plates");
                     near(helper, lost(player, player.damageSources().magic(), 9), 9, "No hit");
                     for (int left = 2; left >= 0; left--) {
                         near(helper, lost(player, hit(husk), 9), 6, "With a plate");
-                        helper.assertTrue(MarrowShell.plates(player) == left, "Plates left");
+                        helper.assertTrue(PatientShell.plates(player) == left, "Plates left");
                     }
                     near(helper, lost(player, hit(husk), 9), 9, "Without one");
                     done(helper, player);
@@ -176,7 +176,7 @@ public final class ArmorGemsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
     public void everyAttackBreaksThePlatesAlsoAMiss(GameTestHelper helper) {
-        ServerPlayer player = wearing(helper, "marrow_shell");
+        ServerPlayer player = wearing(helper, "patient_shell");
         helper.runAfterDelay(
                 70,
                 () -> {
@@ -184,18 +184,18 @@ public final class ArmorGemsGameTest implements FabricGameTest {
                     player.connection.handleUseItem(
                             new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, 1, 0, 0));
                     swing(player);
-                    helper.assertTrue(MarrowShell.plates(player) == 1, "Using is no attack");
+                    helper.assertTrue(PatientShell.plates(player) == 1, "Using is no attack");
                 });
         helper.runAfterDelay(
                 80,
                 () -> {
                     swing(player);
-                    helper.assertTrue(MarrowShell.plates(player) == 0, "A miss");
+                    helper.assertTrue(PatientShell.plates(player) == 0, "A miss");
                 });
         helper.runAfterDelay(
                 150,
                 () -> {
-                    helper.assertTrue(MarrowShell.plates(player) == 1, "None grew again");
+                    helper.assertTrue(PatientShell.plates(player) == 1, "None grew again");
                     Arrow arrow =
                             new Arrow(
                                     helper.getLevel(),
@@ -204,15 +204,15 @@ public final class ArmorGemsGameTest implements FabricGameTest {
                                     new ItemStack(Items.BOW));
                     arrow.setDeltaMovement(0, 1, 0);
                     helper.getLevel().addFreshEntity(arrow);
-                    helper.assertTrue(MarrowShell.plates(player) == 0, "A shot");
+                    helper.assertTrue(PatientShell.plates(player) == 0, "A shot");
                     arrow.discard();
                 });
         helper.runAfterDelay(
                 220,
                 () -> {
-                    helper.assertTrue(MarrowShell.plates(player) == 1, "None grew a third time");
+                    helper.assertTrue(PatientShell.plates(player) == 1, "None grew a third time");
                     CombatSignals.SWING.invoker().onSwing(player, false);
-                    helper.assertTrue(MarrowShell.plates(player) == 0, "The engine's swing");
+                    helper.assertTrue(PatientShell.plates(player) == 0, "The engine's swing");
                     done(helper, player);
                 });
     }
@@ -477,7 +477,7 @@ public final class ArmorGemsGameTest implements FabricGameTest {
         for (String name :
                 List.of(
                         "dead_mans_leap",
-                        "marrow_shell",
+                        "patient_shell",
                         "old_grudge",
                         "coffin_sleep",
                         "spiders_patience",
@@ -554,7 +554,7 @@ public final class ArmorGemsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void theServersLimitIsWhatOthersShow(GameTestHelper helper) {
-        ServerPlayer player = wearing(helper, "old_grudge", "marrow_shell");
+        ServerPlayer player = wearing(helper, "old_grudge", "patient_shell");
         var settings = GearSettings.synced().orElseThrow();
         try {
             settings.receive(new GearSettings(1));

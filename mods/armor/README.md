@@ -122,7 +122,7 @@ you fight and never prevents death. At most two work at once on everything you w
 | Gem | What it does |
 |---|---|
 | Dead Man's Leap | You can jump once more in the air. Until you stand again, every hit on you does 25% more. It doesn't break a fall: the way down before the leap still counts |
-| Marrow Shell | For every 3 s without attacking a plate grows around you, up to three. Each takes a third off one hit. Your own attack breaks them all, also a miss or a shot |
+| Patient Shell | For every 3 s without attacking a plate grows around you, up to three. Each takes a third off one hit. Your own attack breaks them all, also a miss or a shot |
 | Old Grudge | Whoever hit you last does 30% less to you for 6 s, and meanwhile everyone else 15% more |
 | Coffin Sleep | Sneak twice quickly: you stand stiff for 2 s, can't move, strike or use anything, and hits do 60% less. Then it rests 12 s. Whatever grabs or possesses you wakes you |
 | Spider's Patience | Sneak against a wall in the air to cling to it, and jump to leap off. You have 3 s until you stand again, and each hold costs at least one |
@@ -146,10 +146,10 @@ you fight and never prevents death. At most two work at once on everything you w
 | Ancient city, bastion treasure room, end city, stronghold library | 10% | All |
 | Mineshaft | 5% | Spider's Patience |
 | Desert pyramid | 8% | Coffin Sleep, Dead Man's Leap |
-| Dungeon, nether fortress | 6% | Marrow Shell, Dead Man's Leap |
+| Dungeon, nether fortress | 6% | Patient Shell, Dead Man's Leap |
 | Pillager outpost, jungle temple | 8% | Swallowed Arrow, Old Grudge |
 | Woodland mansion, a shipwreck's treasure | 10% | Gallows Thread, Old Grudge |
-| Other bastion chests | 5% | Shared Vein, Marrow Shell |
+| Other bastion chests | 5% | Shared Vein, Patient Shell |
 
 `/sloparmor gem <gem> [place]` (operators) sets one in the armor you hold.
 
@@ -261,14 +261,14 @@ actions work. Armor adds:
 **Gems** are `data/<pack>/slop_armor/gem/<name>.json`:
 
 ```json
-{ "behavior": { "type": "slop_armor:marrow_shell", "seconds": 3, "plates": 3, "part": 0.3333 },
+{ "behavior": { "type": "slop_armor:patient_shell", "seconds": 3, "plates": 3, "part": 0.3333 },
   "color": "#E6D48A", "weight": 10, "model": 2, "slots": ["head", "chest", "legs", "feet"] }
 ```
 
 | `behavior` (`slop_armor:`) | Numbers |
 |---|---|
 | `dead_mans_leap` | `speed` (blocks a tick), `more_damage` |
-| `marrow_shell` | `seconds`, `plates`, `part` |
+| `patient_shell` | `seconds`, `plates`, `part` |
 | `old_grudge` | `seconds`, `less`, `more` |
 | `coffin_sleep` | `seconds`, `less`, `rest` |
 | `spiders_patience` | `seconds`, `up`, `away` (blocks a tick) |

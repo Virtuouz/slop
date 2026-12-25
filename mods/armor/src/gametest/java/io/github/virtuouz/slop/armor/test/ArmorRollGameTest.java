@@ -197,7 +197,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void gemsBeyondTheNewSlotsBreakTheLastFirst(GameTestHelper helper) {
         List<ResourceLocation> gems =
-                List.of(SlopArmor.id("marrow_shell"), SlopArmor.id("old_grudge"));
+                List.of(SlopArmor.id("patient_shell"), SlopArmor.id("old_grudge"));
         withPlayer(
                 helper,
                 player -> {
@@ -210,7 +210,7 @@ public final class ArmorRollGameTest implements FabricGameTest {
                                         rolled(
                                                 Items.IRON_HELMET,
                                                 "{rarity:'slop_armor:legendary',"
-                                                        + "gems:['slop_armor:marrow_shell',"
+                                                        + "gems:['slop_armor:patient_shell',"
                                                         + "'slop_armor:old_grudge']}"));
                         anvil.getSlot(1).set(new ItemStack(Items.AMETHYST_SHARD, 8));
                         anvil.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);

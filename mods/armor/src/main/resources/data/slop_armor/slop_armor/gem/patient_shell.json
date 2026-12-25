@@ -1,6 +1,6 @@
 {
   "behavior": {
-    "type": "slop_armor:marrow_shell",
+    "type": "slop_armor:patient_shell",
     "seconds": 3,
     "plates": 3,
     "part": 0.3333

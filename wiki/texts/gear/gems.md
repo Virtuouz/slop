@@ -19,7 +19,7 @@ You can hold a two-handed weapon in one hand, and so one in each hand. It works 
 ## dead_mans_leap
 A pale green drop with two strokes that point up. Jump once more in the air. Until you stand again, every hit on you does {more_damage%} more, and the fall before the leap still counts. Found in desert pyramids, dungeons and nether fortresses.
 
-## marrow_shell
+## patient_shell
 A straw-colored hexagon, plate within plate. Every {seconds} s without attacking a plate grows around you, up to {plates}. Each takes a third off one hit. Any attack of yours breaks them all, even one that misses. Found in dungeons, nether fortresses and bastions.
 
 ## old_grudge

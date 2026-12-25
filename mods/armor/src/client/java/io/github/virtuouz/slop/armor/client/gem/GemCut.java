@@ -11,7 +11,7 @@ enum GemCut {
     OCTAGON(0.65F, -1, 1, -0.7F, 1, 0.7F, 0.65F, 1),
     /** Dead Man's Leap: a drop that points up. */
     DROP(0.18F, -1, 0.72F, -0.2F, 0.88F, 0.4F, 0.45F, 1),
-    /** Marrow Shell. */
+    /** Patient Shell. */
     HEXAGON(0.55F, -0.92F, 1, -0.08F, 1, 0.08F, 0.55F, 0.92F),
     /** Old Grudge: a square on its corner. */
     DIAMOND(0.12F, -1, 1, -0.12F, 1, 0.12F, 0.12F, 1),

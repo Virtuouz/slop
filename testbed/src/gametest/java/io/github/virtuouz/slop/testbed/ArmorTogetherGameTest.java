@@ -5,7 +5,7 @@ import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.gem.Coffin;
 import io.github.virtuouz.slop.armor.impl.gem.GallowsThread;
-import io.github.virtuouz.slop.armor.impl.gem.MarrowShell;
+import io.github.virtuouz.slop.armor.impl.gem.PatientShell;
 import io.github.virtuouz.slop.bosses.possession.PossessionTypes;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.combat.impl.Swings;
@@ -129,24 +129,24 @@ public final class ArmorTogetherGameTest implements FabricGameTest {
                 player,
                 EquipmentSlot.CHEST,
                 Items.IRON_CHESTPLATE,
-                "slop_armor:marrow_shell",
+                "slop_armor:patient_shell",
                 "slop_armor:coffin_sleep");
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         helper.runAfterDelay(
                 75,
                 () -> {
-                    helper.assertTrue(MarrowShell.plates(player) == 1, "No plate");
+                    helper.assertTrue(PatientShell.plates(player) == 1, "No plate");
                     helper.assertTrue(Coffin.sleep(player), "Doesn't sleep");
                     helper.assertFalse(
                             Swings.attack(player, 1, AttackMessage.LIGHT), "Swings in their sleep");
-                    helper.assertTrue(MarrowShell.plates(player) == 1, "Refused, but it counted");
+                    helper.assertTrue(PatientShell.plates(player) == 1, "Refused, but it counted");
                 });
         helper.runAfterDelay(
                 125,
                 () -> {
                     helper.assertTrue(
                             Swings.attack(player, 2, AttackMessage.LIGHT), "Can't swing awake");
-                    helper.assertTrue(MarrowShell.plates(player) == 0, "The plates hold");
+                    helper.assertTrue(PatientShell.plates(player) == 0, "The plates hold");
                     helper.getLevel().getServer().getPlayerList().remove(player);
                     helper.succeed();
                 });

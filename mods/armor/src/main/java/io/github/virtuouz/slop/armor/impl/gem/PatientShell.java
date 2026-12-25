@@ -22,21 +22,21 @@ import net.minecraft.world.damagesource.DamageSource;
  * @param plates the most at a time, in whole ones
  * @param part what one plate takes off a hit
  */
-public record MarrowShell(double seconds, double plates, double part) implements GemBehavior {
-    public static final ResourceLocation ID = SlopArmor.id("marrow_shell");
-    static final MapCodec<MarrowShell> CODEC =
+public record PatientShell(double seconds, double plates, double part) implements GemBehavior {
+    public static final ResourceLocation ID = SlopArmor.id("patient_shell");
+    static final MapCodec<PatientShell> CODEC =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(
                                     DataCodecs.number("seconds", 0.5, 60)
                                             .fieldOf("seconds")
-                                            .forGetter(MarrowShell::seconds),
+                                            .forGetter(PatientShell::seconds),
                                     DataCodecs.number("plates", 1, 10)
                                             .fieldOf("plates")
-                                            .forGetter(MarrowShell::plates),
+                                            .forGetter(PatientShell::plates),
                                     DataCodecs.number("part", 0, 0.9)
                                             .fieldOf("part")
-                                            .forGetter(MarrowShell::part))
-                            .apply(i, MarrowShell::new));
+                                            .forGetter(PatientShell::part))
+                            .apply(i, PatientShell::new));
 
     @Override
     public ResourceLocation type() {

@@ -25,7 +25,7 @@ public final class ArmorGems {
     /** Before any data is read. */
     public static void register() {
         GemBehaviors.register(Leap.ID, Leap.CODEC);
-        GemBehaviors.register(MarrowShell.ID, MarrowShell.CODEC);
+        GemBehaviors.register(PatientShell.ID, PatientShell.CODEC);
         GemBehaviors.register(OldGrudge.ID, OldGrudge.CODEC);
         GemBehaviors.register(Coffin.ID, Coffin.CODEC);
         GemBehaviors.register(Patience.ID, Patience.CODEC);
@@ -48,7 +48,7 @@ public final class ArmorGems {
 
     private static void tick(ServerPlayer player) {
         List<GemBehavior> gems = atWork(player);
-        Optional<MarrowShell> shell = find(gems, MarrowShell.class);
+        Optional<PatientShell> shell = find(gems, PatientShell.class);
         if (shell.isEmpty() && !GemState.known(player)) {
             return;
         }

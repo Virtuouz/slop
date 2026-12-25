@@ -14,7 +14,7 @@
       "predicate": {
         "slop_armor:gem": 0.02
       },
-      "model": "slop_armor:item/gem_marrow_shell"
+      "model": "slop_armor:item/gem_patient_shell"
     },
     {
       "predicate": {

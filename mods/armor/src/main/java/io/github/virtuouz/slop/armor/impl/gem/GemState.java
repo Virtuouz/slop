@@ -21,7 +21,7 @@ final class GemState {
 
     float fallen;
 
-    /** Marrow Shell: the plates, and the ticks since the last attack or change. */
+    /** Patient Shell: the plates, and the ticks since the last attack or change. */
     int plates;
 
     int calm;

@@ -1,6 +1,6 @@
 # Unreleased
 
-- Eight gems for armor: Dead Man's Leap, Marrow Shell, Old Grudge, Coffin Sleep, Spider's Patience,
+- Eight gems for armor: Dead Man's Leap, Patient Shell, Old Grudge, Coffin Sleep, Spider's Patience,
   Swallowed Arrow, Gallows Thread and Shared Vein. Each is a stone with its own cut and color. They
   are found in chests, and everyone sees them on your armor. `/sloparmor gem` sets one without a
   bench.

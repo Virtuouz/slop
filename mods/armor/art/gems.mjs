@@ -57,7 +57,7 @@ top.forEach((row, y) => [...row].forEach((c, x) => set(40 + x, y, Array(3).fill(
 const inside = [
     // Dead Man's Leap: two strokes upwards.
     ['22255222', '22555522', '25522552', '55255255', '22555522', '25522552', '55222255', '32222223'],
-    // Marrow Shell: plates in one another.
+    // Patient Shell: plates in one another.
     ['32444423', '24111142', '41333314', '41355314', '41355314', '41333314', '24111142', '32444423'],
     // Old Grudge: an ember that never went out.
     ['31133113', '11311311', '13155131', '31555513', '31555513', '13155131', '11311311', '31133113'],
@@ -131,7 +131,7 @@ save('entity/gem_setting.png', SIZE, pixels);
 const cuts = {
     gem: [[0.65, -1], [1, -0.7], [1, 0.7], [0.65, 1]],
     gem_dead_mans_leap: [[0.18, -1], [0.72, -0.2], [0.88, 0.4], [0.45, 1]],
-    gem_marrow_shell: [[0.55, -0.92], [1, -0.08], [1, 0.08], [0.55, 0.92]],
+    gem_patient_shell: [[0.55, -0.92], [1, -0.08], [1, 0.08], [0.55, 0.92]],
     gem_old_grudge: [[0.12, -1], [1, -0.12], [1, 0.12], [0.12, 1]],
     gem_coffin_sleep: [[0.45, -1], [0.85, -0.4], [0.68, 0.35], [0.48, 1]],
     gem_spiders_patience: [[0.41, -1], [1, -0.41], [1, 0.41], [0.41, 1]],
