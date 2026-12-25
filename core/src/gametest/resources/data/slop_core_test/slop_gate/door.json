@@ -1,0 +1,4 @@
+{
+  "opens_when": { "fact": "slop_core_test:door_key" },
+  "hint": "The door waits for its key"
+}

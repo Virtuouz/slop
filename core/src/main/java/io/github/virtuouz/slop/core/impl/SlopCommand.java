@@ -19,7 +19,8 @@ public final class SlopCommand {
                         .then(
                                 Commands.literal("reload")
                                         .executes(context -> reload(context.getSource())))
-                        .then(FactCommand.create()));
+                        .then(FactCommand.create())
+                        .then(GateCommand.create()));
     }
 
     private static int reload(CommandSourceStack source) {
