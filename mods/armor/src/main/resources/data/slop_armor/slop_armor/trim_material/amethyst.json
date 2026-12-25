@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:amethyst",
+  "when": {"type": "slop_armor:full_health"},
+  "lingers": 3
+}

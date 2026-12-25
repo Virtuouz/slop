@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:quartz",
+  "when": {"type": "slop_armor:in_dimension", "dimensions": ["minecraft:the_nether", "minecraft:the_end"]},
+  "lingers": 3
+}

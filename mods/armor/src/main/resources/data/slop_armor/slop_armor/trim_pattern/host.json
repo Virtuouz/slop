@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:host",
+  "rule": {"type": "slop_armor:share_potions", "more": [0.4, 0.6, 0.8, 1, 1.2], "share": 0.5, "blocks": 8}
+}

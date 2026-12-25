@@ -151,7 +151,8 @@ public final class GearTooltip {
                 Util.makeDescriptionId("gem", gem), gem.toString());
     }
 
-    private static Component describe(EffectData effect, double strength) {
+    /** What an effect does at this strength, in one line. */
+    public static Component describe(EffectData effect, double strength) {
         if (effect.oneHanded()) {
             return Component.translatable("tooltip.slop_weapons.one_handed");
         }

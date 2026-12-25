@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:diamond",
+  "when": {"type": "slop_armor:below", "height": 0},
+  "lingers": 3
+}
