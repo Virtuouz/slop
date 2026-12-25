@@ -3,7 +3,10 @@
   "package": "io.github.virtuouz.slop.bosses.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraMixin"
+    "CameraMixin",
+    "ForceFieldMoveMixin",
+    "SkyCloudsMixin",
+    "SkyCloudColorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,0 +1,2 @@
+{ "category": "defense", "count": { "max": 1 },
+  "requires": [{ "end_of_main_route": true }] }

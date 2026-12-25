@@ -82,7 +82,11 @@ public final class MapText {
                 .append(' ')
                 .append(fact.zone().name().toLowerCase(Locale.ROOT))
                 .append(String.format(Locale.ROOT, " %.2f", fact.depth()));
-        map.spots().get(spot).room().ifPresent(room -> text.append(' ').append(room));
+        // Without the namespace, to keep the picture readable.
+        map.spots()
+                .get(spot)
+                .room()
+                .ifPresent(room -> text.append(' ').append(room.substring(room.indexOf(':') + 1)));
         text.append('\n');
     }
 }

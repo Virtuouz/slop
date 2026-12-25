@@ -8,9 +8,15 @@ The base for five bosses of their own. None has its fight yet. Ondine has her mo
   back to their place when nobody is left. A fight goes on after a restart.
 - Large bodies have several hitboxes that move with them.
 - Numbers are in `config/slop_bosses.json`.
+- `/slop_bosses reset`, for admins: clears what players built in an area such as the End's main
+  island, after a preview and a confirmation. Nothing does it by itself.
+- From now on the mod remembers which blocks players placed.
 - Celophane has the size and hitboxes of her model: she bows in her weak state until her face is
   in reach, and takes her farewell before she dies.
 - With Slop Combat they have a stagger bar. Without it, everything else works.
+- Force fields, places that pull, push or lift, for the fights to come. `/slop_bosses field place slop_bosses:doom` tries one.
+- Followers: creatures that fight beside a boss, take turns, and can be revived. The placeholder
+  boss has two for trying them out.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files. Nothing plays one by itself yet.
-- A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The scene
-  `slop_bosses:sky_break` shows it.
+- A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
+  fade away while it is broken. The scene `slop_bosses:sky_break` shows it.

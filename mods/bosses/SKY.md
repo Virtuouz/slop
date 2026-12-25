@@ -63,9 +63,16 @@ SkyLayers.register(ResourceLocation.fromNamespaceAndPath("mymod", "eye"), frame 
 
 A layer is not drawn for a break in the air, or with a shader pack.
 
+## Clouds
+
+While a break in the sky is there, the clouds of the players who see it are gone: they fade out as
+the sky cracks and back in once it has closed, or its scene has ended or was stopped. A break in the
+air leaves them. This holds for the game's clouds and Sodium's. Clouds that a shader pack draws
+itself stay.
+
 ## Shader mods and Sodium
 
 The breaks of the sky are drawn right after the game's sky with the game's own shaders, so the
-world and the clouds are in front of them. With Sodium nothing changes. With a shader pack in use
+world is in front of them. With Sodium nothing changes. With a shader pack in use
 (Iris) they are drawn after the world, beyond the farthest blocks, in plain colors: the night
 behind is one color with its bright stars, and there is no layer.

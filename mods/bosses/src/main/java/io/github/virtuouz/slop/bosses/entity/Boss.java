@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.fight.Loot;
+import io.github.virtuouz.slop.bosses.follower.Followers;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
@@ -101,6 +102,7 @@ public class Boss extends Monster implements Animated {
     private final BossKind kind;
     private final BossBehavior behavior;
     private final Fight fight = new Fight();
+    private final Followers followers;
     private final List<BossPart> parts = new ArrayList<>();
     private final List<BossProp> props = new ArrayList<>();
     // Where parts are now and where they are going, for those a fight has moved.
@@ -151,6 +153,7 @@ public class Boss extends Monster implements Animated {
         super(type, level);
         kind = Bosses.kind(type);
         behavior = kind.behavior().get();
+        followers = new Followers(this);
         setPersistenceRequired();
     }
 
@@ -185,6 +188,11 @@ public class Boss extends Monster implements Animated {
 
     public Fight fight() {
         return fight;
+    }
+
+    /** The creatures that belong to it. */
+    public Followers followers() {
+        return followers;
     }
 
     @Override
@@ -394,6 +402,7 @@ public class Boss extends Monster implements Animated {
         getNavigation().stop();
         teleportTo(to.x, to.y, to.z);
         entityData.set(JUMPS, entityData.get(JUMPS) + 1);
+        followers.bossJumped();
     }
 
     @Override
@@ -568,6 +577,7 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide && isAlive()) {
             serverTick();
         }
+        followers.tick();
     }
 
     private void serverTick() {
@@ -696,6 +706,7 @@ public class Boss extends Monster implements Animated {
         setTarget(null);
         getNavigation().stop();
         homeTicks = 0;
+        followers.reset();
         behavior.reset(this);
         updateBar();
     }
@@ -918,6 +929,8 @@ public class Boss extends Monster implements Animated {
     public boolean isInvulnerableTo(DamageSource source) {
         return super.isInvulnerableTo(source)
                 || (isArriving() || isGone()) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || Followers.sameSide(this, source.getEntity())
+                        && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || source.is(DamageTypes.IN_WALL)
                 || source.is(DamageTypes.CRAMMING)
                 || source.is(DamageTypes.DROWN);
@@ -964,6 +977,7 @@ public class Boss extends Monster implements Animated {
         super.actuallyHurt(source, amount);
         ServerPlayer player = attacker(source);
         float lost = before - Math.max(0, getHealth());
+        followers.bossHurt(Math.max(0, lost));
         if (player != null && lost > 0) {
             fight.dealt(player.getUUID(), lost);
             fight.grow(this, settings().calmRange(), rules());
@@ -975,6 +989,7 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide) {
             endWeak();
             comeBack();
+            followers.bossDied();
             behavior.died(this);
             removeParts();
             removeBar();
@@ -1026,6 +1041,7 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide) {
             removeParts();
             removeBar();
+            followers.dismiss();
         }
         super.remove(reason);
     }
@@ -1193,6 +1209,7 @@ public class Boss extends Monster implements Animated {
                     "bar_name", Component.Serializer.toJson(barName, level().registryAccess()));
         }
         fight.save(own);
+        followers.save(own);
         behavior.save(own);
         tag.put("slop_boss", own);
     }
@@ -1227,6 +1244,7 @@ public class Boss extends Monster implements Animated {
         entityData.set(WEAK, weakLeft > 0);
         entityData.set(GONE, goneLeft > 0);
         fight.load(own);
+        followers.load(own);
         entityData.set(FAREWELL, isDeadOrDying() && deathTime < kind.farewellTicks());
         behavior.load(own);
         // Its arrival goes on, with the animation from the start.

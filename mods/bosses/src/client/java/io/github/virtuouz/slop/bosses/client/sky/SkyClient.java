@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,8 +29,9 @@ import net.minecraft.world.level.material.FogType;
 
 /**
  * The breaks this player sees. Those of the sky are drawn right after the game's sky, so that the
- * world and the clouds are in front of them. With a shader pack that place belongs to the pack:
- * then they are drawn after the world, at the farthest distance, without the layer of another mod.
+ * world is in front of them; meanwhile the clouds fade away ({@link SkyClouds}). With a shader pack
+ * that place belongs to the pack: then they are drawn after the world, at the farthest distance,
+ * without the layer of another mod.
  */
 public final class SkyClient {
     private static final float SKY_DISTANCE = 100;
@@ -37,6 +39,8 @@ public final class SkyClient {
 
     private static final Map<Object, SkyView> VIEWS = new LinkedHashMap<>();
     private static int ticks;
+    // The world the player was in at the last tick.
+    private static ClientLevel level;
 
     private SkyClient() {}
 
@@ -143,9 +147,14 @@ public final class SkyClient {
     private static void clear() {
         VIEWS.values().forEach(SkyView::close);
         VIEWS.clear();
+        SkyClouds.reset();
     }
 
     private static void tick(Minecraft game) {
+        if (game.level != level) {
+            level = game.level;
+            SkyClouds.reset();
+        }
         if (game.isPaused()) {
             return;
         }
@@ -161,6 +170,17 @@ public final class SkyClient {
                     }
                     return over;
                 });
+        boolean soft = game.options.hideLightningFlash().get();
+        SkyClouds.tick(VIEWS.values().stream().anyMatch(SkyClient::breaksTheSky), soft);
+    }
+
+    /** Whether it is a break in the sky that has something to show by now. */
+    private static boolean breaksTheSky(SkyView view) {
+        float now = view.now(0);
+        return view.inSky()
+                && Float.isNaN(view.fadingSince)
+                && now >= view.times.crack()
+                && !view.times.over(now);
     }
 
     private static void render(

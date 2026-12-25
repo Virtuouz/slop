@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.data.Check;
 import io.github.virtuouz.slop.poi.planner.data.History;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
 import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
+import io.github.virtuouz.slop.poi.planner.data.Rule;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
+import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import java.util.ArrayList;
@@ -17,6 +20,7 @@ import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -46,9 +50,28 @@ public final class Catalog {
             Map<String, Shape> shapes,
             Map<String, Set<String>> roomTags) {}
 
-    /** What the game has. */
+    /**
+     * What the game has.
+     *
+     * @param site what is wrong with a poi's site, if anything
+     */
     public record Known(
-            Predicate<String> block, Predicate<String> mob, Predicate<String> lootTable) {}
+            Predicate<String> block,
+            Predicate<String> mob,
+            Predicate<String> lootTable,
+            Function<SiteRules, Optional<String>> site) {
+        /** With only the mod's own kinds of site, their settings unchecked. */
+        public Known(Predicate<String> block, Predicate<String> mob, Predicate<String> lootTable) {
+            this(
+                    block,
+                    mob,
+                    lootTable,
+                    rules ->
+                            Poi.SITE_KINDS.contains(rules.kind())
+                                    ? Optional.empty()
+                                    : Optional.of("there is no kind of site " + rules.kind()));
+        }
+    }
 
     /**
      * Something a pack's author should hear about.
@@ -112,6 +135,11 @@ public final class Catalog {
                                         POI, id, "purpose: there is no " + poi.purpose(), true));
                         return;
                     }
+                    Optional<String> wrongSite = known.site().apply(poi.site());
+                    if (wrongSite.isPresent()) {
+                        problems.add(new Problem(POI, id, "site: " + wrongSite.get(), true));
+                        return;
+                    }
                     List<Weighted> ofStyle =
                             present(poi.styles(), styles.keySet(), POI, id, "styles", problems);
                     List<Weighted> ofHistory =
@@ -137,7 +165,8 @@ public final class Catalog {
                                             ofHistory,
                                             poi.site(),
                                             poi.size(),
-                                            poi.rarity()),
+                                            poi.rarity(),
+                                            poi.floors()),
                                     purpose,
                                     rooms,
                                     files.roomTags(),
@@ -261,7 +290,12 @@ public final class Catalog {
                                     purpose.roomCount(),
                                     purpose.routeLength(),
                                     purpose.branches(),
-                                    purpose.loops());
+                                    purpose.loops(),
+                                    purpose.rules());
+                    joined = placeable(id, joined, rooms, files.roomTags(), problems);
+                    if (joined == null) {
+                        return;
+                    }
                     Shape shape = files.shapes().get(purpose.shape());
                     if (shape == null) {
                         problems.add(
@@ -270,7 +304,7 @@ public final class Catalog {
                                         id,
                                         "shape: there is no " + purpose.shape(),
                                         true));
-                    } else if (MapSize.options(joined, shape).isEmpty()) {
+                    } else if (MapSize.options(joined, ofPurpose(joined, rooms), shape).isEmpty()) {
                         problems.add(
                                 new Problem(
                                         PURPOSE,
@@ -284,6 +318,118 @@ public final class Catalog {
                     }
                 });
         return purposes;
+    }
+
+    private static Map<String, RoomType> ofPurpose(
+            Purpose purpose, SortedMap<String, RoomType> rooms) {
+        Map<String, RoomType> listed = new TreeMap<>();
+        purpose.rooms().required().forEach(room -> listed.put(room.id(), rooms.get(room.id())));
+        purpose.rooms().optional().forEach(room -> listed.put(room.id(), rooms.get(room.id())));
+        purpose.rooms().rare().forEach(room -> listed.put(room.id(), rooms.get(room.id())));
+        return listed;
+    }
+
+    /**
+     * The purpose without the rooms that could never be placed in it, or null if one that it needs
+     * is among them.
+     */
+    private static Purpose placeable(
+            String id,
+            Purpose purpose,
+            SortedMap<String, RoomType> rooms,
+            Map<String, Set<String>> tags,
+            List<Problem> problems) {
+        Map<String, RoomType> listed = ofPurpose(purpose, rooms);
+        Map<String, Integer> needed = RoomCounts.needed(purpose, listed);
+        Set<String> never = new TreeSet<>();
+        boolean usable = true;
+        int atEntrance = 0;
+        for (Map.Entry<String, RoomType> entry : listed.entrySet()) {
+            String room = entry.getKey();
+            RoomType type = entry.getValue();
+            RoomRules rules = RoomRules.of(room, type, purpose, tags);
+            int count = needed.getOrDefault(room, 0);
+            String why = contradiction(rules, listed.keySet(), tags);
+            if (why == null && count > type.count().max()) {
+                why = count + " are needed, but its count allows " + type.count().max();
+            }
+            if (why == null && count > 0 && onlyHidden(rules)) {
+                why = "it has to be there, but only fits in a hidden spot";
+            }
+            if (rules.requires().containsKey("entrance_only")) {
+                atEntrance += count;
+            }
+            if (why != null) {
+                problems.add(
+                        new Problem(
+                                PURPOSE,
+                                id,
+                                "rooms: " + room + " can't be placed: " + why,
+                                count > 0));
+                never.add(room);
+                usable &= count == 0;
+            }
+        }
+        if (atEntrance > 1) {
+            problems.add(
+                    new Problem(
+                            PURPOSE,
+                            id,
+                            "rooms: "
+                                    + atEntrance
+                                    + " rooms are needed at the entrance, which is one spot",
+                            true));
+            usable = false;
+        }
+        if (!usable) {
+            return null;
+        }
+        return new Purpose(
+                new Purpose.Rooms(
+                        purpose.rooms().required(),
+                        purpose.rooms().optional().stream()
+                                .filter(room -> !never.contains(room.id()))
+                                .toList(),
+                        purpose.rooms().rare().stream()
+                                .filter(room -> !never.contains(room.id()))
+                                .toList()),
+                purpose.shape(),
+                purpose.roomCount(),
+                purpose.routeLength(),
+                purpose.branches(),
+                purpose.loops(),
+                purpose.rules());
+    }
+
+    /** Rules that no map and no choice of rooms can meet, as far as that is plain to see. */
+    private static String contradiction(
+            RoomRules rules, Set<String> listed, Map<String, Set<String>> tags) {
+        Set<String> zones = new TreeSet<>(Set.of("entrance", "public", "private", "core"));
+        Map<String, String> flags = new TreeMap<>();
+        for (Rule rule : rules.requires().values()) {
+            if (rule.name().equals("zone")) {
+                Set<String> allowed = new TreeSet<>();
+                rule.value().getAsJsonArray().forEach(zone -> allowed.add(zone.getAsString()));
+                zones.retainAll(allowed);
+            }
+            String value = rule.value().toString();
+            if ((value.equals("true") || value.equals("false"))
+                    && !value.equals(flags.merge(rule.name(), value, (first, second) -> first))) {
+                return rule.name() + " is required both true and false";
+            }
+            if (rule.check().looks() == Check.Looks.FOR_ROOMS
+                    && listed.stream()
+                            .noneMatch(
+                                    room -> RoomRules.matches(room, rule.check().rooms(), tags))) {
+                return rule.name() + ": the purpose has none of " + rule.check().rooms();
+            }
+        }
+        return zones.isEmpty() ? "its rules leave no zone" : null;
+    }
+
+    private static boolean onlyHidden(RoomRules rules) {
+        return rules.requires().values().stream()
+                .anyMatch(rule -> rule.name().equals("hidden") && rule.value().getAsBoolean());
     }
 
     /** Adds the rooms that name this purpose. What the purpose's own file says wins. */
