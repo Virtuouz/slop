@@ -76,13 +76,13 @@ public final class BoltRenderer extends EntityRenderer<Bolt> {
         }
         boolean soft = Minecraft.getInstance().options.hideLightningFlash().get();
         float fading = 1 - since / Bolt.SHOWN_TICKS;
-        flat(glowing(buffers, bolt, "scorch"), at, radius * 1.3F, 2 * LIFT, fading);
+        flat(glowing(buffers, bolt, "scorch"), at, radius * 1.8F, 2 * LIFT, fading);
         if (since < BURST) {
             float grown = since / BURST;
             float size = radius * (soft ? 0.6F : 1) * (0.8F + 1.2F * grown);
             float alpha = (soft ? 0.35F : 1) * (1 - grown * grown);
             VertexConsumer glow = glowing(buffers, bolt, "glow");
-            facing(glow, at, eye, new Vec3(0, 0.4, 0), size, alpha);
+            facing(glow, at, eye, new Vec3(0, 0.4, 0), size, alpha, 0);
             flat(glow, at, size * 1.4F, 3 * LIFT, alpha);
         }
         RandomSource random = RandomSource.create(bolt.getId() * 7919L);
@@ -194,7 +194,8 @@ public final class BoltRenderer extends EntityRenderer<Bolt> {
                             Math.max(0.1, height),
                             Math.sin(turn) * out * since);
             float size = 0.12F + 0.16F * random.nextFloat();
-            facing(buffer, pose, eye, middle, size, 1 - since / SPLINTERS);
+            float spin = random.nextFloat() * Mth.PI + since * 0.15F;
+            facing(buffer, pose, eye, middle, size, 1 - since / SPLINTERS, spin);
         }
     }
 
@@ -205,10 +206,13 @@ public final class BoltRenderer extends EntityRenderer<Bolt> {
             Vec3 eye,
             Vec3 middle,
             float size,
-            float alpha) {
+            float alpha,
+            float spin) {
         Vec3 toward = eye.subtract(middle).normalize();
-        Vec3 right = new Vec3(toward.z, 0, -toward.x).normalize().scale(size);
-        Vec3 up = toward.cross(right).normalize().scale(size);
+        Vec3 level = new Vec3(toward.z, 0, -toward.x).normalize();
+        Vec3 upright = toward.cross(level).normalize();
+        Vec3 right = level.scale(Mth.cos(spin)).add(upright.scale(Mth.sin(spin))).scale(size);
+        Vec3 up = upright.scale(Mth.cos(spin)).subtract(level.scale(Mth.sin(spin))).scale(size);
         vertex(buffer, pose, middle.subtract(right).subtract(up), 0, 1, alpha);
         vertex(buffer, pose, middle.add(right).subtract(up), 1, 1, alpha);
         vertex(buffer, pose, middle.add(right).add(up), 1, 0, alpha);

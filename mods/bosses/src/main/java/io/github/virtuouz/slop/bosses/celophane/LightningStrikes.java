@@ -24,10 +24,10 @@ import org.jetbrains.annotations.Nullable;
  * never two waiting for the same player. Whether it is its turn is for {@link CelophaneFight}.
  */
 public final class LightningStrikes {
-    // When in her animation the hand snaps down, in ticks.
+    // From the start of her animation until players see the hand come down, in ticks.
     private static final int SNAP = 16;
-    // The animation, a fifth of a second longer than to the snap.
-    private static final int CLIP = 20;
+    // The animation, a little longer than to the snap.
+    private static final int CLIP = 18;
     // How fast she turns to where she strikes, in degrees a tick: round in a warning's time.
     private static final float TURN = 12;
     // How long she keeps looking there after the strike.
