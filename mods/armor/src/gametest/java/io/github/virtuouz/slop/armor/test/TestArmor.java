@@ -143,7 +143,8 @@ public final class TestArmor implements ModInitializer {
                                     before.gemsPerPiece(),
                                     before.rerollMaterials(),
                                     before.rerollLevels(),
-                                    before.weight()));
+                                    before.weight(),
+                                    before.trims()));
             test.run();
         } finally {
             ArmorConfig.file().save(before);

@@ -37,6 +37,10 @@
       ]
     },
     "trade_chance": 0.25,
+    "trims": {
+      "disabled": [],
+      "enabled": true
+    },
     "weight": {
       "enabled": true,
       "heavy": {

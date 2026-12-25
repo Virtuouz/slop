@@ -1,6 +1,5 @@
-package io.github.virtuouz.slop.armor.impl.effect;
+package io.github.virtuouz.slop.core.api.gear.effect;
 
-import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,14 +11,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Whom an effect that reaches around itself reaches. */
-final class Foes {
+public final class Foes {
     private Foes() {}
 
     /**
      * Hostile mobs, whatever is after this player, and whoever just hit them. Never other
      * bystanders, and nobody the player may not harm.
      */
-    static List<LivingEntity> near(
+    public static List<LivingEntity> near(
             ServerPlayer owner,
             Level level,
             Vec3 center,

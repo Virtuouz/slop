@@ -130,6 +130,11 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands.
 
+While somebody is in the fight, nothing throws them into the air or takes them through walls, such as an
+armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. It ends with the fight, and
+for whoever dies, leaves `calm_range`, the world or the game. In code this is a rule of the core's
+`MayMove`.
+
 ## Bula
 
 Bula, twenty blocks tall, hovers six blocks over the land and drifts across it, through trees and

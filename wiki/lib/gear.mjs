@@ -35,7 +35,7 @@ export function gearPages(site) {
 
   const files = readFolder(site.texts, 'gear', problems), perType = readFolder(site.texts, 'weapons', problems);
   const NONE = { file: '', head: {}, intro: '', sections: new Map() };
-  const known = ['parts', 'weapon_effects', 'armor_effects', 'planned', ...Object.keys(PAGES)];
+  const known = ['parts', 'weapon_effects', 'armor_effects', 'trims', 'trim_materials', 'planned', ...Object.keys(PAGES)];
   for (const id of files.keys()) if (!known.includes(id)) problems.add(`wiki/texts/gear/${id}.md`, `no page reads this file. Known: ${known.join(', ')}`);
   function text(id, wanted, { from = files, folder = 'gear', fields = [], titled = id in PAGES } = {}) {
     const t = from.get(id), file = `wiki/texts/${folder}/${id}.md`;
@@ -52,9 +52,11 @@ export function gearPages(site) {
   const names = (map, what) => new Map([...map.values()].map(x => [x.id, `the ${what} ${x.name}`]));
   const partTexts = text('parts', names(gear.parts, 'part'));
   const effectTexts = text('weapon_effects', names(gear.effects, 'effect')), armorTexts = text('armor_effects', names(gear.armorEffects, 'armor effect'));
+  const listed = (map, what) => new Map([...map.values()].map(x => [x.id, `the ${what} ${words(x.id)}`]));
+  const trimTexts = text('trims', listed(gear.trims, 'trim pattern')), trimMaterialTexts = text('trim_materials', listed(gear.trimMaterials, 'trim material'));
   const gemTexts = text('gems', names(gear.gems, 'gem'));
   const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
-  const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['weight', 'the weight']]));
+  const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
   const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'armor of the highest tiers'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
   const hub = text('gear', new Map());
   const part = (t, id, ...lookups) => { const s = t.sections.get(id); return s ? say(s.text, `${t.file}, "${id}"`, ...lookups) : ''; };
@@ -301,12 +303,38 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
       ['Knockback resistance', k => (k.knockback_resistance ? `${percent(Math.abs(k.knockback_resistance))} ${k.knockback_resistance > 0 ? 'more' : 'less'}` : '')], ['Armor points', k => change(k.armor, 'less', 'more')],
     ].map(([label, of]) => [label, of(w.light), '', of(w.heavy)]).filter(r => r[1] || r[3]),
   ];
+  // Trims: the numbers of a pattern are the lists with one for each step.
+  const everyNth = n => (n === 0 ? '' : n === 1 ? 'all' : `every ${n}${{ 2: 'nd', 3: 'rd' }[n] || 'th'}`);
+  const blocksOf = n => `${number(n)} ${n === 1 ? 'block' : 'blocks'}`;
+  const STEPS = {
+    pull_items: ['Items come from', r => r.blocks.map(blocksOf)],
+    walk_while_using: ['Your speed is', r => r.speed.map(percent)],
+    shorten_harmful: ['Shorter by', r => r.part.map(percent)],
+    share_potions: ['Longer by', r => r.more.map(percent)],
+    night_eyes: ['Of Night Vision', r => r.sight.map(percent)],
+    piglin_friend: ['Pays double', r => r.double_every.map((n, i) => [everyNth(n), r.triple_every[i] ? `${everyNth(r.triple_every[i])} triple` : ''].filter(Boolean).join(', '))],
+  };
+  const trimSteps = t => {
+    if (t.data.strength) return ['Farther by', ...t.data.strength.map(blocksOf)];
+    const steps = STEPS[bare(t.data.rule.type)];
+    if (!steps) problems.add('wiki/lib/gear.mjs', `STEPS says nothing about the trim rule "${t.data.rule.type}"`);
+    return steps ? [steps[0], ...steps[1](t.data.rule)] : [];
+  };
+  const patterns = [...gear.trims.values()].map(t => {
+    const body = part(trimTexts, t.id, inside(t.data.rule || t.data));
+    found(`${words(t.id)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
+    return entry({ id: `trim-${t.id}`, name: words(t.id), text: blocks(body, link) });
+  });
+  const trimTable = table(['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], [...gear.trims.values()].map(t => [words(t.id), ...trimSteps(t).map(escape)]));
+  const trimMaterials = table(['Material', 'Counts as one piece more'], [...gear.trimMaterials.values()].map(m => [words(m.id), html(trimMaterialTexts, m.id, inside(m.data)).replace(/^<p>|<\/p>\s*$/g, '')]));
+
   page({
     to: PAGES.armor, ...back(armorPage),
     body: `${head(armorPage)}
 ${section('Tiers', html(armorPage, 'tiers') + table(['Tier', 'Which armor', 'Armor points of a piece'], [1, 2, 3, 4, 5].map(n => [ROMAN[n], n < 4 ? setNames(`slop_armor:found/${n}`) : `Only found: ${setNames('slop_armor:found/3')}`, n < 4 ? 'As usual' : `${number(worn.tiers[`tier_${n}_armor`])} more`])), 'tiers')}
 ${section('Rarity', html(armorPage, 'rarity') + rarityTable(gear.armorRarities, worn.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(armorPage, 'effects') + entries(armorEffects), 'effects')}
+${worn.trims.enabled ? section('Trims', html(armorPage, 'trims') + trimTable + entries(patterns), 'trims') + section('Materials of trims', html(armorPage, 'trim_materials') + trimMaterials, 'trim-materials') : ''}
 ${w.enabled ? section('Weight', html(armorPage, 'weight') + table(['', 'Light', 'Medium', 'Heavy'], weights), 'weight') : ''}
 ${planned('armor')}`,
   });

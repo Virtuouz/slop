@@ -13,6 +13,7 @@
       "io.github.virtuouz.slop.bosses.test.GateGameTest",
       "io.github.virtuouz.slop.bosses.test.HitboxGameTest",
       "io.github.virtuouz.slop.bosses.test.GroupGameTest",
+      "io.github.virtuouz.slop.bosses.test.HoldGroundGameTest",
       "io.github.virtuouz.slop.bosses.test.SavingGameTest",
       "io.github.virtuouz.slop.bosses.test.SetupGameTest",
       "io.github.virtuouz.slop.bosses.test.AttackGameTest",
