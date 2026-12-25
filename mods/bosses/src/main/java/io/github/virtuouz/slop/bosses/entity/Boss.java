@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +64,8 @@ public class Boss extends Monster implements Animated {
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> ANIMATION_SERIAL =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> PACE =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<String> LOOP =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> IDLE =
@@ -109,6 +112,7 @@ public class Boss extends Monster implements Animated {
     private final Map<String, Vec3> partAt = new LinkedHashMap<>();
     private final Map<String, Move> partMoves = new LinkedHashMap<>();
     @Nullable private ServerBossEvent bar;
+    private final Map<String, Vec3> partSizes = new HashMap<>();
     @Nullable private Component barName;
     @Nullable private GroupRules testRules;
     @Nullable private Vec3 home;
@@ -202,6 +206,7 @@ public class Boss extends Monster implements Animated {
         builder.define(STAGE, 0);
         builder.define(ANIMATION, "");
         builder.define(ANIMATION_SERIAL, 0);
+        builder.define(PACE, 1F);
         builder.define(LOOP, "");
         builder.define(IDLE, "idle");
         builder.define(WALK, "walk");
@@ -278,14 +283,35 @@ public class Boss extends Monster implements Animated {
 
     /** Plays an animation of its model once, which lasts this long. */
     public void play(String animation, int ticks) {
+        play(animation, ticks, 1);
+    }
+
+    /**
+     * The same, faster or slower than it was made.
+     *
+     * @param ticks how long it then lasts
+     */
+    public void play(String animation, int ticks, float pace) {
+        entityData.set(PACE, pace);
         entityData.set(ANIMATION, animation);
         entityData.set(ANIMATION_SERIAL, entityData.get(ANIMATION_SERIAL) + 1);
         animationLeft = Math.max(1, ticks);
     }
 
+    /** Stops the animation that plays once. */
+    public void stopAnimation() {
+        entityData.set(ANIMATION, "");
+        animationLeft = 0;
+    }
+
     @Override
     public String animation() {
         return entityData.get(ANIMATION);
+    }
+
+    @Override
+    public float animationPace() {
+        return entityData.get(PACE);
     }
 
     @Override
@@ -698,6 +724,7 @@ public class Boss extends Monster implements Animated {
         noWeakBefore = 0;
         barName = null;
         partMoves.clear();
+        partSizes.clear();
         partAt.clear();
         bent = 0;
         loop("");
@@ -726,7 +753,7 @@ public class Boss extends Monster implements Animated {
         }
         if (fight.engaged()) {
             // With nobody to go to it stays, until someone is back or it gives up.
-            if (!kind.rooted() && getTarget() != null) {
+            if (!kind.rooted() && getTarget() != null && behavior.chases(this)) {
                 if (distanceTo(getTarget()) <= 3 + getBbWidth()) {
                     getNavigation().stop();
                 } else if (tickCount % THINK_TICKS == 0) {
@@ -809,6 +836,15 @@ public class Boss extends Monster implements Animated {
         partMoves.put(name, new Move(to, blocksPerTick));
     }
 
+    /** Another size for a part, or its own again with a width of 0. */
+    public void sizePart(String name, float width, float height) {
+        if (width > 0) {
+            partSizes.put(name, new Vec3(width, height, 0));
+        } else {
+            partSizes.remove(name);
+        }
+    }
+
     /** Sends a part back to where it belongs. */
     public void resetPart(String name, double blocksPerTick) {
         kind.parts().stream()
@@ -840,8 +876,9 @@ public class Boss extends Monster implements Animated {
             }
             // The weak pose goes over wherever the part is otherwise.
             PartSpec weak = weakSpec(spec.name());
-            float width = spec.width();
-            float height = spec.height();
+            Vec3 size = partSizes.get(spec.name());
+            float width = size == null ? spec.width() : (float) size.x;
+            float height = size == null ? spec.height() : (float) size.y;
             if (weak != null) {
                 at = at.lerp(offset(weak), bent);
                 width = (float) Mth.lerp(bent, width, weak.width());
@@ -977,6 +1014,10 @@ public class Boss extends Monster implements Animated {
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
         float before = getHealth();
+        // What gets past everything gets past this too.
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            amount = behavior.damageTaken(this, amount);
+        }
         super.actuallyHurt(source, amount);
         ServerPlayer player = attacker(source);
         float lost = before - Math.max(0, getHealth());
@@ -1044,6 +1085,7 @@ public class Boss extends Monster implements Animated {
     @Override
     public void remove(RemovalReason reason) {
         if (!level().isClientSide) {
+            behavior.removed(this);
             removeParts();
             removeBar();
             followers.dismiss();
@@ -1054,6 +1096,9 @@ public class Boss extends Monster implements Animated {
     /** Its chunk was unloaded, or the server stops. Its parts go by themselves. */
     public void unloaded() {
         removeBar();
+        if (!level().isClientSide) {
+            behavior.removed(this);
+        }
         if (isWeak() && !level().isClientSide) {
             // The state is saved and goes on when it is back; whoever reacted to it lets go.
             WeakStates.ENDED.invoker().onChange(this);

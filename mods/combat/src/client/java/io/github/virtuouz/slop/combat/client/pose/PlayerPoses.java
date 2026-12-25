@@ -5,8 +5,12 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
+import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
+import io.github.virtuouz.slop.combat.impl.pose.BodyMotion;
 import io.github.virtuouz.slop.combat.impl.pose.Frame;
+import io.github.virtuouz.slop.combat.impl.pose.Gait;
 import io.github.virtuouz.slop.combat.impl.pose.GuardPose;
+import io.github.virtuouz.slop.combat.impl.pose.HandPose;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +20,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
@@ -25,11 +30,11 @@ import org.jetbrains.annotations.Nullable;
  * player's from its keys, the others' from the server.
  */
 public final class PlayerPoses {
-    /** How long a pressed key takes to draw the weapon back for a light attack, in ticks. */
-    private static final double PRESS = 2;
-
-    /** How long one movement takes to turn into the next, in ticks. */
-    private static final double BLEND = 2;
+    /**
+     * The game's own arm swing takes 6 ticks and is drawn up to 2 late, and a hit may be part of
+     * one.
+     */
+    private static final double ARM = 9;
 
     private static final Map<Integer, State> PLAYERS = new HashMap<>();
     private static long ticks;
@@ -47,12 +52,15 @@ public final class PlayerPoses {
     /**
      * One player's pose at one moment.
      *
-     * @param frame the weapon and arms, or null for the game's own
+     * @param frame the weapon and arms, or null for the game's own; early in a roll, what is left
+     *     of the movement before it
      * @param twoHanded whether both hands hold the weapon
      * @param off the other hand's own weapon and arm, where a pair's is posed
      * @param roll how far a roll is, 0 to 1, or -1 without one
      * @param rollX the roll's direction in the world, with {@code rollZ}
      * @param flash how bright a perfect block's flash is, 0 to 1
+     * @param body the whole body, for a weapon with drawn animations, or null. The frames are then
+     *     null
      */
     public record Shown(
             @Nullable Frame frame,
@@ -61,32 +69,30 @@ public final class PlayerPoses {
             double roll,
             double rollX,
             double rollZ,
-            double flash) {}
+            double flash,
+            @Nullable Body body) {}
 
-    /** What one hand is doing. */
-    private static final class Track {
-        @Nullable SwingPose swing;
-        long swingStart;
-        double ready;
-        @Nullable Frame from;
-        @Nullable SwingPose press;
-        @Nullable SwingPose hold;
-
-        void clear() {
-            swing = null;
-            press = null;
-            hold = null;
-        }
-    }
+    /**
+     * A body that moves as drawn.
+     *
+     * @param pose the numbers of its pose
+     * @param amount how much of it shows, the rest being the game's own pose, 0 to 1
+     * @param legs how much of that the hips and legs do
+     * @param lowered how far a weapon just taken into the hand is still below one's own view
+     */
+    public record Body(double[] pose, Gait.Step step, double amount, double legs, double lowered) {}
 
     private static final class State {
-        final Track main = new Track();
-        final Track off = new Track();
-        long holdStart;
-        double holdTicks;
+        final HandPose main = new HandPose();
+        final HandPose off = new HandPose();
+        long holdStart = -1;
+        // Until when the game's own arm swing, which goes with ours, stays out of sight.
+        double armUntil;
         boolean guard;
         long guardStart;
         long guardEnd = Long.MIN_VALUE / 2;
+        // What the guard looked like when it went down.
+        @Nullable Frame lowered;
         long perfectAt = Long.MIN_VALUE / 2;
         @Nullable Item weapon;
         @Nullable Item offWeapon;
@@ -97,12 +103,27 @@ public final class PlayerPoses {
         double rollTicks;
         double rollX;
         double rollZ;
+
+        final BodyMotion body = new BodyMotion();
+        final Gait gait = new Gait();
+        double amount;
+        double amountBefore;
+        double legs = 1;
+        double legsBefore = 1;
+        @Nullable Item equipped;
+        long equippedAt;
+
+        double partOf(double before, double after, float partialTick) {
+            double part = before + (after - before) * partialTick;
+            return part * part * (3 - 2 * part);
+        }
     }
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player != null && !client.isPaused()) {
                 ticks++;
+                client.level.players().forEach(PlayerPoses::tick);
             }
         });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> PLAYERS.clear());
@@ -153,6 +174,53 @@ public final class PlayerPoses {
                 });
     }
 
+    /** Every player who holds a weapon with drawn animations stands and walks with it. */
+    private static void tick(Player player) {
+        AnimationSet set = Animations.of(player);
+        State state = PLAYERS.get(player.getId());
+        if (state == null) {
+            if (set == null) {
+                return;
+            }
+            state = state(player);
+        }
+        Item item = player.getMainHandItem().getItem();
+        if (item != state.equipped) {
+            state.equipped = item;
+            state.equippedAt = ticks;
+        }
+        state.amountBefore = state.amount;
+        state.legsBefore = state.legs;
+        boolean shows =
+                set != null
+                        && !player.isUsingItem()
+                        && !player.isVisuallySwimming()
+                        && !player.isFallFlying()
+                        && !player.isAutoSpinAttack();
+        if (set != null || state.amount == 0) {
+            state.body.use(ticks, set);
+        }
+        state.amount = Math.clamp(state.amount + (shows ? 0.25 : -0.25), 0.0, 1.0);
+        boolean stands = !player.isPassenger() && !player.onClimbable();
+        state.legs = Math.clamp(state.legs + (stands ? 0.25 : -0.25), 0.0, 1.0);
+        int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        double yaw = Math.toRadians(player.yBodyRot);
+        double x = player.getX() - player.xo;
+        double z = player.getZ() - player.zo;
+        state.gait.tick(
+                side * (-x * Math.cos(yaw) - z * Math.sin(yaw)),
+                -x * Math.sin(yaw) + z * Math.cos(yaw),
+                player.getY() - player.yo,
+                side * player.yBodyRot,
+                player.onGround(),
+                player.isCrouching(),
+                player.isSprinting());
+        if (player.hurtTime > 0 && player.hurtTime == player.hurtDuration) {
+            state.body.fight(ticks);
+        }
+        state.body.tick(ticks, player.isSprinting() && !player.isCrouching());
+    }
+
     private static boolean twoHanded(Player player) {
         return DualWielding.of(player).isEmpty()
                 && Movesets.of(player.level().registryAccess(), player.getMainHandItem())
@@ -171,16 +239,17 @@ public final class PlayerPoses {
     // Another item in a hand: what was done with the last one is over.
     private static void forgetChanged(Player player, State state) {
         if (player.getMainHandItem().getItem() != state.weapon) {
-            state.main.clear();
-            state.off.clear();
+            state.main.stop(ticks);
+            state.off.stop(ticks);
+            state.body.stop(ticks);
             state.guard = false;
         } else if (player.getOffhandItem().getItem() != state.offWeapon) {
-            state.off.clear();
+            state.off.stop(ticks);
             state.paired = false;
         }
     }
 
-    private static List<Track> tracks(State state, Hand hand) {
+    private static List<HandPose> hands(State state, Hand hand) {
         return switch (hand) {
             case MAIN -> List.of(state.main);
             case OFF -> List.of(state.off);
@@ -206,21 +275,23 @@ public final class PlayerPoses {
         State state = state(player);
         state.twoHanded = twoHanded;
         SwingPose pose = SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
-        for (Track track : tracks(state, hand)) {
-            track.from =
-                    before == null ? null : track == state.main ? before.frame() : before.off();
-            // A held key has drawn the weapon back already: the strike goes on from there.
-            track.ready =
-                    track.press != null
-                            ? heavy ? 1 : SwingPose.back(pressed(state, ticks))
-                            : track.hold != null && heavy ? 1 : 0;
-            track.swing = pose;
-            track.swingStart = ticks;
+        for (HandPose one : hands(state, hand)) {
+            one.swing(
+                    ticks,
+                    before == null ? null : one == state.main ? before.frame() : before.off(),
+                    pose,
+                    heavy);
         }
-        state.main.press = null;
-        state.main.hold = null;
-        state.off.press = null;
-        state.off.hold = null;
+        state.holdStart = -1;
+        for (HandPose one : hands(state, Hand.BOTH)) {
+            one.release(ticks);
+        }
+        state.body.swing(ticks, step, heavy, attack.hitTick(length), length);
+        // A light attack swings the game's arm as it begins, a heavy one as it hits.
+        state.armUntil =
+                pose == null && state.body.set() == null
+                        ? 0
+                        : ticks + (heavy ? attack.hitTick(length) : 0) + ARM;
     }
 
     /** The running swing turned out to be another attack of the combo, or to take longer. */
@@ -236,25 +307,25 @@ public final class PlayerPoses {
         if (state == null) {
             return;
         }
+        state.body.correct(ticks, step, heavy, attack.hitTick(length), length);
         // The one that started last is the one corrected. The server may give it the other hand.
-        Track running =
-                state.off.swing != null
-                                && (state.main.swing == null
-                                        || state.off.swingStart > state.main.swingStart)
+        HandPose running =
+                state.off.swinging(ticks)
+                                && (!state.main.swinging(ticks)
+                                        || state.off.swingStart() > state.main.swingStart())
                         ? state.off
                         : state.main;
-        if (running.swing == null) {
+        if (!running.swinging(ticks)) {
             return;
         }
         SwingPose pose = SwingPose.of(attack, step, heavy, length, twoHanded).orElse(null);
-        long start = running.swingStart;
-        List<Track> tracks = tracks(state, hand);
-        if (!tracks.contains(running)) {
-            running.swing = null;
+        double start = running.swingStart();
+        List<HandPose> hands = hands(state, hand);
+        if (!hands.contains(running)) {
+            running.stop(ticks);
         }
-        for (Track track : tracks) {
-            track.swing = pose;
-            track.swingStart = start;
+        for (HandPose one : hands) {
+            one.correct(ticks, start, pose);
         }
     }
 
@@ -262,8 +333,9 @@ public final class PlayerPoses {
     public static void cancel(Player player) {
         State state = PLAYERS.get(player.getId());
         if (state != null) {
-            state.main.clear();
-            state.off.clear();
+            state.main.stop(ticks);
+            state.off.stop(ticks);
+            state.body.stop(ticks);
         }
     }
 
@@ -272,11 +344,13 @@ public final class PlayerPoses {
      * light one at once, and on into the heavy one, fully after {@code holdTicks}. Called every
      * tick while it is down.
      *
+     * @param step the light attack's place in the combo
      * @param lightHand the hand that would strike the light attack
      * @param heavyHand the hands that would strike the heavy one
      */
     public static void hold(
             Player player,
+            int step,
             Hand lightHand,
             @Nullable SwingPose light,
             Hand heavyHand,
@@ -284,15 +358,20 @@ public final class PlayerPoses {
             double holdTicks,
             boolean both) {
         State state = state(player);
-        List<Track> lights = tracks(state, lightHand);
-        if (state.main.press == null && state.off.press == null) {
+        if (state.holdStart < 0) {
             state.holdStart = ticks;
         }
         state.twoHanded = both;
-        state.holdTicks = holdTicks;
-        for (Track track : tracks(state, Hand.BOTH)) {
-            track.press = lights.contains(track) ? light : null;
-            track.hold = tracks(state, heavyHand).contains(track) ? heavy : null;
+        state.body.hold(ticks, state.holdStart, step, heavy != null, holdTicks);
+        List<HandPose> lights = hands(state, lightHand);
+        List<HandPose> heavies = hands(state, heavyHand);
+        for (HandPose one : hands(state, Hand.BOTH)) {
+            one.hold(
+                    ticks,
+                    state.holdStart,
+                    lights.contains(one) ? light : null,
+                    heavies.contains(one) ? heavy : null,
+                    holdTicks);
         }
     }
 
@@ -300,66 +379,31 @@ public final class PlayerPoses {
     public static void release(Player player) {
         State state = PLAYERS.get(player.getId());
         if (state != null) {
-            state.main.press = null;
-            state.main.hold = null;
-            state.off.press = null;
-            state.off.hold = null;
+            state.holdStart = -1;
+            state.body.release(ticks);
+            state.main.release(ticks);
+            state.off.release(ticks);
         }
     }
 
-    /** How far a pressed key has drawn the weapon back for the light attack, 0 to 1. */
-    private static double pressed(State state, double now) {
-        // Some of it shows in the very tick of the press.
-        return Math.clamp((now - state.holdStart + 1) / PRESS, 0.0, 1.0);
-    }
-
-    /** The pose of a held key, or null for a hand that only a heavy attack would move. */
-    @Nullable
-    private static Frame held(State state, Track track, double now) {
-        Frame frame = track.press == null ? null : track.press.ready(pressed(state, now));
-        double longer = now - state.holdStart - PRESS;
-        if (track.hold == null || longer <= 0) {
-            return frame;
-        }
-        // The swing starts a tick before holdTicks have passed on this clock.
-        double part = Math.clamp(longer / Math.max(1, state.holdTicks - 1 - PRESS), 0.0, 1.0);
-        Frame heavy = track.hold.ready(part);
-        double turned = Math.clamp(longer / 2, 0.0, 1.0);
-        return frame == null ? heavy.weighted(turned) : frame.toward(heavy, turned);
-    }
-
-    /** What a hand's swing and key show, or null for neither. */
-    @Nullable
-    private static Frame moved(State state, Track track, double now) {
-        Frame frame = null;
-        if (track.swing != null && now - track.swingStart < track.swing.length()) {
-            double t = Math.max(0, now - track.swingStart);
-            frame = track.swing.at(t, track.ready);
-            // What was shown before turns into the swing, at the latest by its hit.
-            double blend = Math.min(BLEND, track.swing.hit());
-            if (track.from != null && t < blend) {
-                frame = track.from.toward(frame, t / blend);
-            }
-            // A key pressed during the swing shows once the hit is over.
-            double after = t - track.swing.hit() - 3;
-            if (track.press != null && after > 0) {
-                Frame held = held(state, track, now);
-                frame = frame.toward(held, Math.clamp(after / 2, 0, 1));
-            }
-        } else {
-            track.swing = null;
-        }
-        if (frame == null && (track.press != null || track.hold != null)) {
-            frame = held(state, track, now);
-        }
-        return frame;
+    /**
+     * Whether the game's own arm swing is to stay out of sight, because the player's pose is what
+     * it belongs to.
+     */
+    public static boolean hidesArm(Player player) {
+        State state = PLAYERS.get(player.getId());
+        return state != null
+                && (ticks < state.armUntil
+                        || state.main.swinging(ticks)
+                        || state.off.swinging(ticks));
     }
 
     /** A roll begins now, toward {@code x, z}. */
     public static void roll(Player player, double x, double z, double length) {
         State state = state(player);
-        state.main.clear();
-        state.off.clear();
+        state.main.stop(ticks);
+        state.off.stop(ticks);
+        state.body.stop(ticks);
         state.rollStart = ticks;
         state.rollTicks = length;
         state.rollX = x;
@@ -383,6 +427,7 @@ public final class PlayerPoses {
         boolean paired = DualWielding.of(player).isPresent();
         switch (guarding) {
             case UP -> {
+                state.body.block(ticks, true);
                 if (!state.guard) {
                     state.guardStart = ticks;
                 }
@@ -391,12 +436,17 @@ public final class PlayerPoses {
                 state.paired = paired;
             }
             case DOWN -> {
+                state.body.block(ticks, false);
                 if (state.guard) {
                     state.guardEnd = ticks;
+                    state.lowered = GuardPose.at(ticks - state.guardStart, ticks - state.perfectAt);
                 }
                 state.guard = false;
             }
-            case PERFECT -> state.perfectAt = ticks;
+            case PERFECT -> {
+                state.body.perfect(ticks);
+                state.perfectAt = ticks;
+            }
         }
     }
 
@@ -428,17 +478,39 @@ public final class PlayerPoses {
             off = state.paired ? frame : null;
             flash = since >= 0 && since < GuardPose.FLASH ? 1 - since / GuardPose.FLASH : 0;
         } else {
-            frame = moved(state, state.main, now);
-            off = moved(state, state.off, now);
+            frame = state.main.at(now);
+            off = state.off.at(now);
             // Lowering takes as long as raising.
-            double lowered = (now - state.guardEnd) / BLEND;
-            if (frame == null && same && lowered < 1) {
-                frame = GuardPose.at(BLEND, -1).weighted(1 - lowered);
+            double lowered = (now - state.guardEnd) / HandPose.BLEND;
+            if (frame == null && same && state.lowered != null && lowered < 1) {
+                frame = state.lowered.weighted(state.lowered.weight() * (1 - lowered));
                 off = state.paired && off == null ? frame : off;
             }
         }
-        return frame == null && off == null && roll < 0
+        Body body = state.body.set() == null ? null : body(player, state, now, partialTick);
+        if (body != null) {
+            frame = null;
+            off = null;
+        }
+        return frame == null && off == null && roll < 0 && body == null
                 ? null
-                : new Shown(frame, off, state.twoHanded, roll, state.rollX, state.rollZ, flash);
+                : new Shown(
+                        frame, off, state.twoHanded, roll, state.rollX, state.rollZ, flash, body);
+    }
+
+    private static Body body(Player player, State state, double now, float partialTick) {
+        double[] pose = state.body.at(now);
+        float tap = player.getAttackAnim(partialTick);
+        if (tap > 0) {
+            BodyMotion.tap(pose, tap);
+        }
+        // The game takes this long to lower the last item.
+        double raised = Math.clamp((now - state.equippedAt - 2.5) / 5, 0.0, 1.0);
+        return new Body(
+                pose,
+                state.gait.at(partialTick),
+                state.partOf(state.amountBefore, state.amount, partialTick),
+                state.partOf(state.legsBefore, state.legs, partialTick),
+                (1 - raised) * (1 - raised));
     }
 }

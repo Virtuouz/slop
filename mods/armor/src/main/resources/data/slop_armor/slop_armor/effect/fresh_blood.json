@@ -1,0 +1,24 @@
+{
+  "trigger": "slop_weapons:kill",
+  "actions": [
+    {
+      "type": "slop_armor:quicken",
+      "amount": "$strength",
+      "seconds": 4
+    }
+  ],
+  "price": {
+    "type": "slop_weapons:per_unit",
+    "points": 0.65
+  },
+  "share": [
+    0.02,
+    0.04
+  ],
+  "slots": [
+    "head",
+    "legs"
+  ],
+  "weight": 10,
+  "maximum": 0.45
+}

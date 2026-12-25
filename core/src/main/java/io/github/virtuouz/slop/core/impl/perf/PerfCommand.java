@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.core.impl.perf;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.virtuouz.slop.core.SlopCore;
+import io.github.virtuouz.slop.core.impl.jobs.JobScheduler;
+import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -12,6 +14,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -68,6 +71,7 @@ public final class PerfCommand {
         summary(shot).forEach(line -> say(source, line));
         Table table = new Table();
         table.add("measured", shot);
+        jobs(ServerJobs.counts(), table).forEach(line -> say(source, line));
         String name =
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
                         + ".tsv";
@@ -111,6 +115,36 @@ public final class PerfCommand {
                                         part.serverNanos() / 1e6 / Math.max(1, shot.ticks()),
                                         part.mod(),
                                         part.name())));
+        return lines;
+    }
+
+    /**
+     * What became of the jobs since the server started, for chat and the table. Their times are
+     * among the parts, as {@code job: name}.
+     */
+    private static List<String> jobs(Map<String, JobScheduler.Counts> counts, Table table) {
+        List<String> lines = new ArrayList<>();
+        counts.forEach((job, count) -> {
+            String row = "job " + job;
+            table.add("measured", row, "waiting", count.waiting());
+            table.add("measured", row, "running", count.running());
+            table.add("measured", row, "done", count.done());
+            table.add("measured", row, "dropped", count.dropped());
+            table.add("measured", row, "refused", count.refused());
+            table.add("measured", row, "failed", count.failed());
+            lines.add(
+                    String.format(
+                            Locale.ROOT,
+                            "%s: %d waiting, %d running, %d done, %d dropped, %d refused,"
+                                    + " %d failed",
+                            row,
+                            count.waiting(),
+                            count.running(),
+                            count.done(),
+                            count.dropped(),
+                            count.refused(),
+                            count.failed()));
+        });
         return lines;
     }
 

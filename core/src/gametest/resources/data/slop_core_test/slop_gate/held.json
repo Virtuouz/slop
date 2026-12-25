@@ -1,0 +1,4 @@
+{
+  "opens_when": { "fact": "slop_core_test:never_recorded" },
+  "hint": { "translate": "gate.slop_core_test.held", "fallback": "Held", "color": "dark_red" }
+}

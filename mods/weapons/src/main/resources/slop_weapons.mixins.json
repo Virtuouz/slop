@@ -3,23 +3,11 @@
   "package": "io.github.virtuouz.slop.weapons.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "AbstractContainerMenuMixin",
     "AnvilMenuMixin",
-    "BloodDebtMixin",
-    "ItemCombinerMenuMixin",
-    "CrafterBlockMixin",
     "EnchantmentHelperMixin",
-    "GrindstoneMenuMixin",
     "ItemStackMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",
-    "LootTableMixin",
-    "MerchantResultSlotMixin",
-    "MobMixin",
-    "PlayerMixin",
-    "RepairItemRecipeMixin",
-    "ResultSlotAccessor",
-    "ResultSlotMixin",
     "ServerPlayerMixin"
   ],
   "injectors": {

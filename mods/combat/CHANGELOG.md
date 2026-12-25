@@ -1,9 +1,18 @@
 # Unreleased
 
+- The weight of armor from Slop Armor changes what rolls and blocks cost. Needs Slop Core 0.10.0.
 - Weapons with a moveset now swing: a click with a sword, an axe or another such weapon plays the next
   attack of the combo, and it hits every enemy in its shape at the hit moment. Damage per second is
   what the weapon shows. Enchantments, armor, critical hits and sprint knockback work as before,
   and vanilla's sweep is replaced by the shape.
+- Clicks during a swing or a roll do nothing and never disturb the animation. They count again in the
+  last 0.2 seconds, so clicking in rhythm plays the whole combo.
+- Swings, held attacks, blocks and rolls turn into each other without a jump, and the game's own arm
+  swing no longer shows underneath.
+- Resource packs can draw how a kind of weapon moves, with the whole body: a stance, bending elbows,
+  knees and waist, feet that don't slide, and the arm in the own view. Armor, second skin layer, cape
+  and elytra follow. No weapon uses it yet. `drawn_animations` in `config/slop_combat_client.json`
+  turns it off.
 - Each player's hits count on their own, so two players on one boss both do full damage.
 - A light attack hits within 0.1 to 0.2 seconds of letting go of the key, a heavy one 0.15 to 0.45
   seconds after the hold: the weight is in the wind-up and the follow-through.

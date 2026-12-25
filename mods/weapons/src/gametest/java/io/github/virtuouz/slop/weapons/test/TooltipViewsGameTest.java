@@ -1,7 +1,8 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import io.github.virtuouz.slop.weapons.impl.Details;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.weapons.impl.OtherTooltip;
 import io.github.virtuouz.slop.weapons.impl.TooltipFrames;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -42,7 +43,7 @@ public final class TooltipViewsGameTest implements FabricGameTest {
                                 Optional.of(id("bone")),
                                 Optional.of(id("grave_slab")),
                                 Optional.of(id("long_handle")),
-                                List.of(new WeaponData.Effect(id("gravemaker"), 0.15)),
+                                List.of(new RolledEffect(id("gravemaker"), 0.15)),
                                 List.of(id("blood_debt")),
                                 Optional.of(id("gravemaker")),
                                 WeaponData.VERSION)));
@@ -105,8 +106,7 @@ public final class TooltipViewsGameTest implements FabricGameTest {
 
         marked(() -> {
             List<Component> added =
-                    OtherTooltip.lines(
-                            sword, helper.getLevel().registryAccess(), OtherTooltip.Result.NONE);
+                    OtherTooltip.lines(sword, helper.getLevel().registryAccess(), Optional.empty());
             String shown = view(added, false);
             String details = view(added, true);
             for (String part :
@@ -126,11 +126,11 @@ public final class TooltipViewsGameTest implements FabricGameTest {
     }
 
     private static void marked(Runnable test) {
-        Details.markWith(line -> line.copy().withStyle(style -> style.withInsertion(DETAIL)));
+        TooltipLines.markWith(line -> line.copy().withStyle(style -> style.withInsertion(DETAIL)));
         try {
             test.run();
         } finally {
-            Details.markWith(UnaryOperator.identity());
+            TooltipLines.markWith(UnaryOperator.identity());
         }
     }
 

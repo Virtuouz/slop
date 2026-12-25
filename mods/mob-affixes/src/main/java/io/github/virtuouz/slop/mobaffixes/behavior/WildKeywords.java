@@ -167,7 +167,7 @@ final class WildKeywords {
     }
 
     private static void showWarp(ServerLevel level, Vec3 spot) {
-        level.sendParticles(ParticleTypes.PORTAL, spot.x, spot.y + 1, spot.z, 32, .3, .8, .3, .5);
+        Fx.particles(level, ParticleTypes.PORTAL, spot.x, spot.y + 1, spot.z, 32, .3, .8, .3, .5);
         level.playSound(
                 null,
                 spot.x,
@@ -188,17 +188,17 @@ final class WildKeywords {
             Effects.give(
                     player, MobEffects.POISON, AURA_SCAN_TICKS * 2, values.whole("level"), mob);
         }
-        ((ServerLevel) mob.level())
-                .sendParticles(
-                        ParticleTypes.WITCH,
-                        mob.getX(),
-                        mob.getY() + 0.2,
-                        mob.getZ(),
-                        16,
-                        range / 2,
-                        0.2,
-                        range / 2,
-                        0);
+        Fx.particles(
+                ((ServerLevel) mob.level()),
+                ParticleTypes.WITCH,
+                mob.getX(),
+                mob.getY() + 0.2,
+                mob.getZ(),
+                16,
+                range / 2,
+                0.2,
+                range / 2,
+                0);
     }
 
     private static void healCoven(Mob mob, Values values) {
@@ -209,7 +209,8 @@ final class WildKeywords {
         for (Mob ally : Effects.alliesNear(mob, values.get("range"))) {
             if (ally.getHealth() < ally.getMaxHealth()) {
                 ally.heal(Fight.flatHeal(ally, values.get("heal")));
-                level.sendParticles(
+                Fx.particles(
+                        level,
                         ParticleTypes.HEART,
                         ally.getX(),
                         ally.getY(1),

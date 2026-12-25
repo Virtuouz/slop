@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -94,10 +95,36 @@ public final class ResetEndGameTest implements FabricGameTest {
         Arena.set(end, pos, block.defaultBlockState());
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "reset_end", timeoutTicks = 1200)
+    /**
+     * The entities of a chunk that was saved come after its blocks, and only when the level ticks.
+     * Waiting for them within a tick would never end, so the test starts some ticks later.
+     */
+    private static boolean hasEntities(ServerLevel end) {
+        return chunks().stream().allMatch(c -> end.areEntitiesLoaded(c.toLong()));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "reset_end", timeoutTicks = 2400)
     public void theIslandStaysAndAllThatWasBuiltGoes(GameTestHelper helper) {
         ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
         load(end);
+        Runnable[] checks = new Runnable[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    if (!hasEntities(end)) {
+                        // Test ticks don't wait, so a slow disk could use them all up.
+                        LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(50));
+                        throw new GameTestAssertException("no entities in the End yet");
+                    }
+                })
+                .thenExecute(() -> checks[0] = buildAndReset(helper, end))
+                .thenWaitUntil(() -> checks[0].run())
+                .thenSucceed();
+    }
+
+    /** Returns what has to hold once the reset is done. */
+    private static Runnable buildAndReset(GameTestHelper helper, ServerLevel end) {
+        // In a world that was used before, its drops would be counted with this chest's.
+        end.getEntitiesOfClass(ItemEntity.class, LOADED).forEach(ItemEntity::discard);
         var generator = end.getChunkSource().getGenerator();
         // What the dragon fight adds to the island.
         BlockPos middle = surface(end, 0, 0);
@@ -165,7 +192,7 @@ public final class ResetEndGameTest implements FabricGameTest {
                 last.add(report);
             }
         });
-        helper.runAtTickTime(
+        helper.runAfterDelay(
                 5,
                 () -> {
                     var refused =
@@ -188,7 +215,7 @@ public final class ResetEndGameTest implements FabricGameTest {
                                 Arena.restart(end);
                             }
                         }));
-        helper.succeedWhen(() -> {
+        return () -> {
             helper.assertTrue(started[0] && !last.isEmpty(), "Not done yet");
             ResetReport report = last.get(0);
             helper.assertTrue(restarts[0] == 2, "Restarts " + restarts[0]);
@@ -224,6 +251,6 @@ public final class ResetEndGameTest implements FabricGameTest {
                     report.ticks(),
                     report.maxTickNanos() / 1_000_000.0);
             chunks().forEach(c -> end.setChunkForced(c.x, c.z, false));
-        });
+        };
     }
 }

@@ -1,7 +1,9 @@
 # Unreleased
 
+- Attacks and keywords send far fewer particle packets. What warns of an attack is now seen from up
+  to 64 blocks away. Needs Slop Core 0.8.0. Players without the mod see thinned shapes.
 - The world remembers which minibosses were slain, by mob and rank, and each player which fights
-  they were in.
+  they were in. Titled ones are also remembered by title.
 - With Slop Combat installed, Netherite and Nether Star bosses take less damage, so that their
   fights last about as long as without it (`combat_health_percent` in `tiers`: 55 and 25), and the
   Charnel Titan's weak state is shorter.

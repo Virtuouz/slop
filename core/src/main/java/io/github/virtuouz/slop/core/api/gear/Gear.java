@@ -1,0 +1,59 @@
+package io.github.virtuouz.slop.core.api.gear;
+
+import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
+import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
+import io.github.virtuouz.slop.core.impl.gear.GearMods;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The gear of all mods together. The core does nothing with gear until a mod registers itself here:
+ * no items, no hooks, no data.
+ */
+public final class Gear {
+    private Gear() {}
+
+    /** Call once, while the mod starts. Registering the same ID again is a mistake. */
+    public static void register(ResourceLocation id, GearMod mod) {
+        GearMods.register(id, mod);
+    }
+
+    /** Everything the player holds or wears, of all gear mods. */
+    public static List<GearPiece> worn(Player player) {
+        return GearMods.all().stream().flatMap(mod -> mod.worn(player).stream()).toList();
+    }
+
+    /** The gem this item is, if it is some gear mod's gem item. */
+    public static Optional<ResourceLocation> gemOf(ItemStack stack) {
+        return GearMods.all().stream().flatMap(mod -> mod.gemOf(stack).stream()).findFirst();
+    }
+
+    /** The effect of this ID, from whichever gear mod has it. */
+    public static Optional<EffectData> effect(
+            HolderLookup.Provider registries, ResourceLocation id) {
+        return GearMods.all().stream()
+                .flatMap(mod -> Loaded.get(registries, mod.effects(), id).stream())
+                .findFirst();
+    }
+
+    /** The gem of this ID, from whichever gear mod has it. */
+    public static Optional<GemData> gem(HolderLookup.Provider registries, ResourceLocation id) {
+        return GearMods.all().stream()
+                .flatMap(mod -> mod.gems().stream())
+                .flatMap(registry -> Loaded.get(registries, registry, id).stream())
+                .findFirst();
+    }
+
+    /**
+     * The gems of these pieces, in order, and why each of them sleeps, for a tooltip. The limits
+     * are this game's own.
+     */
+    public static List<List<GemSocket>> sockets(
+            HolderLookup.Provider registries, List<GearPiece> pieces) {
+        return ActiveGems.sockets(registries, pieces);
+    }
+}

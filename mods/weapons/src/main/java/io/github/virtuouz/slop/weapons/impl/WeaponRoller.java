@@ -1,30 +1,37 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import static io.github.virtuouz.slop.core.api.gear.GearRolls.all;
+import static io.github.virtuouz.slop.core.api.gear.GearRolls.effects;
+import static io.github.virtuouz.slop.core.api.gear.GearRolls.pick;
+
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.gear.EffectData;
+import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.GearRolls;
+import io.github.virtuouz.slop.core.api.gear.GearRolls.EffectChoice;
+import io.github.virtuouz.slop.core.api.gear.GearRolls.Entry;
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.TierRange;
+import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.api.score.Tiers;
-import io.github.virtuouz.slop.weapons.impl.data.EffectData;
-import io.github.virtuouz.slop.weapons.impl.data.Loaded;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
-import io.github.virtuouz.slop.weapons.impl.data.Rarity;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.ToIntFunction;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -38,14 +45,6 @@ public final class WeaponRoller {
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
     private WeaponRoller() {}
-
-    /**
-     * An effect a weapon may get.
-     *
-     * @param minShare least part of the budget it takes
-     * @param maxShare most part of the budget it takes
-     */
-    public record EffectChoice(ResourceLocation id, double minShare, double maxShare, int weight) {}
 
     /**
      * The effects a weapon may get: those whose types its type is in and that can act here. One
@@ -62,7 +61,9 @@ public final class WeaponRoller {
                         : Math.min(1, WeaponConfig.file().get().otherWeapons().effectPower());
         return all(registries, WeaponRegistries.EFFECTS).stream()
                 .filter(e -> !e.value().oneHanded() || both)
-                .filter(e -> Weapons.asleep(e.value(), CombatSignals.isActive()).isEmpty())
+                .filter(e ->
+                        GearEffect.unable(e.value(), GearSlot.WEAPON, CombatSignals.isActive())
+                                .isEmpty())
                 .filter(e ->
                         e.value().typeTag().map(tag -> isIn(registries, type, tag)).orElse(true))
                 .map(e ->
@@ -261,26 +262,17 @@ public final class WeaponRoller {
             HolderLookup.Provider registries,
             RandomSource random,
             Optional<String> best) {
-        List<Entry<Rarity>> rarities = all(registries, WeaponRegistries.RARITIES);
-        if (best.isPresent()) {
-            ResourceLocation id =
-                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, best.get());
-            Optional<Rarity> limit =
-                    WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id);
-            rarities =
-                    rarities.stream()
-                            .filter(e ->
-                                    limit.map(most ->
-                                                    e.value().effects() <= most.effects()
-                                                            && e.value().gems() <= most.gems())
-                                            .orElse(false))
-                            .toList();
-        }
+        List<Entry<Rarity>> rarities =
+                GearRolls.rarities(
+                        registries,
+                        WeaponRegistries.RARITIES,
+                        best.map(name ->
+                                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, name)));
         Optional<Entry<Rarity>> rarity = pick(rarities, e -> e.value().weight(), random);
         if (rarity.isEmpty()) {
             return;
         }
-        List<WeaponData.Effect> effects =
+        List<RolledEffect> effects =
                 effects(
                         effectsFor(registries, OtherKinds.kind(registries, stack), stack),
                         rarity.get().value().effects(),
@@ -291,10 +283,7 @@ public final class WeaponRoller {
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */
     static OptionalInt fewestGemSlots(HolderLookup.Provider registries) {
-        return all(registries, WeaponRegistries.RARITIES).stream()
-                .filter(e -> e.value().weight() > 0)
-                .mapToInt(e -> e.value().gems())
-                .min();
+        return GearRolls.fewestGemSlots(registries, WeaponRegistries.RARITIES);
     }
 
     /** Which effects fit a weapon type. */
@@ -302,8 +291,6 @@ public final class WeaponRoller {
     public interface Effects {
         List<EffectChoice> of(ResourceLocation type);
     }
-
-    private record Entry<T>(ResourceLocation id, T value) {}
 
     private static Optional<Entry<WeaponType>> type(
             Optional<ResourceLocation> wanted,
@@ -324,12 +311,18 @@ public final class WeaponRoller {
                 wanted.isPresent()
                         ? types.stream().filter(e -> e.id().equals(wanted.get())).findFirst()
                         : pick(types, e -> e.value().weight(), random);
-        if (found.isEmpty()) {
+        if (found.isEmpty() && !wanted.map(WeaponRoller::isAnothers).orElse(false)) {
             warn(
                     wanted.map(id -> "No weapon was made: there is no weapon type " + id)
                             .orElse("No weapon was made: there is no weapon type with a weight"));
         }
         return found;
+    }
+
+    /** Whether another mod makes items of this type, which then answers itself. */
+    private static boolean isAnothers(ResourceLocation type) {
+        return !type.getNamespace().equals(SlopWeapons.MOD_ID)
+                && FabricLoader.getInstance().isModLoaded(type.getNamespace());
     }
 
     /** A part of the type's tag that fits the slot and what is left of the share limit. */
@@ -363,63 +356,6 @@ public final class WeaponRoller {
 
     private static double share(Optional<Entry<Part>> part) {
         return part.map(e -> e.value().share()).orElse(0.0);
-    }
-
-    /** Different effects, their shares shrunk by one factor if they are over the room left. */
-    private static List<WeaponData.Effect> effects(
-            List<EffectChoice> choices, int count, double room, RandomSource random) {
-        List<EffectChoice> left = new ArrayList<>(choices);
-        left.sort(Comparator.comparing(EffectChoice::id));
-        List<WeaponData.Effect> rolled = new ArrayList<>();
-        double sum = 0;
-        while (rolled.size() < count) {
-            Optional<EffectChoice> choice = pick(left, EffectChoice::weight, random);
-            if (choice.isEmpty()) {
-                break;
-            }
-            EffectChoice effect = choice.get();
-            left.remove(effect);
-            double share =
-                    effect.minShare()
-                            + random.nextDouble() * (effect.maxShare() - effect.minShare());
-            sum += share;
-            rolled.add(new WeaponData.Effect(effect.id(), share));
-        }
-        if (sum <= room) {
-            return rolled;
-        }
-        double factor = Math.max(0, room) / sum;
-        return rolled.stream().map(e -> new WeaponData.Effect(e.id(), e.share() * factor)).toList();
-    }
-
-    /** Every entry that could be read, sorted so that a roll doesn't depend on loading order. */
-    private static <T> List<Entry<T>> all(
-            HolderLookup.Provider registries, ResourceKey<Registry<Loaded<T>>> registry) {
-        return registries.lookup(registry).stream()
-                .flatMap(lookup -> lookup.listElements())
-                .flatMap(holder ->
-                        holder.value().value().stream()
-                                .map(value -> new Entry<>(holder.key().location(), value)))
-                .sorted(Comparator.comparing(Entry::id))
-                .toList();
-    }
-
-    /** One by weight, or none if no weight is above 0. */
-    private static <T> Optional<T> pick(
-            List<T> choices, ToIntFunction<T> weight, RandomSource random) {
-        // Within int for any pack that isn't absurd; weights are at most a million each.
-        int total = choices.stream().mapToInt(weight).sum();
-        if (total <= 0) {
-            return Optional.empty();
-        }
-        int roll = random.nextInt(total);
-        for (T choice : choices) {
-            roll -= weight.applyAsInt(choice);
-            if (roll < 0) {
-                return Optional.of(choice);
-            }
-        }
-        return Optional.empty();
     }
 
     private static void warn(String message) {

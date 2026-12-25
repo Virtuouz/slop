@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
+import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
@@ -46,29 +48,17 @@ final class ClientSwings {
     private SwingTimer timer = new SwingTimer();
     private long ticks;
     private int number;
-    // The attack to swing as soon as the last one ends, or null.
-    @Nullable private Kind wanted;
-    // When the press that may still become a heavy attack began, or -1.
-    private long heldSince = -1;
-    // What the current press of the attack key does: it keeps doing it until released.
-    private Press press = Press.NONE;
+    private AttackKey key = new AttackKey();
+    // The swing whose hit is still to come, or null.
     @Nullable private Pending pending;
+    // The last swing, also after its hit.
+    @Nullable private Pending last;
     private int slot = -1;
+    private Item held = Items.AIR;
     // Until when the last swing's hit is still coming, for rolls.
     private long hitDue;
     // The two weapons that the grip was last said to be too weak for.
     @Nullable private List<Item> tooHeavy;
-
-    private enum Kind {
-        LIGHT,
-        HEAVY
-    }
-
-    private enum Press {
-        NONE,
-        SWING,
-        MINE
-    }
 
     /**
      * What the attack key swings.
@@ -99,6 +89,10 @@ final class ClientSwings {
         int slot;
         long start;
         double length;
+
+        double afterHit() {
+            return length - swing.attack().hitTick(length);
+        }
     }
 
     private ClientSwings(StaminaBar stamina) {
@@ -125,16 +119,19 @@ final class ClientSwings {
         return ticks >= hitDue || early();
     }
 
-    /** A roll begins: a swing that is early enough is called off, and nothing is held over. */
-    void roll() {
+    /**
+     * A roll begins: a swing that is early enough is called off, and nothing is held over.
+     *
+     * @param length how long the roll takes, in ticks
+     */
+    void roll(int length) {
         if (pending != null && early()) {
             pending = null;
-            PlayerPoses.cancel(Minecraft.getInstance().player);
             timer.cancel();
             hitDue = 0;
         }
-        wanted = null;
-        heldSince = -1;
+        key.forget();
+        key.busy(ticks + length, length);
     }
 
     private boolean early() {
@@ -145,10 +142,9 @@ final class ClientSwings {
 
     private void reset() {
         timer = new SwingTimer();
-        wanted = null;
-        heldSince = -1;
-        press = Press.NONE;
+        key = new AttackKey();
         pending = null;
+        last = null;
         slot = -1;
         hitDue = 0;
         tooHeavy = null;
@@ -194,31 +190,15 @@ final class ClientSwings {
     private boolean attackKey(Minecraft client, LocalPlayer player, int clicks) {
         Optional<Held> weapon = weapon(client, player);
         if (weapon.isEmpty()) {
-            press = Press.NONE;
-            heldSince = -1;
+            key.leave();
             return false;
         }
-        if (clicks > 0 || press == Press.NONE) {
-            // Clicked again before the last press was settled: that one was a tap.
-            if (heldSince >= 0) {
-                wanted = Kind.LIGHT;
-                heldSince = -1;
-            }
-            press = mines(client, player, weapon.get()) ? Press.MINE : Press.SWING;
-            // One click during a swing is remembered and follows it.
-            if (clicks > 0 && press == Press.SWING) {
-                if (weapon.get().moveset().heavy().isPresent()) {
-                    heldSince = ticks;
-                } else {
-                    wanted = Kind.LIGHT;
-                }
-            }
-        } else if (heldSince >= 0 && mines(client, player, weapon.get())) {
-            // The crosshair moved on to a block while holding: they want to mine it.
-            press = Press.MINE;
-            heldSince = -1;
-        }
-        return press == Press.SWING;
+        Held holding = weapon.get();
+        return key.press(
+                ticks + 1,
+                clicks,
+                () -> mines(client, player, holding),
+                holding.moveset().heavy().isPresent());
     }
 
     private static boolean mines(Minecraft client, LocalPlayer player, Held weapon) {
@@ -234,38 +214,33 @@ final class ClientSwings {
         }
         ticks++;
         hint(client, player);
-        if (!client.options.keyAttack.isDown()) {
-            press = Press.NONE;
-        }
-        if (slot != player.getInventory().selected) {
+        Item item = player.getMainHandItem().getItem();
+        if (slot != player.getInventory().selected || held != item) {
             slot = player.getInventory().selected;
+            held = item;
             timer.resetCombo();
-            wanted = null;
-            heldSince = -1;
-        }
-        if (heldSince >= 0) {
-            if (client.screen != null) {
-                // Opening a screen lets go of every key, which is no tap.
-                heldSince = -1;
-            } else if (!client.options.keyAttack.isDown()) {
-                wanted = Kind.LIGHT;
-                heldSince = -1;
-            } else if (ticks - heldSince >= stamina.holdTicks()) {
-                wanted = Kind.HEAVY;
-                heldSince = -1;
+            key.forget();
+            // The old weapon's swing is gone from sight, though its time still has to pass.
+            if (!ClientRolls.rolling()) {
+                key.open();
             }
         }
+        key.tick(
+                ticks,
+                client.options.keyAttack.isDown(),
+                client.screen != null,
+                stamina.holdTicks());
         if (pending != null) {
             hit(client, player, pending);
         }
+        AttackKey.Kind wanted = key.wanted();
         if (wanted != null) {
             Optional<Held> weapon = weapon(client, player);
             if (weapon.isEmpty() || client.screen != null) {
-                wanted = null;
+                key.forget();
             } else if (!ClientRolls.rolling() && timer.free(ticks, 0)) {
-                Kind kind = wanted;
-                wanted = null;
-                swing(client, player, weapon.get(), kind == Kind.HEAVY);
+                key.forget();
+                swing(client, player, weapon.get(), wanted == AttackKey.Kind.HEAVY);
             }
         }
         hold(client, player);
@@ -276,8 +251,7 @@ final class ClientSwings {
      * would swing, and further into the heavy attack while the key stays down.
      */
     private void hold(Minecraft client, LocalPlayer player) {
-        Optional<Held> weapon =
-                heldSince >= 0 || wanted == Kind.HEAVY ? weapon(client, player) : Optional.empty();
+        Optional<Held> weapon = key.coming() ? weapon(client, player) : Optional.empty();
         if (weapon.isEmpty()) {
             PlayerPoses.release(player);
             return;
@@ -287,9 +261,14 @@ final class ClientSwings {
         double speed = held.speed();
         int step = timer.nextStep(ticks, held.found().id(), moveset);
         Attack light = moveset.light().get(step);
-        Attack heavy = stamina.enough(player) ? moveset.heavy().orElse(null) : null;
+        // A tap that waits for its turn stays a tap.
+        Attack heavy =
+                key.wanted() != AttackKey.Kind.LIGHT && stamina.enough(player)
+                        ? moveset.heavy().orElse(null)
+                        : null;
         PlayerPoses.hold(
                 player,
+                step,
                 held.hand(step, false),
                 SwingPose.of(
                                 light,
@@ -335,6 +314,8 @@ final class ClientSwings {
         next.start = ticks;
         next.length = started.get().length();
         pending = next;
+        last = next;
+        key.busy(ticks + next.length, next.afterHit());
         Hand hand = weapon.hand(next.swing.step(), heavy);
         PlayerPoses.swing(
                 player,
@@ -392,7 +373,15 @@ final class ClientSwings {
         if (reply.tired()) {
             stamina.refused(Minecraft.getInstance());
         }
-        if (pending == null || pending.number != reply.number()) {
+        if (last == null || last.number != reply.number()) {
+            return;
+        }
+        if (pending == null) {
+            // Too late for this swing's looks. The combo still goes on from where the server is.
+            if (reply.accepted() && ticks < hitDue + last.afterHit()) {
+                timer.correct(reply.step(), reply.length() - last.length);
+                last.length = reply.length();
+            }
             return;
         }
         if (!reply.accepted()) {
@@ -402,6 +391,7 @@ final class ClientSwings {
             }
             pending = null;
             PlayerPoses.cancel(Minecraft.getInstance().player);
+            key.open();
             hitDue = 0;
             return;
         }
@@ -417,6 +407,7 @@ final class ClientSwings {
                                 ? pending.swing.attack()
                                 : light.get(reply.step() % light.size()),
                         reply.length());
+        key.busy(pending.start + pending.length, pending.afterHit());
         PlayerPoses.correct(
                 Minecraft.getInstance().player,
                 pending.weapon.hand(reply.step(), pending.heavy),

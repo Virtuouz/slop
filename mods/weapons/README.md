@@ -50,7 +50,10 @@ A damage enchantment is worth the same on every weapon: what it adds on a vanill
 1.6, times the type's damage factor, divided by the attack speed. Sharpness V adds 3 to a sword,
 2.16 to a dagger and 6.6 to a hammer per hit. This holds for other mods' enchantments that add to a
 hit, with and without Slop Combat. A broken weapon gains nothing. The details of the tooltip show
-the damage with them.
+the damage with them, right under the enchantments. A language names an enchantment's targets with
+`tooltip.slop_weapons.enchanted_damage.some.<namespace>.<enchantment>`. An
+enchanted weapon's name keeps the color of its rarity instead of vanilla's color for enchanted
+items; a name from the anvil is shown as vanilla shows it.
 
 Enchantments stay when repairing, at the workbench and in a re-roll. The grindstone removes them
 and leaves the rest of the weapon; it won't combine two weapons. Combining two at the anvil keeps
@@ -178,7 +181,7 @@ weapons keep theirs. An effect's own `other_weapons` number scales it further.
 With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows its name, tier and
 rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
 with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
-draws it.
+draws it, with long lines wrapped to fit the screen.
 
 Rolled weapons, vanilla's and other mods' too, get a frame for their rarity, and tier V and the
 named weapons one that moves (`animate` in Slop Tooltips' settings stops it). The frames are
@@ -242,9 +245,11 @@ instead of trigger, conditions and actions, and `"one_handed": true` in their pl
 two-handed weapon one-handed (only such weapons roll it). `cooldown` (seconds), `maximum` and `requires` (a mod
 ID) may be added. A weapon type of your own gets effects once it is in the weapon type tag that
 `types` names. The entity tags `slop_weapons:bloodless` and `slop_weapons:bosses` can be extended.
+Effect and gem files may name `slots`, where they can be; without it they are for weapons. The
+[core's README](../../core/README.md#gear) says how gear of other mods uses them.
 
 Other mods add triggers, conditions, actions and prices through
-`io.github.virtuouz.slop.weapons.api.effect`.
+`io.github.virtuouz.slop.core.api.gear.effect`.
 
 ## Re-roll at an anvil
 
@@ -299,7 +304,7 @@ A gem is a file, `data/<pack>/slop_weapons/gem/<name>.json`:
 `left_behind_shade` takes `seconds`, `range` and `rest`, and
 `one_handed` takes nothing. `weight` is how often chests pick it, and
 `model` the item's look (0 a plain stone). Its name is the lang key `gem.<pack>.<name>`. Other mods
-add behaviors through `io.github.virtuouz.slop.weapons.api.gem`. The chance in chests is the loot
+add behaviors through `io.github.virtuouz.slop.core.api.gear.gem`. The chance in chests is the loot
 table `slop_weapons:gems`, and its function `slop_weapons:gem` picks a gem (or the one in `gem`).
 
 ## Settings and data

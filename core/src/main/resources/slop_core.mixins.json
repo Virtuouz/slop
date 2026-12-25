@@ -8,7 +8,22 @@
     "PerfLevelMixin",
     "PerfPacketEncoderMixin",
     "PerfPathFinderMixin",
-    "EndDragonFightMixin"
+    "EndDragonFightMixin",
+    "LivingEntityAccessor",
+    "NameColorMixin",
+    "PlayerAttackMixin",
+    "PlayerDamageMixin",
+    "AnvilRerollMixin",
+    "AnvilQuickMoveMixin",
+    "AbstractContainerMenuMixin",
+    "CrafterBlockMixin",
+    "GrindstoneMenuMixin",
+    "LootTableMixin",
+    "MerchantResultSlotMixin",
+    "MobMixin",
+    "RepairItemRecipeMixin",
+    "ResultSlotAccessor",
+    "ResultSlotMixin"
   ],
   "injectors": {
     "defaultRequire": 1

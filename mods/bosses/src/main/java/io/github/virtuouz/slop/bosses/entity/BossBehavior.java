@@ -1,12 +1,29 @@
 package io.github.virtuouz.slop.bosses.entity;
 
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /**
  * What a boss does that the others don't: its fight. A kind names the class, and each boss in the
  * world gets its own object. All of this runs on the server.
  */
 public class BossBehavior {
+    /** Whether it walks up to its target. */
+    public boolean chases(Boss boss) {
+        return true;
+    }
+
+    /**
+     * Starts one of its moves by name, for operators and tests.
+     *
+     * @return false if it has none of that name or can't now
+     */
+    public boolean perform(Boss boss, String move) {
+        return false;
+    }
+
     /** Every tick, also while it arrives or is weak. */
     public void tick(Boss boss) {}
 
@@ -45,11 +62,31 @@ public class BossBehavior {
      */
     public void reviveEnded(Boss boss, boolean done) {}
 
+    /** What the thread is made of, from the boss to the follower it is raising. */
+    public ParticleOptions reviveThread() {
+        return ParticleTypes.SOUL_FIRE_FLAME;
+    }
+
+    /** What a hit takes from it, given what it would take. */
+    public float damageTaken(Boss boss, float amount) {
+        return amount;
+    }
+
     /** It was defeated, and only its death is left to show. Stop whatever still attacks. */
     public void died(Boss boss) {}
 
     /** Nobody was left, and it gave up. Undo what the fight changed. */
     public void reset(Boss boss) {}
+
+    /**
+     * A projectile hit one of its parts.
+     *
+     * @param part the part's name in the boss's layout
+     */
+    public void projectileHit(Boss boss, String part, Projectile projectile) {}
+
+    /** It leaves the world without dying, such as when its chunk unloads. */
+    public void removed(Boss boss) {}
 
     /** For what has to survive a restart. */
     public void save(CompoundTag tag) {}

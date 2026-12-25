@@ -3,8 +3,12 @@
   "package": "io.github.virtuouz.slop.combat.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CapeLayerMixin",
+    "CubeAccessor",
+    "ElytraLayerMixin",
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",
+    "ModelPartMixin",
     "PlayerModelMixin",
     "PlayerRendererMixin"
   ],
