@@ -283,6 +283,13 @@ final class Openings {
             int z = face.z(along, 1);
             pen.set(x, y - 2, z, paint.stair(x, y - 2, z, Palette.STAIR, face.in(), true));
         }
+        for (int along = middle - 1; along <= middle + 1; along += 2) {
+            int x = face.x(along, 2);
+            int z = face.z(along, 2);
+            if (paint.glows(x, y + 1, z)) {
+                pen.set(x, y + 1, z, paint.lantern(x, y + 1, z, false));
+            }
+        }
     }
 
     /** A chimney above every fireplace, outside the wall if the fire stands against one. */
@@ -372,7 +379,7 @@ final class Openings {
                 for (int y = job.foot(outX, outZ); y < lintel; y++) {
                     pen.set(outX, y, outZ, paint.state(outX, y, outZ, Palette.SUPPORT));
                 }
-                if (paint.lit(outX, lintel + 1, outZ)) {
+                if (paint.glows(outX, lintel + 1, outZ)) {
                     pen.set(outX, lintel + 1, outZ, paint.lantern(outX, lintel + 1, outZ, false));
                 }
             }

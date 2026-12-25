@@ -27,11 +27,16 @@ final class Roofs {
     private static final int SPIRE = 13;
 
     /** About how wide one gable of a wide roof is. */
-    private static final float BAY = 12;
+    private static final int BAY = 12;
+
+    /** A volume on the land with its ceiling no higher than this is a low one. */
+    private static final int LOW = 9;
 
     /**
      * @param ridgeAlongX whether a gable's ridge runs along x
      * @param lean the side a spire leans to, or null
+     * @param most the most it rises
+     * @param bay about how wide one gable is
      */
     private record Roof(
             Volume volume,
@@ -40,7 +45,9 @@ final class Roofs {
             int pitch,
             int over,
             boolean ridgeAlongX,
-            Direction lean) {
+            Direction lean,
+            int most,
+            int bay) {
         int x0() {
             return volume.box().from().x() - over;
         }
@@ -65,7 +72,7 @@ final class Roofs {
             if (shape.equals(PARAPET)) {
                 return 0;
             }
-            return Math.min(steps(x, z) * pitch, MOST);
+            return Math.min(steps(x, z) * pitch, most);
         }
 
         /** How many columns in from the eaves. */
@@ -79,7 +86,7 @@ final class Roofs {
             // A wide roof is several gables side by side, not one with its top cut off.
             int across = ridgeAlongX ? z - z0() : x - x0();
             int span = ridgeAlongX ? z1() - z0() + 1 : x1() - x0() + 1;
-            double width = (double) span / Math.max(1, Math.round(span / BAY));
+            double width = (double) span / Math.max(1, Math.round((float) span / bay));
             int bay = (int) (across / width);
             int from = (int) Math.ceil(bay * width);
             int to = (int) Math.ceil((bay + 1) * width) - 1;
@@ -119,9 +126,17 @@ final class Roofs {
                 lean = Direction.from2DDataValue((int) (job.paint().share(0, 0, 0, 22) * 4));
             }
             int over = shape.equals(PARAPET) ? 0 : look.overhang();
-            int pitch = lean != null ? Math.max(2, look.pitch()) : look.pitch();
-            roofs.add(new Roof(volume, shape, Job.top(box), pitch, over, alongX, lean));
+            // A low hall gets a low roof, never more of it than of wall.
+            boolean low = low(box);
+            int pitch = lean != null ? Math.max(2, look.pitch()) : low ? 1 : look.pitch();
+            int most = low ? Math.max(2, Math.min(MOST, Job.top(box) - 1)) : MOST;
+            int bay = low ? Math.min(BAY, Math.max(8, 2 * most)) : BAY;
+            roofs.add(new Roof(volume, shape, Job.top(box), pitch, over, alongX, lean, most, bay));
         }
+    }
+
+    private static boolean low(Box box) {
+        return box.from().y() == 0 && Job.top(box) <= LOW;
     }
 
     private static boolean slender(Box box) {
@@ -215,6 +230,74 @@ final class Roofs {
         if (job.look().roof().turrets()) {
             roofs.forEach(this::turrets);
         }
+        if (job.look().roof().belfry()) {
+            belfry();
+        }
+    }
+
+    /**
+     * A bell tower at the front of a low, wide hall, where nothing else stands up: walls on the
+     * ceiling, a lamp behind bars at the top and a spire.
+     */
+    private void belfry() {
+        Box hall = null;
+        for (Volume volume : job.volumes()) {
+            Box box = volume.box();
+            if (!low(box)) {
+                // Something is tall here already.
+                return;
+            }
+            if (Math.min(box.width(), box.length()) >= 11
+                    && (hall == null
+                            || box.width() * box.length() > hall.width() * hall.length())) {
+                hall = box;
+            }
+        }
+        if (hall == null) {
+            return;
+        }
+        int cx = hall.from().x() + hall.width() / 2;
+        int cz = hall.from().z() + hall.length() / 2;
+        Way way = job.way();
+        if (way != null) {
+            // Above the door, its face flush with the wall.
+            cx = clamp(way.x(-2, 0), hall.from().x() + 2, hall.from().x() + hall.width() - 3);
+            cz = clamp(way.z(-2, 0), hall.from().z() + 2, hall.from().z() + hall.length() - 3);
+        }
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        int eave = Job.top(hall);
+        int high = eave + 10 + (int) (paint.share(cx, 0, cz, 35) * 4);
+        int floor = high - 4;
+        for (int i = -2; i <= 2; i++) {
+            for (int j = -2; j <= 2; j++) {
+                int x = cx + i;
+                int z = cz + j;
+                boolean shell = Math.abs(i) == 2 || Math.abs(j) == 2;
+                boolean corner = Math.abs(i) == 2 && Math.abs(j) == 2;
+                for (int y = eave + 1; y <= high; y++) {
+                    if (y == floor || y == high) {
+                        pen.set(x, y, z, paint.state(x, y, z, Palette.TRIM));
+                    } else if (shell) {
+                        boolean opening = y > floor && !corner;
+                        Palette.Role role =
+                                corner ? Palette.SUPPORT : opening ? Palette.WINDOW : Palette.WALL;
+                        pen.set(x, y, z, paint.state(x, y, z, role));
+                    } else if (y > floor) {
+                        pen.air(x, y, z);
+                    }
+                }
+            }
+        }
+        if (paint.glows(cx, floor + 1, cz)) {
+            pen.set(cx, floor + 1, cz, paint.lantern(cx, floor + 1, cz, false));
+            pen.set(cx, high - 1, cz, paint.lantern(cx, high - 1, cz, true));
+        }
+        spire(cx, high + 1, cz);
+    }
+
+    private static int clamp(int value, int low, int high) {
+        return Math.max(low, Math.min(high, value));
     }
 
     /** Spikes along the ridges. */
@@ -296,10 +379,18 @@ final class Roofs {
         }
         int lampX = cx + dx;
         int lampZ = cz + dz;
-        if (paint.lit(lampX, low - 2, lampZ)) {
+        if (paint.glows(lampX, low - 2, lampZ)) {
             pen.set(lampX, low - 2, lampZ, paint.lantern(lampX, low - 2, lampZ, true));
         }
         spire(cx, high + 1, cz);
+        // Lamps under the eaves of the cap, on the two faces that look away from the place.
+        for (int side = 0; side < 2; side++) {
+            int x = side == 0 ? cx + 2 * dx : cx;
+            int z = side == 0 ? cz : cz + 2 * dz;
+            if (paint.glows(x, high, z) && !job.taken(x, high, z, null)) {
+                pen.set(x, high, z, paint.lantern(x, high, z, true));
+            }
+        }
     }
 
     /** A thin pointed cap, five wide at its foot. */
@@ -333,6 +424,10 @@ final class Roofs {
         }
         for (int y = from + wide.length; y < from + wide.length + 2; y++) {
             pen.set(cx, y, cz, paint.state(cx, y, cz, Palette.RAIL));
+        }
+        int tip = from + wide.length + 2;
+        if (paint.glows(cx, tip, cz)) {
+            pen.set(cx, tip, cz, paint.lantern(cx, tip, cz, false));
         }
     }
 

@@ -4,6 +4,11 @@ import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.world.Builder;
 import io.github.virtuouz.slop.poi.world.Canvas;
 import io.github.virtuouz.slop.poi.world.Prepared;
+import io.github.virtuouz.slop.poi.world.SavedPlace;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * Draws the inside with another builder and then the outside around it: what the place stands on
@@ -15,6 +20,45 @@ public final class OutsideBuilder implements Builder {
 
     public OutsideBuilder(Builder inside) {
         this.inside = inside;
+    }
+
+    /**
+     * The boxes of the world that the path and the way down of a measured place are drawn in, for
+     * whoever builds it chunk by chunk and clears the ground first.
+     */
+    public static List<BoundingBox> reach(SavedPlace saved) {
+        List<BoundingBox> boxes = new ArrayList<>();
+        Way way = Way.of(saved.plan());
+        Setting setting = saved.setting().orElse(null);
+        if (way == null || setting == null) {
+            return boxes;
+        }
+        BlockPos origin = saved.origin();
+        if (!setting.path().isEmpty()) {
+            int low = way.y();
+            int high = way.y();
+            for (int feet : setting.path()) {
+                low = Math.min(low, feet);
+                high = Math.max(high, feet);
+            }
+            int end = setting.path().size() + Ground.TAIL;
+            boxes.add(
+                    BoundingBox.fromCorners(
+                            origin.offset(way.x(1, -2), low - Ground.TAIL - 1, way.z(1, -2)),
+                            origin.offset(way.x(end, 2), high + 4, way.z(end, 2))));
+        }
+        setting.up()
+                .ifPresent(up -> {
+                    // The shaft, and the way out of its head on any side.
+                    int x = way.x(Ground.SHAFT_AT, 0);
+                    int z = way.z(Ground.SHAFT_AT, 0);
+                    int around = 4 + Ground.TAIL;
+                    boxes.add(
+                            BoundingBox.fromCorners(
+                                    origin.offset(x - around, way.y() - 1, z - around),
+                                    origin.offset(x + around, up + 6, z + around)));
+                });
+        return boxes;
     }
 
     @Override
@@ -40,6 +84,7 @@ public final class OutsideBuilder implements Builder {
             Openings openings = new Openings(job, roofs, style);
             Walls.draw(job);
             Walls.depth(job, roofs);
+            Walls.storeys(job, roofs);
             openings.windows();
             roofs.draw();
             openings.balcony();

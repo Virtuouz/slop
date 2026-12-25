@@ -220,6 +220,7 @@ Everything in it is optional.
 | `windows` | | A window shape by room category or room id. Other rooms pick from `window_shapes`; treasure and secret rooms have none, defense rooms slits and prisons grates |
 | `roof.turrets` | false | Turrets with spires hung on the corners of the larger parts, not on all of them |
 | `roof.crest` | false | Spikes along the ridges |
+| `roof.belfry` | true | A bell tower on the front of a low, wide hall, where nothing else stands up |
 | `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge` or `gibbet`. A place has at most one |
 
 Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, `accent`,
@@ -229,6 +230,9 @@ Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, 
 Two roofs that meet: the taller part's walls win, and a lower roof stops against them. A side
 building's ridge runs towards the wall it leans on. A chimney rises above every furniture marker
 `slop_poi:fireplace`, and some upper living and ceremonial rooms get a balcony.
+
+A hall of one storey gets a low roof, never higher than its wall. A tall narrow part has a course of
+stone at every storey and a gallery around the highest.
 
 ### `history/<name>.json`: what happened since
 

@@ -2,10 +2,13 @@ package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.data.Exterior;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import net.minecraft.core.Direction;
 
 /** The volumes' walls: a foot, a middle and a top, with what stands out from them. */
@@ -41,6 +44,61 @@ final class Walls {
             }
         }
         return false;
+    }
+
+    /**
+     * Breaks up the shaft of a tall narrow part: a course of stone at every storey, and around the
+     * highest one a gallery with a rail and lamps.
+     */
+    static void storeys(Job job, Roofs roofs) {
+        for (Volume volume : job.volumes()) {
+            Box box = volume.box();
+            if (box.height() < 14 || Math.min(box.width(), box.length()) > 13) {
+                continue;
+            }
+            SortedSet<Integer> levels = new TreeSet<>();
+            for (Room room : job.plan().rooms()) {
+                Pos from = room.box().from();
+                if (Job.covers(box, from.x(), from.z())
+                        && from.y() - 1 >= box.from().y() + 4
+                        && from.y() - 1 <= Job.top(box) - 3) {
+                    levels.add(from.y() - 1);
+                }
+            }
+            for (int level : levels) {
+                ring(job, roofs, box, level, level == levels.last());
+            }
+        }
+    }
+
+    private static void ring(Job job, Roofs roofs, Box box, int y, boolean gallery) {
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            Job.Face face = new Job.Face(box, side);
+            for (int along = -1; along <= face.length(); along++) {
+                int x = face.x(along, 1);
+                int z = face.z(along, 1);
+                if (!job.free(x, y, z)
+                        || !job.free(x, y + 1, z)
+                        || roofs.topOfOthers(x, z, box) >= y - 1) {
+                    continue;
+                }
+                if (!gallery) {
+                    pen.set(x, y, z, paint.stair(x, y, z, Palette.STAIR, face.in(), true));
+                    continue;
+                }
+                pen.set(x, y, z, paint.state(x, y, z, Palette.FLOOR));
+                pen.set(x, y + 1, z, paint.state(x, y + 1, z, Palette.RAIL));
+                boolean corner = along == -1 || along == face.length();
+                if (corner && paint.glows(x, y + 2, z)) {
+                    pen.set(x, y + 2, z, paint.lantern(x, y + 2, z, false));
+                }
+                if (Math.floorMod(along, 3) == 0) {
+                    pen.set(x, y - 1, z, paint.stair(x, y - 1, z, Palette.STAIR, face.in(), true));
+                }
+            }
+        }
     }
 
     /** The wall itself, drawn again in courses over the plain one. */

@@ -117,6 +117,15 @@ record Palette(Prepared place) {
         return share(x, y, z, 2) < place.saved().history().light();
     }
 
+    /**
+     * Whether a lamp that marks the outline burns: more often than others, but never where the
+     * history has no light at all.
+     */
+    boolean glows(int x, int y, int z) {
+        double light = place.saved().history().light();
+        return light > 0 && share(x, y, z, 2) < Math.max(light, 0.75);
+    }
+
     double damage() {
         return place.saved().history().damage();
     }
