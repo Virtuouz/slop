@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -63,6 +64,12 @@ public final class BulaFight {
         return running.stream().anyMatch(Attack::still);
     }
 
+    /** Where whoever he attacks is. */
+    @Nullable
+    public Vec3 watched(Boss boss) {
+        return prey(boss).stream().findFirst().map(LivingEntity::position).orElse(null);
+    }
+
     public boolean turns() {
         return running.stream().allMatch(Attack::turns);
     }
@@ -109,7 +116,7 @@ public final class BulaFight {
             return;
         }
         if (left.isEmpty()) {
-            left.addAll(Pages.ALL);
+            Pages.ALL.stream().filter(Pages.Page::drawn).forEach(left::add);
         }
         start(boss, left.remove(boss.getRandom().nextInt(left.size())));
     }

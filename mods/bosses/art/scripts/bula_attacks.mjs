@@ -3,10 +3,14 @@
 // lifts it slowly. The blow is quick, its echo is held, and the arms come back in the order in which they went.
 // The server strikes at the moments named here; they are written in both places.
 //  gaze_open, gaze, gaze_close   the arms draw apart before the eye like a curtain, and he bends to look (GazeAttack)
+//  severance, severance_wait, severance_catch   1.9 s: the crescent leaves the hand; 0.4 s: it is back in it (SeveranceAttack)
+//  judgment, judgment_wait, judgment_pulse, judgment_end   the sun is held up; 0.4 s of each pulse: a ring goes out (JudgmentAttack)
+//  cavalcade                     1.9 s: the horses are let go, and come out of the cloud anew at the end (CavalcadeAttack)
 //  vortex                        the staff held out before him, its star ever faster; 4.0 s: he brings it down (VortexAttack)
 import{add,sub,mul,dot,cross,unit}from'./bula_lib.mjs';
+import{late}from'./bula_attacks_late.mjs';
 
-export function attacks({m,clip,bone,world,face,goTo,R,Pm,Sc,at,ease,idle,ARMS,WHEEL,side,names}){
+export function attacks({m,clip,bone,world,face,goTo,ground,R,Pm,Sc,at,ease,idle,ARMS,WHEEL,side,names}){
  const S=Math.sin,TAU=Math.PI*2,out={},starts=q=>names.filter(n=>n.startsWith(q));
  const horses=starts('horse_'),dangles=starts('dangle_'),ribbons=starts('ribbon_'),clouds=starts('cloud_'),flowers=starts('flower_');
  const spin=(v,axis,a)=>{const c=Math.cos(a),s=S(a);return add(add(mul(v,c),mul(cross(axis,v),s)),mul(axis,dot(axis,v)*(1-c)))};
@@ -55,5 +59,34 @@ export function attacks({m,clip,bone,world,face,goTo,R,Pm,Sc,at,ease,idle,ARMS,W
   const e=Math.max(0,Math.min(t,4)-.3);R(now,'staff_spiral',0,0,-(20*e+46*e*e+(t>4?390*(1-Math.exp(-(t-4)*1.6))/1.6:0)));Sc(now,'staff_spiral',1+.3*will+.35*at(t,[3.9,0],[4.02,1],[4.5,0]));
   Sc(now,'eye',1-.35*will+.3*at(t,[3.95,0],[4.05,1],[4.7,0]));R(now,'halo',0,0,-120*ease(t/5.8)*0-24*will);for(const[i,q]of ribbons.entries())R(now,q,-10*will+16*strike,0,(i-1)*5*will);
   for(const q of clouds){const P=bone(q).pivot,c=-.12*will+.14*strike;Pm(now,q,P[0]*c,0,P[2]*c)}for(const q of horses)Pm(now,q,0,-2*will+4*strike,0)},24);
+
+ // ---- the crescent. The arm draws it far back past his shoulder, he turns with it, and lets it go flat and fast
+ const crescent=(now,back,out)=>{arm(now,'right_2',[[.95-.75*out,.35-.5*out,.75*back-1.1*out],[.8-.5*out,.7-.75*out,.5*back-1.2*out],[.6-.3*out,.75-.9*out,.4*back-1.1*out]],[Math.max(back,out)])};
+ const gone=(now,k)=>Sc(now,'moon',Math.max(.001,1-k));
+ const watching=(now,k)=>{R(now,'head',-7*k);R(now,'body',-5*k,-9*k,2*k);Pm(now,'body',0,-2*k,-4*k)};
+ out.severance=act(2.6,'hold',(now,t)=>{const back=at(t,[.25,0],[1.65,1],[1.74,1],[1.9,0]),go=at(t,[1.74,0],[1.9,1]),fall=at(t,[1.9,0],[2.5,1]);page(now,t,'right_2',.05,99,{much:.7});
+  crescent(now,back,go);R(now,'body',3*back,24*back,-4*back);R(now,'head',0,-14*back);R(now,'body',-8*go*(1-fall),-14*go*(1-fall));watching(now,fall);gone(now,at(t,[1.88,0],[1.93,1]));
+  R(now,'cape',0,-9*back+10*go*(1-fall));for(const q of ribbons)R(now,q,0,0,8*back-12*go*(1-fall));trail(now,t,u=>3*at(u,[.25,0],[1.65,1],[1.9,-3],[2.5,-1.7]))},24);
+ out.severance_wait=act(3,'loop',(now,t)=>{page(now,9,'right_2',0,99,{much:.7});crescent(now,0,1);watching(now,1);gone(now,1);const w=(k,p=0)=>S(TAU*(t/3*k+p))-S(TAU*p);R(now,'hand_right_2',3*w(1,.2));R(now,'fore_right_2',1.5*w(1));for(const[i,n]of dangles.entries())R(now,n,2*w(1,i*.13))},12);
+ // he catches it without looking hard: the arm gives with it, and carries it home
+ out.severance_catch=act(2.4,'once',(now,t)=>{const back=at(t,[.4,0],[.75,.75],[1.05,.75],[2.1,0]),out1=at(t,[.36,1],[.75,0]);const u=t-1.0;page(now,u+9,'right_2',0,9,{much:.7});
+  crescent(now,back,out1);watching(now,at(t,[.4,1],[1.3,0]));R(now,'body',2*back,16*back);gone(now,at(t,[.38,1],[.43,0]));trail(now,t,q=>4*at(q,[.4,0],[.75,1],[2.1,0]))},24);
+
+ // ---- the sun. Held up over his head like a judge's sign; each ring is one short thrust of it
+ const raised=(now,k,push=0)=>{arm(now,'left_3',[[.5,.95+.4*push,-.75],[.05,1,-.45-.2*push],[0,1,-.35]],[k(0),k(.12),k(.25)]);const b=k(.05);R(now,'body',4*b-6*push,-5*b);Pm(now,'body',0,3*b+4*push,0);R(now,'head',5*b-8*push);Sc(now,'sun',1+.35*b+.4*push);
+  R(now,'halo',0,0,16*b+22*push);R(now,'ruff',5*push);for(const n of flowers)R(now,n,-6*push);for(const q of clouds){const P=bone(q).pivot;Pm(now,q,P[0]*.1*push,-2*push,P[2]*.1*push)}};
+ out.judgment=act(1.5,'hold',(now,t)=>{page(now,t,'left_3',.05,99,{much:.75});raised(now,d=>at(t-d,[.2,0],[1.2,1]));trail(now,t,u=>4*at(u,[.2,0],[1.2,1]))});
+ out.judgment_wait=act(2,'loop',(now,t)=>{page(now,9,'left_3',0,99,{much:.75});raised(now,()=>1);const w=(k,p=0)=>S(TAU*(t/2*k+p))-S(TAU*p);Sc(now,'sun',1+.04*w(2));R(now,'hand_left_3',2*w(1));for(const[i,n]of dangles.entries())R(now,n,2*w(1,i*.13))},12);
+ out.judgment_pulse=act(1,'once',(now,t)=>{page(now,9,'left_3',0,99,{much:.75});const p=at(t,[0,0],[.28,-.55],[.4,1],[.55,1],[1,0]);raised(now,()=>1,p);trail(now,t,u=>-6*at(u,[0,0],[.28,-.55],[.4,1],[.55,1],[1,0]))},24);
+ out.judgment_end=act(2,'once',(now,t)=>{page(now,t+9,'left_3',0,9.05,{much:.75});raised(now,d=>1-at(t-.25+d,[.15,0],[1.4,1]));trail(now,t,u=>4-4*at(u,[.2,0],[1.4,1]))});
+
+ // ---- the horses. The lowest hands draw them in like reins, he leans back, and lets go
+ out.cavalcade=act(6.2,'once',(now,t)=>{const rein=at(t,[.2,0],[1.55,1],[1.72,1],[1.9,0]),go=at(t,[1.72,0],[1.9,1],[2.7,1],[4,0]);page(now,t,null,.05,3.1,{much:.8});
+  R(now,'body',9*rein-11*go,0,0);Pm(now,'body',0,4*rein-6*go,6*rein-8*go);R(now,'head',-6*rein-4*go);trail(now,t,u=>at(u,[.2,0],[1.55,9],[1.72,9],[1.9,-11],[2.7,-11],[4,0]));
+  for(const n of['right','left']){R(now,'arm_'+n+'_4',-8*rein+13*go);R(now,'fore_'+n+'_4',-7*rein+12*go);R(now,'shin_'+n,8*rein-9*go);R(now,'foot_'+n,6*rein-8*go)}
+  for(const[i,n]of horses.entries()){const d=.05*(i*2%5),q=at(t-d,[.35,0],[1.5,1],[1.7,1]),run=at(t-d,[1.68,0],[1.98,1]),home=at(t-d,[4.5,0],[5.7,1]);
+   if(t-d<3.2){const paw=q*S(TAU*2.2*(t-d))*(t<1.7?1:0);R(now,n,24*q*(1-run)+5*paw-10*run);Pm(now,n,0,7*q*(1-run),-46*run);Sc(now,n,Math.max(.001,1-at(run,[.55,0],[1,1])))}
+   else{Pm(now,n,0,-14*(1-home),6*(1-home));R(now,n,12*(1-home));Sc(now,n,Math.max(.001,at(home,[0,0],[.35,.75],[1,1])))}}
+  for(const q of clouds){const P=bone(q).pivot,c=.1*rein-.1*go;Pm(now,q,P[0]*c,3*rein-3*go,-8*go)}},24);
  function aimStaff(now,tip,w){const o=world(now,'staff'),P=bone('staff').pivot,v=unit(sub(world(now,'staff',add(P,[0,10,0])),o)),axis=cross(v,tip),l=Math.hypot(...axis);if(l<1e-5)return;const a=Math.atan2(l,dot(v,tip))*w,u=mul(axis,1/l),ax=k=>unit(sub(world(now,'staff',add(P,k)),o));face(now,'staff',spin(ax([1,0,0]),u,a),spin(ax([0,1,0]),u,a))}
- return out}
+ return Object.assign(out,late({bone,R,Pm,Sc,at,arm,page,trail,act,S,TAU,side,names,ARMS,ribbons,flowers,clouds,dangles,world,face,ground,aimStaff}))}
