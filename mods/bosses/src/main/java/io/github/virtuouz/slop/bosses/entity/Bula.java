@@ -1,15 +1,76 @@
 package io.github.virtuouz.slop.bosses.entity;
 
+import java.util.Locale;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Bula hovers over the land and drifts across it, day and night. He passes through trees and hills
  * rather than walking around them. Weak, he comes down to the ground.
+ *
+ * <p>For his fight: {@link #peel} takes him from the worn state he wanders in to the second one, in
+ * which he flakes off our world, and any value between. {@link #wake} gives one of his instruments
+ * its color and light back, and {@link #sleep} takes them again. His model's scripts say which
+ * boxes belong to what.
  */
-class Bula extends BossBehavior {
+public class Bula extends BossBehavior {
+    /** What he fights with. The names in small letters are those in {@code wear/bula_worn.json}. */
+    public enum Instrument {
+        EYE,
+        STAFF,
+        MOON,
+        SUN,
+        HORSES,
+        SKULLS,
+        FLOWERS,
+        STARS,
+        HANDS;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        private int bit() {
+            return 1 << ordinal();
+        }
+
+        /** The one of that name, or null. */
+        @Nullable
+        public static Instrument of(String id) {
+            for (Instrument instrument : values()) {
+                if (instrument.id().equals(id)) {
+                    return instrument;
+                }
+            }
+            return null;
+        }
+    }
+
+    /** How long an instrument takes to wake, and to fall asleep again. */
+    public static final int WAKE_TICKS = 26;
+
+    public static final int SLEEP_TICKS = 44;
+
+    /** How long the whole change to his second state takes, with the animation {@code peel}. */
+    public static final int PEEL_TICKS = 180;
+
+    /** How long his surface takes to close again when he gives up a fight. */
+    public static final int HEAL_TICKS = 100;
+
+    // In that animation his surface breaks from here to there.
+    private static final int PEEL_FROM = 44;
+    private static final int PEEL_TO = 146;
+
+    // When his body comes apart in his death and together in his arrival, in ticks.
+    private static final float SCATTER_FROM = 26;
+    private static final float SCATTER_TO = 66;
+    private static final float GATHER_FROM = 8;
+    private static final float GATHER_TO = 62;
+
     /** How high the lowest of his cloud hovers. */
     private static final double HOVER = 6;
 
@@ -29,6 +90,69 @@ class Bula extends BossBehavior {
 
     private int goalTicks;
 
+    // The change that is going on: until when it waits, and where to and how long it still goes.
+    private float peelTo;
+    private int peelWait;
+    private int peelLeft;
+
+    /**
+     * Changes how far he is in his second state.
+     *
+     * @param to 0 for as he wanders, 1 for all of him flaking off, or anything between
+     * @param ticks how long that takes, or 0 for at once
+     */
+    public void peel(Boss boss, float to, int ticks) {
+        peelTo = Math.clamp(to, 0, 1);
+        peelWait = 0;
+        peelLeft = ticks;
+        if (ticks <= 0) {
+            boss.setWear(peelTo);
+        }
+    }
+
+    /** The whole change as a scene of its own, of {@link #PEEL_TICKS}. */
+    public void peel(Boss boss) {
+        boss.play("peel", PEEL_TICKS);
+        peel(boss, 1, PEEL_TO - PEEL_FROM);
+        peelWait = PEEL_FROM;
+    }
+
+    public static void wake(Boss boss, Instrument instrument) {
+        boss.setAwake(boss.awake() | instrument.bit());
+    }
+
+    public static void sleep(Boss boss, Instrument instrument) {
+        boss.setAwake(boss.awake() & ~instrument.bit());
+    }
+
+    public static void sleepAll(Boss boss) {
+        boss.setAwake(0);
+    }
+
+    public static boolean isAwake(Boss boss, Instrument instrument) {
+        return (boss.awake() & instrument.bit()) != 0;
+    }
+
+    @Override
+    public float scattered(Boss boss, float partialTick) {
+        if (boss.isDying()) {
+            return share(boss.deathTime + partialTick, SCATTER_FROM, SCATTER_TO);
+        }
+        return boss.isArriving()
+                ? 1 - share(boss.tickCount + partialTick, GATHER_FROM, GATHER_TO)
+                : 0;
+    }
+
+    private static float share(float at, float from, float to) {
+        return Math.clamp((at - from) / (to - from), 0, 1);
+    }
+
+    @Override
+    public void reset(Boss boss) {
+        peel(boss, 0, HEAL_TICKS);
+        sleepAll(boss);
+    }
+
     @Override
     public boolean hovers() {
         return true;
@@ -41,6 +165,11 @@ class Bula extends BossBehavior {
         boss.resetFallDistance();
         // The cross and its strings are only there while he possesses someone.
         boss.hideBone("extra_cross", !boss.animation().equals("possess"));
+        if (peelWait > 0) {
+            peelWait--;
+        } else if (peelLeft > 0) {
+            boss.setWear(boss.wear() + (peelTo - boss.wear()) / peelLeft--);
+        }
         if (boss.isArriving()) {
             // He comes into being where he hovers.
             double height = ground(boss, boss.position()) + HOVER;
@@ -86,6 +215,21 @@ class Bula extends BossBehavior {
     @Override
     public void died(Boss boss) {
         boss.setDeltaMovement(Vec3.ZERO);
+        sleepAll(boss);
+    }
+
+    @Override
+    public void save(CompoundTag tag) {
+        tag.putFloat("peel_to", peelTo);
+        tag.putInt("peel_wait", peelWait);
+        tag.putInt("peel_left", peelLeft);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        peelTo = tag.getFloat("peel_to");
+        peelWait = tag.getInt("peel_wait");
+        peelLeft = tag.getInt("peel_left");
     }
 
     private void wander(Boss boss) {

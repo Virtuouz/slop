@@ -128,6 +128,27 @@ hills. Where he hovers, a sword doesn't reach him. In his weak state he comes do
 globe, his feet and his lower hands on the ground. He is a wanderer of the Overworld, but nothing
 brings him into a world yet except the command.
 
+**His instruments.** What he carries is dull while he is at rest: the eye, the staff's spiral, the
+moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. Each can wake by
+itself; its color and light come back over about a second, and go again more slowly. His fight
+(#231) will wake each one for its attack.
+
+**His two states.** He wanders tarnished: cloth, bone and gold have lost their color, and only the
+globe gives light. In `peel` his surface breaks from the globe outward and flakes away over nine
+seconds, until the light inside shows through the holes. It goes on after a restart, and heals when
+he gives up a fight.
+
+For operators, at the nearest Bula:
+
+| Command | What it does |
+|---|---|
+| `/slop_bosses bula peel` | Plays the change from the first state to the second |
+| `/slop_bosses bula peel <share> [seconds]` | Sets how far it has gone, 0 to 1, at once or over a time |
+| `/slop_bosses bula wake\|sleep <instrument>` | One instrument, or `all` |
+| `/slop_bosses look pristine` | As he was before he fell; he never looks so by himself |
+
+From code: `Bula.wake(boss, Instrument.MOON)`, `sleep`, `sleepAll`, and `peel` on his behavior.
+
 ## Doom
 
 Celophane's attack (#178). From her last phase on, at 30 % health, she raises both hands and holds a
@@ -312,6 +333,11 @@ a pool, a copy of the boss. They are only seen, have no hitbox and are not saved
 is told, at once or after a delay, and stays a second and a half after its boss has died.
 
 Bones whose names start with `extra_` (such as damage) are left out until `hideBone(name, false)`.
+
+**A model that changes over time** has a file `wear/<model>.json`, as Bula's does: it says for every
+box in which state and at which moment it is drawn, how a flake flies off, and which boxes wake with
+which instrument. `Boss.setWear` moves it between its states. `bula_worn.mjs` in `art/scripts`
+writes the model, its textures and this file.
 
 Models are drawn as cut-outs, apart from a viewer's skin. Animations are picked by name: `idle`, `walk`, `run`, `spawn` (or `arrival`), `hurt`, `weak`,
 `phase` and `death`, each as `<name>_<stage>` where the model has that. `weak_start` plays once

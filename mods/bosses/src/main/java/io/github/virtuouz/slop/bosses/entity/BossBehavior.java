@@ -35,6 +35,14 @@ public class BossBehavior {
         return false;
     }
 
+    /**
+     * For a model with worn parts: how far it has come apart as it dies, or not yet come together
+     * as it arrives, from 0 to 1. Asked by the drawing, in a player's game.
+     */
+    public float scattered(Boss boss, float partialTick) {
+        return 0;
+    }
+
     /** It has finished arriving. */
     public void arrived(Boss boss) {}
 

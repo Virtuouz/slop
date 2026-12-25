@@ -18,7 +18,8 @@ const mirror=x=>740-x;
 const C={bone:[212,203,184],pale:[186,180,170],black:[30,26,30],red:[112,24,30],redDeep:[70,14,22],fur:[196,192,184],gold:[166,130,58],goldDark:[104,78,36],
  white:[218,214,202],moss:[84,110,80],vein:[120,40,48],cloud:[164,170,188],horse:[226,220,206],iron:[34,32,38],ash:[104,98,98],wood:[112,82,52]};
 
-// ---- painters
+// ---- painters; each has a kind, so that his worn looks (bula_worn.mjs) can tell what a box is made of
+const kind=(k,p)=>Object.assign(p,{kind:k});
 const skin=paint((u,v,{n,i,j,W,H})=>{let c=C.black;const x=(i+.5)/W;if(W>2&&Math.abs(x-.3)<.13)c=[60,54,66];else if(W>2&&Math.abs(x-.3)<.24)c=[44,39,49];if(W>2&&(i==0||i==W-1))c=[18,15,20];return tone(c,.92+n*.16)});
 const joint=paint((u,v,{n,i,j,W,H})=>{const d=Math.hypot(u-.5,v-.5);if(d>.56)return null;return tone(Math.hypot(u-.36,v-.34)<.17?[62,56,68]:d>.43?[18,15,20]:C.black,.92+n*.16)});
 /** The grey wound cloth of his upper limbs: dark and pale waves. */
@@ -36,7 +37,7 @@ const workedLit=(...a)=>{const p=worked(...a);return(i,j)=>{const c=p(i,j);retur
 const worked=paint((u,v,{i,j,W,H,n})=>{const m=(j%8),e=Math.abs(i-(W-1)/2)/(W/2);if(m==0)return C.goldDark;if(m>2&&m<6&&e<.45)return n>.5?[196,166,92]:[146,108,50];return tone(C.gold,.82+n*.22-(e>.7?.18:0))});
 const cord=paint((u,v,{i,j,n})=>tone((i+j)%2?[104,132,146]:[160,178,184],.9+n*.15));
 const fur=paint((u,v,{n,i,j,W,H})=>{const k=hash(i*3,j,9);if((i==0||j==0||i==W-1||j==H-1)&&k<.3)return null;return tone(C.fur,.78+k*.3)});
-const velvet=(edge=0)=>paint((u,v,{n,i,j,seed})=>{const fold=Math.sin(u*19+Math.sin(v*6+seed)*1.6);return tone(fold>.55?[142,34,38]:fold>-.45?C.red:C.redDeep,.9+n*.2)});
+const velvet=(edge=0)=>kind('velvet',paint((u,v,{n,i,j,seed})=>{const fold=Math.sin(u*19+Math.sin(v*6+seed)*1.6);return tone(fold>.55?[142,34,38]:fold>-.45?C.red:C.redDeep,.9+n*.2)}));
 const dark=worn([42,24,32]);
 const moss=paint((u,v,{n,i,j,seed})=>{const vein=Math.abs(Math.sin(u*13+Math.sin(v*9)*2.2))<.11&&hash(i,j,3)>.2;return vein?tone(C.vein,.9+n*.3):tone(n>.66?[118,146,108]:n>.3?C.moss:[58,84,60],.95)});
 const cloud=paint((u,v,{n,i,j,W,H,seed,f})=>{const x=Math.abs(u-.5)*2,y=Math.abs(v-.5)*2;if(x*x+y*y>.9+hash(i>>1,j>>1,seed)*.55)return null;
@@ -48,11 +49,14 @@ const horseP=paint((u,v,{n,i,j,W,H,f})=>{let k=1.02-v*.22+n*.08;if(f=='down')k*=
 const legP=paint((u,v,{n,f})=>v<.2||f=='up'?tone([50,38,40],.9+n*.3):v<.27?C.gold:tone(C.horse,.98-v*.25+n*.08));
 const mane=paint((u,v,{n,i,j})=>{const l=.45+.55*hash(i>>1,0,5);if(v>l)return null;const s=hash(i,0,9);return tone(s>.75?[214,206,196]:s>.35?[158,146,140]:[108,96,98],1.05-v*.3+hash(i,j,2)*.12)});
 const horseEye=paint((u,v)=>Math.hypot(u-.32,v-.3)<.2?[236,232,222]:[26,14,16]);
+for(const[k,p]of Object.entries({skin,joint,swirl,hand,nail,boneP,horn,iron,gold,worked,workedLit,cord,fur,dark,moss,cloud,horseP,legP,horseEye,mane}))kind(k,p);
+
 /** His sign: a broken ring with a feather falling through it; sx, sy from its middle, about 30 wide and 32 high. */
 const sign=(sx,sy)=>{const mid=sx+Math.sin(sy*.2)*1.6;return Math.abs(Math.hypot(sx,sy)-9)<1.4&&!(sx>0&&sy<-2.5)||Math.abs(mid)<.9&&sy>-14&&sy<16||sy>-10&&sy<9&&Math.abs(mid)<5.4*(1-Math.abs(sy)/11)&&(((sy+Math.abs(mid))*.42)%1+1)%1<.56};
 
 // ---- the model
-export function bula({fine=2}={}){
+/** look: changes the finished boxes and their painters before they are painted. */
+export function bula({fine=2,look}={}){
  const m=new Bula('bula',1024*fine,1024*fine,229),B=(n,p,at)=>{m.bone(n,p,at?.map(v=>+v.toFixed(3))||[0,0,0]);return n};
  m.fine=fine;
  B('root',null);B('body','root',P(370,600,0));B('look','body',P(370,265,-2));
@@ -501,10 +505,11 @@ const sp=B('spirit',gl,P(368,628,-24)),gs=B('glass',gl,P(368,628,-24));
  horse('horse_3',398,916,-28,1,{turn:.4,rear:3});
  horse('horse_4',508,986,-36,1.02,{turn:.7,rear:.8});
  horse('horse_5',632,930,-22,.98,{turn:.1,rear:2,dir:-1});
+ look?.(m,P);
  bow(m,'head',[0,-1,-12],-28);
  // tells the renderer to draw his light as painted, on every side
  B('even_glow','root',[0,0,0]);
- m.pack();return m}
+ if(!look)m.pack();return m}
 
 /** Moves a bone with all on it, and turns it about its pivot. */
 function bow(m,name,by,turn){const all=new Set([name]);for(let grew=true;grew;){grew=false;for(const b of m.bones)if(all.has(b.parent)&&!all.has(b.name)){all.add(b.name);grew=true}}

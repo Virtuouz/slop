@@ -41,6 +41,7 @@
   "commands.slop_bosses.unknown_look": "%s has no look called %s",
   "commands.slop_bosses.failed": "Could not summon it there",
   "commands.slop_bosses.footing": "The ground there isn't solid all round, so what reaches under its feet will show",
+  "commands.slop_bosses.not_for_it": "%s can't do that",
   "commands.slop_bosses.none": "No boss nearby",
   "commands.slop_bosses.playing": "%s plays %s",
   "entity.slop_bosses.black_hole": "Black Hole",

@@ -39,6 +39,20 @@ public final class Bosses {
 
     private static final Look ONDINE = Look.of("ondine").gaits(List.of(1.64), List.of());
 
+    // As our world has worn him down. How he once was is only for the command.
+    private static final Look BULA =
+            new Look(
+                    "bula_worn",
+                    "bula_worn",
+                    "bula",
+                    false,
+                    null,
+                    2,
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of());
+
     // The placeholder has a little of everything a model can ask for, to try it out.
     private static final Look PLACEHOLDER =
             Look.of("placeholder")
@@ -214,7 +228,7 @@ public final class Bosses {
                                             new PartSpec("foot_left", -3.8, 0.8, 4.7, 1.8F, 2.4F),
                                             new PartSpec("hand_right", 4.4, 16, -1.2, 2, 3),
                                             new PartSpec("hand_left", -4.6, 14, 3, 2, 3)),
-                                    Map.of("", Look.of("bula").drawn(2)),
+                                    Map.of("", BULA, "pristine", Look.of("bula").drawn(2)),
                                     0,
                                     // He sinks to the ground and bows: the globe, the feet, the
                                     // lap and a lower hand are within a sword's reach.
@@ -257,8 +271,8 @@ public final class Bosses {
                                                                     2.2F,
                                                                     1.5F)),
                                                     false,
-                                                    40,
-                                                    30)
+                                                    50,
+                                                    44)
                                             .withHeight(5),
                                     0,
                                     BossConfig.Numbers::bula,
