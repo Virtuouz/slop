@@ -117,6 +117,9 @@ component `slop_weapons:size`, such as `/give @p slop_weapons:sword[slop_weapons
 `/slopweapons size <size>` sets it on the weapon in your main hand (`default` removes it), and a
 named weapon's file and the loot function take `size`.
 
+A kind that is longer or shorter than others has a `held_size` in its `weapon_type`, such as 1.5 (0.1
+to 4, default 1). It multiplies the size, or the tier's extra. Looks only, too.
+
 A size is a file, `data/<pack>/slop_weapons/size/<name>.json`, with a `factor` and, if some weapons
 differ, `items`. `tiers` multiplies the factor for a tier's weapons:
 `{ "factor": 1.35, "items": { "slop_weapons:dagger": 1.25 }, "tiers": { "5": 1.075 } }`. A size that

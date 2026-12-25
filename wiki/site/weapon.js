@@ -29,7 +29,10 @@ function dye({ color, fleck }) {
  */
 export function compose(kit, { blade, handle, material, handleMaterial, tier, named }) {
   const { size } = kit, colors = new Uint8ClampedArray(size * size * 4), depths = new Uint8Array(size * size);
-  const head = dye(kit.materials[material]), grip = dye(kit.materials[handleMaterial || material]), at = kit.handles[handle]?.at || [0, 0];
+  const ofHead = kit.materials[material], ofGrip = kit.materials[handleMaterial || material], head = dye(ofHead), grip = dye(ofGrip);
+  // Some materials have pictures of their own.
+  const own = (part, { family }) => part && (part.families?.[family] || part);
+  const top = own(kit.blades[blade], ofHead), haft = own(kit.handles[handle], ofGrip), at = haft?.at || [0, 0];
   const lay = (layer, color, [dx, dy] = [0, 0]) => {
     for (let i = 0; i < (layer || []).length; i += 4) {
       const x = layer[i] + dx, y = layer[i + 1] + dy;
@@ -38,10 +41,12 @@ export function compose(kit, { blade, handle, material, handleMaterial, tier, na
       depths[y * size + x] = layer[i + 3];
     }
   };
-  const grown = blade && kit.blades[blade].growth[tier - 1];
+  const grown = top?.growth[tier - 1], held = haft?.growth?.[tier - 1];
   if (grown) lay(grown[0], head, at);
-  if (handle) lay(kit.handles[handle].layer, grip);
-  if (blade) lay(kit.blades[blade].layer, head, at);
+  if (held) lay(held[0], grip);
+  if (haft) lay(haft.layer, grip);
+  if (held) lay(held[1], grip);
+  if (top) lay(top.layer, head, at);
   if (grown) lay(grown[1], head, at);
   if (named) lay(kit.named[named].layer, head, at);
   return { size, colors, depths };

@@ -5,6 +5,8 @@
   sword at the workbench. `/slopweapons kinds` lists what makes what.
 - Blade and handle have their own materials, colors and share of the durability. A new part is made
   of what lies in the workbench. One found weapon in ten is mixed (`mixed_materials`).
+- Pictures of parts may differ by the material's family and be shared by all kinds, handles may grow
+  with the tier too, and a kind may be held larger (`held_size`). Nothing uses these yet.
 - Lapis lazuli, the first arcane material. Only the workbench makes parts of it yet.
 - The Short Haft is called Stout Haft now. Its ID and all saved weapons stay as they are.
 - Numbers of weapons are worked out once instead of every tick.

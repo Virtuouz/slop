@@ -19,6 +19,7 @@ import net.minecraft.tags.TagKey;
  * @param blades more blades that fit; from before there were classes
  * @param handles more handles that fit; from before there were lengths
  * @param sizes the size a tier is held at, by the tier's number; other tiers are normal
+ * @param heldSize how large the kind is held in the third person, times its size or tier's extra
  */
 public record WeaponType(
         ResourceLocation item,
@@ -30,7 +31,8 @@ public record WeaponType(
         Optional<TagKey<Part>> blades,
         Optional<TagKey<Part>> handles,
         int weight,
-        Map<String, String> sizes) {
+        Map<String, String> sizes,
+        double heldSize) {
 
     static final Codec<String> TIER =
             Codec.STRING.validate(tier ->
@@ -71,7 +73,10 @@ public record WeaponType(
                                                             .forGetter(WeaponType::weight),
                                                     Codec.unboundedMap(TIER, Codec.STRING)
                                                             .optionalFieldOf("sizes", Map.of())
-                                                            .forGetter(WeaponType::sizes))
+                                                            .forGetter(WeaponType::sizes),
+                                                    DataCodecs.number("held_size", 0.1, 4)
+                                                            .optionalFieldOf("held_size", 1.0)
+                                                            .forGetter(WeaponType::heldSize))
                                             .apply(i, WeaponType::new))
                             .validate(WeaponType::check),
                     "item",
@@ -83,7 +88,8 @@ public record WeaponType(
                     "blades",
                     "handles",
                     "weight",
-                    "sizes");
+                    "sizes",
+                    "held_size");
 
     private static DataResult<WeaponType> check(WeaponType type) {
         if (type.head.isEmpty() && type.blades.isEmpty()) {

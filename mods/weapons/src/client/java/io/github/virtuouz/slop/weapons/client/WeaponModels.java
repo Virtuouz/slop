@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.look.MaterialColors;
@@ -56,8 +57,9 @@ public final class WeaponModels {
 
     /**
      * @param color the one in the material's data, or null if there is none
+     * @param family the folder of its family's pictures, or empty
      */
-    private record Stuff(Optional<ResourceLocation> material, Integer color) {}
+    private record Stuff(Optional<ResourceLocation> material, Integer color, String family) {}
 
     private record Key(
             WeaponLook.Request request, Stuff blade, Stuff handle, OptionalDouble size) {}
@@ -107,14 +109,15 @@ public final class WeaponModels {
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
-        return new Stuff(
-                material,
+        Optional<Material> found =
                 material.filter(id -> level != null)
                         .flatMap(id ->
                                 WeaponRegistries.get(
-                                        level.registryAccess(), WeaponRegistries.MATERIALS, id))
-                        .map(found -> found.color().getValue())
-                        .orElse(null));
+                                        level.registryAccess(), WeaponRegistries.MATERIALS, id));
+        return new Stuff(
+                material,
+                found.map(known -> known.color().getValue()).orElse(null),
+                found.map(known -> known.family().getPath()).orElse(""));
     }
 
     private static WeaponModel build(Key key, BakedModel base) {
@@ -122,10 +125,7 @@ public final class WeaponModels {
         WeaponLook.Files files = new ResourceFiles(resources);
         WeaponLook.Result look =
                 WeaponLook.compose(
-                        files,
-                        key.request(),
-                        colors(files, key.blade()),
-                        colors(files, key.handle()));
+                        files, key.request(), made(files, key.blade()), made(files, key.handle()));
         return WeaponModel.of(
                 look,
                 key.request().tier(),
@@ -136,6 +136,10 @@ public final class WeaponModels {
                         .apply(
                                 ResourceLocation.fromNamespaceAndPath(
                                         SlopWeapons.MOD_ID, "item/weapon_pixel")));
+    }
+
+    private static WeaponLook.Made made(WeaponLook.Files files, Stuff stuff) {
+        return new WeaponLook.Made(colors(files, stuff), stuff.family());
     }
 
     /** A resource pack's colors for the material, else ones made from the color in its data. */

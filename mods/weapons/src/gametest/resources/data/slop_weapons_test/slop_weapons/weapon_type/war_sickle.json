@@ -4,5 +4,9 @@
   "handle": "slop_weapons_test:pole",
   "attack_speed": 1.4,
   "damage_factor": 1.0,
-  "weight": 0
+  "weight": 0,
+  "held_size": 1.5,
+  "sizes": {
+    "5": "slop_weapons:large"
+  }
 }

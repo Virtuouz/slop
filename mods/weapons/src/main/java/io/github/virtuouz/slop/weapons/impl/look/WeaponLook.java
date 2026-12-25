@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Puts a weapon's picture together from the files under {@code assets/<pack>/weapon_looks}, which
  * {@code art/draw.mjs} draws. A part is looked for under its own ID, first in the folder of the
- * weapon it is on and then in {@code part}, for all weapons. One that nobody drew shows as a plain
- * blank.
+ * weapon it is on and then in {@code part}, for all weapons; in each first in the folder of its
+ * material's family. One that nobody drew shows as a plain blank.
  */
 public final class WeaponLook {
     /** The size of the big picture, and of the icon for the smallest inventory. */
@@ -66,6 +66,13 @@ public final class WeaponLook {
      */
     public record Result(Picture picture, Picture icon, double gripX, double gripY) {}
 
+    /**
+     * What a part is made of.
+     *
+     * @param family the name of the material's family, such as {@code bone}, or empty
+     */
+    public record Made(MaterialColors colors, String family) {}
+
     private WeaponLook() {}
 
     /** A part's pictures, or a blank's. */
@@ -75,27 +82,40 @@ public final class WeaponLook {
         }
     }
 
-    /** Both parts of one material. */
+    /** Both parts of one material, whatever its family. */
     public static Result compose(Files files, Request request, MaterialColors material) {
-        return compose(files, request, material, material);
+        Made made = new Made(material, "");
+        return compose(files, request, made, made);
     }
 
     /**
-     * @param ofBlade the colors of the blade, and of what grows on it
+     * @param madeBlade what the blade is made of, and what grows on it
      */
-    public static Result compose(
-            Files files, Request request, MaterialColors ofBlade, MaterialColors ofHandle) {
+    public static Result compose(Files files, Request request, Made madeBlade, Made madeHandle) {
+        MaterialColors ofBlade = madeBlade.colors();
+        MaterialColors ofHandle = madeHandle.colors();
         String item = request.item();
         String[] plain = PLAIN.getOrDefault(item, PLAIN.get("sword"));
-        Drawing blade = drawn(files, item, request.blade().orElse(own(plain[0])), "missing_blade");
+        Drawing blade =
+                drawn(
+                        files,
+                        item,
+                        madeBlade.family(),
+                        request.blade().orElse(own(plain[0])),
+                        "missing_blade");
         Drawing handle =
-                drawn(files, item, request.handle().orElse(own(plain[1])), "missing_handle");
+                drawn(
+                        files,
+                        item,
+                        madeHandle.family(),
+                        request.handle().orElse(own(plain[1])),
+                        "missing_handle");
         // A part drawn by a resource pack without tier growth of its own takes the blank's.
         Drawing growth =
                 files.image(blade.file(GROWTH, ".png")).isPresent()
                         ? blade
                         : blank(files, item, "missing_blade");
-        Optional<Drawing> named = request.named().flatMap(id -> find(files, item, id, NAMED));
+        Optional<Drawing> named = request.named().flatMap(id -> find(files, item, "", id, NAMED));
 
         JsonObject at = json(files, handle.file("", ".json"));
         double[] grip = pair(at, "grip", 7, SIZE - 7);
@@ -110,7 +130,10 @@ public final class WeaponLook {
             int dy = (int) Math.round(offset[1] * size / SIZE);
             int column = Math.clamp(request.tier(), 1, 5) - 1;
             canvas.draw(growth, GROWTH, ofBlade, column, 0, dx, dy);
+            // Few handles grow. One without such a file stays as it is.
+            canvas.draw(handle, GROWTH, ofHandle, column, 0, 0, 0);
             canvas.draw(handle, "", ofHandle, 0, 0, 0, 0);
+            canvas.draw(handle, GROWTH, ofHandle, column, 1, 0, 0);
             canvas.draw(blade, "", ofBlade, 0, 0, dx, dy);
             canvas.draw(growth, GROWTH, ofBlade, column, 1, dx, dy);
             named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 0, 0, dx, dy));
@@ -124,19 +147,24 @@ public final class WeaponLook {
     }
 
     private static Optional<Drawing> find(
-            Files files, String item, ResourceLocation id, String kind) {
+            Files files, String item, String family, ResourceLocation id, String kind) {
         return Stream.of(item, SHARED)
+                .flatMap(folder ->
+                        family.isEmpty()
+                                ? Stream.of(folder)
+                                : Stream.of(folder + "/" + family, folder))
                 .map(folder -> new Drawing(id, folder))
                 .filter(drawing -> files.image(drawing.file(kind, ".png")).isPresent())
                 .findFirst();
     }
 
-    private static Drawing drawn(Files files, String item, ResourceLocation part, String missing) {
-        return find(files, item, part, "").orElseGet(() -> blank(files, item, missing));
+    private static Drawing drawn(
+            Files files, String item, String family, ResourceLocation part, String missing) {
+        return find(files, item, family, part, "").orElseGet(() -> blank(files, item, missing));
     }
 
     private static Drawing blank(Files files, String item, String missing) {
-        return find(files, item, own(missing), "").orElse(new Drawing(own(missing), BLANKS));
+        return find(files, item, "", own(missing), "").orElse(new Drawing(own(missing), BLANKS));
     }
 
     private static JsonObject json(Files files, ResourceLocation file) {
