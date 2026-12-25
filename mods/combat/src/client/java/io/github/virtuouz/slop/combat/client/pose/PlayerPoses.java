@@ -7,10 +7,13 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
 import io.github.virtuouz.slop.combat.impl.pose.BodyMotion;
+import io.github.virtuouz.slop.combat.impl.pose.Channel;
 import io.github.virtuouz.slop.combat.impl.pose.Frame;
 import io.github.virtuouz.slop.combat.impl.pose.Gait;
 import io.github.virtuouz.slop.combat.impl.pose.GuardPose;
 import io.github.virtuouz.slop.combat.impl.pose.HandPose;
+import io.github.virtuouz.slop.combat.impl.pose.Holding;
+import io.github.virtuouz.slop.combat.impl.pose.Sway;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import java.util.HashMap;
 import java.util.List;
@@ -79,8 +82,15 @@ public final class PlayerPoses {
      * @param amount how much of it shows, the rest being the game's own pose, 0 to 1
      * @param legs how much of that the hips and legs do
      * @param lowered how far a weapon just taken into the hand is still below one's own view
+     * @param holding what the hands do with their weapons
      */
-    public record Body(double[] pose, Gait.Step step, double amount, double legs, double lowered) {}
+    public record Body(
+            double[] pose,
+            Gait.Step step,
+            double amount,
+            double legs,
+            double lowered,
+            Holding holding) {}
 
     private static final class State {
         final HandPose main = new HandPose();
@@ -106,6 +116,11 @@ public final class PlayerPoses {
 
         final BodyMotion body = new BodyMotion();
         final Gait gait = new Gait();
+        final Sway sway = new Sway();
+        Holding holding = Holding.ONE;
+        // How firmly the other hand has the weapon that both are to hold.
+        double grasp;
+        double graspBefore;
         double amount;
         double amountBefore;
         double legs = 1;
@@ -177,7 +192,8 @@ public final class PlayerPoses {
 
     /** Every player who holds a weapon with drawn animations stands and walks with it. */
     private static void tick(Player player) {
-        AnimationSet set = Animations.of(player);
+        Animations.Held held = Animations.of(player);
+        AnimationSet set = held == null ? null : held.set();
         State state = PLAYERS.get(player.getId());
         if (state == null) {
             if (set == null) {
@@ -204,6 +220,15 @@ public final class PlayerPoses {
         if (set != null || state.amount == 0) {
             state.body.use(ticks, set);
         }
+        Holding holding = held == null ? state.holding : held.holding();
+        state.graspBefore = state.grasp;
+        if (state.holding == Holding.PAIR || holding == Holding.PAIR) {
+            // Weapons were drawn or put away: there is no hand to move from one to the other.
+            state.grasp = holding == Holding.BOTH ? 1 : 0;
+            state.graspBefore = state.grasp;
+        }
+        state.grasp = Math.clamp(state.grasp + (holding == Holding.BOTH ? 0.25 : -0.25), 0.0, 1.0);
+        state.holding = holding;
         state.amount = Math.clamp(state.amount + (shows ? 0.25 : -0.25), 0.0, 1.0);
         boolean stands = !player.isPassenger() && !player.onClimbable();
         state.legs = Math.clamp(state.legs + (stands ? 0.25 : -0.25), 0.0, 1.0);
@@ -223,6 +248,13 @@ public final class PlayerPoses {
             state.body.fight(ticks);
         }
         state.body.tick(ticks, player.isSprinting() && !player.isCrouching());
+        if (player == Minecraft.getInstance().player && state.body.set() != null) {
+            state.sway.tick(
+                    side * player.getYRot(),
+                    player.getXRot(),
+                    player.getY() - player.yo,
+                    state.body.set().weight());
+        }
     }
 
     private static boolean twoHanded(Player player) {
@@ -251,6 +283,14 @@ public final class PlayerPoses {
             state.off.stop(ticks);
             state.paired = false;
         }
+    }
+
+    private static AnimationSet.Hands striking(Hand hand) {
+        return switch (hand) {
+            case MAIN -> AnimationSet.Hands.MAIN;
+            case OFF -> AnimationSet.Hands.OTHER;
+            case BOTH -> AnimationSet.Hands.BOTH;
+        };
     }
 
     private static List<HandPose> hands(State state, Hand hand) {
@@ -290,7 +330,7 @@ public final class PlayerPoses {
         for (HandPose one : hands(state, Hand.BOTH)) {
             one.release(ticks);
         }
-        state.body.swing(ticks, step, heavy, attack.hitTick(length), length);
+        state.body.swing(ticks, striking(hand), step, heavy, attack.hitTick(length), length);
         // A light attack swings the game's arm as it begins, a heavy one as it hits.
         state.armUntil =
                 pose == null && state.body.set() == null
@@ -311,7 +351,7 @@ public final class PlayerPoses {
         if (state == null) {
             return;
         }
-        state.body.correct(ticks, step, heavy, attack.hitTick(length), length);
+        state.body.correct(ticks, striking(hand), step, heavy, attack.hitTick(length), length);
         // The one that started last is the one corrected. The server may give it the other hand.
         HandPose running =
                 state.off.swinging(ticks)
@@ -349,7 +389,7 @@ public final class PlayerPoses {
      * tick while it is down, or once for a player whose key has been down longer than for a tap.
      *
      * @param ago how long the key has been down, at the first call
-     * @param step the light attack's place in the combo
+     * @param step the light attack's place among those of its hand
      * @param lightHand the hand that would strike the light attack
      * @param heavyHand the hands that would strike the heavy one
      */
@@ -370,7 +410,8 @@ public final class PlayerPoses {
         // Whoever goes out of sight and comes back may have let go unseen.
         state.holdUntil = ticks + (long) holdTicks + 20;
         state.twoHanded = both;
-        state.body.hold(ticks, state.holdStart, step, heavy != null, holdTicks);
+        state.body.hold(
+                ticks, state.holdStart, striking(lightHand), step, heavy != null, holdTicks);
         List<HandPose> lights = hands(state, lightHand);
         List<HandPose> heavies = hands(state, heavyHand);
         for (HandPose one : hands(state, Hand.BOTH)) {
@@ -513,13 +554,22 @@ public final class PlayerPoses {
         if (tap > 0) {
             BodyMotion.tap(pose, tap);
         }
+        double grasp = state.partOf(state.graspBefore, state.grasp, partialTick);
+        for (int i = 0; i < Channel.HOLD.size(); i++) {
+            pose[Channel.HOLD.at() + i] *= grasp;
+        }
+        Gait.Step step = state.gait.at(partialTick);
+        if (player == Minecraft.getInstance().player) {
+            state.sway.apply(pose, step, state.body.set().weight(), partialTick);
+        }
         // The game takes this long to lower the last item.
         double raised = Math.clamp((now - state.equippedAt - 2.5) / 5, 0.0, 1.0);
         return new Body(
                 pose,
-                state.gait.at(partialTick),
+                step,
                 state.partOf(state.amountBefore, state.amount, partialTick),
                 state.partOf(state.legsBefore, state.legs, partialTick),
-                (1 - raised) * (1 - raised));
+                (1 - raised) * (1 - raised),
+                grasp > 0 ? Holding.BOTH : state.holding);
     }
 }

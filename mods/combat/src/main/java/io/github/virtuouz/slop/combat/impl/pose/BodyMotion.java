@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -95,7 +96,8 @@ public final class BodyMotion {
      * @param heavy whether holding on becomes a heavy attack
      * @param holdTicks after how long it does
      */
-    public void hold(double now, double since, int step, boolean heavy, double holdTicks) {
+    public void hold(
+            double now, double since, Hands hands, int step, boolean heavy, double holdTicks) {
         if (set == null) {
             return;
         }
@@ -119,7 +121,7 @@ public final class BodyMotion {
                     PRESS,
                     () -> {
                         doing = Doing.PRESSING;
-                        track = set.light(step);
+                        track = set.light(hands, step);
                         // Some of it shows in the very tick of the press.
                         start = since - 1;
                         length = PRESS;
@@ -134,7 +136,12 @@ public final class BodyMotion {
         }
     }
 
-    public void swing(double now, int step, boolean heavy, double hitTicks, double ticks) {
+    /**
+     * @param hands which hands strike, if it is a light attack
+     * @param step its place among the attacks of the same hands
+     */
+    public void swing(
+            double now, Hands hands, int step, boolean heavy, double hitTicks, double ticks) {
         if (set == null) {
             return;
         }
@@ -144,7 +151,7 @@ public final class BodyMotion {
                 Math.min(BLEND, hitTicks * 0.8),
                 () -> {
                     doing = Doing.SWINGING;
-                    track = heavy ? set.heavy() : set.light(step);
+                    track = heavy ? set.heavy() : set.light(hands, step);
                     start = now;
                     hit = hitTicks;
                     length = ticks;
@@ -152,7 +159,8 @@ public final class BodyMotion {
     }
 
     /** The running swing turned out to be another one. */
-    public void correct(double now, int step, boolean heavy, double hitTicks, double ticks) {
+    public void correct(
+            double now, Hands hands, int step, boolean heavy, double hitTicks, double ticks) {
         if (set == null || doing != Doing.SWINGING) {
             return;
         }
@@ -160,7 +168,7 @@ public final class BodyMotion {
                 now,
                 BLEND,
                 () -> {
-                    track = heavy ? set.heavy() : set.light(step);
+                    track = heavy ? set.heavy() : set.light(hands, step);
                     hit = hitTicks;
                     length = ticks;
                 });

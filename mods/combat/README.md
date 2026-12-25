@@ -170,8 +170,10 @@ all move as in vanilla.
 
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
-view then shows the arm too. It never changes what an attack does or when. Swords have such a file:
-`assets/slop_combat/slop_combat/animation/sword.json`, also a good one to start a new kind from.
+view then shows the arms too, with fists around the grip and a weapon as large as it is. It never changes
+what an attack does or when. Swords and hammers are drawn, also as pairs, in
+`assets/slop_combat/slop_combat/animation`. `sword.json` is a good one to start a new kind from, and
+`hammer.json` for one that takes both hands.
 
 The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs to the moveset
 `<namespace>:<name>`. So a new kind of weapon needs a moveset and this file, and no code:
@@ -184,6 +186,8 @@ The file is `assets/<namespace>/slop_combat/animation/<name>.json` and belongs t
 | `fight` | The pose of standing in a fight, until 5 seconds after the last blow. Without it, `ready` |
 | `sprint` | The pose of carrying it in a sprint. Without it, `ready` |
 | `block`, `perfect` | The pose of blocking, and the jolt of a perfect block |
+| `weight` | How heavy it is, 0 to 1: how far it lags behind the view as that turns, and rocks with the steps. 0.35 without it |
+| `pair` | The same parts once more, for one in each hand. `light` are then the main hand's attacks, `other_light` the other hand's, and `both_light` those of both at once |
 
 A key is a pose with a time, `at`. The time is told by the attack: `-1` is the attack key pressed, `0`
 the swing's start, `1` its hit and `2` its end. The game stretches that to the weapon's attack speed.
@@ -201,13 +205,22 @@ to the one after.
 | `front_foot`, `rear_foot` | Where the feet are when standing. The front one is across from the weapon. Knees follow |
 | `blade` | Where the blade points: degrees to the weapon's side, and up. Past 90 it points back over the head |
 | `flat` | The direction in which the blade's flat side faces |
-| `view_hand`, `view_blade`, `view_flat` | The same in the player's own view. `view_hand` is in blocks from the eyes |
+| `other_blade`, `other_flat` | The same for the weapon in the other hand, of a pair |
+| `hold` | Where the two hands hold one weapon: the main hand, the other one, and how much the other one holds on, 0 to 1. Places are parts of the way from the grip to the tip, below 0 toward the other end |
+| `view_hand`, `view_blade`, `view_flat` | The main hand and its weapon in the player's own view. `view_hand` is in blocks from the eyes |
+| `view_other`, `view_other_blade`, `view_other_flat` | The same for the other hand |
 | `aim` | How far the upper body follows the look, 0 to 1 |
 
 Walking, sprinting, sneaking, jumping and landing are added to the pose. Whatever begins goes on from
 the pose and the speed the body has. A long blade stays above the ground, and rolling, the weapon
 lies along the line the body tumbles around. A file with a mistake is reported in the log, saying where, and
-its weapons use the worked-out poses. A pair of weapons always does.
+its weapons use the worked-out poses.
+
+What the hands really do decides, not what a weapon is made for. With both hands on a weapon, the other
+one is on the shaft at all times, the arms bend to reach it, and it slides along where they are too
+short. If something makes the weapon one-handed, or the other hand carries a shield or a torch, the
+other hand goes to `other_hand` instead. Two weapons that fight as a pair move by the `pair` of the main
+hand's. Without one, they use the worked-out poses.
 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
 `config/slop_combat_client.json`.

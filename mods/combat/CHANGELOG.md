@@ -13,8 +13,12 @@
   knees and waist, feet that don't slide, and the arm in the own view. Armor, second skin layer, cape
   and elytra follow. `drawn_animations` in `config/slop_combat_client.json`
   turns it off.
-- Swords are the first with drawn animations: a light stance, a guard that lasts 5 seconds after a
-  fight, and their own cuts, steps and block. All other weapons move as before.
+- Swords, pairs of swords and hammers have drawn animations: a light stance, a guard that lasts 5
+  seconds after a fight, and their own cuts, blows, steps and block. All other weapons move as before.
+- A hammer is really held with both hands, one apart from the other, however you stand, run, strike,
+  block or roll. Made one-handed, it is swung with one, and two of them fight as a pair.
+- In your own view a fist closes around the grip, the arm comes from the shoulder, and weapons have
+  their real size. The heavier they are, the further they lag behind when you turn.
 - Others see you draw back for a heavy attack.
 - Each player's hits count on their own, so two players on one boss both do full damage.
 - A light attack hits within 0.1 to 0.2 seconds of letting go of the key, a heavy one 0.15 to 0.45

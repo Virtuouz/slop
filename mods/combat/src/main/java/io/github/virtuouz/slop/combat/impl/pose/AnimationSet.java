@@ -9,6 +9,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * How one kind of weapon moves, read from a resource pack: {@code
@@ -17,24 +19,53 @@ import java.util.Set;
  * @param ready how it is held in peace
  * @param fight how it is held in a fight
  * @param sprint how it is carried while sprinting
- * @param light the light combo
+ * @param light the light combo: the attacks of the main hand
+ * @param other the light attacks of the other hand, of a pair
+ * @param both the light attacks of both hands at once, of a pair
  * @param heavy the heavy attack
  * @param block how it is held to block
  * @param perfect the jolt of a perfect block
+ * @param weight how heavy it is in the hand, 0 to 1: how far it lags behind in one's own view
+ * @param pair how two of them move, or null
  */
 public record AnimationSet(
         double[] ready,
         double[] fight,
         double[] sprint,
         List<Track> light,
+        List<Track> other,
+        List<Track> both,
         Track heavy,
         double[] block,
-        double[] perfect) {
+        double[] perfect,
+        double weight,
+        @Nullable AnimationSet pair) {
+    /** Which hands strike a light attack. */
+    public enum Hands {
+        MAIN,
+        OTHER,
+        BOTH
+    }
+
     /** Standing as the game does, with a weapon in the hand. A file's ready pose changes this. */
     private static final double[] PLAIN = plain();
 
     private static final Set<String> PARTS =
-            Set.of("ready", "fight", "sprint", "light", "heavy", "block", "perfect");
+            Set.of(
+                    "ready", "fight", "sprint", "light", "heavy", "block", "perfect", "weight",
+                    "pair");
+    private static final Set<String> PAIR_PARTS =
+            Set.of(
+                    "ready",
+                    "fight",
+                    "sprint",
+                    "light",
+                    "other_light",
+                    "both_light",
+                    "heavy",
+                    "block",
+                    "perfect",
+                    "weight");
 
     private static double[] plain() {
         double[] pose = new double[Channel.SIZE];
@@ -42,11 +73,17 @@ public record AnimationSet(
         put(pose, Channel.BLADE, 0, 40);
         put(pose, Channel.FLAT, 1, 0, 0);
         put(pose, Channel.OTHER_HAND, -6.5, 12.2, 1);
+        put(pose, Channel.OTHER_BLADE, 0, 40);
+        put(pose, Channel.OTHER_FLAT, -1, 0, 0);
+        put(pose, Channel.HOLD, 0.3, -0.12, 1);
         put(pose, Channel.FRONT_FOOT, -2, 0, 0.5);
         put(pose, Channel.REAR_FOOT, 2, 0, -0.5);
         put(pose, Channel.VIEW_HAND, 0.5, -0.42, 0.72);
         put(pose, Channel.VIEW_BLADE, -14, 62);
         put(pose, Channel.VIEW_FLAT, 0.8, 0.2, -0.5);
+        put(pose, Channel.VIEW_OTHER, -0.5, -0.42, 0.72);
+        put(pose, Channel.VIEW_OTHER_BLADE, 14, 62);
+        put(pose, Channel.VIEW_OTHER_FLAT, -0.8, 0.2, -0.5);
         put(pose, Channel.AIM, 0.3);
         return pose;
     }
@@ -55,41 +92,75 @@ public record AnimationSet(
         System.arraycopy(numbers, 0, pose, channel.at(), numbers.length);
     }
 
-    /** The light attack at this place of the combo. */
-    public Track light(int step) {
-        return light.get(Math.floorMod(step, light.size()));
+    /**
+     * The light attack at this place of the combo.
+     *
+     * @param step its place among the attacks of the same hands
+     */
+    public Track light(Hands hands, int step) {
+        List<Track> attacks =
+                switch (hands) {
+                    case MAIN -> light;
+                    case OTHER -> other;
+                    case BOTH -> both;
+                };
+        return attacks.get(Math.floorMod(step, attacks.size()));
     }
 
     /**
      * @throws JsonParseException if something in it isn't understood, saying what and where
      */
     public static AnimationSet read(JsonObject json) {
+        return read(json, "", PARTS, 0.35);
+    }
+
+    private static AnimationSet read(JsonObject json, String in, Set<String> parts, double usual) {
         for (String name : json.keySet()) {
-            if (!PARTS.contains(name)) {
-                throw new JsonParseException("there is no \"" + name + "\", only " + PARTS);
+            if (!parts.contains(name)) {
+                throw new JsonParseException(
+                        in + "there is no \"" + name + "\", only " + new TreeSet<>(parts));
             }
         }
         double[] ready = pose(json, "ready", PLAIN);
         double[] fight = pose(json, "fight", ready);
-        List<Track> light = new ArrayList<>();
-        JsonElement attacks = json.get("light");
-        if (attacks == null || !attacks.isJsonArray() || attacks.getAsJsonArray().isEmpty()) {
-            throw new JsonParseException("\"light\" must be a list of attacks");
-        }
-        for (JsonElement attack : attacks.getAsJsonArray()) {
-            light.add(track(attack, "light attack " + (light.size() + 1), fight));
-        }
+        List<Track> light = tracks(json, "light", in, fight);
+        List<Track> other =
+                json.has("other_light") ? tracks(json, "other_light", in, fight) : light;
+        List<Track> both = json.has("both_light") ? tracks(json, "both_light", in, fight) : light;
         Track heavy =
-                json.has("heavy") ? track(json.get("heavy"), "heavy", fight) : light.getLast();
+                json.has("heavy") ? track(json.get("heavy"), in + "heavy", fight) : both.getLast();
         double[] block = pose(json, "block", fight);
+        double weight = json.has("weight") ? number(json.get("weight"), in + "\"weight\"") : usual;
+        if (!(weight >= 0 && weight <= 1)) {
+            throw new JsonParseException(in + "\"weight\" must be from 0 to 1");
+        }
         return new AnimationSet(
                 ready,
                 fight,
                 pose(json, "sprint", ready),
-                List.copyOf(light),
+                light,
+                other,
+                both,
                 heavy,
                 block,
-                pose(json, "perfect", block));
+                pose(json, "perfect", block),
+                weight,
+                json.has("pair")
+                        ? read(object(json.get("pair"), "\"pair\""), "pair: ", PAIR_PARTS, weight)
+                        : null);
+    }
+
+    private static List<Track> tracks(JsonObject json, String name, String in, double[] rest) {
+        JsonElement attacks = json.get(name);
+        if (attacks == null || !attacks.isJsonArray() || attacks.getAsJsonArray().isEmpty()) {
+            throw new JsonParseException(in + "\"" + name + "\" must be a list of attacks");
+        }
+        List<Track> tracks = new ArrayList<>();
+        for (JsonElement attack : attacks.getAsJsonArray()) {
+            String which = in + name.replace('_', ' ') + " attack " + (tracks.size() + 1);
+            tracks.add(track(attack, which, rest));
+        }
+        return List.copyOf(tracks);
     }
 
     private static double[] pose(JsonObject json, String name, double[] rest) {

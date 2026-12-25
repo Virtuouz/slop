@@ -297,7 +297,7 @@ final class ClientSwings {
         PlayerPoses.hold(
                 player,
                 ago,
-                step,
+                held.poseStep(step, false),
                 held.hand(step, false),
                 SwingPose.of(
                                 light,

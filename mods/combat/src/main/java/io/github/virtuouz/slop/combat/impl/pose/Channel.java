@@ -22,6 +22,16 @@ public enum Channel {
     FLAT(1, 1, 1),
     /** Where the other hand is. */
     OTHER_HAND(32, 48, 32),
+    /** Where the blade in the other hand points, of a pair. */
+    OTHER_BLADE(360, 180),
+    /** Where the flat side of the blade in the other hand faces. */
+    OTHER_FLAT(1, 1, 1),
+    /**
+     * Where on a weapon the main hand holds it and where the other one does, in parts of the way
+     * from its grip to its tip, below 0 toward its other end. The third number is how much the
+     * other hand is on it at all, 0 to 1. Only counts while both hands are on the weapon.
+     */
+    HOLD(1, 1, 1),
     /** Where the foot across from the weapon is. */
     FRONT_FOOT(24, 24, 24),
     /** Where the foot on the weapon's side is. */
@@ -32,6 +42,12 @@ public enum Channel {
     VIEW_BLADE(360, 180),
     /** In one's own view, where the blade's flat side faces. */
     VIEW_FLAT(1, 1, 1),
+    /** In one's own view, where the other hand is. */
+    VIEW_OTHER(2, 2, 2),
+    /** In one's own view, where the blade in the other hand points. */
+    VIEW_OTHER_BLADE(360, 180),
+    /** In one's own view, where the flat side of the blade in the other hand faces. */
+    VIEW_OTHER_FLAT(1, 1, 1),
     /** How far the upper body follows the look, 0 to 1. */
     AIM(1);
 
