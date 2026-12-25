@@ -7,6 +7,7 @@ Weapons with random effects whose whole power is still known, shown as a tier fr
 ### What there is
 - A sword, a dagger and a hammer, each with parts that change how it feels.
 - Effects such as bleeding, cold, more health or a faster step.
+- Larger swords and hammers in the hand for tiers IV and V. That is only for the look.
 - Gems for epic and legendary weapons, which change how you fight.
 - Named weapons made by hand, such as [Gravemaker](/items/#gravemaker).
 - The game's own melee weapons, and those of other mods, can roll effects too.
