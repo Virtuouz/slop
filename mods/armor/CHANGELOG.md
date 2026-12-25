@@ -1,5 +1,7 @@
 # Unreleased
 
+- Armor is light, medium or heavy, which with Slop Combat changes rolls, stamina and blocks. Leather
+  and chainmail are light, iron is heavy, everything else is medium and plays as before.
 - Vanilla's and other mods' armor rolls a rarity, effects and gem slots: found, traded, crafted,
   dropped by mobs, or at the anvil. Nothing else about it changes.
 - Tiers I to V. Tier III is netherite; IV and V add 0.5 and 1 armor point to a piece and come only

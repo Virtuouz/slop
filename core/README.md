@@ -251,6 +251,8 @@ For items that are vanilla's or another mod's, there is more:
   repair or the grindstone then refuses to lose it.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.
 - `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
+- `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
+  rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
   possession. Don't set off an effect of moving then.
 

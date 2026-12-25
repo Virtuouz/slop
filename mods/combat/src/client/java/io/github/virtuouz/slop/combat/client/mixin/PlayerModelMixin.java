@@ -1,7 +1,10 @@
 package io.github.virtuouz.slop.combat.client.mixin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.client.pose.ThirdPerson;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,5 +27,11 @@ abstract class PlayerModelMixin {
                 (PlayerModel<?>) (Object) this,
                 entity,
                 Math.clamp(age - entity.tickCount, 0.0F, 1.0F));
+    }
+
+    @Inject(method = "translateToHand", at = @At("TAIL"))
+    private void slop_combat$hand(HumanoidArm arm, PoseStack poseStack, CallbackInfo info) {
+        PlayerModel<?> model = (PlayerModel<?>) (Object) this;
+        Bending.follow(arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm, poseStack);
     }
 }

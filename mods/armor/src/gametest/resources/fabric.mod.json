@@ -11,7 +11,8 @@
       "io.github.virtuouz.slop.armor.test.ArmorRollGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorEffectGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorTooltipGameTest",
-      "io.github.virtuouz.slop.armor.test.WornGemsGameTest"
+      "io.github.virtuouz.slop.armor.test.WornGemsGameTest",
+      "io.github.virtuouz.slop.armor.test.WeightAloneGameTest"
     ]
   }
 }
