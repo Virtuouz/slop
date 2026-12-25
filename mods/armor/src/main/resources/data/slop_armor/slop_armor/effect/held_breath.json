@@ -1,0 +1,24 @@
+{
+  "trigger": "slop_armor:sneak_still",
+  "actions": [
+    {
+      "type": "slop_armor:hide",
+      "amount": "$strength"
+    }
+  ],
+  "price": {
+    "type": "slop_weapons:per_unit",
+    "points": 0.28
+  },
+  "share": [
+    0.02,
+    0.04
+  ],
+  "slots": [
+    "head",
+    "chest",
+    "feet"
+  ],
+  "weight": 10,
+  "maximum": 0.8
+}

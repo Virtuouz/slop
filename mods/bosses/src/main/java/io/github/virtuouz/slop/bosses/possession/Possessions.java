@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.possession;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.core.api.combat.Held;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,7 @@ public final class Possessions {
         PossessionTypes.register();
         Puppet.register();
         PossessCommand.register();
+        Held.when(Possessions::isPossessed);
         ServerTickEvents.END_SERVER_TICK.register(Possessions::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(Possessions::releaseAll);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

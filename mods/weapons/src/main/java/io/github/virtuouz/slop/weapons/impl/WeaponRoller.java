@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
+import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.EffectChoice;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.Entry;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
@@ -27,6 +28,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -260,21 +262,12 @@ public final class WeaponRoller {
             HolderLookup.Provider registries,
             RandomSource random,
             Optional<String> best) {
-        List<Entry<Rarity>> rarities = all(registries, WeaponRegistries.RARITIES);
-        if (best.isPresent()) {
-            ResourceLocation id =
-                    ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, best.get());
-            Optional<Rarity> limit =
-                    WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id);
-            rarities =
-                    rarities.stream()
-                            .filter(e ->
-                                    limit.map(most ->
-                                                    e.value().effects() <= most.effects()
-                                                            && e.value().gems() <= most.gems())
-                                            .orElse(false))
-                            .toList();
-        }
+        List<Entry<Rarity>> rarities =
+                GearRolls.rarities(
+                        registries,
+                        WeaponRegistries.RARITIES,
+                        best.map(name ->
+                                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, name)));
         Optional<Entry<Rarity>> rarity = pick(rarities, e -> e.value().weight(), random);
         if (rarity.isEmpty()) {
             return;
@@ -290,10 +283,7 @@ public final class WeaponRoller {
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */
     static OptionalInt fewestGemSlots(HolderLookup.Provider registries) {
-        return all(registries, WeaponRegistries.RARITIES).stream()
-                .filter(e -> e.value().weight() > 0)
-                .mapToInt(e -> e.value().gems())
-                .min();
+        return GearRolls.fewestGemSlots(registries, WeaponRegistries.RARITIES);
     }
 
     /** Which effects fit a weapon type. */
@@ -321,12 +311,18 @@ public final class WeaponRoller {
                 wanted.isPresent()
                         ? types.stream().filter(e -> e.id().equals(wanted.get())).findFirst()
                         : pick(types, e -> e.value().weight(), random);
-        if (found.isEmpty()) {
+        if (found.isEmpty() && !wanted.map(WeaponRoller::isAnothers).orElse(false)) {
             warn(
                     wanted.map(id -> "No weapon was made: there is no weapon type " + id)
                             .orElse("No weapon was made: there is no weapon type with a weight"));
         }
         return found;
+    }
+
+    /** Whether another mod makes items of this type, which then answers itself. */
+    private static boolean isAnothers(ResourceLocation type) {
+        return !type.getNamespace().equals(SlopWeapons.MOD_ID)
+                && FabricLoader.getInstance().isModLoaded(type.getNamespace());
     }
 
     /** A part of the type's tag that fits the slot and what is left of the share limit. */

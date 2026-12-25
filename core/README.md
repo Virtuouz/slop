@@ -241,7 +241,18 @@ registers a kind of gear: no items, components, commands, loot or registries.
    them, also the entity tags `slop_weapons:bloodless` and `slop_weapons:bosses`.
 4. Roll with `GearRolls` and keep the `RolledEffect`s. For chests, register a loot function with
    `GearLoot.register` and answer the core's `LootRequests`.
-5. Add the lines to your tooltips with `GearTooltip.effect` and `GearTooltip.gems`.
+5. Add the lines to your tooltips with `GearTooltip`.
+
+For items that are vanilla's or another mod's, there is more:
+
+- `GearMod.draw()` gives a `GearDraw`, which the core asks once for every item that comes out of a
+  chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
+- `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
+  repair or the grindstone then refuses to lose it.
+- `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.
+- `SyncedSettings` (`api.config`) sends the settings that tooltips need to players.
+- `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
+  possession. Don't set off an effect of moving then.
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
