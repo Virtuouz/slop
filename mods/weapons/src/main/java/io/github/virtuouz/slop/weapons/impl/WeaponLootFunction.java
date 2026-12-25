@@ -102,6 +102,9 @@ public final class WeaponLootFunction extends LootItemConditionalFunction {
                         new LootRequest(tiers.min(), tiers.max(), type, Optional.empty(), named),
                         context.getLevel().registryAccess(),
                         context.getRandom())
+                .map(weapon ->
+                        Enchanting.found(
+                                weapon, context.getLevel().registryAccess(), context.getRandom()))
                 .orElse(ItemStack.EMPTY);
     }
 }

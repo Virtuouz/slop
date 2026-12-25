@@ -15,8 +15,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
@@ -29,6 +32,8 @@ final class LookRenderer<E extends Entity & Animated>
     private final BossModel bossModel;
     // Whether what is drawn now is the second pass. All drawing is on one thread.
     private boolean overlayPass;
+    // Whether what is drawn now is light that no side of the world dims.
+    private boolean evenLight;
 
     static <E extends Entity & Animated> LookRenderer<E> create(
             EntityRendererProvider.Context context,
@@ -124,7 +129,8 @@ final class LookRenderer<E extends Entity & Animated>
                                 bone.getName(),
                                 look.shownStages(
                                         entity.stage(), entity.animation(), entity.isDying()))
-                        || entity.hiddenBones().contains(bone.getName()))) {
+                        || entity.hiddenBones().contains(bone.getName())
+                                != bone.getName().startsWith(Look.EXTRA_BONES))) {
             return;
         }
         super.renderRecursively(
@@ -139,6 +145,20 @@ final class LookRenderer<E extends Entity & Animated>
                 light,
                 overlay,
                 color);
+    }
+
+    /** A face that looks up is lit fully, so light drawn as one shows as it was painted. */
+    @Override
+    public void createVerticesOfQuad(
+            GeoQuad quad,
+            Matrix4f pose,
+            Vector3f normal,
+            VertexConsumer buffer,
+            int light,
+            int overlay,
+            int color) {
+        Vector3f lit = evenLight ? new Vector3f(0, 1, 0) : normal;
+        super.createVerticesOfQuad(quad, pose, lit, buffer, light, overlay, color);
     }
 
     /** Each pass draws only its own bones' boxes, and of a skin only what its owner shows. */
@@ -241,6 +261,8 @@ final class LookRenderer<E extends Entity & Animated>
                 int light,
                 int overlay) {
             renderer.overlayPass = second;
+            // A model with this bone has all its light even, on whichever side it faces.
+            renderer.evenLight = model.getBone("even_glow").isPresent();
             super.render(
                     pose,
                     animatable,
@@ -253,6 +275,7 @@ final class LookRenderer<E extends Entity & Animated>
                     // Lights don't turn red with each hit: fast weapons would make them flicker.
                     OverlayTexture.NO_OVERLAY);
             renderer.overlayPass = false;
+            renderer.evenLight = false;
         }
     }
 }

@@ -1,0 +1,15 @@
+{
+  "radius": 160,
+  "length": 24,
+  "steps": [
+    {"at": 1, "type": "slop_bosses:sound", "sound": "minecraft:block.glass.break", "pitch": 0.5, "volume": 4, "everywhere": true},
+    {"at": 1, "type": "slop_bosses:shake", "strength": 0.4, "seconds": 1},
+    {"at": 1, "type": "slop_bosses:sky", "effect": "crack", "elevation": 40, "seed": 7},
+    {"at": 5, "type": "slop_bosses:sound", "sound": "minecraft:block.glass.break", "pitch": 0.5, "volume": 1, "everywhere": true},
+    {"at": 5, "type": "slop_bosses:sound", "sound": "minecraft:entity.lightning_bolt.thunder", "pitch": 0.6, "volume": 0.6, "everywhere": true},
+    {"at": 5, "type": "slop_bosses:shake", "strength": 1, "seconds": 2.5},
+    {"at": 5, "type": "slop_bosses:sky", "effect": "break"},
+    {"at": 17, "type": "slop_bosses:sound", "sound": "minecraft:block.beacon.deactivate", "pitch": 0.5, "everywhere": true},
+    {"at": 17, "type": "slop_bosses:sky", "effect": "close", "seconds": 6}
+  ]
+}
