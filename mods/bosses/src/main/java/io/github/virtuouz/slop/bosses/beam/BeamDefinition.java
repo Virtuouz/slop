@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Block;
  * A kind of beam, as its file {@code data/<namespace>/slop_beam/<name>.json} says it.
  *
  * @param radius of the full column: what is hit and what is drawn
- * @param length from its start, in blocks
+ * @param length from its start, in blocks; for a beam out of the sky from what it aims at, onward
  * @param sourceRadius for a beam that comes out of an opening, such as a face: how wide it and its
  *     light are there, only as they are drawn. It widens to the full radius over two radii of its
  *     way. Without it the light at the start is as large as the column asks for.
@@ -140,7 +140,7 @@ public record BeamDefinition(
     public static final Codec<BeamDefinition> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
-                                    Codec.doubleRange(0.5, 16)
+                                    Codec.doubleRange(0.5, 48)
                                             .optionalFieldOf("radius", 6.0)
                                             .forGetter(BeamDefinition::radius),
                                     Codec.doubleRange(8, 256)

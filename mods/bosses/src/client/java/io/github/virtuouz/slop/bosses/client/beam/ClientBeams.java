@@ -4,9 +4,12 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.beam.BeamDefinition;
 import io.github.virtuouz.slop.bosses.beam.BeamMessages;
 import io.github.virtuouz.slop.bosses.beam.BeamPhase;
+import io.github.virtuouz.slop.bosses.beam.BeamSource;
 import io.github.virtuouz.slop.bosses.client.Shake;
+import io.github.virtuouz.slop.bosses.sky.SkyPane;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -60,6 +63,18 @@ public final class ClientBeams {
         });
     }
 
+    /** The beam that falls through this break in the sky, if there is one. */
+    public static Optional<SkyLight> through(SkyPane pane, float partialTick) {
+        if (pane.center().isPresent() || BEAMS.isEmpty()) {
+            return Optional.empty();
+        }
+        Vec3 toward = BeamSource.sky(pane.yaw(), pane.elevation()).start();
+        return BEAMS.values().stream()
+                .filter(beam -> beam.shape.sky().filter(s -> s.dot(toward) > 0.999).isPresent())
+                .map(beam -> beam.light(partialTick))
+                .findFirst();
+    }
+
     private static void start(BeamMessages.Start message) {
         var level = Minecraft.getInstance().level;
         if (level == null) {
@@ -98,6 +113,10 @@ public final class ClientBeams {
         double along = Math.clamp(ears.subtract(from).dot(way) / way.lengthSqr(), 0, 1);
         Vec3 near = from.add(way.scale(along));
 
+        // Out of the sky it has no place: it is heard from over there.
+        if (beam.shape.sky().isPresent()) {
+            from = game.player.getEyePosition().add(beam.shape.sky().get().scale(24));
+        }
         if (age == 0) {
             play(game, names.charge(), from, 8, 0.6F);
         } else if (clock.silence() > 70 && age == clock.silence() - 60) {

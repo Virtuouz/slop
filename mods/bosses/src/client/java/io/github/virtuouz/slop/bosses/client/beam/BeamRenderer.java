@@ -20,15 +20,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * fades, and the game's setting against flashes dims it.
  */
 final class BeamRenderer {
-    private static final float[] BLUE = {0.25F, 0.45F, 1F};
-    private static final float[] PINK = {1F, 0.35F, 0.82F};
-    private static final float[] WHITE = {1F, 1F, 1F};
-    private static final float[] PALE = {1F, 0.86F, 0.97F};
-    private static final float[] DARK = {0.16F, 0.0F, 0.22F};
+    static final float[] BLUE = {0.25F, 0.45F, 1F};
+    static final float[] PINK = {1F, 0.35F, 0.82F};
+    static final float[] WHITE = {1F, 1F, 1F};
+    static final float[] PALE = {1F, 0.86F, 0.97F};
+    static final float[] DARK = {0.16F, 0.0F, 0.22F};
     private static final float[] WARN = {1F, 0.16F, 0.62F};
-    private static final float[] VIOLET = {0.55F, 0.22F, 0.95F};
+    static final float[] VIOLET = {0.55F, 0.22F, 0.95F};
 
-    private static final float[] GOLD = {1F, 0.8F, 0.3F};
+    static final float[] GOLD = {1F, 0.8F, 0.3F};
 
     private static final int SIDES = 16;
     private static final double PIECE = 4;
@@ -38,7 +38,7 @@ final class BeamRenderer {
     static void render(WorldRenderContext context, Collection<ClientBeam> beams) {
         BeamTextures.make();
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(true);
-        Mesh mesh = new Mesh(context.camera().getPosition());
+        Mesh mesh = new Mesh(context.camera().getPosition(), context.gameRenderer().getDepthFar());
         var view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.identity();
@@ -66,16 +66,20 @@ final class BeamRenderer {
         var clock = beam.clock;
         float column = age - clock.column();
         warning(mesh, beam, age, soft);
+        boolean fromSky = beam.shape.sky().isPresent();
+        if (fromSky && column > 0) {
+            SkyBeamRenderer.cracks(mesh, beam, age, soft);
+        }
         fire(mesh, beam, age, soft);
+        Vec3 aim = beam.aim(age - beam.age);
+        if (fromSky) {
+            SkyBeamRenderer.draw(mesh, beam, age, aim, soft);
+            return;
+        }
         if (age >= clock.fire()) {
             return;
         }
         Vec3 start = beam.shape.start();
-        int tick = (int) Math.floor(column);
-        Vec3 aim =
-                column <= 0
-                        ? beam.shape.aimAt(0)
-                        : beam.shape.aimAt(tick - 1).lerp(beam.shape.aimAt(tick), column - tick);
         Vec3 end = beam.shape.end(aim);
         double radius = beam.definition.radius();
         // Out of an opening it starts narrow, with a light no larger than lets the opening be seen.
@@ -159,7 +163,7 @@ final class BeamRenderer {
     }
 
     /** Two directions across the line. */
-    private static Vec3[] across(Vec3 way) {
+    static Vec3[] across(Vec3 way) {
         Vec3 along = way.normalize();
         Vec3 side =
                 Math.abs(along.y) > 0.99
@@ -343,7 +347,7 @@ final class BeamRenderer {
             return;
         }
         Vec3 at = hit.getLocation();
-        mesh.begin(BeamTextures.glow, true);
+        mesh.begin(BeamTextures.glow(), true);
         flat(mesh, at.add(0, 0.25, 0), radius * 1.6, color(PINK, 0.8 * light));
         flat(mesh, at.add(0, 0.3, 0), radius * 0.9, color(WHITE, 0.8 * light));
         mesh.end();
@@ -418,11 +422,11 @@ final class BeamRenderer {
             return;
         }
         double breathe = 1 + 0.04 * Math.sin(age * 0.25);
-        mesh.begin(BeamTextures.glow, false);
+        mesh.begin(BeamTextures.glow(), false);
         billboard(mesh, at, size * 1.5 * breathe, color(around, 0.85));
         billboard(mesh, at, size * breathe, color(heart, soft ? 0.75 : 1));
         mesh.end();
-        mesh.begin(BeamTextures.glow, true);
+        mesh.begin(BeamTextures.glow(), true);
         billboard(mesh, at, size * (soft ? 1.8 : 2.6), color(around, soft ? 0.2 : 0.4));
         mesh.end();
         // Four long rays, turning slowly.
@@ -493,6 +497,10 @@ final class BeamRenderer {
             fill(mesh, piece, 0.03, scroll, color(rgb, (0.85 + 0.15 * lit) * strength));
         }
         mesh.end();
+
+        if (beam.shape.sky().isPresent()) {
+            SkyBeamRenderer.ground(mesh, beam, age, soft);
+        }
 
         mesh.begin(BeamTextures.plain, false);
         int gold = color(GOLD, shown);
@@ -597,7 +605,7 @@ final class BeamRenderer {
         mesh.vertex(ax + wx, y, az + wz, 0, 0, color);
     }
 
-    private static void fill(Mesh mesh, GroundPiece piece, double lift, float scroll, int color) {
+    static void fill(Mesh mesh, GroundPiece piece, double lift, float scroll, int color) {
         var cell = piece.cell();
         float[] q = piece.quads();
         double y = cell.y() + lift;
@@ -628,6 +636,9 @@ final class BeamRenderer {
             }
         }
         mesh.end();
+        boolean fromSky = beam.shape.sky().isPresent();
+        float[] third = fromSky ? GOLD : BLUE;
+        double few = fromSky ? 0.16 : 0.3;
         for (boolean glowing : new boolean[] {false, true}) {
             if (glowing && soft) {
                 continue;
@@ -658,7 +669,7 @@ final class BeamRenderer {
                 float top = (float) frame / BeamTextures.FLAMES;
                 float bottom = (frame + 1F) / BeamTextures.FLAMES;
                 double hue = random(seed, 8);
-                float[] rgb = hue < 0.3 ? BLUE : hue < 0.65 ? PINK : VIOLET;
+                float[] rgb = hue < few ? third : hue < 0.65 ? PINK : VIOLET;
                 int shade = color(glowing ? PALE : rgb, (glowing ? 0.3 : 0.92) * grown);
                 double size = glowing ? 0.5 : 1;
                 for (int cross = 0; cross < 2; cross++) {
@@ -685,7 +696,7 @@ final class BeamRenderer {
         mesh.vertex(at.add(size, 0, -size), 1, 0, color);
     }
 
-    private static void billboard(Mesh mesh, Vec3 at, double size, int color) {
+    static void billboard(Mesh mesh, Vec3 at, double size, int color) {
         Vec3[] axes = across(at.subtract(mesh.camera()));
         Vec3 right = axes[1].scale(size);
         Vec3 up = axes[2].scale(size);
@@ -696,7 +707,7 @@ final class BeamRenderer {
     }
 
     /** A thin strip from a point to another, turned to the viewer. */
-    private static void streak(Mesh mesh, Vec3 head, Vec3 tail, double width, int color) {
+    static void streak(Mesh mesh, Vec3 head, Vec3 tail, double width, int color) {
         Vec3 side = tail.subtract(head).cross(head.subtract(mesh.camera()));
         if (side.lengthSqr() < 1e-8) {
             return;
@@ -710,7 +721,7 @@ final class BeamRenderer {
     }
 
     /** The same number from 0 to 1 for the same things. */
-    private static double random(int of, int which) {
+    static double random(int of, int which) {
         int h = of * 0x27d4eb2d + which * 0x165667b1;
         h ^= h >>> 15;
         h *= 0x2c1b3c6d;

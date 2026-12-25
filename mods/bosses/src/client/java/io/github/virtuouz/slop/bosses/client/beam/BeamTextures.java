@@ -8,16 +8,22 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /** The beam's pixel art, made here: white, so that the drawing gives it its color. */
-final class BeamTextures {
+public final class BeamTextures {
     static final int FLAMES = 8;
 
+    private static ResourceLocation glow;
     static ResourceLocation streaks;
     static ResourceLocation hatch;
-    static ResourceLocation glow;
     static ResourceLocation flame;
     static ResourceLocation plain;
 
     private BeamTextures() {}
+
+    /** A round light in rings of pixels. */
+    public static ResourceLocation glow() {
+        make();
+        return glow;
+    }
 
     static void make() {
         if (streaks != null) {
@@ -25,7 +31,7 @@ final class BeamTextures {
         }
         streaks = register("beam_streaks", streaks());
         hatch = register("beam_hatch", hatch());
-        glow = register("beam_glow", glow());
+        glow = register("beam_glow", light());
         flame = register("beam_flame", flame());
         plain = register("beam_plain", image(1, 1, (x, y) -> 255));
     }
@@ -86,7 +92,7 @@ final class BeamTextures {
     }
 
     /** A round light in rings of pixels. */
-    private static NativeImage glow() {
+    private static NativeImage light() {
         return image(
                 32,
                 32,

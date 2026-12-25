@@ -1,9 +1,16 @@
 package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.beam.BeamClock;
 import io.github.virtuouz.slop.bosses.beam.BeamCover;
+import io.github.virtuouz.slop.bosses.beam.BeamDefinition;
+import io.github.virtuouz.slop.bosses.beam.BeamFootprint;
 import io.github.virtuouz.slop.bosses.beam.BeamHandle;
+import io.github.virtuouz.slop.bosses.beam.BeamHits;
+import io.github.virtuouz.slop.bosses.beam.BeamPath;
 import io.github.virtuouz.slop.bosses.beam.BeamPhase;
+import io.github.virtuouz.slop.bosses.beam.BeamShape;
+import io.github.virtuouz.slop.bosses.beam.BeamSource;
 import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival.State;
@@ -19,13 +26,21 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,6 +49,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -258,6 +274,7 @@ public final class CelophaneGameTest implements FabricGameTest {
         int[] stage = new int[1];
         boolean[] stood = {true};
         boolean[] doomed = {false};
+        boolean[] early = {false};
         helper.onEachTick(() -> {
             tick[0]++;
             // The island's own fight may summon one, as no dragon was ever slain here.
@@ -265,9 +282,15 @@ public final class CelophaneGameTest implements FabricGameTest {
             island.run()
                     .ifPresent(run -> {
                         Optional<BeamPhase> beam = island.beam();
-                        if (beam.isPresent() && beam.get() != BeamPhase.COLUMN && stage[0] < 6) {
+                        if (beam.isPresent() && beam.get() != BeamPhase.COLUMN && stage[0] < 5) {
                             stood[0] &= island.stands(built);
                         }
+                        // Out of the sky first; she herself only when it is over.
+                        early[0] |=
+                                !island.celophanes().isEmpty()
+                                        && (stage[0] < 5
+                                                || beam.isPresent()
+                                                        && beam.get() != BeamPhase.FIRE);
                         if (island.celophanes().stream().anyMatch(Boss::isArriving)) {
                             DoomFight doom = (DoomFight) island.celophanes().getFirst().behavior();
                             doomed[0] |=
@@ -275,23 +298,25 @@ public final class CelophaneGameTest implements FabricGameTest {
                         }
                         boolean now =
                                 switch (stage[0]) {
-                                    // Cracked, broken, coming down.
+                                    // Cracked, and broken.
                                     case 0 -> run.clock() >= 100;
                                     case 1 -> run.clock() >= 180;
-                                    case 2 ->
-                                            run.isHolding() && run.clock() == 380 && ++wait[0] > 40;
                                     // Waiting for the dragon to be gone.
-                                    case 3 ->
+                                    case 2 ->
                                             run.isHolding()
-                                                    && run.clock() == 400
+                                                    && run.clock() == 340
                                                     && ++wait[0] > 100;
-                                    case 4 ->
+                                    case 3 ->
                                             beam.equals(Optional.of(BeamPhase.CHARGE))
                                                     && ++wait[0] > 60;
-                                    case 5 ->
+                                    case 4 ->
                                             beam.equals(Optional.of(BeamPhase.COLUMN))
-                                                    && ++wait[0] > 30;
-                                    case 6 -> run.clock() >= 430;
+                                                    && ++wait[0] > 60;
+                                    // The empty island, coming down, in her place.
+                                    case 5 -> run.clock() >= 380;
+                                    case 6 ->
+                                            run.isHolding() && run.clock() == 430 && ++wait[0] > 40;
+                                    case 7 -> run.clock() >= 520;
                                     default -> false;
                                 };
                         if (!now) {
@@ -301,7 +326,7 @@ public final class CelophaneGameTest implements FabricGameTest {
                             // A second player comes only now.
                             late[0] = island.player(-8.5, 40.5, GameType.CREATIVE);
                         }
-                        if (stage[0] == 3) {
+                        if (stage[0] == 2) {
                             island.scene.check(beam.isEmpty(), "No beam while a dragon lives");
                             second.discard();
                         } else {
@@ -311,7 +336,7 @@ public final class CelophaneGameTest implements FabricGameTest {
                         stage[0]++;
                         wait[0] = 0;
                     });
-            if (stage[0] == 2 && end.getEntity(second.getUUID()) == null) {
+            if (stage[0] <= 2 && end.getEntity(second.getUUID()) == null) {
                 end.addFreshEntity(second);
             }
         });
@@ -320,8 +345,9 @@ public final class CelophaneGameTest implements FabricGameTest {
                     CelophaneArrival.state(end) == State.DONE && island.run().isEmpty(),
                     "Not over: stage " + stage[0] + " " + CelophaneArrival.state(end));
             island.scene.check(!ArenaReset.isRunning(end), "Still clearing");
-            island.scene.check(restarts[0] == 6, "Restarts " + restarts[0]);
+            island.scene.check(restarts[0] == 7, "Restarts " + restarts[0]);
             island.scene.check(stood[0], "Nothing went before the column");
+            island.scene.check(!early[0], "She comes down into what her beam has left");
             island.scene.check(!doomed[0], "No Doom before her arrival is over");
             island.scene.check(!island.stands(built), "What was built is gone");
             island.scene.check(late[0] != null && late[0].isAlive(), "The late one");
@@ -335,26 +361,6 @@ public final class CelophaneGameTest implements FabricGameTest {
             island.scene.check(
                     end.getBlockState(under).is(Blocks.END_STONE),
                     "On the ground: " + boss.getY() + " " + end.getBlockState(under));
-            // Every tower shelters who stands right behind it.
-            Vec3 face = boss.position().add(0, 34, 0);
-            var cover =
-                    GreatBeams.definition(SlopBosses.id("celophane"))
-                            .orElseThrow()
-                            .effect()
-                            .cover();
-            for (var spike : SpikeFeature.getSpikesForLevel(end)) {
-                Vec3 middle = new Vec3(spike.getCenterX() + 0.5, 0, spike.getCenterZ() + 0.5);
-                Vec3 away = middle.subtract(face.x, 0, face.z).normalize();
-                Vec3 at = middle.add(away.scale(spike.getRadius() + 1.5));
-                if (!end.isLoaded(BlockPos.containing(at.x, 64, at.z))) {
-                    continue;
-                }
-                double ground =
-                        island.surface((int) Math.floor(at.x), (int) Math.floor(at.z)).getY();
-                island.scene.check(
-                        BeamCover.shelters(end, cover, face, at.x, ground, 1.8, at.z),
-                        "No shelter behind the tower at " + middle);
-            }
             island.finish();
         });
     }
@@ -431,6 +437,374 @@ public final class CelophaneGameTest implements FabricGameTest {
             island.scene.check(island.beam().isEmpty(), "And her beam");
             island.scene.check(island.stands(built), "Nothing cleared");
             island.scene.check(CelophaneArrival.heldChunks() == 0, "And its chunks let go");
+            island.finish();
+        });
+    }
+
+    /** As in every later visit: she comes down first and strikes from her place. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_return", timeoutTicks = 6000)
+    public void laterSheComesDownFirstAndStrikesFromThere(GameTestHelper helper) {
+        Island island = new Island(helper, 196);
+        ServerLevel end = island.end;
+        BlockPos built = island.build();
+        island.player(8.5, 40.5, GameType.CREATIVE);
+        // The setting is only about the first dragon.
+        arrivalSetting(false);
+        CelophaneArrival.cameBefore(end);
+        CelophaneArrival.call(end);
+        List<ResourceLocation> played = new ArrayList<>();
+        List<ResourceLocation> beams = new ArrayList<>();
+        boolean[] alone = new boolean[1];
+        int[] ticks = new int[1];
+        helper.onEachTick(() -> {
+            end.getDragons().forEach(EnderDragon::discard);
+            island.run()
+                    .ifPresent(run -> {
+                        ticks[0]++;
+                        if (!played.contains(run.id())) {
+                            played.add(run.id());
+                        }
+                    });
+            for (BeamHandle beam : GreatBeams.running(end)) {
+                if (!beams.contains(beam.id())) {
+                    beams.add(beam.id());
+                }
+                alone[0] |= island.celophanes().isEmpty();
+            }
+        });
+        helper.succeedWhen(() -> {
+            island.scene.check(
+                    CelophaneArrival.state(end) == State.DONE && island.run().isEmpty(),
+                    "Playing: " + CelophaneArrival.state(end));
+            island.scene.check(!ArenaReset.isRunning(end), "Still clearing");
+            arrivalSetting(true);
+            island.scene.check(played.equals(List.of(CelophaneArrival.RETURN)), "Scene " + played);
+            island.scene.check(beams.equals(List.of(SlopBosses.id("celophane"))), "Beams " + beams);
+            island.scene.check(!alone[0], "The beam is hers");
+            island.scene.check(ticks[0] > 900, "It takes its time: " + ticks[0]);
+            island.scene.check(!island.stands(built), "What was built is gone");
+            // Every tower shelters who stands right behind it.
+            Vec3 face = island.celophanes().getFirst().position().add(0, 34, 0);
+            var cover =
+                    GreatBeams.definition(SlopBosses.id("celophane"))
+                            .orElseThrow()
+                            .effect()
+                            .cover();
+            for (var spike : SpikeFeature.getSpikesForLevel(end)) {
+                Vec3 middle = new Vec3(spike.getCenterX() + 0.5, 0, spike.getCenterZ() + 0.5);
+                Vec3 away = middle.subtract(face.x, 0, face.z).normalize();
+                Vec3 at = middle.add(away.scale(spike.getRadius() + 1.5));
+                if (!end.isLoaded(BlockPos.containing(at.x, 64, at.z))) {
+                    continue;
+                }
+                double ground =
+                        island.surface((int) Math.floor(at.x), (int) Math.floor(at.z)).getY();
+                island.scene.check(
+                        BeamCover.shelters(end, cover, on -> face, at.x, ground, 1.8, at.z),
+                        "No shelter behind the tower at " + middle);
+            }
+            island.finish();
+        });
+    }
+
+    /** The only one there dies of it: the scene waits for someone, and goes on after the beam. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_dead", timeoutTicks = 6000)
+    public void whoDiesOfItFindsHerComingDown(GameTestHelper helper) {
+        Island island = new Island(helper, 197);
+        ServerLevel end = island.end;
+        BlockPos built = island.build();
+        ServerPlayer victim = island.player(6.5, 8.5, GameType.SURVIVAL);
+        CelophaneArrival.call(end);
+        int[] stage = new int[1];
+        int[] wait = new int[1];
+        boolean[] again = new boolean[1];
+        helper.onEachTick(() -> {
+            end.getDragons().forEach(EnderDragon::discard);
+            if (stage[0] == 0 && victim.isDeadOrDying()) {
+                stage[0]++;
+            } else if (stage[0] == 1 && ++wait[0] == 20) {
+                end.getServer().getPlayerList().remove(victim);
+            } else if (stage[0] == 1 && wait[0] == 700) {
+                island.scene.check(island.run().orElseThrow().isPaused(), "Nobody is there");
+                island.scene.check(island.celophanes().isEmpty(), "She waits");
+                island.player(8.5, 40.5, GameType.CREATIVE);
+                stage[0]++;
+            } else if (stage[0] == 2) {
+                again[0] |= island.beam().isPresent();
+            }
+        });
+        helper.succeedWhen(() -> {
+            island.scene.check(
+                    stage[0] == 2 && CelophaneArrival.state(end) == State.DONE,
+                    "Not there yet: stage " + stage[0]);
+            island.scene.check(!ArenaReset.isRunning(end), "Still clearing");
+            island.scene.check(!again[0], "It strikes once");
+            island.scene.check(island.celophanes().size() == 1, "She has come down");
+            island.scene.check(!island.stands(built), "What was built is gone");
+            island.finish();
+        });
+    }
+
+    /** What a player put up to hide behind lasts as long as it is needed. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_wall", timeoutTicks = 6000)
+    public void aWallOfObsidianHoldsUntilTheBeamIsOver(GameTestHelper helper) {
+        Island island = new Island(helper, 198);
+        ServerLevel end = island.end;
+        BlockPos stand = island.surface(0, 20);
+        List<BlockPos> wall = new ArrayList<>();
+        for (BlockPos pos :
+                BlockPos.betweenClosed(stand.offset(-2, 0, -2), stand.offset(2, 5, -2))) {
+            wall.add(pos.immutable());
+            Arena.set(end, pos, Blocks.OBSIDIAN.defaultBlockState());
+        }
+        ServerPlayer behind = island.player(0.5, 20.5, GameType.SURVIVAL);
+        ServerPlayer beside = island.player(8.5, 20.5, GameType.SURVIVAL);
+        CelophaneArrival.call(end);
+        helper.onEachTick(() -> end.getDragons().forEach(EnderDragon::discard));
+        helper.succeedWhen(() -> {
+            island.scene.check(
+                    CelophaneArrival.state(end) == State.DONE && !ArenaReset.isRunning(end),
+                    "Not over");
+            island.scene.check(behind.isAlive(), "Behind the wall");
+            island.scene.check(beside.isDeadOrDying(), "Beside it");
+            island.scene.check(
+                    wall.stream().allMatch(pos -> end.getBlockState(pos).isAir()),
+                    "And the wall is gone");
+            island.finish();
+        });
+    }
+
+    /** Her beam out of the sky as the scene fires it, on the ground of this island. */
+    private static BeamShape skyBeam(BeamDefinition definition) {
+        Vec3 toward = BeamSource.sky(180, 40).sky().orElseThrow();
+        BeamShape shape = new BeamShape(definition, Vec3.ZERO, Optional.of(toward));
+        shape.aim(
+                0,
+                BeamPath.spread(
+                        List.of(new Vec3(-49.5, 64, 0.5), new Vec3(50.5, 64, 0.5)),
+                        BeamClock.of(definition).columnTicks(),
+                        true));
+        return shape;
+    }
+
+    /**
+     * From everywhere on the island one reaches ground that isn't marked in the time of the
+     * warning, on foot; and what isn't marked is safe, what is marked is not.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_safe", timeoutTicks = 2000)
+    public void safeGroundIsInReachFromEverywhere(GameTestHelper helper) {
+        Island island = new Island(helper, 199);
+        ServerLevel end = island.end;
+        BeamDefinition definition =
+                GreatBeams.definition(SlopBosses.id("celophane_sky")).orElseThrow();
+        BeamShape shape = skyBeam(definition);
+        List<BeamShape.Capsule> capsules = shape.from(0);
+        long start = System.nanoTime();
+        BeamFootprint footprint =
+                new BeamFootprint(end, definition.effect().cover(), capsules, Vec3.ZERO).finish();
+        long took = System.nanoTime() - start;
+        Map<BlockPos, BeamFootprint.Cell> marked = new HashMap<>();
+        footprint
+                .cells()
+                .forEach(cell ->
+                        marked.put(BlockPos.containing(cell.x(), cell.y(), cell.z()), cell));
+
+        // Steps away from ground of which nothing is marked, up one block or down a few: that
+        // hurts, her light
+        // kills.
+        Map<Long, Integer> steps = new HashMap<>();
+        ArrayDeque<BlockPos> next = new ArrayDeque<>();
+        int ground = 0;
+        for (int x = -110; x <= 110; x++) {
+            for (int z = -80; z <= 80; z++) {
+                BlockPos at = island.surface(x, z);
+                if (at.getY() > 40 && end.getBlockState(at.below()).is(Blocks.END_STONE)) {
+                    ground++;
+                    if (!marked.containsKey(at)) {
+                        steps.put(at.asLong(), 0);
+                        next.add(at);
+                    }
+                }
+            }
+        }
+        while (!next.isEmpty()) {
+            BlockPos to = next.poll();
+            for (Direction way : Direction.Plane.HORIZONTAL) {
+                BlockPos from =
+                        island.surface(to.getX() + way.getStepX(), to.getZ() + way.getStepZ());
+                int up = to.getY() - from.getY();
+                if (from.getY() > 40
+                        && end.getBlockState(from.below()).is(Blocks.END_STONE)
+                        && up <= 1
+                        && up >= -8
+                        && steps.putIfAbsent(from.asLong(), steps.get(to.asLong()) + 1) == null) {
+                    next.add(from);
+                }
+            }
+        }
+        BeamClock clock = BeamClock.of(definition);
+        // On foot, after two seconds to see it. Steps along both axes make it longer than it is.
+        double reach = (clock.column() / 20.0 - 2) * 4.3;
+        int worst = 0;
+        int struck = 0;
+        List<BlockPos> cutOff = new ArrayList<>();
+        for (BlockPos at : marked.keySet()) {
+            if (at.getY() <= 40
+                    || !end.getBlockState(at.below()).is(Blocks.END_STONE)
+                    || !island.surface(at.getX(), at.getZ()).equals(at)) {
+                continue;
+            }
+            struck++;
+            Integer far = steps.get(at.asLong());
+            if (far == null) {
+                cutOff.add(at);
+            } else {
+                worst = Math.max(worst, far);
+            }
+        }
+        SlopBosses.LOGGER.info(
+                "Her beam marks {} of {} columns of ground, farthest from safety {} steps of {},"
+                        + " {} on ledges without a way,"
+                        + " worked out in {} ms",
+                struck,
+                ground,
+                worst,
+                (int) reach,
+                cutOff.size(),
+                took / 1_000_000);
+        // Ledges in the cliffs at the rim, where one gets only by building.
+        SlopBosses.LOGGER.info("Ledges: {}", cutOff);
+        island.scene.check(
+                cutOff.stream().allMatch(at -> Math.hypot(at.getX(), at.getZ()) > 50)
+                        && cutOff.size() * 200 < struck,
+                "Without a way to safety: " + cutOff);
+        island.scene.check(worst <= reach, "Too far from safety: " + worst + " of " + reach);
+        // Most of the middle of the island, and more than twice as wide as her other beam.
+        island.scene.check(struck > 8000, "A large area: " + struck);
+
+        // The hits and the marks are the same thing, at many places.
+        Random random = new Random(173);
+        int safe = 0;
+        int hit = 0;
+        for (int i = 0; i < 1500; i++) {
+            double x = random.nextDouble() * 200 - 100;
+            double z = random.nextDouble() * 130 - 65;
+            BlockPos at = island.surface((int) Math.floor(x), (int) Math.floor(z));
+            if (at.getY() < 40) {
+                continue;
+            }
+            AABB body = AABB.ofSize(new Vec3(x, at.getY() + 0.9, z), 0.6, 1.8, 0.6);
+            boolean hits = capsules.stream().anyMatch(c -> BeamHits.hits(end, definition, c, body));
+            BeamFootprint.Cell cell = marked.get(at);
+            if (cell != null && cell.marks(x, z)) {
+                island.scene.check(hits, "Marked and safe: " + x + " " + z);
+                hit++;
+            } else if (nothingMarked(marked, at)) {
+                island.scene.check(!hits, "Not marked and struck: " + x + " " + z);
+                safe++;
+            }
+        }
+        island.scene.check(safe > 100 && hit > 300, "Both: " + safe + " and " + hit);
+        island.finish();
+    }
+
+    /** Neither it nor what is beside it, so that no body at its edge touches the beam. */
+    private static boolean nothingMarked(Map<BlockPos, BeamFootprint.Cell> marked, BlockPos at) {
+        return BlockPos.betweenClosedStream(at.offset(-1, -2, -1), at.offset(1, 2, 1))
+                .noneMatch(marked::containsKey);
+    }
+
+    /** The towers stand in another order in every world: in none of them is safety out of reach. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_safe", timeoutTicks = 200)
+    public void theTowersOfEveryWorldGiveShelterInReach(GameTestHelper helper) {
+        BeamDefinition definition =
+                GreatBeams.definition(SlopBosses.id("celophane_sky")).orElseThrow();
+        double slope = Math.tan(Math.toRadians(40));
+        double half = definition.radius() / Math.sin(Math.toRadians(40));
+        double reach = (BeamClock.of(definition).column() / 20.0 - 2) * 4.3;
+        double worst = 0;
+        for (int world = 0; world < 400; world++) {
+            // As the game deals them out: ten places in a ring, ten sizes.
+            List<Integer> sizes = new ArrayList<>(IntStream.range(0, 10).boxed().toList());
+            Collections.shuffle(sizes, new Random(world));
+            for (double x = -82; x <= 82; x += 4) {
+                for (double z = -half; z <= half; z += 4) {
+                    // Out of the marked ground: to the side, or past where it begins and ends.
+                    double nearest = Math.min(half - Math.abs(z), 50 + 32 - Math.abs(x));
+                    for (int i = 0; i < 10; i++) {
+                        int size = sizes.get(i);
+                        double turn = 2 * (-Math.PI + Math.PI / 10 * i);
+                        double from = 42 * Math.sin(turn) + 2 + size / 3;
+                        // The ground is at 64 or lower, and lower makes it longer.
+                        double length = (76 + size * 3 - 64 - 1.8) / slope;
+                        double dz = Math.max(0, Math.max(from - z, z - from - length));
+                        nearest = Math.min(nearest, Math.hypot(x - 42 * Math.cos(turn), dz));
+                    }
+                    worst = Math.max(worst, nearest);
+                }
+            }
+        }
+        helper.assertTrue(worst <= reach, "As far as " + worst + " of " + reach);
+        helper.succeed();
+    }
+
+    /** Living things all over the island: exactly those on marked ground die. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "celophane_live", timeoutTicks = 2000)
+    public void exactlyWhoStandsOnMarkedGroundDies(GameTestHelper helper) {
+        Island island = new Island(helper, 189);
+        ServerLevel end = island.end;
+        var id = SlopBosses.id("celophane_sky");
+        BeamDefinition definition = GreatBeams.definition(id).orElseThrow();
+        Map<BlockPos, BeamFootprint.Cell> marked = new HashMap<>();
+        new BeamFootprint(end, definition.effect().cover(), skyBeam(definition).from(0), Vec3.ZERO)
+                .finish()
+                .cells()
+                .forEach(cell ->
+                        marked.put(BlockPos.containing(cell.x(), cell.y(), cell.z()), cell));
+        Map<Zombie, Boolean> expected = new HashMap<>();
+        Random random = new Random(40);
+        int[] count = new int[2];
+        for (int i = 0; i < 4000 && expected.size() < 120; i++) {
+            double x = random.nextDouble() * 180 - 90;
+            double z = random.nextDouble() * 120 - 60;
+            BlockPos at = island.surface((int) Math.floor(x), (int) Math.floor(z));
+            BeamFootprint.Cell cell = marked.get(at);
+            boolean dies = cell != null && cell.marks(x, z);
+            if (at.getY() < 40
+                    || !dies && !nothingMarked(marked, at)
+                    || count[dies ? 1 : 0] >= 60) {
+                continue;
+            }
+            count[dies ? 1 : 0]++;
+            Zombie zombie = EntityType.ZOMBIE.create(end);
+            zombie.moveTo(x, at.getY(), z, 0, 0);
+            zombie.setNoAi(true);
+            zombie.setPersistenceRequired();
+            end.addFreshEntity(zombie);
+            expected.put(zombie, dies);
+        }
+        island.scene.check(count[0] == 60 && count[1] == 60, "Both: " + expected.size());
+        BeamHandle beam =
+                GreatBeams.fire(
+                                end,
+                                id,
+                                BeamSource.sky(180, 40),
+                                BeamPath.glide(
+                                        List.of(new Vec3(-49.5, 64, 0.5), new Vec3(50.5, 64, 0.5))),
+                                null)
+                        .orElseThrow();
+        // A new one flies in as soon as the old one is gone, and strikes them down.
+        helper.onEachTick(() -> end.getDragons().forEach(EnderDragon::discard));
+        helper.succeedWhen(() -> {
+            island.scene.check(beam.phase().compareTo(BeamPhase.FADE) >= 0, "Not over");
+            expected.forEach((zombie, dies) ->
+                    island.scene.check(
+                            zombie.isDeadOrDying() == dies,
+                            (dies ? "Lives on marked ground: " : "Died on safe ground: ")
+                                    + zombie.position()
+                                    + ", "
+                                    + zombie.getCombatTracker().getDeathMessage().getString()));
+            expected.keySet().forEach(Zombie::discard);
             island.finish();
         });
     }

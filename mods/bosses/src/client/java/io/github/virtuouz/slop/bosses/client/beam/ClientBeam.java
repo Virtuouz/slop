@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.bosses.beam.BeamMessages;
 import io.github.virtuouz.slop.bosses.beam.BeamPhase;
 import io.github.virtuouz.slop.bosses.beam.BeamShape;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
 final class ClientBeam {
     // A following beam's warning is worked out anew at most this often.
     private static final int AGAIN_AFTER = 4;
-    // While it charges also now and then: ground that has loaded since is then marked too.
+    // While it charges also now and then: ground that has loaded since is then marked too. After
+    // this many ticks, or as many as the last time took and half as many again.
     private static final int LOOK_AGAIN_AFTER = 20;
 
     final ClientLevel level;
@@ -36,22 +38,61 @@ final class ClientBeam {
     /** All ground that was or will be struck, by place, for the fire. */
     final Map<Long, GroundPiece> burning = new LinkedHashMap<>();
 
+    /** For one out of the sky: where the ground it struck has cracked, by the same place. */
+    final Map<Long, float[]> cracks = new HashMap<>();
+
     private BeamFootprint building;
     private List<GroundPiece> built = new ArrayList<>();
     private int builtFor = -1;
     private int waited;
+    private int took;
     private boolean first = true;
 
     ClientBeam(ClientLevel level, BeamDefinition definition, BeamMessages.Start message) {
         this.level = level;
         this.definition = definition;
         clock = BeamClock.of(definition);
-        shape = new BeamShape(definition, message.start());
+        shape = new BeamShape(definition, message.start(), message.sky());
         shape.aim(0, message.aims());
         following = message.following();
         age = message.age();
         // Who comes late hears nothing of what is past.
         hushed = lined = roared = false;
+    }
+
+    /** What it aims at, between two ticks. */
+    Vec3 aim(float partialTick) {
+        float column = age + partialTick - clock.column();
+        int tick = (int) Math.floor(column);
+        return column <= 0
+                ? shape.aimAt(0)
+                : shape.aimAt(tick - 1).lerp(shape.aimAt(tick), column - tick);
+    }
+
+    /** For one out of the sky. */
+    SkyLight light(float partialTick) {
+        float now = age + partialTick;
+        BeamPhase phase = clock.phase(now);
+        int from =
+                switch (phase) {
+                    case CHARGE -> 0;
+                    case SILENCE -> clock.silence();
+                    case LINE -> clock.line();
+                    case COLUMN -> clock.column();
+                    case FADE -> clock.fade();
+                    case FIRE -> clock.fire();
+                };
+        int to =
+                switch (phase) {
+                    case CHARGE -> clock.silence();
+                    case SILENCE -> clock.line();
+                    case LINE -> clock.column();
+                    case COLUMN -> clock.fade();
+                    case FADE -> clock.fire();
+                    case FIRE -> from;
+                };
+        float share = to <= from ? 1 : (now - from) / (to - from);
+        return new SkyLight(phase, (now - from) / 20, share, aim(partialTick));
     }
 
     BeamPhase phase(float partialTick) {
@@ -63,7 +104,8 @@ final class ClientBeam {
         waited++;
         if (building == null
                 && (shape.changes() != builtFor
-                        || waited >= LOOK_AGAIN_AFTER && age < clock.column())
+                        || waited >= Math.max(LOOK_AGAIN_AFTER, took * 5 / 2)
+                                && age < clock.column())
                 && age < clock.fade()
                 && (builtFor < 0 || waited >= AGAIN_AFTER)) {
             builtFor = shape.changes();
@@ -72,7 +114,6 @@ final class ClientBeam {
                     new BeamFootprint(
                             level,
                             definition.effect().cover(),
-                            shape.start(),
                             shape.from(age - clock.column()),
                             near);
             built = new ArrayList<>();
@@ -96,6 +137,7 @@ final class ClientBeam {
             warning = built;
             first = false;
             building = null;
+            took = waited;
         }
     }
 }

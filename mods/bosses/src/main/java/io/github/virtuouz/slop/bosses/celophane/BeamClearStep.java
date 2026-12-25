@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.beam.BeamClock;
 import io.github.virtuouz.slop.bosses.beam.BeamHandle;
 import io.github.virtuouz.slop.bosses.beam.BeamPath;
 import io.github.virtuouz.slop.bosses.beam.BeamPhase;
@@ -26,23 +27,48 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Her beam, from her face over the island, and with its column what players built there goes. The
+ * Her beam over the island, and with its column what players built there goes. It comes from her
+ * face where she stands, or before she has come down from her face behind the hole in the sky. The
  * scene's clock stands until the beam is over. The island is cleared once, only for the arrival the
  * End has called, and only when the column has stood: a scene played by command, or jumped past
  * this step, clears nothing.
  *
- * @param to what the column sweeps over, east and south of the origin, at the height of her feet
+ * @param target who fires it, placed by an earlier step
+ * @param sky the direction it comes out of the sky from, instead of a target
+ * @param to what the column sweeps over, east and south of the origin, at the height of her feet or
+ *     for one out of the sky above the origin
  * @param area the {@code arena_reset} area to clear
  */
-record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, ResourceLocation area)
+record BeamClearStep(
+        Optional<String> target,
+        Optional<Sky> sky,
+        ResourceLocation beam,
+        List<Vec3> to,
+        ResourceLocation area)
         implements SceneStep {
+    /** As the scene's break in the sky has it. */
+    record Sky(float yaw, float elevation) {
+        static final Codec<Sky> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Codec.FLOAT.fieldOf("yaw").forGetter(Sky::yaw),
+                                        Codec.floatRange(15, 90)
+                                                .fieldOf("elevation")
+                                                .forGetter(Sky::elevation))
+                                .apply(i, Sky::new));
+    }
+
     static final ResourceLocation TYPE = SlopBosses.id("celophane_beam");
     static final MapCodec<BeamClearStep> CODEC =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(
-                                    Codec.STRING.fieldOf("target").forGetter(BeamClearStep::target),
+                                    Codec.STRING
+                                            .optionalFieldOf("target")
+                                            .forGetter(BeamClearStep::target),
+                                    Sky.CODEC.optionalFieldOf("sky").forGetter(BeamClearStep::sky),
                                     ResourceLocation.CODEC
                                             .fieldOf("beam")
                                             .forGetter(BeamClearStep::beam),
@@ -94,46 +120,74 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
         if (struck && (fired == null || fired.over() || fired.phase() == BeamPhase.FIRE)) {
             return true;
         }
-        if (!(context.placed(target).orElse(null) instanceof Boss boss)) {
-            return context.gone(target);
+        // Everyone it found has died or gone, so that nobody was left to run this meanwhile: it has
+        // had its turn. One that was spent before its column stood is fired anew.
+        if (fired != null
+                && fired.over()
+                && fired.age() >= BeamClock.of(fired.definition()).fade()
+                && context.data().getBoolean("stood")) {
+            return clear(context);
+        }
+        Boss boss = null;
+        if (target.isPresent()) {
+            String name = target.get();
+            if (!(context.placed(name).orElse(null) instanceof Boss placed)) {
+                return context.gone(name);
+            }
+            boss = placed;
         }
         if (fired == null || fired.over()) {
-            // A beam that ended before its column, as when everyone left, is fired anew.
-            if (dragonAbout(level)) {
+            if (dragonAbout(level) || waitsForIsland(context)) {
                 return false;
             }
-            if (waitsForIsland(context)) {
-                return false;
-            }
-            Vec3 origin = context.origin();
-            BeamPath path =
-                    BeamPath.sweep(
-                            to.stream()
-                                    .map(p -> new Vec3(origin.x + p.x, boss.getY(), origin.z + p.z))
-                                    .toList());
-            Optional<BeamHandle> handle =
-                    GreatBeams.fire(level, beam, BeamSource.of(boss, "head", FACE), path, boss);
+            Optional<BeamHandle> handle = fire(context, boss);
             if (handle.isEmpty()) {
                 SlopBosses.LOGGER.warn("Her scene can't fire the beam {}", beam);
                 return true;
             }
             FIRED.put(context.run(), handle.get());
-            var definition = handle.get().definition().timing();
-            boss.play("beam_charge", ticks(definition.charge() + definition.silence() + 1));
+            context.data().putBoolean("stood", false);
+            if (boss != null) {
+                var timing = handle.get().definition().timing();
+                boss.play("beam_charge", ticks(timing.charge() + timing.silence() + 1));
+            }
             return false;
         }
         BeamPhase phase = fired.phase();
-        if (phase == BeamPhase.COLUMN && !boss.animation().equals("beam_fire")) {
-            boss.play("beam_fire", ticks(fired.definition().timing().column()) + 5);
+        if (boss != null) {
+            if (phase == BeamPhase.COLUMN && !boss.animation().equals("beam_fire")) {
+                boss.play("beam_fire", ticks(fired.definition().timing().column()) + 5);
+            }
+            if (phase == BeamPhase.FADE && boss.animation().equals("beam_fire")) {
+                boss.play("beam_end", 30);
+            }
         }
-        if (phase == BeamPhase.FADE && boss.animation().equals("beam_fire")) {
-            boss.play("beam_end", 30);
+        if (phase == BeamPhase.COLUMN) {
+            context.data().putBoolean("stood", true);
+        } else if (phase.compareTo(BeamPhase.COLUMN) > 0 && !context.data().getBoolean("stood")) {
+            // It stood while nobody was there: again, for whoever has come back.
+            fired.cancel();
+            return false;
         }
-        // Struck only once the column is over: a restart in its middle shows all of it again.
-        if (phase.compareTo(BeamPhase.COLUMN) >= 0 && clear(context) && phase != BeamPhase.COLUMN) {
-            context.data().putBoolean("struck", true);
+        if (phase.compareTo(BeamPhase.COLUMN) >= 0) {
+            // Struck only once the column is over: a restart in its middle shows all of it again.
+            if (clear(context) && phase != BeamPhase.COLUMN) {
+                context.data().putBoolean("struck", true);
+            }
         }
         return false;
+    }
+
+    private Optional<BeamHandle> fire(StepContext context, @Nullable Boss boss) {
+        Vec3 origin = context.origin();
+        double height = boss == null ? origin.y : boss.getY();
+        List<Vec3> way =
+                to.stream().map(p -> new Vec3(origin.x + p.x, height, origin.z + p.z)).toList();
+        BeamSource source =
+                sky.map(from -> BeamSource.sky(from.yaw(), from.elevation()))
+                        .orElseGet(() -> BeamSource.of(boss, "head", FACE));
+        BeamPath path = sky.isPresent() ? BeamPath.glide(way) : BeamPath.sweep(way);
+        return GreatBeams.fire(context.level(), beam, source, path, boss);
     }
 
     /** False while another reset is running there: asked again next tick. */
@@ -155,8 +209,13 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
         for (int i = 1; i < way.size(); i++) {
             length += way.get(i).subtract(way.get(i - 1)).horizontalDistance();
         }
-        double column = GreatBeams.definition(beam).map(b -> b.timing().column()).orElse(1.0);
-        ArenaReset.start(level, area, new Sweep(way, length / column))
+        var definition = GreatBeams.definition(beam);
+        double column = definition.map(b -> b.timing().column()).orElse(1.0);
+        ArenaReset.start(
+                        level,
+                        area,
+                        new Sweep(
+                                way, length / column, definition.flatMap(b -> b.effect().cover())))
                 .ifPresent(reason -> SlopBosses.LOGGER.warn("Her beam clears nothing: {}", reason));
         saved.cleared = true;
         saved.clearing = ArenaReset.isRunning(level);
@@ -202,8 +261,10 @@ record BeamClearStep(String target, ResourceLocation beam, List<Vec3> to, Resour
 
     @Override
     public Optional<String> problem(Set<String> placed) {
-        return placed.contains(target)
-                ? Optional.empty()
-                : Optional.of("no earlier step places \"" + target + "\"");
+        if (target.isPresent() == sky.isPresent()) {
+            return Optional.of("it needs either a target or a sky");
+        }
+        return target.filter(name -> !placed.contains(name))
+                .map(name -> "no earlier step places \"" + name + "\"");
     }
 }

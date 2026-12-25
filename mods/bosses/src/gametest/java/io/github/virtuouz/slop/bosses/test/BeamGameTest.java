@@ -245,10 +245,7 @@ public final class BeamGameTest implements FabricGameTest {
                         List.of(scene.spot(1, -4), scene.spot(3, 4)),
                         BeamClock.of(definition).columnTicks()));
         List<BeamShape.Capsule> capsules = shape.from(0);
-        var cells =
-                new BeamFootprint(scene.level, COVER, shape.start(), capsules, shape.start())
-                        .finish()
-                        .cells();
+        var cells = new BeamFootprint(scene.level, COVER, capsules, shape.start()).finish().cells();
         Random random = new Random(1);
         int hit = 0;
         int spared = 0;

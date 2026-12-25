@@ -1,0 +1,14 @@
+{
+  "radius": 32,
+  "length": 110,
+  "charge_seconds": 10,
+  "silence_seconds": 1,
+  "line_seconds": 1,
+  "column_seconds": 9,
+  "fade_seconds": 2.5,
+  "fire_delay_seconds": 1,
+  "fire_seconds": 9,
+  "kill": true,
+  "cover": "slop_bosses:beam_cover",
+  "damage_type": "slop_bosses:celophane_light"
+}

@@ -18,8 +18,11 @@ final class ArrivalSaved extends SavedData {
     boolean cleared;
     // Her reset of the island is under way.
     boolean clearing;
-    // The whole scene has been shown in this world: later ones are short.
+    // She has come once: from then on she comes down first and strikes from her place.
     boolean seen;
+
+    // Something of the players' called her, and not the first dragon's death.
+    boolean called;
 
     static ArrivalSaved get(ServerLevel end) {
         return end.getDataStorage()
@@ -43,6 +46,7 @@ final class ArrivalSaved extends SavedData {
         saved.cleared = tag.getBoolean("cleared");
         saved.clearing = tag.getBoolean("clearing");
         saved.seen = tag.getBoolean("seen");
+        saved.called = tag.getBoolean("called");
         return saved;
     }
 
@@ -61,6 +65,7 @@ final class ArrivalSaved extends SavedData {
         tag.putBoolean("cleared", cleared);
         tag.putBoolean("clearing", clearing);
         tag.putBoolean("seen", seen);
+        tag.putBoolean("called", called);
         return tag;
     }
 }

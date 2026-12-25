@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>A second dragon is summoned and dies while her scene plays: nothing more; her beam waits
  *       while a dragon lives or is being summoned.
  *   <li>Her arrival is switched off when the first dragon dies: she doesn't come, also not once it
- *       is switched on again.
+ *       is switched on again. {@link #call} brings her all the same.
  *   <li>The scene is stopped by an operator, or she is removed during it: called off.
  * </ul>
  */
@@ -72,12 +72,14 @@ public final class CelophaneArrival {
         if (saved.state != State.NONE) {
             return;
         }
+        saved.called = false;
         set(saved, ArrivalSettings.arrives() ? State.DUE : State.DONE, null);
     }
 
     /**
      * Calls her, whatever happened before, and clears the island anew: for what summons her again.
-     * False if she is already on her way.
+     * The setting that keeps her from coming after the first dragon doesn't count here. False if
+     * she is already on her way.
      */
     public static boolean call(ServerLevel end) {
         ArrivalSaved saved = ArrivalSaved.get(end);
@@ -87,6 +89,7 @@ public final class CelophaneArrival {
             return false;
         }
         saved.cleared = false;
+        saved.called = true;
         set(saved, State.DUE, null);
         return true;
     }
@@ -106,7 +109,13 @@ public final class CelophaneArrival {
         saved.cleared = false;
         saved.clearing = false;
         saved.seen = false;
+        saved.called = false;
         set(saved, State.NONE, null);
+    }
+
+    /** For tests: as in a world she has come to once. */
+    public static void cameBefore(ServerLevel end) {
+        ArrivalSaved.get(end).seen = true;
     }
 
     static boolean isArrivalRun(ServerLevel level, UUID run) {
@@ -154,8 +163,9 @@ public final class CelophaneArrival {
     }
 
     /**
-     * The island's chunks are held from when her scene plays until what was built is gone, so that
-     * the reset reaches all of it. Not while nobody is there: the scene and the reset wait then.
+     * The island's chunks are held while her scene plays and until what was built is gone, so that
+     * the reset reaches all of it and she can come down to her place wherever the players are. Not
+     * while nobody is there: the scene and the reset wait then.
      */
     private static void chunks(ServerLevel level, ArrivalSaved saved) {
         if (saved.clearing && !ArenaReset.isRunning(level)) {
@@ -164,7 +174,6 @@ public final class CelophaneArrival {
         }
         boolean coming =
                 saved.state == State.PLAYING
-                        && !saved.cleared
                         && Scenes.running(level).stream()
                                 .anyMatch(run -> run.uuid().equals(saved.run) && !run.isPaused());
         IslandChunks.tick(level, !level.players().isEmpty() && (coming || saved.clearing));
@@ -179,6 +188,7 @@ public final class CelophaneArrival {
         if (level.getGameTime() % 20 != 0) {
             return;
         }
+        boolean wanted = saved.called || ArrivalSettings.arrives();
         if (saved.state == State.PLAYING) {
             SceneRun run =
                     Scenes.running(level).stream()
@@ -188,11 +198,11 @@ public final class CelophaneArrival {
             if (run == null) {
                 // The run was lost, as when a save couldn't be read.
                 set(saved, State.DUE, null);
-            } else if (!ArrivalSettings.arrives()) {
+            } else if (!wanted) {
                 Scenes.stop(level, run);
             }
         } else if (saved.state == State.DUE) {
-            if (!ArrivalSettings.arrives()) {
+            if (!wanted) {
                 set(saved, State.DONE, null);
                 return;
             }

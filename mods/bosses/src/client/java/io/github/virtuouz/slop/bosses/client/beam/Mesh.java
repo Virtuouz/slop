@@ -16,11 +16,19 @@ import net.minecraft.world.phys.Vec3;
  * stays visible far away.
  */
 final class Mesh {
+    // What is farther than the game draws is drawn nearer, in the same place of the picture.
+    private final double near;
+    private final double far;
     private final Vec3 camera;
     private BufferBuilder buffer;
 
-    Mesh(Vec3 camera) {
+    /**
+     * @param farthest how far away the game still draws
+     */
+    Mesh(Vec3 camera, double farthest) {
         this.camera = camera;
+        near = farthest * 0.6;
+        far = farthest * 0.95;
     }
 
     Vec3 camera() {
@@ -44,9 +52,18 @@ final class Mesh {
     }
 
     void vertex(double x, double y, double z, float u, float v, int color) {
-        buffer.addVertex((float) (x - camera.x), (float) (y - camera.y), (float) (z - camera.z))
-                .setUv(u, v)
-                .setColor(color);
+        double dx = x - camera.x;
+        double dy = y - camera.y;
+        double dz = z - camera.z;
+        double away = dx * dx + dy * dy + dz * dz;
+        if (away > near * near) {
+            away = Math.sqrt(away);
+            double by = (far - (far - near) * near / away) / away;
+            dx *= by;
+            dy *= by;
+            dz *= by;
+        }
+        buffer.addVertex((float) dx, (float) dy, (float) dz).setUv(u, v).setColor(color);
     }
 
     void vertex(Vec3 at, float u, float v, int color) {

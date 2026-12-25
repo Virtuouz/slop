@@ -33,9 +33,10 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 - Great beams: a slow charge, a silence, a thin line and a column that sweeps, with the struck ground marked from the start. `/slop_bosses beam`, and a scene step.
 - A black hole with a turning disk for fights to come, violet and gold for Celophane, drawn without
   shaders: `/slop_bosses hole`.
-- Celophane arrives when the first Ender Dragon dies: the sky breaks, her face looks through it,
-  and her beam clears what players built on the End's main island, chests included. `config/slop_bosses_arrival.json`
-  switches it off.
+- Celophane arrives when the first Ender Dragon dies: the sky breaks, her face looks through the
+  hole and opens, and a beam 64 blocks wide falls out of it over most of the End's main island. It
+  clears what players built there, chests included. The shadows of the obsidian towers and the
+  island's rim are safe. Then she comes down. `config/slop_bosses_arrival.json` switches it off.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.

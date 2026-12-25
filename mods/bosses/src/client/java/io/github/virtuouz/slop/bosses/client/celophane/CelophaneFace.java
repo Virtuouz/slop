@@ -10,6 +10,10 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.beam.BeamPhase;
+import io.github.virtuouz.slop.bosses.client.beam.BeamTextures;
+import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
+import io.github.virtuouz.slop.bosses.client.beam.SkyLight;
 import io.github.virtuouz.slop.bosses.client.sky.SkyLayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -17,7 +21,9 @@ import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -30,8 +36,8 @@ import software.bernie.geckolib.util.RenderUtil;
 /**
  * Her face behind the hole in the sky: the head of her own model, very large and close behind it,
  * so that the edges of the hole cut it off. It comes near, turns and looks about, finds who stands
- * under it, and draws back into the dark before she comes down. Calm all the while, its crack
- * closed.
+ * under it, and draws back into the dark before she comes down. If a beam falls through this hole,
+ * it opens along its crack for it, the light gathers in there, and it turns after what it strikes.
  *
  * <p>Only loaded with GeckoLib.
  */
@@ -57,21 +63,28 @@ public final class CelophaneFace {
      */
     private record Timing(float near, float[][] looks, float found, float leaves, float gone) {}
 
-    private static final Timing FIRST =
+    // The beam falls through the hole: the scene's clock stands at 10 while it does.
+    private static final Timing STRIKES =
             new Timing(
                     2,
                     new float[][] {{1.6F, -26, 3}, {3, 22, -7}, {4.6F, -10, 9}, {5.8F, 18, -3}},
                     7,
-                    9.8F,
-                    11.6F);
-    private static final Timing LATER =
-            new Timing(1.2F, new float[][] {{2, -24, 2}, {3.2F, 20, -6}}, 4.4F, 5, 5.9F);
+                    11,
+                    13.4F);
+    // She only looks, and comes down to strike.
+    private static final Timing LOOKS =
+            new Timing(STRIKES.near, STRIKES.looks, STRIKES.found, 9.8F, 11.6F);
+
+    // The crack as it stands beside the middle of her face, and how wide its halves swing.
+    private static final float CRACK = 0.03F;
+    private static final float SWING = 34;
 
     private CelophaneFace() {}
 
     public static void register() {
-        SkyLayers.register(SlopBosses.id("celophane_face"), frame -> render(frame, FIRST));
-        SkyLayers.register(SlopBosses.id("celophane_face_brief"), frame -> render(frame, LATER));
+        SkyLayers.register(SlopBosses.id("celophane_face"), frame -> render(frame, LOOKS));
+        SkyLayers.register(
+                SlopBosses.id("celophane_face_strikes"), frame -> render(frame, STRIKES));
     }
 
     private static void render(SkyLayers.Frame frame, Timing timing) {
@@ -86,7 +99,10 @@ public final class CelophaneFace {
         }
         float near = smooth(time / timing.near);
         float away = smooth((time - timing.leaves) / (timing.gone - timing.leaves));
-        float depth = -0.12F - 1.6F * (1 - near) - 2 * away;
+        SkyLight beam = ClientBeams.through(frame.pane(), frame.partialTick()).orElse(null);
+        float open = beam == null ? 0 : open(beam);
+        // She leans into the hole for it.
+        float depth = -0.12F - 1.6F * (1 - near) - 2 * away + 0.06F * open;
         float bright = (0.25F + 0.75F * near) * (1 - 0.8F * away);
         float alpha = 1 - smooth((away - 0.5F) * 2);
 
@@ -101,6 +117,16 @@ public final class CelophaneFace {
                                         Math.atan2(viewer.y, Math.hypot(viewer.x, viewer.z))),
                         -28,
                         28);
+        if (beam != null) {
+            // From whom she has found to what she strikes.
+            double across =
+                    beam.toward()
+                            .subtract(camera())
+                            .dot(Vec3.directionFromRotation(0, frame.pane().yaw() + 90));
+            float strikes = Mth.clamp((float) Math.toDegrees(Math.atan2(across, 150)), -15, 15);
+            toYaw = Mth.lerp(open, toYaw, strikes);
+            toPitch = Mth.lerp(open, toPitch, -10);
+        }
         float yaw = turn(timing, time, 1, toYaw, 0.7F);
         float pitch = turn(timing, time, 2, toPitch, 0.7F);
         // The eyes go first and the head follows.
@@ -111,9 +137,15 @@ public final class CelophaneFace {
         pose.translate(0, 0.03F, depth);
         pose.scale(SIZE, SIZE, SIZE);
         pose.translate(0, PIVOT - MIDDLE, -AHEAD);
-        pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        pose.mulPose(Axis.XP.rotationDegrees(-pitch));
-        pose.mulPose(Axis.ZP.rotationDegrees(3 * Mth.sin(time * 0.35F)));
+        // Open, she turns about the light in her face, which stays where the beam comes from.
+        Quaternionf turned = Axis.YP.rotationDegrees(yaw).mul(Axis.XP.rotationDegrees(-pitch));
+        Vector3f slit = new Vector3f(0, MIDDLE - PIVOT, AHEAD);
+        Vector3f moved = turned.transform(new Vector3f(slit)).sub(slit).mul(open);
+        pose.translate(-moved.x, -moved.y, -moved.z);
+        pose.mulPose(turned);
+        // By the world's clock, as the scene's may stand.
+        float sway = (Minecraft.getInstance().level.getGameTime() % 72_000 + frame.partialTick());
+        pose.mulPose(Axis.ZP.rotationDegrees(3 * Mth.sin(sway * 0.0175F)));
         // Her model looks away from whoever looks into the hole until it is turned about.
         pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.translate(0, -PIVOT, 0);
@@ -127,14 +159,143 @@ public final class CelophaneFace {
         BufferBuilder buffer =
                 Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        bone(buffer, pose, head, light, bright, -eyes * 1.4F / 16);
+        bone(buffer, pose, head, light, bright, -eyes * 1.4F / 16, open);
         MeshData mesh = buffer.build();
         if (mesh != null) {
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, texture());
             BufferUploader.drawWithShader(mesh);
         }
+        if (beam != null) {
+            light(pose, beam, open, sway);
+        }
         RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    private static Vec3 camera() {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    }
+
+    /** How far her face is open for a beam. Slowly, and the last of it only as it closes again. */
+    private static float open(SkyLight beam) {
+        return switch (beam.phase()) {
+            // A gap first, through which light shows, and then all of it.
+            case CHARGE ->
+                    0.12F * smooth((beam.seconds() - 0.6F) / 1.2F)
+                            + 0.88F * smooth((beam.seconds() - 2.4F) / 4.6F);
+            case SILENCE, LINE, COLUMN, FADE -> 1;
+            case FIRE -> 1 - smooth(beam.seconds() / 2.6F);
+        };
+    }
+
+    /** The light in her opened face: a slit that widens with it, and what is drawn into it. */
+    private static void light(PoseStack pose, SkyLight beam, float open, float now) {
+        float strength = beam.strength();
+        float lit = Math.max(strength, 0.35F * open);
+        if (lit <= 0.01F) {
+            return;
+        }
+        // One hard point in the silence.
+        float point = beam.phase() == BeamPhase.SILENCE ? beam.share() : 0;
+        pose.pushPose();
+        pose.translate(-CRACK, MIDDLE, 0);
+        Matrix4f at = pose.last().pose();
+        RenderSystem.blendFunc(770, 1);
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(
+                0,
+                Minecraft.getInstance()
+                        .getTextureManager()
+                        .getTexture(BeamTextures.glow())
+                        .getId());
+        BufferBuilder buffer =
+                Tesselator.getInstance()
+                        .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        float tall = Mth.lerp(point, 0.9F, 0.16F) * (0.55F + 0.45F * lit);
+        float wide = Mth.lerp(point, 0.05F + 0.42F * open * lit, 0.16F);
+        // Just before what is behind her face, and then over all of it.
+        glow(buffer, at, 0, 0, -0.35F, wide * 2.2F, tall * 1.25F, argb(0.75F * lit, 0xC060FF));
+        glow(buffer, at, 0, 0, -0.4F, wide * 1.3F, tall, argb(Math.min(1, 1.4F * lit), 0xFF8AE0));
+        float heart = Math.max(point, Math.min(1, 1.6F * lit));
+        glow(buffer, at, 0, 0, -0.45F, wide * 0.7F, tall * 0.8F, argb(heart, 0xFFFFFF));
+        float spread = 1.4F + 3.2F * strength;
+        glow(buffer, at, 0, 0, -0.9F, spread, spread, argb(0.55F * strength, 0xD080FF));
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
+
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        buffer =
+                Tesselator.getInstance()
+                        .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        // Rays out of the crack, turning so slowly that one hardly sees it.
+        for (int i = 0; i < 9; i++) {
+            float angle = i * Mth.TWO_PI / 9 + now * 0.0022F * (i % 2 == 0 ? 1 : -1);
+            float length = (1 + 0.7F * Mth.sin(now * 0.03F + i * 2)) * 4.5F * strength;
+            ray(buffer, at, angle, 0.1F, 0.3F + length, 0.09F, argb(0.5F * strength, 0xFFD9F4));
+        }
+        // Light runs together there from all over the sky while it gathers.
+        if (beam.phase() == BeamPhase.CHARGE) {
+            float drawn = smooth((beam.share() - 0.12F) / 0.3F);
+            for (int i = 0; i < 90; i++) {
+                float seed = i * 0.61803F;
+                float life = Mth.frac(now * (0.006F + 0.004F * Mth.frac(seed * 7)) + seed);
+                float away = 5.5F * (1 - life * life);
+                float angle = Mth.frac(seed * 13) * Mth.TWO_PI + life * 0.9F;
+                int rgb = i % 4 == 0 ? 0xFFCC55 : i % 2 == 0 ? 0xFF7AD6 : 0xE8D8FF;
+                ray(
+                        buffer,
+                        at,
+                        angle,
+                        away,
+                        away + 0.15F + 0.6F * life,
+                        0.05F,
+                        argb(drawn * Math.min(1, life * 3), rgb));
+            }
+        }
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
+        pose.popPose();
+    }
+
+    private static int argb(float alpha, int rgb) {
+        return (int) (255 * Mth.clamp(alpha, 0, 1)) << 24 | rgb;
+    }
+
+    private static void glow(
+            BufferBuilder buffer,
+            Matrix4f at,
+            float x,
+            float y,
+            float z,
+            float wide,
+            float tall,
+            int color) {
+        buffer.addVertex(at, x - wide, y - tall, z).setUv(0, 1).setColor(color);
+        buffer.addVertex(at, x - wide, y + tall, z).setUv(0, 0).setColor(color);
+        buffer.addVertex(at, x + wide, y + tall, z).setUv(1, 0).setColor(color);
+        buffer.addVertex(at, x + wide, y - tall, z).setUv(1, 1).setColor(color);
+    }
+
+    /** A thin line of light away from the crack, gone at its far end. */
+    private static void ray(
+            BufferBuilder buffer,
+            Matrix4f at,
+            float angle,
+            float from,
+            float to,
+            float wide,
+            int color) {
+        float x = Mth.cos(angle);
+        float y = Mth.sin(angle);
+        float dx = -y * wide / 2;
+        float dy = x * wide / 2;
+        float z = -0.95F;
+        int gone = color & 0xFFFFFF;
+        buffer.addVertex(at, x * from + dx, y * from + dy, z).setColor(color);
+        buffer.addVertex(at, x * from - dx, y * from - dy, z).setColor(color);
+        buffer.addVertex(at, x * to - dx, y * to - dy, z).setColor(gone);
+        buffer.addVertex(at, x * to + dx, y * to + dy, z).setColor(gone);
     }
 
     private static int texture() {
@@ -159,23 +320,40 @@ public final class CelophaneFace {
         return s * s * (3 - 2 * s);
     }
 
-    /** The bone as it stands in the model, with all on it. Its eyes are moved to the side. */
+    /**
+     * The bone as it stands in the model, with all on it. Its eyes are moved to the side, and its
+     * halves swung open as the model's own animation {@code face_open} does it.
+     */
     private static void bone(
             BufferBuilder buffer,
             PoseStack pose,
             GeoBone bone,
             Vector3f light,
             float bright,
-            float eyes) {
+            float eyes,
+            float open) {
+        String name = bone.getName();
+        if (open > 0.03F && name.equals("crack_line")) {
+            return;
+        }
         pose.pushPose();
-        if (bone.getName().startsWith("eye_")) {
+        if (name.startsWith("eye_")) {
             pose.translate(eyes, 0, 0);
+        } else if (open > 0 && name.startsWith("face_")) {
+            int side = name.equals("face_left") ? -1 : 1;
+            pose.translate(-side * (0.8F * Math.min(1, open * 4) + 2.7F * open) / 16, 0, 0);
+            RenderUtil.translateToPivotPoint(pose, bone);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * SWING * open));
+            RenderUtil.translateAwayFromPivotPoint(pose, bone);
+        } else if (open > 0 && name.equals("nose")) {
+            // It stands out from its half and would swing over the light.
+            pose.translate(4.6F * open / 16, 0, 1.6F * open / 16);
         }
         for (GeoCube cube : bone.getCubes()) {
             cube(buffer, pose, cube, light, bright);
         }
         for (GeoBone child : bone.getChildBones()) {
-            bone(buffer, pose, child, light, bright, eyes);
+            bone(buffer, pose, child, light, bright, eyes, open);
         }
         pose.popPose();
     }

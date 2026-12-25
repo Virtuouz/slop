@@ -158,9 +158,14 @@ public final class ArenaReset {
         });
     }
 
-    /** The chunks an area reaches into. */
+    /** The chunks an area reaches into: none if its file can't be read. */
     public static List<ChunkPos> chunks(ResourceLocation area) {
-        ArenaArea found = ArenaAreas.get(area);
+        ArenaArea found;
+        try {
+            found = ArenaAreas.get(area);
+        } catch (JsonParseException e) {
+            return List.of();
+        }
         List<ChunkPos> chunks = new ArrayList<>();
         for (int x = (found.centerX - found.radius) >> 4;
                 x <= (found.centerX + found.radius) >> 4;
