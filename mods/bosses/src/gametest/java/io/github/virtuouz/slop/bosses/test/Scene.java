@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A bedrock floor of its own, high and far from other tests, with real players and bosses. */
 final class Scene {
-    /** Longer than every arrival. */
+    /** Longer than every arrival but Bula's. */
     static final int ARRIVED = 55;
 
     private static final int HALF = 24;
