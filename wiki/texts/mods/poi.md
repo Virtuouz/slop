@@ -4,7 +4,10 @@ label: mod:poi
 
 A generator for places such as towers, crypts and outposts, which differ every time and still make sense: rooms are only where they have a reason to be, and every place can be walked from its entrance to its goal.
 
-It finds sites on the surface, underground, in the Nether and on the islands of the End. The mod has no finished places yet, so nothing new appears in a world today. What a data pack adds has walls of plain stone for now, and rooms with furniture, chests and mobs in them. A room can also keep a place free for a boss.
+It finds sites on the surface, underground, in the Nether and on the islands of the End. The mod has no finished places yet, so nothing new appears in a world today. What a data pack adds has rooms with furniture, chests and mobs in them. A room can also keep a place free for a boss.
+
+### From outside
+A place takes its look from its style: narrow keeps with spires, tall timber houses, or wide halls with a bell tower. It stands on the land it is found on, with a path to the door. A few have a leaning spire, a broken bridge or an empty gibbet. A crypt can show nothing but a broken stone head above the ground, with a stair leading down.
 
 ### More
 [Generated places](/places/) shows plans of test recipes, and [places in a data pack](/makers/places/) how to write one.

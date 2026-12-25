@@ -15,6 +15,8 @@ What you find may have rolled: a rarity, effects and slots for gems. It never ro
 At an anvil, {slop_weapons.reroll_materials} amethyst shards and {slop_weapons.reroll_levels} levels give a weapon a new roll. Armor works the same way.
 
 ### More about it
-- [Slop Weapons](/mods/weapons/): tiers, effects, gems and the workbench
-- [Slop Armor](/mods/armor/): the same for what you wear
+- [Gear](/gear/): weapons, armor, gems and all effects
+- [Where to find it](/gear/finding/): every chance, for each tier
+- [Gems](/gear/gems/): what each does, and which chests hold one
+- The workbenches of [Slop Weapons](/mods/weapons/) and [Slop Armor](/mods/armor/)
 - [Items](/items/): trophies and weapons made by hand

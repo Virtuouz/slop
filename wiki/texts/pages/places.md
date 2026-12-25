@@ -24,8 +24,11 @@ On flat ground, deep in the rock, on the floor of the Nether or on an island of 
 ### What is inside
 The mod has 20 types of rooms with furniture, from a throne room to an ossuary. Chests are better the deeper you get, the entrance has no mobs, and the last room can keep a place free for a boss.
 
+### From outside
+Each place takes its look from its style: a narrow keep with spires, a tall timber house, or a wide hall with a bell tower. It has windows that fit the rooms behind them, chimneys above the fireplaces, and a path from the door down to the land. A few have a leaning spire, a broken bridge or an empty gibbet. Of a crypt you may see only a broken stone head with a stair leading down.
+
 ### What is missing
-The outside: today a place has plain walls and a plain roof. Doors that are locked or hidden are planned and drawn above, but in the world they are still open doorways. After that come traces of what happened there, and the first three places.
+Doors that are locked or hidden are planned and drawn above, but in the world they are still open doorways. After that come traces of what happened there, and the first three places.
 
 {{clip places/tower A walk through a tower}}
 

@@ -92,6 +92,14 @@ test('an example is what the file says, and one that is gone fails the build', (
   }, /the example \S+gone\.json doesn't exist/, /JobsGameTest\.java has no line with/, /comes out of a file that the project's tests load/);
 });
 
+test('the menu is short enough for a phone, and what isn\'t in it is linked', () => {
+  const page = read('makers/index.html');
+  assert.equal(/<nav[^>]*>(.*?)<\/nav>/.exec(page)[1].match(/<a /g).length, 6);
+  for (const to of ['makers/', 'settings/', 'commands/']) assert.ok(/<footer>[^]*<\/footer>/.exec(page)[0].includes(`href="/slop/${to}"`), to);
+  assert.ok(read('mods/index.html').includes('href="/slop/makers/" class="card'));
+  assert.ok(read('mobs/index.html').includes('<a href="/slop/keywords/">keywords</a>'));
+});
+
 test('pictures of test places are labelled as examples', () => {
   const page = read('places/index.html');
   const places = readJson(path.join(root, 'wiki/facts/places.json'));

@@ -172,11 +172,13 @@ export function reference(root, settings, site) {
     return part.map(l => l.slice(indent)).join('\n');
   }
   function example(rest, where) {
-    const [, file, start] = /^(\S+)(?: from (.+))?$/.exec(rest) || [];
+    const [, file, key, start] = /^([^\s#]+)(?:#(\w+))?(?: from (.+))?$/.exec(rest) || [];
     if (!file || !TESTED.test(file) || file.includes('..')) { problems.add(where, `an example comes out of a file that the project's tests load, but not "${rest}"`); return ''; }
     if (!fs.existsSync(at(file))) { problems.add(where, `the example ${file} doesn't exist (any more)`); return ''; }
     const source = fs.readFileSync(at(file), 'utf8').trim();
-    const code = start ? statement(source, start, where, file) : source;
+    const part = key && JSON.parse(source)[key];
+    if (key && part === undefined) problems.add(where, `${file} has no "${key}" any more`);
+    const code = start ? statement(source, start, where, file) : key ? `"${key}": ${JSON.stringify(part, null, 2)}` : file.endsWith('.json') && !source.includes('\n') ? JSON.stringify(JSON.parse(source), null, 2) : source;
     // Only the end of the path: the rest is where Java wants its files.
     const name = file.split('/').slice(-3).join('/');
     return `<figure class="example"><pre tabindex="0"><code>${escape(code)}</code></pre><figcaption>${/\/src\/main\//.test(file) ? 'The game’s own file, which its tests load' : 'Taken from the project’s tests'}: <a href="https://github.com/${site.repository}/blob/main/${escape(file)}">${escape(name)}</a></figcaption></figure>`;
@@ -201,30 +203,30 @@ export function reference(root, settings, site) {
       const name = m => site.modName(m);
       return figure(draw.family(mods.filter(m => !alone(m)).map(name), mods.filter(alone).map(name)));
     },
-    memory: () => figure(draw.flow('A mod sends a signal. A data file turns it into a fact, for the world and for each player. Gates look at facts, and open for a boss, a place or an event.', [
+    memory: () => figure(draw.flow([
       ['A mod sends a signal', '“This boss died, and these players took part.”'], ['A data file names the fact', 'It says what is worth remembering, and under which name.'],
       [['The world’s record', 'What has happened, and how often.'], ['Each player’s', 'What they took part in.']], ['A gate asks', 'It is open once its conditions hold.', 'strong'],
       [['A boss', 'may come.'], ['A place', 'fills its slot.'], ['An event', 'Planned.', 'faint']],
     ])),
-    slots: () => figure(draw.flow('A player comes near a room with a boss slot. The place asks the mod that has the boss, which answers filled, not now or declined.', [
+    slots: () => figure(draw.flow([
       ['A player comes near', 'The place has kept room for a boss, and knows its name.'], ['It asks who has this boss', 'Any mod can answer. Neither needs the other.'],
       [['Filled', 'The boss is there. Never asked again.', 'strong'], ['Not now', 'Guards stand there. Asked again later.'], ['Declined', 'Guards are all there will be.']],
     ])),
-    gear: () => figure(draw.flow('A piece of gear rolls a rarity. It says how many effects and gem slots the piece has. An effect waits for its trigger, checks its conditions, and acts.', [
+    gear: () => figure(draw.flow([
       ['A piece rolls once', 'When it is found, bought or made.'], [['Rarity', 'How many effects and gem slots.'], ['Tier', 'How strong all of it may be.']],
       ['An effect waits for its trigger', 'Such as a hit, a kill, a landing or a sprint.', 'strong'], ['It checks its conditions', 'Such as a target that can bleed. There may be none.'], ['It acts', 'It harms, slows, heals, shoves or leaves a trail.'],
     ])),
-    planner: () => figure(draw.flow('A plan is made in six steps: theme, map, rooms, layout, furnishing and a walk through it. If a step fails, it starts again with new numbers.', [
+    planner: () => figure(draw.flow([
       ['1. Theme', 'What it is built of, and what happened to it.'], ['2. Map', 'Which spots there are, the way to the goal, branches and loops. No walls yet.'], ['3. Rooms', 'Every spot gets a room whose rules hold there.', 'strong'],
       ['4. Layout', 'Floors, stairs, walls and doors.'], ['5. Furniture', 'Pieces, chests and mobs, never in the way.'], ['6. The walk', 'A simulated player has to reach every room. Else it is planned again.', 'strong'],
     ])),
-    events: () => figure(draw.flow('Planned: a director decides when an event starts. The event checks its conditions, runs its phases and gives its reward, and the world remembers it.', [
+    events: () => figure(draw.flow([
       ['The director', 'Decides when it is time, and keeps things apart.', 'faint'], ['An event may start', 'If its conditions hold: what has happened, moon, weather, place, players.', 'faint'],
       [['Phases', 'Waves, sky, scenes, one after another.', 'faint'], ['Late players', 'See where it stands.', 'faint']], ['The end', 'A reward for everyone who took part.', 'faint'], ['The world remembers', 'So that something else can follow from it.', 'box'],
     ])),
-    workbench: () => figure(draw.flow('A bench of any mod opens the same shared part of the core, which asks each mod what it can do with the item.', [
-      [['Weapon bench', 'From Slop Weapons.'], ['Armor bench', 'From Slop Armor.']], ['The shared part', 'What fits, what it costs, what comes out, and the preview.', 'strong'],
-      [['Weapons', 'Blades, handles, gems.'], ['Armor', 'Gems.'], ['Other mods', 'Can join.', 'faint']],
+    workbench: () => figure(draw.flow([
+      [['Weapon bench', 'From Slop Weapons.'], ['Armor bench', 'From Slop Armor.']], ['The shared part', 'The slots, the screen with its preview, the rules for gems and all checks.', 'strong'],
+      [['Weapon tabs', 'Blades, handles, gems.'], ['Armor tab', 'Gems.'], ['Your tab', 'Whatever your mod changes.', 'faint']],
     ])),
   };
   const SCENE = {

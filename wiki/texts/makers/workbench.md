@@ -1,13 +1,27 @@
 title: The shared workbench
+state: done
 issues: 298
 
-One bench for all gear. Today the workbench belongs to [Slop Weapons](/mods/weapons/) and takes only weapons. Its rules move into the core, so that armor and whatever comes later can use them.
+A bench is where players change their gear: a new blade, another gem. The core has the bench, and each mod says what it can do there. So either bench takes the gear of all mods that are installed.
 
 {{diagram workbench}}
 
-- Each mod keeps a bench with a look of its own. With both mods installed, either bench takes weapons and armor.
-- The core knows which parts and gems fit, what a change costs and what comes out, and has the screen with its preview.
-- A mod joins by telling the core what it can do with its items. The core has no block of its own.
-- The server decides everything, so nothing is lost or doubled when two players use one bench.
+### A tab
+Each thing that can be changed is a **tab**, which a mod registers while the game starts. This is how Slop Armor adds its gems:
 
-An example will be here as soon as this part is in the project.
+{{example mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/ArmorWorkbench.java from Benches.register(GEM_TAB, new ArmorGemTab())}}
+
+For gems, extend `GemTab` and say which gems a piece has, how many slots, and how they are written. The core does the rest. The whole tab of Slop Armor:
+
+{{example mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/ArmorGemTab.java from class ArmorGemTab}}
+
+For anything else, implement `BenchTab`. It lists its rows, and for each row it makes an offer: a changed copy of the item, what it costs and what breaks, or the reason why not.
+
+### What the core takes care of
+- The preview and the change come from the same offer, so players get what they saw.
+- The server works everything out again itself. The player's game only says which row it wants.
+- `changes()` names what a tab may change on an item. An offer that changes more, or costs more than there is, is refused, and the log names the tab.
+- Two players at one bench have slots of their own. Nothing is lost when the screen closes or the bench is gone.
+
+### A bench of your own
+Your mod can add a block with its own look. The core brings the block's behavior and the screen. It has no bench itself, so without such a mod there is none.

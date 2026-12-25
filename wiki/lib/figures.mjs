@@ -9,42 +9,16 @@ const text = (x, y, words, kind = '') => `<text x="${round(x)}" y="${round(y)}"$
 const rect = (x, y, w, h, kind, more = '') => `<rect x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" class="${kind}"${more}/>`;
 const line = (points, kind) => `<path d="M${points.map(p => p.map(round).join(' ')).join('L')}" class="${kind}"/>`;
 
-/** Lines of at most so many letters. */
-function lines(words, most) {
-  const out = [''];
-  for (const w of words.split(' ')) {
-    if (out.at(-1) && `${out.at(-1)} ${w}`.length > most) out.push(w);
-    else out[out.length - 1] = `${out.at(-1)} ${w}`.trim();
-  }
-  return out;
-}
-
 /** An arrow that ends at the second point. */
 function arrow([x1, y1], [x2, y2], kind = 'way') {
   const a = Math.atan2(y2 - y1, x2 - x1), at = (turn, far) => [x2 - Math.cos(a + turn) * far, y2 - Math.sin(a + turn) * far];
   return line([[x1, y1], at(0, 7)], kind) + `<path d="M${[[x2, y2], at(0.45, 11), at(-0.45, 11)].map(p => p.map(round).join(' ')).join('L')}Z" class="tip"/>`;
 }
 
-/** A box with a bold name and a few words. */
-function box(x, y, w, name, words = '', kind = 'box') {
-  const rows = words ? lines(words, Math.floor((w - 20) / 7.8)) : [];
-  const on = kind === 'strong' ? ' on' : '';
-  const height = 34 + rows.length * 19 + (rows.length ? 2 : 0);
-  return { height, html: rect(x, y, w, height, kind, ' rx="4"') + text(x + 11, y + 22, name, `name${on}`) + rows.map((r, i) => text(x + 11, y + 42 + i * 19, r, on.trim())).join('') };
-}
-
-/** Boxes one below the other. A step that is a list stands side by side. */
-export function flow(says, steps) {
-  let y = 2, inside = '';
-  steps.forEach((step, i) => {
-    const row = Array.isArray(step[0]) ? step : [step], gap = 10, w = (W - 4 - gap * (row.length - 1)) / row.length;
-    const boxes = row.map(([name, words, kind], n) => box(2 + n * (w + gap), y, w, name, words, kind));
-    const height = Math.max(...boxes.map(b => b.height));
-    if (i) row.forEach((_, n) => { const x = 2 + n * (w + gap) + w / 2; inside += arrow([x, y - 24], [x, y - 2]); });
-    inside += boxes.map(b => b.html).join('');
-    y += height + 26;
-  });
-  return svg(y - 24, says, inside);
+/** Boxes one below the other: `[name, words, kind]`. A step that is a list stands side by side. Not drawn, so that the browser breaks the lines in any font. */
+export function flow(steps) {
+  const box = ([name, words = '', kind = 'box']) => `<li class="${kind}"><b>${escape(name)}</b> ${escape(words)}</li>`;
+  return `<ol class="flow">${steps.map(step => (Array.isArray(step[0]) ? `<li class="side"><ul>${step.map(box).join('')}</ul></li>` : box(step))).join('')}</ol>`;
 }
 
 /** A roll, from the settings: how long nothing hits, how long it takes, and when the next may start. */
@@ -53,7 +27,7 @@ export function roll(c) {
   const part = (from, to, y, kind, words) => rect(x(from), y, x(to) - x(from), 30, kind) + text(x(from) + 8, y + 20, words, kind === 'strong' ? 'on' : '');
   const marks = [...new Set([0, c.roll_protection_seconds, c.roll_seconds, end])].map((s, i, all) => line([[x(s), 12], [x(s), 122]], 'thin') + `<text x="${round(x(s))}" y="142" text-anchor="${i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle'}">${s} s</text>`);
   return svg(150, `A roll takes ${c.roll_seconds} seconds. Nothing hits you in the first ${c.roll_protection_seconds}. The next can start after ${round(end)}.`,
-    marks.join('') + part(0, c.roll_protection_seconds, 14, 'strong', 'Nothing hits you') + part(0, c.roll_seconds, 50, 'box', 'You roll') + part(c.roll_seconds, end, 86, 'faint', 'No new roll yet'));
+    marks.join('') + part(0, c.roll_protection_seconds, 14, 'strong', 'No hits land') + part(0, c.roll_seconds, 50, 'box', 'You roll') + part(c.roll_seconds, end, 86, 'faint', 'No new roll yet'));
 }
 
 /** What a full bar of stamina pays for. */
@@ -134,20 +108,11 @@ export function shapes() {
 }
 
 /** A scene's steps on their timeline, from its file. */
-export function scene(steps, words) {
-  const rows = steps.map(s => [s.at, lines(words(s), 42)]), high = rows.map(([, l]) => 12 + l.length * 19);
-  let y = 4;
-  const inside = rows.map(([at, l], i) => {
-    const here = y;
-    y += high[i];
-    return `<circle cx="66" cy="${here + 10}" r="6" class="dot"/><text x="50" y="${here + 15}" text-anchor="end" class="name">${at} s</text>${l.map((w, k) => text(84, here + 15 + k * 19, w)).join('')}`;
-  }).join('');
-  return svg(y, `The steps of the scene in order: ${steps.map(s => `${words(s)} at ${s.at} seconds`).join('; ')}.`, line([[66, 14], [66, y - high.at(-1) + 10]], 'way') + inside);
-}
+export const scene = (steps, words) => `<ol class="timeline">${steps.map(s => `<li><b>${s.at} s</b><span>${escape(words(s))}</span></li>`).join('')}</ol>`;
 
 /** Pairs of numbers, such as before and after. */
 export function bars(unit, names, rows) {
-  const most = Math.max(...rows.flatMap(r => r.values)), x = n => (n / most) * 270;
+  const most = Math.max(...rows.flatMap(r => r.values)), x = n => (n / most) * 230;
   const high = r => 24 + r.values.length * 26;
   let y = 0;
   const inside = rows.map(r => {

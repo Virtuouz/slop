@@ -21,6 +21,11 @@ A place is not a building but a recipe: which rooms it needs, how they hang toge
 
 {{example mods/poi/src/test/resources/samples/room/treasury.json}}
 
+### What it looks like
+`style/<name>.json` says what a place is built of, and its `outside` how: walls, roofs, windows, and now and then something odd. Without it a place is a plain shell. This one belongs to a tall timber house:
+
+{{example mods/poi/src/gametest/resources/outside/slop_poi/style/timber.json#outside}}
+
 ### One plan of such a recipe
 {{place keep}}
 
@@ -29,4 +34,4 @@ A place is not a building but a recipe: which rooms it needs, how they hang toge
 - `/slop_poi explain` says why the room around you is there.
 - `/slop_poi check` finds rooms that never appear and rules that can't be met.
 
-Files are read when the world starts. One with a mistake is left out, and the log says which field is wrong. The mod brings 20 rooms with furniture and chests, so a first place needs only a recipe. The outside is still plain; a guide for whole places is to come with the first finished ones.
+Files are read when the world starts. One with a mistake is left out, and the log says which field is wrong. The mod brings 20 rooms with furniture and chests, so a first place needs only a recipe. A guide for whole places is to come with the first finished ones.

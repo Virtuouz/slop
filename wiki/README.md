@@ -40,6 +40,11 @@ it. One to three sentences for an ability.
 | `bosses/<boss>.md` | A boss with its own story: its abilities, followers and further models |
 | `keywords.md` | Every prefix and suffix |
 | `items.md` | Trophies and named weapons |
+| `weapons/<type>.md` | One kind of weapon: when to take it, its combo and its heavy attack |
+| `gear/parts.md`, `gear/gems.md` | Every blade, head and handle, and every gem |
+| `gear/weapon_effects.md`, `gear/armor_effects.md` | Every effect |
+| `gear/planned.md` | Gear that isn't in the game yet, each with its issue |
+| `gear/<page>.md` | The other pages about gear, a text for each heading |
 | `mods/<folder>.md` | One mod, or the core |
 | `pages/<address>.md` | Any other page |
 | `makers/<address>.md` | A page for those who make data packs and mods |
@@ -69,6 +74,10 @@ It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage thr
   pages the names are those under the ability in `config/slop_bosses.json`, or a whole path such as
   `{bosses.morwenna.health}`. On other pages it is a path in Mob Affixes' config, in that of the
   bosses with `bosses.` in front, or in any with its name in front, such as `{slop_combat.roll_cost}`.
+- Under a part, a gem or an effect, `{seconds}` is the number of that name in its data file. If there
+  are several, write the path, such as `{actions.0.seconds}`. `{weapons.active_gems}` and
+  `{armor.effects.fall_blocks}` are settings. An armor effect's strength is `{low}` to `{high}`. A
+  weapon effect's at tier III is `{low_3}` to `{high_3}` over all kinds, or `{sword.low_3}` on one.
 - `**bold**`, `` `code` ``, `[a link](/mobs/creeper/)`, `### headings`, lists with `- ` and tables with
   `|` work. Nothing else does.
 
@@ -79,8 +88,10 @@ Names, tiers, health, damage, loot and sizes come from the project and need no t
 | `state` | pages, mods | `done`, `work` or `planned` |
 | `issues` | pages, mods, bosses | Numbers of issues that tell the state instead, such as `12, 34` |
 | `label` | pages, mods, mobs | Open issues with this label are listed under "Still coming" |
-| `color` | mobs, bosses, pages | The color behind it |
+| `color` | mobs, bosses, weapons, pages | The color behind it |
 | `met` | bosses | `world` if players meet it in a normal world, else `command` |
+| `material` | `gear/weapons.md` | The material that the pictures of weapons show |
+| `issues`, `page` | `gear/planned.md` | Its issue, and the page about gear that shows it. Remove the text once the issue is closed: it is hidden then, and the build reminds you |
 | `forms` | bosses, `look_` texts | Names of the model's stages |
 | `under` | bosses | Another look that is drawn together with it |
 | `animation` | abilities | The animation that shows it, if it isn't called like the ability |
@@ -98,6 +109,13 @@ melee hit or points.
 
 **A boss.** Its line in `Bosses` brings it into `wiki/facts/bosses.json`. Then add
 `texts/bosses/<id>.md`. Its abilities are the groups in its part of the config.
+
+**A weapon part, gem, effect, material or rarity.** Its data file is found by itself. All but materials
+and rarities need a text in `texts/gear`. The pictures and the 3D view are put together from
+the layers in `assets/<mod>/weapon_looks`, by the same rules as in the game.
+
+**A kind of weapon.** Also found by itself. Add `texts/weapons/<type>.md`. Describe what a weapon does
+and when to take it, not how it looks: looks come from parts and materials, and there may be many.
 
 **An item.** Trophies and named weapons are found by themselves and only need a text in `items.md`.
 For a new kind of item, add where its files are to `lib/facts.mjs`, next to the other two.
@@ -122,8 +140,9 @@ who may use a command come from the project.
 | | |
 |---|---|
 | `{{example <file>}}` | A whole file that the project's tests load |
+| `{{example <file>#<key>}}` | One part of a JSON file |
 | `{{example <file> from <words>}}` | The statement in a Java test that begins on the line with these words |
-| `{{diagram <name>}}` | A drawing from `lib/reference.mjs`, many with the numbers of the project |
+| `{{diagram <name>}}` | A drawing from `lib/reference.mjs`, many with the numbers of the project. Boxes with sentences are HTML, not SVG, so that they fit in any font |
 | `{{scene <file>}}` | A scene's file as a timeline |
 | `{{place <name>}}` | The floor plans of a test recipe, from `wiki/facts/places.json` |
 | `{{bars KB \| Name: 192 98}}` | Measured numbers, before and after. `bars ms, one, other` gives the two other names |
@@ -150,7 +169,8 @@ readers, not from those who dig.
 
 An ability shows "Clip follows" until there is a clip of it, filmed in the real game. A clip is three
 files in `wiki/clips`, named like the ability's place: `morwenna/dance.json`, `creeper/cinder_spit.json`,
-or `creeper/netherite/fissure.json` where the two bosses of a family need one each.
+or `creeper/netherite/fissure.json` where the two bosses of a family need one each. Weapons have
+`sword/combo.json` and `sword/heavy.json`.
 
 ```json
 {
@@ -183,7 +203,7 @@ Sounds of the game don't belong on the site; neither do its textures or models.
 | `build.mjs` | The command. `--out`, `--port`, `--media`, `--refresh-issues` |
 | `lib/` | Reads facts, texts, models, issues and clips, and writes the pages |
 | `site/` | What the browser gets: styles, search and the 3D view |
-| `facts/` | What only exists in code, written by the tests `WikiFactsTest`, `WikiFactsGameTest` (settings and commands) and `WikiPlacesTest` |
+| `facts/` | What only exists in code, written by the four `WikiFactsTest`, by `WikiFactsGameTest` (settings and commands) and by `WikiPlacesTest` |
 | `sample/` | The issues as they were once, for building without GitHub |
 | `test/` | `node --test wiki/test/*.test.mjs` |
 
