@@ -9,7 +9,7 @@ A fallen angel who has stolen a magician's spirit and wanders the Overworld with
 He belongs to no place and waits for no other boss. He is meant to appear at random, and very rarely.
 
 ### His instruments
-Nine things on him are dull while he is at rest: the eye, the staff, the moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. One that gets its color and light back is awake. In his fight each wakes as its attack begins, so you can read on his body what comes next. The eye and the staff do so already. Still to come are a crescent that flies out and comes back, a sun that sends waves of fire, and pale horses that charge in lanes.
+Nine things on him are dull while he is at rest: the eye, the staff, the moon, the sun, the horses, the skulls, the flowers, the stars and the raised hands. One that gets its color and light back is awake. In his fight each wakes as its attack begins, so you can read on his body what comes next.
 
 ### His surface breaks
 During the fight he will close his eye and draw in about the globe. Then his surface breaks from there outward and flakes away, until the light inside shows through.
