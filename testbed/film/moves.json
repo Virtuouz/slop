@@ -86,7 +86,7 @@
           "slop_bosses lightning {ahead 22}"
         ]
       },
-      "ticks": 150
+      "ticks": 170
     },
     "celophane_point_far": {
       "boss": "celophane",

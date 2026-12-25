@@ -13,7 +13,7 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
   health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
-- Celophane casts quick lightning: she points a finger, a ring warns there, then a bolt strikes. Later
+- Celophane casts quick lightning: a ring warns while her hand rises from below, then a bolt strikes. Later
   she conducts rows of them with both hands. No fire, no block damage.
 - What players carried when Doom takes them falls straight down from the hole, not far and wide.
 - Large bodies have several hitboxes that move with them.

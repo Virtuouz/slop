@@ -67,8 +67,13 @@ These are for finding what is wrong, not proof that something is right. Look at 
 - Blending is a straight line to the first pose of the next clip, and that clip waits meanwhile. It hides
   a small difference, not a large one. `Look.blendTicks` in `mods/bosses` has the times.
 - With a blend of 0, the next clip must begin in the pose, and at the speed, in which the last one ends.
-  `CelophaneClipsTest` checks this for her lightning. The simplest way: name the poses, and have every clip
-  begin and end in one of them where the movement rests for an instant, as `celophane_lightning.mjs` does.
+  `CelophaneClipsTest` checks the poses for her lightning. There are two ways:
+  - Every clip begins and ends in a named pose where the movement rests for an instant. Simple, but a row of
+    such clips stops at every seam.
+  - Clips are pieces of one curve that goes on beyond their ends, as in `celophane_lightning.mjs`. All curves
+    that go through a seam have the same place and speed there (`round`, `VIA`). Then nothing stops.
+- `measure.py --flow` tells how fast a bone moves through clips that follow each other, where it nearly stops,
+  and whether its speed jumps at a seam.
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so
   change both.
 
@@ -84,7 +89,7 @@ These two are the owner's:
 | Boss | Language |
 | --- | --- |
 | Morwenna | **She dances.** Her whole body calls: hips against arms, turns, a train that follows |
-| Celophane | **She commands, by hand and finger.** The body stays calm. One finger is enough, and later she conducts |
+| Celophane | **She conducts, and all of it is elegant.** The hand comes from below, palm up, and offers the strike. See [below](#celophane-elegance) |
 
 These are suggestions, taken from who they are, until the owner has judged them:
 
@@ -102,40 +107,67 @@ These are suggestions, taken from who they are, until the owner has judged them:
 | Witches | **They stir.** Round movements close to the body, from the wrist, with things picked, dropped in and offered |
 | Evokers | **They preside.** An upright body and lifted, open palms: they give the sign, and others do the work |
 
+## Celophane: elegance
+
+The owner's rule for every ability she has: **elegance is the theme.** Her lightning, Doom, the beam, her
+entrance and whatever comes later are judged by it. In practice:
+
+- **She offers, she doesn't throw.** Gestures come from below, palm up, and open outward. No fist, no
+  chop from above, no hand hanging from a bent wrist.
+- **One line per hand.** Loops are round. A hand never turns back on the way it came, never stops and never
+  holds a pose until the move is over; the end of one gesture is the beginning of the next.
+- **A wave from the body outward.** Breath and chest, shoulder, elbow, wrist, fingers, and the first
+  finger last. The elbow floats: never locked, never the farthest point.
+- **Slow at the turns, quicker between them, no jerk even at a strike.** The lightning is the sharp thing.
+- **Two hands are never mirror images**, and don't take turns like Morwenna's. Each has its own task.
+- **Nothing starts or ends abruptly.** The move fades: the hand floats on, turns over and sinks, and hair, sleeves
+  and rings settle after it.
+- **The test: would it be beautiful without any effect?**
+
+Which of her moves fall short today is in [the table](animation-table.md#celophane).
+
 ## The sample: Celophane's lightning
 
-She is 40 blocks tall, ancient and calm. She doesn't throw lightning; she points, and the sky obeys.
+She is 40 blocks tall, ancient and calm. She doesn't throw lightning; she invites it, as a conductor invites
+a section to play. The first version was Morwenna's dance. The second pointed from above, with a stop at
+each point. This is the third.
+
+It borrows from how conductors work in slow, singing music. A preparing gesture has the character of what
+follows. The beat is a soft low point that the hand passes, not a place where it stops, and the rebound out
+of it already prepares the next one. The wrist leads and the hand trails. One hand can keep time while the
+other shapes the phrase.
 
 **One hand**, in her first phase. It is the hand on the side of whoever she means; straight ahead they take
-turns. The other arm hangs still, and body and head hardly move.
+turns. The other one rests and breathes along.
 
 | Clip | Length | What happens |
 | --- | --- | --- |
-| `lightning_wave_*` | 1.5 s | A wave runs from the shoulder through elbow, wrist and fingers, over her shoulder and down into the point. The first finger stays out, the others fold |
-| `lightning_reach_*` | 1.5 s | Another way there, from across her waist. One time in three |
-| `lightning_hold_*` | 0.8 s | The ring shows as the finger arrives, and the finger stays on it. A light at its tip grows; the wrist tips down, and the bolt falls |
-| `lightning_again_*` | 0.8 s | With short pauses: round and into the point anew |
-| `lightning_down_*` | 2.1 s | The elbow sinks, the hand floats after it |
+| `lightning_wave_*` | 1.5 s | She breathes in, the hand sinks and gathers low before her |
+| `lightning_reach_*` | 1.5 s | The same from farther across her. One time in three |
+| `lightning_lift_*` | 0.8 s | The ring shows as the hand passes its lowest point. It is carried out and up, palm up, the fingers unroll, and the first one opens towards the place as the bolt falls |
+| `lightning_down_*` | 2.1 s | The hand floats on, turns over and sinks |
+| `lightning_again_*` | 0.8 s | With short pauses: round and down for the next lift |
 
-**Both hands**, for a row. She conducts, and the strikes are the music. `*` is the hand that gives the beat.
+**Both hands**, for a row. `*` is the hand that calls every strike, with one round for each. The other keeps the
+beat in a low eight lying on its side, lowest and softest at each strike.
 
 | Clip | Length | What happens |
 | --- | --- | --- |
-| `lightning_upbeat_*` | 1.5 s | The beat hand waves into the first cue; the other waits low with an open palm |
-| `lightning_open_*` | 0.8 s | First strike. The other hand draws the sound up and points: second cue |
-| `lightning_cross_*` | 0.8 s | Second strike. The beat hand goes across her and high over into the third cue, the largest movement |
-| `lightning_sweep_*` | 0.8 s | In longer rows: the other hand sweeps out wide and points |
-| `lightning_last_*` | 0.8 s | The last strike. The hand that isn't pointing is drawn up |
-| `lightning_cut_*` | 2.8 s | The hand that struck is gathered in and cuts it off, flat to the side; the raised one closes. Silence, then both sink |
+| `lightning_upbeat_*`, `lightning_rise_*` | 1.5 and 0.8 s | As wave and lift, while the other hand takes up the beat |
+| `lightning_inward_*`, `lightning_outward_*` | 0.8 s | From one strike to the next, a little nearer to her and farther out in turns |
+| `lightning_last_*_out`, `lightning_last_*_in` | 0.8 s | The last and widest lift. The hand of the beat opens too, low |
+| `lightning_fade_*` | 3.6 s | Both float on and sink, the beat first |
 
 What to take from it:
 
-- **A clip runs from cue to cue.** A cue is the instant a finger arrives, and also the instant the ring
-  appears. `LightningStrikes` stretches clips to the time between two cues, so the hands always tell the truth.
-- **The snap comes last.** The wave takes 1.2 s, the way into the point 0.3 s (rule 8).
-- **The hand reads against the sky.** With a stretched arm, whoever she points at saw the hand in front of
-  her gown and nothing else. The elbow stays high beside her, and only the forearm points.
-  The wrist drops the finger a little below the line to the place, or whoever is meant would see only its tip.
+- **The warning is part of the movement.** The strikes and warnings are as before. The way up takes exactly the time
+  from the ring to the bolt, so whoever watches the hand sees when it comes.
+- **Clips join while everything moves.** See [below](#how-the-game-joins-clips), "at the speed".
+- **Clips go from strike to strike in a row.** With several players the next ring shows before the last
+  strike. `LightningStrikes` stretches the clips to the time between two strikes, so the finger is always there with
+  the bolt.
+- **Look through the eyes of whoever is meant.** From there an arm points straight at the camera. What is
+  a flowing line from the front was a raised hand that seemed to greet, until the hand went out instead of up.
 - **She really points there.** A clip can't know where a player stands. The bone `aim_*` tells how much of
   the turn towards the true place is made (its height, 0 to 1), and `Aim` in the client turns the forearm.
   Any model with `aim_*` and `aim_*_at` can use it, together with `Boss.aim`.
@@ -212,4 +244,5 @@ mob's boss needs `clips`, `spawn`, `play` and a target from `setup`, as those of
 5. Update the table: put your verdict into `testbed/film/verdicts.json` as
    `"<clip>": ["fine", "film", "why"]` (`fine`, `touch` or `anew`; `film` if you looked at it, else
    `numbers`; `*` stands for any letters), then run `testbed/film/measure.py`.
-   `testbed/film/measure.py celophane lightning` only prints the numbers.
+   `testbed/film/measure.py celophane lightning` only prints the numbers. For moves of several clips:
+   `testbed/film/measure.py --flow celophane hand_left lightning_wave_left lightning_lift_left lightning_down_left`.

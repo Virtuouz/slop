@@ -92,7 +92,8 @@ public final class LightningStrikes {
     @Nullable private UUID cued;
     // The rings that show, in the order in which they are struck.
     private final Deque<Ring> rings = new ArrayDeque<>();
-    // In a row, whether the lift to its first strike has begun, whether the last strike was the outer
+    // In a row, whether the lift to its first strike has begun, whether the last strike was the
+    // outer
     // one, and whether her last lift has begun.
     private boolean risen;
     private boolean outside;
