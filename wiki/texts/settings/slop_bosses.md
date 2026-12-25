@@ -47,3 +47,12 @@ for: server
 - `doom.height`: How high above the ground the hole opens.
 - `doom.distance`: How far from the middle of the arena.
 - `doom.beam_seconds`: How often she fires her beam meanwhile. 0 is never.
+- `lightning.warning_seconds`: How long the ring shows before [Celophane's](/bosses/celophane/) lightning strikes there.
+- `lightning.width`: How wide the ring is, and what it hurts, in blocks.
+- `lightning.damage`: What one strike takes, before armor.
+- `lightning.pause_seconds`: How long after a single strike the next one comes. 0 is no lightning at all.
+- `lightning.volley`: How many she conducts in a row later in the fight.
+- `lightning.volley_phase`: From which of her phases on. 0 is the first.
+- `lightning.volley_pause_seconds`: How long after such a row the next one comes.
+- `lightning.gap_seconds`: At least this long lies between two strikes of a row.
+- `lightning.lead`: How far ahead of a running player a row aims. 1 is where they will be when it strikes, 0 is where they are.
