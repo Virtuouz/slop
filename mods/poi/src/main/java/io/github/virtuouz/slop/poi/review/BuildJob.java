@@ -9,11 +9,18 @@ import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.world.Building;
 import io.github.virtuouz.slop.poi.world.PoiWorld;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
+import io.github.virtuouz.slop.poi.world.outside.OutsideBuilder;
+import io.github.virtuouz.slop.poi.world.outside.Surveyor;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -92,13 +99,18 @@ final class BuildJob {
         this.player = source.getPlayer() == null ? null : source.getPlayer().getUUID();
         Planner planner = PoiWorld.planner();
         int top = level.getMaxBuildHeight();
+        var chunks = level.getChunkSource();
+        // As world generation measures it: what the generator foretells, not what was since built.
+        Function<BlockPos, Surveyor.Land> land =
+                origin -> Surveyor.of(chunks.getGenerator(), level, chunks.randomState(), origin);
         this.planning =
                 CompletableFuture.supplyAsync(
-                        () -> spots.stream().map(spot -> plan(planner, spot, top)).toList(),
+                        () -> spots.stream().map(spot -> plan(planner, spot, top, land)).toList(),
                         net.minecraft.Util.backgroundExecutor());
     }
 
-    private static Planned plan(Planner planner, Spot spot, int top) {
+    private static Planned plan(
+            Planner planner, Spot spot, int top, Function<BlockPos, Surveyor.Land> land) {
         Planner.Result result;
         try {
             result = planner.plan(spot.recipe(), spot.site(), spot.seed());
@@ -110,13 +122,20 @@ final class BuildJob {
             return new Planned(spot, null, null, result.reason());
         }
         Plan plan = result.plan().get();
+        Site site = spot.site();
         SavedPlace place =
                 new SavedPlace(
                         spot.origin(),
                         plan,
                         spot.recipe().styles().get(plan.theme().style()),
-                        spot.recipe().histories().get(plan.theme().history()));
-        Site site = spot.site();
+                        spot.recipe().histories().get(plan.theme().history()),
+                        Optional.of(
+                                Surveyor.survey(
+                                        land.apply(spot.origin()),
+                                        spot.recipe(),
+                                        site,
+                                        plan,
+                                        (x, z) -> true)));
         BlockPos origin = spot.origin();
         BoundingBox area =
                 BoundingBox.fromCorners(
@@ -206,11 +225,23 @@ final class BuildJob {
             if (one.place() == null) {
                 continue;
             }
-            BoundingBox area = one.area();
-            ChunkPos.rangeClosed(
-                            new ChunkPos(area.minX() >> 4, area.minZ() >> 4),
-                            new ChunkPos(area.maxX() >> 4, area.maxZ() >> 4))
-                    .forEach(chunk -> steps.add(new Step(one, chunk)));
+            // The path and a way down may lead out of what is cleared.
+            Set<ChunkPos> reached = new LinkedHashSet<>();
+            Stream.concat(Stream.of(one.area()), OutsideBuilder.reach(one.place()).stream())
+                    .forEach(box ->
+                            ChunkPos.rangeClosed(
+                                            new ChunkPos(box.minX() >> 4, box.minZ() >> 4),
+                                            new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4))
+                                    .forEach(reached::add));
+            reached.forEach(chunk -> steps.add(new Step(one, chunk)));
+        }
+        boolean unloaded =
+                steps.stream()
+                        .anyMatch(step ->
+                                level.getChunkSource().getChunkNow(step.chunk().x, step.chunk().z)
+                                        == null);
+        if (unloaded) {
+            say("The ground there isn't loaded yet. It is loaded first, which can take a while.");
         }
         state = State.LOOKING;
     }
@@ -221,18 +252,20 @@ final class BuildJob {
             if (!loaded(step.chunk())) {
                 return;
             }
-            BoundingBox area = step.planned().area();
-            forColumns(
-                    area,
-                    step.chunk(),
-                    pos -> {
-                        if (BuiltUp.is(level.getBlockState(pos))) {
-                            builtUp++;
-                            if (firstBuiltUp == null) {
-                                firstBuiltUp = pos.immutable();
-                            }
-                        }
-                    });
+            Planned one = step.planned();
+            Stream.concat(Stream.of(one.area()), OutsideBuilder.reach(one.place()).stream())
+                    .forEach(box ->
+                            forColumns(
+                                    box,
+                                    step.chunk(),
+                                    pos -> {
+                                        if (BuiltUp.is(level.getBlockState(pos))) {
+                                            builtUp++;
+                                            if (firstBuiltUp == null) {
+                                                firstBuiltUp = pos.immutable();
+                                            }
+                                        }
+                                    }));
             release();
             next++;
         }

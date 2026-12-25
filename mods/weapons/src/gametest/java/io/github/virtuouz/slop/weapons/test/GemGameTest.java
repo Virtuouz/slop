@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.test;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
@@ -13,7 +14,6 @@ import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
-import io.github.virtuouz.slop.weapons.impl.WorkbenchMenu;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.BloodDebt;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
@@ -323,30 +323,29 @@ public final class GemGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void theWorkbenchSetsAndBreaksGems(GameTestHelper helper) {
         ServerPlayer player = player(helper, ItemStack.EMPTY);
-        WorkbenchMenu menu = open(helper, player);
-        menu.getSlot(WorkbenchMenu.WEAPON).set(weapon(WeaponItems.SWORD, "epic"));
+        BenchMenu menu = open(helper, player);
+        menu.getSlot(BenchMenu.ITEM).set(weapon(WeaponItems.SWORD, "epic"));
         ItemStack debts = GemItem.of(id(DEBT)).copyWithCount(3);
-        menu.getSlot(WorkbenchMenu.GEM).set(debts);
-        int first = WorkbenchMenu.GEM_BUTTONS;
+        menu.getSlot(BenchMenu.PART).set(debts);
 
-        helper.assertTrue(!menu.clickMenuButton(player, first + 1), "Only one slot");
-        helper.assertTrue(menu.clickMenuButton(player, first), "Refused");
+        helper.assertTrue(!BenchPresses.set(menu, 1), "Only one slot");
+        helper.assertTrue(BenchPresses.set(menu, 0), "Refused");
         helper.assertTrue(gems(menu).equals(List.of(id(DEBT))), "Set");
         helper.assertTrue(debts.getCount() == 2, "One used");
-        helper.assertTrue(!menu.clickMenuButton(player, first), "The same gem again");
+        helper.assertTrue(!BenchPresses.set(menu, 0), "The same gem again");
         helper.assertTrue(debts.getCount() == 2, "Nothing taken");
 
-        menu.getSlot(WorkbenchMenu.GEM).set(GemItem.of(id(SHADE)));
-        helper.assertTrue(menu.clickMenuButton(player, first), "Refused");
+        menu.getSlot(BenchMenu.PART).set(GemItem.of(id(SHADE)));
+        helper.assertTrue(BenchPresses.set(menu, 0), "Refused");
         helper.assertTrue(gems(menu).equals(List.of(id(SHADE))), "Replaced");
-        helper.assertTrue(menu.getSlot(WorkbenchMenu.GEM).getItem().isEmpty(), "Used");
+        helper.assertTrue(menu.getSlot(BenchMenu.PART).getItem().isEmpty(), "Used");
         helper.assertTrue(player.getInventory().countItem(GemItem.ITEM) == 0, "The old one broke");
-        helper.assertTrue(!menu.clickMenuButton(player, first), "No gem in the slot");
+        helper.assertTrue(!BenchPresses.set(menu, 0), "No gem in the slot");
 
         // Shift-click puts a gem in its slot, and closing gives it back.
         player.getInventory().setItem(9, GemItem.of(id(DEBT)));
-        menu.clicked(WorkbenchMenu.OWN_SLOTS, 0, ClickType.QUICK_MOVE, player);
-        helper.assertTrue(menu.getSlot(WorkbenchMenu.GEM).getItem().is(GemItem.ITEM), "Not moved");
+        menu.clicked(BenchMenu.OWN_SLOTS, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(menu.getSlot(BenchMenu.PART).getItem().is(GemItem.ITEM), "Not moved");
         player.doCloseContainer();
         helper.assertTrue(player.getInventory().countItem(GemItem.ITEM) == 1, "Given back");
         done(helper, player);
@@ -489,11 +488,11 @@ public final class GemGameTest implements FabricGameTest {
                 .count();
     }
 
-    private static List<ResourceLocation> gems(WorkbenchMenu menu) {
-        return Weapons.data(menu.getSlot(WorkbenchMenu.WEAPON).getItem()).gems();
+    private static List<ResourceLocation> gems(BenchMenu menu) {
+        return Weapons.data(menu.getSlot(BenchMenu.ITEM).getItem()).gems();
     }
 
-    private static WorkbenchMenu open(GameTestHelper helper, ServerPlayer player) {
+    private static BenchMenu open(GameTestHelper helper, ServerPlayer player) {
         helper.setBlock(STAND, Workbench.BLOCK);
         BlockPos pos = helper.absolutePos(STAND);
         player.moveTo(Vec3.atBottomCenterOf(pos.above()));
@@ -502,8 +501,8 @@ public final class GemGameTest implements FabricGameTest {
                         helper.getLevel(),
                         player,
                         new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
-        helper.assertTrue(player.containerMenu instanceof WorkbenchMenu, "No screen opened");
-        return (WorkbenchMenu) player.containerMenu;
+        helper.assertTrue(player.containerMenu instanceof BenchMenu, "No screen opened");
+        return (BenchMenu) player.containerMenu;
     }
 
     @SuppressWarnings("removal")

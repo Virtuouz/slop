@@ -1,0 +1,14 @@
+{
+  "rooms": {
+    "required": [{ "id": "samples:gate" }, { "id": "samples:guard_room" }, { "id": "samples:lookout" },
+      { "id": "samples:mess_hall" }, { "id": "samples:kitchen" }],
+    "optional": [{ "id": "samples:barracks", "weight": 3 }, { "id": "samples:storeroom", "weight": 2 },
+      { "id": "samples:pantry", "weight": 3 }, { "id": "samples:armory" }, { "id": "samples:prison" }],
+    "rare": [{ "id": "samples:treasury", "weight": 3 }]
+  },
+  "shape": "slop_poi:line",
+  "room_count": { "min": 6, "max": 10 },
+  "route_length": { "min": 4, "max": 7 },
+  "branches": { "min": 1, "max": 3 },
+  "loops": { "min": 0, "max": 1 }
+}
