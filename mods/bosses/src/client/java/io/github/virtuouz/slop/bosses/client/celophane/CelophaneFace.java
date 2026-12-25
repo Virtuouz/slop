@@ -78,8 +78,8 @@ public final class CelophaneFace {
     // The crack as it stands beside the middle of her face, and how wide its halves swing.
     private static final float CRACK = 0.03F;
     private static final float SWING = 34;
-    // Just before her opened face, from the pivot.
-    private static final float FRONT = -AHEAD - 0.7F;
+    // How far before her opened face its light is drawn.
+    private static final float FRONT = 0.7F;
 
     private CelophaneFace() {}
 
@@ -141,7 +141,10 @@ public final class CelophaneFace {
         pose.translate(0, PIVOT - MIDDLE, -AHEAD);
         // Open, she turns about the light in her face, which stays where the beam comes from.
         Quaternionf turned = Axis.YP.rotationDegrees(yaw).mul(Axis.XP.rotationDegrees(-pitch));
-        Vector3f slit = new Vector3f(0, MIDDLE - PIVOT, AHEAD);
+        Vector3f slit = new Vector3f(0, MIDDLE - PIVOT, AHEAD * 0.5F);
+        // What is seen of it in front of her face doesn't turn with her.
+        Matrix4f front =
+                new Matrix4f(pose.last().pose()).translate(slit.x, slit.y, slit.z + AHEAD * 0.5F);
         Vector3f moved = turned.transform(new Vector3f(slit)).sub(slit).mul(open);
         pose.translate(-moved.x, -moved.y, -moved.z);
         pose.mulPose(turned);
@@ -169,7 +172,7 @@ public final class CelophaneFace {
             BufferUploader.drawWithShader(mesh);
         }
         if (beam != null) {
-            light(pose, beam, open, sway);
+            light(pose, front, beam, open, sway);
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
@@ -191,7 +194,8 @@ public final class CelophaneFace {
     }
 
     /** The light in her opened face: a slit that widens with it, and what is drawn into it. */
-    private static void light(PoseStack pose, SkyLight beam, float open, float now) {
+    private static void light(
+            PoseStack pose, Matrix4f front, SkyLight beam, float open, float now) {
         float strength = beam.strength();
         float lit = Math.max(strength, 0.35F * open);
         if (lit <= 0.01F) {
@@ -221,14 +225,24 @@ public final class CelophaneFace {
         glow(buffer, at, 0, 0, -0.4F, wide * 1.3F, tall, argb(Math.min(1, 1.4F * lit), 0xFF8AE0));
         float heart = Math.max(point, Math.min(1, 1.6F * lit));
         glow(buffer, at, 0, 0, -0.45F, wide * 0.7F, tall * 0.8F, argb(heart, 0xFFFFFF));
-        // And before her face, where the halves can't hide it when she turns.
-        float slit = Mth.lerp(point, 0.08F + 0.26F * open, 0.3F);
-        float high = Mth.lerp(point, 1.5F * (0.4F + 0.6F * open), 0.3F);
-        glow(buffer, at, 0, 0, FRONT, slit * 2.6F, high * 1.15F, argb(0.8F * lit, 0xB050FF));
-        glow(buffer, at, 0, 0, FRONT, slit * 1.3F, high, argb(Math.min(1, 1.2F * lit), 0xFF8AE0));
-        glow(buffer, at, 0, 0, FRONT, slit * 0.6F, high * 0.85F, argb(heart, 0xFFFFFF));
-        float spread = 1.4F + 3.2F * strength;
-        glow(buffer, at, 0, 0, FRONT, spread, spread, argb(0.4F * strength, 0xD080FF));
+        // And before her face, where the halves can't hide it when she turns. Once the column
+        // stands it is that which shines, and her face is to be seen.
+        float shown = lit * (beam.phase() == BeamPhase.COLUMN ? 0.6F : 1);
+        float slit = Mth.lerp(point, 0.07F + 0.13F * open, 0.3F);
+        float high = Mth.lerp(point, 1.25F * (0.4F + 0.6F * open), 0.3F);
+        glow(buffer, front, 0, 0, FRONT, slit * 3, high * 1.2F, argb(0.6F * shown, 0x9A3CFF));
+        glow(buffer, front, 0, 0, FRONT, slit * 1.5F, high, argb(0.8F * shown, 0xFF6AD8));
+        glow(
+                buffer,
+                front,
+                0,
+                0,
+                FRONT,
+                slit * 0.6F,
+                high * 0.85F,
+                argb(Math.max(point, Math.min(1, 1.3F * shown)), 0xFFFFFF));
+        float spread = 1.4F + 1.6F * strength;
+        glow(buffer, front, 0, 0, FRONT, spread, spread, argb(0.22F * shown, 0xA050FF));
         BufferUploader.drawWithShader(buffer.buildOrThrow());
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
@@ -239,7 +253,7 @@ public final class CelophaneFace {
         for (int i = 0; i < 9; i++) {
             float angle = i * Mth.TWO_PI / 9 + now * 0.0022F * (i % 2 == 0 ? 1 : -1);
             float length = (1 + 0.7F * Mth.sin(now * 0.03F + i * 2)) * 4.5F * strength;
-            ray(buffer, at, angle, 0.1F, 0.3F + length, 0.09F, argb(0.5F * strength, 0xFFD9F4));
+            ray(buffer, front, angle, 0.1F, 0.3F + length, 0.09F, argb(0.4F * strength, 0xFFC8F0));
         }
         // Light runs together there from all over the sky while it gathers.
         if (beam.phase() == BeamPhase.CHARGE) {
@@ -252,7 +266,7 @@ public final class CelophaneFace {
                 int rgb = i % 4 == 0 ? 0xFFCC55 : i % 2 == 0 ? 0xFF7AD6 : 0xE8D8FF;
                 ray(
                         buffer,
-                        at,
+                        front,
                         angle,
                         away,
                         away + 0.15F + 0.6F * life,
