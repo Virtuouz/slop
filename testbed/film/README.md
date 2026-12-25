@@ -51,6 +51,7 @@ picture of `wiki/clips/zombie/nether_star/cleave.json`. An entry overrides its a
 | `wait`, `awake` | Ticks before the film in which it doesn't see the player yet, and then ones in which it does. Without `awake` it sees them with the first command of `start` |
 | `early` | Commands before the film: `-60` is 60 ticks before it |
 | `start` | Commands by tick of the film. `{actor}`, `{move}` and `{at x y z}` are filled in |
+| `lead` | Ticks of calm at the beginning, in which it only stands there. The times in `start`, `ticks`, `still` and `clip` don't count them, so `clip` may begin at `-0.8` |
 | `after` | Commands after the film |
 | `ticks` | Length of the film |
 | `move` | The move's name, if it isn't that of the entry |

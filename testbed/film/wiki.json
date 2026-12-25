@@ -1,6 +1,6 @@
 {
   "about": "What wiki.py films. README.md beside it explains every setting.",
-  "defaults": {"fps": 30, "bytes": 1000000, "away": 7, "facing": "facing 0.5 -58 0.5", "yaw": 0, "settle": 30, "wait": 0, "awake": 0, "player": "survival", "holds": true, "hand": "iron_sword", "offhand": "air", "ticks": 80, "from": [], "start": {"4": ["affix move {actor} {move} @p"]}},
+  "defaults": {"fps": 30, "lead": 16, "bytes": 1000000, "away": 7, "facing": "facing 0.5 -58 0.5", "yaw": 0, "settle": 30, "wait": 0, "awake": 0, "player": "survival", "holds": true, "hand": "iron_sword", "offhand": "air", "ticks": 80, "from": [], "start": {"4": ["affix move {actor} {move} @p"]}},
   "arenas": {
     "nether": {"time": 13100, "radius": 26, "floor": ["basalt", "tuff", "netherrack", "blackstone", "polished_basalt"], "mixed": 0.6, "wall": ["nether_bricks", "cracked_nether_bricks", "polished_blackstone_bricks"], "pillar": "polished_basalt", "lamp": "shroomlight"},
     "grave": {"time": 13500, "radius": 24, "floor": ["coarse_dirt", "podzol", "rooted_dirt", "mossy_cobblestone", "gravel"], "wall": ["mossy_cobblestone", "cobblestone", "mossy_stone_bricks", "cracked_stone_bricks"], "pillar": "deepslate_bricks", "lamp": "soul_lantern"},
@@ -13,15 +13,15 @@
     "beyond": {"time": 18000, "radius": 58, "floor": ["end_stone"], "light_height": 4}
   },
   "actors": [
-    { "wiki": "morwenna", "arena": "nether", "spawn": "slop_bosses spawn morwenna ~ ~ ~", "yaw": 180, "height": 7, "away": 9, "settle": 110, "entries": {
+    { "wiki": "morwenna", "lead": 0, "arena": "nether", "spawn": "slop_bosses spawn morwenna ~ ~ ~", "yaw": 180, "height": 7, "away": 9, "settle": 110, "entries": {
       "dance": {"start": {"4": ["slop_bosses move dance"]}, "ticks": 300, "camera": {"turn": 48, "lift": 16, "far": 12.5, "at": [0, 2.8, 3.6]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance_start", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance_end", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/MorwennaBehavior.java"], "still": 13.95, "clip": [[0.2, 4.2], [10.6, 14.9]]},
-      "teleport": {"awake": 4, "start": {"4": ["slop_bosses move teleport"]}, "ticks": 130, "camera": {"turn": 52, "lift": 16, "far": 15.5, "at": [0, 2.4, 2]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"teleport\":{\"arena_radius\":8},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/sink", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/rise", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/Teleport.java"], "still": 0.65, "clip": [0.1, 4.7]},
-      "nuns": {"before": ["slop_bosses followers defeat 1", "slop_bosses followers defeat 2", "slop_bosses followers defeat 3"], "wait": 50, "start": {"10": ["slop_bosses move revive"]}, "ticks": 130, "camera": {"turn": 42, "lift": 12, "far": 11.5, "at": [0, 2.6, 3.6]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/revive_start", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/revive", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/revive_end", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/follower/Followers.java", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png"], "still": 2.9, "clip": [0.2, 6.0]},
-      "nun_ember": {"before": ["slop_bosses followers defeat 2", "slop_bosses followers defeat 3"], "start": {}, "ticks": 150, "camera": {"turn": 62, "lift": 10, "far": 10, "at": [0.5, 3, 4]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/EmberBall.java"], "still": 1.75, "clip": [0.5, 4.2]},
-      "nun_chain": {"before": ["slop_bosses followers defeat 1", "slop_bosses followers defeat 3"], "start": {}, "ticks": 170, "camera": {"turn": 44, "lift": 16, "far": 12, "at": [-0.5, 2.4, 4.4]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_hand.geo.json"], "still": 2.2, "clip": [0.4, 3.8]},
-      "nun_veil": {"before": ["slop_bosses followers defeat 1", "slop_bosses followers defeat 2"], "start": {}, "ticks": 150, "camera": {"turn": 66, "lift": 10, "far": 10, "at": [0, 2.6, 2.5]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/VeilThread.java"], "still": 2.8, "clip": [0.4, 3.9]}
+      "teleport": {"awake": 4, "start": {"24": ["slop_bosses move teleport"]}, "ticks": 160, "away": 9, "camera": {"turn": 14, "lift": 12, "far": 13, "at": [0, 2.6, 2]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600},\"teleport\":{\"arena_radius\":11,\"min_distance\":8,\"max_distance\":10}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5},\"nun_ember\":{\"count\":0},\"nun_chain\":{\"count\":0},\"nun_veil\":{\"count\":0}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/sink", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/rise", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/Teleport.java"], "still": 0.65, "clip": [0.1, 4.7]},
+      "nuns": {"before": ["tp @e[type=slop_bosses:nun_ember] {at -2.4 0 3} 0 0", "tp @e[type=slop_bosses:nun_chain] {at 2.2 0 2.6} 0 0", "tp @e[type=slop_bosses:nun_veil] {at 0 0 4.6} 0 0", "slop_bosses followers defeat 1", "slop_bosses followers defeat 2", "slop_bosses followers defeat 3"], "awake": 100, "early": {"-95": ["data merge entity @e[type=slop_bosses:morwenna,limit=1] {Health:120f}"]}, "start": {"20": ["slop_bosses move revive"]}, "ticks": 160, "away": 11, "camera": {"turn": 24, "lift": 0, "far": 6.6, "at": [0, 1.9, 1.2]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/revive_start", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/revive", "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/revive_end", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/follower/Followers.java", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png"], "still": 2.9, "clip": [0.2, 6.0]},
+      "nun_ember": {"before": ["tp @e[type=slop_bosses:nun_ember] {at 0 0 4.4} 0 0"], "start": {"20": []}, "ticks": 130, "away": 9.4, "camera": {"turn": 78, "lift": 5, "far": 4.4, "at": [0, 1.1, 6.7]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5},\"nun_chain\":{\"count\":0},\"nun_veil\":{\"count\":0}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/EmberBall.java"], "still": 1.75, "clip": [0.5, 4.2]},
+      "nun_chain": {"before": ["tp @e[type=slop_bosses:nun_chain] {at 0 0 4.6} 0 0"], "start": {"20": []}, "ticks": 130, "away": 9.4, "camera": {"turn": 76, "lift": 15, "far": 5, "at": [0, 0.9, 7]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5},\"nun_ember\":{\"count\":0},\"nun_veil\":{\"count\":0}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_hand.geo.json"], "still": 2.2, "clip": [0.4, 3.8]},
+      "nun_veil": {"before": ["tp @e[type=slop_bosses:nun_veil] {at 0 0 2.8} 0 0"], "start": {"20": [], "75": ["press key.forward 12"]}, "ticks": 130, "away": 5.6, "camera": {"turn": 26, "lift": -9, "far": 6.4, "at": [-0.2, 2.1, 1]}, "config": ["slop_bosses {\"morwenna\":{\"dance\":{\"first_seconds\":600},\"nuns\":{\"revive_delay_seconds\":600}},\"followers\":{\"morwenna\":{\"attack_pause_seconds\":1.5},\"nun_ember\":{\"count\":0},\"nun_chain\":{\"count\":0}}}"], "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna_nun.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/VeilThread.java"], "still": 2.8, "clip": [0.4, 3.9]}
     } },
-    { "wiki": "celophane", "arena": "beyond", "spawn": "slop_bosses spawn celophane ~ ~ ~", "yaw": 180, "height": 40, "away": 52, "settle": 110, "player": "creative", "entries": {
+    { "wiki": "celophane", "lead": 0, "arena": "beyond", "spawn": "slop_bosses spawn celophane ~ ~ ~", "yaw": 180, "height": 40, "away": 52, "settle": 110, "player": "creative", "entries": {
       "doom": {"start": {"4": ["slop_bosses doom start"]}, "ticks": 220, "camera": {"turn": 48, "lift": 4, "far": 72, "at": [0, 20, 12]}, "from": ["mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/doom_start", "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json", "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/DoomFight.java", "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/hole/HoleLook.java"], "still": 6.5}
     } },
     { "wiki": "zombie", "arena": "grave", "spawn": "affix spawn zombie netherite gravelord", "type": "zombie", "height": 3.8, "settle": 110, "model": "zombie/zombie_netherite", "code": "GravelordMoves", "entries": {
@@ -155,16 +155,16 @@
       "nether_star/weak": {"move": "vulnerable", "class": "BloodPrice", "animation": "blood_price", "before": ["affix move {actor} dark_congregation @p"], "wait": 110, "ticks": 160, "away": 5.5, "camera": {"turn": 48, "lift": 13, "far": 8.2, "at": [0, 2.0, 2.2]}}
     } },
     { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper iron cinder_spit", "type": "creeper", "height": 2.2, "model": "creeper/creeper_iron", "code": "CreeperAbilities", "entries": {
-      "cinder_spit": {"away": 7, "ticks": 110}
+      "cinder_spit": {"away": 5.0, "ticks": 110}
     } },
     { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper iron cinder_dash", "type": "creeper", "height": 2.2, "model": "creeper/creeper_iron", "code": "CreeperAbilities", "entries": {
-      "cinder_dash": {"away": 7, "ticks": 100}
+      "cinder_dash": {"away": 5.0, "ticks": 100}
     } },
     { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper diamond lesser_fissure", "type": "creeper", "height": 2.6, "model": "creeper/creeper_diamond", "code": "CreeperAbilities", "entries": {
-      "lesser_fissure": {"away": 6, "ticks": 90}
+      "lesser_fissure": {"away": 4.5, "ticks": 90}
     } },
     { "wiki": "creeper", "arena": "forge", "spawn": "affix spawn creeper diamond second_fuse", "type": "creeper", "height": 2.6, "model": "creeper/creeper_diamond", "code": "CreeperAbilities", "entries": {
-      "second_fuse": {"away": 5, "ticks": 150, "start": {"4": ["data merge entity {actor} {ignited:1b}"]}, "animation": "burnt_out"}
+      "second_fuse": {"away": 4.5, "ticks": 150, "start": {"4": ["data merge entity {actor} {ignited:1b}"]}, "animation": "burnt_out"}
     } },
     { "wiki": "zombie", "arena": "grave", "spawn": "affix spawn zombie iron grave_slam", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "ZombieAbilities", "entries": {
       "grave_slam": {"away": 2, "ticks": 60}
@@ -173,70 +173,70 @@
       "rust_plate": {"away": 2.5, "ticks": 90, "yaw": 180, "before": ["data merge entity {actor} {NoAI:1b}"], "start": {"10": ["damage {actor} 3 player_attack by @p"], "30": ["damage {actor} 3 player_attack by @p"], "50": ["damage {actor} 3 player_attack by @p"]}}
     } },
     { "wiki": "zombie", "arena": "grave", "spawn": "affix spawn zombie diamond short_chain", "type": "zombie", "height": 3, "model": "zombie/zombie_diamond", "code": "ZombieAbilities", "entries": {
-      "short_chain": {"away": 7, "ticks": 90}
+      "short_chain": {"away": 5.0, "ticks": 90}
     } },
     { "wiki": "zombie", "arena": "grave", "spawn": "affix spawn zombie diamond shallow_grave", "type": "zombie", "height": 3, "model": "zombie/zombie_diamond", "code": "ZombieAbilities", "entries": {
       "shallow_grave": {"away": 4, "ticks": 230, "start": {"8": ["damage {actor} 1000 player_attack by @p"]}, "animation": "buried"}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton iron rune_arrow", "type": "skeleton", "height": 2.5, "model": "skeleton/skeleton_iron", "code": "SkeletonAbilities", "entries": {
-      "rune_arrow": {"away": 8, "ticks": 90}
+      "rune_arrow": {"away": 5.5, "ticks": 90}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton iron unsteady_magic", "type": "skeleton", "height": 2.5, "model": "skeleton/skeleton_iron", "code": "SkeletonAbilities", "entries": {
-      "unsteady_magic": {"away": 7, "ticks": 120, "start": {"45": ["damage {actor} 2 player_attack by @p"]}}
+      "unsteady_magic": {"away": 5.0, "ticks": 120, "start": {"45": ["damage {actor} 2 player_attack by @p"]}}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton diamond rune_circle", "type": "skeleton", "height": 3, "model": "skeleton/skeleton_diamond", "code": "SkeletonAbilities", "entries": {
-      "rune_circle": {"away": 7, "ticks": 110}
+      "rune_circle": {"away": 5.0, "ticks": 110}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton diamond flesh_price rune_circle", "type": "skeleton", "height": 3, "model": "skeleton/skeleton_diamond", "code": "SkeletonAbilities", "entries": {
-      "flesh_price": {"away": 6, "ticks": 80, "start": {"4": ["affix move {actor} rune_circle @p"]}}
+      "flesh_price": {"away": 4.5, "ticks": 80, "start": {"4": ["affix move {actor} rune_circle @p"]}}
     } },
     { "wiki": "spider", "arena": "den", "spawn": "affix spawn spider iron silk_strand", "type": "spider", "height": 1.6, "model": "spider/spider_iron", "code": "SpiderAbilities", "entries": {
-      "silk_strand": {"away": 7, "ticks": 70}
+      "silk_strand": {"away": 5.0, "ticks": 70}
     } },
     { "wiki": "spider", "arena": "den", "spawn": "affix spawn spider iron snare_leap", "type": "spider", "height": 1.6, "model": "spider/spider_iron", "code": "SpiderAbilities", "entries": {
-      "snare_leap": {"away": 6, "ticks": 100}
+      "snare_leap": {"away": 4.5, "ticks": 100}
     } },
     { "wiki": "spider", "arena": "den", "spawn": "affix spawn spider diamond ceiling_drop", "type": "spider", "height": 2, "model": "spider/spider_diamond", "code": "SpiderAbilities", "entries": {
-      "ceiling_drop": {"away": 5, "ticks": 130}
+      "ceiling_drop": {"away": 4.5, "ticks": 130}
     } },
     { "wiki": "spider", "arena": "den", "spawn": "affix spawn spider diamond brood_wrap", "type": "spider", "height": 2, "model": "spider/spider_diamond", "code": "SpiderAbilities", "entries": {
-      "brood_wrap": {"away": 5, "ticks": 110, "start": {"6": ["data merge entity {actor} {Health:3f}"]}}
+      "brood_wrap": {"away": 4.5, "ticks": 110, "start": {"6": ["data merge entity {actor} {Health:3f}"]}}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman iron rift_step", "type": "enderman", "height": 3.4, "model": "enderman/enderman_iron", "code": "EndermanAbilities", "entries": {
-      "rift_step": {"away": 7, "ticks": 90}
+      "rift_step": {"away": 5.0, "ticks": 90}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman iron stray_orb", "type": "enderman", "height": 3.4, "model": "enderman/enderman_iron", "code": "EndermanAbilities", "entries": {
-      "stray_orb": {"away": 8, "ticks": 110}
+      "stray_orb": {"away": 5.5, "ticks": 110}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman diamond glance", "type": "enderman", "height": 3.9, "model": "enderman/enderman_diamond", "code": "EndermanAbilities", "entries": {
-      "glance": {"away": 5, "ticks": 90}
+      "glance": {"away": 4.5, "ticks": 90}
     } },
     { "wiki": "enderman", "arena": "rift", "spawn": "affix spawn enderman diamond undertow", "type": "enderman", "height": 3.9, "model": "enderman/enderman_diamond", "code": "EndermanAbilities", "entries": {
-      "undertow": {"away": 7, "ticks": 100}
+      "undertow": {"away": 5.0, "ticks": 100}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch iron curse_touch", "type": "witch", "height": 2.7, "model": "witch/witch_iron", "code": "WitchAbilities", "entries": {
-      "curse_touch": {"away": 6, "ticks": 140, "start": {}, "animation": "idle"}
+      "curse_touch": {"away": 4.5, "ticks": 140, "start": {}, "animation": "idle"}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch iron lesser_hex", "type": "witch", "height": 2.7, "model": "witch/witch_iron", "code": "WitchAbilities", "entries": {
-      "lesser_hex": {"away": 7, "ticks": 90}
+      "lesser_hex": {"away": 5.0, "ticks": 90}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch diamond lantern_thread", "type": "witch", "height": 3.1, "model": "witch/witch_diamond", "code": "WitchAbilities", "entries": {
-      "lantern_thread": {"away": 6, "ticks": 100}
+      "lantern_thread": {"away": 4.5, "ticks": 100}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch diamond ash_step", "type": "witch", "height": 3.1, "model": "witch/witch_diamond", "code": "WitchAbilities", "entries": {
       "ash_step": {"away": 2.5, "ticks": 60}
     } },
     { "wiki": "evoker", "arena": "chapel", "spawn": "affix spawn evoker iron fang_cross", "type": "evoker", "height": 2.7, "model": "evoker/evoker_iron", "code": "EvokerAbilities", "entries": {
-      "fang_cross": {"away": 5, "ticks": 80}
+      "fang_cross": {"away": 4.5, "ticks": 80}
     } },
     { "wiki": "evoker", "arena": "chapel", "spawn": "affix spawn evoker iron rusted_halo", "type": "evoker", "height": 2.7, "model": "evoker/evoker_iron", "code": "EvokerAbilities", "entries": {
       "rusted_halo": {"away": 2.5, "ticks": 70}
     } },
     { "wiki": "evoker", "arena": "chapel", "spawn": "affix spawn evoker diamond blood_ward", "type": "evoker", "height": 3.1, "model": "evoker/evoker_diamond", "code": "EvokerAbilities", "entries": {
-      "blood_ward": {"away": 7, "awake": 170, "ticks": 100, "start": {"40": ["damage {actor} 3 player_attack by @p"]}}
+      "blood_ward": {"away": 5.0, "awake": 170, "ticks": 100, "start": {"40": ["damage {actor} 3 player_attack by @p"]}}
     } },
     { "wiki": "evoker", "arena": "chapel", "spawn": "affix spawn evoker diamond single_verdict", "type": "evoker", "height": 3.1, "model": "evoker/evoker_diamond", "code": "EvokerAbilities", "entries": {
-      "single_verdict": {"away": 6, "ticks": 120}
+      "single_verdict": {"away": 4.5, "ticks": 120}
     } },
     { "wiki": "keywords", "arena": "forge", "spawn": "affix spawn zombie iron molten", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "HitKeywords", "entries": {
       "molten": {"away": 1.8, "ticks": 80, "start": {}, "class": "HitKeywords"}
