@@ -41,8 +41,6 @@ public final class LoadGameTest implements FabricGameTest {
     private static final int SIZE = 8;
     private static final int WARMUP_TICKS = 20;
     private static final int MEASURED_TICKS = 200;
-    // Generous on purpose. A whole tick is 50 ms.
-    private static final double LIMIT_MILLIS = 50;
 
     // Endermen and others that could leave the platform are left out.
     private static final List<EntityType<? extends Mob>> TYPES =
@@ -74,21 +72,21 @@ public final class LoadGameTest implements FabricGameTest {
                 BEFORE,
                 level -> {
                     if (level == measured) {
-                        startedAt = System.nanoTime();
+                        startedAt = ServerCpu.now();
                     }
                 });
         event.register(
                 AFTER,
                 level -> {
                     if (level == measured && startedAt != 0) {
-                        total += System.nanoTime() - startedAt;
+                        total += ServerCpu.now() - startedAt;
                         ticks++;
                         startedAt = 0;
                     }
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "load_keywords")
     public void aHundredKeywordedMobsStayCheap(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         platform(helper, true);
@@ -182,9 +180,12 @@ public final class LoadGameTest implements FabricGameTest {
     private static void measure(
             GameTestHelper helper, String what, List<Mob> mobs, Runnable check) {
         ServerLevel level = helper.getLevel();
+        long[] before = new long[1];
+        ServerCpu.inTicks();
         helper.runAtTickTime(
                 WARMUP_TICKS,
                 () -> {
+                    before[0] = ServerCpu.inTicks();
                     total = 0;
                     ticks = 0;
                     startedAt = 0;
@@ -201,20 +202,23 @@ public final class LoadGameTest implements FabricGameTest {
                                             level.isPositionEntityTicking(mob.blockPosition()))
                                     .count();
                     double millis = total / 1e6 / Math.max(ticks, 1);
+                    // Everything else in the same ticks, most of it the game running these mobs.
+                    double rest = (ServerCpu.inTicks() - before[0]) / 1e6 / MEASURED_TICKS - millis;
                     LOG.info(
-                            "{}: {} of {} mobs ticking, {} ms per tick of mod end-of-tick work over"
-                                    + " {} ticks, {} ms whole server tick",
+                            "{}: {} of {} mobs ticking, {} ms of processor time per tick of mod"
+                                    + " end-of-tick work over {} ticks, {} ms of everything else",
                             what,
                             ticking,
                             mobs.size(),
                             String.format("%.3f", millis),
                             ticks,
-                            String.format(
-                                    "%.3f", level.getServer().getAverageTickTimeNanos() / 1e6));
+                            String.format("%.3f", rest));
                     check.run();
                     clear(helper);
                     helper.assertTrue(ticks > 0, "nothing was measured");
-                    helper.assertTrue(millis < LIMIT_MILLIS, what + " took " + millis + " ms");
+                    helper.assertTrue(
+                            millis < rest,
+                            what + " took " + millis + " ms, everything else " + rest + " ms");
                     helper.succeed();
                 });
     }

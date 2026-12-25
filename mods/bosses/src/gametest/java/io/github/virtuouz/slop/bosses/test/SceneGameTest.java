@@ -11,10 +11,13 @@ import io.github.virtuouz.slop.bosses.scene.net.SceneClockMessage;
 import io.github.virtuouz.slop.bosses.scene.net.SceneMessages;
 import io.github.virtuouz.slop.bosses.scene.net.SceneStartMessage;
 import io.github.virtuouz.slop.bosses.scene.net.SceneStopMessage;
+import io.github.virtuouz.slop.core.api.memory.Facts;
+import io.github.virtuouz.slop.core.api.memory.Signals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -461,7 +464,22 @@ public final class SceneGameTest implements FabricGameTest {
                                 java.util.Optional.empty(),
                                 java.util.Optional.empty()),
                         middle);
+        // A scene's gate may ask for the dragon, so it must be remembered before scenes start.
+        ResourceLocation slain = ResourceLocation.withDefaultNamespace("slain/ender_dragon");
+        Facts.world(scene.level.getServer()).clear(slain);
+        List<Boolean> rememberedFirst = new ArrayList<>();
+        AtomicBoolean listening = new AtomicBoolean(true);
+        Signals.SENT.register((server, signal) -> {
+            if (listening.get() && signal.values().containsValue("minecraft:ender_dragon")) {
+                rememberedFirst.add(
+                        Facts.world(server).happened(slain)
+                                && Scenes.running(scene.level).stream()
+                                        .noneMatch(run -> run.id().equals(test("island"))));
+            }
+        });
         fight.setDragonKilled(dragon);
+        listening.set(false);
+        scene.check(rememberedFirst.equals(List.of(true)), "Remembered first: " + rememberedFirst);
         List<SceneRun> started =
                 Scenes.running(scene.level).stream()
                         .filter(run -> run.id().equals(test("island")))

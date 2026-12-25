@@ -16,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -45,6 +46,18 @@ public final class Conditions {
 
     private Conditions() {}
 
+    /**
+     * Whether it holds or still could, with the facts that {@code never} names not to come any
+     * more. Those of them that are asked for are added to {@code inTheWay}.
+     */
+    static boolean canBeMet(
+            Condition condition,
+            MinecraftServer server,
+            Predicate<ResourceLocation> never,
+            Set<ResourceLocation> inTheWay) {
+        return ((Node) condition).canBeMet(server, never, inTheWay);
+    }
+
     private abstract static class Node implements Condition {
         // The mods its author named; without them it can't be met.
         private final Set<String> needs;
@@ -64,6 +77,14 @@ public final class Conditions {
         }
 
         abstract Outcome ask(MinecraftServer server, @Nullable UUID player);
+
+        // "not" is taken to be possible, as is what nobody says never happens.
+        boolean canBeMet(
+                MinecraftServer server,
+                Predicate<ResourceLocation> never,
+                Set<ResourceLocation> inTheWay) {
+            return true;
+        }
 
         abstract void writeInto(JsonObject json);
 
@@ -104,6 +125,18 @@ public final class Conditions {
             }
             String mod = fact.getNamespace();
             return mod.startsWith(OURS) && !installed(mod) ? Outcome.LEFT_OUT : Outcome.UNMET;
+        }
+
+        @Override
+        boolean canBeMet(
+                MinecraftServer server,
+                Predicate<ResourceLocation> never,
+                Set<ResourceLocation> inTheWay) {
+            if (test(server, null) == Outcome.MET || !never.test(fact)) {
+                return true;
+            }
+            inTheWay.add(fact);
+            return false;
         }
 
         @Override
@@ -149,6 +182,24 @@ public final class Conditions {
                 return Outcome.LEFT_OUT;
             }
             return met >= Math.min(enough, there) ? Outcome.MET : Outcome.UNMET;
+        }
+
+        @Override
+        boolean canBeMet(
+                MinecraftServer server,
+                Predicate<ResourceLocation> never,
+                Set<ResourceLocation> inTheWay) {
+            int possible = 0;
+            int there = 0;
+            for (Node node : of) {
+                if (node.test(server, null) != Outcome.LEFT_OUT) {
+                    there++;
+                    if (node.canBeMet(server, never, inTheWay)) {
+                        possible++;
+                    }
+                }
+            }
+            return possible >= Math.min(enough, there);
         }
 
         @Override
