@@ -1,0 +1,11 @@
+{
+  "at": "middle",
+  "structures": [
+    "slop_poi:furniture/stocks",
+    "slop_poi:furniture/stocks_2"
+  ],
+  "count": {
+    "min": 0,
+    "max": 1
+  }
+}

@@ -143,7 +143,8 @@ class DataFilesTest {
                                 files.styles(),
                                 files.histories(),
                                 files.shapes(),
-                                files.roomTags()),
+                                files.roomTags(),
+                                files.pieces()),
                         Examples.EVERYTHING);
         assertTrue(catalog.recipes().isEmpty());
         assertEquals(
@@ -166,7 +167,8 @@ class DataFilesTest {
                                 files.styles(),
                                 files.histories(),
                                 files.shapes(),
-                                files.roomTags()),
+                                files.roomTags(),
+                                files.pieces()),
                         Examples.EVERYTHING);
         assertTrue(catalog.recipes().isEmpty());
         assertTrue(
@@ -222,7 +224,8 @@ class DataFilesTest {
                                 files.styles(),
                                 files.histories(),
                                 files.shapes(),
-                                files.roomTags()),
+                                files.roomTags(),
+                                files.pieces()),
                         Examples.EVERYTHING);
         assertEquals(3, more.recipe(id("watchtower")).orElseThrow().rooms().size());
         var rooms = new java.util.HashMap<>(files.rooms());
@@ -239,6 +242,7 @@ class DataFilesTest {
                 files.styles(),
                 files.histories(),
                 files.shapes(),
-                files.roomTags());
+                files.roomTags(),
+                files.pieces());
     }
 }

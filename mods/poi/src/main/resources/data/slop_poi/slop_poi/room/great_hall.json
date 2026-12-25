@@ -1,0 +1,44 @@
+{
+  "category": "passage",
+  "size": {
+    "width": {
+      "min": 5,
+      "max": 7
+    },
+    "length": {
+      "min": 5,
+      "max": 7
+    },
+    "height": {
+      "min": 4,
+      "max": 5
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:great_hearth",
+      "slop_poi:banquet_table",
+      "slop_poi:fallen_chair",
+      "slop_poi:blood_pool",
+      "slop_poi:banner",
+      "slop_poi:pillar",
+      "slop_poi:chandelier"
+    ]
+  },
+  "max_doors": 5,
+  "inside": {
+    "loot": [
+      {
+        "id": "slop_poi:chests/valuables"
+      },
+      {
+        "id": "slop_poi:chests/hoard",
+        "min_depth": 1
+      }
+    ],
+    "guards": {
+      "min": 0,
+      "max": 2
+    }
+  }
+}

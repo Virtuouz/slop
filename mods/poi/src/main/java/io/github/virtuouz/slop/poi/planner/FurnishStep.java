@@ -1,0 +1,643 @@
+package io.github.virtuouz.slop.poi.planner;
+
+import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.Inside;
+import io.github.virtuouz.slop.poi.planner.data.Piece;
+import io.github.virtuouz.slop.poi.planner.data.RoomType;
+import io.github.virtuouz.slop.poi.planner.data.Weighted;
+import io.github.virtuouz.slop.poi.planner.plan.Door;
+import io.github.virtuouz.slop.poi.planner.plan.Facing;
+import io.github.virtuouz.slop.poi.planner.plan.Marker;
+import io.github.virtuouz.slop.poi.planner.plan.Opening;
+import io.github.virtuouz.slop.poi.planner.plan.Pos;
+import io.github.virtuouz.slop.poi.planner.plan.Room;
+import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
+import io.github.virtuouz.slop.poi.planner.plan.SpotFacts;
+import io.github.virtuouz.slop.poi.planner.plan.Stairs;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Fills the rooms: their pieces in the order of importance, carpets, chests with loot by depth,
+ * mobs and the space for a boss. It comes before the walk, which checks it.
+ */
+final class FurnishStep implements Step {
+    static final String NAME = "furnish";
+
+    @Override
+    public String name() {
+        return NAME;
+    }
+
+    @Override
+    public Set<Key<?>> inputs() {
+        return Set.of(
+                Key.THEME,
+                Key.ROOM_MAP,
+                Key.SPOT_FACTS,
+                Key.ROOMS,
+                Key.DOORS,
+                Key.STAIRS,
+                Key.OPENINGS,
+                Key.MARKERS);
+    }
+
+    @Override
+    public Set<Key<?>> outputs() {
+        return Set.of(Key.MARKERS);
+    }
+
+    /** A room being filled. */
+    private static final class Filling {
+        final Room room;
+        final SpotFacts facts;
+        final Optional<String> name;
+        final Optional<RoomType> type;
+        final RoomSpace space;
+        final Random random;
+
+        /** The cell before the door that is come through, from the room's corner. */
+        int[] door;
+
+        /** The wall that door is in: 0 north, 1 east, 2 south, 3 west, as pieces are turned. */
+        int doorWall;
+
+        /** The first piece's columns, which the carpet leads to. */
+        List<int[]> first = List.of();
+
+        boolean boss;
+        int chests;
+
+        Filling(
+                Room room,
+                SpotFacts facts,
+                Optional<String> name,
+                Optional<RoomType> type,
+                RoomSpace space,
+                Random random) {
+            this.room = room;
+            this.facts = facts;
+            this.name = name;
+            this.type = type;
+            this.space = space;
+            this.random = random;
+        }
+
+        Inside inside() {
+            return type.map(RoomType::inside).orElse(Inside.NOTHING);
+        }
+    }
+
+    @Override
+    public Optional<String> run(StepContext context) {
+        Recipe recipe = context.recipe();
+        RoomMap map = context.get(Key.ROOM_MAP);
+        History history = recipe.histories().get(context.get(Key.THEME).history());
+        List<Door> doors = context.get(Key.DOORS);
+        List<Stairs> stairs = context.get(Key.STAIRS);
+        List<Opening> openings = context.get(Key.OPENINGS);
+        List<Marker> markers = new ArrayList<>(context.get(Key.MARKERS));
+        Random random = context.random();
+        List<Filling> filled = new ArrayList<>();
+        for (Room room : context.get(Key.ROOMS)) {
+            int spot = room.spot();
+            Optional<String> name = map.spots().get(spot).room();
+            Filling filling =
+                    new Filling(
+                            room,
+                            context.get(Key.SPOT_FACTS).get(spot),
+                            name,
+                            name.map(recipe.rooms()::get),
+                            new RoomSpace(
+                                    room,
+                                    doors,
+                                    stairs,
+                                    openings,
+                                    name.map(recipe.rooms()::get)
+                                            .map(RoomType::inside)
+                                            .orElse(Inside.NOTHING)
+                                            .clear()),
+                            new Random(random.nextLong()));
+            filling.door = door(filling, doors);
+            filling.doorWall = wall(filling, doors);
+            fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
+            filled.add(filling);
+        }
+        mobs(recipe, context.site(), history, map, filled, markers, random);
+        context.put(Key.MARKERS, List.copyOf(markers));
+        return Optional.empty();
+    }
+
+    /** Where the room is entered: from the neighbor nearest the entrance. */
+    private static int[] door(Filling filling, List<Door> doors) {
+        List<int[]> ways = filling.space.ways;
+        if (ways.isEmpty()) {
+            return new int[] {filling.space.width / 2, filling.space.length / 2};
+        }
+        int spot = filling.room.spot();
+        Optional<Door> from = doors.stream().filter(door -> door.to() == spot).findFirst();
+        if (from.isEmpty()) {
+            return ways.get(0);
+        }
+        Door door = from.get();
+        Pos at = door.passage().isEmpty() ? door.box().from() : last(door);
+        Pos corner = filling.space.box.from();
+        return ways.stream()
+                .min(
+                        Comparator.comparingInt(way ->
+                                Math.abs(corner.x() + way[0] - at.x())
+                                        + Math.abs(corner.z() + way[1] - at.z())))
+                .orElseThrow();
+    }
+
+    private static int wall(Filling filling, List<Door> doors) {
+        int spot = filling.room.spot();
+        Pos corner = filling.space.box.from();
+        Optional<Door> from = doors.stream().filter(door -> door.to() == spot).findFirst();
+        if (from.isPresent()) {
+            Door door = from.get();
+            Pos at = door.passage().isEmpty() ? door.box().from() : last(door);
+            if (at.z() < corner.z()) {
+                return 0;
+            }
+            if (at.x() >= corner.x() + filling.space.width) {
+                return 1;
+            }
+            if (at.z() >= corner.z() + filling.space.length) {
+                return 2;
+            }
+            if (at.x() < corner.x()) {
+                return 3;
+            }
+        }
+        if (filling.door[1] == 0) {
+            return 0;
+        }
+        if (filling.door[0] == filling.space.width - 1) {
+            return 1;
+        }
+        return filling.door[1] == filling.space.length - 1 ? 2 : 3;
+    }
+
+    private static Pos last(Door door) {
+        return door.passage().get(door.passage().size() - 1).from();
+    }
+
+    private static void fill(
+            Recipe recipe,
+            String style,
+            History history,
+            RoomMap map,
+            Filling filling,
+            List<Marker> markers) {
+        boolean dark = filling.random.nextDouble() >= history.light();
+        boolean goal = filling.room.spot() == map.goal();
+        if (goal) {
+            filling.inside().boss().ifPresent(boss -> reserve(boss, filling, markers));
+        }
+        List<String> pieces =
+                filling.type
+                        .map(type ->
+                                type.pieces()
+                                        .getOrDefault(
+                                                style,
+                                                type.pieces()
+                                                        .getOrDefault(
+                                                                RoomType.ANY_STYLE, List.of())))
+                        .orElse(List.of());
+        boolean first = true;
+        for (String id : pieces) {
+            Piece piece = recipe.pieces().get(id);
+            if (piece == null || piece.light() && dark) {
+                continue;
+            }
+            int count =
+                    piece.count().min()
+                            + filling.random.nextInt(piece.count().max() - piece.count().min() + 1);
+            // A large room holds more of what a small one has a few of.
+            if (piece.count().max() > 1 && count > 0) {
+                count += Math.max(0, filling.space.width * filling.space.length - 25) / 8;
+            }
+            for (int i = count; i > 0; i--) {
+                if (!place(piece, filling, first, dark, history, markers)) {
+                    break;
+                }
+                first = false;
+            }
+        }
+        Piece chest = recipe.pieces().get(Catalog.CHEST_PIECE);
+        if (goal && filling.chests == 0 && chest != null) {
+            place(chest, filling, false, dark, history, markers);
+        }
+        filling.inside().carpet().ifPresent(carpet -> carpet(carpet, filling, markers));
+    }
+
+    /** Where a variant can stand: its lowest corner in the room. */
+    private record Spot(int turn, int x, int y, int z, double order) {}
+
+    /**
+     * Puts the piece where it fits, in its best variant that fits anywhere. What makes a room what
+     * it is goes against a wall if the middle is taken, as it is around a spiral.
+     */
+    private static boolean place(
+            Piece piece,
+            Filling filling,
+            boolean first,
+            boolean dark,
+            History history,
+            List<Marker> markers) {
+        return place(piece, piece.at(), filling, first, dark, history, markers)
+                || first
+                        && piece.at() == Piece.At.MIDDLE
+                        && place(piece, Piece.At.WALL, filling, first, dark, history, markers);
+    }
+
+    private static boolean place(
+            Piece piece,
+            Piece.At at,
+            Filling filling,
+            boolean first,
+            boolean dark,
+            History history,
+            List<Marker> markers) {
+        RoomSpace space = filling.space;
+        for (Piece.Variant variant : piece.variants()) {
+            if (variant.height() > space.height - (at == Piece.At.CEILING ? 2 : 0)) {
+                continue;
+            }
+            List<Spot> spots = spots(at, variant, filling, first);
+            spots.sort(Comparator.comparingDouble(Spot::order));
+            for (Spot spot : spots) {
+                if (put(variant, at, spot, filling, first, dark, history, markers)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Every place in the room that suits the piece's kind, best first once sorted. The first piece
+     * of a room faces whoever comes in; the others go anywhere.
+     */
+    private static List<Spot> spots(
+            Piece.At at, Piece.Variant variant, Filling filling, boolean first) {
+        RoomSpace space = filling.space;
+        Random random = filling.random;
+        List<Spot> spots = new ArrayList<>();
+        for (int turn = 0; turn < 4; turn++) {
+            int across = variant.width(turn);
+            int deep = variant.length(turn);
+            int lastX = space.width - across;
+            int lastZ = space.length - deep;
+            if (lastX < 0 || lastZ < 0) {
+                continue;
+            }
+            int y = at == Piece.At.CEILING ? space.height - variant.height() : 0;
+            for (int x = 0; x <= lastX; x++) {
+                for (int z = 0; z <= lastZ; z++) {
+                    boolean fits =
+                            switch (at) {
+                                case WALL ->
+                                        turn == 0 && z == 0
+                                                || turn == 1 && x == lastX
+                                                || turn == 2 && z == lastZ
+                                                || turn == 3 && x == 0;
+                                case CORNER ->
+                                        x == (turn == 1 || turn == 2 ? lastX : 0)
+                                                && z == (turn >= 2 ? lastZ : 0);
+                                // With a way all around.
+                                case MIDDLE -> x > 0 && x < lastX && z > 0 && z < lastZ;
+                                case CEILING, FLOOR -> true;
+                            };
+                    if (!fits) {
+                        continue;
+                    }
+                    double middleX = x + across / 2.0;
+                    double middleZ = z + deep / 2.0;
+                    double centre =
+                            Math.abs(middleX - space.width / 2.0)
+                                    + Math.abs(middleZ - space.length / 2.0);
+                    double order = random.nextDouble();
+                    if (at == Piece.At.CEILING || at == Piece.At.MIDDLE) {
+                        order = centre + order * (first ? 0.1 : 2);
+                    } else if (first && at != Piece.At.FLOOR) {
+                        double far =
+                                Math.abs(middleX - filling.door[0] - 0.5)
+                                        + Math.abs(middleZ - filling.door[1] - 0.5);
+                        // Facing whoever comes in: on the wall across from the door, else at a
+                        // side, far from the door and in the middle of its wall.
+                        int rank =
+                                turn == (filling.doorWall + 2) % 4
+                                        ? 0
+                                        : turn == filling.doorWall ? 2 : 1;
+                        double aside =
+                                turn % 2 == 0
+                                        ? Math.abs(middleX - space.width / 2.0)
+                                        : Math.abs(middleZ - space.length / 2.0);
+                        order = 100 * rank - far + 2 * aside + order * 0.1;
+                    }
+                    spots.add(new Spot(turn, x, y, z, order));
+                }
+            }
+        }
+        return spots;
+    }
+
+    private static boolean put(
+            Piece.Variant variant,
+            Piece.At at,
+            Spot spot,
+            Filling filling,
+            boolean first,
+            boolean dark,
+            History history,
+            List<Marker> markers) {
+        RoomSpace space = filling.space;
+        List<Piece.Cell> cells = variant.turns().get(spot.turn());
+        List<int[]> standing = new ArrayList<>();
+        List<int[]> fronts = new ArrayList<>();
+        for (Piece.Cell cell : cells) {
+            int x = spot.x() + cell.x();
+            int y = spot.y() + cell.y();
+            int z = spot.z() + cell.z();
+            boolean lies = at == Piece.At.FLOOR && cell.kind() == Marker.Kind.DECOR;
+            if (space.taken(x, y, z) || space.kept(x, z) && !lies) {
+                return false;
+            }
+            // Head height and below is where a player walks.
+            if (cell.kind() != Marker.Kind.DECOR && y < 2) {
+                standing.add(new int[] {x, z});
+            } else if (at == Piece.At.CEILING && y < 2) {
+                return false;
+            }
+            // A fire needs the column above it for its chimney.
+            if (cell.id().equals(Marker.FIREPLACE)) {
+                for (int above = y + 1; above < space.height; above++) {
+                    if (space.taken(x, above, z)) {
+                        return false;
+                    }
+                }
+            }
+            if (cell.kind() == Marker.Kind.LOOT) {
+                int front = x + RoomSpace.dx(cell.facing());
+                int side = z + RoomSpace.dz(cell.facing());
+                // Nothing may stand on a chest, or it wouldn't open.
+                if (!space.free(front, side) || space.taken(x, y + 1, z)) {
+                    return false;
+                }
+                fronts.add(new int[] {front, side});
+            }
+        }
+        for (int[] front : fronts) {
+            if (standing.stream().anyMatch(c -> c[0] == front[0] && c[1] == front[1])) {
+                return false;
+            }
+        }
+        if (!standing.isEmpty() && space.cuts(standing)) {
+            return false;
+        }
+        Pos corner = space.box.from();
+        Optional<String> table = Optional.empty();
+        for (Piece.Cell cell : cells) {
+            int x = spot.x() + cell.x();
+            int y = spot.y() + cell.y();
+            int z = spot.z() + cell.z();
+            space.take(x, y, z);
+            if (cell.id().equals(Marker.FIREPLACE)) {
+                for (int above = y + 1; above < space.height; above++) {
+                    space.take(x, above, z);
+                }
+            }
+            Pos pos = new Pos(corner.x() + x, corner.y() + y, corner.z() + z);
+            String id = dark ? cell.id().replace("lit=true", "lit=false") : cell.id();
+            if (cell.kind() == Marker.Kind.LOOT) {
+                table = loot(filling, history);
+                if (table.isEmpty()) {
+                    continue;
+                }
+                id = table.get();
+                filling.chests++;
+                space.take(x, y + 1, z);
+            }
+            markers.add(new Marker(cell.kind(), id, pos, cell.facing(), filling.room.spot()));
+        }
+        standing.forEach(column -> space.stand(column[0], column[1]));
+        fronts.forEach(front -> space.keep(front[0], front[1]));
+        if (first) {
+            filling.first = standing;
+        }
+        return true;
+    }
+
+    /**
+     * The table of the room's next chest. The first one gets the best that the depth allows, the
+     * others only what is worth less, so that a room holds one good chest and no more.
+     */
+    private static Optional<String> loot(Filling filling, History history) {
+        double depth =
+                filling.facts.hidden() || filling.facts.depth() >= 1 ? 1 : filling.facts.depth();
+        List<Inside.Loot> tables =
+                filling.inside().loot().stream().filter(loot -> loot.minDepth() <= depth).toList();
+        double best = tables.stream().mapToDouble(Inside.Loot::minDepth).max().orElse(0);
+        if (filling.chests > 0 && best > 0) {
+            double limit = best;
+            tables = tables.stream().filter(loot -> loot.minDepth() < limit).toList();
+            best = tables.stream().mapToDouble(Inside.Loot::minDepth).max().orElse(0);
+        }
+        double wanted = best;
+        List<Weighted> choices =
+                tables.stream()
+                        .filter(loot -> loot.minDepth() == wanted)
+                        .map(loot -> new Weighted(loot.id(), loot.weight()))
+                        .toList();
+        if (choices.isEmpty()) {
+            choices = history.loot();
+        }
+        return choices.isEmpty()
+                ? Optional.empty()
+                : Optional.of(Weighted.pick(choices, filling.random));
+    }
+
+    /** Keeps the space for the boss in the middle of the room, if there is enough of it. */
+    private static void reserve(Inside.Boss boss, Filling filling, List<Marker> markers) {
+        RoomSpace space = filling.space;
+        if (boss.height() > space.height) {
+            return;
+        }
+        int[] best = null;
+        double least = Double.MAX_VALUE;
+        for (int x = 0; x + boss.width() <= space.width; x++) {
+            for (int z = 0; z + boss.length() <= space.length; z++) {
+                boolean free = true;
+                for (int i = x; i < x + boss.width(); i++) {
+                    for (int j = z; j < z + boss.length(); j++) {
+                        free &= space.free(i, j);
+                    }
+                }
+                double aside =
+                        Math.abs(x + boss.width() / 2.0 - space.width / 2.0)
+                                + Math.abs(z + boss.length() / 2.0 - space.length / 2.0);
+                if (free && aside < least) {
+                    least = aside;
+                    best = new int[] {x, z};
+                }
+            }
+        }
+        if (best == null) {
+            return;
+        }
+        for (int i = best[0]; i < best[0] + boss.width(); i++) {
+            for (int j = best[1]; j < best[1] + boss.length(); j++) {
+                for (int y = 0; y < space.height; y++) {
+                    space.take(i, y, j);
+                }
+            }
+        }
+        filling.boss = true;
+        Pos corner = space.box.from();
+        int x = best[0] + boss.width() / 2;
+        int z = best[1] + boss.length() / 2;
+        markers.add(
+                new Marker(
+                        Marker.Kind.BOSS,
+                        boss.id(),
+                        new Pos(corner.x() + x, corner.y(), corner.z() + z),
+                        toward(filling.door[0] - x, filling.door[1] - z),
+                        filling.room.spot()));
+    }
+
+    private static Facing toward(int x, int z) {
+        if (Math.abs(x) > Math.abs(z)) {
+            return x > 0 ? Facing.EAST : Facing.WEST;
+        }
+        return z > 0 ? Facing.SOUTH : Facing.NORTH;
+    }
+
+    /** A runner from the door to the first piece. */
+    private static void carpet(String block, Filling filling, List<Marker> markers) {
+        RoomSpace space = filling.space;
+        if (filling.first.isEmpty() || !space.free(filling.door[0], filling.door[1])) {
+            return;
+        }
+        int width = space.width;
+        int[] from = new int[width * space.length];
+        Arrays.fill(from, -1);
+        List<Integer> open = new ArrayList<>();
+        int start = filling.door[1] * width + filling.door[0];
+        from[start] = start;
+        open.add(start);
+        for (int next = 0; next < open.size(); next++) {
+            int x = open.get(next) % width;
+            int z = open.get(next) / width;
+            boolean there =
+                    filling.first.stream()
+                            .anyMatch(c -> Math.abs(c[0] - x) + Math.abs(c[1] - z) == 1);
+            if (there) {
+                Pos corner = space.box.from();
+                for (int cell = open.get(next); ; cell = from[cell]) {
+                    int i = cell % width;
+                    int j = cell / width;
+                    // Worn through in places.
+                    if (!space.taken(i, 0, j) && (cell == start || filling.random.nextInt(4) > 0)) {
+                        space.take(i, 0, j);
+                        markers.add(
+                                new Marker(
+                                        Marker.Kind.DECOR,
+                                        block,
+                                        new Pos(corner.x() + i, corner.y(), corner.z() + j),
+                                        Facing.NORTH,
+                                        filling.room.spot()));
+                    }
+                    if (cell == start) {
+                        return;
+                    }
+                }
+            }
+            for (Facing side : Facing.values()) {
+                int i = x + RoomSpace.dx(side);
+                int j = z + RoomSpace.dz(side);
+                if (space.free(i, j) && from[j * width + i] < 0) {
+                    from[j * width + i] = open.get(next);
+                    open.add(j * width + i);
+                }
+            }
+        }
+    }
+
+    /** The guards of the rooms, the deepest first, as many as the place may have. */
+    private static void mobs(
+            Recipe recipe,
+            Site site,
+            History history,
+            RoomMap map,
+            List<Filling> filled,
+            List<Marker> markers,
+            Random random) {
+        List<Filling> rooms = new ArrayList<>(filled);
+        // The goal before all others, so that a slot without its boss is never left unguarded.
+        rooms.sort(
+                Comparator.comparing((Filling f) -> f.room.spot() != map.goal())
+                        .thenComparingDouble(f -> -f.facts.depth()));
+        int left = recipe.poi().maxMobs();
+        for (Filling filling : rooms) {
+            int spot = filling.room.spot();
+            if (spot == map.entrance() || filling.boss) {
+                continue;
+            }
+            Inside inside = filling.inside();
+            List<Weighted> who =
+                    inside.mobs().stream()
+                            .filter(mob ->
+                                    mob.dimensions().isEmpty()
+                                            || mob.dimensions().contains(site.dimension()))
+                            .map(mob -> new Weighted(mob.id(), mob.weight()))
+                            .toList();
+            // Also when none of the room's own live in this dimension.
+            if (who.isEmpty()) {
+                who = history.mobs();
+            }
+            int count =
+                    inside.guards().min()
+                            + filling.random.nextInt(
+                                    inside.guards().max() - inside.guards().min() + 1);
+            // A goal too small for its boss is guarded instead.
+            if (spot == map.goal() && inside.boss().isPresent()) {
+                count = Math.max(count, 2);
+            }
+            count = Math.min(count, left);
+            if (count == 0 || who.isEmpty()) {
+                continue;
+            }
+            RoomSpace space = filling.space;
+            List<int[]> free = new ArrayList<>();
+            for (int x = 0; x < space.width; x++) {
+                for (int z = 0; z < space.length; z++) {
+                    if (space.free(x, z) && !space.kept(x, z) && !space.taken(x, 1, z)) {
+                        free.add(new int[] {x, z});
+                    }
+                }
+            }
+            Collections.shuffle(free, filling.random);
+            Pos corner = space.box.from();
+            for (int i = 0; i < Math.min(count, free.size()); i++) {
+                int x = free.get(i)[0];
+                int z = free.get(i)[1];
+                markers.add(
+                        new Marker(
+                                Marker.Kind.MOB,
+                                Weighted.pick(who, filling.random),
+                                new Pos(corner.x() + x, corner.y(), corner.z() + z),
+                                toward(filling.door[0] - x, filling.door[1] - z),
+                                spot));
+                left--;
+            }
+        }
+    }
+}
