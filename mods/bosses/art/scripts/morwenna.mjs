@@ -59,8 +59,10 @@ const pale=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let c=mix([150,146,148
 export const smooth=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{let k=1.18-.5*y/h;if(x==0)k*=1.12;if(x==w-1)k*=.68;if(f=='up')k=1.25;if(f=='down')k=.5;return[...sh([136,130,134],k*(.95+g[y*w+x]*.1)),0]}};
 /** The only light on her gown and her branches: a faint dark red along one edge of each fold, so that her outline can
  * be sensed against dark stone. A glowing pixel shows its own colour in any light, so the colour itself is the dimness. */
-const EDGE=[52,10,20];
+const EDGE=[112,22,36];
 const rim=mat=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);if(v[3]||f=='down'||f=='up'||x!=0||(w==1&&f!='north'))return v;return[...sh(EDGE,y%9==8?.7:1),1]}};
+/** For the sleeves, so that the movement of her arms can be read from far off: both edges and the hem. */
+const rimAll=mat=>(f,w,h,r,c)=>{const p=mat(f,w,h,r,c);return(x,y)=>{const v=p(x,y);if(v[3]||f=='down'||f=='up'||!(x==0||x==w-1||(y==h-1&&h>4)))return v;return[...sh(EDGE,y%9==8?.7:1),1]}};
 /** The robes of the faithful: black wool with only a faint edge, so that they stay behind her. */
 const cowl=(trim=0)=>rim(robe(trim),.16);
 const black=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>[...sh([14,10,16],.7+g[y*w+x]*.8),0]};
@@ -237,8 +239,8 @@ for(const[n,s,el,wr]of[['left',-1,[-17,62,.5],[-28,55,-4]],['right',1,[19,61.5,1
  bar(m,'forearm_'+n,el,mixp(el,wr,.42),3,skin,{hd:3,d:2.8});bar(m,'forearm_'+n,mixp(el,wr,.38),mixp(el,wr,.72),2.6,skin,{hd:3,d:2.3});bar(m,'forearm_'+n,mixp(el,wr,.68),wr,2.1,skin,{hd:3,d:1.8});
  bar(m,'forearm_'+n,mixp(el,wr,.86),mixp(el,wr,.96),2.8,silver);
  // the open sleeve falls from the elbow, behind the forearm
- bar(m,'sleeve_'+n,mixp(sh_,el,.82),mixp(el,wr,.14),4.4,rim(robe(1)),{hd:1});
- for(const[t,w,h,z]of[[-.05,6,17,2.4],[.2,5,23,2],[.4,4,14,1.6]]){const p=mixp(el,wr,t);hb(m,'sleeve_'+n,[p[0],p[1]-h/2+.5,p[2]+z],[w,h,.8],rim(robe(t>.1?1:0)),{hd:1,rot:[0,0,s*(t-.2)*9]})}
+ bar(m,'sleeve_'+n,mixp(sh_,el,.82),mixp(el,wr,.14),4.4,rimAll(robe(1)),{hd:1});
+ for(const[t,w,h,z]of[[-.05,6,17,2.4],[.2,5,23,2],[.4,4,14,1.6]]){const p=mixp(el,wr,t);hb(m,'sleeve_'+n,[p[0],p[1]-h/2+.5,p[2]+z],[w,h,.8],rimAll(robe(t>.1?1:0)),{hd:1,rot:[0,0,s*(t-.2)*9]})}
  // the hand: palm, four fingers that rest a little curled, the thumb apart and above
  const d=[s*.86,-.51,0],up=[s*.51,.86,0],P=(l,o,z=0)=>wr.map((v,i)=>v+d[i]*l+up[i]*o+[0,0,z][i]);
  bar(m,'hand_'+n,P(0,0),P(3.6,0,-.3),3.3,skin,{hd:3,d:1.3});
