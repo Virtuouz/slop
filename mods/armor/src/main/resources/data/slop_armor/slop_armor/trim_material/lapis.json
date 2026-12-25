@@ -1,0 +1,5 @@
+{
+  "material": "minecraft:lapis",
+  "when": {"type": "slop_armor:levels", "least": 30},
+  "lingers": 3
+}

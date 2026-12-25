@@ -1,5 +1,12 @@
 # Unreleased
 
+- Effects without `price` and `share` (free effects), for passives and spells that come with
+  something else. Of the same one on several pieces only the strongest counts. `Triggers.codec()` and
+  `Conditions.codec()` let mods use triggers and conditions in their own data.
+- `MayMove` (`api.combat`): whether a player may be thrown or taken through a wall just now. Mods
+  register rules; Slop Bosses says no during a fight.
+- The actions `slop_armor:around` and `slop_armor:shove`, and `Foes`, moved here from Slop Armor under
+  their old names.
 - Benches (`api.gear.bench`): the shared part of a workbench for gear, moved here from Slop Weapons:
   slots, screen, gem rules and the server's checks. Mods register what can be changed about their
   items, and benches of their own look; every bench takes the gear of all mods. On its own this adds

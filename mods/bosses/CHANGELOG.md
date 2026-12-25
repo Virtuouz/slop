@@ -5,6 +5,8 @@ yet. Aveline, Morwenna, Celophane, Ondine and Frater 474 have their models.
 
 - A creative tab with a spawn egg for each boss.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
+- Nothing throws players about or takes them through walls while they are in a boss's fight, such as
+  Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.
 - An order between the bosses: scenes can't bring Aveline or Ondine before three great horrors of
   different families have fallen, Morwenna before both of those, or Celophane before the Ender
   Dragon. A player who is near learns why. Data packs can change it.

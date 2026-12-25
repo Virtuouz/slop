@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.field.ForceFields;
 import io.github.virtuouz.slop.bosses.fight.BossMemory;
+import io.github.virtuouz.slop.bosses.fight.HoldGround;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
 import io.github.virtuouz.slop.bosses.morwenna.Spells;
@@ -57,6 +58,7 @@ public final class SlopBosses implements ModInitializer {
         Scenes.register();
         GreatBeams.register();
         BossMemory.register();
+        HoldGround.register();
         BlackHoles.register();
         DoomFight.register();
         SkyBreaks.register();
