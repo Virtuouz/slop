@@ -45,6 +45,7 @@ public final class BiomeCommands {
                         literal(SlopBiomes.MOD_ID)
                                 .requires(source -> source.hasPermission(2))
                                 .then(literal("check").executes(c -> check(c.getSource())))
+                                .then(literal("list").executes(c -> list(c.getSource())))
                                 .then(
                                         literal("map")
                                                 .executes(c -> map(c.getSource(), USUAL_SIZE))
@@ -56,6 +57,17 @@ public final class BiomeCommands {
                                                                                 getInteger(
                                                                                         c,
                                                                                         "blocks")))))));
+    }
+
+    private static int list(CommandSourceStack source) {
+        return say(source, BiomeList.lines(source.getServer()));
+    }
+
+    private static int say(CommandSourceStack source, List<String> lines) {
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     /** Draws the dimension around the one who asks, and says what is on the map. */
@@ -135,10 +147,7 @@ public final class BiomeCommands {
     }
 
     private static int check(CommandSourceStack source) {
-        for (String line : check(source.getServer())) {
-            source.sendSuccess(() -> Component.literal(line), false);
-        }
-        return Command.SINGLE_SUCCESS;
+        return say(source, check(source.getServer()));
     }
 
     /** Reads the files as they are now. After {@code /reload} that includes changed ones. */
