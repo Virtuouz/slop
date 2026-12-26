@@ -94,7 +94,7 @@ final class DoomDeath {
         return boss.behavior() instanceof CelophaneFight fight ? fight.doom().field() : null;
     }
 
-    private static DamageSource source(Entity dead) {
+    static DamageSource source(Entity dead) {
         Holder<DamageType> type =
                 dead.level()
                         .registryAccess()

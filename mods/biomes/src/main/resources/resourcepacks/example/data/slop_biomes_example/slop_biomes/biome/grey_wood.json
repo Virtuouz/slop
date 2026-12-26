@@ -1,0 +1,9 @@
+{
+  "ground": "slop_biomes_example:grey",
+  "growth": [
+    "slop_biomes:overworld",
+    "slop_biomes_example:old_trees"
+  ],
+  "mood": "slop_biomes_example:grey",
+  "life": "slop_biomes:overworld_night"
+}

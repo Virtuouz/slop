@@ -42,7 +42,10 @@ final class Kinds {
     }
 
     static final Set<String> NAMES =
-            Set.of("a", "b", "c", "d", "e", "hand", "free", "claw", "fire", "roar");
+            Set.of("a", "b", "c", "d", "e", "hand", "free", "claw", "fire", "roar", "lead");
+
+    /** In ticks, of the kind that is called so. */
+    static final int LEAD = 30;
 
     private Kinds() {}
 
@@ -58,6 +61,9 @@ final class Kinds {
                                     throw new AssertionError("Nothing is started here");
                                 })
                         .checked(numbers -> numbers.damage() == 66 ? "66 is cursed" : null);
+        if (id.getPath().equals("test/lead")) {
+            kind.leadsIn(LEAD);
+        }
         return id.getPath().equals("test/free") ? kind.reserves("left_hand") : kind;
     }
 
@@ -98,6 +104,10 @@ final class Kinds {
         int players = 1;
         double distance = 10;
         boolean busy;
+
+        /** The attacks that are open for others, and since when. */
+        final Map<String, Integer> open = new HashMap<>();
+
         final Set<String> unwanted = new HashSet<>();
         List<AttackEntry> running = List.of();
         Set<String> reserved = Set.of();
@@ -143,6 +153,11 @@ final class Kinds {
         @Override
         public Set<String> reserved() {
             return reserved;
+        }
+
+        @Override
+        public int open(String host) {
+            return open.getOrDefault(host, -1);
         }
 
         @Override

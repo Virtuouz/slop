@@ -12,6 +12,9 @@ Frater 474 and Bula have their models.
   crash. Pets, villagers and whatever has a name tag are taken to safety.
   `/slop_bosses island` tries it.
 - While Celophane's fight goes on, the exit portal lets nobody through and no dragon can be summoned.
+- Bosses can call creatures into their fight: in waves, out of a portal that players can destroy or out of
+  the ground. What comes, how it moves and what it does are data files. The placeholder boss shows it;
+  no other boss does it yet. New commands `/slop_bosses called` and `called end`. Needs Slop Core 0.29.0.
 - A creative tab with a spawn egg for each boss.
 - A boss drops one set of loot, for whoever takes it, and everyone who took part gets a loot bag of their
   own. What is in it is luck. This replaces the set of drops for everyone with 10% of the damage
@@ -33,6 +36,11 @@ Frater 474 and Bula have their models.
 - Celophane moves with the same calm grace in everything she does: how she changes phase, raises her hands for
   Doom, loses them and falls, opens her face for the beam, and turns from a hit. No move of hers breaks off
   into the next any more.
+- Celophane's fight is a data file now, as Morwenna's: `data/slop_bosses/boss_fight/celophane.json`. She plays
+  as before, and what owners changed under `doom` and `lightning` in `config/slop_bosses.json` still counts.
+  New choices, off as she comes: blades count against her hands, and Doom kills after a time.
+- For makers of fights: attacks that come during another, parts of the body as targets with hits of their own,
+  and `off` to switch an attack off.
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.

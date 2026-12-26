@@ -17,6 +17,8 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses followers`: Lists its followers with their numbers.
 - `slop_bosses followers defeat`: Defeats the one with this number.
 - `slop_bosses followers revive`: Raises it again.
+- `slop_bosses called`: Lists what it has called into its fight: portals with their health, and how many creatures.
+- `slop_bosses called end`: Closes the portals and sends the creatures away.
 - `slop_bosses doom start`: Has [Celophane](/bosses/celophane/) open her black hole.
 - `slop_bosses doom stop`: Ends it.
 - `slop_bosses doom left`: Hits her left hand once.

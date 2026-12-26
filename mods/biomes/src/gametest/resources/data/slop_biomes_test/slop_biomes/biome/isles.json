@@ -1,0 +1,8 @@
+{
+  "ground": {
+    "top": "minecraft:purpur_block",
+    "below": "minecraft:obsidian",
+    "depth": 2,
+    "cliff": "minecraft:end_stone_bricks"
+  }
+}

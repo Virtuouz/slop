@@ -1,0 +1,36 @@
+{
+  "ground": {
+    "top": "minecraft:no_such_block",
+    "below": "minecraft:clay",
+    "patches": {
+      "minecraft:ice": {
+        "noise": "minecraft:no_such_noise"
+      }
+    }
+  },
+  "growth": {
+    "features": {
+      "minecraft:no_such_feature": "lakes",
+      "minecraft:ore_dirt": "underground_ores"
+    },
+    "caves": {
+      "minecraft:no_such_cave": true
+    }
+  },
+  "mood": {
+    "particles": {
+      "type": "minecraft:no_such_particle",
+      "chance": 0.1
+    },
+    "sounds": {
+      "loop": "minecraft:no_such_sound"
+    }
+  },
+  "life": {
+    "mobs": {
+      "minecraft:no_such_mob": {},
+      "minecraft:armor_stand": {},
+      "minecraft:cow": null
+    }
+  }
+}

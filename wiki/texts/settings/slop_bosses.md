@@ -5,7 +5,7 @@ for: server
 
 What a boss does, and how hard, can be in a file of its own instead. [This page](/makers/boss-attacks/) says how to change it.
 
-[Morwenna's](/bosses/morwenna/) numbers are in such a file now. What you changed here under `morwenna` before still counts, until the same number is in `config/slop_bosses/fights/morwenna.json`.
+The numbers of [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/) are in such files now. What you changed here before, under `morwenna`, `doom` and `lightning`, still counts, until the same number is in `config/slop_bosses/fights/morwenna.json` or `celophane.json`.
 
 - `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
 - `weapon_drop_percent`: How often a boss drops its weapon, in percent, with Slop Weapons. What is in the players' bags is in data files instead.
@@ -42,22 +42,6 @@ What a boss does, and how hard, can be in a file of its own instead. [This page]
 - `followers.*.health_per_player`: How much more it has for each further player, in percent.
 - `followers.*.revive_health`: The share of its health that a raised one comes back with.
 - `followers.*.return_seconds`: How long until one that is gone for a while comes back.
-- `doom.hits_per_hand`: How many hits from afar bring down one of [Celophane's](/bosses/celophane/) hands.
-- `doom.one_hand_strength`: What is left of the pull with one hand down.
-- `doom.warning_seconds`: How long the warning lasts.
-- `doom.pause_seconds`: How long until she does it again.
-- `doom.height`: How high above the ground the hole opens.
-- `doom.distance`: How far from the middle of the arena.
-- `doom.beam_seconds`: How often she fires her beam meanwhile. 0 is never.
-- `lightning.warning_seconds`: How long the ring shows before [Celophane's](/bosses/celophane/) lightning strikes there.
-- `lightning.width`: How wide the ring is, and what it hurts, in blocks.
-- `lightning.damage`: What one strike takes, before armor.
-- `lightning.pause_seconds`: How long after a single strike the next one comes. 0 is no lightning at all.
-- `lightning.volley`: How many she conducts in a row later in the fight.
-- `lightning.volley_phase`: From which of her phases on. 0 is the first.
-- `lightning.volley_pause_seconds`: How long after such a row the next one comes.
-- `lightning.gap_seconds`: At least this long lies between two strikes of a row.
-- `lightning.lead`: How far ahead of a running player a row aims. 1 is where they will be when it strikes, 0 is where they are.
 - `bula.hours_between` (surprise): How rarely Bula comes by himself: for each hour somebody plays in the Overworld, the chance is one in this many. 0 is never.
 - `bula.nearest` (surprise): How far from a player he appears, in blocks.
 - `bula.days_he_stays` (surprise): How many days of the game before he wanders off, if nobody fights him.

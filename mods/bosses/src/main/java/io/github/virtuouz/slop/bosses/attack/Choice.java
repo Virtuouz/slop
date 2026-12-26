@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
  * handed in, so that the same questions have the same answers.
  *
  * <p>First come those with {@code first}, in the order of the file, whether or not there is a
- * pause. After the pause it is the turn of one that is due, and otherwise one is drawn by weight
- * among all that are possible.
+ * pause. After the pause, or as long before its end as one of them leads in, it is the turn of one
+ * that is due, and otherwise one is drawn by weight among all that are possible.
  *
  * <p>The weight of an attack can depend on the situation, and grow while the attack waits. The best
  * one is then the likeliest, but never certain.
@@ -45,6 +45,16 @@ final class Choice {
 
         /** What those reserve now. */
         Set<String> reserved();
+
+        /** The same, without what is no obstacle to this one. */
+        default Set<String> reserved(AttackEntry by) {
+            return reserved();
+        }
+
+        /** How long an attack has been open for others that come during it, or -1. */
+        default int open(String host) {
+            return -1;
+        }
 
         /** One of them hasn't let go of the boss yet, so that the pause hasn't begun. */
         boolean busy();
@@ -80,6 +90,19 @@ final class Choice {
      */
     static Decision decide(
             FightTable table, AttackMemory memory, Situation now, IntUnaryOperator chance) {
+        return decide(table, memory, now, chance, null);
+    }
+
+    /**
+     * @param drawn what was chosen before the pause was over, and waits for its time. It may be
+     *     chosen again, but nothing else is drawn as long as it is possible
+     */
+    static Decision decide(
+            FightTable table,
+            AttackMemory memory,
+            Situation now,
+            IntUnaryOperator chance,
+            @Nullable Pick drawn) {
         if (memory.opening > 0) {
             return Decision.NOTHING;
         }
@@ -97,8 +120,11 @@ final class Choice {
                 }
             }
         }
-        if (memory.pause > 0 || now.busy()) {
+        if (now.busy() || memory.pause > longestLead(table, memory, now)) {
             return Decision.NOTHING;
+        }
+        if (drawn != null && possible(drawn, table, memory, now)) {
+            return new Decision(drawn, null);
         }
         for (AttackEntry attack : due(table, memory)) {
             Block block = hard(attack, table, memory, now);
@@ -111,6 +137,26 @@ final class Choice {
             }
         }
         return draw(table, memory, now, chance);
+    }
+
+    /** How much before the end of the pause it can be the turn of one that is possible. */
+    private static int longestLead(FightTable table, AttackMemory memory, Situation now) {
+        int longest = 0;
+        for (AttackEntry attack : table.attacks()) {
+            if (attack.kind().lead() > longest
+                    && attack.weight() > 0
+                    && hard(attack, table, memory, now) == null) {
+                longest = attack.kind().lead();
+            }
+        }
+        return longest;
+    }
+
+    private static boolean possible(
+            Pick pick, FightTable table, AttackMemory memory, Situation now) {
+        return pick.pair() == null
+                ? hard(pick.attack(), table, memory, now) == null
+                : block(pick.pair(), table, memory, now) == null;
     }
 
     private static Decision draw(
@@ -298,7 +344,9 @@ final class Choice {
         List<AttackEntry> running = now.running();
         for (AttackEntry other : running) {
             // Of one that overlaps, what it reserves says whether it is free.
-            if (other.name().equals(attack.name()) && !attack.kind().isOverlapping()) {
+            if (other.name().equals(attack.name())
+                    && !attack.kind().isOverlapping()
+                    && !attack.kind().isFollowingItself()) {
                 return Block.RUNNING;
             }
         }
@@ -310,7 +358,7 @@ final class Choice {
                 return Block.EXCLUDED;
             }
         }
-        return Collections.disjoint(attack.kind().reserves(), now.reserved())
+        return Collections.disjoint(attack.kind().reserves(), now.reserved(attack))
                 ? null
                 : Block.RESERVED;
     }
@@ -319,6 +367,13 @@ final class Choice {
     @Nullable
     private static Block own(AttackEntry attack, AttackMemory memory, Situation now) {
         AttackMemory.Past past = memory.past(attack.name());
+        if (attack.off()) {
+            return Block.OFF;
+        }
+        int open = attack.isGuest() ? now.open(attack.during()) : memory.phaseTicks;
+        if (open < 0) {
+            return Block.CLOSED;
+        }
         if (!attack.inPhase(now.phase(), now.lastPhase())) {
             return Block.PHASE;
         }
@@ -326,7 +381,7 @@ final class Choice {
             return Block.PLAYERS;
         }
         // What only takes time comes first, because its message says how long.
-        if (memory.phaseTicks < attack.firstAfter()) {
+        if (open < attack.firstAfter()) {
             return Block.FIRST_AFTER;
         }
         if (memory.past(attack.restsWith()).cooldown > 0) {
@@ -399,8 +454,13 @@ final class Choice {
                                     : "weight " + attack.weight() + weighed(attack, memory, now)
                             : block.text(
                                     switch (block) {
+                                        case CLOSED -> attack.during();
                                         case FIRST_AFTER ->
-                                                seconds(attack.firstAfter() - memory.phaseTicks);
+                                                seconds(
+                                                        attack.firstAfter()
+                                                                - (attack.isGuest()
+                                                                        ? now.open(attack.during())
+                                                                        : memory.phaseTicks));
                                         case COOLDOWN ->
                                                 seconds(memory.past(attack.restsWith()).cooldown);
                                         case REFUSED -> seconds(past.refused);

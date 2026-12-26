@@ -1,0 +1,46 @@
+package io.github.virtuouz.slop.biomes.world;
+
+import com.google.gson.JsonObject;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.biome.Biome;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * What one of our biomes has that the game's biomes don't. It hangs on the biome itself, so it is
+ * there wherever the biome is, and gone with it.
+ *
+ * @param whole false for a stand-in: the file has a mistake, and the biome is only there so that
+ *     land and files that name it don't break. New land never gets it.
+ * @param ground null if it has the dimension's own
+ * @param places its part {@code places} as written, for #385. Empty if there is none.
+ * @param location its part {@code location} as written, for #379. Empty if there is none.
+ */
+public record OwnBiome(
+        ResourceLocation id,
+        boolean whole,
+        @Nullable GroundBlocks ground,
+        JsonObject places,
+        JsonObject location) {
+    /** Implemented by every {@link Biome}, through a mixin. */
+    public interface Carrier {
+        @Nullable
+        OwnBiome slopBiomes$own();
+
+        void slopBiomes$own(OwnBiome own);
+    }
+
+    /** Empty for the game's biomes and those of other mods. */
+    public static Optional<OwnBiome> of(Biome biome) {
+        return Optional.ofNullable(((Carrier) (Object) biome).slopBiomes$own());
+    }
+
+    static @Nullable GroundBlocks groundOf(Biome biome) {
+        OwnBiome own = ((Carrier) (Object) biome).slopBiomes$own();
+        return own == null ? null : own.ground;
+    }
+
+    public void attach(Biome biome) {
+        ((Carrier) (Object) biome).slopBiomes$own(this);
+    }
+}

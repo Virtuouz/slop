@@ -1,0 +1,17 @@
+{
+  "temperature": 0.6,
+  "downfall": 0.8,
+  "sky": "#7d8791",
+  "fog": "#8f969c",
+  "water": "#4b5a52",
+  "water_fog": "#1a211d",
+  "grass": "#6b7059",
+  "leaves": "#5a5f4a",
+  "particles": {
+    "type": "minecraft:white_ash",
+    "chance": 0.01
+  },
+  "sounds": {
+    "music": "minecraft:music.overworld.old_growth_taiga"
+  }
+}

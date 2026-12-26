@@ -15,8 +15,10 @@ import org.joml.Vector3f;
  * Where a held item's grip and blade are, read from its model, so that the blade points where the
  * pose says, whatever the model's own tilt in the hand. A weapon's picture runs from the grip at
  * the lower left to the tip at the upper right, as vanilla's tools do.
+ *
+ * @param length from the grip to the tip
  */
-record ItemGrip(Vector3f grip, Vector3f blade, Vector3f face) {
+record ItemGrip(Vector3f grip, Vector3f blade, Vector3f face, float length) {
     static ItemGrip of(
             LivingEntity holder, ItemStack stack, ItemDisplayContext context, boolean left) {
         PoseStack display = new PoseStack();
@@ -27,10 +29,12 @@ record ItemGrip(Vector3f grip, Vector3f blade, Vector3f face) {
                 .getTransform(context)
                 .apply(left, display);
         Matrix4f matrix = display.last().pose();
+        Vector3f grip = matrix.transformPosition(new Vector3f(-0.28F, -0.28F, 0));
         return new ItemGrip(
-                matrix.transformPosition(new Vector3f(-0.28F, -0.28F, 0)),
+                grip,
                 matrix.transformDirection(new Vector3f(1, 1, 0)).normalize(),
-                matrix.transformDirection(new Vector3f(0, 0, 1)).normalize());
+                matrix.transformDirection(new Vector3f(0, 0, 1)).normalize(),
+                matrix.transformPosition(new Vector3f(0.5F, 0.5F, 0)).distance(grip));
     }
 
     /** The turn that brings the blade to {@code to} and its flat side as near {@code side}. */

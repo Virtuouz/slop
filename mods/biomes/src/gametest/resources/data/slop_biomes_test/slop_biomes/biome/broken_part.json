@@ -1,0 +1,13 @@
+{
+  "ground": "slop_biomes_test:broken_syntax",
+  "life": {
+    "mobs": {
+      "minecraft:bat": {
+        "group": {
+          "min": 5,
+          "max": 2
+        }
+      }
+    }
+  }
+}

@@ -33,6 +33,8 @@ public final class AttackKind<S> {
     private boolean needsTarget = true;
     private boolean holdsFollowers;
     private boolean overlaps;
+    private boolean followsItself;
+    private int lead;
     private int limit = USUAL_LIMIT;
     private List<ResourceLocation> damage = List.of();
     private BiPredicate<Boss, S> wants = (boss, numbers) -> true;
@@ -91,6 +93,24 @@ public final class AttackKind<S> {
      */
     public AttackKind<S> overlaps() {
         overlaps = true;
+        return this;
+    }
+
+    /**
+     * It can begin again as soon as its last one has let go of the boss, and out of whatever that
+     * one still keeps, such as a hand on its way down. The last one then ends.
+     */
+    public AttackKind<S> followsItself() {
+        followsItself = true;
+        return this;
+    }
+
+    /**
+     * Its first sign comes this long after it begins, and the pause before it is counted to that
+     * sign. So it begins this much before the pause is over.
+     */
+    public AttackKind<S> leadsIn(int ticks) {
+        lead = ticks;
         return this;
     }
 
@@ -167,6 +187,14 @@ public final class AttackKind<S> {
 
     boolean isOverlapping() {
         return overlaps;
+    }
+
+    boolean isFollowingItself() {
+        return followsItself;
+    }
+
+    int lead() {
+        return lead;
     }
 
     int limit() {

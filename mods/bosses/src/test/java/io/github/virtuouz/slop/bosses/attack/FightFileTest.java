@@ -321,4 +321,39 @@ class FightFileTest {
                 "{\"attacks\": {\"a\": {\"cooldown_with\": \"z\"}}}",
                 "attacks.a.cooldown_with: there is no attack z");
     }
+
+    @Test
+    void whatComesDuringAnotherHasToFitIt() {
+        String file =
+                """
+                {"first_pause_from": "ready", "phases": {"1": {"pause_seconds": 2, "at_once": 2}},
+                 "attacks": {"a": {"weight": 1},
+                  "b": {"first": true, "during": "a", "off": true}}}
+                """;
+        FightTable table = rules(3, file).table(Difficulty.NORMAL, 1);
+        assertEquals(true, table.fromReady());
+        assertEquals("a", table.attack("b").during());
+        assertEquals(true, table.attack("b").off());
+        String fits =
+                "attacks.b: one with during needs first, and can't be during another such attack or"
+                        + " one it excludes";
+        String two = "\"phases\": {\"1\": {\"at_once\": 2}}, ";
+        wrong("{" + two + "\"attacks\": {\"b\": {\"during\": \"a\"}}}", fits);
+        wrong(
+                "{"
+                        + two
+                        + "\"attacks\": {\"b\": {\"weight\": 0, \"first\": true,"
+                        + " \"during\": \"a\", \"alone\": true}}}",
+                fits);
+        wrong(
+                "{\"attacks\": {\"b\": {\"weight\": 0, \"first\": true, \"during\": \"a\"}}}",
+                "attacks.b.during needs at_once of 2 or more");
+        wrong(
+                "{\"attacks\": {\"b\": {\"during\": \"z\"}}}",
+                "attacks.b.during: there is no attack z");
+        wrong("{\"first_pause_from\": \"now\"}", "first_pause_from must be target or ready: now");
+        wrong(
+                "{\"first_pause_from\": \"ready\", \"steady_pauses\": true}",
+                "first_pause_from has no use with steady_pauses");
+    }
 }

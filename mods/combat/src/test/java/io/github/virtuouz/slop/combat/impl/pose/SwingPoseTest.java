@@ -343,9 +343,11 @@ class SwingPoseTest {
     @Test
     void aRollingBodyStaysOnTheGround() {
         Vector3f[] axes = {new Vector3f(-1, 0, 0), new Vector3f(0, 0, 1)};
-        for (Vector3f axis : axes) {
+        for (int i = 0; i < 4; i++) {
+            Vector3f axis = axes[i % 2];
+            boolean bends = i > 1;
             for (double part = 0; part <= 1; part += 0.02) {
-                List<Vector3f> corners = RollPose.corners(RollPose.tuck(part));
+                List<Vector3f> corners = RollPose.corners(RollPose.tuck(part), bends);
                 Vector3f middle = RollPose.middle(corners);
                 Quaternionf turn =
                         new Quaternionf()

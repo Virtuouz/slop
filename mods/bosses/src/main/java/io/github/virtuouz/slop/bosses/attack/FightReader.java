@@ -111,6 +111,10 @@ final class FightReader implements FightLayers.Reader {
         int firstPause =
                 root.has("first_pause_seconds") ? ticks(root, "first_pause_seconds") : FIRST_PAUSE;
         boolean steady = root.has("steady_pauses") && root.bool("steady_pauses");
+        boolean fromReady = root.has("first_pause_from") && fromReady(root);
+        if (steady && fromReady) {
+            throw new JsonParseException("first_pause_from has no use with steady_pauses");
+        }
         JsonObject attacks = object(root.get("attacks"), "attacks");
         List<PairEntry> pairs =
                 root.has("pairs") ? pairs(object(root.get("pairs"), "pairs")) : List.of();
@@ -171,6 +175,7 @@ final class FightReader implements FightLayers.Reader {
                     new FightTable(
                             firstPause,
                             steady,
+                            fromReady,
                             pause,
                             atOnce,
                             attacks(attacks, choosing),
@@ -316,7 +321,9 @@ final class FightReader implements FightLayers.Reader {
                                 ? considers(
                                         object(fields.get("considers"), where + ".considers"),
                                         where + ".considers")
-                                : List.of());
+                                : List.of(),
+                        fields.has("off") && fields.bool("off"),
+                        fields.has("during") ? fields.string("during") : "");
         fields.done();
         return entry;
     }
@@ -472,6 +479,14 @@ final class FightReader implements FightLayers.Reader {
         return from.equals("start");
     }
 
+    private static boolean fromReady(JsonFields root) {
+        String from = root.string("first_pause_from");
+        if (!from.equals("target") && !from.equals("ready")) {
+            throw new JsonParseException("first_pause_from must be target or ready: " + from);
+        }
+        return from.equals("ready");
+    }
+
     private static int phase(JsonFields fields, String name) {
         JsonElement value = fields.get(name);
         if (value.isJsonPrimitive() && value.getAsString().equals("last")) {
@@ -605,6 +620,18 @@ final class FightReader implements FightLayers.Reader {
             exists(table, attack.restsWith(), where + ".cooldown_with");
             for (String other : attack.neverWith()) {
                 exists(table, other, where + ".never_with");
+            }
+            if (attack.isGuest()) {
+                AttackEntry host = exists(table, attack.during(), where + ".during");
+                if (!attack.first() || host.isGuest() || attack.excludes(host)) {
+                    throw new JsonParseException(
+                            where
+                                    + ": one with during needs first, and can't be during another"
+                                    + " such attack or one it excludes");
+                }
+                if (table.atOnce() < 2) {
+                    throw new JsonParseException(where + ".during needs at_once of 2 or more");
+                }
             }
         }
         for (Landmark landmark : table.landmarks()) {

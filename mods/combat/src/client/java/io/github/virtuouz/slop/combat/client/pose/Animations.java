@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
+import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
@@ -37,18 +38,33 @@ public final class Animations extends SimpleJsonResourceReloadListener
                 .registerReloadListener(new Animations());
     }
 
-    /** How the weapon in the player's hand is drawn to move, or null. */
+    /**
+     * What a player holds, if there are drawn animations for it.
+     *
+     * @param set how it moves
+     */
+    record Held(AnimationSet set, Holding holding) {}
+
+    /** What the player holds now, by what the hands really do, or null. */
     @Nullable
-    static AnimationSet of(Player player) {
+    static Held of(Player player) {
         if (sets.isEmpty()
                 || !ClientSettings.get().drawnAnimations()
-                || player.getMainHandItem().isEmpty()
-                || DualWielding.of(player).isPresent()) {
+                || player.getMainHandItem().isEmpty()) {
             return null;
         }
-        return Movesets.of(player.level().registryAccess(), player.getMainHandItem())
-                .map(found -> sets.get(found.id()))
-                .orElse(null);
+        Movesets.Found found =
+                Movesets.of(player.level().registryAccess(), player.getMainHandItem()).orElse(null);
+        AnimationSet set = found == null ? null : sets.get(found.id());
+        if (set == null) {
+            return null;
+        }
+        if (DualWielding.of(player).isPresent()) {
+            return set.pair() == null ? null : new Held(set.pair(), Holding.PAIR);
+        }
+        // A torch or a shield in the other hand leaves one for the weapon.
+        boolean both = found.moveset().twoHanded() && player.getOffhandItem().isEmpty();
+        return new Held(set, both ? Holding.BOTH : Holding.ONE);
     }
 
     @Override

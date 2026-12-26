@@ -335,6 +335,9 @@ For items that are vanilla's or another mod's, there is more:
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
+- `Called.is(entity)` (`api.combat`) says that a monster is only part of a boss's fight: called into it, or
+  standing at the boss's side. Leave it out when you hand something out for monsters or make them
+  stronger. A mod puts its own into the tag `slop_core:called` of entity types.
 
 ### Slots
 

@@ -1,0 +1,9 @@
+{
+  "health": 6,
+  "width": 0.7,
+  "height": 0.8,
+  "rim": "#ffffff",
+  "gives_up_seconds": 2,
+  "moves": {"type": "slop_bosses:walk", "speed": 0.01},
+  "does": "slop_bosses:hit"
+}

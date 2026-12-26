@@ -14,6 +14,7 @@
     "EndCrystalItemMixin",
     "EndPortalBlockMixin",
     "LevelMixin",
+    "ProjectileHits",
     "ProjectileMixin",
     "ThrownPotionMixin"
   ],

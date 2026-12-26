@@ -300,4 +300,52 @@ class ChoiceTest {
         memory.rest();
         assertEquals("b", chosen(table, most -> most - 1));
     }
+
+    @Test
+    void whatIsSwitchedOffNeverComes() {
+        FightTable table =
+                table(
+                        "'a': {'weight': 1}, 'b': {'weight': 9, 'off': true}, 'c': {'first': true, 'off': true}"
+                                .replace('\'', '"'),
+                        "");
+        assertEquals("a", chosen(table, NEVER_ASKED));
+    }
+
+    @Test
+    void aGuestComesOnlyWhileItsHostIsOpen() {
+        FightTable table =
+                table(
+                        "'a': {'weight': 1}, 'b': {'first': true, 'during': 'a', 'first_after_seconds': 1}"
+                                .replace('\'', '"'),
+                        "");
+        memory.phaseTicks = 1000;
+        assertEquals("a", chosen(table, NEVER_ASKED));
+        now.running = List.of(table.attack("a"));
+        now.busy = true;
+        assertNull(chosen(table, NEVER_ASKED));
+        now.open.put("a", 19);
+        assertNull(chosen(table, NEVER_ASKED));
+        now.open.put("a", 20);
+        assertEquals("b", chosen(table, NEVER_ASKED));
+    }
+
+    /** One with a lead is drawn early, but it has no better chance for that. */
+    @Test
+    void theDrawIsMadeAsEarlyAsTheLongestLead() {
+        FightTable table =
+                table("'a': {'weight': 1}, 'lead': {'weight': 1}".replace('\'', '"'), "");
+        memory.pause = Kinds.LEAD + 1;
+        assertNull(chosen(table, NEVER_ASKED));
+        memory.pause = Kinds.LEAD;
+        assertEquals("lead", chosen(table, most -> 1));
+        Choice.Pick drawn = Choice.decide(table, memory, now, most -> 0).pick();
+        assertEquals("a", drawn.attack().name());
+        // It waits for the rest of the pause, and nothing else is drawn meanwhile.
+        memory.pause = 1;
+        assertEquals(drawn, Choice.decide(table, memory, now, NEVER_ASKED, drawn).pick());
+        now.unwanted.add("a");
+        assertEquals(
+                "lead",
+                Choice.decide(table, memory, now, NEVER_ASKED, drawn).pick().attack().name());
+    }
 }

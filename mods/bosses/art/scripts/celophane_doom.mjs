@@ -4,7 +4,7 @@ import{sub,add,mul,unit,lerp,ease,h2,angles,T,turn,frame}from'./celophane_lib.mj
 import{path}from'./celophane_lightning.mjs';
 import{flinch,LET_GO}from'./celophane_moves.mjs';
 
-/** Seconds that DoomFight knows too: the raise, a hand that gives way to a shot, one that falls, and both. */
+/** Seconds that DoomAttack knows too: the raise, a hand that gives way to a shot, one that falls, and both. */
 export const RAISE=3,GIVE=1.3,DOWN=2.2,BROKEN=2.5;
 
 /** The dark light in percent of its full size, after 0 to 4 hits. */

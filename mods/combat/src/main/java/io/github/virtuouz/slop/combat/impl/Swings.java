@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
+import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
 import io.github.virtuouz.slop.combat.impl.net.SwingReply;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
@@ -113,6 +114,8 @@ public final class Swings {
         long messagesSince;
         int messages;
         int refused;
+        // Whether the others see this player holding a heavy attack.
+        boolean holding;
     }
 
     private static final class Swing {
@@ -238,6 +241,31 @@ public final class Swings {
                         (float) swing.length,
                         0,
                         0));
+        return true;
+    }
+
+    /**
+     * A player draws back for a heavy attack, or stops it. The others get to see it, and nothing
+     * else comes of it. Returns whether they are told.
+     */
+    public static boolean hold(ServerPlayer player, boolean down) {
+        State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
+        if (flooded(player, state) || down == state.holding) {
+            return false;
+        }
+        if (down
+                && (!canFight(player)
+                        || player.isUsingItem()
+                        || Blocks.isUp(player)
+                        || Rolls.busy(player)
+                        || !state.timer.free(now(player), EARLY + AttackKey.GRACE)
+                        || Movesets.of(player.registryAccess(), player.getMainHandItem())
+                                .filter(found -> found.moveset().heavy().isPresent())
+                                .isEmpty())) {
+            return false;
+        }
+        state.holding = down;
+        ActionMessage.showOthers(player, new HoldMessage(player.getId(), down));
         return true;
     }
 
