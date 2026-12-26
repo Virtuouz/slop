@@ -2,7 +2,7 @@
   "still": "nun_chain.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast",
     "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json",
@@ -12,6 +12,6 @@
   ],
   "fingerprint": "d2efef8617d5c58d",
   "video": "nun_chain.mp4",
-  "asset": "morwenna-nun_chain-d146fcd4.mp4",
-  "sha256": "d146fcd442aaa47e83a4bb07d0b51ee00c67a70b3e28408657de98918c3e9275"
+  "asset": "morwenna-nun_chain-254aa59f.mp4",
+  "sha256": "254aa59fb43a180803746c8d286429572cd87301e2ef61ce5a94a2ab4c010b97"
 }
