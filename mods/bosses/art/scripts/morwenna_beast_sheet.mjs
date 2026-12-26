@@ -1,6 +1,6 @@
 // Sheets of the drafts for the eclipse beast. node morwenna_beast_sheet.mjs <dir> [overview|a|b|c...] draws the first round,
 // with [essence_overview|1|2|3...] the second, with [beast2_overview|a2|b2|c2...] the third,
-// with [beast4_overview|h1|h2|h3...] the fourth.
+// with [beast4_overview|h1|h2|h3...] the fourth, with beast5 the fifth.
 // Flat views, so sizes are true. The burning outline is drawn as the game could draw it: every box of the black body once
 // more, a little larger, inside out and at full light, so that only what stands out behind the body is seen.
 import fs from'node:fs';
@@ -107,3 +107,15 @@ for(const n of['1','2','3'])if(want('h'+n)){const r=four(n,'rest',0),a=four(n,'r
 if(want('beast4_overview')){const M=build(),yaw=205,s=6.1,H=980,row=(env,open,label)=>{const it=[],mids=[];let x=0;for(const[l,m,anim]of[['BRIDE',M,'idle'],['PLAYER',P],...['1','2','3'].map(n=>[B4[n][0],four(n,'rest',open)])]){const a=anim?[-56,60]:span(m,yaw);it.push({m,x:x-a[0],anim});mids.push([l,x+(a[1]-a[0])/2]);x+=a[1]-a[0]+30}const tot=x-30;it.forEach(i=>i.x-=tot/2);const W=3000;if(tot*s>W-40)throw Error('too wide '+tot*s);
  const c=draw(W,H,it,{yaw,pitch:6,scale:s,base:H-140,env});for(const[l,p]of mids)text(c,l,Math.round(W/2+(p-tot/2)*s-l.length*12),H-60,6);text(c,label,24,24,7);return c},title=draw(3000,120,[],{base:-1e6,env:'night',scale:1});text(title,'MORWENNA UNCHAINED - ONE BODY, THREE JAWS UNDER HER FACE',24,36,9);
  compose(dir+'beast4_overview.png',3000,120+H*3+20,[[title,0,0],[row('day',0,'DAY, RESTING'),0,120],[row('night',0,'NIGHT, RESTING'),0,130+H],[row('nether',1,'NETHER, JAWS OPEN'),0,140+H*2]])}
+
+// ---- the fifth round: the chosen head, its jaw in line, more cracks, a profile
+if(want('beast5')){const N=(p,open,strong=1)=>Object.assign(unveiled(4,p,open,strong),{faint:p=='weak',cut:p=='dash'?27:undefined}),old=four('2','rest',0),oldOpen=four('2','rest',1),r=N('rest',0),a=N('rest',1),quiet=N('rest',0,0),s=N('swipe',1),u=N('upper',1),d=N('dash',1),w=N('weak',.4);
+ for(const[p,m]of Object.entries({rest:r,open:a,swipe:s,upper:u,dash:d,weak:w}))console.log('beast5',p,JSON.stringify(m.bounds()),'cubes',m.bones[0].cubes.length,'rim',m.bones[0].cubes.filter(c=>c.rim).length,'rows',m.used);
+ const W=900,H=760,F=600,G=700,o={scale:7.4,base:H-90,pitch:6},title=draw(W*4,120,[],{base:-1e6,env:'night',scale:1});text(title,'THE GAPE - JAW IN LINE, CRACKS OF LIGHT, HER PROFILE',24,18,8);text(title,`${size(r)}. PLAYER 1.8`,24,78,5,[226,150,120]);
+ const at=(m,w,h,yaw,env,label,k,pitch=0,lift=.5,lab=5)=>{const p=m.id=='beast4_4'?m.face:r.face,f=turn([pitch,yaw],p),c=draw(w,h,[{m,x:-f[0]}],{yaw,pitch,scale:k,base:h*lift+f[1]*k,env});text(c,label,14,14,lab);return c};
+ const small=draw(W,H,[],{base:-1e6,env:'night'}),hw=W/2-4,hh=Math.floor((H-16)/3);['day','night','nether'].forEach((env,i)=>{put(small,far(hw,hh,'30 BLOCKS',i==1?r:a,env),0,i*(hh+8));put(small,at(i==1?r:a,hw,hh,200,env,'8 BLOCKS',6,3,.5,4),hw+8,i*(hh+8))});
+ const V=[[180,'FRONT'],[222,'THREE QUARTER'],[270,'SIDE']],Y=130+G*2;compose(dir+'beast5.png',W*4,Y+H*3+30,[[title,0,0],...[[old,'BEFORE'],[r,'NOW']].flatMap(([m,l],i)=>V.map(([yaw,v],j)=>[at(m,F,G,yaw,'day',`${l}, ${v}`,20),(i*3+j)*F,120])),
+  [at(oldOpen,F,G,270,'day','BEFORE, OPEN, SIDE',20),0,130+G],...V.map(([yaw,v],j)=>[at(a,F,G,yaw,'day',`OPEN, ${v}`,20),(j+1)*F,130+G]),[at(quiet,F,G,190,'nether','CRACKS, QUIET',20),F*4,130+G],[at(r,F,G,190,'nether','CRACKS, STRONG',20),F*5,130+G],
+  [cell(W,H,'FRONT',r,{...o,yaw:180}),0,Y+10],[cell(W,H,'SIDE',r,{...o,yaw:270}),W,Y+10],[cell(W,H,'BACK',r,{...o,yaw:0}),W*2,Y+10],[cell(W,H,'THREE QUARTER',a,{...o,yaw:216,pitch:10}),W*3,Y+10],
+  [cell(W*2,H,'SWIPE WITH ITS SLASH',s,{...o,yaw:200,pitch:20,base:H-190},{extra:[slash(s.slash)]}),0,Y+20+H],[cell(W,H,'UPPERCUT OUT OF THE POOL',u,{...o,yaw:212,pitch:14,base:H-130},{extra:[slash(u.slash),gate('pool')]}),W*2,Y+20+H],[cell(W,H,'DASH OUT OF THE PORTAL',d,{...o,yaw:218,pitch:20,base:H-150},{extra:[slash(d.slash),gate('portal')]}),W*3,Y+20+H],
+  [cell(W,H,'WEAK STATE',w,{...o,yaw:212,pitch:14,base:H-130}),0,Y+30+H*2],[cell(W,H,'NIGHT',r,{...o,yaw:205,env:'night'}),W,Y+30+H*2],[cell(W,H,'NETHER',a,{...o,yaw:205,env:'nether'}),W*2,Y+30+H*2],[small,W*3,Y+30+H*2]])}

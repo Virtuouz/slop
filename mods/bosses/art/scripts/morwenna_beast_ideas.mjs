@@ -209,7 +209,7 @@ export function leaper(pose='rest'){const k=new Kit('beast_c',37),sw=pose=='swip
 
 /** The slash a swipe leaves: a flat crescent, black with a burning rim, from the claws back across the front of the beast.
  * o: the middle it turns about, tip: where the claws are now, sweep: degrees, w: widest. */
-export function slash({o,tip,sweep,w}){const k=new Kit('slash',5),n=30,r=len(sub(tip,o)),x=unit(sub(tip,o)),fwd=[-.2,-.34,-1],y=unit(sub(fwd,mul(x,dot(fwd,x)))),up=unit(cross(y,x));
+export function slash({o,tip,sweep,w,fwd=[-.2,-.34,-1]}){const k=new Kit('slash',5),n=30,r=len(sub(tip,o)),x=unit(sub(tip,o)),y=unit(sub(fwd,mul(x,dot(fwd,x)))),up=unit(cross(y,x));
  const at=(t,q)=>{const a=(1-t)*sweep*R;return add(o,add(mul(x,Math.cos(a)*q),mul(y,Math.sin(a)*q)))},core=()=>()=>[5,3,4,0];
  for(let i=0;i<n;i++){const t=(i+.5)/n,v=w*Math.sin(Math.PI*t**1.7)**.85+.5,a=at(i/n,r),b=at((i+1)/n,r),out=unit(sub(at(t,r),o)),off=q=>mul(out,q),line=(q,W,mat,d)=>k.bar(add(a,off(q)),add(b,off(q)),W,mat,{d,front:up,over:.5});
   line(-v/2,v,core,1);line(.5,1.5,hot,1.2);line(1.7,1.2,ember,1);line(-v-.4,1,ember,1)}
