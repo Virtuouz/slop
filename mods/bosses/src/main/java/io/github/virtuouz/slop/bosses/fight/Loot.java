@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.config.BossSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.follower.Follower;
 import io.github.virtuouz.slop.bosses.possession.Puppet;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
@@ -106,7 +107,8 @@ public final class Loot {
                             settings.weaponMaxTier(),
                             Optional.empty(),
                             Optional.empty(),
-                            Optional.empty());
+                            Optional.empty(),
+                            Optional.of(GearSource.BOSS));
             LootRequests.create(request, level, killer, boss.getRandom())
                     .forEach(stack -> drop(boss, stack));
         }

@@ -101,7 +101,7 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
   are the same item until then, so they stack and can be given away. Use the table type `minecraft:gift`.
 - The look is the model `assets/<namespace>/models/item/loot_bag/<path>.json`, or that of another ID in
   `look`. Without a model it is a plain sack. `core/art/bags.mjs` draws ours.
-- `gear` sends a `LootRequest` this often, next to the loot table. Unlike `slop_weapons:weapon` in the
+- `gear` sends a `LootRequest` this often, next to the loot table, for gear as good as a boss gives. Unlike `slop_weapons:weapon` in the
   table it needs no mod to be there; without one it gives nothing.
 - The bag is a trial key with data on it and not an item of its own, as players without the mods could
   not join a server with one. They see a key with the bag's name, and can open it all the same.
