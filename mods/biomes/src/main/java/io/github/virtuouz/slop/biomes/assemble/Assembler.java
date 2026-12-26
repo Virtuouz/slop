@@ -180,7 +180,7 @@ public final class Assembler {
                         id,
                         true,
                         json.has(PartKind.GROUND.folder())
-                                ? maker.ground(ground.orElseThrow())
+                                ? maker.ground(ground.orElseThrow(), biome)
                                 : null,
                         resolved.get(PartKind.PLACES),
                         location.orElseThrow());

@@ -5,6 +5,7 @@
   "client": [
     "CapeLayerMixin",
     "CubeAccessor",
+    "DashFacingMixin",
     "ElytraLayerMixin",
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",

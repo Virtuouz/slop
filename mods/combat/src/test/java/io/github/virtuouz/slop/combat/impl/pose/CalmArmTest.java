@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.combat.impl.pose;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import io.github.virtuouz.slop.combat.api.Attack;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import io.github.virtuouz.slop.combat.impl.pose.BodyMotion.Blow;
 import java.nio.charset.StandardCharsets;
@@ -110,6 +112,45 @@ class CalmArmTest {
                         },
                         new Blow(Hands.MAIN, 0, true, 8, 34),
                         10));
+    }
+
+    /** A very long weapon whose combo turns the whole body and ends in a dash, each way. */
+    private static List<Kind> colossi() throws Exception {
+        AnimationSet set = FlowTest.added("colossus");
+        var moveset = FlowTest.colossus();
+        List<Kind> kinds = new ArrayList<>();
+        for (StepWay way : StepWay.values()) {
+            if (way == StepWay.NONE) {
+                continue;
+            }
+            int count = moveset.light().size();
+            Blow[] combo = new Blow[count];
+            for (int i = 0; i < count; i++) {
+                Attack attack = moveset.light().get(i).toward(way);
+                double length = 20 * attack.duration();
+                StepWay goes = i == count - 1 ? way : StepWay.NONE;
+                combo[i] = new Blow(Hands.MAIN, i, goes, false, attack.hitTick(length), length);
+            }
+            Attack heavy = moveset.heavy().orElseThrow();
+            double length = 20 * heavy.duration();
+            kinds.add(
+                    new Kind(
+                            "colossus " + way.key(),
+                            set,
+                            Holding.BOTH,
+                            1.4F,
+                            combo,
+                            new Blow(Hands.MAIN, 0, true, heavy.hitTick(length), length),
+                            10));
+        }
+        return kinds;
+    }
+
+    /** All kinds, and one of the long ones. */
+    private static List<Kind> all() throws Exception {
+        List<Kind> kinds = new ArrayList<>(kinds());
+        kinds.add(colossi().getFirst());
+        return kinds;
     }
 
     private static AnimationSet shipped(String name) throws Exception {
@@ -249,11 +290,6 @@ class CalmArmTest {
                         until(end, combo(kind, 2, 0), roll),
                         BROKEN);
             }
-            if (kind.name.equals("glaive")) {
-                // Its long shaft sweeps through where the arm is as the block goes up, faster than
-                // any arm gets out of the way.
-                continue;
-            }
             // No block goes up while a blow lasts, but one does while the key is down for the next.
             for (int end = 8; end < 24; end++) {
                 int over = (int) Math.ceil(10 + 2 * kind.combo[0].length());
@@ -270,8 +306,46 @@ class CalmArmTest {
     }
 
     @Test
+    void itIsCalmInALongCombo() throws Exception {
+        for (Kind kind : colossi()) {
+            for (int late = 0; late < 14; late++) {
+                String what = "clicks " + late + " late";
+                calm(kind, what, 280, combo(kind, 7, late), late == 0 ? PLANNED : BROKEN);
+            }
+            for (int blows = 1; blows <= kind.combo.length; blows++) {
+                calm(kind, blows + " blows", 190, combo(kind, blows, 0), PLANNED);
+            }
+        }
+    }
+
+    @Test
+    void itIsCalmWhenALongComboIsBrokenOff() throws Exception {
+        for (Kind kind : colossi()) {
+            // They differ in the last attack only.
+            int first = kind.name.endsWith("forward") ? 0 : kind.combo.length - 1;
+            double start = 10;
+            for (int n = 0; n < kind.combo.length; n++) {
+                double over = start + kind.combo[n].length();
+                for (int end = (int) start; n >= first && end < over + 14; end++) {
+                    int at = end;
+                    Doing blows = combo(kind, n + 1, 0);
+                    Doing roll = (tick, body) -> body.stop(tick);
+                    calm(kind, "a roll at " + at, at + 30, until(at, blows, roll), BROKEN);
+                    if (at < over) {
+                        continue;
+                    }
+                    Doing block = (tick, body) -> body.block(tick, tick < at + 10);
+                    blows = combo(kind, n + 1, 0);
+                    calm(kind, "a block at " + at, at + 30, until(at, blows, block), BROKEN);
+                }
+                start = over;
+            }
+        }
+    }
+
+    @Test
     void itIsCalmInAHeldAttack() throws Exception {
-        for (Kind kind : kinds()) {
+        for (Kind kind : all()) {
             for (int hold = 3; hold <= kind.holdTicks; hold++) {
                 int end = 10 + hold;
                 boolean whole = hold == kind.holdTicks;
@@ -291,8 +365,8 @@ class CalmArmTest {
 
     @Test
     void itIsCalmAsAnotherWeaponIsTaken() throws Exception {
-        for (Kind kind : kinds()) {
-            for (Kind next : kinds()) {
+        for (Kind kind : all()) {
+            for (Kind next : all()) {
                 for (int end = 10; end < 14 + kind.combo[0].length(); end++) {
                     int at = end;
                     Doing takes = (tick, body) -> body.use(tick, next.set);
