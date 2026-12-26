@@ -4,8 +4,8 @@
   the bones of Dead King's Embrace breathe, and so does the one in Old Grudge, in the slot and on
   armor. Needs Slop Core 0.35.0.
 - The light in legendary arcane armor really swells and fades now, worn and as an item in step.
-- Armor has no tier anymore. Pieces that protect better than netherite are still found, and the tooltip says by
-  how much. Armor you have protects as before.
+- Armor has no tier anymore. Pieces that protect better than netherite are still found. Armor you have protects
+  as before.
 - Found armor rolls protection, toughness and durability together. Crafted pieces start at 100%.
   Smithing and refitting keep the percentage. Existing armor keeps its strength.
 - Each named set has one recipe per slot, with iron's protection. The creative tab has the same pieces.
