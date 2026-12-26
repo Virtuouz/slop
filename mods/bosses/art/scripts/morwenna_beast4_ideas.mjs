@@ -13,7 +13,7 @@ const near=(x,y,[a,b],[c,d])=>{const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*
 /** Cracks in head coordinates: her tear line first, now a line of fire, then breaks that climb from the jaw. */
 const CRACKS=[[[-2.25,6.7],[-2.3,5.6],[-2.05,4.5],[-2.5,3.2]],[[3.9,4.4],[3.1,5.3],[3.35,6.2],[2.95,6.5]],[[1.5,12.4],[1.95,11.2],[1.5,10.5],[2.1,9.6]],[[-4.1,10.4],[-3.3,9.9],[-3.5,9.4]]];
 /** The fifth round: more of them, unlike left and right, all running towards the jaw. The first few are the quiet choice. */
-const TEAR=[[-2.25,6.7],[-2.3,5.7],[-2.05,4.9],[-2.35,3.6]],BREAKS=[[[1.1,12.4],[1.75,11.3],[1.4,10.5],[2.3,9.2],[2.45,8.5]],[[4.3,7.5],[3.6,6.5],[3.85,5.8],[3.1,5],[3.2,4.2]],[[-4.3,6.3],[-3.55,5.9],[-3.3,4.9]],[[-4.2,10.6],[-3.4,9.9],[-3.65,9.3]],
+export const TEAR=[[-2.25,6.7],[-2.3,5.7],[-2.05,4.9],[-2.35,3.6]],BREAKS=[[[1.1,12.4],[1.75,11.3],[1.4,10.5],[2.3,9.2],[2.45,8.5]],[[4.3,7.5],[3.6,6.5],[3.85,5.8],[3.1,5],[3.2,4.2]],[[-4.3,6.3],[-3.55,5.9],[-3.3,4.9]],[[-4.2,10.6],[-3.4,9.9],[-3.65,9.3]],
  [[1.75,11.3],[2.6,11.5],[3.2,11.2]],[[3.6,6.5],[2.9,6.1],[2.6,6.2]],[[1.2,3.5],[1.55,4.3],[1.35,4.9],[1.7,5.5]],[[-3.55,5.9],[-3.1,6.3]],[[-1.2,3.6],[-1.45,4.4]]],
  // on the sides of her head: how far behind the front, and the height
  SIDES={east:[[[0,7.5],[.7,8.3],[1.4,8],[2.2,9.2]],[[0,5.7],[.8,5.2],[1.2,4.2]]],west:[[[0,6.3],[.9,6.9],[1.5,6.3],[2.3,6.8]],[[0,10.6],[.8,9.9],[1.3,10.3]]]};
@@ -38,31 +38,33 @@ const sun=(front='north')=>(f,w,h,r)=>{const g=noise(w,h,r),ray=[...Array(40)].m
 /** The inside of the mouth: near black at the edge, dark red, white-hot deep in the throat. eclipse: the sun sits in it. */
 const maw=(eclipse=0)=>(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{if(f!='north')return[34,8,10,1];const X=((x+.5)/w-.5)*2,Y=((y+.5)/h-.52)*2,d=Math.hypot(X*(eclipse?w/h:1),Y)+(g[y*w+x]-.5)*.1;
  if(eclipse)return d<.42?[6,4,6,0]:d<.54?[...WHITE,1]:d<.66?[...RIM[1],1]:d<.85?[...RIM[3],1]:[52,10,12,1];return[...(d<.13?WHITE:d<.22?RIM[0]:d<.32?RIM[1]:d<.46?RIM[3]:d<.7?[96,18,18]:[46,10,13]),1]}};
-const metal=(f,w,h,r)=>(x,y)=>[...sh([122,119,127],f=='up'?1.15:x==0?1.1:.82),0];
+export const metal=(f,w,h,r)=>(x,y)=>[...sh([122,119,127],f=='up'?1.15:x==0?1.1:.82),0];
 
 /** The throat of the chosen head: a whole sun in the dark, so that the teeth stand out around it. */
 const gullet=R0=>(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{if(f!='north')return[34,8,10,1];const d=Math.hypot(((x+.5)/w-.5)*8.2,((y+.5)/h-.5)*8.2*h/w)+(g[y*w+x]-.5)*.16-R0;return d<0?[4,2,5,0]:d<.38?[...WHITE,1]:d<.56?[...RIM[1],1]:d<.75?[...RIM[3],1]:[...mix([46,10,13],[12,4,7],Math.min(1,(d-.75)/1.1)),1]}};
 /** A tooth of the chosen head: one clear wedge, dark red at the root and white-hot at the tip, one half redder. */
 const fang=side=>(f,w,h)=>f!='north'&&f!='south'?()=>NONE:(i,j)=>{const x=(i+.5)/w,o=(f=='north')==(side>0)?1-x:x,v=(j+.5)/h;if((v**.95-o)*w<0&&o*w>=1)return NONE;return[...(side>0?v<.72?WHITE:v<.86?RIM[1]:RIM[3]:v<.3?WHITE:v<.62?RIM[0]:v<.8?RIM[1]:RIM[3]),1]};
+/** The wilder teeth: the same wedge but narrow, with a dark root and one half redder, so that every one stands alone. */
+const wildFang=side=>(f,w,h)=>f!='north'&&f!='south'?()=>NONE:(i,j)=>{const x=(i+.5)/w,o=(f=='north')==(side>0)?1-x:x,v=(j+.5)/h;if((v**1.15-o)*w<0&&o*w>=1)return NONE;return side>0?[...(v<.6?WHITE:v<.76?RIM[0]:v<.88?RIM[3]:[52,12,14]),1]:[...(v<.2?WHITE:v<.55?RIM[1]:v<.76?RIM[3]:[44,12,14]),1]};
 const tusk=side=>(f,w,h)=>f!='north'&&f!='south'?()=>NONE:(i,j)=>{const x=(i+.5)/w,o=(f=='north')==(side>0)?1-x:x,v=(j+.5)/h,d=(v**.7-o)*w;return d<0&&o*w>=1?NONE:v<.3?[...WHITE,1]:d<1.1?[...(v<.7?WHITE:RIM[0]),1]:v<.42?[...RIM[1],1]:[...tone(o*w<1?.3:.08),0]};
-class Bride extends Dark{
+export class Bride extends Dark{
  /** Head coordinates of her model (x, height over the chin, depth) in the frame of this head. */
  pt(H,x,y,z){return H.at(x*Q,(y-6)*Q,(z-2)*Q)}
  part(H,x,y,z,w,h,d,mat,{rot=0,hd=2,rim=0}={}){this.box(new Frame(this.pt(H,x,y,z),H.x,H.y,H.z).turn(0,0,rot),[0,0,0],[w*Q,h*Q,d*Q],mat,{hd,rim})}
  skinPart(H,x,y,z,w,h,d,rot,part,torn){this.part(H,x,y,z,w,h,d,skin(x,y,w,h,rot,part,torn,this.cracks),{rot,hd:this.cracks?5:3})}
  /** A shard of a tooth: black, with white-hot edges. */
- shard(a,b,w,front){const f=Frame.along(a,b,front),l=len(sub(b,a));both(s=>this.box(f.turn(0,-s*32,0),[s*(w/4-.1),l/2,0],[w/2,l,.5],(this.cracks?fang:tusk)(s),{hd:3}))}
+ shard(a,b,w,front){const f=Frame.along(a,b,front),l=len(sub(b,a));both(s=>this.box(f.turn(0,-s*32,0),[s*(w/4-.1),l/2,0],[w/2,l,.5],(this.wild?wildFang:this.cracks?fang:tusk)(s),{hd:3}))}
  upper(H,torn,part){this.skinPart(H,0,10.7,.2,8.2,3.4,3,0,0,0);this.skinPart(H,0,7,.12,8.5,4,3,0,0,0);this.skinPart(H,0,2.95,-.06,2,4.5,2.6,0,part,torn);both(s=>this.skinPart(H,s*1.56,3.63,-.04+(s<0?.01:0),2.6,5.36,2.6,-s*36.7,part,torn));
   if(!this.cracks){this.skinPart(H,0,6.4,-1.75,.7,2.4,1.1,0,0,0);this.skinPart(H,0,5.45,-1.95,1.05,.9,1.6,0,0,0);return}
   // a profile: brow, a nose that rises from it in three steps, the upper lip, cheekbones
   for(const[y,h,w,z]of[[8,.8,.6,-1.65],[7.35,.7,.65,-1.9],[6.75,.7,.7,-2.15],[6.15,.7,.85,-2.4],[5.5,.75,1.15,-2.65],[5.05,.35,.8,-2.2],[4.35,.7,1.9,-1.8],[3.9,.4,1.6,-2]])this.skinPart(H,0,y,z/2-.2,w,h,-z-.4,0,0,0);
   both(s=>{this.skinPart(H,s*2.3,9,-1,2.9,.75,1.4,s*3,0,0);this.skinPart(H,s*3.05,5.85,-.95,1.9,1,1.3,-s*8,0,0)})}
  /** Her hair, parted in the middle and falling back, with the thin crown and the thorns. */
- locks(H,T,{wild=0,lamps=1}={}){this.part(H,0,7.8,4.5,9.4,10.6,5.2,hair,{rim:1});this.part(H,0,12.8,2.6,8.8,1.8,7.6,hair,{rim:1});
+ locks(H,T,{wild=0,lamps=1,back=1,fall=[-1,1]}={}){this.part(H,0,7.8,4.5,9.4,10.6,5.2,hair,{rim:1});this.part(H,0,12.8,2.6,8.8,1.8,7.6,hair,{rim:1});
   both(s=>{this.part(H,s*2.5,11.9,-1.5,5.4,1.7,1,hair,{hd:3,rot:-s*19});this.part(H,s*(this.cracks?4.5:4.3),this.cracks?11.1:10.2,this.cracks?.6:-.6,1.7,this.cracks?2.6:3.6,1.4,hair,{hd:3,rot:-s*9});this.part(H,s*5,6.4,4.4,1.7,12,2.6,hair,{rim:1,rot:s*2});
    // long locks: one before the shoulder, two that stream behind
-   const p=(x,y,z)=>this.pt(H,x,y,z),a=T.at(s*8.6,5,-5.5),b=T.at(s*9,-6,-7);this.ribbon([p(s*5.2,8,3.4),add(lerp(p(s*5.6,0,2.4),a,.4),[s*1.2,0,0]),a,b],[3.4,3.8,3,0],H.dir([s*.5,0,-1]),{edge:.45,tn:.35});
-   for(const[x,l,w]of[[1.8,19,5.4],[4.8,15,4.8]]){const c=p(s*x,10,6.4),d=p(s*x*1.35,3,9.6),e=add(d,T.dir([s*(x*.5+wild*3),-l*(1-wild*.75),4+wild*l*.9]));this.ribbon([c,d,e],[w*.8,w,0],H.dir([s*.3,0,1]),{edge:.6,tn:.3,point:.12})}
+   const p=(x,y,z)=>this.pt(H,x,y,z),a=T.at(s*8.6,5,-5.5),b=T.at(s*9,-6,-7);if(fall.includes(s))this.ribbon([p(s*5.2,8,3.4),add(lerp(p(s*5.6,0,2.4),a,.4),[s*1.2,0,0]),a,b],[3.4,3.8,3,0],H.dir([s*.5,0,-1]),{edge:.45,tn:.35});
+   if(back)for(const[x,l,w]of[[1.8,19,5.4],[4.8,15,4.8]]){const c=p(s*x,10,6.4),d=p(s*x*1.35,3,9.6),e=add(d,T.dir([s*(x*.5+wild*3),-l*(1-wild*.75),4+wild*l*.9]));this.ribbon([c,d,e],[w*.8,w,0],H.dir([s*.3,0,1]),{edge:.6,tn:.3,point:.12})}
    for(const[i,[u,v,w]]of[[[8,18,3],[14,26,1],[13,33,2]],[[11,14,6],[20,20,8],[27,28,7]],[[12,9,6],[21,10,6],[29,15,6]]].entries()){const A=p(s*3.8,11-i*1.8,4),U=p(s*u[0]*.9,u[1]*.92,u[2]),V=p(s*v[0]*.86,v[1]*.82,v[2]),Z=p(s*w[0]*.84,w[1]*.79,w[2]);this.bar(A,U,2.3,hair,{d:1.8,rim:2});this.bar(U,V,1.6,thorn);this.bar(V,Z,1,tip,{hd:2});this.bar(U,add(U,H.dir([s*1.5,8-i*2,-2])),.9,tip,{hd:2});if(lamps&&i==1)this.lamp(V,s<0?10:7,.95)}
    const L=[[1,12.4],[s<0?3.4:3.9,10],[4.1,6.8],[s<0?3.9:4.5,4.6]].map(([x,y],i)=>this.cracks?p(s*(4.7+(i==3?.25:0)),y-.3*i,2.4+i*.3):p(s*x,y,i&&i<3?-1.6:-1.5));for(let i=1;i<4;i++)this.bar(L[i-1],L[i],.55,hair,{hd:3,d:.4})});
   this.part(H,0,12.95,-1.1,8.6,.9,1,metal);for(const[x,h]of[[-3.4,3],[-1.8,5],[0,8],[1.8,5],[3.4,3]])this.bar(this.pt(H,x,13.2,-1),this.pt(H,x*1.22,13+h,-.6),.8,metal,{hd:2});this.part(H,0,12.2,-2.05,.7,1.5,.6,()=>()=>[176,34,42,1],{hd:3})}
@@ -75,8 +77,11 @@ class Bride extends Dark{
 const TEETH=[[1,2,.92,7.4,.1],[-1,2,.7,8.6,.14],[1,2,.3,4.6,.05],[-1,2,.05,5.6,.1],[1,1,.62,7.6,.1],[-1,1,.5,4,.1],[1,1,.1,3.6,.05],[-1,1,.02,5.8,.08]];
 const UPPER=[[-.6,3.4],[.9,5],[-2,5.6],[2.4,3.2],[-3.2,3.4],[3.6,4.4]];
 
+/** The teeth of the chosen head, above and below: place, length, lean to the side. First those of the fifth round, then wilder ones: long fangs beside the sun, broken ones between. */
+const TIDY=[[[-.65,1.2],[.7,1],[-1.75,1.9],[1.95,2.6],[3.05,4],[-2.85,3.5],[4,2.4],[-3.85,2.3]],[[.05,1],[1.15,1.4],[-1.1,1.2],[2.45,3.1],[-2.3,3.9],[3.55,3.6],[-3.4,3],[4.3,2.4]]],
+ WILD=[[[-.55,1.5,-.2],[.45,1,.1],[1.4,2.1,.45],[-1.5,2.4,-.5],[2.7,6.4,.5],[-2.75,7.4,-.1],[3.85,3.6,.5],[-3.8,3.2,-.3]],[[-.05,1.2,.3],[.95,1.9,.4],[-1.05,1.6,-.3],[1.95,3.1,.7],[-1.95,3,-.7],[3.45,7,.6],[-3.55,5.8,-.4]]];
 /** Her head on the frame H. kind 1 to 3, open 0 to 1. */
-function face(k,H,T,kind,open,o){const hinge=k.pt(H,0,5.6,2),low=(y,z)=>k.pt(H,0,y,z),upperTeeth=n=>{for(const[x,l]of UPPER.slice(0,n)){const a=k.pt(H,x,seam(x)+.5,-1.2);k.shard(a,add(a,H.dir([0,-l*(.5+open*.5),-.6])),2.6,H.dir([x*.1,0,-1]))}};k.face=k.pt(H,0,open||kind==4?4.4:6.4,-1);k.locks(H,T,o);
+export function face(k,H,T,kind,open,o){const hinge=k.pt(H,0,5.6,2),low=(y,z)=>k.pt(H,0,y,z),upperTeeth=n=>{for(const[x,l]of UPPER.slice(0,n)){const a=k.pt(H,x,seam(x)+.5,-1.2);k.shard(a,add(a,H.dir([0,-l*(.5+open*.5),-.6])),2.6,H.dir([x*.1,0,-1]))}};k.face=k.pt(H,0,open||kind>3?4.4:6.4,-1);k.locks(H,T,o);
  if(kind==1){// closed it is her face, with a thread of fire where it will tear. Open, the lower half splits and goes with the jaw
   k.upper(H,open?2:1,1);const W=new Frame(k.pt(H,0,5.6-open*3.6,2-open*.6),H.x,H.y,H.z).turn(-open*16,0,0);
   both(s=>{const G=open?new Frame(W.at(s*open*2.5*Q,0,-open*1.6*Q),W.x,W.y,W.z).turn(0,s*open*20,s*open*20):W,b=new Frame(G.at(0,.4*Q,0),G.x,G.y,G.z);
@@ -85,13 +90,13 @@ function face(k,H,T,kind,open,o){const hinge=k.pt(H,0,5.6,2),low=(y,z)=>k.pt(H,0
   else{k.jaw(W,[[4.6,-.4,.4],[5,-3,-2.4],[3.6,-5.4,-4.6],[.7,-6.4,-5.4]],{teeth:TEETH});k.box(H,[0,-5.2*Q,.9*Q],[7.6*Q,9*Q,1.4],maw(),{hd:2});upperTeeth(6);both(s=>k.bar(k.pt(H,s*4.2,5.8,.6),W.at(s*4.8*Q,-.8*Q,.2*Q),1.6,facet,{rim:1,d:2.4}))}}
  if(kind==2){const g=.5+open*.5;k.upper(H,2,1);const W=new Frame(k.pt(H,0,5.6-g*3.4,2-g*.4),H.x,H.y,H.z).turn(-g*24,0,0);k.jaw(W,[[4.7,0,.6],[5.6,-2.8,-2.6],[4.2,-5.4,-5.4],[.8,-6.6,-6.6]],{teeth:TEETH,w:2.5,d:3});k.box(H,[0,-(4.4+g*1.4)*Q,.1*Q],[8*Q,(6.4+g*3)*Q,1.4],maw(1),{hd:2});upperTeeth(6);
   both(s=>k.bar(k.pt(H,s*4.2,6,.8),W.at(s*4.7*Q,-.4*Q,.4*Q),1.8,facet,{rim:1,d:2.8}))}
- if(kind==4){// the jaw hangs straight under the upper teeth; the sun in the throat stays whole between the short front teeth
+ if(kind>3){// the jaw hangs straight under the upper teeth; the sun in the throat stays whole between the short front teeth
   const g=.5+open*.5,J=[[4.7,5.2,1],[4.95,2.5-g*1.8,.5],[3.8,-.3-g*2.8,-.45],[.7,-1.3-g*3.2,-1]],q=(s,i)=>k.pt(H,s*J[i][0],J[i][1],J[i][2]);k.upper(H,2,1);
   both(s=>{for(let i=1;i<4;i++)k.bar(q(s,i-1),q(s,i),[0,1.8,2.1,2.2][i],facet,{d:2.5,front:H.dir([s,0,0]),rim:1});k.ribbon([add(q(s,1),H.dir([s*1.3,-.6,1])),add(q(s,2),H.dir([s*1.4,-1.4,.9])),add(q(s,3),H.dir([-s*.4,-3,.4]))],[2,4,0],H.dir([s,-.5,-.4]),{edge:1,tn:.7,point:.12})});
   k.part(H,0,1-(g-.5)*1.9,-.35,8.2,8+(g-.5)*4,1,gullet(1.35+(g-.5)*.9),{hd:3});k.part(H,0,J[3][1]+.2,.6,6.6,.8,2.6,()=>()=>[60,12,14,1]);
   const edge=x=>{const a=Math.abs(x),i=a<J[3][0]?3:a<J[2][0]?2:1,u=i==3?0:(a-J[i+1][0])/(J[i][0]-J[i+1][0]);return lerp(J[Math.min(3,i+1)],J[i],u)[1]};
-  const row=(list,y,way)=>{for(const[x,l]of list){const a=k.pt(H,x,y(x),-1.95+Math.abs(x)**2*.09);k.shard(a,add(a,H.dir([-x*.05*l,way*l*Q*(1+(g-.5)*.5),.15*l])),1.35+l*.36,H.dir([x*.12,0,-1]))}};
-  row([[-.65,1.2],[.7,1],[-1.75,1.9],[1.95,2.6],[3.05,4],[-2.85,3.5],[4,2.4],[-3.85,2.3]],x=>seam(x)+.35,-1);row([[.05,1],[1.15,1.4],[-1.1,1.2],[2.45,3.1],[-2.3,3.9],[3.55,3.6],[-3.4,3],[4.3,2.4]],x=>edge(x)+.5,1)}
+  const row=(list,y,way)=>{for(const[x,l,lean=0]of list){const a=k.pt(H,x,y(x),-1.95+Math.abs(x)**2*(kind==5?.045:.09));k.shard(a,add(a,H.dir([-x*.05*l+lean,way*l*Q*(1+(g-.5)*.5),(kind==5?.03:.15)*l])),kind==5?Math.min(2.15,1.15+l*.2):1.35+l*.36,H.dir([x*.12,0,-1]))}};
+  const[up,low]=kind==5?WILD:TIDY;row(up,x=>seam(x)+.35,-1);row(low,x=>edge(x)+.5,1)}
  if(kind==3){// a crescent like her sickles cradles the face from ear to ear; its horns are the hinges
   const W=new Frame(k.pt(H,0,6-open*5.6,-.6-open*1.2),H.x,H.y,H.z).turn(-open*30,0,0),p=[],ws=[0,2.6,4.4,5.6,6,5.6,4.4,2.6,0],r=6.5;for(let i=0;i<=8;i++){const a=(-112+i*28)*R;p.push(W.at(Math.sin(a)*r*Q*(1+open*.06),-Math.cos(a)*r*Q*1.06,-Math.cos(a)*1.4*Q))}
   k.upper(H,open?2:0,open?1:0);k.ribbon(p.slice(0,5),ws.slice(0,5),W.dir([0,0,-1]),{fold:26,edge:1,tn:.6,over:.6});k.ribbon(p.slice(4),ws.slice(4),W.dir([0,0,-1]),{fold:26,edge:1,tn:.6,over:.6});
@@ -99,7 +104,7 @@ function face(k,H,T,kind,open,o){const hinge=k.pt(H,0,5.6,2),low=(y,z)=>k.pt(H,0
   if(open){k.box(H,[0,-5.6*Q,1*Q],[8*Q,9.6*Q,1.4],maw(),{hd:2});upperTeeth(4);both(s=>k.bar(k.pt(H,s*4.3,6,.6),W.at(s*5.6*Q,1.6*Q,0),1.5,facet,{rim:1,d:2}))}}}
 
 // ---- the body: hands are sickles, legs are long and those of a person on tiptoe, the train of her gown trails behind
-const POSE={
+export const POSE={
  rest:{hip:[0,33,10],waist:[0,38.6,8],chest:[0,49.4,-1],neck:[0,56,-8],head:[0,65,-14.5],turn:[-3,5,-6],foot:[[10,2,-7],[-10,2,9]],heel:[[0,6,6],[0,8,6]],pole:.5,hand:[[24,41,-18],[-23,42,-13]],arm:[-.1,.7]},
  swipe:{hip:[0,32,8],waist:[1,37.6,6],chest:[3,47,-5],neck:[4,54,-12],head:[5,62.5,-18],turn:[-4,-8,-9],foot:[[12,2,22],[-13,2,-12]],heel:[[0,9,5],[0,5,6]],pole:.5,hand:[[37,57,-15],[-24,40,6]],arm:[.2,1],strike:1},
  upper:{hip:[1,14,4],waist:[1,20.5,2.6],chest:[2,33,-2],neck:[2,42,-5],head:[2,52,-8],turn:[12,0,8],foot:[[6,-22,12],[-5,-26,14]],heel:[[0,9,4],[0,9,4]],pole:.3,hand:[[15,64,-16],[-20,16,-6]],arm:[.3,.8],strike:2},

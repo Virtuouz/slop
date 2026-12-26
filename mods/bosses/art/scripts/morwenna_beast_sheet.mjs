@@ -1,25 +1,27 @@
 // Sheets of the drafts for the eclipse beast. node morwenna_beast_sheet.mjs <dir> [overview|a|b|c...] draws the first round,
 // with [essence_overview|1|2|3...] the second, with [beast2_overview|a2|b2|c2...] the third,
-// with [beast4_overview|h1|h2|h3...] the fourth, with beast5 the fifth.
+// with [beast4_overview|h1|h2|h3...] the fourth, with beast5 the fifth, with [beast6_overview|beast6_a|beast6_b|beast6_c...] the sixth.
 // Flat views, so sizes are true. The burning outline is drawn as the game could draw it: every box of the black body once
 // more, a little larger, inside out and at full light, so that only what stands out behind the body is seen.
 import fs from'node:fs';
 import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{Model,stone}from'../../../mob-affixes/art/scripts/kit.mjs';
 import{build}from'./morwenna.mjs';import{RIM,stalker,mourner,leaper,slash}from'./morwenna_beast_ideas.mjs';
-import{vessel,wound,cut}from'./morwenna_essence_ideas.mjs';import{stalker2,mourner2,leaper2}from'./morwenna_beast2_ideas.mjs';import{unveiled,gate}from'./morwenna_beast4_ideas.mjs';
+import{vessel,wound,cut}from'./morwenna_essence_ideas.mjs';import{stalker2,mourner2,leaper2}from'./morwenna_beast2_ideas.mjs';import{unveiled,gate}from'./morwenna_beast4_ideas.mjs';import{woman}from'./morwenna_beast6_ideas.mjs';
 const RIMSIZE=.6,Q=2,RAD=Math.PI/180;
 const hash=(x,y,s=0)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+s;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 const turn=(a,p)=>{const[x,y,z]=p,c=Math.cos(a[1]*RAD),s=Math.sin(a[1]*RAD),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*RAD),S=Math.sin(a[0]*RAD);return[X,C*y-S*Z,S*y+C*Z]};
 const block=(u,v,n)=>{const e=((u%16)+16)%16<.7||((v%16)+16)%16<.7;return n*(e?.86:1)};
 const BG={day:{at:(u,v)=>v<0?[70,70,76].map(c=>c*(.94+hash(u/2,v/2)*.12)):[126-v*.16,136-v*.14,152-v*.1],lit:1.15},
  night:{at:(u,v)=>v<0?[14,12,17].map(c=>c*(.9+hash(u/2,v/2)*.2)):[17,16,25],lit:.26},
+ // only the outline: everything black before a pale ground
+ ink:{at:()=>[206,200,194],lit:1,ink:[14,12,14]},
  nether:{at:(u,v)=>{const n=hash(Math.floor(u/3),Math.floor(v/3),7)*.6+hash(Math.floor(u/9),Math.floor(v/9),8)*.4;if(v<0){const k=.7+n*.6;return[58*k,24*k,25*k]}return[52+n*10-v*.1,16+n*4,18+n*4]},lit:.5}};
 function draw(W,H,items,{yaw=180,pitch=7,scale=5,base=H-40,env='day'}){const E=BG[env],w=W*Q,h=H*Q,z=new Float32Array(w*h).fill(-1e9),im=new Float32Array(w*h*3),gy=base*Q;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)im.set(E.at((x/Q-W/2)/scale,(base-y/Q)/scale),(y*w+x)*3);const L=[.35,.8,.5],ln=Math.hypot(...L);
  const tri=(s,U,shade)=>{for(const t of[[0,1,2],[0,2,3]]){const[a,b,c]=t.map(i=>s[i]),[ua,ub,uc]=t.map(i=>U[i]),D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(D<=1e-6)continue;
   for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));y<=Math.min(h-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));x<=Math.min(w-1,Math.max(a[0],b[0],c[0]));x++){
    const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k]||e0*a[3]+e1*b[3]+e2*c[3]<-.05||e0*a[4]+e1*b[4]+e2*c[4]<0)continue;
-   const v=shade(e0*ua[0]+e1*ub[0]+e2*uc[0],e0*ua[1]+e1*ub[1]+e2*uc[1]);if(!v)continue;z[k]=d;im.set(v,k*3)}}};
+   const v=shade(e0*ua[0]+e1*ub[0]+e2*uc[0],e0*ua[1]+e1*ub[1]+e2*uc[1]);if(!v)continue;z[k]=d;im.set(E.ink??v,k*3)}}};
  for(const{m,x:ox=0,anim,k:K=1}of items){const far=m.cut??1e9;m.pose=anim?m.sample(anim,0):null;const pr=v=>{const r=turn([pitch,yaw],K==1?v:v.map(t=>t*K));return[(ox+r[0])*scale*Q+w/2,gy-r[1]*scale*Q,r[2],v[1],far-v[2]]},cs=m.bones.flatMap(b=>b.cubes);
   m.quads().forEach(({p,n,uv},i)=>{const nv=turn([pitch,yaw],n),li=(.5+.5*Math.max(0,(nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2])/ln))*E.lit,U=[[0,0],[1,0],[1,1],[0,1]];
    tri(p.map(pr),U,(a,b)=>{const o=((uv[1]+Math.min(uv[3]-1,Math.floor(b*uv[3])))*m.tw+uv[0]+Math.min(uv[2]-1,Math.floor(a*uv[2])))*4;if(m.tex[o+3]<128)return null;const G=m.glow[o+3]/255;return[0,1,2].map(j=>m.tex[o+j]*(li*(1-G)+G*1.05))});
@@ -46,7 +48,7 @@ for(const n of['a','b','c'])if(want(n)||want('overview'))for(const p of['rest','
 const across=(yaw,p)=>Math.cos(yaw*RAD)*p[0]+Math.sin(yaw*RAD)*p[2];
 /** The thing in the middle of the picture, whatever side it is seen from, with a player on the left of it. */
 const span=(m,yaw)=>{const X=m.quads().flatMap(q=>q.p.map(p=>across(yaw,p)));return[X.reduce((a,b)=>Math.min(a,b)),X.reduce((a,b)=>Math.max(a,b))]};
-const cell=(W,H,label,m,o,{extra=[],gap=12,lab=5}={})=>{const all=[m,...extra].map(e=>span(e,o.yaw)),s=[Math.min(...all.map(a=>a[0])),Math.max(...all.map(a=>a[1]))],left=s[0]-(gap+15),x=-(left+s[1])/2,top=m.bounds()[1][1]*Math.cos(o.pitch*RAD)+Math.max(0,m.bounds()[2][1])*Math.sin(o.pitch*RAD),fit=Math.min(W/(s[1]-left+6),label&&/^(essence|beast2|beast4)/.test(m.id)&&o.base>100?(o.base-56)/top:99);if(o.scale>fit){console.log('smaller',label,fit.toFixed(2));o={...o,scale:fit}}const it=[{m,x},...extra.map(e=>({m:e,x}))];if(gap!=null)it.push({m:P,x:s[0]+x-gap-7});const c=draw(W,H,it,o);if(label)text(c,label,16,16,lab);return c};
+const cell=(W,H,label,m,o,{extra=[],gap=12,lab=5}={})=>{const all=[m,...extra].map(e=>span(e,o.yaw)),s=[Math.min(...all.map(a=>a[0])),Math.max(...all.map(a=>a[1]))],left=s[0]-(gap+15),x=-(left+s[1])/2,top=m.bounds()[1][1]*Math.cos(o.pitch*RAD)+Math.max(0,m.bounds()[2][1])*Math.sin(o.pitch*RAD),fit=Math.min(W/(s[1]-left+6),label&&/^(essence|beast2|beast4|beast6)/.test(m.id)&&o.base>100?(o.base-56)/top:99);if(o.scale>fit){console.log('smaller',label,fit.toFixed(2));o={...o,scale:fit}}const it=[{m,x},...extra.map(e=>({m:e,x}))];if(gap!=null)it.push({m:P,x:s[0]+x-gap-7});const c=draw(W,H,it,o);if(label)text(c,label,16,16,lab);return c};
 for(const n of['a','b','c'])if(want(n)){const m=get(n,'rest'),s=get(n,'swipe'),sl=slash(s.slash),W=960,[H,A]={a:[520,620],b:[680,760],c:[610,760]}[n],N=720,o={scale:5.6,base:H-70,pitch:7},low={...o,yaw:205,base:N-90};
  const title=draw(W*3,120,[],{base:-1e6,env:'night',scale:1});text(title,`${D[n][0]} - ${D[n][2]}`,24,18,8);text(title,`${size(m)}. PLAYER 1.8`,24,78,5,[226,150,120]);
  compose(`${dir}beast_${n}.png`,W*3,120+H+A+N+20,[[title,0,0],
@@ -119,3 +121,21 @@ if(want('beast5')){const N=(p,open,strong=1)=>Object.assign(unveiled(4,p,open,st
   [cell(W,H,'FRONT',r,{...o,yaw:180}),0,Y+10],[cell(W,H,'SIDE',r,{...o,yaw:270}),W,Y+10],[cell(W,H,'BACK',r,{...o,yaw:0}),W*2,Y+10],[cell(W,H,'THREE QUARTER',a,{...o,yaw:216,pitch:10}),W*3,Y+10],
   [cell(W*2,H,'SWIPE WITH ITS SLASH',s,{...o,yaw:200,pitch:20,base:H-190},{extra:[slash(s.slash)]}),0,Y+20+H],[cell(W,H,'UPPERCUT OUT OF THE POOL',u,{...o,yaw:212,pitch:14,base:H-130},{extra:[slash(u.slash),gate('pool')]}),W*2,Y+20+H],[cell(W,H,'DASH OUT OF THE PORTAL',d,{...o,yaw:218,pitch:20,base:H-150},{extra:[slash(d.slash),gate('portal')]}),W*3,Y+20+H],
   [cell(W,H,'WEAK STATE',w,{...o,yaw:212,pitch:14,base:H-130}),0,Y+30+H*2],[cell(W,H,'NIGHT',r,{...o,yaw:205,env:'night'}),W,Y+30+H*2],[cell(W,H,'NETHER',a,{...o,yaw:205,env:'nether'}),W*2,Y+30+H*2],[small,W*3,Y+30+H*2]])}
+
+// ---- the sixth round: the woman in the body. The gown, the hands, and both
+const B6={a:['A - THE GOWN','HER WEDDING DRESS HAS BURNED INTO HER'],b:['B - THE HANDS','THE SCYTHES GREW OUT OF THE ARMS OF A WOMAN'],c:['C - GOWN AND HANDS','THE DRESS FOR THE OUTLINE, THE HANDS UP CLOSE']},all6={},six=(n,p,open)=>all6[n+p+open]??(all6[n+p+open]=Object.assign(woman(n,p,open),{faint:p=='weak',cut:p=='dash'?27:undefined}));
+/** A close up of a point of the model. */
+const close=(m,p,w,h,yaw,env,label,k,pitch=0,lift=.5,lab=5)=>{const f=turn([pitch,yaw],p),c=draw(w,h,[{m,x:-f[0]}],{yaw,pitch,scale:k,base:h*lift+f[1]*k,env});text(c,label,14,14,lab);return c};
+for(const n of['a','b','c'])if(want('beast6_'+n)){const r=six(n,'rest',.3),a=six(n,'rest',1),s=six(n,'swipe',1),u=six(n,'upper',1),d=six(n,'dash',1),w=six(n,'weak',.5),y=six(n,'pray',.3);
+ for(const[p,m]of Object.entries({rest:r,swipe:s,upper:u,dash:d,weak:w,pray:y}))console.log('beast6_'+n,p,JSON.stringify(m.bounds()),'cubes',m.bones[0].cubes.length,'rim',m.bones[0].cubes.filter(c=>c.rim).length,'rows',m.used,p=='rest'?JSON.stringify(m.count):'');
+ const W=900,H=780,G=760,o={scale:7.6,base:H-80,pitch:6},title=draw(W*4,120,[],{base:-1e6,env:'night',scale:1});text(title,`${B6[n][0]} - ${B6[n][1]}`,24,18,8);text(title,`${size(r)}. PLAYER 1.8`,24,78,5,[226,150,120]);
+ const hand=i=>r.hands?.[i]??r.elbow[i],Y=130+H,small=draw(W,H,[],{base:-1e6,env:'night'}),hw=W/2-4,hh=Math.floor((H-16)/3);['day','night','nether'].forEach((env,i)=>{put(small,far(hw,hh,'30 BLOCKS',r,env),0,i*(hh+8));put(small,close(r,add3(r.face,[0,-14,0]),hw,hh,205,env,'10 BLOCKS',4.6,3,.5,4),hw+8,i*(hh+8))});
+ compose(`${dir}beast6_${n}.png`,W*4,Y+G+10+H*3+30,[[title,0,0],[cell(W,H,'FRONT',r,{...o,yaw:180}),0,120],[cell(W,H,'SIDE',r,{...o,yaw:270}),W,120],[cell(W,H,'BACK',r,{...o,yaw:0}),W*2,120],[cell(W,H,'THREE QUARTER',r,{...o,yaw:216,pitch:10}),W*3,120],
+  [close(r,r.chest,W,G,196,'day',n=='b'?'NECK AND WAIST':'BODICE',19,4),0,Y],[close(r,hand(0),W,G,205,'day',n=='a'?'SLEEVE AND BLADE':'HAND, THE BLADE BREAKS OUT',21,8,.4),W,Y],[close(r,hand(1),W,G,190,'day',n=='a'?'THE OTHER ARM':'HAND, FUSED TO THE BLADE',21,8,.4),W*2,Y],[close(r,r.face,W/2-4,G,180,'day','MOUTH',25),W*3,Y],[close(a,r.face,W/2-4,G,214,'nether','OPEN',25),W*3+W/2+4,Y],
+  [cell(W*2-8,H,'STILL - THE SCYTHES FOLDED AS IF IN PRAYER',y,{...o,scale:9,yaw:192,pitch:8,base:H-90}),0,Y+G+10],[cell(W,H,'STILL, NIGHT',y,{...o,scale:9,yaw:222,pitch:8,env:'night'}),W*2,Y+G+10],[cell(W,H,'WEAK STATE',w,{...o,yaw:212,pitch:14,base:H-130}),W*3,Y+G+10],
+  [cell(W*2-8,H,'SWIPE WITH ITS SLASH',s,{...o,yaw:200,pitch:20,base:H-190},{extra:[slash(s.slash)]}),0,Y+G+20+H],[cell(W,H,'UPPERCUT OUT OF THE POOL',u,{...o,yaw:212,pitch:14,base:H-130},{extra:[slash(u.slash),gate('pool')]}),W*2,Y+G+20+H],[cell(W,H,'DASH OUT OF THE PORTAL',d,{...o,yaw:218,pitch:20,base:H-150},{extra:[slash(d.slash),gate('portal')]}),W*3,Y+G+20+H],
+  [cell(W,H,'NIGHT',r,{...o,yaw:205,env:'night'}),0,Y+G+30+H*2],[cell(W,H,'NETHER',a,{...o,yaw:205,env:'nether'}),W,Y+G+30+H*2],[cell(W,H,'OUTLINE',r,{...o,yaw:205,env:'ink'}),W*2,Y+G+30+H*2],[small,W*3,Y+G+30+H*2]])}
+function add3(a,b){return a.map((v,i)=>v+b[i])}
+if(want('beast6_overview')){const M=build(),old=Object.assign(unveiled(4,'rest',0)),s=5.7,H=800,W=3300,row=(env,yaw,label)=>{const it=[],mids=[];let x=0;for(const[l,m,anim]of[['BRIDE',M,'idle'],['PLAYER',P],['ROUND 5',old],...['a','b','c'].map(n=>[B6[n][0],six(n,'rest',.3)])]){const a=anim?[-54,54]:span(m,yaw);it.push({m,x:x-a[0],anim});mids.push([l,x+(a[1]-a[0])/2]);x+=a[1]-a[0]+18}const tot=x-18;it.forEach(i=>i.x-=tot/2);if(tot*s>W-20)throw Error('too wide '+tot*s);
+ const c=draw(W,H,it,{yaw,pitch:6,scale:s,base:H-90,env});for(const[l,p]of mids)text(c,l,Math.round(W/2+(p-tot/2)*s-l.length*10),H-40,5);text(c,label,24,24,7);return c},title=draw(W,120,[],{base:-1e6,env:'night',scale:1});text(title,'MORWENNA UNCHAINED - THE WOMAN IN THE BODY, ONE SCALE',24,36,9);
+ compose(dir+'beast6_overview.png',W,120+(H+10)*5,[[title,0,0],[row('day',180,'FRONT'),0,120],[row('day',213,'THREE QUARTER'),0,130+H],[row('day',0,'BACK'),0,140+H*2],[row('ink',180,'OUTLINE, FRONT'),0,150+H*3],[row('ink',213,'OUTLINE, THREE QUARTER'),0,160+H*4]])}
