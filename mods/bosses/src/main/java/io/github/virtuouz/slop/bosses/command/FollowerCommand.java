@@ -8,7 +8,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
-/** {@code /slop_bosses followers}: those of the nearest boss. */
+/** {@code /slop_bosses followers} and {@code called}: those of the nearest boss. */
 final class FollowerCommand {
     private FollowerCommand() {}
 
@@ -20,6 +20,29 @@ final class FollowerCommand {
                 })
                 .then(change("defeat", (boss, number) -> boss.followers().defeat(number)))
                 .then(change("revive", (boss, number) -> boss.followers().reviveNow(number)));
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> called() {
+        return Commands.literal("called")
+                .executes(context -> called(context.getSource(), false))
+                .then(
+                        Commands.literal("end")
+                                .executes(context -> called(context.getSource(), true)));
+    }
+
+    private static int called(CommandSourceStack source, boolean end) {
+        Boss boss = BossCommand.nearest(source);
+        if (boss == null) {
+            return 0;
+        }
+        if (end) {
+            boss.followers().called().end();
+        }
+        boss.followers()
+                .called()
+                .describe()
+                .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> change(
