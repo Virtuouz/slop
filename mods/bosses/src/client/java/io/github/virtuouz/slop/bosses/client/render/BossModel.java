@@ -94,6 +94,10 @@ final class BossModel extends GeoModel<BossAnimatable> {
     @Override
     public void setCustomAnimations(
             BossAnimatable animatable, long id, AnimationState<BossAnimatable> state) {
+        // First: even a dying one's hands have to let go of what they pointed at.
+        if (state.getData(DataTickets.ENTITY) instanceof Boss boss) {
+            Aim.apply(this, boss, files.drawScale(), state.getPartialTick());
+        }
         // Bosses and their followers, not the further models in an arena.
         if (!(state.getData(DataTickets.ENTITY) instanceof LivingEntity living)
                 || living.isDeadOrDying()
