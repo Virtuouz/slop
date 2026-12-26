@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -46,6 +47,7 @@ public final class BiomeCommands {
                                 .requires(source -> source.hasPermission(2))
                                 .then(literal("check").executes(c -> check(c.getSource())))
                                 .then(literal("list").executes(c -> list(c.getSource())))
+                                .then(literal("here").executes(c -> here(c.getSource())))
                                 .then(
                                         literal("map")
                                                 .executes(c -> map(c.getSource(), USUAL_SIZE))
@@ -61,6 +63,11 @@ public final class BiomeCommands {
 
     private static int list(CommandSourceStack source) {
         return say(source, BiomeList.lines(source.getServer()));
+    }
+
+    private static int here(CommandSourceStack source) {
+        return say(
+                source, Here.lines(source.getLevel(), BlockPos.containing(source.getPosition())));
     }
 
     private static int say(CommandSourceStack source, List<String> lines) {
