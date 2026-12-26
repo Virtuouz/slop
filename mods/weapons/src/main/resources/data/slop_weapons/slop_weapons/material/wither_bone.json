@@ -1,0 +1,8 @@
+{
+  "items": "slop_weapons:wither_bone",
+  "family": "slop_core:bone",
+  "level": 7,
+  "durability": 1200,
+  "color": "#4A4744",
+  "swap_cost": 2
+}

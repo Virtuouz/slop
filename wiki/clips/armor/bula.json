@@ -1,0 +1,16 @@
+{
+  "still": "bula.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/bula.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/CallHorse.java",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/PaleHorse.java",
+    "mods/armor/src/main/resources/assets/slop_armor/textures/entity/pale_horse.png"
+  ],
+  "fingerprint": "855b4fec6ed5a930",
+  "video": "bula.mp4",
+  "asset": "aa08831a444383ed.mp4",
+  "sha256": "aa08831a444383ed643b6861508d38a1e115f53981404085922f43d3f527c958"
+}

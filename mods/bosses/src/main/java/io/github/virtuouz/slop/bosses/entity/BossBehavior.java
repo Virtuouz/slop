@@ -120,14 +120,6 @@ public class BossBehavior {
         return ParticleTypes.SOUL_FIRE_FLAME;
     }
 
-    /**
-     * Whether the pause after a hit is each attacker's own, so that nobody's blow stands in the way
-     * of another's.
-     */
-    public boolean pausesForEach() {
-        return false;
-    }
-
     /** What counts for a group that fights it, given the config's rules for all bosses. */
     public GroupRules rules(Boss boss, GroupRules usual) {
         return usual;

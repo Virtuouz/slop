@@ -7,14 +7,21 @@ Frater 474 and Bula have their models.
 - With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
+- Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
+  material. Needs Slop Core 0.30.0.
+- An armor trim for each of the six bosses, with a smithing template that can be copied for six diamonds and a
+  netherite ingot. One in four of a boss's loot bags holds its template. With Slop Armor each does something.
 - Bosses can call creatures into their fight: in waves, out of a portal that players can destroy or out of
   the ground. What comes, how it moves and what it does are data files. The placeholder boss shows it;
-  no other boss does it yet. New commands `/slop_bosses called` and `called end`. Needs Slop Core 0.29.0.
+  no other boss does it yet. Each further player adds 50% to a wave and to a portal's health. New commands `/slop_bosses called` and `called end`. Needs Slop Core 0.29.0.
 - A creative tab with a spawn egg for each boss.
 - A boss drops one set of loot, for whoever takes it, and everyone who took part gets a loot bag of their
   own. What is in it is luck. This replaces the set of drops for everyone with 10% of the damage
   (`reward_min_damage_percent`), which is taken out of older configs. New setting `weapon_drop_percent`.
   Needs Slop Core 0.28.0.
+- On every boss the blows of several players all count. Before, one player's hit blocked everybody's
+  for half a second. Each further player adds 50% health to a boss, to Bula and with Slop Combat too.
+  Config version 2: a file that still has 75 there with Slop Combat gets 50.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as
   Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.
@@ -83,6 +90,11 @@ Frater 474 and Bula have their models.
   hole and opens, and a beam 64 blocks wide falls out of it over most of the End's main island. It
   clears what players built there, chests included. The shadows of the obsidian towers and the
   island's rim are safe. Then she comes down. `config/slop_bosses_arrival.json` switches it off.
+- A shard of the sky calls Celophane back: used twice on the End's exit portal, after a warning to
+  everyone on the island. One lies there after her first visit, also in worlds whose dragon died long
+  ago, she leaves one when she is defeated, and the one that was used comes back after a lost fight. After a
+  won one she rests for a day of the game: `celophane_pause_days` in `config/slop_bosses_arrival.json`.
+- When nobody who fought her is left, Celophane goes back behind the sky if she came by herself or was called.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.

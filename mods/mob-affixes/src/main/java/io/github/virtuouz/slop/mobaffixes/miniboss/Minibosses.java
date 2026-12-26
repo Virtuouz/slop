@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.miniboss;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
@@ -58,6 +59,9 @@ public final class Minibosses {
         BossMemory.register();
         KillLog.register();
         BossStagger.register();
+        GearSource.strongMobs(mob ->
+                mob instanceof Mob affixed
+                        && AffixedMobs.get(affixed).tier().compareTo(Tier.DIAMOND) >= 0);
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob) {
                 load(level, mob);

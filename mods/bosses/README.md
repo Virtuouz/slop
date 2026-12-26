@@ -51,15 +51,16 @@ is safe. So is the ground beyond the border, toward the northern and southern ri
 one of them can be reached on foot in the time of the warning. A wall of obsidian of your own shelters
 too, and goes when the beam is over.
 
-- A world whose dragon had already died when the mod was installed never gets this visit, and no
-  later dragon brings it.
+- A world whose dragon had already died when the mod was installed never gets this visit by itself,
+  and no later dragon brings it. A [shard of the sky](#calling-her-back) lies there instead.
 - All of the island is cleared, also what stands where nobody is: its chunks are loaded while her
   scene plays.
 - While nobody is on the island, the scene waits. It goes on after a restart; a beam charges anew.
   A beam that struck down everyone there has had its turn: whoever comes back finds her coming down.
 - A dragon that is being summoned or lives holds her beam back. She watches it from behind the hole.
 - To switch it off: `celophane_after_first_dragon` in `config/slop_bosses_arrival.json`. A first
-  dragon that dies while it is off stays without a visit. It doesn't hold back what calls her later.
+  dragon that dies while it is off stays without a visit. It doesn't hold back the shard, which then
+  lies on the island for whoever wants her to come.
 - What the reset removes follows [its settings](#arena-reset); with `mode` `off` she comes and
   clears nothing.
 - `/slop_bosses scene stop` calls it off for good, before the beam or after.
@@ -70,6 +71,34 @@ as slow as the first, but she comes down before she strikes, and fires from her 
 shelter from that one too, on the side away from her. Played by command the scenes clear nothing, and
 leave a Celophane behind. For developers: `CelophaneArrival.call(end)` summons her again.
 
+### Calling her back
+
+A **shard of the sky** (`slop_bosses:sky_shard`) is the only way to call her again. Use it on the
+bedrock of the exit portal. Everyone on the island is then warned what will be lost and that her light
+kills. Use it a second time within 10 seconds, and it flies back to the sky, which breaks. Holding the
+button down is one use. After a restart it asks anew.
+
+- **Where it comes from.** One lies south of the exit portal after her first visit, and she leaves one
+  when she is defeated, whatever the size of the group. In a world whose dragon had died before the
+  mod was there, one lies there as soon as someone comes to the island. She then comes as she does the
+  first time, with the beam out of the sky.
+- **After a lost fight.** When nobody who fought her is left for as long as `calm_seconds` in
+  `config/slop_bosses.json`, she rises and is gone, and the shard that called her lies by the portal
+  again. So does it if an operator stops her scene.
+- **It is refused,** with the reason, anywhere else, while a dragon lives or is being summoned, while
+  she is coming or there, while the island is being cleared, and for a day of the game (20 minutes)
+  after she was defeated: `celophane_pause_days` in `config/slop_bosses_arrival.json`. A lost fight
+  needs no pause.
+- **It can't get lost.** It doesn't burn, blow up or despawn, can't be put into shulker boxes or
+  bundles, and one that falls out of the world lies by the exit portal again. An operator can `/give`
+  another.
+
+What calls whom is a file, `data/<namespace>/slop_calling/<name>.json`, here
+[`celophane.json`](src/main/resources/data/slop_bosses/slop_calling/celophane.json): the boss, the
+item, the blocks that answer to it, where it lies when it comes back, the scene, another for the first
+visit, the seconds to confirm, and how far off players are warned. A further boss needs an item of the
+class `CallingItem` and a `Callee`, which says what stands in the way and what will be lost.
+
 ## Spawn eggs
 
 The creative tab "Slop Bosses" has an egg for each boss but the placeholder. It summons the boss as
@@ -77,6 +106,18 @@ the command does, turned towards you, if there is room for its own box (its furt
 counted); otherwise you keep the egg. Mob spawners and dispensers don't take these eggs, and there is
 no way to get one in survival. The middle button on a boss picks its egg. An egg is a creative tool
 like the command, so it never asks a [gate](#the-order-of-our-world).
+
+## Armor trims
+
+Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula each have an armor trim, with a smithing template
+`slop_bosses:<boss>_armor_trim_smithing_template`. They work as the game's own trims do, in any material, but
+part of each keeps the boss's own colors. A template, six diamonds and a netherite ingot make two.
+
+On their own they are only a look. With Slop Armor each does something; its README has the numbers.
+
+One in four of a boss's [loot bags](#configuration) holds its template. For a look, there are the creative tab and
+`/give @s slop_bosses:morwenna_armor_trim_smithing_template`. The pictures are written by
+`node mods/bosses/art/scripts/trims.mjs`, and `trims_sheet.mjs` beside it shows them on armor.
 
 ## The order of our world
 
@@ -154,7 +195,9 @@ caster.
 - At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%). She takes 4.5 seconds for
   it, in which she doesn't attack. If she is in her weak state she stays in her bow.
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
-- Each further player who has hurt it adds 50% health (75% with Slop Combat), up to four.
+- After a hit there is the game's pause of half a second, but each player has it for themselves, so
+  nobody's blow blocks another's. A player's weapons, shots and pets share one.
+- Each further player who has hurt it adds 50% health, up to four.
 - It drops one set of loot for whoever takes it. Everyone who took part, which is who hurt it or its
   followers or was hurt by them, also gets a [loot bag](../../core/README.md#loot-bags) of their own.
 - It never despawns. When nobody is left for 30 seconds it heals and goes back to its place.
@@ -217,10 +260,9 @@ each one for its attack.
   nothing solid is between them and the cross after 2.2 seconds, their body [fights for
   him](POSSESSION.md).
 
-Between two attacks he sinks to 2.5 blocks, where a sword reaches his cloud. With several players each has
-their own half second of pause after a hit, so all their blows count, and his health grows by 100 %
-for each player after the first, instead of the usual 50 %. These
-numbers are under `boss` in his file.
+Between two attacks he sinks to 2.5 blocks, where a sword reaches his cloud. His health grows by
+50 % for each player after the first, whatever `group` says for the other bosses. These numbers are
+under `boss` in his file.
 
 While he hovers, arrows, tridents, potions and spells glance off his crust, with sparks and a dull
 sound, and are worth half (`shot_worth`). While he kneels or is weak they
@@ -466,6 +508,7 @@ What one player alone gets on average, with Slop Weapons:
 | Enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
 | Weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
 | Netherite ingot | 0 | 0 | 0.05 | 0.05 |
+| Its smithing template | 0 | 0 | 0.25 | 0.25 |
 | Bula: enchanted book | 1 | 0.5 | 0.5 | 1 |
 | Bula: bottles o' enchanting | 12 | 6 | 6 | 12 |
 | Frater 474 instead: diamonds | 3 | 1.5 | 1.5 | 3 |
@@ -794,7 +837,7 @@ unloaded or the server restarts. No code is needed for any of it.
     "farthest": 12,
     "portal": {"health": 60, "health_per_player": 50, "width": 2.4, "height": 3,
       "rim": "#ff6a1e", "takes_them_along": true},
-    "waves": {"count": 0, "seconds": 5, "per_player": 60, "per_wave": 25,
+    "waves": {"count": 0, "seconds": 5, "per_player": 50, "per_wave": 25,
       "at_once": 14, "at_once_per_player": 6},
     "most_sources": 1,
     "rest_seconds": 20,

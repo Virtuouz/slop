@@ -25,16 +25,17 @@ function dye({ color, fleck, light = '#A84CF4' }) {
 /**
  * Lays the chosen parts over each other.
  * @param kit the layers of one kind of weapon, each as x, y, color and thickness of its pixels in a row
- * @param choice `tier` from 1 to 5, `material`, `handleMaterial` if the handle's is another,
+ * @param choice `form` from 1 to 5, as its rarity says, `material`, `handleMaterial` if the handle's is another,
  *   and `blade`, `handle` and `named` if they are to be seen
  * @returns {{size: number, colors: Uint8ClampedArray, depths: Uint8Array}}
  */
-export function compose(kit, { blade, handle, material, handleMaterial, tier, named }) {
+export function compose(kit, { blade, handle, material, handleMaterial, form, named }) {
   const { size } = kit, colors = new Uint8ClampedArray(size * size * 4), depths = new Uint8Array(size * size);
   const ofHead = kit.materials[material], ofGrip = kit.materials[handleMaterial || material], head = dye(ofHead), grip = dye(ofGrip);
   // Some materials have pictures of their own.
   const own = (part, { family }) => part && (part.families?.[family] || part);
   const top = own(kit.blades[blade], ofHead), haft = own(kit.handles[handle], ofGrip), at = haft?.at || [0, 0];
+  const drawn = part => (part.forms ? part.forms[form - 1] : part.layer);
   const lay = (layer, color, [dx, dy] = [0, 0]) => {
     for (let i = 0; i < (layer || []).length; i += 4) {
       const x = layer[i] + dx, y = layer[i + 1] + dy;
@@ -43,12 +44,12 @@ export function compose(kit, { blade, handle, material, handleMaterial, tier, na
       depths[y * size + x] = layer[i + 3];
     }
   };
-  const grown = top?.growth[tier - 1], held = haft?.growth?.[tier - 1];
+  const grown = top?.growth[form - 1], held = haft?.growth?.[form - 1];
   if (grown) lay(grown[0], head, at);
   if (held) lay(held[0], grip);
-  if (haft) lay(haft.layer, grip);
+  if (haft) lay(drawn(haft), grip);
   if (held) lay(held[1], grip);
-  if (top) lay(top.layer, head, at);
+  if (top) lay(drawn(top), head, at);
   if (grown) lay(grown[1], head, at);
   if (named) lay(kit.named[named].layer, head, at);
   return { size, colors, depths };
@@ -95,7 +96,7 @@ export function model({ size, colors, depths }, upright) {
   return { t: [size, size], b: [{ p: -1, o: [0, 0, 0], ...(upright ? { r: [0, 0, -45] } : {}), c: boxes }], a: {} };
 }
 
-/** Everything the 3D view and the small pictures need for one choice. */
+/** Everything the 3D view and the small pictures need for one choice. Its `tier` is how large it is held. */
 export function forge(kit, choice, upright = true) {
   const picture = compose(kit, choice);
   return { model: model(picture, upright), look: { scale: kit.held[choice.tier - 1] }, picture };

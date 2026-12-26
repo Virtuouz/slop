@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.impl.FactRules;
 import io.github.virtuouz.slop.core.impl.GateRules;
 import io.github.virtuouz.slop.core.impl.SlopCommand;
 import io.github.virtuouz.slop.core.impl.combat.JumpUses;
+import io.github.virtuouz.slop.core.impl.combat.RollDashes;
 import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
@@ -34,6 +35,7 @@ public final class SlopCore implements ModInitializer {
         EffectQueue.register();
         ServerJobs.register();
         JumpUses.register();
+        RollDashes.register();
         BenchTabs.register();
         Bags.register();
         // For mods that don't use the core.

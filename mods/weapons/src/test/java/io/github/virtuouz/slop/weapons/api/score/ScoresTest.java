@@ -220,7 +220,13 @@ class ScoresTest {
         EffectShare broken = EffectShare.rolled(Double.NaN, Price.perUnit(1));
         List<String> log = new ArrayList<>();
         WeaponStats stats =
-                Scores.buildOrPlain(SETTINGS, 0.9, HAMMER, List.of(), List.of(broken), log::add);
+                Scores.buildOrPlain(
+                        SETTINGS,
+                        SETTINGS.curve().budget(0.9),
+                        HAMMER,
+                        List.of(),
+                        List.of(broken),
+                        log::add);
         assertEquals(plain(0, HAMMER), stats);
         assertEquals(1, log.size());
         assertTrue(log.getFirst().startsWith("effect share"), log.getFirst());
