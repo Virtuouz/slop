@@ -33,7 +33,7 @@ record SeenArm(int x, boolean shaft) {
     // How far an elbow may rise from there, or go away from the eyes.
     private static final double HIDDEN = 0.06;
     // How much it counts that the elbow stays on its own side.
-    private static final double SIDE = 60;
+    private static final double SIDE = 160;
     // How much it counts that the arm comes from the shoulder.
     private static final double HOME = 2;
     // How much it counts that the arm stays out of the way of the eyes.

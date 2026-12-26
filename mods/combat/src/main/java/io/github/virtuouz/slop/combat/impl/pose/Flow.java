@@ -101,7 +101,7 @@ public final class Flow {
                 edges.add(new Edge(weapon, blade, holds, edge, attacks));
             }
         }
-        forearms.addAll(Forearm.all(curves, this::drawn, stance, before == null));
+        forearms.addAll(Forearm.all(curves, this::drawn, stance, before == null ? -press : -1.0E9));
     }
 
     private void lead(Channel channel, double ticks) {

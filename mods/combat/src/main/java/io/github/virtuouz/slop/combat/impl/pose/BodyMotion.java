@@ -24,6 +24,7 @@ public final class BodyMotion {
 
     private static final double BLEND = 2.5;
     private static final double SEAM = 5;
+    private static final double ARMS = 5;
     private static final double EVEN = 3;
     // How long the weapon waits, drawn back, for an attack that was asked for.
     private static final double WAITS = 3;
@@ -484,7 +485,8 @@ public final class BodyMotion {
      * @param swing how far it is, 0 to 1
      */
     public static void tap(double[] pose, double swing) {
-        double how = Math.sin(Math.PI * Math.sqrt(Math.clamp(swing, 0.0, 1.0)));
+        // Quicker there than back, as in the game, but without its jerk as it begins.
+        double how = smooth(Math.sin(Math.PI * Math.pow(Math.clamp(swing, 0.0, 1.0), 0.7)));
         pose[Channel.HAND.at() + 1] += 3 * how;
         pose[Channel.HAND.at() + 2] += 5 * how;
         pose[Channel.TURN.at() + 1] -= 14 * how;
@@ -529,7 +531,11 @@ public final class BodyMotion {
         double[][] was = {pose(now), pose(now + LITTLE), pose(now + 2 * LITTLE)};
         to.run();
         double[][] is = {aimed(now), aimed(now + LITTLE), aimed(now + 2 * LITTLE)};
-        leftover = new Leftover(was, is, LITTLE, now, Math.max(0.5, ticks));
+        double whole = Math.max(0.5, ticks);
+        // An arm that has no strike to be in time for may settle after its weapon.
+        boolean strikes = doing == Doing.PRESSING || doing == Doing.SWINGING;
+        double arms = strikes ? whole : Math.max(whole, ARMS);
+        leftover = new Leftover(was, is, LITTLE, now, whole, arms, this::aimed);
     }
 
     private static double[] mix(double[] a, double[] b, double part) {

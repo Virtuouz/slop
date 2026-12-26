@@ -30,7 +30,8 @@ public final class RollPose {
 
     /** How far the hands and the weapon go down in first person, 0 to 1. */
     public static double duck(double part) {
-        return Math.sin(Math.PI * Math.clamp(part, 0, 1));
+        // Without a jerk as it begins and ends.
+        return smooth(Math.sin(Math.PI * Math.clamp(part, 0, 1)));
     }
 
     /** The parts of the player model. */
