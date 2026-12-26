@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.config.GroupRules;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -8,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -90,6 +92,41 @@ public class BossBehavior {
     public boolean bows(Boss boss) {
         return boss.isWeak();
     }
+
+    /**
+     * Whether what the players see of it is all elsewhere, and this entity only stands for its
+     * health and its fight: nobody sees it, aims at it, runs into it or hurts it, except through
+     * its {@link #boxes parts}.
+     */
+    public boolean hasNoBody() {
+        return false;
+    }
+
+    /**
+     * A hitbox where the boss has it now.
+     *
+     * @param at the middle of its floor, in the world
+     */
+    public record PartBox(String name, Vec3 at, float width, float height) {}
+
+    /** Where its parts are now, if the behavior says that rather than its kind. */
+    @Nullable
+    public List<PartBox> boxes(Boss boss) {
+        return null;
+    }
+
+    /** From how far it notices players and shows them its bar, given what the settings say. */
+    public double range(Boss boss, double usual) {
+        return usual;
+    }
+
+    /** How long its body stays once it is defeated, given what it would be. */
+    public int dyingTicks(Boss boss, int usual) {
+        return usual;
+    }
+
+    /** Every tick in which its death is shown. */
+    public void dying(Boss boss) {}
 
     /** It has finished arriving. */
     public void arrived(Boss boss) {}

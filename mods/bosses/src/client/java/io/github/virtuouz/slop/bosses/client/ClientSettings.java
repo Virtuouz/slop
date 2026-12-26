@@ -11,9 +11,11 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *
  * @param cameraShake the view shakes with what bosses do close by
  * @param viewTurning the view turns along while a force field swirls the player around
+ * @param simpleGiant Celophane beside the island is drawn in the plain way, for another mod's
+ *     renderer that can't show her otherwise: farther parts of her then lie before the ground
  */
-public record ClientSettings(boolean cameraShake, boolean viewTurning) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true, true);
+public record ClientSettings(boolean cameraShake, boolean viewTurning, boolean simpleGiant) {
+    private static final ClientSettings DEFAULT = new ClientSettings(true, true, false);
 
     private static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -23,7 +25,10 @@ public record ClientSettings(boolean cameraShake, boolean viewTurning) {
                                             .forGetter(ClientSettings::cameraShake),
                                     Settings.setting(
                                                     "view_turning", Codec.BOOL, DEFAULT.viewTurning)
-                                            .forGetter(ClientSettings::viewTurning))
+                                            .forGetter(ClientSettings::viewTurning),
+                                    Settings.setting(
+                                                    "simple_giant", Codec.BOOL, DEFAULT.simpleGiant)
+                                            .forGetter(ClientSettings::simpleGiant))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

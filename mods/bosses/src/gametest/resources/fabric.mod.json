@@ -46,7 +46,9 @@
       "io.github.virtuouz.slop.bosses.test.SkyShardGameTest",
       "io.github.virtuouz.slop.bosses.test.PossessionGameTest",
       "io.github.virtuouz.slop.bosses.test.SpawnEggGameTest",
-      "io.github.virtuouz.slop.bosses.test.BossTrimGameTest"
+      "io.github.virtuouz.slop.bosses.test.BossTrimGameTest",
+      "io.github.virtuouz.slop.bosses.test.GiantMoveGameTest",
+      "io.github.virtuouz.slop.bosses.test.GiantGameTest"
     ]
   }
 }

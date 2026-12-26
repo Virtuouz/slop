@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -57,6 +58,7 @@ final class Scene {
     final BlockPos floor;
     private final List<ServerPlayer> players = new ArrayList<>();
     private final List<Boss> bosses = new ArrayList<>();
+    private final List<ChunkPos> more = new ArrayList<>();
     private final Map<ServerPlayer, EmbeddedChannel> channels = new HashMap<>();
 
     /**
@@ -80,9 +82,11 @@ final class Scene {
     }
 
     private List<ChunkPos> chunks() {
-        return ChunkPos.rangeClosed(
-                        new ChunkPos(floor.offset(-HALF, 0, -HALF)),
-                        new ChunkPos(floor.offset(HALF, 0, HALF)))
+        return Stream.concat(
+                        ChunkPos.rangeClosed(
+                                new ChunkPos(floor.offset(-HALF, 0, -HALF)),
+                                new ChunkPos(floor.offset(HALF, 0, HALF))),
+                        more.stream())
                 .toList();
     }
 
@@ -98,6 +102,12 @@ final class Scene {
         if (!chunks().stream().allMatch(this::ticking)) {
             throw new GameTestAssertException("the chunks around the test don't tick");
         }
+    }
+
+    /** Another chunk that ticks until the scene ends, for what stands beside its floor. */
+    void alsoTicking(BlockPos at) {
+        more.add(new ChunkPos(at));
+        keepTicking();
     }
 
     private boolean ticking(ChunkPos pos) {

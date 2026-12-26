@@ -1,0 +1,290 @@
+package io.github.virtuouz.slop.bosses.test;
+
+import io.github.virtuouz.slop.bosses.giant.GiantBody;
+import io.github.virtuouz.slop.bosses.giant.GiantLens;
+import io.github.virtuouz.slop.bosses.giant.GiantMotion;
+import io.github.virtuouz.slop.bosses.giant.GiantMove;
+import io.github.virtuouz.slop.bosses.giant.GiantMoves;
+import io.github.virtuouz.slop.bosses.giant.GiantNumbers;
+import io.github.virtuouz.slop.bosses.giant.GiantReach;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.phys.AABB;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+/** The giant's moves by themselves, without a world: they are worked out alike everywhere. */
+public final class GiantMoveGameTest implements FabricGameTest {
+    // As the game builds the towers of the End: ten in a ring, at most this broad and high.
+    private static final double RING = 42;
+    private static final double TOWER = 5;
+    private static final double TOP = 45;
+    private static final double WALK = 4.317 / 20;
+    private static final double ISLAND = 90;
+
+    private static GiantMotion begin(GiantMove move, int side) {
+        GiantMotion before = move == GiantMove.RISE ? GiantMotion.below() : GiantMotion.resting();
+        return before.then(move, side, GiantNumbers.get().lengths(move), 0);
+    }
+
+    private static int length(GiantMotion motion) {
+        return motion.ends().length == 0 ? 400 : (int) motion.ends()[motion.ends().length - 1];
+    }
+
+    private static GiantBody body(GiantMotion motion, float age) {
+        return new GiantBody(GiantMoves.at(motion.later(age - motion.age()), 0));
+    }
+
+    /** Her arms go over and beside the towers, never through one. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void herArmsMissTheTowers(GameTestHelper helper) {
+        for (GiantMove move : GiantMove.values()) {
+            for (int side = 0; side < 2; side++) {
+                GiantMotion motion = begin(move, side);
+                for (int age = 0; age <= length(motion); age++) {
+                    GiantBody body = body(motion, age);
+                    for (int arm = 0; arm < 2; arm++) {
+                        for (GiantReach.Length length : GiantReach.arm(body, arm)) {
+                            String what = move + " " + side + " at " + age + ": " + length.name();
+                            helper.assertTrue(missesTowers(length), what + " is in a tower");
+                        }
+                    }
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    private static boolean missesTowers(GiantReach.Length length) {
+        for (int i = 0; i <= 32; i++) {
+            Vector3f at = length.from().lerp(length.to(), i / 32F, new Vector3f());
+            for (int tower = 0; tower < 10; tower++) {
+                double turn = Math.PI * tower / 5;
+                double x = at.x - RING * Math.cos(turn);
+                double z = at.z - RING * Math.sin(turn);
+                double across = Math.max(0, Math.hypot(x, z) - TOWER);
+                if (Math.hypot(across, Math.max(0, at.y - TOP)) < length.thick()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Whoever stands in her fingers' way can walk out of it in time, wherever that is. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void theSweepCanBeWalkedAwayFrom(GameTestHelper helper) {
+        for (int side = 0; side < 2; side++) {
+            GiantMotion motion = begin(GiantMove.SWEEP, side);
+            int from = (int) motion.begins(GiantMove.SWEEP.part("sweep"));
+            int to = (int) motion.begins(GiantMove.SWEEP.part("back"));
+            List<GiantBody> bodies = new ArrayList<>();
+            for (int age = from; age < to; age++) {
+                bodies.add(body(motion, age));
+            }
+            // Per row, which places are struck, and the first moment anything in it is.
+            int struck = 0;
+            for (int z = -90; z <= 90; z += 3) {
+                boolean[] hit = new boolean[(int) ISLAND + 1];
+                int first = Integer.MAX_VALUE;
+                for (int x = 0; x <= ISLAND; x++) {
+                    AABB one = standing(side == 0 ? x : -x, z);
+                    for (int i = 0; i < bodies.size() && !hit[x]; i++) {
+                        if (GiantReach.rakes(bodies.get(i), side, one)) {
+                            hit[x] = true;
+                            struck++;
+                            first = Math.min(first, from + i);
+                        }
+                    }
+                }
+                // With the other side gone, too: only what is on this one counts as a refuge.
+                double most = first == Integer.MAX_VALUE ? 0 : first * WALK;
+                for (int x = 0; x <= ISLAND; x++) {
+                    if (hit[x] && Math.hypot(x, z) < ISLAND) {
+                        double away = refuge(hit, x);
+                        helper.assertTrue(
+                                away + 1 < most,
+                                "From "
+                                        + x
+                                        + ", "
+                                        + z
+                                        + " it is "
+                                        + away
+                                        + " blocks to safety, "
+                                        + most
+                                        + " can be walked");
+                    }
+                }
+            }
+            helper.assertTrue(struck > 200, "She rakes only " + struck + " places");
+        }
+        helper.succeed();
+    }
+
+    private static double refuge(boolean[] hit, int from) {
+        for (int away = 1; from - away >= 0; away++) {
+            if (!hit[from - away]) {
+                return away;
+            }
+        }
+        return Double.MAX_VALUE;
+    }
+
+    /** The same for her fist and the whole length of her arm. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void theFistCanBeWalkedAwayFrom(GameTestHelper helper) {
+        for (int side = 0; side < 2; side++) {
+            GiantMotion motion = begin(GiantMove.SLAM, side);
+            float blow = motion.begins(GiantMove.SLAM.part("lie"));
+            helper.assertTrue(blow >= 60, "Announced for only " + blow + " ticks");
+            List<GiantReach.Length> arm = GiantReach.arm(body(motion, blow), side);
+            int struck = 0;
+            for (int z = -90; z <= 90; z += 2) {
+                for (int x = 0; Math.hypot(x, z) < ISLAND; x++) {
+                    if (!GiantReach.crushes(arm, standing(side == 0 ? x : -x, z))) {
+                        continue;
+                    }
+                    struck++;
+                    double away = nearestSafe(arm, side, x, z);
+                    helper.assertTrue(
+                            (away + 1) / WALK < blow - 10,
+                            "From " + x + ", " + z + " it is " + away + " blocks to safety");
+                }
+            }
+            helper.assertTrue(struck > 200, "It covers only " + struck + " places");
+        }
+        helper.succeed();
+    }
+
+    /** On the island, but not farther out, where it soon ends. */
+    private static double nearestSafe(List<GiantReach.Length> arm, int side, int x, int z) {
+        double best = Double.MAX_VALUE;
+        for (int dx = -40; dx <= 0; dx++) {
+            for (int dz = -40; dz <= 40; dz++) {
+                double away = Math.hypot(dx, dz);
+                if (away < best
+                        && x + dx >= 0
+                        && Math.hypot(x + dx, z + dz) < ISLAND - 5
+                        && !GiantReach.crushes(
+                                arm, standing(side == 0 ? x + dx : -x - dx, z + dz))) {
+                    best = away;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static AABB standing(double x, double z) {
+        return new AABB(x - 0.3, 0, z - 0.3, x + 0.3, 1.8, z + 0.3);
+    }
+
+    /** Out of any moment of any move, another begins without a jerk. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void movesFlowIntoEachOther(GameTestHelper helper) {
+        Random random = new Random(402);
+        GiantMove[] moves = GiantMove.values();
+        for (int i = 0; i < 400; i++) {
+            GiantMotion first = begin(moves[random.nextInt(moves.length)], random.nextInt(2));
+            first = first.later(random.nextInt(length(first)));
+            GiantMove move = moves[random.nextInt(moves.length)];
+            int[] lengths = GiantNumbers.get().lengths(move);
+            GiantMotion next = first.then(move, random.nextInt(2), lengths, 0);
+            GiantBody a = new GiantBody(GiantMoves.at(first, 0));
+            GiantBody b = new GiantBody(GiantMoves.at(next, 0));
+            for (int arm = 0; arm < 2; arm++) {
+                float jump = a.wrist[arm].distance(b.wrist[arm]);
+                float turn = Math.abs(a.hand[arm].dot(b.hand[arm]));
+                String what = first.move() + " at " + first.age() + " into " + move;
+                helper.assertTrue(jump < 0.05F, what + ": the hand jumps by " + jump);
+                helper.assertTrue(turn > 0.9999F, what + ": the hand turns at once");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Her elbows and wrists stay where her arms are long enough for them. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void herArmsKeepTheirLength(GameTestHelper helper) {
+        for (GiantMove move : GiantMove.values()) {
+            GiantMotion motion = begin(move, 0);
+            for (int age = 0; age <= length(motion); age++) {
+                GiantBody body = body(motion, age);
+                for (int arm = 0; arm < 2; arm++) {
+                    float upper = body.shoulder[arm].distance(body.elbow[arm]);
+                    float fore = body.elbow[arm].distance(body.wrist[arm]);
+                    helper.assertTrue(
+                            Math.abs(upper - GiantBody.UPPER) < 0.1F
+                                    && Math.abs(fore - GiantBody.FORE) < 0.1F,
+                            move + " at " + age + ": " + upper + " and " + fore);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /** What is near has the very depth the game gives it, and what is far lies behind that. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void sheHasTheDepthOfTheGround(GameTestHelper helper) {
+        Random random = new Random(16);
+        for (int chunks : new int[] {2, 6, 12, 16, 32}) {
+            for (int i = 0; i < 40; i++) {
+                // The game's own view, with the bobbing of a walk.
+                Matrix4f view =
+                        new Matrix4f()
+                                .setPerspective(
+                                        (float) Math.toRadians(30 + random.nextInt(80)),
+                                        1.6F,
+                                        0.05F,
+                                        chunks * 16 * 4F);
+                view.translate(random.nextFloat() * 0.1F, random.nextFloat() * 0.1F, 0)
+                        .rotateZ(random.nextFloat() * 0.05F)
+                        .rotateX(random.nextFloat() * 0.05F);
+                GiantLens lens = GiantLens.of(view);
+                helper.assertTrue(lens != null, "No lens for the game's view");
+                float before = 0;
+                for (float away = 1; away < 2300; away *= 1.07F) {
+                    Vector4f at = new Vector4f(away * 0.1F, away * -0.2F, -away, 1);
+                    Vector4f usual = view.transform(at, new Vector4f());
+                    boolean far = usual.w > lens.split();
+                    Vector4f own = lens.slice(far).transform(at, new Vector4f());
+                    helper.assertTrue(
+                            Math.abs(own.x / own.w - usual.x / usual.w) < 1e-4,
+                            "It is elsewhere in the picture");
+                    float depth = (own.z / own.w + 1) / 2;
+                    helper.assertTrue(depth >= -1e-4 && depth <= 1.0001, "Cut off at " + away);
+                    depth = far ? lens.depth() + depth * (1 - lens.depth()) : depth * lens.depth();
+                    if (!far) {
+                        float game = (usual.z / usual.w + 1) / 2;
+                        helper.assertTrue(
+                                Math.abs(depth - game) < 3e-6,
+                                "At " + away + " of " + chunks + " chunks: " + depth + ", " + game);
+                    }
+                    helper.assertTrue(depth >= before - 1e-7, "Farther is nearer at " + away);
+                    before = depth;
+                }
+            }
+        }
+        helper.assertTrue(GiantLens.of(new Matrix4f().ortho(0, 1, 0, 1, 0, 1)) == null, "Flat");
+        helper.succeed();
+    }
+
+    /** A game that is out of step gets into it within two seconds, and never goes back. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void aGameGetsIntoStep(GameTestHelper helper) {
+        for (float behind : new float[] {-19, -6, -1, 0.5F, 7, 19}) {
+            float left = behind;
+            for (int tick = 0; tick < 50; tick++) {
+                float pace = GiantMotion.pace(left);
+                helper.assertTrue(pace >= 0.5F && pace <= 1.5F, "Pace " + pace);
+                left -= pace - 1;
+            }
+            helper.assertTrue(Math.abs(left) < 0.2F, behind + " leaves " + left);
+        }
+        helper.succeed();
+    }
+}

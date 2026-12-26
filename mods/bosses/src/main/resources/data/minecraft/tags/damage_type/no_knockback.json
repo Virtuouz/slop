@@ -3,6 +3,9 @@
     "slop_bosses:black_flame",
     "slop_bosses:drowned_hands",
     "slop_bosses:great_beam",
-    "slop_bosses:celophane_light"
+    "slop_bosses:celophane_light",
+    "slop_bosses:giant_fist",
+    "slop_bosses:giant_shock",
+    "slop_bosses:giant_sweep"
   ]
 }

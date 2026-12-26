@@ -14,6 +14,7 @@ public final class Parts {
     public static final Perf.Part SPELLS = part("nun spells");
     public static final Perf.Part ATTACKS = part("boss attacks");
     public static final Perf.Part LARGE = part("large entity search");
+    public static final Perf.Part GIANT = part("giant");
 
     private Parts() {}
 
