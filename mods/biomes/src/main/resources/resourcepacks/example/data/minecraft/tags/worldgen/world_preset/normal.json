@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "slop_biomes_example:grey_wood",
+      "required": false
+    },
+    {
+      "id": "slop_biomes_example:grey_moor",
+      "required": false
+    }
+  ]
+}

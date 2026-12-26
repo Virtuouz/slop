@@ -42,6 +42,8 @@ After each attack there is a pause. Then one is drawn by weight from all that ar
 | `first` | It goes before all others and doesn't wait for the pause |
 | `alone`, `never_with` | What it is never used beside |
 | `pause_seconds` | The pause after it |
+| `during` | The attack it belongs to: it comes only while that one goes on and lets it, and ends with it. It needs `first`, and `at_once` of 2 or more |
+| `off` | With `true` it never comes by itself, only by command |
 | `settings` | Its own numbers, such as damage |
 
 The whole boss has these:
@@ -50,6 +52,7 @@ The whole boss has these:
 |---|---|
 | `first_pause_seconds` | How long it waits whenever a fight begins, so that nobody is hit on arrival |
 | `steady_pauses` | With `true`, pauses and rests run on also while the boss is weak or nobody is there. The first pause then begins with its arrival, and attacks with `first` don't wait for it |
+| `first_pause_from` | With `ready` the first pause begins when the boss has arrived, and again after each weak state, instead of when it notices someone |
 | `phases` | From which phase on what changes: `pause_seconds`, `at_once` for how many attacks may go on together, and `attacks` |
 | `choice` | For all attacks: `must_come_after`, `grows_to` and `best_share`, see below |
 | `landmarks` | What comes at a share of the boss's health, see below |
@@ -80,6 +83,32 @@ The best move is likely, but never certain: at most 75 %, or what `best_share` s
 `landmarks` tie an attack or a scene to a share of the boss's health. It waits until the running attack is over. A blow that jumps over several skips none, and none comes twice, unless `every_seconds` says so.
 
 With `starts_at`, each phase begins where the file says, and there can be as many as twenty.
+
+### Creatures that a boss calls
+An attack of the kind `slop_bosses:call` brings creatures in waves. They come out of a portal that players can destroy (`"from": "portal"`), out of the ground around the boss (`ground`) or around each player (`around_players`). The portal stays when the attack is over. No code is needed.
+```json
+"portal": {
+  "kind": "slop_bosses:call",
+  "weight": 10,
+  "settings": {
+    "creatures": {"slop_bosses:placeholder_creep": 3},
+    "from": "portal",
+    "portal": {"health": 60, "health_per_player": 50},
+    "waves": {"count": 0, "seconds": 5, "per_player": 50, "per_wave": 25, "at_once": 14}
+  }
+}
+```
+`per_player` and `per_wave` are percent. `count` 0 means as long as the portal stands. One boss never has more than 30 creatures alive.
+
+A creature is a file too, `data/<namespace>/boss_creature/<name>.json`:
+```json
+{
+  "health": 6, "width": 0.7, "height": 0.8, "rim": "#ff6a1e", "gives_up_seconds": 40,
+  "moves": {"type": "slop_bosses:walk", "speed": 0.28},
+  "does": {"type": "slop_bosses:hit", "damage": 4, "warn_seconds": 0.5, "every_seconds": 1.5}
+}
+```
+It walks, hops (`hop`) or flies low (`fly_low`), and hits, bursts (`burst`) or clings to a player (`latch`). All settings are in the README of Slop Bosses. Until they have models, creatures and portals are plain dark shapes with an outline.
 
 ### An attack of your own
 It is a class in Java. It says when it hits, and everything else is counted back from there: the warning, its sound, and the animation, so that the blow falls when it hurts. The [mod's description](https://github.com/Virtuouz/slop/blob/main/mods/bosses/README.md) explains it.

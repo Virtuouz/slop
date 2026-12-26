@@ -551,7 +551,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
 
     private static WeaponData with(WeaponData data, String blade, String handle) {
         return new WeaponData(
-                data.score(),
+                data.score().orElseThrow(),
                 data.rarity(),
                 data.material(),
                 blade == null ? data.blade() : Optional.of(id(blade)),

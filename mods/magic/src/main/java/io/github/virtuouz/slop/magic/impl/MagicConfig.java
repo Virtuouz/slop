@@ -1,0 +1,113 @@
+package io.github.virtuouz.slop.magic.impl;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import io.github.virtuouz.slop.magic.SlopMagic;
+import io.github.virtuouz.slop.magic.impl.trace.Grade;
+import io.github.virtuouz.slop.magic.impl.trace.Rules;
+
+/**
+ * {@code config/slop_magic.json}. Players get the server's values.
+ *
+ * @param traceSeconds how long a sigil may take, from the key to its end
+ * @param waitSeconds how long the finished spell waits in the hand
+ * @param fizzleSeconds the cooldown of a spell that failed or was never released
+ * @param cooldownFactor multiplies the cooldown of every spell
+ * @param walkSpeed how fast one walks while tracing, where 1 is normal
+ */
+public record MagicConfig(
+        Rules judging,
+        double traceSeconds,
+        double waitSeconds,
+        double fizzleSeconds,
+        double cooldownFactor,
+        double walkSpeed,
+        double roughStrength,
+        double cleanStrength,
+        double flawlessStrength,
+        Bolt bolt) {
+    /** What the wand shoots by itself. */
+    public record Bolt(double damage, double seconds, double speed, double range) {
+        static final Bolt DEFAULT = new Bolt(4, 0.6, 40, 24);
+
+        static final Codec<Bolt> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        setting("damage", 0, 1000, DEFAULT.damage)
+                                                .forGetter(Bolt::damage),
+                                        setting("seconds", 0.05, 60, DEFAULT.seconds)
+                                                .forGetter(Bolt::seconds),
+                                        setting("speed", 1, 200, DEFAULT.speed)
+                                                .forGetter(Bolt::speed),
+                                        setting("range", 1, 64, DEFAULT.range)
+                                                .forGetter(Bolt::range))
+                                .apply(i, Bolt::new));
+
+        public int ticks() {
+            return MagicConfig.ticks(seconds);
+        }
+    }
+
+    public static final MagicConfig DEFAULT =
+            new MagicConfig(Rules.DEFAULT, 8, 4, 1.5, 1, 0.4, 0.7, 1, 1.25, Bolt.DEFAULT);
+
+    public static final Codec<MagicConfig> CODEC =
+            RecordCodecBuilder.create(i ->
+                    i.group(
+                                    Settings.setting("judging", Rules.CODEC, DEFAULT.judging)
+                                            .forGetter(MagicConfig::judging),
+                                    setting("trace_seconds", 1, 60, DEFAULT.traceSeconds)
+                                            .forGetter(MagicConfig::traceSeconds),
+                                    setting("wait_seconds", 0.5, 60, DEFAULT.waitSeconds)
+                                            .forGetter(MagicConfig::waitSeconds),
+                                    setting("fizzle_seconds", 0, 60, DEFAULT.fizzleSeconds)
+                                            .forGetter(MagicConfig::fizzleSeconds),
+                                    setting("cooldown_factor", 0, 10, DEFAULT.cooldownFactor)
+                                            .forGetter(MagicConfig::cooldownFactor),
+                                    setting("walk_speed", 0, 1, DEFAULT.walkSpeed)
+                                            .forGetter(MagicConfig::walkSpeed),
+                                    setting("rough_strength", 0, 10, DEFAULT.roughStrength)
+                                            .forGetter(MagicConfig::roughStrength),
+                                    setting("clean_strength", 0, 10, DEFAULT.cleanStrength)
+                                            .forGetter(MagicConfig::cleanStrength),
+                                    setting("flawless_strength", 0, 10, DEFAULT.flawlessStrength)
+                                            .forGetter(MagicConfig::flawlessStrength),
+                                    Settings.setting("bolt", Bolt.CODEC, DEFAULT.bolt)
+                                            .forGetter(MagicConfig::bolt))
+                            .apply(i, MagicConfig::new));
+
+    private static ConfigFile<MagicConfig> file;
+
+    public static void register() {
+        file = ConfigFile.register(SlopMagic.MOD_ID, CODEC, DEFAULT);
+    }
+
+    public static ConfigFile<MagicConfig> file() {
+        return file;
+    }
+
+    public static MagicConfig get() {
+        return file.get();
+    }
+
+    private static MapCodec<Double> setting(String name, double min, double max, double value) {
+        return Settings.setting(name, DataCodecs.number(name, min, max), value);
+    }
+
+    public static int ticks(double seconds) {
+        return (int) Math.round(seconds * 20);
+    }
+
+    public double strength(Grade grade) {
+        return switch (grade) {
+            case FAILED -> 0;
+            case ROUGH -> roughStrength;
+            case CLEAN -> cleanStrength;
+            case FLAWLESS -> flawlessStrength;
+        };
+    }
+}

@@ -21,7 +21,9 @@ public record KeyMessage(Key key) implements CustomPacketPayload {
         /** Began to walk against a wall while sneaking. */
         PRESS,
         /** No longer does that. */
-        LET_GO
+        LET_GO,
+        /** Held use with an empty hand while sneaking. */
+        CALL
     }
 
     public static final CustomPacketPayload.Type<KeyMessage> TYPE =
@@ -31,7 +33,11 @@ public record KeyMessage(Key key) implements CustomPacketPayload {
             ByteBufCodecs.VAR_INT
                     .map(
                             // Anything odd is letting go, which does nothing.
-                            i -> new KeyMessage(i >= 0 && i < 2 ? Key.values()[i] : Key.LET_GO),
+                            i ->
+                                    new KeyMessage(
+                                            i >= 0 && i < Key.values().length
+                                                    ? Key.values()[i]
+                                                    : Key.LET_GO),
                             message -> message.key.ordinal())
                     .cast();
 
@@ -47,6 +53,7 @@ public record KeyMessage(Key key) implements CustomPacketPayload {
             case BEAT -> WingBeat.ask(player);
             case PRESS -> WallPass.press(player, true);
             case LET_GO -> WallPass.press(player, false);
+            case CALL -> CallHorse.call(player);
         }
     }
 

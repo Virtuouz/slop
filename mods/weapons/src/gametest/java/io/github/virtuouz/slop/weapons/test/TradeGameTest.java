@@ -131,13 +131,11 @@ public final class TradeGameTest implements FabricGameTest {
         ItemStack bone = sword(helper, "bone", "bone");
         String lines = lines(helper, bone);
         helper.assertTrue(
-                lines.contains("tooltip.slop_weapons.trade.damage.less")
+                lines.contains("tooltip.slop_weapons.base.reach")
                         && lines.contains("attribute.name.generic.armor"),
                 lines);
         // There is nothing to block with.
-        helper.assertFalse(lines.contains("block_leak"), lines);
-        helper.assertFalse(
-                lines(helper, sword(helper, "iron", "iron")).contains("trade"), "Metal has none");
+        helper.assertFalse(lines.contains("base.block"), lines);
 
         BenchView view =
                 new BenchView(
@@ -150,10 +148,10 @@ public final class TradeGameTest implements FabricGameTest {
         List<String> expected =
                 List.of(
                         "Iron instead of Bone:",
-                        "7% more damage",
-                        "2.7 less armor while held",
-                        "7% less knockback resistance",
-                        "Durability 1100, was 900");
+                        "Damage 7.73, was 7.2",
+                        "Durability 1100, was 900",
+                        "Armor 1.33, was 4",
+                        "Knockback resistance 0.33, was 1");
         String row =
                 tab.rows(view).stream()
                         .filter(found -> found.fitted())
@@ -168,6 +166,7 @@ public final class TradeGameTest implements FabricGameTest {
                         && change.says().getString().startsWith("The old blade breaks.\nTakes 4")
                         && change.says().getString().endsWith(String.join("\n", expected)),
                 "The button says: " + offer);
+        helper.assertFalse(row.contains("%") || offer.toString().contains("%%"), "A percentage");
         helper.succeed();
     }
 

@@ -78,6 +78,27 @@ public final class GroupGameTest implements FabricGameTest {
                 });
     }
 
+    /** On every boss, not only on Bula. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void nobodysBlowIsInTheWayOfAnothers(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 49);
+        ServerPlayer first = scene.player(-6, 8);
+        ServerPlayer second = scene.player(6, 8);
+        Boss boss = scene.still("placeholder", 0, 0);
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    var from = scene.level.damageSources();
+                    scene.check(boss.hurt(from.playerAttack(first), 20), "The first");
+                    scene.check(boss.hurt(from.playerAttack(second), 20), "The second as well");
+                    float left = boss.getHealth();
+                    scene.check(!boss.hurt(from.playerAttack(first), 20), "The first again");
+                    scene.check(!boss.hurt(from.playerAttack(second), 20), "The second again");
+                    scene.near(boss.getHealth(), left, 0, "One each");
+                    scene.end();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void aSecondPlayerMakesItTougher(GameTestHelper helper) {
         Scene scene = new Scene(helper, 40);

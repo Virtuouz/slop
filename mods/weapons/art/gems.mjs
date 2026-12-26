@@ -1,4 +1,4 @@
-// Draws the gem items and the gems' particles. Run: node mods/weapons/art/gems.mjs
+// Draws the gem items, the gems' particles and the bones that weapons are made of. Run: node mods/weapons/art/gems.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -140,3 +140,47 @@ save('particle/shade.png', 32, (x, y) => {
     const n = Math.round((random() - 0.5) * 14);
     return (fold && y > 11 ? [34, 24, 58] : [66, 50, 104]).map((c) => c + n).concat(fade);
 });
+
+// A wither skeleton's bone: charred, snapped off into a splinter, embers still in its cracks.
+map('item/wither_bone.png', {
+    o: [24, 20, 24], d: [44, 39, 44], m: [66, 59, 63], l: [94, 86, 86], h: [130, 120, 114], r: [142, 48, 22], g: [236, 128, 44],
+}, [
+    '..............o.',
+    '.............oho',
+    '............ohlo',
+    '..........o.olo.',
+    '.........ohomo..',
+    '.........olmdo..',
+    '........olrmo...',
+    '.......ohlgdo...',
+    '.......olrmo....',
+    '......olmgdo....',
+    '...oo.olmdo.....',
+    '..ohlollrdo.....',
+    '..olmmlgdo......',
+    '...odmmrdoo.....',
+    '..ohlmdodmlo....',
+    '...ooo..ooo.....',
+]);
+
+// A boss's bone: a thick knuckled joint, grown over with thorns and torn sinew.
+map('item/boss_bone.png', {
+    o: [50, 34, 28], d: [104, 82, 58], m: [152, 128, 94], l: [194, 172, 132], h: [230, 214, 178], r: [92, 20, 24], s: [156, 40, 38],
+}, [
+    '.........ooo.oo.',
+    '........ohhloho.',
+    '..o.....ohllllmo',
+    '.oho....osllmmdo',
+    '..olo..osrsmmdo.',
+    '...ollolrsmmdo..',
+    '....ollllrmdolo.',
+    '.....ollmmdo.oho',
+    '..oooolmmdlo..o.',
+    '.ohhlllmsd.olo..',
+    'ohlllmmsrdo.oho.',
+    'ollllmsrdo...o..',
+    'olmmsrmdo.......',
+    '.odmmmmdo.......',
+    '..oohlmmo.......',
+    '....oooo........',
+]);

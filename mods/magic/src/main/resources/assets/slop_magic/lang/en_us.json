@@ -1,0 +1,23 @@
+{
+  "item.slop_magic.wand": "Wand",
+  "item.slop_magic.spell_book": "Spell Book",
+  "item.slop_magic.wand.shoot": "%s: shoot a bolt",
+  "item.slop_magic.wand.cast": "Hold %s with a book in the other hand: trace a sigil",
+  "item.slop_magic.wand.release": "Then %s: release the spell",
+  "item.slop_magic.wand.cycle": "%s: next spell",
+  "spell.slop_magic.gust": "Gust",
+  "spell.slop_magic.ember_lance": "Ember Lance",
+  "spell.slop_magic.ward": "Ward",
+  "slop_magic.grade.failed": "Fizzled",
+  "slop_magic.grade.rough": "Rough",
+  "slop_magic.grade.clean": "Clean",
+  "slop_magic.grade.flawless": "Flawless",
+  "slop_magic.reason.unfinished": "Not finished",
+  "slop_magic.reason.strayed": "Strayed from the sigil",
+  "slop_magic.reason.too_fast": "Too fast to be a hand",
+  "key.categories.slop_magic": "Slop Magic",
+  "key.slop_magic.next_spell": "Next spell",
+  "death.attack.slop_magic.spell": "%1$s was struck down by magic",
+  "death.attack.slop_magic.spell.player": "%1$s was struck down by the magic of %2$s",
+  "disconnect.slop_magic.missing": "This server needs Slop Magic. Install Slop Magic, Slop Weapons and Fabric API, in the server's versions, then join again."
+}

@@ -47,8 +47,8 @@ public final class CelophaneFace {
      *
      * @param whole her texture once more, for the sky alone: once she has been seen herself,
      *     GeckoLib has cut what glows out of the one her model wears, her face with it
-     * @param parted how far the halves of her face are swung open at rest, in degrees,
-     *     and below 0 how far they are swung shut
+     * @param parted how far the halves of her face are swung open at rest, in degrees, and below 0
+     *     how far they are swung shut
      * @param closer how much closer than in her model the halves stand, each, in its pixels: from
      *     below, through a hole, a face far apart is only two bars
      */

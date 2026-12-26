@@ -1,0 +1,15 @@
+{
+  "boss": "slop_bosses:celophane",
+  "item": "slop_bosses:sky_shard",
+  "place": {
+    "dimension": "minecraft:the_end",
+    "blocks": ["minecraft:bedrock", "minecraft:end_portal"],
+    "from": [-3, 0, -3],
+    "to": [3, 255, 3]
+  },
+  "lies_at": {"x": 0, "z": 8},
+  "scene": "slop_bosses:celophane_return",
+  "first_scene": "slop_bosses:celophane_entrance",
+  "confirm_seconds": 10,
+  "warned_within": 192
+}

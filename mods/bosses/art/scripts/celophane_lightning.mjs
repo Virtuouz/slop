@@ -19,7 +19,7 @@
 // place at the elbow, as far as aim_<n>'s height says, 1 being all of it.
 import{SIZE,add,sub,mul,unit,lerp,ease,dot,frame,turn,T}from'./celophane_lib.mjs';
 
-/** Seconds: from strike to strike, the way to the first ring, and the ways home. LightningStrikes knows them. */
+/** Seconds: from strike to strike, the way to the first ring, and the ways home. LightningAttack knows them. */
 export const BEAT=.8,RAISE=1.5,DOWN=2.1,FADE=3.6;
 const S=(t,a,b)=>ease((t-a)/(b-a));
 const bell=(t,a,b,c,d)=>S(t,a,b)*(1-S(t,c,d));
