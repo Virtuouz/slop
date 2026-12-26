@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
+import io.github.virtuouz.slop.core.api.biome.BiomeLife;
 import io.github.virtuouz.slop.core.api.combat.Called;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
@@ -115,14 +116,18 @@ public final class AffixedMobs {
     public static void roll(Mob mob, boolean summoned) {
         AffixRoller roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), mob.getRandom());
         Tier highest = Tier.NETHER_STAR;
+        double factor = 1;
         if (mob.level() instanceof ServerLevel level) {
             highest = Progress.highestTier(level.getServer());
+            if (!summoned) {
+                factor = BiomeLife.eliteFactor(level, mob.blockPosition(), typeOf(mob));
+            }
             if (highest.isMiniboss()
                     && (summoned || !Minibosses.canSpawn(level, mob.blockPosition()))) {
                 highest = Tier.DIAMOND;
             }
         }
-        Tier tier = roller.rollTier(highest);
+        Tier tier = roller.rollTier(highest, factor);
         if (mob.level() instanceof ServerLevel && tier.isMiniboss()) {
             pend(mob, tier);
             return;

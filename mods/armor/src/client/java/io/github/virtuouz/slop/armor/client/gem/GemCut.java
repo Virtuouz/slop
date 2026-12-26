@@ -14,7 +14,7 @@ enum GemCut {
     /** Patient Shell. */
     HEXAGON(0.55F, -0.92F, 1, -0.08F, 1, 0.08F, 0.55F, 0.92F),
     /** Old Grudge: a square on its corner. */
-    DIAMOND(0.12F, -1, 1, -0.12F, 1, 0.12F, 0.12F, 1),
+    DIAMOND(true, 0.12F, -1, 1, -0.12F, 1, 0.12F, 0.12F, 1),
     /** Coffin Sleep: broad shoulders and a narrow foot. */
     COFFIN(0.45F, -1, 0.85F, -0.4F, 0.68F, 0.35F, 0.48F, 1),
     /** Spider's Patience. */
@@ -37,7 +37,15 @@ enum GemCut {
     // The right half; the left mirrors it.
     private final float[] right;
 
+    /** Whether what shows inside is an ember, which breathes. */
+    final boolean ember;
+
     GemCut(float... right) {
+        this(false, right);
+    }
+
+    GemCut(boolean ember, float... right) {
+        this.ember = ember;
         this.right = right;
     }
 

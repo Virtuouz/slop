@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.scene.SceneDefinition;
 import io.github.virtuouz.slop.bosses.scene.step.ShakeStep;
 import io.github.virtuouz.slop.bosses.scene.step.SoundStep;
 import io.github.virtuouz.slop.bosses.scene.step.TitleStep;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -16,6 +17,8 @@ import net.minecraft.util.RandomSource;
 final class BuiltInPresenters {
     // A sound can't be started in its middle: later than this it isn't played at all.
     private static final int SOUND_LATE = 10;
+
+    private static final boolean CARDS = FabricLoader.getInstance().isModLoaded("slop_titles");
 
     private BuiltInPresenters() {}
 
@@ -32,7 +35,9 @@ final class BuiltInPresenters {
 
                     @Override
                     public void stop(ClientScene scene, TitleStep step, boolean completed) {
-                        if (!completed) {
+                        if (!completed && CARDS && step.style().isPresent()) {
+                            SlopTitlesSupport.hide(step);
+                        } else if (!completed) {
                             Minecraft.getInstance().gui.clear();
                         }
                     }
@@ -73,7 +78,7 @@ final class BuiltInPresenters {
 
     private static void title(TitleStep step, int late) {
         int left = step.duration() - late;
-        if (left <= 0) {
+        if (left <= 0 || CARDS && SlopTitlesSupport.show(step)) {
             return;
         }
         int fade = Math.min(SceneDefinition.ticks(step.fade()), step.duration() / 2);

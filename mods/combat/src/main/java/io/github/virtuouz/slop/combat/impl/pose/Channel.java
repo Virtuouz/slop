@@ -17,6 +17,12 @@ public enum Channel {
     TURN(90, 120),
     /** How far the chest leans forward and to the main hand's side. */
     LEAN(90, 60),
+    /**
+     * How far the whole body has turned about itself with everything it holds, to the main hand's
+     * side. A whole turn is where it began, so the next attack goes on from 0. The view and where
+     * the player looks don't turn.
+     */
+    SPIN(720),
     /** Where the hand with the weapon is. */
     HAND(32, 48, 32),
     /** Where the blade points: to the main hand's side, and up. Past 90 it points back over. */
@@ -59,7 +65,12 @@ public enum Channel {
     /** The same for the other hand's. */
     VIEW_OTHER_ARM(1, 1, 1),
     /** How far the upper body follows the look, 0 to 1. */
-    AIM(1);
+    AIM(1),
+    /**
+     * How much walking shows in the legs and hips while the body moves, 0 to 1. At 0 they stay as
+     * drawn, however it moves.
+     */
+    WALK(1);
 
     /** All numbers of a pose. */
     public static final int SIZE;

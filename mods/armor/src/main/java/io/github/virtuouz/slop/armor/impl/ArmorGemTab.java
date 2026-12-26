@@ -43,7 +43,7 @@ final class ArmorGemTab extends GemTab {
     protected ItemStack with(BenchView view, List<ResourceLocation> gems) {
         ItemStack armor = view.item().copy();
         ArmorRoll roll = Armor.roll(armor);
-        new ArmorRoll(roll.tier(), roll.rarity(), roll.effects(), gems).write(armor);
+        roll.withGems(gems).write(armor);
         return armor;
     }
 }

@@ -43,14 +43,14 @@ public record ArmorConfig(
         boolean freePieces,
         Map<ResourceLocation, ResourceLocation> gemChests) {
     /**
-     * What is found, in five steps: like iron, diamond and netherite, and two that are better.
+     * Which materials are found, and the bonuses on older armor.
      *
-     * @param raisedArmor armor points a piece of the fourth step has more than the item itself
-     * @param bestArmor the same for the fifth
-     * @param weights how often each step comes up where several fit
+     * @param raisedArmor extra points on old pieces marked 4
+     * @param bestArmor the same for 5
+     * @param weights iron, diamond and netherite, with the last three weights combined
      * @param bossChance how often one of the strongest bosses, which may give the best weapons,
-     *     also gives armor of the last two steps
-     * @param deepChests loot tables that may hold a piece of them
+     *     also gives armor
+     * @param deepChests loot tables that may hold extra armor
      * @param deepChestChance how often they do
      */
     public record Found(

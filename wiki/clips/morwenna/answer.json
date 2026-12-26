@@ -1,0 +1,19 @@
+{
+  "still": "answer.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/dance_end",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/AnswerAttack.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/FlameAttack.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/FireRings.java",
+    "mods/bosses/src/client/java/io/github/virtuouz/slop/bosses/client/morwenna/RingsPainter.java"
+  ],
+  "fingerprint": "19bbd15e720650fe",
+  "video": "answer.mp4",
+  "asset": "morwenna-answer-4dbd7fc3.mp4",
+  "sha256": "4dbd7fc31fd97dad0303b798b5d890be6810bb5f9be28124c85539f5fc34ea72"
+}

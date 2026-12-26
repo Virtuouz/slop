@@ -1,0 +1,26 @@
+{
+  "parent": "slop_titles:iron/plate",
+  "card": {
+    "name": {
+      "ink": [
+        "#fff0dc",
+        "#e8c8a4",
+        "#b48870",
+        "#744840"
+      ]
+    },
+    "line": {
+      "ink": "#e8c8a4",
+      "divider_mark": "#ff9080"
+    },
+    "pieces": [
+      {
+        "texture": "slop_titles:textures/titles/iron/crest_blood_small.png",
+        "width": 37,
+        "height": 9,
+        "x": -18,
+        "y": -4
+      }
+    ]
+  }
+}

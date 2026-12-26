@@ -1,0 +1,29 @@
+{
+  "blend_seconds": 0.5,
+  "pose": {
+    "hips": [0, -4.6, -1], "chest": [34, 0, 0], "waist": [32, 0],
+    "head": [40, 0, 0], "look": 0.15, "look_at_other": 0.6,
+    "hand": [2.6, 5.4, 11.5], "elbow": [0.35, -1, -0.2], "other_hand": [-2.8, 5.2, 10.6], "other_elbow": [-0.35, -1, -0.2],
+    "foot": [2.8, 2, -7.4], "knee": 0.15, "other_foot": [-3.2, 0, 4.6], "other_knee": 0.3,
+    "blade": [8, 0], "flat": [0, 1, 0], "laid": 1, "laid_at": [10, 0.6, -5], "other_item": 0,
+    "touch": [1, 1], "face": 1,
+    "view_hand": [0.25, -0.29, 0.84], "view_arm": [-0.3, 0.5, 0.8], "view_thumb": [-0.7, 0.8, 0.2],
+    "view_other_hand": [-0.25, -0.31, 0.8], "view_other_arm": [0.3, 0.5, 0.8], "view_other_thumb": [0.7, 0.8, 0.2],
+    "view_item": 0
+  },
+  "still": {
+    "seconds": 2.4,
+    "keys": [
+      { "at": 0, "hand": [2.4, 4.8, 12], "other_hand": [-2.6, 5.8, 10.2], "chest": [37, -4, 2], "hips": [0, -4.8, -0.6],
+        "view_hand": [0.22, -0.27, 0.88], "view_other_hand": [-0.26, -0.33, 0.78] },
+      { "at": 0.14, "head": [48, 3, 0], "look_at_other": 0.35 },
+      { "at": 0.26, "hand": [3, 6.4, 10.8], "other_hand": [-2.2, 4.8, 11.4], "chest": [33, 3, -1], "hips": [0, -4.5, -1.2],
+        "view_hand": [0.27, -0.32, 0.8], "view_other_hand": [-0.21, -0.28, 0.86] },
+      { "at": 0.5, "hand": [1.8, 4.8, 11.8], "other_hand": [-2.8, 5.2, 10.8], "chest": [38, 0, 0], "hips": [0, -4.9, -0.4],
+        "view_hand": [0.2, -0.27, 0.87], "view_other_hand": [-0.25, -0.3, 0.82] },
+      { "at": 0.62, "head": [34, 0, 0], "look_at_other": 0.85 },
+      { "at": 0.76, "hand": [2.8, 5.8, 11.2], "other_hand": [-3, 5.8, 10.4], "chest": [34, -1, 1], "hips": [0, -4.6, -1],
+        "view_hand": [0.26, -0.3, 0.83], "view_other_hand": [-0.27, -0.32, 0.79] }
+    ]
+  }
+}

@@ -18,7 +18,7 @@ public final class ShellArmor extends ArmorItem {
                 type,
                 new Properties()
                         .stacksTo(1)
-                        .durability(type.getDurability(Shells.DURABILITY[0]))
+                        .durability(type.getDurability(Shells.IRON_DURABILITY))
                         .component(Fit.TYPE, Fit.DEFAULT));
     }
 

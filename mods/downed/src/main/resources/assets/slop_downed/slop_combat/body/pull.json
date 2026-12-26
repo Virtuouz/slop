@@ -1,0 +1,28 @@
+{
+  "blend_seconds": 0.3,
+  "still": {
+    "seconds": 1.3,
+    "repeats": false,
+    "keys": [
+      { "at": 0, "hips": [0, -4.6, -1], "chest": [34, 0, 0], "waist": [32, 0], "head": [30, 0, 0], "look": 0.2, "look_at_other": 0.8,
+        "hand": [2.6, 5.4, 11], "elbow": [0.35, -1, -0.2], "other_hand": [-2.8, 5.2, 10.6], "other_elbow": [-0.35, -1, -0.2],
+        "foot": [2.8, 2, -7.4], "other_foot": [-3.2, 0, 4.6], "other_knee": 0.3, "face": 1, "clasp": [0, 0], "touch": [0.8, 0.8],
+        "blade": [8, 0], "flat": [0, 1, 0], "laid": 1, "laid_at": [10, 0.6, -5], "other_item": 0, "view_item": 0,
+        "view_hand": [0.25, -0.29, 0.84], "view_arm": [-0.3, 0.5, 0.8], "view_thumb": [-0.6, 0.9, 0.2],
+        "view_other_hand": [-0.25, -0.31, 0.8], "view_other_arm": [0.3, 0.5, 0.8], "view_other_thumb": [0.7, 0.8, 0.2] },
+      { "at": 0.2, "hips": [0, -4.4, 0], "chest": [38, -8, 0], "waist": [32, 0], "other_hand": [-0.6, 9.6, 11], "clasp": [0, 1], "touch": [0.2, 0],
+        "hand": [5.4, 9.5, 6.5], "view_other_hand": [-0.12, -0.42, 0.86], "view_hand": [0.42, -0.7, 0.62] },
+      { "at": 0.42, "hips": [0, -3, -1], "chest": [26, 16, -2], "waist": [28, -4], "other_hand": [-0.6, 13, 11], "touch": [0, 0], "laid": 1,
+        "foot": [3, 1, -6.4], "other_foot": [-3, 0, 4], "hand": [6.4, 11.5, 3], "view_other_hand": [-0.12, -0.35, 0.86] },
+      { "at": 0.62, "hips": [0, -1.4, -2], "chest": [8, 16, -2], "waist": [12, -2], "other_hand": [-0.6, 16, 11], "clasp": [0, 1], "laid": 0.5,
+        "foot": [2.8, 0, -4.6], "other_foot": [-2.6, 0, 2.6], "look": 0.4, "look_at_other": 0.6, "face": 1, "hand": [7, 12, 1],
+        "view_other_hand": [-0.15, -0.38, 0.8] },
+      { "at": 0.8, "hips": [0, -0.3, -1], "chest": [2, 0, 0], "waist": [3, 0], "other_hand": [-4, 14, 6], "other_elbow": [-0.6, -0.4, -0.8], "clasp": [0, 0.3],
+        "laid": 0, "blade": [0, 0], "flat": [0.7, 0.7, 0], "face": 0.5, "view_other_hand": [-0.32, -0.75, 0.62], "foot": [2.3, 0, -1.4] },
+      { "at": 1, "hips": [0, 0, 0], "chest": [0, 0, 0], "waist": [0, 0], "head": [0, 0, 0], "look": 1, "look_at_other": 0,
+        "hand": [6.3, 12.8, 0.8], "elbow": [0.3, 0, -1], "other_hand": [-6.3, 12.8, 0.8], "other_elbow": [-0.3, 0, -1], "clasp": [0, 0],
+        "foot": [2, 0, 0], "other_foot": [-2, 0, 0], "other_knee": 0.1, "face": 0, "blade": [0, 20], "flat": [1, 0, 0], "other_item": 1,
+        "view_hand": [0.55, -1.2, 0.6], "view_other_hand": [-0.5, -1.2, 0.6] }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "ground": {
+    "top": "minecraft:poppy",
+    "below": {
+      "minecraft:grass_block": 2,
+      "minecraft:dirt": 2
+    },
+    "shore": "minecraft:water",
+    "rock": "minecraft:calcite",
+    "patches": {
+      "minecraft:magma_block": {
+        "share": 0.2
+      },
+      "minecraft:lava": {
+        "share": 0.1,
+        "on": "cliff"
+      }
+    },
+    "above": {
+      "90": {
+        "top": "minecraft:oak_slab"
+      }
+    }
+  },
+  "growth": "slop_biomes:overworld"
+}

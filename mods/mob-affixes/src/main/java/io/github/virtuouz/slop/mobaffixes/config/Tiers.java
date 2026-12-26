@@ -62,7 +62,7 @@ public record Tiers(
         return Settings.setting(name, MinibossSettings.codec(defaults), defaults);
     }
 
-    private double totalChance() {
+    public double totalChance() {
         double total = 0;
         for (Tier tier : Tier.values()) {
             total += chance(tier);

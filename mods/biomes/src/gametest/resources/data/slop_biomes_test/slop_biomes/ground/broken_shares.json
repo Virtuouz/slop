@@ -1,0 +1,10 @@
+{
+  "patches": {
+    "minecraft:moss_block": {
+      "share": 0.7
+    },
+    "minecraft:mud": {
+      "share": 0.7
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "on": "slop_titles:dimension",
+  "of": [
+    "minecraft:the_end"
+  ],
+  "card": {
+    "style": "slop_titles:iron/end_card",
+    "importance": 50
+  },
+  "again_after_seconds": 600
+}
