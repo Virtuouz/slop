@@ -17,7 +17,8 @@ public record BossConfig(
         FollowerConfig followers,
         MorwennaConfig morwenna,
         DoomSettings doom,
-        LightningSettings lightning) {
+        LightningSettings lightning,
+        WanderSettings bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /** A field for each boss, so that each has its own defaults. */
@@ -54,15 +55,16 @@ public record BossConfig(
                                 32,
                                 64,
                                 3.5),
-                        // So large, he needs longer to arrive.
+                        // So large, he needs longer to arrive. He is in reach of swords for a part
+                        // of his fight only, so his weak state counts for more.
                         new BossSettings(
-                                700,
+                                2400,
                                 6,
                                 1,
                                 4.2,
                                 TWO_PHASES,
-                                6,
-                                1.5,
+                                8,
+                                1.75,
                                 25,
                                 250,
                                 500,
@@ -132,7 +134,8 @@ public record BossConfig(
                     FollowerConfig.DEFAULT,
                     MorwennaConfig.DEFAULT,
                     DoomSettings.DEFAULT,
-                    LightningSettings.DEFAULT);
+                    LightningSettings.DEFAULT,
+                    WanderSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -157,7 +160,9 @@ public record BossConfig(
                                                     "lightning",
                                                     LightningSettings.CODEC,
                                                     DEFAULT.lightning)
-                                            .forGetter(BossConfig::lightning))
+                                            .forGetter(BossConfig::lightning),
+                                    Settings.setting("bula", WanderSettings.CODEC, DEFAULT.bula)
+                                            .forGetter(BossConfig::bula))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;

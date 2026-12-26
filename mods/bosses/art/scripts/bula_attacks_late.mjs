@@ -42,7 +42,7 @@ export function late({bone,R,Pm,Sc,at,arm,page,trail,act,S,TAU,side,names,ARMS,r
  out.hand_lie=act(4,'loop',(now,t)=>{page(now,9,'right_1',0,99,{much:.8});over(now,1,1);const w=(k,p=0)=>S(TAU*(t/4*k+p))-S(TAU*p);R(now,'body',.8*w(1));R(now,'head',1.5*w(1,.2));for(const[i,n]of dangles.entries())R(now,n,2.5*w(1,i*.11))},12);
  out.hand_home=act(3,'once',(now,t)=>{const k=at(t,[.1,1],[2.3,0]);page(now,t+9,'right_1',0,9.4,{much:.8});over(now,k,k);trail(now,t,u=>-34*at(u,[.1,1],[2.3,0]))});
  // he kneels, and the hand goes flat over the ground from far out on his right to his left
- out.hand_sweep=act(5.2,'once',(now,t)=>{const low=at(t,[.2,0],[1.4,1],[3,1],[4.7,0]),back=at(t,[.4,0],[1.6,1],[1.78,1],[2.12,0]),go=at(t,[1.78,0],[2.12,1]),use=at(t,[.3,0],[1.4,1],[3,1],[4.5,0]);page(now,t,'right_1',.05,3.1,{much:.8});kneel(now,low,(22*back-26*go));
-  const out_=[[1,-.95,-.15],[.95,-.7,-.2],[1,-.12,-.35]],in_=[[-.35,-1,-.75],[-.8,-.85,-.65],[-1,-.12,-.55]],mid=[[.3,-1,-.95],[.1,-.8,-1],[0,-.12,-1]],mix=out_.map((v,i)=>v.map((q,j)=>go<.5?q+(mid[i][j]-q)*go*2:mid[i][j]+(in_[i][j]-mid[i][j])*(go*2-1)));
+ out.hand_sweep=act(5.2,'once',(now,t)=>{const low=at(t,[.2,0],[1.4,1],[3,1],[4.7,0]),back=at(t,[.4,0],[1.6,1],[1.78,1],[2.12,0]),go=at(t,[1.78,0],[2.12,1]),use=at(t,[.3,0],[1.4,1],[3,1],[4.5,0]);page(now,t,'right_1',.05,3.1,{much:.8});kneel(now,low,(-60*back+60*go));
+  const out_=[[1,-1.2,.1],[1,-.6,-.1],[1,-.1,-.3]],in_=[[-.9,-1.2,-.7],[-1,-.6,-.4],[-1,-.1,-.2]],mid=[[.3,-1.2,-1],[.05,-.6,-1],[0,-.1,-1]],mix=out_.map((v,i)=>v.map((q,j)=>go<.5?q+(mid[i][j]-q)*go*2:mid[i][j]+(in_[i][j]-mid[i][j])*(go*2-1)));
   arm(now,'right_1',mix,[use]);settle(now,low)},24);
  return out}

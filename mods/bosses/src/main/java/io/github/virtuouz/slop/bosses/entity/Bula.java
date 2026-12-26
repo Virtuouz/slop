@@ -1,11 +1,28 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.attack.Attacks;
+import io.github.virtuouz.slop.bosses.bula.BulaNumbers;
+import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import java.util.Locale;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -57,6 +74,9 @@ public class Bula extends BossBehavior {
 
     public static final int SLEEP_TICKS = 44;
 
+    /** How long he cries out at a new phase. */
+    private static final int CRY_TICKS = 30;
+
     /** How long the whole change to his second state takes, with the animation {@code peel}. */
     public static final int PEEL_TICKS = 180;
 
@@ -76,16 +96,31 @@ public class Bula extends BossBehavior {
     /** How high the lowest of his cloud hovers. */
     private static final double HOVER = 6;
 
+    /** Between two attacks he sinks this fast to where a sword reaches his cloud and his feet. */
+    private static final double SETTLE = 0.25;
+
     /** In blocks a tick. */
     private static final double DRIFT = 0.07;
 
     private static final double CLOSE_IN = 0.12;
     private static final double LIFT = 0.15;
 
+    /** On his way to his knees he sinks faster, and so much of him goes into the ground. */
+    private static final double SINK = 0.4;
+
+    private static final double SUNK = 0.5;
+
     /** He keeps this far from the one he is after. */
     private static final double APART = 9;
 
     private static final float TURN = 3;
+
+    // From his middle to his surface, to the front and to the side.
+    private static final double DEEP = 5;
+    private static final double WIDE = 6;
+
+    /** Nobody sees him leave. */
+    private static final double OUT_OF_SIGHT = 160;
 
     // While he looks hard: the model's bone that the game turns to his target, and from there how
     // far ahead the eye is.
@@ -101,6 +136,18 @@ public class Bula extends BossBehavior {
     private float peelTo;
     private int peelWait;
     private int peelLeft;
+
+    // Ticks until he falls weak, after his cry at a new phase.
+    private int fallsIn;
+
+    // Game time after which he wanders off, if nobody fights him; 0 for never.
+    private long leavesAt;
+
+    // Not saved: the attack that needs it is gone after a restart.
+    private boolean kneels;
+
+    // Not saved either: the last time he used his hands, he swept.
+    private boolean swept;
 
     /**
      * Changes how far he is in his second state.
@@ -122,6 +169,135 @@ public class Bula extends BossBehavior {
         boss.play("peel", PEEL_TICKS);
         peel(boss, 1, PEEL_TO - PEEL_FROM);
         peelWait = PEEL_FROM;
+    }
+
+    /** One who came by himself doesn't stay for ever. */
+    public void leaveAt(long time) {
+        leavesAt = time;
+    }
+
+    /** Takes him down to the ground for an attack with his hands, or lets him rise again. */
+    public void kneel(boolean down) {
+        kneels = down;
+    }
+
+    /** Whether his last attack with his hands was a sweep, which leaves no hand on the ground. */
+    public boolean swept() {
+        return swept;
+    }
+
+    public void swept(boolean sweep) {
+        swept = sweep;
+    }
+
+    /** Up there his crust is hard: what comes from afar is worth all of it only when he is down. */
+    @Override
+    public float damageTaken(Boss boss, DamageSource source, float amount) {
+        if (!fromAfar(source)) {
+            return amount;
+        }
+        boolean glances = !kneels && !boss.isWeak();
+        if (boss.level() instanceof ServerLevel level) {
+            showShot(level, boss, source, glances);
+        }
+        return glances ? (float) (amount * BulaNumbers.of(boss).shotWorth()) : amount;
+    }
+
+    /** His health grows with the number of players, so the blows of all of them have to count. */
+    @Override
+    public boolean pausesForEach() {
+        return true;
+    }
+
+    /** As all their blows count, two do twice as much as one. */
+    @Override
+    public GroupRules rules(Boss boss, GroupRules usual) {
+        double more = BulaNumbers.of(boss).healthPercentPerExtraPlayer();
+        return new GroupRules(
+                more,
+                more,
+                usual.maxExtraPlayers(),
+                usual.rewardDamagePercent(),
+                usual.calmSeconds(),
+                usual.healPercent());
+    }
+
+    /** Arrows, tridents, potions, blasts and spells: all but a blow by hand. */
+    private static boolean fromAfar(DamageSource source) {
+        return source.is(DamageTypeTags.IS_PROJECTILE)
+                || source.is(DamageTypeTags.IS_EXPLOSION)
+                || source.getEntity() != null
+                        && (!source.isDirect() || source.is(DamageTypeTags.WITCH_RESISTANT_TO));
+    }
+
+    /** So that nobody has to guess: it glances off with a dull sound, or it bites. */
+    private static void showShot(
+            ServerLevel level, Boss boss, DamageSource source, boolean glances) {
+        Entity shot = source.getDirectEntity();
+        boolean flew = shot != null && shot != source.getEntity();
+        Entity from = source.getEntity();
+        Vec3 hit = flew ? shot.position() : boss.getBoundingBox().getCenter();
+        Vec3 back = Vec3.ZERO;
+        if (flew) {
+            back = shot.getDeltaMovement().scale(-1);
+        } else if (from != null) {
+            back = from.getEyePosition().subtract(hit);
+        }
+        Vec3 at = surface(boss, hit, back.normalize());
+        SoundSource hostile = SoundSource.HOSTILE;
+        if (!glances) {
+            spray(level, ParticleTypes.CRIT, at, 16, 0.4, 0.5);
+            level.playSound(
+                    null, at.x, at.y, at.z, SoundEvents.TURTLE_EGG_CRACK, hostile, 2.5F, 0.6F);
+            return;
+        }
+        var crust =
+                new BlockParticleOption(
+                        ParticleTypes.BLOCK, Blocks.OXIDIZED_COPPER.defaultBlockState());
+        spray(level, crust, at, 30, 0.5, 0.2);
+        spray(level, ParticleTypes.ELECTRIC_SPARK, at, 14, 0.3, 1.2);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, hostile, 2, 0.55F);
+        if (shot instanceof AbstractArrow arrow) {
+            // What is left of it flies off to where it came from.
+            Vec3 off = arrow.position().subtract(boss.getBoundingBox().getCenter()).normalize();
+            var bit = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.ARROW));
+            for (int i = 0; i < 3; i++) {
+                double side = 0.15 * (i - 1);
+                level.sendParticles(
+                        bit, at.x, at.y, at.z, 0, off.x + side, off.y + 0.5, off.z - side, 0.35);
+            }
+        }
+    }
+
+    /** His hitboxes are deep inside him: from there back to where one sees him. */
+    private static Vec3 surface(Boss boss, Vec3 hit, Vec3 back) {
+        Vec3 ahead = Vec3.directionFromRotation(0, boss.yBodyRot);
+        double scale = boss.getScale();
+        Vec3 at = hit;
+        for (int i = 0; i < 20; i++) {
+            Vec3 off = at.subtract(boss.position());
+            double along = Math.abs(off.x * ahead.x + off.z * ahead.z);
+            double across = Math.abs(off.x * ahead.z - off.z * ahead.x);
+            if (along > DEEP * scale || across > WIDE * scale) {
+                break;
+            }
+            at = at.add(back.scale(0.5));
+        }
+        return at;
+    }
+
+    /** Also for those who shoot from farther off than the game shows such things. */
+    private static void spray(
+            ServerLevel level, ParticleOptions what, Vec3 at, int count, double wide, double fast) {
+        for (ServerPlayer player : level.players()) {
+            level.sendParticles(
+                    player, what, true, at.x, at.y, at.z, count, wide, wide, wide, fast);
+        }
+    }
+
+    @Override
+    public boolean bows(Boss boss) {
+        return kneels || super.bows(boss);
     }
 
     public static void wake(Boss boss, Instrument instrument) {
@@ -178,8 +354,16 @@ public class Bula extends BossBehavior {
         return Math.clamp((at - from) / (to - from), 0, 1);
     }
 
+    /** Each new phase brings him down: a chance for swords. */
+    @Override
+    public void phaseChanged(Boss boss, int phase) {
+        fallsIn = CRY_TICKS;
+    }
+
     @Override
     public void reset(Boss boss) {
+        fallsIn = 0;
+        swept = false;
         peel(boss, 0, HEAL_TICKS);
         sleepAll(boss);
     }
@@ -216,12 +400,30 @@ public class Bula extends BossBehavior {
                     .findFirst()
                     .ifPresent(one -> boss.getLookControl().setLookAt(one, 10, 40));
         }
+        if (leavesAt > 0
+                && boss.level().getGameTime() >= leavesAt
+                && !boss.fight().engaged()
+                && boss.level().getNearestPlayer(boss, OUT_OF_SIGHT) == null) {
+            boss.discard();
+            return;
+        }
+        if (fallsIn > 0 && --fallsIn == 0) {
+            boss.expose();
+        }
         if (boss.isNoAi()) {
             return;
         }
         if (boss.isWeak()) {
             double down = ground(boss, boss.position()) - boss.getY();
             boss.setDeltaMovement(0, Mth.clamp(down, -LIFT, LIFT), 0);
+            return;
+        }
+        if (kneels) {
+            double down = ground(boss, boss.position()) - SUNK - boss.getY();
+            boss.setDeltaMovement(0, Mth.clamp(down * 0.12, -SINK, SINK), 0);
+            if (boss.getTarget() != null && boss.attacks().turns()) {
+                face(boss, boss.getTarget().position().subtract(boss.position()));
+            }
             return;
         }
         Vec3 way = Vec3.ZERO;
@@ -255,8 +457,12 @@ public class Bula extends BossBehavior {
         }
         // The hills ahead count too, so that he is up before he is over them.
         Vec3 ahead = boss.position().add(way.normalize().scale(6));
-        double height = Math.max(ground(boss, boss.position()), ground(boss, ahead)) + HOVER;
-        double climb = Mth.clamp((height - boss.getY()) * 0.05, -LIFT, LIFT);
+        boolean rests = target != null && !attacks.isBusy();
+        double height =
+                Math.max(ground(boss, boss.position()), ground(boss, ahead))
+                        + (rests ? BulaNumbers.of(boss).restHeight() : HOVER);
+        double most = rests ? SETTLE : LIFT;
+        double climb = Mth.clamp((height - boss.getY()) * (rests ? 0.15 : 0.05), -most, LIFT);
         boss.setDeltaMovement(way.x, climb, way.z);
     }
 
@@ -271,6 +477,8 @@ public class Bula extends BossBehavior {
         tag.putFloat("peel_to", peelTo);
         tag.putInt("peel_wait", peelWait);
         tag.putInt("peel_left", peelLeft);
+        tag.putInt("falls_in", fallsIn);
+        tag.putLong("leaves_at", leavesAt);
     }
 
     @Override
@@ -278,6 +486,8 @@ public class Bula extends BossBehavior {
         peelTo = tag.getFloat("peel_to");
         peelWait = tag.getInt("peel_wait");
         peelLeft = tag.getInt("peel_left");
+        fallsIn = tag.getInt("falls_in");
+        leavesAt = tag.getLong("leaves_at");
     }
 
     private void wander(Boss boss) {

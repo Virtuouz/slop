@@ -389,6 +389,11 @@
       "damage": 9.0,
       "pause_seconds": 4.0
     },
+    "bula": {
+      "hours_between": 25.0,
+      "nearest": 72.0,
+      "days_he_stays": 1.0
+    },
     "group": {
       "reward_min_damage_percent": 10.0,
       "calm_seconds": 30.0,
@@ -452,10 +457,10 @@
           0.66,
           0.33
         ],
-        "weak_seconds": 6.0,
-        "weak_damage_multiplier": 1.5,
+        "weak_seconds": 8.0,
+        "weak_damage_multiplier": 1.75,
         "weak_min_gap_seconds": 25.0,
-        "health": 700.0,
+        "health": 2400.0,
         "armor": 6.0,
         "scale": 1.0,
         "arrival_seconds": 4.2
