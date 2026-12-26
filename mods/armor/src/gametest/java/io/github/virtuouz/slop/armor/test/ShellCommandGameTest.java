@@ -76,13 +76,14 @@ public final class ShellCommandGameTest implements FabricGameTest {
     public void assemblePutsFourPiecesOn(GameTestHelper helper) {
         helper.assertFalse(ArmorConfig.file().get().freePieces(), "The setting is on");
         ServerPlayer player = ShellGameTest.player(helper);
-        for (int tier : new int[] {1, 3, 5}) {
-            boolean lined = tier == 5;
+        for (int form : new int[] {1, 3, 5}) {
+            boolean lined = form == 5;
             Answer answer =
                     run(
                             player,
-                            "sloparmor assemble slop_armor:mail slop_core:bone "
-                                    + tier
+                            "sloparmor assemble slop_armor:mail slop_core:bone slop_armor:"
+                                    + List.of("common", "uncommon", "rare", "epic", "legendary")
+                                            .get(form - 1)
                                     + (lined ? " slop_armor:marrow_fat" : ""));
             helper.assertTrue(
                     answer.result == 1 && answer.said.contains("Bone Mail"), "Said " + answer);
@@ -96,7 +97,8 @@ public final class ShellCommandGameTest implements FabricGameTest {
                 helper.assertTrue(
                         worn.is(piece) && ShellArmor.fit(worn).equals(fit),
                         piece + " is " + ShellArmor.fit(worn));
-                near(helper, Armor.tier(worn), tier, piece + ": tier");
+                near(helper, Armor.tier(worn), 3, piece + ": tier");
+                near(helper, Armor.form(worn, player.registryAccess()), form, piece + ": form");
             }
         }
         ShellGameTest.done(helper, player);
@@ -107,9 +109,17 @@ public final class ShellCommandGameTest implements FabricGameTest {
         ServerPlayer player = ShellGameTest.player(helper);
         for (String[] bad :
                 new String[][] {
-                    {"slop_armor:nothing slop_core:bone 3", "No such cut"},
-                    {"slop_armor:mail slop_core:nothing 3", "No such material"},
-                    {"slop_armor:mail slop_core:bone 3 slop_armor:nothing", "No such lining"}
+                    {"slop_armor:nothing slop_core:bone slop_armor:rare", "No such cut"},
+                    {"slop_armor:mail slop_core:nothing slop_armor:rare", "No such material"},
+                    {
+                        "slop_armor:mail slop_core:bone slop_armor:rare slop_armor:nothing",
+                        "No such lining"
+                    },
+                    {
+                        "slop_armor:mail slop_core:bone slop_armor:nothing",
+                        "There is no such rarity"
+                    },
+                    {"slop_armor:mail slop_core:bone 3", "There is no such rarity"}
                 }) {
             Answer answer = run(player, "sloparmor assemble " + bad[0]);
             helper.assertTrue(
@@ -120,16 +130,16 @@ public final class ShellCommandGameTest implements FabricGameTest {
                         "",
                         " slop_armor:mail",
                         " slop_armor:mail slop_core:bone",
-                        " slop_armor:mail slop_core:bone 0",
-                        " slop_armor:mail slop_core:bone 6",
-                        " slop_armor:mail slop_core:bone three",
-                        " slop_armor:MAIL slop_core:bone 3")) {
+                        " slop_armor:mail slop_core:bone slop_armor:RARE",
+                        " slop_armor:MAIL slop_core:bone slop_armor:rare")) {
             helper.assertTrue(
                     run(player, "sloparmor assemble" + unread).result == -1,
                     "It took \"" + unread + "\"");
         }
         helper.assertTrue(
-                run(player, 0, "sloparmor assemble slop_armor:mail slop_core:bone 3").result == -1,
+                run(player, 0, "sloparmor assemble slop_armor:mail slop_core:bone slop_armor:rare")
+                                .result
+                        == -1,
                 "Anyone may use it");
         for (ShellArmor piece : Shells.PIECES) {
             helper.assertTrue(

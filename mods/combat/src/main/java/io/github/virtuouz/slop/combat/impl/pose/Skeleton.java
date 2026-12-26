@@ -15,6 +15,9 @@ import org.joml.Vector3f;
  * @param front the leg across from it
  * @param blade where the blade points
  * @param flat where its flat side faces
+ * @param otherBlade where the blade in the other hand points, of a pair
+ * @param otherFlat where the flat side of that one faces
+ * @param held how far from the weapon's grip toward its tip the main hand holds it
  */
 public record Skeleton(
         Vector3f neck,
@@ -25,11 +28,19 @@ public record Skeleton(
         Limb front,
         Limb rear,
         Vector3f blade,
-        Vector3f flat) {
+        Vector3f flat,
+        Vector3f otherBlade,
+        Vector3f otherFlat,
+        float held) {
     /** From the shoulder to the middle of the fist. */
     public static final float ARM = 9;
 
     private static final float ELBOW = 4;
+    // An arm reaches so far without effort, and so far at most.
+    private static final float EASY = 8.5F;
+    private static final float STRETCHED = 8.95F;
+    // Where an arm points before the elbow is turned with it.
+    private static final Vector3f FORWARD = new Vector3f(0, 0.25F, -1).normalize();
     private static final float LEG = 12;
     private static final float KNEE = 6;
     private static final float WAIST = 8;
@@ -43,6 +54,9 @@ public record Skeleton(
      * @param pitch how far it is down
      * @param slim whether the arms are the narrow ones
      * @param legs how much the hips move, 0 for a rider's
+     * @param holding what the hands do with their weapons
+     * @param length how long the main hand's weapon is from its grip to its tip
+     * @param otherLength the same for the other hand's
      */
     public static Skeleton of(
             double[] p,
@@ -51,7 +65,10 @@ public record Skeleton(
             float yaw,
             float pitch,
             boolean slim,
-            double legs) {
+            double legs,
+            Holding holding,
+            float length,
+            float otherLength) {
         int hips = Channel.HIPS.at();
         int turn = Channel.TURN.at();
         int lean = Channel.LEAN.at();
@@ -119,9 +136,50 @@ public record Skeleton(
                         lookPitch,
                         bend,
                         p[lean]);
+        Vector3f blade = pointing(p, Channel.BLADE, side, lookYaw, lookPitch);
+        Vector3f otherBlade = pointing(p, Channel.OTHER_BLADE, side, lookYaw, lookPitch);
+        Shaft shaft = Shaft.of(p, length, 1);
+        float held = holding == Holding.BOTH ? shaft.main() : 0;
+        if (legs >= 1) {
+            // In the air there is room below.
+            float room = 24 + 24 * (float) step.air();
+            above(blade, room - mainHand.y, length - held + 1.6F);
+            above(otherBlade, room - otherHand.y, otherLength + 1.6F);
+        }
         float aside = slim ? 0.5F : 1;
-        Limb main = arm(shoulder(neck, chest, -side), mainHand, elbow(chest, -side), -side * aside);
-        Limb other = arm(shoulder(neck, chest, side), otherHand, elbow(chest, side), side * aside);
+        Vector3f mainRoot = shoulder(neck, chest, -side);
+        Vector3f otherRoot = shoulder(neck, chest, side);
+        Vector3f flat = facing(p, Channel.FLAT, side, side, lookYaw, lookPitch);
+        Vector3f otherFlat = facing(p, Channel.OTHER_FLAT, side, -side, lookYaw, lookPitch);
+        Vector3f edge = Edge.of(blade, flat);
+        Vector3f mainPole = elbow(chest, -side, mainRoot, mainHand);
+        mainPole = ease(mainRoot, mainHand, mainPole, blade, edge, -side);
+        Vector3f otherPole = elbow(chest, side, otherRoot, otherHand);
+        if (holding == Holding.PAIR) {
+            Vector3f otherEdge = Edge.of(otherBlade, otherFlat);
+            otherPole = ease(otherRoot, otherHand, otherPole, otherBlade, otherEdge, side);
+        }
+        Limb main = arm(mainRoot, mainHand, mainPole, -side * aside);
+        Limb other = arm(otherRoot, otherHand, otherPole, side * aside);
+        double grasp = holding == Holding.BOTH ? p[Channel.HOLD.at() + 2] : 0;
+        if (grasp > 0) {
+            Vector3f missing = new Vector3f();
+            for (int i = 0; i < 6; i++) {
+                // The other hand goes to where the weapon really is, and pulls it closer if it has
+                // to.
+                mainHand.set(fist(main, -side * aside)).fma(1.2F, missing);
+                main = arm(mainRoot, mainHand, mainPole, -side * aside);
+                Vector3f there =
+                        shaft.reach(fist(main, -side * aside), blade, otherRoot, ARM - 0.2F, 1);
+                Vector3f to = new Vector3f(otherHand).lerp(there, (float) Math.min(1, grasp));
+                other = arm(otherRoot, to, elbow(chest, side, otherRoot, to), side * aside);
+                missing = fist(other, side * aside).sub(to);
+            }
+            // What is still out of reach tilts the weapon to where both hands can have it.
+            Vector3f line = fist(main, -side * aside).sub(fist(other, side * aside));
+            blade.lerp(line.normalize(-Math.signum(shaft.other())), (float) Math.min(1, grasp))
+                    .normalize();
+        }
 
         Quaternionf pelvis = new Quaternionf().rotationY(pelvisTurn);
         Limb front =
@@ -155,8 +213,6 @@ public record Skeleton(
                         (float) (-0.4 * still),
                         pelvis);
 
-        int blade = Channel.BLADE.at();
-        int flat = Channel.FLAT.at();
         return new Skeleton(
                 neck,
                 chest,
@@ -165,14 +221,27 @@ public record Skeleton(
                 other,
                 front,
                 rear,
-                look(direction(side, p[blade], p[blade + 1]), lookYaw, lookPitch),
-                look(
-                        new Vector3f(
-                                (float) (-side * p[flat]),
-                                (float) -p[flat + 1],
-                                (float) -p[flat + 2]),
-                        lookYaw,
-                        lookPitch));
+                blade,
+                flat,
+                otherBlade,
+                otherFlat,
+                held);
+    }
+
+    private static Vector3f pointing(
+            double[] p, Channel channel, int side, float yaw, float pitch) {
+        int at = channel.at();
+        Vector3f blade =
+                new Vector3f((float) (-side * p[at]), (float) -p[at + 1], (float) -p[at + 2]);
+        return look(blade.normalize(), yaw, pitch);
+    }
+
+    private static Vector3f facing(
+            double[] p, Channel channel, int side, int hand, float yaw, float pitch) {
+        int at = channel.at();
+        Vector3f flat =
+                new Vector3f((float) (-side * p[at]), (float) -p[at + 1], (float) -p[at + 2]);
+        return look(Edge.inHand(flat, hand), yaw, pitch);
     }
 
     /**
@@ -186,27 +255,90 @@ public record Skeleton(
         return 0.1F * how * how * (3 - 2 * how);
     }
 
-    // Elbows point back, and a little out and down. An arm hardly ever points that way itself.
-    private static Vector3f elbow(Quaternionf chest, int x) {
-        return chest.transform(new Vector3f(0.6F * x, 0.35F, 1));
+    /**
+     * Raises a blade so far that its tip stays out of the ground, however long the weapon is.
+     *
+     * @param blade where it points, down being y
+     * @param height how high the hand is
+     * @param length from the hand to the tip
+     */
+    public static Vector3f above(Vector3f blade, float height, float length) {
+        float most = Math.max(0, height) / length;
+        float aside = (float) Math.sqrt(blade.x * blade.x + blade.z * blade.z);
+        if (blade.y <= most || aside < 1.0E-3F) {
+            return blade;
+        }
+        float stretch = (float) Math.sqrt(1 - most * most) / aside;
+        return blade.set(blade.x * stretch, most, blade.z * stretch);
     }
 
-    /** An arm whose fist is at {@code hand}, and whose elbow points to {@code pole}. */
+    /**
+     * Where an elbow points: down and a little out for an arm held forward, and turned with the arm
+     * from there, so that it never flips over.
+     *
+     * @param x -1 for the right arm, 1 for the left one
+     */
+    private static Vector3f elbow(Quaternionf chest, int x, Vector3f shoulder, Vector3f hand) {
+        Vector3f way = new Vector3f(hand).sub(shoulder);
+        chest.transformInverse(way);
+        Quaternionf turn = new Quaternionf().rotationTo(FORWARD, way.normalize());
+        return chest.transform(turn.transform(new Vector3f(0.5F * x, 0.6F, 0)));
+    }
+
+    /** Where the arm with a pose's weapon is while standing, its elbow being free. */
+    static Weapon.Arm arm(double[] p, int hand) {
+        int hips = Channel.HIPS.at();
+        int turn = Channel.TURN.at();
+        int lean = Channel.LEAN.at();
+        float bend = (float) Math.toRadians(p[lean]);
+        float chestTurn = (float) Math.toRadians(p[turn + 1]);
+        Quaternionf chest =
+                new Quaternionf()
+                        .rotationZYX((float) -Math.toRadians(p[lean + 1]), chestTurn, bend);
+        Bend waist = new Bend(-bend, WAIST, (float) Math.toRadians(p[turn]) - chestTurn);
+        Vector3f neck =
+                place(1, p[hips], 12 + p[hips + 1], p[hips + 2])
+                        .sub(chest.transform(waist.move(new Vector3f(0, 12, 0)), new Vector3f()));
+        Vector3f shoulder = shoulder(neck, chest, -hand);
+        int at = (hand > 0 ? Channel.HAND : Channel.OTHER_HAND).at();
+        Vector3f fist = place(1, p[at], p[at + 1], p[at + 2]);
+        Limb arm = arm(shoulder, fist, elbow(chest, -hand, shoulder, fist), -hand);
+        return new Weapon.Arm(
+                shoulder,
+                arm.point(new Vector3f(0, ELBOW, 0)),
+                arm.point(new Vector3f(0, ARM, 0)),
+                -hand,
+                false);
+    }
+
+    private static Vector3f ease(
+            Vector3f shoulder, Vector3f hand, Vector3f pole, Vector3f blade, Vector3f edge, int x) {
+        return Wrist.ease(shoulder, hand, pole, ELBOW, ARM - ELBOW, blade, edge, x);
+    }
+
+    /**
+     * An arm whose fist is at {@code hand}, and whose elbow points to {@code pole}. It is never
+     * quite straight: an elbow would snap there.
+     */
     public static Limb arm(Vector3f shoulder, Vector3f hand, Vector3f pole, float aside) {
+        Vector3f way = new Vector3f(hand).sub(shoulder);
+        float far = way.length();
+        if (far > EASY) {
+            float left = STRETCHED - EASY;
+            float soft = EASY + left * (1 - (float) Math.exp((EASY - far) / left));
+            return Limb.reach(
+                    shoulder, way.mul(soft / far).add(shoulder), ARM, ELBOW, true, pole, aside);
+        }
         return Limb.reach(shoulder, hand, ARM, ELBOW, true, pole, aside);
+    }
+
+    /** Where the middle of an arm's fist is, whose box is {@code aside} its pivot. */
+    public static Vector3f fist(Limb arm, float aside) {
+        return arm.point(new Vector3f(aside, ARM, 0));
     }
 
     private static Vector3f place(int side, double right, double up, double forward) {
         return new Vector3f((float) (-side * right), (float) (24 - up), (float) -forward);
-    }
-
-    private static Vector3f direction(int side, double toSide, double up) {
-        double a = Math.toRadians(toSide);
-        double e = Math.toRadians(up);
-        return new Vector3f(
-                (float) (-side * Math.sin(a) * Math.cos(e)),
-                (float) -Math.sin(e),
-                (float) (-Math.cos(a) * Math.cos(e)));
     }
 
     private static Vector3f look(Vector3f v, float yaw, float pitch) {
@@ -234,6 +366,13 @@ public record Skeleton(
         look(hand, yaw, pitch);
         hand.y += around;
         return hand;
+    }
+
+    /**
+     * @param x -1 for the right one, 1 for the left
+     */
+    Vector3f shoulder(int x) {
+        return shoulder(neck, chest, x);
     }
 
     // Two pixels below the neck, and beside the chest.

@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.core.api.gear;
 
+import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -58,6 +60,14 @@ public interface GearMod {
      */
     default boolean hasRoll(ItemStack stack) {
         return false;
+    }
+
+    /**
+     * How good this item is as a whole, worked out with {@link GearScore}, or empty if it is none
+     * of this mod's gear. Loot goes by it, and players must never see it.
+     */
+    default OptionalDouble score(ItemStack stack, HolderLookup.Provider registries) {
+        return OptionalDouble.empty();
     }
 
     /** The pieces of this kind the player holds or wears, the most important first. */

@@ -1,0 +1,4 @@
+{
+  "pattern": "slop_bosses:ondine",
+  "rule": {"type": "slop_armor:leave_cloud", "seconds": [3, 5, 7.5, 10, 12]}
+}

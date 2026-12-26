@@ -7,8 +7,10 @@ import io.github.virtuouz.slop.bosses.beast.BeastAttacks;
 import io.github.virtuouz.slop.bosses.bolt.Bolts;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.bula.BulaWanders;
+import io.github.virtuouz.slop.bosses.called.CalledMobs;
+import io.github.virtuouz.slop.bosses.calling.Callings;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
-import io.github.virtuouz.slop.bosses.celophane.DoomFight;
+import io.github.virtuouz.slop.bosses.celophane.CelophaneAttacks;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.egg.BossEggs;
@@ -21,6 +23,9 @@ import io.github.virtuouz.slop.bosses.fight.HoldGround;
 import io.github.virtuouz.slop.bosses.fight.Loot;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
+import io.github.virtuouz.slop.bosses.lives.BetweenLives;
+import io.github.virtuouz.slop.bosses.lives.LivesFiles;
+import io.github.virtuouz.slop.bosses.lives.NextLifeStep;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaAttacks;
 import io.github.virtuouz.slop.bosses.morwenna.Spells;
 import io.github.virtuouz.slop.bosses.net.JoinCheck;
@@ -53,8 +58,10 @@ public final class SlopBosses implements ModInitializer {
     public void onInitialize() {
         BossConfig.register();
         Bosses.register();
+        BossTrims.register();
         BossEggs.register();
         FollowerKinds.register();
+        CalledMobs.register();
         Pillars.register();
         Spells.register();
         MorwennaAttacks.register();
@@ -69,6 +76,9 @@ public final class SlopBosses implements ModInitializer {
         PlacedBlocks.register();
         ArenaReset.register();
         Scenes.register();
+        LivesFiles.register();
+        NextLifeStep.register();
+        BetweenLives.register();
         GreatBeams.register();
         BossMemory.register();
         Loot.register();
@@ -76,8 +86,9 @@ public final class SlopBosses implements ModInitializer {
         HoldGround.register();
         BlackHoles.register();
         Bolts.register();
-        DoomFight.register();
+        CelophaneAttacks.register();
         SkyBreaks.register();
+        Callings.register();
         CelophaneArrival.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));

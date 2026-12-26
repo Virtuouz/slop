@@ -32,7 +32,7 @@ record ArrivedStep(String target) implements SceneStep {
             return context.gone(target) || context.skipping();
         }
         boss.finishArrival();
-        CelophaneArrival.arrived(context.level(), context.run());
+        CelophaneArrival.arrived(context.level(), context.run(), boss);
         return true;
     }
 

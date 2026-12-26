@@ -1,0 +1,18 @@
+# Unreleased
+
+- Biomes from data pack files: a biome names its ground, growth, mood and life, and parts can be
+  shared, laid over each other and changed in single points.
+- What grows is put into one order for all biomes, so the game never stops with "Feature order cycle
+  found" because of them.
+- A file with a mistake is left out and named in the log. `/slop_biomes check` lists the same.
+- An example pack with two biomes and a world type for each, switched off.
+- Biomes have a place in ordinary worlds: the part `location` says in which dimensions, instead of
+  which of the game's biomes, and how much of that land or, for rare ones, one in how many blocks.
+- At least 60 % of every kind of land stays the game's, however many biomes there are. Rare ones have
+  a part of their own. Rivers, oceans, beaches, caves and the middle of the End stay.
+- Trees and ores in the game's own biomes are where they would be without the mod.
+- `/slop_biomes check` warns about biomes that take only parts of the End's islands.
+- `/slop_biomes map` draws a dimension as a picture and lists the shares.
+- The log says when a world's map changed because biomes or settings did.
+- The settings `enabled`, `common`, `left_out`, `at_most`, `rare_at_most` and `dimensions`, read when
+  the server starts.

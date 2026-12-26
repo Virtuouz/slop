@@ -24,10 +24,10 @@ for: server
 - `tiers.*.armor`: A boss's armor points.
 - `tiers.*.toughness`: A boss's armor toughness.
 - `tiers.*.stagger_bar`: The size of its stagger bar against one player, with Slop Combat.
-- `tiers.*.combat_health_percent`: How much more each point of health is worth with Slop Combat, in percent.
+- `tiers.*.combat_health_percent`: How much more each point of health is worth against swings with Slop Combat, in percent. Arrows and other projectiles do their full damage.
 - `tiers.*.normal_keyword_count_weights`: How often a boss gets 0, 1, 2 and so on of the normal keywords.
 - `tiers.bone_shard.**`: The shard of bone that some skeletons throw when you stay out of reach.
-- `rewards.*`: What a tier drops besides the usual: items, enchanted books and weapons, each with its chance.
+- `rewards.*`: What a tier drops besides the usual: items, enchanted books and weapons, each with its chance. A weapon's `score` says how good it is, from the least to the most: 100 is crafted iron and 133 crafted netherite.
 - `keywords.*.enabled`: Whether this keyword comes up at all.
 - `keywords.*.weight`: How often it is picked, compared with the others in its list.
 - `keywords.*.values.**`: The numbers of one keyword, ability or boss. The pages of the [mobs](/mobs/) and [keywords](/keywords/) show what they do.

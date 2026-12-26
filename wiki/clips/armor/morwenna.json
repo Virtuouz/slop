@@ -1,0 +1,14 @@
+{
+  "still": "morwenna.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/morwenna.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/BlackFire.java"
+  ],
+  "fingerprint": "6a964e6958723436",
+  "video": "morwenna.mp4",
+  "asset": "armor-morwenna-83cc1ffd.mp4",
+  "sha256": "83cc1ffd3f9ffcc9f98b6351ceb32d5b325d60234afc405ff8101b58495eb696"
+}

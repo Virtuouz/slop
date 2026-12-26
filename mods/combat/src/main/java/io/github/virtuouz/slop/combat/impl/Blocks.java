@@ -13,11 +13,13 @@ import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeaponGuard;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -246,6 +248,20 @@ public final class Blocks {
                 .or(() -> Movesets.of(player.registryAccess(), stack))
                 .flatMap(found -> found.moveset().block())
                 .orElse(null);
+    }
+
+    /** What one weapon's block does by itself, for its tooltip. */
+    public static Optional<WeaponGuard.Block> about(
+            RegistryAccess registries, ItemStack stack, WeaponGuard weapon) {
+        BlockSettings settings = CombatConfig.get().block();
+        return Movesets.of(registries, stack)
+                .flatMap(found -> found.moveset().block())
+                .map(guard -> {
+                    double leak = BlockRules.leak(settings, guard.reduction(), weapon.blockLeak());
+                    double stopped = WeaponGuard.Block.HIT * (1 - leak);
+                    return new WeaponGuard.Block(
+                            stopped, BlockRules.weaponCost(settings, stopped, weapon.blockCost()));
+                });
     }
 
     /**

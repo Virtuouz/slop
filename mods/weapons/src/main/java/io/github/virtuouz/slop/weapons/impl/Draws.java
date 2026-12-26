@@ -26,6 +26,7 @@ final class Draws implements GearDraw {
                 stack,
                 registries,
                 random,
+                source,
                 source == GearSource.CRAFTED
                         ? Optional.of(chances.craftedMaxRarity())
                         : Optional.empty());

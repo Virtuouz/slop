@@ -51,7 +51,7 @@ the newest. Tabs separate the columns, so it opens in a spreadsheet.
 Each joins through the server's own player list and is ticked through the server's list of
 connections. Every packet to them is encoded and compressed, their chunks are sent in batches they
 acknowledge, and they answer keep-alives and teleports. They move with movement packets the server
-checks, and fight, roll and block with Slop Combat's messages, holding rolled tier 4 and 5 weapons
+checks, and fight, roll and block with Slop Combat's messages, holding weapons rolled as a boss's
 in netherite armor.
 
 They don't cover: anything a real game does (drawing, its own prediction), decoding of packets,

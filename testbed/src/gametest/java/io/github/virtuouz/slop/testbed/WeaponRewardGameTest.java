@@ -1,10 +1,10 @@
 package io.github.virtuouz.slop.testbed;
 
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.impl.loot.Bags;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -62,8 +62,10 @@ public final class WeaponRewardGameTest implements FabricGameTest {
     }
 
     private static void strong(GameTestHelper helper, ItemStack weapon) {
-        int tier = Tiers.of(weapon.get(WeaponComponent.TYPE).data().orElseThrow().score());
-        helper.assertTrue(tier >= 4, "tier " + tier);
+        double score = Weapons.score(weapon, helper.getLevel().registryAccess()).orElseThrow();
+        helper.assertTrue(score >= 170 - 1e-6 && score <= 265 + 1e-6, "score " + score);
+        double damage = Weapons.data(weapon).base().orElseThrow().damage();
+        helper.assertTrue(damage >= 1.2 - 1e-6, "not a boss's: " + damage);
     }
 
     private static List<ItemStack> kill(GameTestHelper helper, long luck) {

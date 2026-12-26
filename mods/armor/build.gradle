@@ -7,3 +7,9 @@ dependencies {
     clientCompileOnly project(path: ':mods:tooltips', configuration: 'namedElements')
     clientCompileOnly tooltips.sourceSets.client.output
 }
+
+// Tests may also use what only players' games have, as far as it draws nothing.
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}

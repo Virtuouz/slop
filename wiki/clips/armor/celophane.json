@@ -1,0 +1,14 @@
+{
+  "still": "celophane.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/celophane.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/LittleDoom.java"
+  ],
+  "fingerprint": "3fe33a5612e677f8",
+  "video": "celophane.mp4",
+  "asset": "armor-celophane-9d164b6a.mp4",
+  "sha256": "9d164b6a91aa796241b6baab2b4dccf103b19601f18e072763dae383422e4abe"
+}

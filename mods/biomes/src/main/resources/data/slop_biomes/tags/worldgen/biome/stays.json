@@ -1,0 +1,18 @@
+{
+  "values": [
+    "#minecraft:is_ocean",
+    "#minecraft:is_river",
+    "#minecraft:is_beach",
+    "minecraft:stony_shore",
+    "minecraft:mushroom_fields",
+    "minecraft:lush_caves",
+    "minecraft:dripstone_caves",
+    "minecraft:deep_dark",
+    "minecraft:the_end",
+    { "id": "#c:is_ocean", "required": false },
+    { "id": "#c:is_river", "required": false },
+    { "id": "#c:is_beach", "required": false },
+    { "id": "#c:is_cave", "required": false },
+    { "id": "#c:is_underground", "required": false }
+  ]
+}

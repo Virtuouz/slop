@@ -12,7 +12,7 @@ public final class TestFight {
 
     /** The defaults, but with these. */
     public static void rules(double health) {
-        Fight.testRules = new GroupRules(health, 0, 4, 60, 30, 64, 5);
+        Fight.testRules = new GroupRules(health, 0, 4, 50, 30, 64, 5);
     }
 
     public static void configRules() {

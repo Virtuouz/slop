@@ -371,6 +371,7 @@ public final class WornTrims {
         TreeFelling.tick(player);
         OreSense.tick(player);
         FieldHarvest.tick(player);
+        ThirdHand.tick(player);
     }
 
     private static void forget(ServerPlayer player) {

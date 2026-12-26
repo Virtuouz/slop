@@ -10,6 +10,7 @@ import com.mojang.serialization.JsonOps;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -81,12 +82,13 @@ class TradeTest {
                 assertTrue(families.containsKey(material.family().getPath()), name));
     }
 
+    /** Only one of a higher level may be: netherite is better than iron. */
     @Test
-    void noMaterialIsAheadOfAnotherInEverything() {
+    void noMaterialIsAheadOfAnotherOfItsLevelInEverything() {
         for (boolean engine : EITHER) {
             materials.forEach((a, first) ->
                     materials.forEach((b, second) -> {
-                        if (a.equals(b)) {
+                        if (a.equals(b) || first.level() > second.level()) {
                             return;
                         }
                         double[] one = values(first, first, engine, true);
@@ -100,6 +102,23 @@ class TradeTest {
                                 a + " is never behind " + b + ", engine " + engine);
                     }));
         }
+    }
+
+    /** The three steps of each family, which are vanilla's iron, diamond and netherite. */
+    @Test
+    void eachFamilyHasTheSameSteps() {
+        for (List<String> step :
+                List.of(
+                        List.of("iron", "bone", "lapis"),
+                        List.of("diamond", "wither_bone", "amethyst"),
+                        List.of("netherite", "boss_bone", "echo"))) {
+            double level = materials.get(step.getFirst()).level();
+            step.forEach(name -> assertEquals(level, materials.get(name).level(), name));
+        }
+        assertEquals(6, materials.get("iron").level());
+        assertEquals(7, materials.get("diamond").level());
+        assertEquals(8, materials.get("netherite").level());
+        assertTrue(materials.get("copper").level() < materials.get("iron").level());
     }
 
     @Test

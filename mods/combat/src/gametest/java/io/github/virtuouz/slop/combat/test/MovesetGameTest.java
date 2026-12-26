@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.test;
 
+import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import java.util.List;
@@ -69,6 +70,20 @@ public final class MovesetGameTest implements FabricGameTest {
                 Items.STICK,
                 Items.BOW,
                 Items.AIR);
+        helper.succeed();
+    }
+
+    /** The pack's files are all there is of the glaive: no code knows it. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aPackAddsAKindOfWeapon(GameTestHelper helper) {
+        expect(helper, "slop_combat_test:glaive", Items.GOLDEN_SHOVEL);
+        Moveset glaive =
+                Movesets.of(helper.getLevel().registryAccess(), new ItemStack(Items.GOLDEN_SHOVEL))
+                        .orElseThrow()
+                        .moveset();
+        helper.assertTrue(glaive.twoHanded(), "it takes both hands");
+        helper.assertTrue(glaive.light().size() == 2, "a combo of two");
+        helper.assertTrue(glaive.heavy().isPresent(), "and a heavy attack");
         helper.succeed();
     }
 

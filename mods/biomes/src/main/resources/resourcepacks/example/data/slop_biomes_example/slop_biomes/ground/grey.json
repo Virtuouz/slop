@@ -1,0 +1,15 @@
+{
+  "top": "minecraft:podzol[snowy=false]",
+  "below": "minecraft:dirt",
+  "depth": 3,
+  "cliff": "minecraft:tuff",
+  "under_water": "minecraft:gravel",
+  "patches": {
+    "minecraft:moss_block": {
+      "min": 0.35
+    },
+    "minecraft:rooted_dirt": {
+      "max": -0.4
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "still": "ondine.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/ondine.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/LeftCloud.java"
+  ],
+  "fingerprint": "6e5f7a2f51b98d59",
+  "video": "ondine.mp4",
+  "asset": "armor-ondine-fa7e36ea.mp4",
+  "sha256": "fa7e36ea0acbbc8570acd6abf7585f60631f0d2e5754eb27c76a6c7e61de1f93"
+}

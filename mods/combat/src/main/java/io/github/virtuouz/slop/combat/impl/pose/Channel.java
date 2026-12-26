@@ -5,7 +5,10 @@ import java.util.Locale;
 /**
  * What a drawn pose says about a body, each a few numbers. Everything is seen from the player: to
  * the main hand's side, up, and forward, so that a left-handed player is the mirror image. Places
- * are in the model's pixels, up from the ground, and directions in degrees.
+ * are in the model's pixels, up from the ground.
+ *
+ * <p>Files say where a blade points by two angles. A pose holds it as a direction of three parts
+ * instead: near straight up, angles jump where the blade hardly moves.
  */
 public enum Channel {
     /** Where the hips are, away from where they are when standing straight. */
@@ -22,6 +25,16 @@ public enum Channel {
     FLAT(1, 1, 1),
     /** Where the other hand is. */
     OTHER_HAND(32, 48, 32),
+    /** Where the blade in the other hand points, of a pair. */
+    OTHER_BLADE(360, 180),
+    /** Where the flat side of the blade in the other hand faces. */
+    OTHER_FLAT(1, 1, 1),
+    /**
+     * Where on a weapon the main hand holds it and where the other one does, in parts of the way
+     * from its grip to its tip, below 0 toward its other end. The third number is how much the
+     * other hand is on it at all, 0 to 1. Only counts while both hands are on the weapon.
+     */
+    HOLD(1, 1, 1),
     /** Where the foot across from the weapon is. */
     FRONT_FOOT(24, 24, 24),
     /** Where the foot on the weapon's side is. */
@@ -32,6 +45,19 @@ public enum Channel {
     VIEW_BLADE(360, 180),
     /** In one's own view, where the blade's flat side faces. */
     VIEW_FLAT(1, 1, 1),
+    /** In one's own view, where the other hand is. */
+    VIEW_OTHER(2, 2, 2),
+    /** In one's own view, where the blade in the other hand points. */
+    VIEW_OTHER_BLADE(360, 180),
+    /** In one's own view, where the flat side of the blade in the other hand faces. */
+    VIEW_OTHER_FLAT(1, 1, 1),
+    /**
+     * In one's own view, where the forearm points, as a direction of three parts. Works itself out,
+     * see {@link Forearm}.
+     */
+    VIEW_ARM(1, 1, 1),
+    /** The same for the other hand's. */
+    VIEW_OTHER_ARM(1, 1, 1),
     /** How far the upper body follows the look, 0 to 1. */
     AIM(1);
 
@@ -47,6 +73,7 @@ public enum Channel {
         SIZE = count;
     }
 
+    // What a file may say.
     private final double[] most;
     private int at;
 
@@ -62,8 +89,32 @@ public enum Channel {
         return at;
     }
 
+    /** How many numbers it has in a pose. */
     public int size() {
+        return points() ? 3 : most.length;
+    }
+
+    /** How many numbers a file gives. */
+    int given() {
         return most.length;
+    }
+
+    /** Whether it is only seen in one's own view. */
+    boolean own() {
+        return ordinal() >= VIEW_HAND.ordinal() && ordinal() <= VIEW_OTHER_ARM.ordinal();
+    }
+
+    /** Whether it is where a blade points. */
+    private boolean points() {
+        return this == BLADE
+                || this == OTHER_BLADE
+                || this == VIEW_BLADE
+                || this == VIEW_OTHER_BLADE;
+    }
+
+    /** A pose's numbers from a file's. */
+    double[] numbers(double... given) {
+        return points() ? Weapon.pointing(given[0], given[1]) : given;
     }
 
     double most(int number) {

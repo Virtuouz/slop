@@ -26,6 +26,10 @@ import java.util.Set;
  *     for never
  * @param growsTo how many times its weight counts once it is nearly due. It gets there evenly
  * @param considers what speaks for it
+ * @param off it never comes by itself, only by command
+ * @param during the attack that has to be {@link Attack#open open} for it, or empty. What that one
+ *     has of the boss is no obstacle, {@code firstAfter} counts from its opening, and this one ends
+ *     with it
  */
 public record AttackEntry(
         String name,
@@ -52,12 +56,18 @@ public record AttackEntry(
         int pause,
         int mustCome,
         double growsTo,
-        List<Consideration> considers) {
+        List<Consideration> considers,
+        boolean off,
+        String during) {
     /** The last phase, whatever its number. */
     public static final int LAST = 1000;
 
     boolean inPhase(int phase, int last) {
         return phase >= Math.min(fromPhase, last) && phase <= toPhase;
+    }
+
+    boolean isGuest() {
+        return !during.isEmpty();
     }
 
     boolean forPlayers(int players) {

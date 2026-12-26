@@ -7,11 +7,11 @@ import java.util.function.DoubleUnaryOperator;
  * every weapon: as many as on a plain sword of vanilla, so Sharpness V is worth 3 x 1.6 = 4.8. A
  * fast weapon therefore gets less per hit and a slow one more.
  *
- * <p>This is the only place that decides it. The score and tier never count enchantments.
+ * <p>This is the only place that decides it. The score never counts enchantments.
  */
 public final class EnchantmentPower {
-    // Hits per second of vanilla's swords, with a damage factor of 1.
-    private static final double SWORD_SPEED = 1.6;
+    /** Hits per second of vanilla's swords, with a damage factor of 1. */
+    public static final double SWORD_SPEED = 1.6;
 
     private EnchantmentPower() {}
 

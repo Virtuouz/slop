@@ -13,11 +13,11 @@
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_last_right_out",
     "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json",
     "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png",
-    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/LightningStrikes.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/LightningAttack.java",
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bolt/BoltSpec.java"
   ],
-  "fingerprint": "9c1b293a457cee82",
+  "fingerprint": "1a9f39870904c521",
   "video": "lightning.mp4",
-  "asset": "celophane-lightning-8b447014.mp4",
-  "sha256": "8b4470140f3a95b56f503ef951dbdc40994d28c5bdd750597e1bcb42367289c4"
+  "asset": "celophane-lightning-2f589a58.mp4",
+  "sha256": "2f589a58a66cba4c66042c690bf975054c947c48ac0fb229e1a40a27b96f6ed3"
 }

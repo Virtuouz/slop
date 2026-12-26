@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
+import io.github.virtuouz.slop.bosses.attack.Targets;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import java.util.List;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -11,6 +13,9 @@ final class DoomHands {
     static final int LEFT = 0;
     static final int RIGHT = 1;
     static final String[] SIDES = {"left", "right"};
+
+    /** The boxes that are shot at, in the order of the sides. */
+    static final List<String> PARTS = List.of(part(LEFT), part(RIGHT));
 
     /** The stages of damage her model has: whole, four of cracks, and broken. */
     private static final int BROKEN = 5;
@@ -35,14 +40,14 @@ final class DoomHands {
     }
 
     /** Moves the boxes to where the hands are now. A hand that is down has its own box again. */
-    static void place(Boss boss, boolean[] down) {
+    static void place(Boss boss, Targets hands) {
         for (int side = LEFT; side <= RIGHT; side++) {
-            if (down[side]) {
+            if (hands.isDown(side)) {
                 boss.sizePart(part(side), 0, 0);
                 boss.resetPart(part(side), SPEED);
             } else {
                 boss.sizePart(part(side), WIDTH, HEIGHT);
-                boss.movePart(part(side), down[1 - side] ? ALONE[side] : BOTH[side], SPEED);
+                boss.movePart(part(side), hands.isDown(1 - side) ? ALONE[side] : BOTH[side], SPEED);
             }
         }
     }
@@ -52,6 +57,13 @@ final class DoomHands {
             boss.sizePart(part(side), 0, 0);
             boss.resetPart(part(side), SPEED);
         }
+    }
+
+    /** Both whole again, and the star back in its ring. */
+    static void restore(Boss boss) {
+        show(boss, LEFT, 0);
+        show(boss, RIGHT, 0);
+        boss.hideBone(STAR, false);
     }
 
     static int stage(int hits, int needed) {

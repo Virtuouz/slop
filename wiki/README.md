@@ -74,12 +74,12 @@ It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage thr
   front: under `cleave`, `{damage}` is `cleave_damage`. `{name%}` shows a share as percent. On bosses'
   pages the names are those under the ability in `config/slop_bosses.json`, or a whole path such as
   `{bosses.morwenna.health}`. A number of the boss itself, under `boss` in its file for the attack
-  engine, works on its page too, such as `{close_seconds}` or `{nuns.veil_share%}`. On other pages it is a path in Mob Affixes' config, in that of the
+  engine, works on its page too, such as `{close_seconds}` or `{nuns.veil_share%}`, and so does one of a phase, such as `{phases.1.pause_seconds}`. On other pages it is a path in Mob Affixes' config, in that of the
   bosses with `bosses.` in front, or in any with its name in front, such as `{slop_combat.roll_cost}`.
 - Under a part, a gem or an effect, `{seconds}` is the number of that name in its data file. If there
   are several, write the path, such as `{actions.0.seconds}`. `{weapons.active_gems}` and
   `{armor.effects.fall_blocks}` are settings. An armor effect's strength is `{low}` to `{high}`. A
-  weapon effect's at tier III is `{low_3}` to `{high_3}` over all kinds, or `{sword.low_3}` on one.
+  weapon effect's on crafted netherite is the same over all kinds, or `{sword.low}` on one.
 - `**bold**`, `` `code` ``, `[a link](/mobs/creeper/)`, `### headings`, lists with `- ` and tables with
   `|` work. Nothing else does.
 

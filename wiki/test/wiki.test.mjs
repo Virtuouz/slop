@@ -139,6 +139,8 @@ test('a boss, an ability and an item can be a surprise', () => {
     // Other texts name them and have to be changed too.
     edit(t, 'pages/order.md', /\[Aveline\]\(\/bosses\/aveline\/\) and \[Ondine\]\(\/bosses\/ondine\/\) wait/, '[Aveline](/bosses/aveline/) waits');
     edit(t, 'mods/weapons.md', /, such as \[Gravemaker\]\(\/items\/#gravemaker\)/, '');
+    // Her trim hides with her. Only the link to her page has to go.
+    edit(t, 'gear/trims.md', /\[Ondine\]\(\/bosses\/ondine\/\)/, 'Ondine');
   }, issues: issues.filter(i => !/Ondine|Gravemaker/.test(i.title)) });
   for (const f of pagesOf(s.out)) assert.deepEqual(leaks(s.read(f), ['Ondine', 'Gravemaker']), [], f);
   assert.ok(!fs.readdirSync(path.join(s.out, 'models')).some(f => f.includes('ondine')));

@@ -49,9 +49,9 @@ public record ActionMessage(int entity, int kind, int step, float length, float 
                     ActionMessage::new);
 
     /** To everyone whose game shows the player and has the mod, but not to the player. */
-    public static void showOthers(ServerPlayer player, ActionMessage message) {
+    public static void showOthers(ServerPlayer player, CustomPacketPayload message) {
         for (ServerPlayer other : PlayerLookup.tracking(player)) {
-            if (other != player && ServerPlayNetworking.canSend(other, TYPE)) {
+            if (other != player && ServerPlayNetworking.canSend(other, message.type())) {
                 ServerPlayNetworking.send(other, message);
             }
         }

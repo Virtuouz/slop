@@ -23,9 +23,9 @@ function animations() {
   return { idle: { l: 3, m: 1, t: breathe }, walk: { l: 1.4, m: 1, t: walk } };
 }
 
-/** One tier of a shell on a figure, as `readModel` gives a creature. The pictures come as bytes. */
-export function readShell(assets, look, tier) {
-  const file = path.join(assets, `shell_models/${look}_${tier}`), { texture: [wide, high], boxes } = readJson(`${file}.json`);
+/** One form of a shell on a figure, as `readModel` gives a creature. The pictures come as bytes. */
+export function readShell(assets, look, form) {
+  const file = path.join(assets, `shell_models/${look}_${form}`), { texture: [wide, high], boxes } = readJson(`${file}.json`);
   const b = PARTS.map(([, x, y, z]) => ({ p: -1, o: [x, y, z], c: [] }));
   FIGURE.forEach(([part, at, size, color]) => b[part].c.push([...at, ...size, 0, 0, 0, 0, 0, 0, 0, Array(6).fill([color * 4 + 1, high + 1, 1, 1])]));
   for (const n of boxes) {
@@ -42,7 +42,7 @@ export function readShell(assets, look, tier) {
     data.set(from.data.subarray(0, wide * high * 4));
     return { width: wide, height: high + 4, data };
   };
-  const map = picture(path.join(assets, `textures/entity/shell/${look}_${tier}.png`)), glow = picture(path.join(assets, `textures/entity/shell/${look}_${tier}_glow.png`));
+  const map = picture(path.join(assets, `textures/entity/shell/${look}_${form}.png`)), glow = picture(path.join(assets, `textures/entity/shell/${look}_${form}_glow.png`));
   COLORS.forEach((color, i) => { for (let y = high; y < high + 4; y++) for (let x = i * 4; x < i * 4 + 4; x++) map.data.set([...color, 255], (y * wide + x) * 4); });
   return { model: { t: [wide, high + 4], b, a: animations() }, bones: new Map(PARTS.map(([name], i) => [name, i])), map: writePng(map), glow: writePng(glow) };
 }

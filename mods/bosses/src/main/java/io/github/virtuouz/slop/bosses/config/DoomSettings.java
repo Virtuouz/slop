@@ -5,7 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 
 /**
- * Celophane's Doom.
+ * Celophane's Doom, as {@code config/slop_bosses.json} had it before her numbers moved into {@code
+ * data/slop_bosses/boss_fight/celophane.json}. What a server's owner changed is what differs from
+ * the defaults here. So these stay as they were then, whatever becomes of her fight.
  *
  * @param hitsPerHand ranged hits that bring one raised hand down
  * @param oneHandStrength what is left of the pull with one hand down

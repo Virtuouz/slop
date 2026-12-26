@@ -3,7 +3,7 @@
   "id": "slop_armor",
   "version": "${version}",
   "name": "Slop Armor",
-  "description": "Tiers, rarity and effects for any armor. In development.",
+  "description": "Rarity and effects for any armor. In development.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
@@ -20,7 +20,7 @@
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.27.0"
+    "slop_core": ">=0.34.0"
   },
   "suggests": {
     "slop_tooltips": "*"

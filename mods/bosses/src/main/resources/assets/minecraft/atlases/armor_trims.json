@@ -1,0 +1,38 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "slop_bosses:trims/models/armor/morwenna",
+        "slop_bosses:trims/models/armor/morwenna_leggings",
+        "slop_bosses:trims/models/armor/celophane",
+        "slop_bosses:trims/models/armor/celophane_leggings",
+        "slop_bosses:trims/models/armor/aveline",
+        "slop_bosses:trims/models/armor/aveline_leggings",
+        "slop_bosses:trims/models/armor/ondine",
+        "slop_bosses:trims/models/armor/ondine_leggings",
+        "slop_bosses:trims/models/armor/frater",
+        "slop_bosses:trims/models/armor/frater_leggings",
+        "slop_bosses:trims/models/armor/bula",
+        "slop_bosses:trims/models/armor/bula_leggings"
+      ],
+      "palette_key": "minecraft:trims/color_palettes/trim_palette",
+      "permutations": {
+        "quartz": "minecraft:trims/color_palettes/quartz",
+        "iron": "minecraft:trims/color_palettes/iron",
+        "netherite": "minecraft:trims/color_palettes/netherite",
+        "redstone": "minecraft:trims/color_palettes/redstone",
+        "copper": "minecraft:trims/color_palettes/copper",
+        "gold": "minecraft:trims/color_palettes/gold",
+        "emerald": "minecraft:trims/color_palettes/emerald",
+        "diamond": "minecraft:trims/color_palettes/diamond",
+        "lapis": "minecraft:trims/color_palettes/lapis",
+        "amethyst": "minecraft:trims/color_palettes/amethyst",
+        "iron_darker": "minecraft:trims/color_palettes/iron_darker",
+        "gold_darker": "minecraft:trims/color_palettes/gold_darker",
+        "diamond_darker": "minecraft:trims/color_palettes/diamond_darker",
+        "netherite_darker": "minecraft:trims/color_palettes/netherite_darker"
+      }
+    }
+  ]
+}

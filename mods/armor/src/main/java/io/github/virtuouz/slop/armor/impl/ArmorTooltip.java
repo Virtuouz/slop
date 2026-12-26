@@ -1,13 +1,11 @@
 package io.github.virtuouz.slop.armor.impl;
 
-import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.shell.ShellTooltip;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearPiece;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
-import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
@@ -18,7 +16,6 @@ import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +28,6 @@ public final class ArmorTooltip {
 
     // What vanilla divides armor points by to get the part of a hit they stop.
     private static final double POINTS = 25;
-    private static final int TOP_TIER = 5;
 
     // The player's game says who looks at tooltips; a server has nobody.
     private static Supplier<Player> viewer = () -> null;
@@ -74,7 +70,7 @@ public final class ArmorTooltip {
         EquipmentSlot slot = worn.get();
         ArmorRoll roll = Armor.roll(stack);
         boolean unrolled = stack.has(ArmorReroll.PREVIEW);
-        rarity(lines, roll.rarity(), Armor.rarity(stack, registries), unrolled);
+        GearTooltip.rarity(lines, roll.rarity(), Armor.rarity(stack, registries), unrolled);
         worth(lines, Armor.bonus(stack, config));
         for (GearEffect effect : Armor.effects(stack, Armor.gearSlot(slot), registries, settings)) {
             GearTooltip.effect(lines, effect);
@@ -92,29 +88,6 @@ public final class ArmorTooltip {
             gems(lines, stack, slot, registries, config);
         }
         return lines;
-    }
-
-    /**
-     * The rarity in its color. The tier is a value for loot, and players never see it.
-     *
-     * @param unrolled whether this is the anvil's stand-in for a roll that is still to come
-     */
-    private static void rarity(
-            List<Component> lines,
-            Optional<ResourceLocation> id,
-            Optional<Rarity> data,
-            boolean unrolled) {
-        if (id.isEmpty() && !unrolled) {
-            return;
-        }
-        MutableComponent line = Component.empty();
-        id.ifPresent(found -> line.append(GearTooltip.name("rarity", found, data.isPresent())));
-        if (unrolled) {
-            line.append(id.isPresent() ? " - ???" : "???");
-        }
-        lines.add(
-                data.map(found -> line.withStyle(style -> style.withColor(found.color())))
-                        .orElseGet(() -> line.withStyle(ChatFormatting.GRAY)));
     }
 
     /** What the armor bar can't show, as it is full with netherite. */
@@ -198,9 +171,6 @@ public final class ArmorTooltip {
         if (rarity.isEmpty()) {
             return List.of();
         }
-        ResourceLocation frame = rarity.get().withPrefix("rarity/");
-        return Armor.tier(stack) >= TOP_TIER
-                ? List.of(SlopArmor.id("tier/" + TOP_TIER), frame)
-                : List.of(frame);
+        return List.of(rarity.get().withPrefix("rarity/"));
     }
 }

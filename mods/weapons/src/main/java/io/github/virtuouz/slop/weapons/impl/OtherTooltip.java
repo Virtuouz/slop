@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.ArrayList;
@@ -39,8 +38,11 @@ public final class OtherTooltip {
                         .flatMap(id ->
                                 WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id));
         boolean preview = stack.has(WeaponComponent.PREVIEW);
-        GearTooltip.tier(
-                lines, Tiers.of(Weapons.score(stack, registries)), data.rarity(), rarity, preview);
+        GearTooltip.rarity(lines, data.rarity(), rarity, preview);
+        // Without a base they are vanilla's, which has never said them.
+        if (data.base().isPresent()) {
+            Numbers.of(stack, registries).describe(lines);
+        }
         Weapons.shownEffects(stack, registries)
                 .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {

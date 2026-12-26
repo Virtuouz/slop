@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -21,6 +22,10 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -128,10 +133,36 @@ final class Scene {
 
     /** Every line that the chat has shown them. */
     List<String> heard(ServerPlayer player) {
+        // The server holds everything back until the end of its tick.
+        channels.get(player).flushOutbound();
         return channels.get(player).outboundMessages().stream()
                 .filter(ClientboundSystemChatPacket.class::isInstance)
                 .map(packet -> ((ClientboundSystemChatPacket) packet).content().getString())
                 .toList();
+    }
+
+    /** All that their game has been sent. */
+    Queue<Object> seen(ServerPlayer player) {
+        return channels.get(player).outboundMessages();
+    }
+
+    /** What of it shows how a boss ends: its events, its bar, sounds, and that it is gone. */
+    List<String> seen(ServerPlayer player, Boss boss) {
+        List<String> lines = new ArrayList<>();
+        for (Object packet : seen(player)) {
+            switch (packet) {
+                case ClientboundEntityEventPacket event when event.getEntity(level) == boss ->
+                        lines.add("event " + event.getEventId());
+                case ClientboundBossEventPacket bar -> lines.add("bar");
+                case ClientboundSoundPacket sound ->
+                        lines.add("sound " + sound.getSound().getRegisteredName());
+                case ClientboundRemoveEntitiesPacket gone
+                        when gone.getEntityIds().contains(boss.getId()) ->
+                        lines.add("gone");
+                default -> {}
+            }
+        }
+        return lines;
     }
 
     void leave(ServerPlayer player) {
@@ -191,6 +222,12 @@ final class Scene {
     }
 
     void end() {
+        close();
+        helper.succeed();
+    }
+
+    /** For a test with a second one of these, which only one of them ends. */
+    void close() {
         for (ServerPlayer player : players) {
             if (level.getServer().getPlayerList().getPlayers().contains(player)) {
                 level.getServer().getPlayerList().remove(player);
@@ -200,6 +237,5 @@ final class Scene {
         level.getEntitiesOfClass(ItemEntity.class, new AABB(floor).inflate(HALF))
                 .forEach(ItemEntity::discard);
         chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
-        helper.succeed();
     }
 }

@@ -1,0 +1,36 @@
+{
+  "ground": {
+    "top": "minecraft:gray_concrete_powder",
+    "below": "minecraft:basalt[axis=y]",
+    "depth": 4,
+    "under_water": "minecraft:magma_block"
+  },
+  "growth": "slop_biomes:nether",
+  "mood": {
+    "precipitation": false,
+    "temperature": 2
+  },
+  "life": {
+    "mobs": {
+      "minecraft:ghast": {
+        "weight": 40,
+        "cost": {
+          "budget": 0.12,
+          "charge": 0.7
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:the_nether": {
+      "instead_of": {
+        "#minecraft:is_nether": true
+      },
+      "every": 2500,
+      "size": "large"
+    }
+  },
+  "places": {
+    "slop_poi:crypt": true
+  }
+}

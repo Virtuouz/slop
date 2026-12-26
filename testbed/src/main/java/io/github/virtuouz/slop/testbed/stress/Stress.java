@@ -304,7 +304,7 @@ public final class Stress implements ModInitializer {
         server.getCommands()
                 .performPrefixedCommand(
                         player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-                        "slopweapons give 4-5");
+                        "slopweapons give boss");
     }
 
     private void spawnAll() {
@@ -312,7 +312,7 @@ public final class Stress implements ModInitializer {
         topUp(level);
         bosses.add(miniboss(level, EntityType.ZOMBIE, new Vec3(12, 0, 0)));
         bosses.add(miniboss(level, EntityType.SKELETON, new Vec3(-12, 0, 0)));
-        // A boss of Slop Bosses that has followers. It isn't in a fight of its own yet.
+        // A boss of Slop Bosses that has followers and calls creatures.
         EntityType<?> type =
                 BuiltInRegistries.ENTITY_TYPE.get(
                         ResourceLocation.fromNamespaceAndPath("slop_bosses", "placeholder"));

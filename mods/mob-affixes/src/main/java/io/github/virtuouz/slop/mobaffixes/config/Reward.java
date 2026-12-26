@@ -9,6 +9,8 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
@@ -84,21 +86,12 @@ public sealed interface Reward {
     /**
      * The weapon asked for, written as in the {@code slop_weapons:weapon} loot function.
      *
-     * @param tiers the lowest and the highest tier
+     * @param score how good it is as a whole. Players never see that number
      * @param type a weapon type's ID, or {@code any}
      * @param named a named weapon that some bosses drop in place of the rolled one
      */
-    record Wish(List<Integer> tiers, String type, Optional<Named> named) {
+    record Wish(ScoreRange score, String type, Optional<Named> named) {
         private static final String ANY = "any";
-
-        private static final Codec<List<Integer>> TIERS =
-                Codec.intRange(1, 5)
-                        .listOf()
-                        .validate(tiers ->
-                                tiers.size() == 2 && tiers.get(0) <= tiers.get(1)
-                                        ? DataResult.success(tiers)
-                                        : DataResult.error(() ->
-                                                "A weapon's tiers must be [lowest, highest]"));
 
         private static final Codec<String> TYPE =
                 Codec.STRING.validate(type ->
@@ -109,24 +102,24 @@ public sealed interface Reward {
         private static final Codec<Wish> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
-                                        TIERS.fieldOf("tiers").forGetter(Wish::tiers),
+                                        ScoreRange.CODEC.fieldOf("score").forGetter(Wish::score),
                                         Settings.setting("type", TYPE, ANY).forGetter(Wish::type),
                                         Named.CODEC.optionalFieldOf("named").forGetter(Wish::named))
                                 .apply(i, Wish::new));
 
-        /** The request for a rolled weapon. */
-        public LootRequest request() {
-            return request(Optional.empty());
+        /** The request for a rolled weapon from this kind of mob. */
+        public LootRequest request(GearSource source) {
+            return request(Optional.empty(), source);
         }
 
         /** The request for the named weapon instead, or for a rolled one if there is no name. */
-        public LootRequest request(Optional<ResourceLocation> name) {
+        public LootRequest request(Optional<ResourceLocation> name, GearSource source) {
             return new LootRequest(
-                    tiers.get(0),
-                    tiers.get(1),
+                    Optional.of(score),
                     type.equals(ANY) ? Optional.empty() : Optional.of(ResourceLocation.parse(type)),
                     Optional.empty(),
-                    name);
+                    name,
+                    Optional.of(source));
         }
     }
 
@@ -161,16 +154,21 @@ public sealed interface Reward {
 
     Codec<Map<Tier, List<Reward>>> BY_TIER = Codec.unboundedMap(Tier.CODEC, CODEC.listOf());
 
+    /** What the bosses in Netherite and Nether Star give. */
+    ScoreRange GOOD = new ScoreRange(145, 210);
+
+    ScoreRange BEST = new ScoreRange(170, 265);
+
     /**
      * Weapons came later than items, so they are also added to older files on their own. A named
      * one is only among what a boss drops, not in the bags, so its share is larger there.
      */
     Map<Tier, Weapon> WEAPONS =
             Map.of(
-                    Tier.IRON, weapon(1, 2, 0.04, 0),
-                    Tier.DIAMOND, weapon(2, 3, 0.15, 0),
-                    Tier.NETHERITE, weapon(3, 4, 0.4, 0.25),
-                    Tier.NETHER_STAR, weapon(4, 5, 0.4, 0.625));
+                    Tier.IRON, weapon(score(85, 130), 0.04, 0),
+                    Tier.DIAMOND, weapon(score(115, 165), 0.15, 0),
+                    Tier.NETHERITE, weapon(GOOD, 0.4, 0.25),
+                    Tier.NETHER_STAR, weapon(BEST, 0.4, 0.625));
 
     Map<Tier, List<Reward>> DEFAULT =
             withWeapons(
@@ -195,13 +193,13 @@ public sealed interface Reward {
                             List.of(
                                     item("netherite_scrap", 2, 0, 1),
                                     item("book", 1, 30, 1),
-                                    weapon(3, 4, 1, 0.1)),
+                                    weapon(GOOD, 1, 0.1)),
                     Tier.NETHER_STAR,
                             List.of(
                                     item("netherite_ingot", 1, 0, 1),
                                     item("netherite_upgrade_smithing_template", 1, 0, 1),
                                     item("enchanted_golden_apple", 1, 0, 1),
-                                    weapon(4, 5, 1, 0.25)));
+                                    weapon(BEST, 1, 0.25)));
 
     /**
      * Bosses whose rewards the owner never changed now drop less, as each player gets a bag too.
@@ -244,6 +242,51 @@ public sealed interface Reward {
         });
     }
 
+    /**
+     * Older files ask for a weapon by steps from 1 to 5. The pairs that were the defaults become
+     * today's, the others what they gave then.
+     */
+    static void askByScore(JsonObject file) {
+        if (!(file.get("rewards") instanceof JsonObject rewards)) {
+            return;
+        }
+        for (JsonElement list : rewards.asMap().values()) {
+            if (list instanceof JsonArray entries) {
+                for (JsonElement entry : entries) {
+                    if (entry instanceof JsonObject reward
+                            && reward.get("weapon") instanceof JsonObject weapon
+                            && weapon.get("tiers") instanceof JsonArray steps
+                            && !weapon.has("score")) {
+                        ScoreRange.CODEC
+                                .encodeStart(JsonOps.INSTANCE, asked(steps))
+                                .result()
+                                .ifPresent(score -> {
+                                    weapon.remove("tiers");
+                                    weapon.add("score", score);
+                                });
+                    }
+                }
+            }
+        }
+    }
+
+    private static ScoreRange asked(JsonArray steps) {
+        return switch (steps.toString()) {
+            case "[1,2]" -> score(85, 130);
+            case "[2,3]" -> score(115, 165);
+            case "[3,4]" -> GOOD;
+            case "[4,5]" -> BEST;
+            default ->
+                    ScoreRange.old(
+                            Math.clamp(steps.get(0).getAsInt(), 1, 5),
+                            Math.clamp(steps.get(steps.size() - 1).getAsInt(), 1, 5));
+        };
+    }
+
+    private static ScoreRange score(double least, double most) {
+        return new ScoreRange(least, most);
+    }
+
     private static Map<Tier, List<Reward>> withWeapons(Map<Tier, List<Reward>> items) {
         Map<Tier, List<Reward>> all = new EnumMap<>(Tier.class);
         items.forEach((tier, list) -> {
@@ -255,7 +298,7 @@ public sealed interface Reward {
     }
 
     /** A named chance of 0 means this tier's bosses have no named weapon. */
-    private static Weapon weapon(int min, int max, double chance, double gravemaker) {
+    private static Weapon weapon(ScoreRange score, double chance, double gravemaker) {
         Optional<Named> named =
                 gravemaker > 0
                         ? Optional.of(
@@ -265,7 +308,7 @@ public sealed interface Reward {
                                         "gravelord",
                                         gravemaker))
                         : Optional.empty();
-        return new Weapon(new Wish(List.of(min, max), Wish.ANY, named), chance);
+        return new Weapon(new Wish(score, Wish.ANY, named), chance);
     }
 
     private static Item item(String name, int count, int enchantLevel, double chance) {

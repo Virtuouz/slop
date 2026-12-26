@@ -5,7 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
 
 /**
- * Celophane's quick lightning.
+ * Celophane's quick lightning, as {@code config/slop_bosses.json} had it before her numbers moved
+ * into {@code data/slop_bosses/boss_fight/celophane.json}. What a server's owner changed is what
+ * differs from the defaults here. So these stay as they were then, whatever becomes of her fight.
  *
  * @param warningSeconds from the first sign to the strike
  * @param width of the ring and of what it hurts, in blocks

@@ -12,12 +12,12 @@ const eye = {
     wide: stamp(B.flesh, ['.d#d.', 'do#wd', 'oo#oo', 'do#od', '.d#d.'], EYE),
 };
 
-export function bone(tier, slim) {
-    const m = wearer(slim), t2 = tier >= 2, t3 = tier >= 3, t4 = tier >= 4, t5 = tier >= 5, b = t4 ? B.marrow : t3 ? B.old : B.raw;
-    m.id = 'bone_' + tier;
-    helmet(m, tier, b);
-    chest(m, tier, b);
-    for (const [n, s] of [['r', 1], ['l', -1]]) { arm(m, tier, b, n, s); leg(m, tier, b, n, s); }
+export function bone(form, slim) {
+    const m = wearer(slim), t2 = form >= 2, t3 = form >= 3, t4 = form >= 4, t5 = form >= 5, b = t4 ? B.marrow : t3 ? B.old : B.raw;
+    m.id = 'bone_' + form;
+    helmet(m, form, b);
+    chest(m, form, b);
+    for (const [n, s] of [['r', 1], ['l', -1]]) { arm(m, form, b, n, s); leg(m, form, b, n, s); }
     return m.pack();
 
     function helmet() {
@@ -152,6 +152,12 @@ export function bone(tier, slim) {
         // Belt and what hangs from it
         m.piece = 'leggings';
         m.box(c, [0, 12.9, 0], [9, 1.6, 5], B.sinew);
+        // The hip bones of whoever wore it before, spread like wings, and from IV on a horn on each.
+        if (t2) for (const s of [1, -1]) {
+            m.box(c, [3.3 * s, 12.9, -2.9], [2.6, 2.4, 0.9], B.pale, { rot: [0, 0, 18 * s], trim: 1 });
+            m.box(c, [4.7 * s, 13, 0], [0.9, 2.2, 4.4], B.pale, { rot: [0, 0, 8 * s] });
+            if (t4) m.path(c, [[4.8 * s, 12.8, -1.6, 1.2], [6.2 * s, 13.2, -2.2, 0.9], [6.8 * s, 14.6, -2.4]], B.horn);
+        }
         if (t3) {
             m.box(c, [0, 13, -2.8], [t5 ? 4.4 : 3.4, 2, 1], b, { trim: 1 });
             const L = t5 ? 9 : 6;
@@ -220,7 +226,7 @@ export function bone(tier, slim) {
         // Knee cap, on the shin
         m.piece = 'boots';
         m.box(f, [X(0), 5.8, -3], [t3 ? 3.4 : 2.8, t3 ? 2.6 : 2, 1.2], b, { trim: 1 });
-        if (t3) m.path(f, [[X(0), 6, -3.5, 1.2], [X(0), t5 ? 7.4 : 6.8, t5 ? -5.8 : -4.8]], B.horn);
+        if (t3) m.path(f, [[X(0), 6, -3.5, 1.2], [X(0), t5 ? 8.6 : 6.8, t5 ? -6 : -4.8]], B.horn);
         // Shin: two bones, and the foot's own
         m.bar(f, [X(-0.5), 4.9, -2.8], [X(-0.4), 1.4, -2.7], 1.2, b, { trim: 1 }).bar(f, [X(1), 4.9, -2.7], [X(0.9), 1.4, -2.6], 1, b, { trim: 1 });
         m.bar(f, [X(0), 5, 2.6], [X(0), 2, 2.5], 1.3, b);
@@ -228,8 +234,16 @@ export function bone(tier, slim) {
         m.shoe(n, s, B.wrap);
         for (const x of [-1.4, 0, 1.4]) {
             m.bar(f, [X(x), 1.5, -2.6], [X(x * 1.1), 0.6, -4.2], 1, b);
-            if (t3) m.bar(f, [X(x * 1.1), 0.7, -4], [X(x * 1.2), 0.4, t5 ? -6 : -5], 0.8, t5 ? B.horn : B.tooth);
+            if (t4) m.path(f, [[X(x * 1.1), 0.9, -4, 1.1], [X(x * 1.3), t5 ? 1.7 : 1.3, t5 ? -5.8 : -5.2, 0.8], [X(x * 1.4), 0.3, t5 ? -7.2 : -6.2]], B.horn);
+            else if (t2) m.bar(f, [X(x * 1.1), 0.7, -4], [X(x * 1.2), 0.4, t3 ? -5.4 : -4.7], 0.8, B.tooth);
         }
-        if (t4) for (const [y, l] of t5 ? [[4.6, 2.6], [2.8, 2]] : [[4.4, 1.6]]) m.path(f, [[X(2.3), y, 0.6, 1.1], [X(2.6 + l * 0.6), y + 0.5, 1.4, 0.7], [X(2.6 + l * 0.8), y + 1.8, 2]], B.horn);
+        // The boot closes and climbs: a ring of bone at the ankle, plates beside the knee, embers in the cap.
+        if (t2) m.box(f, [X(0.15), 2.9, -0.1], [5.5, 1, 5.8], B.pale, { trim: 1 });
+        if (t3) for (const o of [-2.1, 2.5]) m.box(f, [X(o), 5.2, -1.4], [0.9, 3, 3], b, { rot: [0, 0, (o > 0 ? 8 : -4) * s], trim: 1 });
+        if (t4) for (const x of [-0.9, 0.9]) m.box(f, [X(x), 5.3, -3.6], [0.8, 0.8, 0.3], B.glow);
+        if (t5) for (const x of [-1.4, 0, 1.4]) m.box(f, [X(x), 1.7, -3.7], [0.8, 0.7, 0.8], B.glow);
+        // A shoulder blade outside the calf.
+        if (t2) m.box(f, [X(2.55), 3.9, 0], [0.7, 3.4, t3 ? 3.8 : 3.2], B.pale, { rot: [0, 0, 5 * s], trim: 1 });
+        if (t4) for (const [y, l] of t5 ? [[4.8, 3.4], [2.8, 2.6]] : [[4.4, 2.2]]) m.path(f, [[X(2.3), y, 0.6, 1.1], [X(2.6 + l * 0.6), y + 0.5, 1.4, 0.7], [X(2.6 + l * 0.8), y + 1.8, 2]], B.horn);
     }
 }

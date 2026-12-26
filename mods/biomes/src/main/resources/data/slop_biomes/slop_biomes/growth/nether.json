@@ -1,0 +1,13 @@
+{
+  "features": {
+    "minecraft:patch_fire": "underground_decoration",
+    "minecraft:glowstone_extra": "underground_decoration",
+    "minecraft:glowstone": "underground_decoration",
+    "minecraft:ore_magma": "underground_decoration",
+    "minecraft:ore_ancient_debris_large": "underground_decoration",
+    "minecraft:ore_debris_small": "underground_decoration"
+  },
+  "caves": {
+    "minecraft:nether_cave": true
+  }
+}

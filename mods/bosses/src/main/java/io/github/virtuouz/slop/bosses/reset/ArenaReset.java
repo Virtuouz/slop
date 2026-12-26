@@ -188,6 +188,11 @@ public final class ArenaReset {
         return ResetJob.ready(level, chunk.toLong());
     }
 
+    /** How much resets clear, as the config has it. */
+    public static ResetMode mode() {
+        return ResetSettings.get().mode();
+    }
+
     public static boolean isRunning(ServerLevel level) {
         return ResetSaved.get(level).job != null;
     }

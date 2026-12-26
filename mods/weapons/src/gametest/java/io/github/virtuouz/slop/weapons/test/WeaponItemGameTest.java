@@ -73,7 +73,7 @@ public final class WeaponItemGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void aPlainGiveMakesATierOneWeapon(GameTestHelper helper) {
+    public void aPlainGiveMakesAPlainWeapon(GameTestHelper helper) {
         withPlayer(
                 helper,
                 player -> {
@@ -86,7 +86,8 @@ public final class WeaponItemGameTest implements FabricGameTest {
                                     + "material:\"slop_weapons:bone\"}]");
                     ItemStack given = player.getInventory().getItem(0);
                     Weapons.refresh(given, player.registryAccess());
-                    helper.assertTrue(Weapons.data(given).score() == 0.5, "Score of /give");
+                    helper.assertTrue(
+                            Weapons.data(given).score().equals(Optional.of(0.5)), "Score of /give");
                     helper.assertTrue(given.getMaxDamage() == 900, "Bone's durability");
                 });
     }
@@ -134,7 +135,7 @@ public final class WeaponItemGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void aBrokenComponentBecomesTierOne(GameTestHelper helper) {
+    public void aBrokenComponentBecomesAPlainWeapon(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         for (double score : new double[] {Double.NaN, -1, 2}) {
             CompoundTag saved =
@@ -145,7 +146,7 @@ public final class WeaponItemGameTest implements FabricGameTest {
             component.putDouble("score", score);
             ItemStack loaded = ItemStack.parse(registries, saved).orElseThrow();
             Weapons.refresh(loaded, registries);
-            near(helper, 8 * 1.1 / 0.8, damage(loaded), "Tier I damage for score " + score);
+            near(helper, 8 * 1.1 / 0.8, damage(loaded), "Plain damage for score " + score);
             CompoundTag again = (CompoundTag) loaded.save(registries);
             helper.assertTrue(
                     again.getCompound("components")
@@ -242,7 +243,7 @@ public final class WeaponItemGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void theTooltipShowsTierAndRarity(GameTestHelper helper) {
+    public void theTooltipShowsTheRarityAndNoTier(GameTestHelper helper) {
         WeaponData rare =
                 new WeaponData(
                         0.72,
@@ -261,13 +262,12 @@ public final class WeaponItemGameTest implements FabricGameTest {
                         .toString();
         for (String part :
                 List.of(
-                        "tooltip.slop_weapons.tier",
-                        "IV",
                         "rarity.slop_weapons.rare",
                         "tooltip.slop_weapons.two_handed",
                         "tooltip.slop_weapons.unknown.effect")) {
             helper.assertTrue(lines.contains(part), part + " is missing: " + lines);
         }
+        helper.assertFalse(lines.contains("tier") || lines.contains("score"), "Told: " + lines);
         helper.succeed();
     }
 

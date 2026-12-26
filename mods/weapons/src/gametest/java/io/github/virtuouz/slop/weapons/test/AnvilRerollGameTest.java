@@ -196,7 +196,7 @@ public final class AnvilRerollGameTest implements FabricGameTest {
                             WeaponComponent.TYPE,
                             WeaponComponent.of(
                                     new WeaponData(
-                                            data.score(),
+                                            data.score().orElseThrow(),
                                             data.rarity(),
                                             data.material(),
                                             data.blade(),
@@ -351,7 +351,7 @@ public final class AnvilRerollGameTest implements FabricGameTest {
                             WeaponComponent.TYPE,
                             WeaponComponent.of(
                                     new WeaponData(
-                                            data.score(),
+                                            data.score().orElseThrow(),
                                             Optional.of(id("legendary")),
                                             data.material(),
                                             data.blade(),
@@ -388,7 +388,7 @@ public final class AnvilRerollGameTest implements FabricGameTest {
                 });
     }
 
-    /** Tier, score, type, parts and material stayed, and it was rolled. */
+    /** Score, type, parts and material stayed, and it was rolled. */
     private static void check(
             GameTestHelper helper, ServerPlayer player, ItemStack before, ItemStack after) {
         WeaponData old = Weapons.data(before);
@@ -397,7 +397,8 @@ public final class AnvilRerollGameTest implements FabricGameTest {
                 after.is(before.getItem())
                         && after.getCount() == 1
                         && !after.has(WeaponComponent.PREVIEW)
-                        && data.score() == old.score()
+                        && data.score().equals(old.score())
+                        && data.base().equals(old.base())
                         && data.rarity().isPresent()
                         && data.blade().equals(old.blade())
                         && data.handle().equals(old.handle())

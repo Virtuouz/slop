@@ -1,0 +1,7 @@
+{
+  "sigil": "slop_magic:crest",
+  "kind": "utility",
+  "color": "#9FE3D6",
+  "cooldown": 8,
+  "action": { "type": "shove", "range": 7, "angle": 100, "push": 1.6, "lift": 0.35 }
+}

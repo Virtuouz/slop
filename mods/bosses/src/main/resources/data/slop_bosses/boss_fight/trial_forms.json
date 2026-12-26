@@ -1,0 +1,8 @@
+{
+  "phases": {"1": {"pause_seconds": 1}},
+  "attacks": {},
+  "landmarks": {
+    "grown": {"at": 0.66, "calls": "form", "settings": {"form": "grown"}},
+    "risen": {"at": 0.33, "calls": "form", "settings": {"form": "risen"}}
+  }
+}

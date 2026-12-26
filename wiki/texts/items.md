@@ -23,3 +23,8 @@ A book that every titled evoker boss leaves when a player kills it. It names the
 
 ## gravemaker
 A legendary hammer that zombie bosses sometimes drop. It is never in a loot bag. Every fifth hit on the same enemy pins it to the ground for a moment. A boss takes more damage from that hit instead.
+
+## sky_shard
+spoiler: For after the last boss
+
+A piece of the sky, day on one side and night on the other. Used twice on the End's exit portal, it calls Celophane back.

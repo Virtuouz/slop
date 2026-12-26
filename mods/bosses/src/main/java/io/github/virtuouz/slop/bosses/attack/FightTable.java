@@ -9,6 +9,8 @@ import org.jetbrains.annotations.Nullable;
  * @param firstPause ticks before the first attack when a fight begins
  * @param steady pauses and cooldowns run on whatever happens to the boss, and the first pause
  *     begins with its arrival and doesn't hold back what goes before all others
+ * @param fromReady the first pause begins once the boss has arrived, and again after each weak
+ *     state, and doesn't hold back what goes before all others
  * @param pause ticks from the end of one attack to the next
  * @param atOnce how many may go on, with those of which only something is left
  * @param bestShare how likely the best attack may be at most, from 0 to 1, where the situation has
@@ -21,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 public record FightTable(
         int firstPause,
         boolean steady,
+        boolean fromReady,
         int pause,
         int atOnce,
         List<AttackEntry> attacks,

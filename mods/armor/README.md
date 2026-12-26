@@ -1,6 +1,6 @@
 # Slop Armor
 
-Tiers, rarity, effects and gems for armor, vanilla's and other mods', and a workbench that sets the
+Rarity, effects and gems for armor, vanilla's and other mods', and a workbench that sets the
 gems. **It is in development.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
@@ -13,20 +13,16 @@ custom data, so without this mod vanilla's armor is still there.
 
 With Slop Combat, armor also has a [weight](#weight), rolled or not.
 
-## Tiers
+## How strong armor is
 
-| Tier | Which armor | Armor points |
-|---|---|---|
-| I, II | Leather to iron, and diamond | its own |
-| III | Netherite, and other mods' armor that protects as well | its own |
-| IV | Found only | 0.5 more on each piece |
-| V | Found only | 1 more on each piece |
+Armor protects as the item itself does, vanilla's and other mods' alike. Two better steps are only
+found: netherite with half a point (raised) or a whole point (best) more on each piece.
 
 Toughness stays the item's own. Vanilla's armor bar is full with netherite and can't show more, so
 the tooltip says what a piece is worth. These points help against hard hits. Damage a full set lets
 through:
 
-| Hit | III | IV | V | III with Protection IV | IV with it | V with it |
+| Hit | Netherite | Raised | Best | Netherite with Protection IV | Raised with it | Best with it |
 |---|---|---|---|---|---|---|
 | 10 | 2.8 | 2.0 | 2.0 | 1.01 | 0.72 | 0.72 |
 | 20 | 7.2 | 5.6 | 4.0 | 2.59 | 2.02 | 1.44 |
@@ -34,7 +30,12 @@ through:
 | 60 | 40.8 | 36.0 | 31.2 | 14.69 | 12.96 | 11.23 |
 
 Armor of another mod counts by its armor points and toughness together, compared with vanilla's
-piece for the same slot. A smithing upgrade keeps the roll and raises the tier.
+piece for the same slot. A smithing upgrade keeps the roll.
+
+Players read the points, not a name for the step. For loot, armor has a
+[gear score](../../core/README.md#the-gear-score) on the same scale as weapons: iron 100, diamond 117,
+netherite 133, raised 175 and best 212, plus its effects and gems. The last two are higher than half a point
+is worth because they are as rare as the best weapons.
 
 ## When armor rolls
 
@@ -54,19 +55,19 @@ Armor you already have, armor from `/give` or the creative menu, and armor a mob
 draws. Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%, with 0, 1,
 2, 2 and 3 effects. Epic armor has one gem slot, Legendary two.
 
-**Tiers IV and V** have two sources, both much rarer than weapons of these tiers:
+**Raised and best armor** has two sources, both much rarer than weapons as good:
 
-- A boss that gives weapons of tier V gives a piece as well, 10% of the time. This is any boss that
+- A boss that may give weapons with a score of 212 or more gives a piece as well, 10% of the time. This is any boss that
   asks the core for such a reward, such as the Nether Star bosses of Mob Affixes.
 - The chests of ancient cities, bastion treasure rooms and end cities hold one 1% of the time.
 
-`/sloparmor give <tiers> [type]` (operators) gives one: tiers such as `5` or `4-5`, and as type
-`slop_armor:head`, `chest`, `legs` or `feet`.
+`/sloparmor give <from> [type] [rarity]` (operators) gives a piece: from a source such as `boss`, or with a score such as `212` or `150-200`, a rarity such as `slop_armor:epic`, and as type
+`slop_armor:head`, `chest`, `legs` or `feet`. `/sloparmor score` says the score of the piece you hold.
 
 ## Re-roll at an anvil
 
 Armor on the left, 8 amethyst shards on the right: for 10 levels it gets a new rarity and new
-effects, of every rarity, the first time too. Tier, enchantments, trim, name and wear stay. The
+effects, of every rarity, the first time too. Strength, enchantments, trim, name and wear stay. The
 result shows `???` until you take it. Damaged armor with its own repair material is repaired
 instead. Gems without a slot in the new rarity break, and the tooltip warns first.
 
@@ -156,11 +157,13 @@ you fight and never prevents death. At most two work at once on everything you w
 
 ## Named sets
 
-**Dead King's Embrace** and **The Absent**: wear two or four pieces of one for its bonus. A piece is an item of tier I to V like
-any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts:
+**Dead King's Embrace** and **The Absent**: wear two or four pieces of one for its bonus. A piece is an item like
+any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts, and a rarity:
 
-- **The shell** is the outside: the look, which grows with every tier, the weight, and the set. It
+- **The shell** is the outside: the look, the weight, and the set. It
   stays as it is.
+- **The rarity** decides how grand each piece looks, from 1 (Common) to 5 (Legendary), each by its own.
+  Without one it is the plainest, and the anvil's preview shows that too. No number changes with it.
 - **The lining** is the inside and does one small thing. Any lining fits any shell,
   and a [workbench](#armor-workbench) swaps it.
 
@@ -187,13 +190,13 @@ only slowed.
 
 The same lining on a second piece adds half as much, on a third a quarter.
 
-**Where it comes from:** tiers I and II are crafted, and protect and last like iron and diamond. Loot
-holds all tiers, dressed with a random shell and lining; III is like netherite.
+**Where it comes from:** those like iron and diamond are crafted, and protect and last as these do. Loot
+holds them too, and those like netherite and better, dressed with a random shell and lining.
 
 **Swapping the lining:** the workbench's tab Lining takes the lining's material. The old lining is lost,
-and everything else about the piece stays: shell, tier, roll, gems, trim, enchantments, name and wear.
+and everything else about the piece stays: shell, strength, roll, gems, trim, enchantments, name and wear.
 
-For operators, `/sloparmor wear <shell> <tier> [lining]` puts a full set on, and `/sloparmor refit lining
+For operators, `/sloparmor wear <shell> <rarity> [lining]` puts a full set on, as strong as netherite, and `/sloparmor refit lining
 <lining>` lines the piece in the main hand without a bench, paid from the other hand.
 
 ## Free pieces
@@ -219,13 +222,13 @@ works.
 - The numbers of worn pieces are added up. Blocks need Slop Combat.
 - No material adds armor points. Matching materials give no bonus; only sets have bonuses.
 - Pieces of a set have a cut and a material as well, but gain and pay nothing for it.
-- The tab Shell makes a new shell of what lies in the middle slot. The old one is lost. Tier, roll, gems,
+- The tab Shell makes a new shell of what lies in the middle slot. The old one is lost. Strength, roll, gems,
   trim, enchantments, name, wear and lining stay. A piece so worn that the new shell would break is refused.
 - Loot seldom mixes odd pairs, such as an arcane plate.
 
 The tooltip of a piece you wear sums up everything you wear: weight, materials and bonuses.
 
-For operators, `/sloparmor assemble <cut> <material> <tier> [lining]` puts four pieces on, and
+For operators, `/sloparmor assemble <cut> <material> <rarity> [lining]` puts four pieces on, as strong as netherite, and
 `/sloparmor refit shell <cut>` changes the one in the main hand, paid from the other hand. Both work
 without the setting.
 
@@ -257,6 +260,39 @@ stronger it is. Patterns can be mixed: each counts its own pieces. None adds dam
 | Raiser | 3×3 | 5×5 | 7×7 | 9×9 | 11×11 | Right-click a ripe crop to harvest and replant this field. Not while you sneak |
 | Silence | 16 | 24 | 32 | 40 | 48 | Whatever moves within this many blocks shows through walls, for you alone. Not who sneaks. With four pieces sculk and the Warden take you for their own, until 60 s after you hurt a Warden |
 | Wayfinder | 1,000 | 1,750 | 2,500 | 4,000 | 5,000 | Your compass points to the nearest structure within this many blocks that you haven't been to. With four pieces it says what it is. Sneak to see the way to spawn |
+
+The bosses of Slop Bosses have six patterns more. Slop Armor knows them by name only, and neither mod
+needs the other: without Slop Armor they are a look, without Slop Bosses there is nothing to wear.
+
+| Pattern | 1 | 2 | 3 | 4 | 4 with material | What it does |
+|---|---|---|---|---|---|---|
+| Morwenna | 2 s | 3 s | 4.5 s | 6 s | 8 s | A roll leaves a line of black fire that burns this long. Ordinary mobs don't cross it, and it hurts nobody. With four pieces it closes into a ring around you, every 12 s at most. Needs Slop Combat |
+| Celophane | 4 | 5 | 6.5 | 8 | 9 | Where your ender pearl lands, enemies within this many blocks are drawn together, for 1, 1.5, 2, 2.5 or 3 s |
+| Aveline | 3 | 4 | 5 | 6 | 7 | Your first blow within a second after a roll carries you up to this many blocks to whom you look at. Needs Slop Combat |
+| Ondine | 3 s | 5 s | 7.5 s | 10 s | 12 s | Splash potions you throw also leave a cloud for this long |
+| Frater 474 | stacks | off hand | tools | shulker boxes | bundles | When the last of a stack in your hand is used up, the next one from your inventory takes its place. Each piece adds something: your off hand, tools that broke, and reaching into boxes and bundles you carry |
+| Bula | 60 s | 120 s | 180 s | stays | stays | Sneak and hold use for half a second with an empty hand: a pale horse comes, for this long or until you get off. It rests 300, 210, 120, 30 or 20 s, and gallops over water with four pieces |
+
+**Black fire** stops mobs however they move, also when they leap or are pushed, and up to 3 blocks high.
+It doesn't stop bosses, pets, what a player rides, players and projectiles. A mob that stands in it gets out.
+
+**The pull** leaves alone bosses, players, villagers and your pets, and is weaker for whoever resists
+being pushed back. A new pearl ends the last pull.
+
+**The step** is a run, not a teleport. Walls stop it, nothing protects you on the way, and it ends a block in
+front of the target. It goes to whoever you may harm, so to other players only with PvP. A roll goes about
+as far and may be used against bosses, so this may too: it doesn't ask `MayMove`. Whatever else lengthens
+such a blow shares the core's `RollStrikes`, and the longest of them counts, once.
+
+**The cloud** is the game's own, as a lingering potion leaves one, and does to other players what that would.
+Water leaves none.
+
+**The refill** goes by what the game counts as used up or broken, so what you drop or put away stays away.
+A stack is replaced by exactly the same item, a tool by any of its kind. What is in the tag
+`slop_armor:never_refilled` isn't replaced: totems, which would save a life.
+
+**The horse** is yours alone, carries nothing and leaves nothing. It asks `MayMove`, so it doesn't come to a
+boss's fight and leaves when one begins.
 
 **Wild** fells logs of one kind that hang together, from the chopped one upwards, and only if at least five
 leaves hang on them that grew there. So houses stay, and so do huge fungi, whose blocks don't tell whether
@@ -351,9 +387,9 @@ players in them take more than this.
 
 ## Tooltips
 
-The roll's lines come under the name; the tier isn't named. With
+The roll's lines come under the name. With
 [Slop Tooltips](../tooltips/README.md) the tooltip is short and shows its details while Shift is held,
-and rolled armor gets the same frames as weapons: a style `slop_armor:tier/5` for tier V, else
+and rolled armor gets the same frames as weapons, by its rarity: the style
 `<namespace>:rarity/<name>`.
 
 ## Settings
@@ -364,7 +400,7 @@ again.
 | Setting | Default | |
 |---|---|---|
 | `enabled` | `true` | Off, nothing new rolls. Rolled armor keeps its roll |
-| `tiers` | | `tier_4_armor` (0.5), `tier_5_armor` (1), `weights` (how often I to V come up where a range is asked for), `boss_chance` (0.1), `deep_chests` (loot tables, applied by `/reload`), `deep_chest_chance` (0.01) |
+| `found` | | `raised_armor` (0.5), `best_armor` (1), `weights` (how often armor like iron, diamond, netherite, raised and best comes up where several fit), `boss_chance` (0.1), `deep_chests` (loot tables, applied by `/reload`), `deep_chest_chance` (0.01) |
 | `effects` | | `armor` (5; an effect's share times this is what it costs), `max_share` (0.12, the most a piece pays), `still_seconds` (1), `fall_blocks` (4), `heavy_hit` (0.2) |
 | `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
 | `crafted_max_rarity` | `rare` | |
@@ -379,7 +415,7 @@ again.
 ## For data packs
 
 **Item tags:** `slop_armor:no_roll` never rolls. `slop_armor:reroll_material` is what the anvil takes.
-`slop_armor:found/1`, `found/2` and `found/3` are what loot picks from; tiers IV and V are pieces of
+`slop_armor:found/1`, `found/2` and `found/3` are what loot picks from; the best two steps are pieces of
 `found/3`, raised.
 
 `slop_armor:weight/light` and `weight/heavy` say how heavy a piece is; in neither or both it is medium.
@@ -389,14 +425,15 @@ left out:
 
 ```json
 { "type": "minecraft:item", "name": "minecraft:netherite_helmet",
-  "functions": [ { "function": "slop_armor:armor", "tiers": [4, 5], "type": "slop_armor:head" } ] }
+  "functions": [ { "function": "slop_armor:armor", "score": [170, 265], "type": "slop_armor:head" } ] }
 ```
 
 What a deep chest holds is the loot table `slop_armor:deep`. Those with gems are in
 `slop_armor:gems/`. Their function `slop_armor:gem` picks one of `gems`, or of all if that is left out,
 by the gems' `weight`.
 
-**Rarities** are `data/<pack>/slop_armor/rarity/<name>.json`, **effects**
+**Rarities** are `data/<pack>/slop_armor/rarity/<name>.json`, written like
+[those of weapons](../weapons/README.md#own-rarities) with a `form` for the look of our own sets, **effects**
 `data/<pack>/slop_armor/effect/<name>.json`, read when the world starts. A file with a mistake is
 skipped and the log names it. Effects are written like [those of weapons](../weapons/README.md#own-effects),
 with the slots they may roll on:
@@ -486,8 +523,9 @@ arcane are `slop_core:metal`, `slop_core:bone` and `slop_core:arcane`, as on wea
 `does` is `spare_arrows`, `store_food`, `free_feet`, `stay_in_death`, `spare_pearls`, `night_work`, `hang`
 or `brake`.
 
-**Looks** are for resource packs: for each tier, `assets/<pack>/shell_models/<look>_<tier>.json` with
-`textures/entity/shell/<look>_<tier>.png` and `..._glow.png`. `mods/armor/art/export.mjs` writes ours.
+**Looks** are for resource packs: for each form, `assets/<pack>/shell_models/<look>_<form>.json` with
+`textures/entity/shell/<look>_<form>.png` and `..._glow.png`. The number was the tier once and is now
+the form that the piece's rarity names, 1 to 5. The files are the same. `mods/armor/art/export.mjs` writes ours.
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
 pieces of different shells can be worn together.
 

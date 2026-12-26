@@ -2,7 +2,7 @@ title: Slop Armor
 state: work
 label: mod:armor
 
-Tiers, rarity and effects for any armor, the game's own and that of other mods, with [named sets](/gear/sets/) of its own, [gems](/gear/gems/) and a workbench. Other armor that never rolled stays as it was, and rolled armor keeps its look and only gains.
+Rarity and effects for any armor, the game's own and that of other mods, with [named sets](/gear/sets/) of its own, [gems](/gear/gems/) and a workbench. Other armor that never rolled stays as it was, and rolled armor keeps its look and only gains.
 
 ### Effects
 [All effects](/gear/armor/#effects) change how you move and fight, and none of them prevents death. Some examples: a hit from behind makes enemies glow, a hard landing slows everyone around you, and standing still makes you hard to push.
@@ -13,7 +13,7 @@ Epic armor holds one gem and legendary armor two, and two work at once on everyt
 They lie in chests, and most places have only some of them. All eight are in ancient cities, bastion treasure rooms, end cities and stronghold libraries.
 
 ### Trims
-[Armor trims](/gear/armor/) do something. The more pieces share a pattern, the stronger it is, and under the right condition the material counts as one more piece. All eighteen patterns do.
+[Armor trims](/gear/armor/) do something. The more pieces share a pattern, the stronger it is, and under the right condition the material counts as one more piece. All eighteen patterns of the game do, and those of our bosses.
 
 ### Weight
 With Slop Combat, armor is light, medium or heavy. The Absent is light and Dead King's Embrace is heavy. Light armor makes rolls cheaper, and heavy armor makes blocks better.

@@ -1,0 +1,15 @@
+{
+  "health": 6,
+  "width": 0.7,
+  "height": 0.8,
+  "rim": "#ff6a1e",
+  "gives_up_seconds": 40,
+  "moves": {"type": "slop_bosses:walk", "speed": 0.28},
+  "does": {
+    "type": "slop_bosses:hit",
+    "damage": 4,
+    "reach": 0.8,
+    "warn_seconds": 0.5,
+    "every_seconds": 1.5
+  }
+}

@@ -4,8 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import io.github.virtuouz.slop.core.api.gear.score.TierRange;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
+import io.github.virtuouz.slop.core.api.gear.GearCommands;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -26,14 +25,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code /slopweapons give <tiers> [type]} gives the operator who runs it a rolled weapon, {@code
- * /slopweapons named <id>} a named one. {@code /slopweapons size <size>} sets the size the weapon
- * in their main hand is held at. {@code /slopweapons kinds} says which heads and handles make which
- * kind, and which make none.
+ * {@code /slopweapons give <from> [type] [rarity]} gives the operator who runs it a rolled weapon
+ * from a source such as {@code boss}, or with a score such as {@code 150-200}, and {@code
+ * /slopweapons named <id>} a named one. {@code /slopweapons score} says the score of what they
+ * hold. {@code /slopweapons size <size>} sets the size the weapon in their main hand is held at.
+ * {@code /slopweapons kinds} says which heads and handles make which kind, and which make none.
  */
 public final class WeaponCommand {
-    private static final String TIERS = "tiers";
+    private static final String FROM = "from";
     private static final String TYPE = "type";
+    private static final String RARITY = "rarity";
     private static final String NAMED = "id";
     private static final String SIZE = "size";
     private static final String DEFAULT_SIZE = "default";
@@ -46,21 +47,25 @@ public final class WeaponCommand {
                         Commands.literal("slopweapons")
                                 .requires(
                                         source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                .then(Commands.literal("give").then(tiers()))
+                                .then(Commands.literal("give").then(from()))
                                 .then(Commands.literal("named").then(named()))
+                                .then(
+                                        Commands.literal("score")
+                                                .executes(context ->
+                                                        GearCommands.score(
+                                                                context.getSource(),
+                                                                Weapons::score)))
                                 .then(Commands.literal("size").then(size()))
                                 .then(
                                         Commands.literal("kinds")
                                                 .executes(context -> kinds(context.getSource())))));
     }
 
-    private static ArgumentBuilder<CommandSourceStack, ?> tiers() {
-        return Commands.argument(TIERS, StringArgumentType.word())
+    private static ArgumentBuilder<CommandSourceStack, ?> from() {
+        return Commands.argument(FROM, StringArgumentType.word())
                 .suggests((context, builder) ->
-                        SharedSuggestionProvider.suggest(
-                                new String[] {"1", "2", "3", "4", "5", "1-2", "3-4", "4-5", "1-5"},
-                                builder))
-                .executes(context -> give(context, Optional.empty()))
+                        SharedSuggestionProvider.suggest(GearCommands.SUGGESTED, builder))
+                .executes(context -> give(context, Optional.empty(), Optional.empty()))
                 .then(
                         Commands.argument(TYPE, ResourceLocationArgument.id())
                                 .suggests((context, builder) ->
@@ -76,7 +81,26 @@ public final class WeaponCommand {
                                                 context,
                                                 Optional.of(
                                                         ResourceLocationArgument.getId(
-                                                                context, TYPE)))));
+                                                                context, TYPE)),
+                                                Optional.empty()))
+                                .then(rarity()));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> rarity() {
+        return Commands.argument(RARITY, ResourceLocationArgument.id())
+                .suggests((context, builder) ->
+                        SharedSuggestionProvider.suggestResource(
+                                context.getSource()
+                                        .registryAccess()
+                                        .lookupOrThrow(WeaponRegistries.RARITIES)
+                                        .listElementIds()
+                                        .map(ResourceKey::location),
+                                builder))
+                .executes(context ->
+                        give(
+                                context,
+                                Optional.of(ResourceLocationArgument.getId(context, TYPE)),
+                                Optional.of(ResourceLocationArgument.getId(context, RARITY))));
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> named() {
@@ -178,65 +202,79 @@ public final class WeaponCommand {
             return 0;
         }
         Component name = weapon.get().getDisplayName();
-        String tier = WeaponItem.roman(Tiers.of(Weapons.data(weapon.get()).score()));
+        long score = score(source, weapon.get());
         if (!player.getInventory().add(weapon.get())) {
             player.drop(weapon.get(), false);
         }
         source.sendSuccess(
                 () ->
                         Component.translatable(
-                                "commands.slop_weapons.give", player.getDisplayName(), name, tier),
+                                "commands.slop_weapons.give", player.getDisplayName(), name, score),
                 true);
         return 1;
     }
 
     private static int give(
-            CommandContext<CommandSourceStack> context, Optional<ResourceLocation> type)
+            CommandContext<CommandSourceStack> context,
+            Optional<ResourceLocation> type,
+            Optional<ResourceLocation> rarity)
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
-        Optional<TierRange> tiers = TierRange.parse(StringArgumentType.getString(context, TIERS));
-        if (tiers.isEmpty()) {
-            source.sendFailure(Component.translatable("commands.slop_weapons.give.tiers"));
+        Optional<LootRequest> request =
+                GearCommands.request(StringArgumentType.getString(context, FROM), type);
+        if (request.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.slop_weapons.give.from"));
             return 0;
         }
         Optional<ItemStack> weapon =
-                WeaponRoller.roll(
-                        new LootRequest(
-                                tiers.get().min(),
-                                tiers.get().max(),
-                                type,
-                                Optional.empty(),
-                                Optional.empty()),
-                        source.registryAccess(),
-                        player.getRandom());
+                WeaponRoller.roll(request.get(), source.registryAccess(), player.getRandom());
         if (weapon.isEmpty()) {
             source.sendFailure(Component.translatable("commands.slop_weapons.give.nothing"));
             return 0;
         }
+        if (rarity.isPresent()) {
+            Optional<WeaponData> rolled =
+                    WeaponRoller.reroll(
+                            weapon.get(),
+                            source.registryAccess(),
+                            player.getRandom(),
+                            rarity.get());
+            if (rolled.isEmpty()) {
+                source.sendFailure(Component.translatable("commands.slop_weapons.rarity"));
+                return 0;
+            }
+            Weapons.write(weapon.get(), rolled.get());
+            Weapons.refresh(weapon.get(), source.registryAccess());
+        }
         WeaponData data = Weapons.data(weapon.get());
         Component name = weapon.get().getDisplayName();
+        // Before the inventory takes it, which leaves this stack empty.
+        long score = score(source, weapon.get());
         if (!player.getInventory().add(weapon.get())) {
             player.drop(weapon.get(), false);
         }
-        String tier = WeaponItem.roman(Tiers.of(data.score()));
         source.sendSuccess(
                 () ->
                         data.rarity()
-                                .map(rarity ->
+                                .map(rolled ->
                                         Component.translatable(
                                                 "commands.slop_weapons.give.rare",
                                                 player.getDisplayName(),
                                                 name,
-                                                tier,
-                                                WeaponItem.name("rarity", rarity, true)))
+                                                score,
+                                                WeaponItem.name("rarity", rolled, true)))
                                 .orElseGet(() ->
                                         Component.translatable(
                                                 "commands.slop_weapons.give",
                                                 player.getDisplayName(),
                                                 name,
-                                                tier)),
+                                                score)),
                 true);
         return 1;
+    }
+
+    private static long score(CommandSourceStack source, ItemStack weapon) {
+        return Math.round(Weapons.score(weapon, source.registryAccess()).orElse(0));
     }
 }

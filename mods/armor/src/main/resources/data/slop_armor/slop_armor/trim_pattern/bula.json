@@ -1,0 +1,4 @@
+{
+  "pattern": "slop_bosses:bula",
+  "rule": {"type": "slop_armor:call_horse", "seconds": [60, 120, 180, 0, 0], "rest": [300, 210, 120, 30, 20], "water": 4}
+}

@@ -55,6 +55,13 @@
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 10 } }]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "slop_bosses:bula_armor_trim_smithing_template" }
+      ]
     }
   ]
 }

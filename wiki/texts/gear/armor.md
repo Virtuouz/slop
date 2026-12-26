@@ -5,11 +5,13 @@ Any armor can roll, the game's own and that of other mods. It keeps its look, it
 
 Elytra, heads, shields and the armor of animals don't roll. Armor you already have stays as it is until you [roll it at an anvil](/gear/finding/#anvil).
 
-## tiers
-Up to tier III the tier only says which armor it is. Tiers IV and V are netherite that protects a little better. The armor bar is already full with netherite and can't show it. It helps against hard hits, and hardly against small ones.
+## found
+Most armor you find protects as much as the same piece made by hand. Now and then it is netherite that protects a little better, by up to {armor.found.best_armor} armor points. The armor bar is already full with netherite and can't show it, so the tooltip says what it is worth. It helps against hard hits, and hardly against small ones.
 
 ## rarity
 Rarity says how many effects a piece has and how many gem slots. The slots are for [gems made for armor](/gear/gems/).
+
+On [named sets](/gear/sets/) it also decides how a piece looks, from plain to grand, each piece for itself. That is only for the eye. All other armor keeps its look.
 
 ## effects
 They change how you move and fight, and none of them keeps you alive by itself. Each costs a little protection. The same effect on a second piece counts half.
@@ -18,6 +20,8 @@ They change how you move and fight, and none of them keeps you alive by itself. 
 Every armor trim does something, on any armor. The more pieces share a pattern, the stronger it is, and you can mix patterns: each counts its own pieces. None of them adds damage, armor or health.
 
 The tooltip of a smithing template says what its pattern would do.
+
+Our bosses have trims of their own, with smithing templates that you can copy for six diamonds and a netherite ingot. A template is in one of four [bags](/loot/) that its boss gives.
 
 Flow, Vex and Spire do nothing while you are in the fight of one of our bosses.
 

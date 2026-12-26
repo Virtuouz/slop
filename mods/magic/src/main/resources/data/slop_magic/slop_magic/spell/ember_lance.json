@@ -1,0 +1,7 @@
+{
+  "sigil": "slop_magic:coil",
+  "kind": "damage",
+  "color": "#FF8A3C",
+  "cooldown": 6,
+  "action": { "type": "missile", "damage": 14, "speed": 50, "range": 40, "burst": 2.5 }
+}

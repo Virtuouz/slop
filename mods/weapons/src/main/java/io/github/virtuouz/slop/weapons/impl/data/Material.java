@@ -14,12 +14,14 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * What a part is made of: {@code data/<pack>/slop_weapons/material/<name>.json}. It sets
+ * What a part is made of: {@code data/<pack>/slop_weapons/material/<name>.json}. It sets level,
  * durability, looks, what repairs the weapon, what a new part takes, and what the weapon gains and
  * pays for it.
  *
  * @param items an item ID, or with {@code #} an item tag
  * @param family what it is like, such as {@link MaterialFamily#BONE}; packs may name their own
+ * @param level the damage of a plain crafted sword of it; vanilla's iron does 6, netherite 8. Other
+ *     kinds of weapon are as strong in their own way
  * @param light the color of the magic in its pictures, purple without one
  * @param swapCost how many of them the workbench takes for a part
  * @param weight how often it is rolled; one with 0 only comes from the workbench
@@ -28,12 +30,16 @@ import net.minecraft.world.item.ItemStack;
 public record Material(
         String items,
         ResourceLocation family,
+        double level,
         int durability,
         TextColor color,
         Optional<TextColor> light,
         int swapCost,
         int weight,
         TradeData trade) {
+    /** Of a material that doesn't say, and of a weapon without one. */
+    public static final double IRON_LEVEL = 6;
+
     public boolean repairs(ItemStack stack) {
         if (items.startsWith("#")) {
             return stack.is(
@@ -64,6 +70,9 @@ public record Material(
                             i.group(
                                             ITEMS.fieldOf("items").forGetter(Material::items),
                                             MaterialFamily.FIELD.forGetter(Material::family),
+                                            DataCodecs.number("level", 0.1, 1000)
+                                                    .optionalFieldOf("level", IRON_LEVEL)
+                                                    .forGetter(Material::level),
                                             Codec.intRange(1, 1_000_000)
                                                     .fieldOf("durability")
                                                     .forGetter(Material::durability),
@@ -85,6 +94,7 @@ public record Material(
                                     .apply(i, Material::new)),
                     "items",
                     "family",
+                    "level",
                     "durability",
                     "color",
                     "light",

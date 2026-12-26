@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** All models of shells: {@code assets/<namespace>/shell_models/<name>_<tier>.json}. */
+/** All models of shells: {@code assets/<namespace>/shell_models/<name>_<form>.json}. */
 final class ShellModels implements SimpleSynchronousResourceReloadListener {
     private static final String FOLDER = "shell_models";
     private static final String END = ".json";
@@ -29,9 +29,9 @@ final class ShellModels implements SimpleSynchronousResourceReloadListener {
                 .registerReloadListener(new ShellModels());
     }
 
-    /** The model of a shell at a tier, or null if there is none. */
-    static Look get(ResourceLocation shell, int tier) {
-        return looks.get(shell.withSuffix("_" + tier));
+    /** The model of a shell in one of its five forms, or null if there is none. */
+    static Look get(ResourceLocation shell, int form) {
+        return looks.get(shell.withSuffix("_" + form));
     }
 
     @Override
