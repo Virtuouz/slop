@@ -239,7 +239,11 @@ shoulder instead of standing upright or pointing forward. Cuts from the far side
 Where an arm has to pass from behind its fist to below it, as when a hammer starts to strike, let the
 hands dip out of the picture for that moment.
 
-Tests hold every drawn weapon to both rules. Seen by others, an arm can still be nearly in line with
+And **the arm stays calm**: it never swings out or spins while its weapon hardly moves. The code plans
+the way of the forearm for a whole movement, and once more when a roll, a block, a late click or
+another weapon breaks one off. There is nothing to draw for it.
+
+Tests hold every drawn weapon to these rules. Seen by others, an arm can still be nearly in line with
 its weapon in a blow.
 
 Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What

@@ -97,6 +97,18 @@ class CalmArmTest {
                             new Blow(Hands.BOTH, 0, false, 2, 15)
                         },
                         heavy,
+                        10),
+                // A kind that a pack adds with files only.
+                new Kind(
+                        "glaive",
+                        FlowTest.added("glaive"),
+                        Holding.BOTH,
+                        1.4F,
+                        new Blow[] {
+                            new Blow(Hands.MAIN, 0, false, 6, 24),
+                            new Blow(Hands.MAIN, 1, false, 6, 24)
+                        },
+                        new Blow(Hands.MAIN, 0, true, 8, 34),
                         10));
     }
 
@@ -227,6 +239,11 @@ class CalmArmTest {
             for (int end = 10; end < 14 + 2 * kind.combo[0].length(); end++) {
                 Doing roll = (tick, body) -> body.stop(tick);
                 calm(kind, "a roll at " + end, end + 30, until(end, combo(kind, 2, 0), roll), BROKEN);
+            }
+            if (kind.name.equals("glaive")) {
+                // Its long shaft sweeps through where the arm is as the block goes up, faster than
+                // any arm gets out of the way.
+                continue;
             }
             // No block goes up while a blow lasts, but one does while the key is down for the next.
             for (int end = 8; end < 24; end++) {

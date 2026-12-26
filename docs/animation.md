@@ -96,7 +96,12 @@ to let a weapon tip forward, and a weapon that does it anyway looks loose.
   the fist, and not in front of it.
 - **Where the two collide, the drawing gives**, not the rules: the hand stays nearer to the middle, a raised
   weapon leans back over the shoulder, a cut from the far side comes in flat. The moment of contact stays.
-- The code plans every drawn weapon's arms so (`Forearm` and `SeenArm` in `mods/combat`). `aFistNeverOpens`
+- **An arm moves because its weapon does.** One that swings out and back, or spins about itself, while the
+  blade hardly turns looks broken, and so does one that whips around as a roll or a block breaks a swing
+  off. The forearm gets a way of its own, planned ahead, not a straight line between two directions.
+  `CalmArmTest` limits how fast it may turn, alone and compared with its weapon, how suddenly, and how
+  fast it may spin.
+- The code plans every drawn weapon's arms so (`Forearm`, `ArmWay` and `SeenArm` in `mods/combat`). `aFistNeverOpens`
   and `anElbowStaysOnItsOwnSide` in `FlowTest` check combos, late clicks, held attacks, stances and blocks.
   A new kind of weapon belongs into their list.
 - Look at the film as well, and only at where the forearm comes into the picture.
