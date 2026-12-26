@@ -71,15 +71,31 @@ import net.minecraft.world.phys.Vec3;
 public final class TrimGameTest implements FabricGameTest {
     private static final List<String> BUILT =
             List.of(
-                    "shaper", "coast", "sentry", "ward", "host", "eye", "snout", "flow", "vex",
-                    "spire", "dune", "tide");
+                    "shaper",
+                    "coast",
+                    "sentry",
+                    "ward",
+                    "host",
+                    "eye",
+                    "snout",
+                    "flow",
+                    "vex",
+                    "spire",
+                    "dune",
+                    "tide",
+                    "wild",
+                    "rib",
+                    "bolt",
+                    "raiser",
+                    "silence",
+                    "wayfinder");
     // Does nothing for the pattern, so that only the pieces count.
     private static final String PLAIN = "slop_armor_test:plain";
     private static final Vec3 AT = new Vec3(4, 2, 4);
 
     // The mock server player is what menus and equipment need. Only the test ticks them.
     @SuppressWarnings("removal")
-    private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer player(GameTestHelper helper, Vec3 at) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
         player.setInvulnerable(false);
@@ -129,8 +145,7 @@ public final class TrimGameTest implements FabricGameTest {
         player.doTick();
     }
 
-    private static void alike(
-            GameTestHelper helper, ServerPlayer player, String pattern, int pieces) {
+    static void alike(GameTestHelper helper, ServerPlayer player, String pattern, int pieces) {
         String[] patterns = new String[4];
         for (int i = 0; i < pieces; i++) {
             patterns[i] = pattern;
@@ -145,7 +160,7 @@ public final class TrimGameTest implements FabricGameTest {
                 found == wanted, when + ": " + pattern + " at " + found + ", not " + wanted);
     }
 
-    private static void gone(GameTestHelper helper, ServerPlayer... players) {
+    static void gone(GameTestHelper helper, ServerPlayer... players) {
         for (ServerPlayer player : players) {
             player.getInventory().clearContent();
             helper.getLevel().getServer().getPlayerList().remove(player);
@@ -182,16 +197,13 @@ public final class TrimGameTest implements FabricGameTest {
         try {
             for (String pattern : BUILT) {
                 ResourceLocation id = ResourceLocation.parse(pattern);
-                settings(before, new ArmorConfig.Trims(true, List.of()));
+                settings(before, trims(true));
                 alike(helper, player, pattern, 4);
                 step(helper, player, pattern, 4, "On");
                 helper.assertTrue(
                         !TrimTooltip.trim(trim(helper, pattern, "iron"), registries).isEmpty(),
                         "No tooltip for " + pattern);
-                for (var off :
-                        List.of(
-                                new ArmorConfig.Trims(true, List.of(id)),
-                                new ArmorConfig.Trims(false, List.of()))) {
+                for (var off : List.of(trims(true, id), trims(false))) {
                     settings(before, off);
                     alike(helper, player, pattern, 3);
                     step(helper, player, pattern, 0, "Off");
@@ -213,7 +225,7 @@ public final class TrimGameTest implements FabricGameTest {
         ServerPlayer player = player(helper, AT);
         ArmorConfig before = ArmorConfig.file().get();
         alike(helper, player, "ward", 2);
-        settings(before, new ArmorConfig.Trims(false, List.of()));
+        settings(before, trims(false));
         helper.runAfterDelay(
                 22,
                 () -> {
@@ -230,6 +242,10 @@ public final class TrimGameTest implements FabricGameTest {
                 });
     }
 
+    private static ArmorConfig.Trims trims(boolean enabled, ResourceLocation... disabled) {
+        return new ArmorConfig.Trims(enabled, List.of(disabled), 160, 32, 4096);
+    }
+
     private static void settings(ArmorConfig config, ArmorConfig.Trims trims) {
         ArmorConfig.file()
                 .save(
@@ -244,6 +260,7 @@ public final class TrimGameTest implements FabricGameTest {
                                 config.rerollLevels(),
                                 config.weight(),
                                 trims,
+                                config.freePieces(),
                                 config.gemChests()));
     }
 
@@ -761,7 +778,8 @@ public final class TrimGameTest implements FabricGameTest {
             helper.assertTrue(armor.contains(key), "No " + key + " in " + armor);
         }
         helper.assertTrue(
-                TrimTooltip.trim(trim(helper, "bolt", "copper"), registries).isEmpty(),
+                TrimTooltip.trim(trim(helper, "slop_armor_test:plain", "copper"), registries)
+                        .isEmpty(),
                 "A pattern without a file promises something");
         helper.assertTrue(
                 TrimTooltip.template(

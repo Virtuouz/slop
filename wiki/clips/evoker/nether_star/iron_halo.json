@@ -2,12 +2,15 @@
   "still": "iron_halo.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_nether_star.animation.json#animations/iron_halo",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#IronHalo"
   ],
-  "fingerprint": "3ea7259299f5e05f"
+  "fingerprint": "3ea7259299f5e05f",
+  "video": "iron_halo.mp4",
+  "asset": "evoker-nether_star-iron_halo-013989df.mp4",
+  "sha256": "013989df579556c6ab13b591f3f61a2195bcd08eca79ee4f98439aa716290bb6"
 }

@@ -2,12 +2,15 @@
   "still": "raise_dead.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/raise_dead",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#RaiseDead"
   ],
-  "fingerprint": "bd41c517628ecc2d"
+  "fingerprint": "bd41c517628ecc2d",
+  "video": "raise_dead.mp4",
+  "asset": "zombie-netherite-raise_dead-6d32098e.mp4",
+  "sha256": "6d32098e5978c805219b8a3b76c12780a289e3b76b56956fbefc799392557563"
 }

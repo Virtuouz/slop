@@ -2,12 +2,15 @@
   "still": "lunge.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/lunge",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Lunge"
   ],
-  "fingerprint": "ee5d44ec63b54b37"
+  "fingerprint": "ee5d44ec63b54b37",
+  "video": "lunge.mp4",
+  "asset": "creeper-nether_star-lunge-c5e5126c.mp4",
+  "sha256": "c5e5126c1f88b69d86d58a7e1c5911566a3a15d074c84efebc768af2ce289c6b"
 }

@@ -1,5 +1,7 @@
 {
   "look": "slop_armor:rift_set",
+  "cut": "slop_armor:wrap",
+  "material": "slop_core:arcane",
   "weight": "light",
   "repair": {
     "item": "minecraft:ender_pearl"

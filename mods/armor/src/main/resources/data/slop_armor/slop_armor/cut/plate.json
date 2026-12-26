@@ -1,0 +1,10 @@
+{
+  "weight": "heavy",
+  "look": "slop_armor:bone_set",
+  "cost": 8,
+  "found": 10,
+  "materials": {
+    "slop_core:metal": 10,
+    "slop_core:bone": 5
+  }
+}

@@ -2,12 +2,15 @@
   "still": "dark_congregation.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_nether_star.animation.json#animations/dark_congregation",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#DarkCongregation"
   ],
-  "fingerprint": "9f9c0b20461dba0d"
+  "fingerprint": "9f9c0b20461dba0d",
+  "video": "dark_congregation.mp4",
+  "asset": "evoker-nether_star-dark_congregation-f73888c9.mp4",
+  "sha256": "f73888c94c90c36908440c8552068351335227cf72cd2ae67bf8fa113ba0b304"
 }

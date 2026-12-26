@@ -1,0 +1,10 @@
+{
+  "repair": {
+    "tag": "c:bones"
+  },
+  "found": 10,
+  "knockback_resistance": 0.05,
+  "block_leak": 0.97,
+  "block_cost": 0.97,
+  "damage": 0.98
+}

@@ -5,6 +5,7 @@ for: server
 
 - `enabled`: Off, nothing new rolls. Armor that has a roll keeps it.
 - `excluded`: Items or whole mods, by ID, that never roll.
+- `free_pieces`: Whether loot and the workbench give our own pieces that belong to no set. Off until they have looks of their own, as they borrow those of the named sets.
 - `chest_chance`: How often armor from chests rolls. 1 is always.
 - `fishing_chance`: The same for armor that is fished.
 - `trade_chance`: The same for armor from a trade.
@@ -37,3 +38,6 @@ for: server
 - `weight.*.armor`: What its armor points are worth, where 1 changes nothing.
 - `trims.enabled`: Whether armor trims do anything. Off, they only look good. Armor that is worn follows within a second.
 - `trims.disabled`: Patterns that do nothing, by ID, such as `minecraft:ward`.
+- `trims.most_logs`: The most logs of one tree that Wild fells, whatever the trim's file says. 0 fells none.
+- `trims.most_ores_shown`: The most ores that Bolt shows at once.
+- `trims.search_blocks`: How many blocks a tick Bolt looks at for one player.

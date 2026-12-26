@@ -14,6 +14,7 @@
     "enabled": true,
     "excluded": [],
     "fishing_chance": 0.25,
+    "free_pieces": false,
     "gem_chests": {
       "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
       "minecraft:chests/ancient_city": "slop_armor:gems/deep",
@@ -54,7 +55,10 @@
     "trade_chance": 0.25,
     "trims": {
       "disabled": [],
-      "enabled": true
+      "enabled": true,
+      "most_logs": 160,
+      "most_ores_shown": 32,
+      "search_blocks": 4096
     },
     "weight": {
       "enabled": true,
@@ -298,8 +302,8 @@
     "group": {
       "calm_heal_percent_per_second": 5.0,
       "calm_seconds": 30.0,
-      "combat_health_percent_per_extra_player": 75.0,
-      "health_percent_per_extra_player": 50.0,
+      "combat_health_percent_per_extra_player": 100.0,
+      "health_percent_per_extra_player": 100.0,
       "max_extra_players": 4,
       "reward_min_damage_percent": 10.0
     },
@@ -470,7 +474,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 11,
+    "config_version": 12,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1805,8 +1809,8 @@
         "calm_heal_percent_per_second": 5.0,
         "calm_range": 64.0,
         "calm_seconds": 30.0,
-        "combat_health_percent_per_extra_player": 0.0,
-        "health_percent_per_extra_player": 0.0,
+        "combat_health_percent_per_extra_player": 100.0,
+        "health_percent_per_extra_player": 100.0,
         "max_extra_players": 4,
         "reward_min_damage_percent": 0.0,
         "threshold_percent_per_extra_player": 60.0

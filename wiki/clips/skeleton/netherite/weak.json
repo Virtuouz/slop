@@ -2,12 +2,15 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_netherite.animation.json#animations/unstrung",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#Unstrung"
   ],
-  "fingerprint": "c451a08a9e3c1162"
+  "fingerprint": "c451a08a9e3c1162",
+  "video": "weak.mp4",
+  "asset": "skeleton-netherite-weak-184aeeb2.mp4",
+  "sha256": "184aeeb25cff02eaa2fe66a94f0929101ed7f1f5ef1014e24565daaa7f610a3a"
 }

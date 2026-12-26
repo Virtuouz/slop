@@ -57,6 +57,23 @@ Jobs.job(MOD_ID, "paths")
 
 Work that must stay on the server thread, such as changing blocks, is not for jobs.
 
+### Finding a structure
+
+The game's own search for structures stops the server, for minutes in the worst case.
+`StructureSearch` runs as short jobs beside it, and gives the nearest one:
+
+```java
+StructureSearch.near(level, pos, 2000)        // blocks, not counting the height
+        .only(structure -> structure.is(MY_TAG))
+        .except(visited)                      // chunks in which structures begin
+        .start(MOD_ID, player.getUUID(), Wanted.online(player),
+                found -> ..., () -> ...);     // the nearest or nothing, or it broke off
+```
+
+It reads what saved chunks have, and asks the world generator about the others without making any.
+A place counts from the chunk it begins in. In land that was saved before a structure was added, it
+isn't found, as it isn't there.
+
 ## Effects
 
 ```java

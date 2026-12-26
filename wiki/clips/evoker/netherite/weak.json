@@ -2,12 +2,15 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_netherite.animation.json#animations/blood_price",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#BloodPrice"
   ],
-  "fingerprint": "f85f72f6e981f47a"
+  "fingerprint": "f85f72f6e981f47a",
+  "video": "weak.mp4",
+  "asset": "evoker-netherite-weak-eacf58a9.mp4",
+  "sha256": "eacf58a95fc57a408f7817062d2a89e49b3e3c6b47d9a2f17714bd605c183d04"
 }
