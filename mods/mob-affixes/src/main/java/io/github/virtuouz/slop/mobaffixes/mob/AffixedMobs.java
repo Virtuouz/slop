@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.mob;
 
+import io.github.virtuouz.slop.core.api.combat.Called;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
@@ -66,10 +67,14 @@ public final class AffixedMobs {
         return mob.getAttachedOrElse(AFFIXES, MobAffixes.NONE);
     }
 
-    /** Hostile, not a boss, not owned by a player, and not turned off in the config. */
+    /**
+     * Hostile, no boss or part of its fight, not owned by a player, and not turned off in the
+     * config.
+     */
     public static boolean isEligible(Mob mob) {
         return mob instanceof Enemy
                 && !mob.getType().is(ConventionalEntityTypeTags.BOSSES)
+                && !Called.is(mob)
                 && !(mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null)
                 && !SlopMobAffixes.CONFIG.get().excludes(typeOf(mob));
     }

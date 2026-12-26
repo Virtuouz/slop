@@ -1,0 +1,17 @@
+{
+  "still": "boss.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/titles/style/morwenna.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/titles/bar/morwenna.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/titles/trigger/morwenna.json",
+    "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/CardPainter.java",
+    "mods/titles/src/client/java/io/github/virtuouz/slop/titles/client/draw/Bars.java"
+  ],
+  "fingerprint": "5d16b2de46db1ef5",
+  "video": "boss.mp4",
+  "asset": "titles-boss-2f6cf9f2.mp4",
+  "sha256": "2f6cf9f21ef7c5d5f060e4f24ca2a079943f2ed75069b7230dc544cdca1e90dc"
+}

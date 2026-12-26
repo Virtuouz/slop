@@ -1,6 +1,13 @@
 # Unreleased
 
 - With Slop Titles the bars of elites are small iron ones, with a look of their own for Nether Star.
+- Rewards ask for a weapon by `score` in place of `tiers`. Your file is moved over (version 15), and what
+  bosses give is about as good as before. Needs Slop Core 0.34.0.
+- With Slop Combat, arrows and other projectiles do their full damage to Netherite and Nether Star bosses, as
+  Slop Combat makes only swings stronger. Against swings a Nether Star boss holds out longer:
+  `tiers.nether_star.combat_health_percent` is 55, before 25. Your own number stays.
+- The followers of Slop Bosses' bosses, and what these bosses call into a fight, never become elites.
+  Needs Slop Core 0.29.0.
 - Everyone who took part in the fight of a Netherite or Nether Star boss gets a loot bag of their own,
   and the boss drops one set for whoever takes it. What is in a bag is luck. The boss itself drops less
   than before, so that a lone player gets about the same. This replaces `reward_min_damage_percent`.
@@ -8,6 +15,12 @@
   0.28.0.
 - With Slop Downed, mobs turn to those who still stand first, but spare nobody. Whoever is down closes no
   grave. Needs Slop Core 0.27.0.
+- What mobs drop knows whom it is from: minibosses count as bosses and Diamond mobs as strong mobs,
+  so with Slop Weapons their weapons are better for what they are made of. Needs Slop Core 0.30.0.
+- On Netherite and Nether Star bosses the blows of several players all count. Before, one player's hit
+  blocked everybody's for half a second. A boss's health now counts for more in a group: 50% for each further player.
+  The damage that tears a cocoon or cracks a crown grows by 50% too, instead of 60%. Config version 14:
+  files that still have the old numbers get the new ones. Ordinary mobs are as they were.
 - A creative tab with spawn eggs for the seven mobs at every tier from Leather to Nether Star.
   Players without the mod can still join. The middle button on a tiered mob picks its egg.
 - Attacks and keywords send far fewer particle packets. What warns of an attack is now seen from up
@@ -55,8 +68,8 @@
   players guard least. A boss that everyone has left calms down after 30 s, and its curses and
   darkness don't follow a player who leaves. Extra health and rewards for everyone are settings in
   `minibosses.group`, off by default.
-- With Slop Weapons installed, bosses always drop a weapon (tier III to IV in Netherite, IV to V in
-  Nether Star), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
+- With Slop Weapons installed, bosses always drop a weapon (better ones in Nether Star
+  than in Netherite), and Diamond and Iron mobs sometimes do. Older configs get the new reward entries and
   keep their own rewards.
 - In a group, bosses aim some of their moves at other players than the one they are fighting, and
   split others between several. They turn to them first, and they hear a short chime. `<move>_picks`

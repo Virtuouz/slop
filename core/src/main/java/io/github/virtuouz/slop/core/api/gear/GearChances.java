@@ -49,7 +49,7 @@ public record GearChances(
             case CHEST -> chest;
             case FISHING -> fishing;
             case TRADE -> trade;
-            case MOB -> mob;
+            case MOB, STRONG_MOB -> mob;
             case BOSS -> boss;
             case CRAFTED -> crafted;
         };

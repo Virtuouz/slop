@@ -137,8 +137,9 @@ public final class TestArmor implements ModInitializer {
             ArmorConfig.file()
                     .save(
                             new ArmorConfig(
+                                    before.version(),
                                     true,
-                                    before.tiers(),
+                                    before.found(),
                                     before.effects(),
                                     new GearChances(
                                             chance, chance, chance, chance, chance, chance, "rare"),

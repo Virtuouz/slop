@@ -123,6 +123,9 @@ public final class Bars {
                     if (state.file != null && event.getProgress() < state.health - 0.001F) {
                         Cards.hurry(state.file);
                     }
+                    if (state.file != null) {
+                        Cards.stillThere(state.file);
+                    }
                     state.health = event.getProgress();
                 });
     }

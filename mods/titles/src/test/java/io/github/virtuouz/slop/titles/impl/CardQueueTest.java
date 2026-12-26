@@ -70,6 +70,25 @@ class CardQueueTest {
     }
 
     @Test
+    void aBossOfSeveralLivesIsAnnouncedOnce() {
+        assertTrue(queue.offer(card("queen", "boss", 90), 0, true));
+        queue.tick(100, true);
+        // Its first life lasts far longer than the silence, and its bar goes with it.
+        for (int now = 0; now <= 6000; now++) {
+            queue.stillThere("queen", now);
+        }
+        assertFalse(queue.offer(card("queen", "boss", 90), 6800, true));
+        assertTrue(queue.offer(card("queen risen", "boss", 90), 6800, true));
+        assertTrue(queue.offer(card("queen", "boss", 90), 7001, true));
+    }
+
+    @Test
+    void whatIsStillThereWithoutACardStaysFree() {
+        queue.stillThere("queen", 0);
+        assertTrue(queue.offer(card("queen", "boss", 90), 1, false));
+    }
+
+    @Test
     void oneThatNeverShowedIsNotSilenced() {
         queue.offer(card("wither", "boss", 90), 0, false);
         queue.offer(card("forest", "biome", 20), 1, false);

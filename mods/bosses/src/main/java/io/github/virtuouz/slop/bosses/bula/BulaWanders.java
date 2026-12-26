@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.bosses.config.WanderSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.entity.Bula;
+import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import java.util.List;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -58,7 +59,8 @@ public final class BulaWanders {
         if (players.isEmpty()
                 || level.getDifficulty() == Difficulty.PEACEFUL
                 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
-                || !level.getEntities(Bosses.type("bula"), boss -> true).isEmpty()) {
+                || !level.getEntities(Bosses.type("bula"), boss -> true).isEmpty()
+                || BetweenLives.of(level).isPaused("bula")) {
             return null;
         }
         return appear(level, settings, random, players.get(random.nextInt(players.size())));

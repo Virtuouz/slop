@@ -165,6 +165,11 @@ public final class Cards {
         QUEUE.hurry(bar.toString(), now);
     }
 
+    /** This bar is on the screen. */
+    public static void stillThere(ResourceLocation bar) {
+        QUEUE.stillThere(bar.toString(), now);
+    }
+
     static void forget() {
         visits.forget(world);
     }

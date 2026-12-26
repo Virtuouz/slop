@@ -43,8 +43,10 @@ public final class CardQueue<T> {
 
     private record Waiting<T>(Entry<T> entry, long since) {}
 
+    private record Silence(long until, long again) {}
+
     private final List<Waiting<T>> waiting = new ArrayList<>();
-    private final Map<String, Long> silentUntil = new HashMap<>();
+    private final Map<String, Silence> silent = new HashMap<>();
     @Nullable private Showing<T> showing;
 
     /**
@@ -52,7 +54,7 @@ public final class CardQueue<T> {
      */
     public boolean offer(Entry<T> entry, long now, boolean fight) {
         if (fight && entry.importance < Importance.IN_FIGHTS
-                || silentUntil.getOrDefault(entry.key, Long.MIN_VALUE) > now
+                || isSilent(entry.key, now)
                 || showing != null && showing.entry.key.equals(entry.key)
                 || waiting.stream().anyMatch(other -> other.entry.key.equals(entry.key))) {
             return false;
@@ -85,9 +87,25 @@ public final class CardQueue<T> {
         if (showing == null && !waiting.isEmpty()) {
             Entry<T> next = waiting.removeFirst().entry;
             showing = new Showing<>(next, now, now + next.ticks, next.leave);
-            silentUntil.values().removeIf(until -> until <= now);
-            silentUntil.put(next.key, now + next.ticks + next.again);
+            silent.values().removeIf(silence -> silence.until <= now);
+            silent.put(next.key, new Silence(now + next.ticks + next.again, next.again));
         }
+    }
+
+    private boolean isSilent(String key, long now) {
+        Silence silence = silent.get(key);
+        return silence != null && silence.until > now;
+    }
+
+    /**
+     * What this card told of is still there, so its silence only counts from now on. Else a boss
+     * whose bar goes and comes back after a long life would be announced once more.
+     */
+    public void stillThere(String key, long now) {
+        silent.computeIfPresent(
+                key,
+                (same, silence) ->
+                        new Silence(Math.max(silence.until, now + silence.again), silence.again));
     }
 
     /** Lets the card with this key go, since something else needs its place now. */

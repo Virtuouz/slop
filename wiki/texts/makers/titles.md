@@ -17,7 +17,7 @@ issues: 405
 | `range` | How near a creature has to be |
 | `card` | What shows: a card, or the ID of one |
 | `first` | Instead, the first time in this world |
-| `again_after_seconds` | How long the same thing then stays silent |
+| `again_after_seconds` | How long the same thing then stays silent. For a boss bar it counts from when the bar was last seen |
 
 ### What: a card
 `titles/card/<name>.json`, or written into the trigger:
@@ -31,7 +31,7 @@ Without a `name` it takes that of the biome, place or boss. `importance` goes fr
 
 {{example mods/titles/src/main/resources/assets/slop_titles/titles/bar/wither.json}}
 
-`entities` are those whose bar it is, `names` translation keys of the bar's name. A name counts for more, so a boss that changes its name in the middle of a fight can change its look. `notches` are shares of health, and `weak_color` is the color the bar takes while its boss is weak.
+`entities` are those whose bar it is, `names` translation keys of the bar's name. A name counts for more, so a boss that changes its name in the middle of a fight can change its look. So can one of several lives, with a name for each; a life without a bar file of its own keeps the look of its boss. `notches` are shares of health, and `weak_color` is the color the bar takes while its boss is weak.
 
 ### How: a style
 `titles/style/<name>.json` in a resource pack has a `card`, a `bar` or both. With a `parent` it only says what is different:

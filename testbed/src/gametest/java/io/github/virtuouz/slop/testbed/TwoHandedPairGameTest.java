@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.impl.gear.AnvilRerolls;
 import io.github.virtuouz.slop.weapons.impl.Rework;
@@ -183,8 +184,7 @@ public final class TwoHandedPairGameTest implements FabricGameTest {
                 ItemStack stack =
                         WeaponRoller.roll(
                                         new LootRequest(
-                                                1,
-                                                5,
+                                                new ScoreRange(0, 265),
                                                 Optional.of(id(type)),
                                                 Optional.empty(),
                                                 Optional.empty()),

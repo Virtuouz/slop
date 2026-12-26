@@ -103,19 +103,21 @@ A bar. A name counts for more than the entity, so a boss that is renamed in a fi
 
 ### A boss with several lives
 
-A bar is matched anew whenever its name changes, so another life needs no code for its look:
+A bar that comes back within the trigger's `again_after_seconds`, counted from when it was last seen, gets no
+second card, however long the fight took. So a boss that only starts another life with full health has one card,
+and one bar that is full again, without a trail. A life that should look different needs no code either:
 
-1. Give each life a name of its own, such as `entity.mymod.queen.risen`, and rename the server's boss
-   bar when it begins. For Slop Bosses that is `Boss.setBarName`.
+1. Give it a name of its own, such as `entity.mymod.queen.risen`. For Slop Bosses that is `name` of the life in
+   `boss_lives`; other mods rename the server's boss bar, or make a new one.
 2. Add a bar file with that key under `names` and the style of that life, and a trigger for
    `slop_titles:boss_bar` with the bar file's ID if it should have a card. The old look goes, the card
-   shows, and the new bar appears as the card leaves.
+   shows, and the new bar appears as the card leaves. Without a bar file of its own, a life of Slop Bosses keeps
+   the look of its boss under the new name.
 3. If phases begin elsewhere, call `Titles.describe` with the new notches; the bosses of Slop Bosses
    do that by themselves with whatever `phaseHealth()` says. A `BarInfo` can also name the bar file, for
    a life that keeps the old name.
 
-A bar that fills up again leaves no trail. Lives that are a surprise need no mention elsewhere, but
-their files can be read in the resource pack.
+Lives that are a surprise need no mention elsewhere, but their files can be read in the resource pack.
 
 A style takes from its `parent` what it doesn't say itself. Lists and pictures are replaced whole:
 

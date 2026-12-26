@@ -1,7 +1,7 @@
 // Draws every weapon picture the game uses, from the shapes in shapes.mjs, metal.mjs and arcane.mjs:
 //
 //   node mods/weapons/art/draw.mjs              writes the game's files
-//   node mods/weapons/art/draw.mjs sheet.png    also a sheet of all bone parts and tiers
+//   node mods/weapons/art/draw.mjs sheet.png    also a sheet of all bone parts and forms
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -68,8 +68,8 @@ for (const [item, t] of Object.entries(types)) {
         const shape = blade === 'missing_blade' ? look.missing.blade(item) : look.blades[blade](item);
         const placed = moved(shape, t.socket);
         save(`${item}/${blade}`, [[placed]]);
-        const tiers = [1, 2, 3, 4, 5].map((tier) => look.grow({ type: item, tier, at: t.socket, blade: placed }));
-        save(`${item}/growth/${blade}`, [tiers.map((g) => g.under), tiers.map((g) => g.over)]);
+        const forms = [1, 2, 3, 4, 5].map((form) => look.grow({ type: item, form, at: t.socket, blade: placed }));
+        save(`${item}/growth/${blade}`, [forms.map((g) => g.under), forms.map((g) => g.over)]);
     }
     for (const handle of [...t.handles, 'missing_handle']) {
         const shape = handle === 'missing_handle' ? look.missing.handle(item) : look.handles[handle](item);
@@ -83,13 +83,12 @@ for (const [item, t] of Object.entries(types)) {
 for (const [name, shapes] of Object.entries(look.named)) {
     save(`hammer/named/${name}`, [[shapes(types.hammer.socket)]]);
 }
-// The scripts for metal and arcane know five steps from plain to rich. The game has one of each, as
-// the part's own picture. Its growth is there but empty, or the blank's would grow on it.
-const step = { metal: 2, arcane: 4 };
+// Metal and arcane parts are drawn whole for each of the five forms, side by side. Their growth is
+// there but empty, or the blank's would grow on them.
 for (const [family, { head, handle }] of Object.entries({ metal, arcane })) {
     for (const [kind, k] of Object.entries(kinds)) {
         const at = { du: k.socket, dv: k.side ?? 0 };
-        const all = (name, draw) => save(`${kind}/${family}/${name}`, [[draw(step[family])]], made);
+        const all = (name, draw) => save(`${kind}/${family}/${name}`, [[1, 2, 3, 4, 5].map(draw)], made);
         for (const name of heads[k.head]) {
             all(name, (n) => place(head[name](n, kind), at));
             save(`${kind}/${family}/growth/${name}`, [Array(5).fill([]), Array(5).fill([])], made.slice(0, 1));
@@ -116,16 +115,16 @@ const colored = (pixels) => {
     }
     return out;
 };
-const whole = (item, blade, handle, tier) => {
+const whole = (item, blade, handle, form) => {
     const t = types[item], at = t.socket;
     const placed = moved(look.blades[blade](item), at);
-    const g = look.grow({ type: item, tier, at, blade: placed });
+    const g = look.grow({ type: item, form, at, blade: placed });
     const drop = (lower[handle] ?? 0) * Math.SQRT2;
     return [...moved(g.under, -drop), ...moved(look.handles[handle](item), at - drop), ...moved(placed, -drop), ...moved(g.over, -drop)];
 };
 for (const [item, t] of Object.entries(types)) {
     // A plain one of iron, for its particles and wherever a pack shows only the texture.
-    const plain = compose({ kind: item, head: t.blades[0], handle: t.handles[0], tier: 1, blade: 'iron' });
+    const plain = compose({ kind: item, head: t.blades[0], handle: t.handles[0], form: 1, blade: 'iron' });
     fs.writeFileSync(path.join(assets, `textures/item/${item}.png`), encode(N, N, plain));
 }
 // Solid white, which the game tints to each pixel's color.
@@ -137,9 +136,9 @@ if (process.argv[2]) {
     for (const [item, t] of Object.entries(types)) {
         for (const blade of t.blades) {
             for (const handle of t.handles) {
-                [1, 2, 3, 4, 5].forEach((tier, col) => {
-                    c.image(colored(paint(raster(whole(item, blade, handle, tier)))), N, N, col * 300 + 20, row * 180 + 10, 5);
-                    const icon = colored(paint(raster(whole(item, blade, handle, tier), N / 2, 6), true));
+                [1, 2, 3, 4, 5].forEach((form, col) => {
+                    c.image(colored(paint(raster(whole(item, blade, handle, form)))), N, N, col * 300 + 20, row * 180 + 10, 5);
+                    const icon = colored(paint(raster(whole(item, blade, handle, form), N / 2, 6), true));
                     c.rect(col * 300 + 190, row * 180 + 40, 68, 68, '#8B8B8B');
                     c.image(icon, 16, 16, col * 300 + 192, row * 180 + 42, 4);
                     c.rect(col * 300 + 260, row * 180 + 120, 18, 18, '#8B8B8B');

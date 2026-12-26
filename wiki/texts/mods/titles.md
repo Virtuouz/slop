@@ -4,7 +4,7 @@ label: mod:titles
 
 A card announces where you are and whom you face: a new biome, another dimension, a village, a boss. What you know already only gets a small nameplate.
 
-{{clip titles/biome A new biome, and the nameplate on a later visit}}
+{{clip titles/biome A new biome, and then the nameplate of one seen before}}
 
 Boss bars get a look of their own. A pale trail shows what your last hits took, notches show where a phase begins, and the bar looks different while the boss is weak.
 

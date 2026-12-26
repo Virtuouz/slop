@@ -29,6 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -88,6 +89,27 @@ public final class StaggerBossGameTest implements FabricGameTest {
         float lost = before - boss.getHealth();
         // Magic ignores armor, so only the combat setting is left.
         helper.assertTrue(Math.abs(lost - 31 / 1.55) < 0.01, "Lost " + lost);
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** Slop Combat makes swings stronger and nothing else, so an arrow does its full damage. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void anArrowDoesItsFullDamageToABoss(GameTestHelper helper) {
+        // Not the zombie, whose plates stop most of an arrow.
+        Mob boss = boss(helper, EntityType.CREEPER, Keywords.WALKING_CATACLYSM);
+        Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+        float before = boss.getHealth();
+        boss.hurt(helper.getLevel().damageSources().arrow(arrow, null), 31);
+        float byArrow = before - boss.getHealth();
+        boss.invulnerableTime = 0;
+        before = boss.getHealth();
+        // Armor weakens this as much as an arrow, so only the combat setting is left.
+        boss.hurt(helper.getLevel().damageSources().cactus(), 31);
+        float byOther = before - boss.getHealth();
+        helper.assertTrue(
+                byOther > 1 && Math.abs(byArrow - 1.55 * byOther) < 0.01,
+                "An arrow took " + byArrow + ", a cactus " + byOther);
         boss.discard();
         helper.succeed();
     }

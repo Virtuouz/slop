@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,5 +37,56 @@ class BossConfigTest {
         assertEquals(old, Files.readString(dir.resolve("test.json.old")));
         assertTrue(file.load());
         assertEquals(upgraded, Files.readString(path));
+    }
+
+    /** Only a number that is still the old default changes. */
+    @Test
+    void anOlderFileGetsTheHealthForGroups() throws IOException {
+        for (int combat : new int[] {75, 90}) {
+            Path path = dir.resolve("group" + combat + ".json");
+            Files.writeString(
+                    path,
+                    """
+                    {"config_version": 1, "group": {
+                      "health_percent_per_extra_player": 60.0,
+                      "combat_health_percent_per_extra_player": %d.0}}\
+                    """
+                            .formatted(combat));
+            ConfigFile<BossConfig> file =
+                    new ConfigFile<>(
+                            "test", path, BossConfig.CODEC, BossConfig.DEFAULT, BossConfig.UPGRADE);
+            assertTrue(file.load());
+            assertEquals(BossConfig.UPGRADE.version(), file.get().version());
+            assertEquals(60, file.get().group().health(false));
+            assertEquals(combat == 75 ? 50 : 90, file.get().group().health(true));
+        }
+    }
+
+    /** Until version 2 a weapon was asked for by steps from 1 to 5. */
+    @Test
+    void anOlderFileAsksForWeaponsByScore() throws IOException {
+        Path path = dir.resolve("weapons.json");
+        Files.writeString(
+                path,
+                """
+                {"config_version": 2, "bosses": {
+                  "aveline": {"weapon_min_tier": 4, "weapon_max_tier": 5},
+                  "morwenna": {"weapon_min_tier": 5, "weapon_max_tier": 2},
+                  "ondine": {"weapon_min_tier": 0, "weapon_max_tier": 0},
+                  "celophane": {"health": 777}}}\
+                """);
+        ConfigFile<BossConfig> file =
+                new ConfigFile<>(
+                        "test", path, BossConfig.CODEC, BossConfig.DEFAULT, BossConfig.UPGRADE);
+        assertTrue(file.load());
+        var bosses = file.get().bosses();
+        assertEquals(ScoreRange.old(4, 5), bosses.aveline().weaponScore());
+        // It took the lower of the two for both then.
+        assertEquals(ScoreRange.old(2, 2), bosses.morwenna().weaponScore());
+        assertEquals(new ScoreRange(0, 0), bosses.ondine().weaponScore());
+        assertEquals(
+                BossConfig.DEFAULT.bosses().celophane().weaponScore(),
+                bosses.celophane().weaponScore());
+        assertFalse(Files.readString(path).contains("weapon_min_tier"));
     }
 }

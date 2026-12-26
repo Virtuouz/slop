@@ -380,6 +380,37 @@
     "mod": "core"
   },
   {
+    "name": "slop_biomes",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "check",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "map",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "blocks",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "biomes"
+  },
+  {
     "name": "slop_bosses",
     "argument": false,
     "level": 2,
@@ -542,6 +573,21 @@
                 "then": []
               }
             ]
+          }
+        ]
+      },
+      {
+        "name": "called",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "end",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
           }
         ]
       },
@@ -745,6 +791,21 @@
                 "then": []
               }
             ]
+          }
+        ]
+      },
+      {
+        "name": "lives",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "file",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
           }
         ]
       },
@@ -1331,7 +1392,7 @@
                 "runs": false,
                 "then": [
                   {
-                    "name": "tier",
+                    "name": "rarity",
                     "argument": true,
                     "level": 2,
                     "runs": true,
@@ -1381,7 +1442,7 @@
         "runs": false,
         "then": [
           {
-            "name": "tiers",
+            "name": "from",
             "argument": true,
             "level": 2,
             "runs": true,
@@ -1391,7 +1452,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }
@@ -1436,6 +1505,13 @@
         ]
       },
       {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
         "name": "wear",
         "argument": false,
         "level": 2,
@@ -1448,7 +1524,7 @@
             "runs": false,
             "then": [
               {
-                "name": "tier",
+                "name": "rarity",
                 "argument": true,
                 "level": 2,
                 "runs": true,
@@ -1482,7 +1558,7 @@
         "runs": false,
         "then": [
           {
-            "name": "tiers",
+            "name": "from",
             "argument": true,
             "level": 2,
             "runs": true,
@@ -1492,7 +1568,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }
@@ -1519,6 +1603,13 @@
             "then": []
           }
         ]
+      },
+      {
+        "name": "score",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
       },
       {
         "name": "size",

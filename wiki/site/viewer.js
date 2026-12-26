@@ -180,7 +180,7 @@ export function view(stage) {
   /** What is chosen now; a named weapon is a recipe of its own. */
   function chosen({ choice, named = {} }) {
     const now = { ...choice };
-    for (const c of choices) if (c.value) now[c.dataset.choice] = c.dataset.choice === 'tier' ? +c.value : c.value;
+    for (const c of choices) if (c.value) now[c.dataset.choice] = c.dataset.choice === 'form' ? +c.value : c.value;
     const recipe = named[now.named];
     for (const c of choices) if (c.dataset.choice !== 'named') {
       c.disabled = !!recipe;

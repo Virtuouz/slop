@@ -10,6 +10,7 @@
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.weapons.test.ArmorGemGameTest"],
     "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
+      "io.github.virtuouz.slop.weapons.test.FormGameTest",
       "io.github.virtuouz.slop.weapons.test.SavedWeaponsGameTest",
       "io.github.virtuouz.slop.weapons.test.WeaponItemGameTest",
       "io.github.virtuouz.slop.weapons.test.WeaponRollGameTest",
@@ -21,6 +22,8 @@
       "io.github.virtuouz.slop.weapons.test.KindGameTest",
       "io.github.virtuouz.slop.weapons.test.GemGameTest",
       "io.github.virtuouz.slop.weapons.test.TradeGameTest",
+      "io.github.virtuouz.slop.weapons.test.FoundBaseGameTest",
+      "io.github.virtuouz.slop.weapons.test.FindsGameTest",
       "io.github.virtuouz.slop.weapons.test.NamedWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OtherWeaponGameTest",
       "io.github.virtuouz.slop.weapons.test.OneHandedAloneGameTest",

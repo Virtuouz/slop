@@ -1,5 +1,34 @@
 # Unreleased
 
+- New in 0.34.0:
+  - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
+    asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`
+    has an optional score in place of two tiers.
+  - Loot functions and loot bags take `"score": [170, 265]`, or nothing for what is usual at the source. `tiers`
+    is still read.
+  - `GearCommands`: what the commands for gear share.
+  - `GearTooltip.rarity` in place of `tier`: no tooltip names a tier.
+  - `WithoutSwing` (`api.combat`) and the damage type tag `slop_core:without_swing`: damage that no swing dealt.
+    All projectiles are in it, and a mod adds its own.
+- `CombatSignals.FELLED` (`api.combat`): an enemy fell as if dead but will be back, as a boss between two
+  of its lives. Effects on a kill go off then too; loot and records don't. This is 0.31.0.
+- New in 0.30.0:
+  - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
+  - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
+    `GearSource.strongMobs`), and `GearSource.of` says as what a mob's loot counts. A `LootRequest` and the
+    loot functions carry the source. They roll as often as other mobs' items.
+    What a boss has called into its fight (`Called`) is never one.
+  - `Range` (`api.gear.score`): something rolled between two numbers.
+  - `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
+  - `RollStrikes` (`api.combat`): one place for everything that carries a player into the blow after a roll, so that
+    two of them are one step, the longer one.
+  - `CombatSignals.ROLL_END`: a roll is over.
+  - `HitPauses` (`api.combat`): each player's own pause after a hit on one entity, so that in a group
+    nobody's blow blocks another's. A player's weapons, shots and pets share one. For bosses.
+  - `Rarity` has a `form` from 1 to 5, which drawing gear of this rarity shows. Without it in the file it
+    is one more than effects and gem slots together. `Rarity.form` looks it up for a piece.
+- `Called` (`api.combat`) and the tag `slop_core:called`: creatures that only exist as part of a boss's
+  fight. Whoever rewards or strengthens monsters leaves them out. This is 0.29.0.
 - Loot bags (`LootBags.give`, `api.loot`): a mod hands a player a bag that they open by hand. Kinds are
   data files (`slop_loot_bag`), the content is drawn at the opening, and bags for the dead and the absent
   are saved with the world. A kind may ask for gear, which gives nothing where no mod has any. This is 0.28.0.

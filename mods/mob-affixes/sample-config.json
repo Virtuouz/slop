@@ -1627,7 +1627,7 @@
     "nether_star": {
       "xp_multiplier": 60.0,
       "stagger_bar": 250.0,
-      "combat_health_percent": 25.0,
+      "combat_health_percent": 55.0,
       "toughness": 14.0,
       "other_damage_multiplier": 3.0,
       "health": 900.0,
@@ -1686,9 +1686,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            1,
-            2
+          "score": [
+            85.0,
+            130.0
           ],
           "type": "any"
         },
@@ -1711,9 +1711,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            2,
-            3
+          "score": [
+            115.0,
+            165.0
           ],
           "type": "any"
         },
@@ -1735,9 +1735,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            3,
-            4
+          "score": [
+            145.0,
+            210.0
           ],
           "type": "any",
           "named": {
@@ -1770,9 +1770,9 @@
       },
       {
         "weapon": {
-          "tiers": [
-            4,
-            5
+          "score": [
+            170.0,
+            265.0
           ],
           "type": "any",
           "named": {
@@ -1797,19 +1797,19 @@
     "announce_range": 48.0,
     "boss_bar_range": 32.0,
     "group": {
-      "threshold_percent_per_extra_player": 60.0,
+      "threshold_percent_per_extra_player": 50.0,
       "calm_seconds": 30.0,
       "calm_range": 64.0,
       "calm_heal_percent_per_second": 5.0,
-      "health_percent_per_extra_player": 0.0,
-      "combat_health_percent_per_extra_player": 0.0,
+      "health_percent_per_extra_player": 50.0,
+      "combat_health_percent_per_extra_player": 50.0,
       "max_extra_players": 4
     },
     "world_spawn_distance": 200.0,
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 13,
+  "config_version": 15,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

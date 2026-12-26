@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
-import io.github.virtuouz.slop.core.api.gear.score.Tiers;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -43,7 +43,7 @@ public final class WeaponModels {
     // A material a data pack no longer has.
     private static final int UNKNOWN_COLOR = 0x9A8F9E;
 
-    // Parts, materials, tiers and sizes make more of them than anyone looks at. The one that wasn't
+    // Parts, materials and sizes make more of them than anyone looks at. The one that wasn't
     // seen for the longest goes first.
     private static final int MOST = 512;
     private static final Map<Key, WeaponModel> MODELS =
@@ -64,8 +64,16 @@ public final class WeaponModels {
     private record Stuff(
             Optional<ResourceLocation> material, Integer color, Integer light, String family) {}
 
+    /**
+     * @param size how large it is held in the third person, or empty for normal
+     * @param first the same in the first person
+     */
     private record Key(
-            WeaponLook.Request request, Stuff blade, Stuff handle, OptionalDouble size) {}
+            WeaponLook.Request request,
+            Stuff blade,
+            Stuff handle,
+            OptionalDouble size,
+            float first) {}
 
     private WeaponModels() {}
 
@@ -100,15 +108,19 @@ public final class WeaponModels {
                         data.blade(),
                         data.handle(),
                         data.named(),
-                        Tiers.of(data.score()));
+                        level == null
+                                ? Rarity.PLAINEST
+                                : Weapons.form(stack, level.registryAccess()));
+        // Without a world there are no materials.
         Stuff blade = stuff(level, data.material());
         Stuff handle = stuff(level, data.material(Part.Slot.HANDLE));
         OptionalDouble size =
                 level == null
                         ? OptionalDouble.empty()
                         : Sizes.factor(stack, level.registryAccess());
+        float first = level == null ? 1 : Sizes.firstPerson(stack, level.registryAccess());
         return MODELS.computeIfAbsent(
-                new Key(request, blade, handle, size), key -> build(key, base));
+                new Key(request, blade, handle, size, first), key -> build(key, base));
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
@@ -132,8 +144,8 @@ public final class WeaponModels {
                         files, key.request(), made(files, key.blade()), made(files, key.handle()));
         return WeaponModel.of(
                 look,
-                key.request().tier(),
                 key.size(),
+                key.first(),
                 base,
                 Minecraft.getInstance()
                         .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)

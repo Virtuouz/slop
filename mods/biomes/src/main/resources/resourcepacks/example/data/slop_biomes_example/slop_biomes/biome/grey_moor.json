@@ -1,0 +1,43 @@
+{
+  "ground": {
+    "base": "slop_biomes_example:grey",
+    "top": "minecraft:coarse_dirt",
+    "under_water": "minecraft:mud"
+  },
+  "growth": {
+    "base": [
+      "slop_biomes:overworld",
+      "slop_biomes_example:old_trees"
+    ],
+    "features": {
+      "minecraft:dark_forest_vegetation": null,
+      "minecraft:patch_dead_bush_badlands": "vegetal_decoration"
+    }
+  },
+  "mood": {
+    "base": "slop_biomes_example:grey",
+    "fog": "#6f7468"
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:creeper": null,
+      "minecraft:skeleton": {
+        "weight": 200
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:plains": true,
+        "#minecraft:is_forest": true,
+        "#minecraft:is_taiga": true
+      },
+      "every": 5000,
+      "from_middle": {
+        "min": 1500
+      }
+    }
+  }
+}

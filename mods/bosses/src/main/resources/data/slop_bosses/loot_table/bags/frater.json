@@ -18,6 +18,13 @@
         { "type": "minecraft:item", "name": "minecraft:netherite_scrap", "weight": 5 },
         { "type": "minecraft:empty", "weight": 55 }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "slop_bosses:frater_armor_trim_smithing_template" }
+      ]
     }
   ]
 }

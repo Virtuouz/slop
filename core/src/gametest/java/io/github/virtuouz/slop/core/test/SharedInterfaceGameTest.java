@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import java.util.ArrayList;
@@ -42,7 +43,11 @@ public final class SharedInterfaceGameTest implements FabricGameTest {
                         new GameProfile(UUID.randomUUID(), "interface-test"),
                         ClientInformation.createDefault());
         LootRequest request =
-                new LootRequest(1, 5, Optional.empty(), Optional.empty(), Optional.empty());
+                new LootRequest(
+                        new ScoreRange(0, 265),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty());
 
         helper.assertFalse(CombatSignals.isActive(), "No engine is installed");
         fireAll(mob, player);

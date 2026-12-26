@@ -19,14 +19,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 /** The parts of a tooltip that show what gear has: effects with their numbers, and gems. */
 public final class GearTooltip {
-    private static final String[] TIERS = {"I", "II", "III", "IV", "V"};
-
     private GearTooltip() {}
-
-    /** Tier 1 to 5 as players read it. */
-    public static String roman(int tier) {
-        return TIERS[tier - 1];
-    }
 
     /**
      * The name of something from a data file, such as {@code rarity.<namespace>.<path>}.
@@ -40,21 +33,24 @@ public final class GearTooltip {
     }
 
     /**
-     * Tier and rarity, in the rarity's color.
+     * The rarity in its color. How good the piece is as a whole is a number for loot, which players
+     * never see.
      *
      * @param data the rarity's file, if it could be read
      * @param unrolled whether this is the anvil's stand-in for a roll that is still to come
      */
-    public static void tier(
+    public static void rarity(
             List<Component> lines,
-            int tier,
             Optional<ResourceLocation> rarity,
             Optional<Rarity> data,
             boolean unrolled) {
-        MutableComponent line = Component.translatable("tooltip.slop_weapons.tier", roman(tier));
-        rarity.ifPresent(id -> line.append(" - ").append(name("rarity", id, data.isPresent())));
+        if (rarity.isEmpty() && !unrolled) {
+            return;
+        }
+        MutableComponent line = Component.empty();
+        rarity.ifPresent(id -> line.append(name("rarity", id, data.isPresent())));
         if (unrolled) {
-            line.append(" - ???");
+            line.append(rarity.isPresent() ? " - ???" : "???");
         }
         lines.add(
                 data.map(found -> line.withStyle(style -> style.withColor(found.color())))

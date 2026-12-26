@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
@@ -83,14 +85,15 @@ public final class WeaponRewardGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void bossesDropOneWeaponInFortyOfAHundred(GameTestHelper helper) {
         for (Tier tier : List.of(Tier.NETHER_STAR, Tier.NETHERITE)) {
-            int lowest = tier == Tier.NETHER_STAR ? 4 : 3;
+            ScoreRange score =
+                    tier == Tier.NETHER_STAR ? new ScoreRange(170, 265) : new ScoreRange(145, 210);
             LootRequest wanted =
                     new LootRequest(
-                            lowest,
-                            lowest + 1,
+                            Optional.of(score),
                             Optional.empty(),
                             Optional.empty(),
-                            Optional.empty());
+                            Optional.empty(),
+                            Optional.of(GearSource.BOSS));
             int dropped = 0;
             for (int i = 0; i < 100; i++) {
                 Mob boss = spawn(helper, EntityType.WITCH, tier);
