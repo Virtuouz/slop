@@ -23,12 +23,19 @@ public enum Channel {
     BLADE(360, 180),
     /** Where the blade's flat side faces, as a direction of three parts. */
     FLAT(1, 1, 1),
+    /**
+     * Where the forearm that holds the weapon points, as a direction of three parts. Works itself
+     * out, see {@link Forearm}.
+     */
+    ARM(1, 1, 1),
     /** Where the other hand is. */
     OTHER_HAND(32, 48, 32),
     /** Where the blade in the other hand points, of a pair. */
     OTHER_BLADE(360, 180),
     /** Where the flat side of the blade in the other hand faces. */
     OTHER_FLAT(1, 1, 1),
+    /** Where the other forearm points, if it holds anything. */
+    OTHER_ARM(1, 1, 1),
     /**
      * Where on a weapon the main hand holds it and where the other one does, in parts of the way
      * from its grip to its tip, below 0 toward its other end. The third number is how much the
@@ -52,8 +59,7 @@ public enum Channel {
     /** In one's own view, where the flat side of the blade in the other hand faces. */
     VIEW_OTHER_FLAT(1, 1, 1),
     /**
-     * In one's own view, where the forearm points, as a direction of three parts. Works itself out,
-     * see {@link Forearm}.
+     * In one's own view, where the forearm points. Works itself out as well.
      */
     VIEW_ARM(1, 1, 1),
     /** The same for the other hand's. */

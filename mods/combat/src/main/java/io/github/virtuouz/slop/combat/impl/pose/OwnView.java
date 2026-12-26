@@ -14,7 +14,7 @@ public record OwnView(Held main, @Nullable Held other) {
     private static final Vector3f SHOULDER = new Vector3f(0.5F, -0.75F, -0.04F);
 
     // From the hand to somewhere out of sight.
-    private static final float LONG = 0.9F;
+    static final float LONG = 0.9F;
 
     /**
      * One hand.

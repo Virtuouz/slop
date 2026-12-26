@@ -93,16 +93,14 @@ public final class Flow {
         lead(Channel.OTHER_HAND, 0.1 + 0.2 * weight);
         lead(Channel.VIEW_HAND, 0.1 + 0.2 * weight);
         lead(Channel.VIEW_OTHER, 0.1 + 0.2 * weight);
+        forearms.addAll(Forearm.all(curves, this::drawn, stance));
         for (Weapon weapon : Weapon.ALL) {
             Curve blade = curves.get(weapon.blade());
             if (blade != null && !drawsFlat(weapon, before, now, after)) {
                 Vector3f edge = weapon.edge(stance);
-                Edge.Holds holds = time -> weapon.arm(drawn(time));
+                Edge.Holds holds = time -> weapon.arm(held(time));
                 edges.add(new Edge(weapon, blade, holds, edge, attacks));
             }
-        }
-        for (int x = 1; x >= -1; x -= 2) {
-            Forearm.of(x, curves, this::drawn, stance).ifPresent(forearms::add);
         }
     }
 
@@ -174,17 +172,23 @@ public final class Flow {
 
     /** All numbers of the pose at one time. */
     public double[] at(double time) {
-        double[] pose = drawn(time);
+        double[] pose = held(time);
         for (Edge edge : edges) {
             edge.write(time, pose);
         }
+        return pose;
+    }
+
+    /** The same without the weapons' sides. */
+    private double[] held(double time) {
+        double[] pose = drawn(time);
         for (Forearm forearm : forearms) {
             forearm.write(time, pose);
         }
         return pose;
     }
 
-    /** The same without the weapons' sides and the arms in one's own view. */
+    /** The same as the files have it. */
     private double[] drawn(double time) {
         double[] pose = rest.clone();
         curves.forEach((channel, curve) -> {

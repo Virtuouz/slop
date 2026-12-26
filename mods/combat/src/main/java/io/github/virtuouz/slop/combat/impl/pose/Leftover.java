@@ -63,7 +63,7 @@ final class Leftover {
                     switch (channel) {
                         case TURN, LEAN -> TURN;
                         case VIEW_HAND, VIEW_OTHER, HOLD, AIM -> VIEW;
-                        case VIEW_ARM, VIEW_OTHER_ARM -> BLADE;
+                        case ARM, OTHER_ARM, VIEW_ARM, VIEW_OTHER_ARM -> BLADE;
                         default -> PLACE;
                     };
             for (int i = channel.at(); i < channel.at() + channel.size(); i++) {
