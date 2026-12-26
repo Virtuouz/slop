@@ -1,6 +1,6 @@
 package io.github.virtuouz.slop.biomes;
 
-import io.github.virtuouz.slop.biomes.build.Assembler;
+import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;

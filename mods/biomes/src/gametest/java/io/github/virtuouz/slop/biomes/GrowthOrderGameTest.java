@@ -1,6 +1,6 @@
 package io.github.virtuouz.slop.biomes;
 
-import io.github.virtuouz.slop.biomes.build.GrowthOrder;
+import io.github.virtuouz.slop.biomes.assemble.GrowthOrder;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.ArrayList;
 import java.util.Collections;

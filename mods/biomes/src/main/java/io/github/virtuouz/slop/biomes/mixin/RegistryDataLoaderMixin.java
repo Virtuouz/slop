@@ -3,7 +3,7 @@ package io.github.virtuouz.slop.biomes.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import io.github.virtuouz.slop.biomes.build.Joining;
+import io.github.virtuouz.slop.biomes.assemble.Joining;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.RegistryDataLoader;

@@ -4,7 +4,7 @@ import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.Command;
 import io.github.virtuouz.slop.biomes.SlopBiomes;
-import io.github.virtuouz.slop.biomes.build.Assembler;
+import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.data.Problem;
 import java.util.ArrayList;
 import java.util.List;
