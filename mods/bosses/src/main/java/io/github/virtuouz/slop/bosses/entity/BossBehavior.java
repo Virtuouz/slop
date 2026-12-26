@@ -79,9 +79,6 @@ public class BossBehavior {
     /** Every tick, also while it arrives or is weak. */
     public void tick(Boss boss) {}
 
-    /** Its moves and its {@link Stance} are settled for this tick, and its parts follow now. */
-    public void posed(Boss boss) {}
-
     /**
      * It flies: the behavior moves it by itself in {@link #tick}, and it stays in the air as it
      * dies.

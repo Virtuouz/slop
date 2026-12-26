@@ -28,6 +28,14 @@ export function curve(keys){const n=keys.length,dim=keys[0][1].length;if(n==1)re
   return keys[i][1].map((v,j)=>v*(2*u3-3*u2+1)+M[i][j]*h[i]*(u3-2*u2+u)+keys[i+1][1][j]*(3*u2-2*u3)+M[i+1][j]*h[i]*(u3-u2))}}
 /** Places that are taken at once and then held: [time, numbers, seconds the jump takes]. Before the first it is nothing. */
 export function jerks(list){const zero=[].concat(list[0][1]).map(()=>0);return t=>{let v=zero;for(const[at,to,d=.05]of list){if(t<at)break;v=v.map((x,i)=>x+([].concat(to)[i]-x)*Math.min(1,(t-at)/d))}return v}}
+/** How a snap runs, from 0 to 1 in a tenth of a second: a sharp start, a fifth too far, and still again after another tenth. */
+const snapped=t=>t<=0?0:1-Math.exp(-16*t)*(Math.cos(31*t)+16/31*Math.sin(31*t));
+/** Like jerks, but every place is snapped to: smooth in every picture, however fast. */
+export function snaps(list){const zero=[].concat(list[0][1]).map(()=>0);return t=>{let v=zero,last=zero;for(const[at,to]of list){if(t<=at)break;const next=[].concat(to),k=snapped(t-at);v=v.map((x,i)=>x+(next[i]-last[i])*k);last=next}return v}}
+/** From one side to the other and back in a round of L seconds, with a snap each time. -1 to 1 */
+export const sway=(L,ph=0,f=1)=>t=>{const x=((t/L+ph)*f%1+1)%1*2,h=Math.floor(x);return(h?-1:1)*(2*snapped((x-h)*L/f/2)-1)};
+/** A tremble that never quite stops, in a clip of L seconds. Each i trembles by itself. -1 to 1 */
+export const tremble=(L,i)=>t=>{const w=f=>Math.sin((Math.round(f*L)*t/L+i*.37)*2*Math.PI);return w(8.3+i%3*.7)*.6+w(12.1+i%5*.45)*.4};
 /** A clock that may stand still and jump: straight between [time, what it shows]. */
 export const clock=list=>t=>{const i=list.findIndex(k=>k[0]>t);if(i<0)return list.at(-1)[1];if(!i)return list[0][1];const[a,x]=list[i-1],[b,y]=list[i];return x+(y-x)*(t-a)/(b-a)};
 const HELD=['blade_right','blade_left'];
@@ -97,7 +105,7 @@ export function clip(G,L,loop,pose,{fps=20,rises=.1}={}){const n=Math.round(L*fp
   for(const c of['jaw','thorns'])for(const[b,o]of Object.entries(EXTRA[c](P[c])))for(const[ch,v]of Object.entries(o))key(b,ch,t,ch=='s'?v.map(x=>+x.toFixed(3)):fix(v));
   track.push({t,S,P,hair:W.all.map(c=>c.p.slice())})}
  if(loop=='loop')for(const ch of Object.values(keys))for(const ks of Object.values(ch))ks[n]=[ks[n][0],[].concat(ks[n][1]).every((v,j)=>Math.abs(v-[].concat(ks[0][1])[j])<8)?ks[0][1]:ks[n][1]];
- for(const ch of Object.values(keys))for(const c of Object.keys(ch))ch[c]=thin(ch[c],c=='r'?.2:c=='p'?.06:.004);
+ for(const[b,ch]of Object.entries(keys))for(const c of Object.keys(ch))ch[c]=thin(ch[c],c=='r'?/^(veil|hair|lantern|sleeve|tier|skirt)/.test(b)?.7:.2:c=='p'?.06:.004);
  return Object.defineProperty({length:L,loop,keys},'track',{value:track,enumerable:false})}
 
 /** How near the blades come to her own body, how far a planted foot slides, how deep a blade goes into the ground. */

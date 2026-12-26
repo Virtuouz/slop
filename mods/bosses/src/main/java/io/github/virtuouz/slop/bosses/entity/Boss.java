@@ -171,8 +171,6 @@ public class Boss extends Monster implements Animated {
     private boolean staggered;
     private int phase;
     private int animationLeft;
-    @Nullable private Steps stepsNow;
-    @Nullable private Stance stance;
     private int homeTicks;
     // The boss its fight began with, the file of its lives, and which of them this is.
     private String began;
@@ -241,27 +239,6 @@ public class Boss extends Monster implements Animated {
 
     public BossKind kind() {
         return kind;
-    }
-
-    Look wornLook() {
-        return kind.looks().getOrDefault(look(), kind.looks().get(""));
-    }
-
-    /** Which pose it holds, if it moves in {@link Steps}, or else null. */
-    @Nullable
-    public Stance stance() {
-        return stance;
-    }
-
-    private void takeStance() {
-        Steps steps = Steps.of(wornLook().animations());
-        if (steps != stepsNow) {
-            stepsNow = steps;
-            stance = steps == null ? null : new Stance(steps);
-        }
-        if (stance != null) {
-            stance.tick(this);
-        }
     }
 
     public BossBehavior behavior() {
@@ -984,7 +961,6 @@ public class Boss extends Monster implements Animated {
         }
         if (level().isClientSide) {
             followAims();
-            takeStance();
         }
         followers.tick();
     }
@@ -1036,8 +1012,6 @@ public class Boss extends Monster implements Animated {
         }
         bend();
         crouch();
-        takeStance();
-        behavior.posed(this);
         placeParts();
         if (tickCount % BAR_TICKS == 0 || bar == null) {
             updateBar();

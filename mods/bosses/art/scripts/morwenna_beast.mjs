@@ -9,7 +9,7 @@ import fs from'node:fs';import{pathToFileURL}from'node:url';
 import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{sh,mix}from'../../../mob-affixes/art/scripts/kit.mjs';import{hb}from'./morwenna_lib.mjs';import{geo,hair,thorn}from'./morwenna.mjs';
 import{Frame,RIM,reach,add,sub,mul,cross,len,unit,lerp,hot,both}from'./morwenna_beast_ideas.mjs';
 import{facet,tip,tone}from'./morwenna_beast2_ideas.mjs';import{Bride,face,metal,TEAR,BREAKS}from'./morwenna_beast4_ideas.mjs';
-import{animate,steps}from'./morwenna_beast_anims.mjs';
+import{animate}from'./morwenna_beast_anims.mjs';
 
 const R=Math.PI/180,WHITE=[255,240,214],SILVER=[118,114,122],NONE=[0,0,0,0,0],noise=(w,h,r)=>[...Array(w*h)].map(()=>r()),flat=f=>f=='up'||f=='down';
 export const side=s=>s>0?'right':'left';
@@ -88,6 +88,10 @@ export function build(){const k=new Beast('morwenna_beast',61),J=REST,G=k.rig;k.
  {const N=Frame.along(nk,nh,F);k.box(N,[0,3.4,0],[5.4,4.6,5.4],bodice(0,0),{hd:3,rim:1});k.box(N,[0,5.8,0],[5.9,.7,5.9],metal,{hd:2})}
  k.bone('look','neck',nh).bone('head','look',nh);k.bone('throat','head',k.pt(H,0,5,-.35)).bone('jaw','head',k.pt(H,0,5.2,1)).on('head');
  head(k,H);
+ // cloth from under her jaw down to the breast, so that no sky shows between the head and the collar. It turns with the
+ // head, and two pieces of a standing collar beside it with the neck
+ k.on('head').drape(k.pt(H,0,3,3),C.at(0,.6,-3.4),8.4,F,dress(0,0));
+ k.on('neck');both(s=>k.drape(add(lerp(nk,nh,.86),[s*3.4,0,-1.6]),C.at(s*4.2,1.4,-2.2),4.6,[s*.7,0,-1],dress(0,0)));
  // ---- the veil down her back in three parts, full of burned holes, and one lock over her shoulder
  for(const[name,cols]of[['veil_right',[[5,21,4.6],[2.6,25,4.8]]],['veil_back',[[0,31,5]]],['veil_left',[[-5,19,4.6],[-2.6,27,4.8]]]]){const P=cols.map(([x,l,w])=>{const c=C.at(x*.62,6,6.6-Math.abs(x)*.3),d=C.at(x*1.05,2.5-l,9.6);return{x,w,p:[k.pt(H,x*.8,12.9,3),k.pt(H,x*1.12,8.5,8.4-Math.abs(x)*.25),c,lerp(c,d,.45),d]}}),way=x=>[x*.12,.2,1];
   k.on('head');for(const{x,w,p}of P)k.drape(p[0],p[1],w,[x*.12,1.2,1],gauze(0,0));
@@ -154,6 +158,5 @@ if(process.argv[1]&&import.meta.url==pathToFileURL(process.argv[1]).href){
  const m=build(),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname,w=(f,d)=>fs.writeFileSync(assets+f,typeof d=='string'?d+'\n':d);
  w('geo/entity/morwenna_beast.geo.json',JSON.stringify(geo(m,14,10)));w('animations/entity/morwenna_beast.animation.json',JSON.stringify(m.gecko()));
  w('textures/entity/morwenna_beast.png',png(m.tw,m.th,m.tex));w('textures/entity/morwenna_beast_glowmask.png',png(m.tw,m.th,m.glow));
- fs.mkdirSync(assets+'steps',{recursive:true});w('steps/morwenna_beast.json',JSON.stringify(steps(m),null,1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g,'[$1, $2]'));
  fs.writeFileSync(new URL('../morwenna_beast.bbmodel',import.meta.url),JSON.stringify(m.bbmodel()));
  console.log('bounds',JSON.stringify(m.bounds()),'boxes',m.bones.flatMap(b=>b.cubes).length,'outlines',m.shells.length,'bones',m.bones.length,'rows',m.used)}

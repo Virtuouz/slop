@@ -4,14 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
-import io.github.virtuouz.slop.bosses.entity.Stance;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 
 /** Draws one kind of boss, with the model of the look it wears. */
 final class BossRenderer extends EntityRenderer<Boss> {
@@ -48,9 +46,7 @@ final class BossRenderer extends EntityRenderer<Boss> {
         if (boss.isGone()) {
             return;
         }
-        if (boss.stance() != null) {
-            renderHeld(boss, boss.stance(), partialTick, pose, buffers, light);
-        } else if (CelophaneLight.applies(boss)) {
+        if (CelophaneLight.applies(boss)) {
             CelophaneLight.render(
                     boss,
                     buffers,
@@ -59,41 +55,6 @@ final class BossRenderer extends EntityRenderer<Boss> {
         } else {
             look(boss).render(boss, yaw, partialTick, pose, buffers, light);
         }
-    }
-
-    /** Turned, and if it steps across the ground also placed, as when it took its pose. */
-    private void renderHeld(
-            Boss boss,
-            Stance stance,
-            float partialTick,
-            PoseStack pose,
-            MultiBufferSource buffers,
-            int light) {
-        float body = boss.yBodyRot;
-        float bodyBefore = boss.yBodyRotO;
-        float head = boss.yHeadRot;
-        float headBefore = boss.yHeadRotO;
-        float pitch = boss.getXRot();
-        float pitchBefore = boss.xRotO;
-        boss.yBodyRot = stance.bodyYaw();
-        boss.yBodyRotO = stance.bodyYaw();
-        boss.yHeadRot = stance.headYaw();
-        boss.yHeadRotO = stance.headYaw();
-        boss.setXRot(stance.pitch());
-        boss.xRotO = stance.pitch();
-        pose.pushPose();
-        if (stance.stepsAcross()) {
-            Vec3 off = stance.place().subtract(boss.getPosition(partialTick));
-            pose.translate(off.x, off.y, off.z);
-        }
-        look(boss).render(boss, stance.bodyYaw(), partialTick, pose, buffers, light);
-        pose.popPose();
-        boss.yBodyRot = body;
-        boss.yBodyRotO = bodyBefore;
-        boss.yHeadRot = head;
-        boss.yHeadRotO = headBefore;
-        boss.setXRot(pitch);
-        boss.xRotO = pitchBefore;
     }
 
     @Override

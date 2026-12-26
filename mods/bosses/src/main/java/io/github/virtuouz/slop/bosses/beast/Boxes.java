@@ -5,8 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.Look;
 import io.github.virtuouz.slop.bosses.entity.PartSpec;
-import io.github.virtuouz.slop.bosses.entity.Stance;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -27,13 +27,30 @@ import org.jetbrains.annotations.Nullable;
 public final class Boxes {
     public static final String FILE = "/assets/slop_bosses/boxes/morwenna_beast.json";
 
+    /** On her way back from a clip to how she stands. */
+    private static final int BACK = 4;
+
     /** At once, as the way there is worked out here. */
     private static final double AT_ONCE = 1000;
 
-    // For each clip, for each hitbox, right, up and ahead as in PartSpec.
+    // Blocks per second her gaits are made for, as in her Look.
+    private static final double WALK = 2.35;
+    private static final double RUN = 7.2;
+
+    // For each clip, for each hitbox, right, up and ahead as in PartSpec. Her gaits have only their
+    // middle.
     private static final Map<String, Map<String, List<Vec3>>> TABLE = read();
 
-    private Boxes() {}
+    // Blocks per second, evened out.
+    private double speed;
+    private Vec3 last = Vec3.ZERO;
+    private int serial;
+    // Of the clip that plays, in ticks, or since the last one ended.
+    private int age;
+    private String clip = "";
+    private final Map<String, Vec3> now = new HashMap<>();
+    // Where they were when this clip began, or the last one ended.
+    private final Map<String, Vec3> before = new HashMap<>();
 
     private static Map<String, Map<String, List<Vec3>>> read() {
         Map<String, Map<String, List<Vec3>>> table = new HashMap<>();
@@ -79,16 +96,44 @@ public final class Boxes {
                 .lerp(places.get(Math.min(from + 1, places.size() - 1)), step - from);
     }
 
-    /** Puts them where the pose is that she shows now. */
-    static void place(Boss boss) {
-        Stance stance = boss.stance();
-        if (stance == null) {
-            return;
+    void tick(Boss boss, List<PartSpec> parts) {
+        double moved = boss.position().subtract(last).horizontalDistance() * 20 / boss.getScale();
+        last = boss.position();
+        // Not where she comes out of a pool elsewhere.
+        speed += ((moved > 20 ? 0 : moved) - speed) * 0.3;
+        String plays = boss.animation();
+        if (boss.animationSerial() != serial || !plays.equals(clip)) {
+            serial = boss.animationSerial();
+            clip = plays;
+            age = 0;
+            before.clear();
+            before.putAll(now);
         }
-        for (PartSpec spec : boss.kind().parts()) {
-            Vec3 there = at(stance.clip(), spec.name(), stance.second() * 20);
-            Vec3 stands = new Vec3(spec.right(), spec.up(), spec.ahead());
-            boss.movePart(spec.name(), stance.drawn(boss, there == null ? stands : there), AT_ONCE);
+        age++;
+        // A clip waits at its start until she has come into it.
+        int blend = clip.isEmpty() ? BACK : Look.blendTicks(clip);
+        double share = blend == 0 ? 1 : Math.min(1, (double) age / blend);
+        double ticks = Math.max(0, age - blend) * boss.animationPace();
+        for (PartSpec spec : parts) {
+            Vec3 stands = goes(spec);
+            Vec3 to = clip.isEmpty() ? null : at(clip, spec.name(), ticks);
+            Vec3 place =
+                    before.getOrDefault(spec.name(), stands).lerp(to == null ? stands : to, share);
+            now.put(spec.name(), place);
+            boss.movePart(spec.name(), place, AT_ONCE);
         }
+    }
+
+    /** How she stands, walks and runs, by her speed. */
+    private Vec3 goes(PartSpec spec) {
+        Vec3 stands = new Vec3(spec.right(), spec.up(), spec.ahead());
+        Vec3 walks = at("walk", spec.name(), 0);
+        Vec3 runs = at("run", spec.name(), 0);
+        if (walks == null || runs == null) {
+            return stands;
+        }
+        return speed < WALK
+                ? stands.lerp(walks, speed / WALK)
+                : walks.lerp(runs, Math.min(1, (speed - WALK) / (RUN - WALK)));
     }
 }

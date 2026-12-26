@@ -245,9 +245,7 @@ or a wall. A dash ends before a wall or a drop. If the server stops while she is
 rises where she dived.
 
 Her head, body and scythes are hit where they are drawn, in a lunge too. The server can't read her model,
-so `boxes/morwenna_beast.json` has the place of each of them for every tick of each clip.
-She holds her poses and jumps from one to the next ([how](../../docs/animation.md#how-the-game-joins-clips)), and the
-hitboxes jump with her: `steps/morwenna_beast.json` says when. The script of her clips writes it. After a
+so `boxes/morwenna_beast.json` has the place of each of them for every tick of each clip. After a
 change of her clips or model, `:mods:bosses:test` writes that file anew and fails once: commit it.
 
 ## Bula
@@ -1028,8 +1026,7 @@ mod keeps the glow from turning red with each hit. Animations blend in over 4 ti
 at once; `Look.blendTicks` has the value for each. A clip waits while it blends in, so its blow
 lands that much later. A model with an empty bone `smooth_joins`, as
 Celophane's, has each animation bent into the next instead ([how](../../docs/animation.md#how-the-game-joins-clips)),
-and flinches to the end of `hurt`. One with a file in `steps`, as Morwenna, Eclipsed, holds its poses and
-blends nothing. A bone called `look` or `head_look`
+and flinches to the end of `hurt`. A bone called `look` or `head_look`
 that no animation moves turns toward the target. Sound keyframes make a footstep.
 
 A box with a negative width is turned inside out. Light is drawn without the backs of faces, so a

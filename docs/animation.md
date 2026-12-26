@@ -71,11 +71,6 @@ These are for finding what is wrong, not proof that something is right. Look at 
   it was moving and is bent into the clip over 0.3 to 1.2 seconds, the longer the farther apart they are. So a
   move may be interrupted anywhere, and what a clip leaves out floats home. It suits large, slow bodies. A clip that has to
   be exact in its first half second must still begin where the body is. Her lightning keeps its own times.
-- **Steps** are the opposite, for a body that is meant to look wrong: it holds a pose and then has the next one at
-  once, as at a very low frame rate. A model gets them from a file `assets/slop_bosses/steps/<model>.json` (`Steps`,
-  `Stance` in `mods/bosses`), so far only Morwenna, Eclipsed. The clips stay smooth curves, and the file says how long
-  which moment of them is held, in ticks. Nothing blends, not even between clips. The hitboxes follow the pose that is
-  shown. Hold the warning's last pose until the blow, and let the blow's pose begin on the tick that hits.
 - With a blend of 0, the next clip must begin in the pose, and at the speed, in which the last one ends.
   `CelophaneClipsTest` checks the poses for her lightning. There are two ways:
   - Every clip begins and ends in a named pose where the movement rests for an instant. Simple, but a row of

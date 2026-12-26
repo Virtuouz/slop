@@ -12,7 +12,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Stream;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
@@ -30,11 +29,7 @@ class BoxesTest {
                     "scythe_right", "scythe_right_blade",
                     "scythe_left", "scythe_left_blade");
 
-    /** What she does the rest of the time. */
-    private static final List<String> OTHERS =
-            List.of("idle", "walk", "run", "weak_start", "weak", "weak_end", "death");
-
-    /** All that she plays once in a fight. */
+    /** All that she plays once in a fight. How she stands and runs is in her kind. */
     private static final List<String> CLIPS =
             List.of(
                     "swipe_right",
@@ -61,8 +56,7 @@ class BoxesTest {
     @Test
     void theTableIsUpToDate() throws IOException {
         StringBuilder now = new StringBuilder("{\n");
-        List<String> all = Stream.concat(CLIPS.stream(), OTHERS.stream()).toList();
-        for (String clip : all) {
+        for (String clip : CLIPS) {
             now.append("  \"").append(clip).append("\": {\n");
             for (int i = 0; i < kind.parts().size(); i++) {
                 PartSpec part = kind.parts().get(i);
@@ -75,7 +69,17 @@ class BoxesTest {
                 }
                 now.append(i < kind.parts().size() - 1 ? "],\n" : "]\n");
             }
-            now.append(clip.equals(all.getLast()) ? "  }\n" : "  },\n");
+            now.append("  },\n");
+        }
+        for (String gait : List.of("walk", "run")) {
+            now.append("  \"").append(gait).append("\": {\n");
+            for (int i = 0; i < kind.parts().size(); i++) {
+                PartSpec part = kind.parts().get(i);
+                Vector3d at = around(part, gait);
+                now.append("    \"").append(part.name()).append("\": [");
+                now.append(place(at, part)).append(i < kind.parts().size() - 1 ? "],\n" : "]\n");
+            }
+            now.append(gait.equals("run") ? "  }\n" : "  },\n");
         }
         now.append("}\n");
         String before = Files.exists(TABLE) ? Files.readString(TABLE) : "";

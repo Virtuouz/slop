@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.bosses.beast.PoolStage;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.bosses.entity.Look;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -149,17 +150,17 @@ public final class BeastGameTest implements FabricGameTest {
         ServerPlayer player = sturdy(scene, 0, 9);
         Boss boss = scene.still("morwenna_beast", 0, 0);
         only(boss, "swipes", "");
-        // With the tick at which the pose of its blow has come.
+        // With the tick of each at which its blade is on its way.
         Map<String, Integer> clips =
                 new TreeMap<>(
                         Map.of(
-                                "swipe_right", 18,
-                                "swipe_left", 18,
-                                "swipe_right_follow", 14,
-                                "swipe_left_follow", 14,
-                                "swipe_both", 20,
-                                "swipe_both_follow", 16,
-                                "swipe_both_follow_left", 16,
+                                "swipe_right", 12,
+                                "swipe_left", 12,
+                                "swipe_right_follow", 8,
+                                "swipe_left_follow", 8,
+                                "swipe_both", 14,
+                                "swipe_both_follow", 10,
+                                "swipe_both_follow_left", 10,
                                 "uppercut", 4,
                                 "pool_swipe", 7,
                                 "portal_dash", 4));
@@ -170,10 +171,9 @@ public final class BeastGameTest implements FabricGameTest {
             int ticks = entry.getValue();
             scene.after(begin, () -> boss.play(clip, 26));
             scene.after(
-                    begin + ticks,
+                    begin + Look.blendTicks(clip) + ticks,
                     () -> {
-                        scene.check(boss.stance().clip().equals(clip), "She shows " + clip);
-                        Vec3 at = Boxes.at(clip, "head", boss.stance().second() * 20);
+                        Vec3 at = Boxes.at(clip, "head", ticks);
                         Vec3 front = Vec3.directionFromRotation(0, boss.yBodyRot);
                         Vec3 head =
                                 boss.position()
@@ -199,7 +199,7 @@ public final class BeastGameTest implements FabricGameTest {
                 begin,
                 () -> {
                     Vec3 at = boss.part("head").position().subtract(boss.position());
-                    scene.near(at.y, 3.6, 0.5, "Then it is where it was, but for her twitches");
+                    scene.near(at.y, 3.6, 0.01, "Then it is where it was");
                     scene.end();
                 });
     }

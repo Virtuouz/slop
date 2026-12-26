@@ -134,15 +134,6 @@ final class BossAnimatable implements GeoReplacedEntity {
          */
         @Override
         protected double adjustTick(double tick) {
-            if (entity instanceof Boss boss
-                    && boss.stance() != null
-                    && getAnimationState() == State.RUNNING
-                    && getCurrentAnimation() != null) {
-                super.adjustTick(tick);
-                // At its very end GeckoLib would take it for over.
-                double end = getCurrentAnimation().animation().length() - 0.01;
-                return Math.min(boss.stance().second() * 20, end);
-            }
             double speed = getAnimationSpeed();
             if (paced && !shouldResetTick && speed != speedSoFar) {
                 tickOffset = tick - Math.max(tick - tickOffset, 0) * speedSoFar / speed;
@@ -165,7 +156,6 @@ final class BossAnimatable implements GeoReplacedEntity {
         private int lastSerial;
         // What it plays, or nothing.
         private String shown = "";
-        @Nullable private Boss boss;
 
         Flinch(BossAnimatable animatable) {
             super(
@@ -173,17 +163,6 @@ final class BossAnimatable implements GeoReplacedEntity {
                     "hurt",
                     Look.blendTicks("hurt"),
                     state -> animatable.hurt(state, (Flinch) state.getController()));
-        }
-
-        @Override
-        protected double adjustTick(double tick) {
-            double now = super.adjustTick(tick);
-            return boss != null
-                            && boss.stance() != null
-                            && getAnimationState() == State.RUNNING
-                            && now < 20
-                    ? boss.stance().step(shown, now)
-                    : now;
         }
     }
 
@@ -257,12 +236,6 @@ final class BossAnimatable implements GeoReplacedEntity {
         body.paced = false;
         state.setControllerSpeed(1);
         int stage = shown.stage();
-        if (entity instanceof Boss boss && boss.stance() != null) {
-            // Which moment of it shows is said by adjustTick, and nothing blends.
-            String name = model.animation(this, boss.stance().clip(), stage);
-            body.transitionLength(0);
-            return name == null ? PlayState.STOP : state.setAndContinue(held(name));
-        }
         if (shown.isDying()) {
             boolean farewell =
                     entity instanceof Boss boss
@@ -379,7 +352,6 @@ final class BossAnimatable implements GeoReplacedEntity {
     }
 
     private PlayState hurt(AnimationState<BossAnimatable> state, Flinch flinch) {
-        flinch.boss = state.getData(DataTickets.ENTITY) instanceof Boss boss ? boss : null;
         if (state.getData(DataTickets.ENTITY) instanceof Animated shown && !shown.isDying()) {
             if (isOver(shown.animation())) {
                 String name = model.animation(this, shown.animation(), shown.stage());
