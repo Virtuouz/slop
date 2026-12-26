@@ -38,10 +38,7 @@ public record OwnView(Held main, @Nullable Held other) {
         Vector3f forearm = numbers(p, Channel.VIEW_ARM, side);
         if (holding != Holding.BOTH) {
             Held main = new Held(fist(hand, blade, forearm, side, slim), hand, blade, flat);
-            Held other =
-                    holding == Holding.PAIR
-                            ? pairs(p, side, slim)
-                            : null;
+            Held other = holding == Holding.PAIR ? pairs(p, side, slim) : null;
             return new OwnView(main, other);
         }
         Shaft shaft = Shaft.of(p, length, PIXEL);
@@ -49,7 +46,13 @@ public record OwnView(Held main, @Nullable Held other) {
         Vector3f there = new Vector3f(hand).fma(shaft.other(), blade);
         Vector3f free = numbers(p, Channel.VIEW_OTHER, side);
         float how = (float) Math.clamp(p[Channel.HOLD.at() + 2], 0.0, 1.0);
-        OwnArm second = fist(free.lerp(there, how), blade, numbers(p, Channel.VIEW_OTHER_ARM, side), -side, slim);
+        OwnArm second =
+                fist(
+                        free.lerp(there, how),
+                        blade,
+                        numbers(p, Channel.VIEW_OTHER_ARM, side),
+                        -side,
+                        slim);
         Vector3f grip = new Vector3f(hand).fma(-shaft.main(), blade);
         return new OwnView(new Held(arm, grip, blade, flat), new Held(second, grip, blade, flat));
     }

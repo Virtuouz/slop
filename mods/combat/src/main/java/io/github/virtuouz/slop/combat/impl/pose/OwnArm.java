@@ -36,8 +36,7 @@ public record OwnArm(List<Quad> quads, Vector3f forearm) {
      * @param side 1 for the right arm, -1 for the left
      * @param slim whether the arm is a narrow one
      */
-    public static OwnArm of(
-            Vector3f shoulder, Vector3f grip, Vector3f up, int side, boolean slim) {
+    public static OwnArm of(Vector3f shoulder, Vector3f grip, Vector3f up, int side, boolean slim) {
         Vector3f along = new Vector3f(grip).sub(shoulder);
         float far = along.length();
         along.normalize();

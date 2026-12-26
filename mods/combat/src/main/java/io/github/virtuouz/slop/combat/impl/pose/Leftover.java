@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
-import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.Function;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;

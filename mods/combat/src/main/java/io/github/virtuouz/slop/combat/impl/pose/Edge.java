@@ -56,8 +56,7 @@ public final class Edge {
                             double pace = way.length();
                             boolean still = time <= strikes && pace < SLOW;
                             Vector3f across = new Vector3f(at).cross(side);
-                            double ahead =
-                                    still ? 0 : Math.atan2(way.dot(across), way.dot(side));
+                            double ahead = still ? 0 : Math.atan2(way.dot(across), way.dot(side));
                             double much = 1;
                             if (!still) {
                                 much = time <= strikes ? 0 : Math.min(1, pace * pace / FAST / FAST);

@@ -133,9 +133,7 @@ final class Forearm {
      */
     private static Vector3f along(Vector3f side, Vector3f blade, double tilt) {
         double angle = Math.toRadians(tilt);
-        return new Vector3f(side)
-                .mul((float) Math.cos(angle))
-                .fma((float) Math.sin(angle), blade);
+        return new Vector3f(side).mul((float) Math.cos(angle)).fma((float) Math.sin(angle), blade);
     }
 
     /**

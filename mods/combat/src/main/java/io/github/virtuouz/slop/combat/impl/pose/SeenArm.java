@@ -41,7 +41,7 @@ record SeenArm(int x, boolean shaft) {
     /** How bad each way to point is in a pose. */
     Forearm.Bad bad(double[] pose) {
         Vector3f hand = hand(pose);
-        Vector3f natural = 
+        Vector3f natural =
                 new Vector3f(hand).sub(SHOULDER.x * x, SHOULDER.y, SHOULDER.z).normalize();
         return arm -> HOME * (1 - arm.dot(natural)) + SIGHT * inSight(hand, arm);
     }

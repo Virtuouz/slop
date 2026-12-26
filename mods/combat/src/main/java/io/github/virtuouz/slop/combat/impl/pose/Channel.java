@@ -52,8 +52,8 @@ public enum Channel {
     /** In one's own view, where the flat side of the blade in the other hand faces. */
     VIEW_OTHER_FLAT(1, 1, 1),
     /**
-     * In one's own view, where the forearm points, as a direction of three parts. Works itself
-     * out, see {@link Forearm}.
+     * In one's own view, where the forearm points, as a direction of three parts. Works itself out,
+     * see {@link Forearm}.
      */
     VIEW_ARM(1, 1, 1),
     /** The same for the other hand's. */
