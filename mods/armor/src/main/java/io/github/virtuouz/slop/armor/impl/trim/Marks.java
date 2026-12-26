@@ -28,6 +28,14 @@ public final class Marks {
         return at != null && player.server.getTickCount() - at < Math.round(seconds * 20);
     }
 
+    /** How many ticks are left of a rest of so many seconds since it happened, or 0. */
+    public static int left(ServerPlayer player, ResourceLocation what, double seconds) {
+        Integer at = LAST.getOrDefault(player.getUUID(), Map.of()).get(what);
+        return at == null
+                ? 0
+                : (int) Math.max(0, Math.round(seconds * 20) - (player.server.getTickCount() - at));
+    }
+
     /** Counts one more, and says how many that makes. */
     public static int count(ServerPlayer player, ResourceLocation what) {
         return COUNTS.computeIfAbsent(player.getUUID(), key -> new HashMap<>())

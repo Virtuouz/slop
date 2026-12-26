@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:spire",
+  "rule": {"type": "slop_armor:beat_wings", "rest": [12, 9, 7, 5, 4]}
+}
