@@ -1,6 +1,6 @@
 color: #2b1a66
 met: world
-issues: 164, 173, 178, 184, 279
+issues: 164, 173, 178, 184, 279, 403
 
 The largest of all, waiting beyond the sky of the End. She stays in her place and turns slowly. Below {bosses.celophane.phase_health.0%} and {bosses.celophane.phase_health.1%} of her health she gathers something unseen between her hands and gives it back to the sky. She doesn't attack meanwhile.
 
@@ -10,6 +10,10 @@ Below {bosses.celophane.phase_health.1%} of her health she lifts both hands and 
 ## face_beam: The Open Face
 animation: doom_beam_fire
 While the hole is open her face opens too, and a great beam strikes at one player. It takes its time: once light gathers in her face, leave the place where you stood. Someone in the grasp of the hole is spared.
+
+## fists: Fists out of the Wound
+animation: arm_in_left
+She reaches into a golden tear beside her, and her fist comes down out of another one above you. The ring on the ground shuts until it strikes, and only what is inside it is hit: walk out at once, or sprint. It comes {fists} times for one player and more often in a group, each a little ahead of where you run, but between two rings there is always free ground. Then the fist is stuck for {stays_seconds} s: hit it, for that hurts her. After {lets_go_after} hits it lets go.
 
 ## lightning
 animation: lightning_lift_right

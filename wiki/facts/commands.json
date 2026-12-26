@@ -1130,6 +1130,61 @@
         "level": 2,
         "runs": true,
         "then": []
+      },
+      {
+        "name": "wound",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "wound",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "place",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "yaw",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "skin",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": [
+                          {
+                            "name": "size",
+                            "argument": true,
+                            "level": 2,
+                            "runs": true,
+                            "then": [
+                              {
+                                "name": "seconds",
+                                "argument": true,
+                                "level": 2,
+                                "runs": true,
+                                "then": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "mod": "bosses"

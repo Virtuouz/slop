@@ -35,6 +35,7 @@ import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
+import io.github.virtuouz.slop.bosses.wound.Wounds;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
@@ -84,6 +85,7 @@ public final class SlopBosses implements ModInitializer {
         HoldGround.register();
         BlackHoles.register();
         Bolts.register();
+        Wounds.register();
         CelophaneAttacks.register();
         SkyBreaks.register();
         Callings.register();

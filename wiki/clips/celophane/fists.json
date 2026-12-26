@@ -1,0 +1,24 @@
+{
+  "still": "fists.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_in_left",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_held_left",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_out_left",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_in_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_held_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/arm_out_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png",
+    "mods/bosses/src/main/resources/assets/slop_bosses/mesh/celophane_fist.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/effect/celophane_fist_porcelain.png",
+    "mods/bosses/src/main/resources/data/slop_bosses/slop_wound/fist.json",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/FistsAttack.java"
+  ],
+  "fingerprint": "0bd51cb14d704c77",
+  "video": "fists.mp4",
+  "asset": "celophane-fists-7620be4c.mp4",
+  "sha256": "7620be4cd9f88ab75ad09291706338a43b68748526c61032c6698e4a4f5da464"
+}

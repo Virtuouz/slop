@@ -19,6 +19,7 @@ import io.github.virtuouz.slop.bosses.client.render.PillarRenderer;
 import io.github.virtuouz.slop.bosses.client.render.VeilThreadRenderer;
 import io.github.virtuouz.slop.bosses.client.scene.ClientScenes;
 import io.github.virtuouz.slop.bosses.client.sky.SkyClient;
+import io.github.virtuouz.slop.bosses.client.wound.WoundPainter;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.bosses.morwenna.Spells;
@@ -54,6 +55,7 @@ public final class SlopBossesClient implements ClientModInitializer {
         EntityRendererRegistry.register(CalledMobs.creature(), CreatureRenderer::new);
         EntityRendererRegistry.register(CalledMobs.portal(), PortalRenderer::new);
         BulaPainters.register();
+        WoundPainter.register();
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LargeEntities.remove(entity));
         ClientPlayNetworking.registerGlobalReceiver(

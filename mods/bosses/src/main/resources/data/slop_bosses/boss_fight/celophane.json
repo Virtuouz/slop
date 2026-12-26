@@ -45,6 +45,24 @@
         "spares": 1
       }
     },
+    "fists": {
+      "weight": 8,
+      "others_between": 1,
+      "settings": {
+        "wound": "slop_bosses:fist",
+        "sleeve": "slop_bosses:sleeve",
+        "skins": {"usual": "porcelain", "veil": "galaxy", "cosmos": "night"},
+        "fists": 3,
+        "fists_per_player": 1,
+        "most_fists": 12,
+        "gap_seconds": 0.7,
+        "damage": 40,
+        "stays_seconds": 2,
+        "lets_go_after": 4,
+        "apart": 1.5,
+        "lead": 0.5
+      }
+    },
     "lightning": {
       "weight": 10,
       "others_between": 0,
@@ -55,6 +73,36 @@
         "strikes": 1,
         "gap_seconds": 0.6,
         "lead": 1
+      }
+    },
+    "barrage": {
+      "off": true,
+      "weight": 10,
+      "settings": {
+        "wound": "slop_bosses:sky_fist",
+        "skins": {"usual": "porcelain", "veil": "galaxy", "cosmos": "night"},
+        "bars": 9,
+        "beat_seconds": 0.6,
+        "large": 1.9,
+        "small": 1.5,
+        "damage": 32,
+        "stays_seconds": 0.5,
+        "players_at_once": 4,
+        "apart": 1.5,
+        "lead": 0.5
+      }
+    },
+    "rising_hands": {
+      "off": true,
+      "weight": 10,
+      "settings": {
+        "wound": "slop_bosses:ground_hand",
+        "skins": {"usual": "galaxy"},
+        "damage": 60,
+        "hits_per_hand": 10,
+        "kills_after_seconds": 45,
+        "distance": 22,
+        "between": 24
       }
     }
   }

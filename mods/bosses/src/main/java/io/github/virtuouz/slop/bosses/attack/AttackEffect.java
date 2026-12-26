@@ -62,6 +62,8 @@ public final class AttackEffect extends Entity {
     private static final double SEEN_FROM = 160;
 
     @Nullable private Boss owner;
+    // It stays for its time, whatever becomes of its boss.
+    private boolean lasts;
     private int age;
     private int life;
     private int stageSince;
@@ -79,11 +81,12 @@ public final class AttackEffect extends Entity {
         setNoGravity(true);
     }
 
-    void set(Boss boss, ResourceLocation kind, CompoundTag shape, int ticks) {
+    void set(@Nullable Boss boss, ResourceLocation kind, CompoundTag shape, int ticks) {
         owner = boss;
+        lasts = boss == null;
         life = ticks;
         entityData.set(KIND, kind.toString());
-        entityData.set(BOSS, boss.getId());
+        entityData.set(BOSS, boss == null ? -1 : boss.getId());
         entityData.set(SHAPE, shape);
     }
 
@@ -96,6 +99,12 @@ public final class AttackEffect extends Entity {
         entityData.set(WIDTH, width);
         entityData.set(HEIGHT, height);
         refreshDimensions();
+        return this;
+    }
+
+    /** It ends in its own time, also if its boss dies or goes. Nothing strikes it from then on. */
+    public AttackEffect outlivesItsBoss() {
+        lasts = true;
         return this;
     }
 
@@ -196,7 +205,8 @@ public final class AttackEffect extends Entity {
             super.tick();
             age++;
             if (level() instanceof ServerLevel) {
-                if (owner == null || owner.isRemoved() || !owner.isAlive() || age >= life) {
+                if (age >= life
+                        || !lasts && (owner == null || owner.isRemoved() || !owner.isAlive())) {
                     discard();
                 } else if (age % SYNC_TICKS == 0) {
                     entityData.set(AGE, age);
@@ -269,7 +279,7 @@ public final class AttackEffect extends Entity {
             // A player's game only asks whether it was a hit.
             return isPickable();
         }
-        if (struck == null || owner == null || isRemoved()) {
+        if (struck == null || owner == null || !owner.isAlive() || isRemoved()) {
             return false;
         }
         Entity from = source.getEntity();
