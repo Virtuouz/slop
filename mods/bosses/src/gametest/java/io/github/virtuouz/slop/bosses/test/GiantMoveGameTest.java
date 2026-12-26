@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.giant.GiantReach;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.ToIntFunction;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,6 +27,9 @@ public final class GiantMoveGameTest implements FabricGameTest {
     private static final double TOP = 45;
     private static final double WALK = 4.317 / 20;
     private static final double ISLAND = 90;
+    private static final int REACTION = 10;
+    private static final int DELAY = 3;
+    private static final int NEVER = Integer.MAX_VALUE;
 
     private static GiantMotion begin(GiantMove move, int side) {
         GiantMotion before = move == GiantMove.RISE ? GiantMotion.below() : GiantMotion.resting();
@@ -87,52 +91,20 @@ public final class GiantMoveGameTest implements FabricGameTest {
             for (int age = from; age < to; age++) {
                 bodies.add(body(motion, age));
             }
-            // Per row, which places are struck, and the first moment anything in it is.
-            int struck = 0;
-            for (int z = -90; z <= 90; z += 3) {
-                boolean[] hit = new boolean[(int) ISLAND + 1];
-                int first = Integer.MAX_VALUE;
-                for (int x = 0; x <= ISLAND; x++) {
-                    AABB one = standing(side == 0 ? x : -x, z);
-                    for (int i = 0; i < bodies.size() && !hit[x]; i++) {
-                        if (GiantReach.rakes(bodies.get(i), side, one)) {
-                            hit[x] = true;
-                            struck++;
-                            first = Math.min(first, from + i);
+            int arm = side;
+            allCanWalkAway(
+                    helper,
+                    side,
+                    one -> {
+                        for (int i = 0; i < bodies.size(); i++) {
+                            if (GiantReach.rakes(bodies.get(i), arm, one)) {
+                                return from + i;
+                            }
                         }
-                    }
-                }
-                // With the other side gone, too: only what is on this one counts as a refuge.
-                double most = first == Integer.MAX_VALUE ? 0 : first * WALK;
-                for (int x = 0; x <= ISLAND; x++) {
-                    if (hit[x] && Math.hypot(x, z) < ISLAND) {
-                        double away = refuge(hit, x);
-                        helper.assertTrue(
-                                away + 1 < most,
-                                "From "
-                                        + x
-                                        + ", "
-                                        + z
-                                        + " it is "
-                                        + away
-                                        + " blocks to safety, "
-                                        + most
-                                        + " can be walked");
-                    }
-                }
-            }
-            helper.assertTrue(struck > 200, "She rakes only " + struck + " places");
+                        return NEVER;
+                    });
         }
         helper.succeed();
-    }
-
-    private static double refuge(boolean[] hit, int from) {
-        for (int away = 1; from - away >= 0; away++) {
-            if (!hit[from - away]) {
-                return away;
-            }
-        }
-        return Double.MAX_VALUE;
     }
 
     /** The same for her fist and the whole length of her arm. */
@@ -140,43 +112,73 @@ public final class GiantMoveGameTest implements FabricGameTest {
     public void theFistCanBeWalkedAwayFrom(GameTestHelper helper) {
         for (int side = 0; side < 2; side++) {
             GiantMotion motion = begin(GiantMove.SLAM, side);
-            float blow = motion.begins(GiantMove.SLAM.part("lie"));
+            int blow = (int) motion.begins(GiantMove.SLAM.part("lie"));
             helper.assertTrue(blow >= 60, "Announced for only " + blow + " ticks");
             List<GiantReach.Length> arm = GiantReach.arm(body(motion, blow), side);
-            int struck = 0;
-            for (int z = -90; z <= 90; z += 2) {
-                for (int x = 0; Math.hypot(x, z) < ISLAND; x++) {
-                    if (!GiantReach.crushes(arm, standing(side == 0 ? x : -x, z))) {
-                        continue;
-                    }
-                    struck++;
-                    double away = nearestSafe(arm, side, x, z);
-                    helper.assertTrue(
-                            (away + 1) / WALK < blow - 10,
-                            "From " + x + ", " + z + " it is " + away + " blocks to safety");
-                }
-            }
-            helper.assertTrue(struck > 200, "It covers only " + struck + " places");
+            allCanWalkAway(helper, side, one -> GiantReach.crushes(arm, one) ? blow : NEVER);
         }
         helper.succeed();
     }
 
-    /** On the island, but not farther out, where it soon ends. */
-    private static double nearestSafe(List<GiantReach.Length> arm, int side, int x, int z) {
+    /**
+     * Somebody who only walks, takes half a second to understand and plays with a delay of 150 ms
+     * gets out of danger from every place on this side. The other side may be gone, and out toward
+     * the edge doesn't count.
+     *
+     * @param struck when a box is hit, in ticks of the move
+     */
+    private static void allCanWalkAway(
+            GameTestHelper helper, int side, ToIntFunction<AABB> struck) {
+        int size = (int) ISLAND;
+        int[][] when = new int[size + 1][2 * size + 1];
+        int places = 0;
+        for (int x = 0; x <= size; x++) {
+            for (int z = -size; z <= size; z++) {
+                when[x][z + size] = struck.applyAsInt(standing(side == 0 ? x : -x, z));
+                places += when[x][z + size] == NEVER ? 0 : 1;
+            }
+        }
+        helper.assertTrue(places > 200, "She strikes only " + places + " places");
+        for (int x = 0; x <= size; x++) {
+            for (int z = -size; z <= size; z++) {
+                int hit = when[x][z + size];
+                if (hit == NEVER || Math.hypot(x, z) >= ISLAND) {
+                    continue;
+                }
+                double away = nearestSafe(when, x, z);
+                double needed = away / WALK + REACTION + DELAY;
+                helper.assertTrue(
+                        needed <= hit,
+                        "From %d, %d it is %.1f blocks to safety: %.0f ticks, hit at %d"
+                                .formatted(x, z, away, needed, hit));
+            }
+        }
+    }
+
+    private static double nearestSafe(int[][] when, int x, int z) {
         double best = Double.MAX_VALUE;
-        for (int dx = -40; dx <= 0; dx++) {
-            for (int dz = -40; dz <= 40; dz++) {
-                double away = Math.hypot(dx, dz);
+        for (int toX = 0; toX <= x; toX++) {
+            for (int toZ = -(int) ISLAND; toZ <= ISLAND; toZ++) {
+                double away = Math.hypot(toX - x, toZ - z);
                 if (away < best
-                        && x + dx >= 0
-                        && Math.hypot(x + dx, z + dz) < ISLAND - 5
-                        && !GiantReach.crushes(
-                                arm, standing(side == 0 ? x + dx : -x - dx, z + dz))) {
+                        && when[toX][toZ + (int) ISLAND] == NEVER
+                        && Math.hypot(toX, toZ) < ISLAND - 5
+                        && !inTower(toX, toZ)) {
                     best = away;
                 }
             }
         }
         return best;
+    }
+
+    private static boolean inTower(double x, double z) {
+        for (int tower = 0; tower < 10; tower++) {
+            double turn = Math.PI * tower / 5;
+            if (Math.hypot(x - RING * Math.cos(turn), z - RING * Math.sin(turn)) < TOWER + 1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static AABB standing(double x, double z) {

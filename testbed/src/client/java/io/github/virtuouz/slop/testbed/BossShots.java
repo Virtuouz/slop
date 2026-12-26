@@ -78,10 +78,13 @@ import org.slf4j.LoggerFactory;
  * and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind>
  * <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message. {@code
  * friend <name> <x> <y> <z>} lets a second player join the server, who stands still, and {@code
- * helps <name> <ticks>} has them hold the use key on the player.
+ * helps <name> <ticks>} has them hold the use key on the player. {@code settle} stops the script
+ * until the world around the camera is loaded and drawn, and logs how much of it that is.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
+    private static final int QUIET_TICKS = 40;
+    private static final int LONGEST_WAIT = 2400;
     private static final Logger LOGGER = LoggerFactory.getLogger("boss-shots");
 
     private final Map<Integer, String> steps = new TreeMap<>();
@@ -99,6 +102,10 @@ public final class BossShots implements ClientModInitializer {
     private long cpuBefore;
     private long drawnBefore;
     private int tick = -SETTLE_TICKS;
+    // While the script waits for the world: how long already, and since when nothing new came.
+    private int waited = -1;
+    private int quiet;
+    private int chunks;
 
     @Override
     public void onInitializeClient() {
@@ -137,6 +144,9 @@ public final class BossShots implements ClientModInitializer {
         if (server == null || game.player == null || game.level == null) {
             return;
         }
+        if (waited >= 0 && !settled(game)) {
+            return;
+        }
         tick++;
         Film.tick();
         Keys.tick();
@@ -157,6 +167,23 @@ public final class BossShots implements ClientModInitializer {
         if (steps.isEmpty() && measuring == null && !Film.busy()) {
             game.stop();
         }
+    }
+
+    /** Whether the script can go on, as no chunk came for two seconds and all of them are built. */
+    private boolean settled(Minecraft game) {
+        int now = game.level.getChunkSource().getLoadedChunksCount();
+        quiet = now == chunks && game.levelRenderer.hasRenderedAllSections() ? quiet + 1 : 0;
+        chunks = now;
+        if (quiet < QUIET_TICKS && ++waited < LONGEST_WAIT) {
+            return false;
+        }
+        LOGGER.info(
+                "settled after {} ticks: {} chunks, {}",
+                waited,
+                chunks,
+                game.levelRenderer.getSectionStatistics());
+        waited = -1;
+        return true;
     }
 
     private void frame() {
@@ -189,7 +216,10 @@ public final class BossShots implements ClientModInitializer {
         if (Film.run(game, line) || Keys.run(game, line) || Hand.run(game, line)) {
             return;
         }
-        if (line.startsWith("measure ")) {
+        if (line.equals("settle")) {
+            waited = 0;
+            quiet = 0;
+        } else if (line.startsWith("measure ")) {
             String[] parts = line.split(" ");
             measuring = parts[1];
             measureUntil = tick + Integer.parseInt(parts[2]);
@@ -224,6 +254,8 @@ public final class BossShots implements ClientModInitializer {
         } else if (line.startsWith("distance ")) {
             // In chunks, as in the video settings.
             game.options.renderDistance().set(Integer.valueOf(line.substring(9)));
+            // The server sends no more chunks than the player's game has asked for.
+            game.options.broadcastOptions();
         } else if (line.startsWith("other ")) {
             String[] parts = line.split(" ");
             addPlayer(

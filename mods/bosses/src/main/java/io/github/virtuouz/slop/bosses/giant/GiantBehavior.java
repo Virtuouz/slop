@@ -65,6 +65,8 @@ public final class GiantBehavior extends BossBehavior {
     private static final double STEP = 1;
     private static final double SEARCH = 40;
 
+    // The island's surface differs by less than this.
+    private static final int GROUND = 14;
     private static final int HELD_TICKS = 60;
     private static final double NEAR = 512;
     // Runs out by itself, so that nothing has to let go of it.
@@ -91,6 +93,12 @@ public final class GiantBehavior extends BossBehavior {
     @Override
     public boolean hasNoBody() {
         return true;
+    }
+
+    @Override
+    public boolean keepsAttacks() {
+        // Hers are for a body of her own size that stands on the island.
+        return false;
     }
 
     @Override
@@ -155,8 +163,8 @@ public final class GiantBehavior extends BossBehavior {
     }
 
     private GiantEvents.Blow blow(Boss boss, int side, int ticks) {
-        double x = side == 0 ? GiantMoves.STRIP : -GiantMoves.STRIP;
-        Vec3 at = middle.add(x, motion.floor(), GiantMoves.FIST_Z - 14);
+        double x = side == 0 ? GiantMoves.FIST_MIDDLE_X : -GiantMoves.FIST_MIDDLE_X;
+        Vec3 at = middle.add(x, motion.floor(), GiantMoves.FIST_MIDDLE_Z);
         return new GiantEvents.Blow(boss, side == 0, at, ticks);
     }
 
@@ -306,6 +314,8 @@ public final class GiantBehavior extends BossBehavior {
                     Mth.floor(at.z + Math.sin(turn) * far),
                     heights);
         }
+        // Holes and what lies below the island are not its ground.
+        heights.removeIf(height -> Math.abs(height - otherwise) > GROUND);
         return heights.size() < 6 ? otherwise : middleOf(heights);
     }
 
@@ -318,7 +328,7 @@ public final class GiantBehavior extends BossBehavior {
                 height(level, Mth.floor(x + dx), Mth.floor(middle.z + z), heights);
             }
         }
-        heights.removeIf(height -> Math.abs(height - middle.y) > 14);
+        heights.removeIf(height -> Math.abs(height - middle.y) > GROUND);
         return heights.size() < 6 ? 0 : (float) (middleOf(heights) - middle.y);
     }
 
@@ -490,7 +500,11 @@ public final class GiantBehavior extends BossBehavior {
             if (told.add(player)) {
                 GiantMessages.send(
                         player,
-                        new GiantMessages.Moves(boss.getUUID(), middle, motion.later(lead)));
+                        new GiantMessages.Moves(
+                                boss.getUUID(),
+                                middle,
+                                GiantNumbers.get().shock().reach(),
+                                motion.later(lead)));
             } else if (beat) {
                 GiantMessages.send(
                         player,

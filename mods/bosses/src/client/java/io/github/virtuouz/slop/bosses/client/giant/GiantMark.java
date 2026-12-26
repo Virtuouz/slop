@@ -39,7 +39,6 @@ final class GiantMark implements AutoCloseable {
     // The shock around the fist is only a warning, the shadow is death.
     private static final int SHOCK = 1;
     private static final int UNDER = 2;
-    private static final double SHOCK_REACH = 12;
 
     private final GiantMotion motion;
     @Nullable private VertexBuffer shadow;
@@ -82,7 +81,7 @@ final class GiantMark implements AutoCloseable {
         if (shadow == null || light == null) {
             return;
         }
-        float shown = Math.clamp(age / 12, 0, 1) * Math.clamp((until - age) / 4, 0, 1);
+        float shown = Math.clamp(age / 5, 0, 1) * Math.clamp((until - age) / 4, 0, 1);
         float near = Math.clamp(age / until, 0, 1);
         // It beats faster in the held breath before the blow.
         float held = Math.clamp((age - motion.begins(1)) / 6, 0, 1);
@@ -145,7 +144,8 @@ final class GiantMark implements AutoCloseable {
                 double y = ground.y - giant.middle.y;
                 height[k * SIZE + i] = (float) y;
                 AABB one = new AABB(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3);
-                kind[k * SIZE + i] = slam ? slam(arm, one) : rakes(bodies, one) ? (byte) UNDER : 0;
+                kind[k * SIZE + i] =
+                        slam ? slam(arm, one, giant.shock) : rakes(bodies, one) ? (byte) UNDER : 0;
             }
         }
         shadow = mesh(kind, height, false);
@@ -165,11 +165,11 @@ final class GiantMark implements AutoCloseable {
         return false;
     }
 
-    private static byte slam(List<GiantReach.Length> arm, AABB one) {
+    private static byte slam(List<GiantReach.Length> arm, AABB one, double shock) {
         if (GiantReach.crushes(arm, one)) {
             return UNDER;
         }
-        return GiantReach.shakes(arm, one, SHOCK_REACH) ? (byte) SHOCK : 0;
+        return GiantReach.shakes(arm, one, shock) ? (byte) SHOCK : 0;
     }
 
     // How it is drawn

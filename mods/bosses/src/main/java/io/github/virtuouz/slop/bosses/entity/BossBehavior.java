@@ -26,6 +26,14 @@ public class BossBehavior {
     }
 
     /**
+     * Whether the attacks of the form before go on in this one if no file is named for it. They
+     * must not where they count on another body or behavior.
+     */
+    public boolean keepsAttacks() {
+        return true;
+    }
+
+    /**
      * An attack was cut short by a restart, so that what it had changed was saved and nobody undoes
      * it. Puts the boss into the state it rests in.
      */

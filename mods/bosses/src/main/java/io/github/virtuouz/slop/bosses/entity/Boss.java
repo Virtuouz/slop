@@ -459,7 +459,8 @@ public class Boss extends Monster implements Animated {
      * doing is broken off; a scene, an animation or {@link #vanish} can hide the moment.
      *
      * @param form of {@link BossKind#forms}, or empty for the usual one
-     * @param fight the file of its attacks from now on, or null to keep those it has
+     * @param fight the file of its attacks from now on, or null to keep those it has, if its
+     *     behavior in that form does
      * @return false if it has no such form or is dead
      */
     public boolean changeForm(String form, @Nullable ResourceLocation fight) {
@@ -494,7 +495,7 @@ public class Boss extends Monster implements Animated {
         setNoGravity(kind.rooted());
         if (fight != null) {
             useFight(fight);
-        } else if (attacks == null && behavior.hasFightFile()) {
+        } else if (!behavior.keepsAttacks() || attacks == null && behavior.hasFightFile()) {
             useFight(null);
         }
         return true;
@@ -1818,7 +1819,7 @@ public class Boss extends Monster implements Animated {
                     own.contains("fight_file")
                             ? ResourceLocation.parse(own.getString("fight_file"))
                             : null;
-            if (file != null || attacks == null) {
+            if (file != null || attacks == null || !behavior.keepsAttacks()) {
                 useFight(file);
             }
         }

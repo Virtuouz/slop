@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.bosses.giant.GiantReach;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 /** The giant in a world. The scene's floor lies where her right fist comes down. */
 public final class GiantGameTest implements FabricGameTest {
     private static final double EAST = GiantMoves.STRIP;
-    private static final double SOUTH = GiantMoves.FIST_Z - 14;
+    private static final double SOUTH = GiantMoves.FIST_MIDDLE_Z;
 
     private static final Map<ServerPlayer, List<CustomPacketPayload>> HEARD =
             new ConcurrentHashMap<>();
@@ -42,8 +43,21 @@ public final class GiantGameTest implements FabricGameTest {
                 HEARD.computeIfAbsent(player, p -> new ArrayList<>()).add(message));
     }
 
-    private static List<CustomPacketPayload> heard(ServerPlayer player) {
-        return HEARD.getOrDefault(player, List.of());
+    /** Only of this giant: those of other tests tell everybody in the world, too. */
+    private static List<CustomPacketPayload> heard(ServerPlayer player, Boss boss) {
+        return HEARD.getOrDefault(player, List.of()).stream()
+                .filter(message -> boss.getUUID().equals(giant(message)))
+                .toList();
+    }
+
+    private static UUID giant(CustomPacketPayload message) {
+        return switch (message) {
+            case GiantMessages.Moves moves -> moves.giant();
+            case GiantMessages.Beat beat -> beat.giant();
+            case GiantMessages.Hit hit -> hit.giant();
+            case GiantMessages.Gone gone -> gone.giant();
+            default -> null;
+        };
     }
 
     /** At rest beside an island whose middle is so that her fist lands on the floor. */
@@ -69,9 +83,9 @@ public final class GiantGameTest implements FabricGameTest {
     public void herFistKillsUnderItAndShakesTheGroundBeside(GameTestHelper helper) {
         Scene scene = new Scene(helper, 4020);
         ServerPlayer under = scene.player(0, 0);
-        ServerPlayer beside = scene.player(-20, 0);
-        ServerPlayer jumping = scene.player(-20, 8);
-        ServerPlayer far = scene.player(-23.5, -23.5);
+        ServerPlayer beside = scene.player(11, 0);
+        ServerPlayer jumping = scene.player(11, 4);
+        ServerPlayer far = scene.player(22, -22);
         Boss boss = giant(scene);
         List<GiantEvents.Blow> raised = new ArrayList<>();
         List<GiantEvents.Blow> struck = new ArrayList<>();
@@ -110,7 +124,11 @@ public final class GiantGameTest implements FabricGameTest {
                 3 + blow() + 3,
                 () -> {
                     scene.check(struck.size() == 1 && struck.getFirst().east(), "One blow");
-                    scene.near(struck.getFirst().at().x, scene.spot(0, 0).x, 0.01, "Where");
+                    scene.near(
+                            struck.getFirst().at().x,
+                            scene.spot(GiantMoves.FIST_MIDDLE_X - EAST, 0).x,
+                            0.01,
+                            "Where");
                     scene.check(under.isDeadOrDying(), "Under it nobody lives");
                     scene.check(
                             beside.getHealth() < 20 && !beside.isDeadOrDying(), "The shock hurts");
@@ -207,6 +225,21 @@ public final class GiantGameTest implements FabricGameTest {
                 });
     }
 
+    /** They would run in the empty air over the middle, and some need her other behavior. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 100)
+    public void herSmallerAttacksDoNotGoOn(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 4027);
+        Boss boss = giant(scene);
+        scene.check(boss.attacks() == null, "None as a giant");
+        CompoundTag saved = new CompoundTag();
+        boss.addAdditionalSaveData(saved);
+        boss.readAdditionalSaveData(saved);
+        scene.check(boss.attacks() == null, "None after a restart either");
+        scene.check(boss.changeForm("", null), "Back to her own size");
+        scene.check(boss.attacks() != null, "With her attacks again");
+        scene.end();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void everybodyIsToldHowSheMoves(GameTestHelper helper) {
         Scene scene = new Scene(helper, 4023);
@@ -222,11 +255,13 @@ public final class GiantGameTest implements FabricGameTest {
         scene.after(
                 30,
                 () -> {
-                    var moves = last(first);
-                    scene.check(moves.motion().move() == GiantMove.SWEEP, "Told of the sweep");
+                    var moves = last(first, boss);
+                    scene.check(
+                            moves.motion().move() == GiantMove.SWEEP,
+                            "Told of the sweep, not of " + moves.motion().move());
                     scene.check(moves.motion().age() <= 1, "At once");
                     long beats =
-                            heard(first).stream()
+                            heard(first, boss).stream()
                                     .filter(GiantMessages.Beat.class::isInstance)
                                     .count();
                     scene.check(beats >= 2 && beats <= 5, "Beats: " + beats);
@@ -235,7 +270,7 @@ public final class GiantGameTest implements FabricGameTest {
         scene.after(
                 34,
                 () -> {
-                    var moves = last(late[0]);
+                    var moves = last(late[0], boss);
                     GiantMotion now = giants(boss).motion();
                     scene.check(moves.motion().move() == GiantMove.SWEEP, "Told on coming in");
                     scene.check(
@@ -251,15 +286,15 @@ public final class GiantGameTest implements FabricGameTest {
                     scene.check(there.wrist[1].distance(here.wrist[1]) < 0.01, "The same place");
                     boss.discard();
                     scene.check(
-                            heard(first).getLast() instanceof GiantMessages.Gone,
+                            heard(first, boss).getLast() instanceof GiantMessages.Gone,
                             "Told of her end");
                     scene.end();
                 });
     }
 
-    private static GiantMessages.Moves last(ServerPlayer player) {
+    private static GiantMessages.Moves last(ServerPlayer player, Boss boss) {
         return (GiantMessages.Moves)
-                heard(player).stream()
+                heard(player, boss).stream()
                         .filter(GiantMessages.Moves.class::isInstance)
                         .reduce((a, b) -> b)
                         .orElseThrow();

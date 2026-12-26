@@ -20,6 +20,11 @@ public final class GiantMoves {
     public static final float STRIP = 66;
 
     public static final float FIST_Z = -46;
+
+    /** The middle of the fist as it lies: from the wrist on, and its palm looks to the middle. */
+    public static final float FIST_MIDDLE_X = STRIP - 9;
+
+    public static final float FIST_MIDDLE_Z = FIST_Z - 14;
     public static final float FIST_UP = 12;
     public static final float RAKE_FROM = -26;
     public static final float RAKE_TO = 92;

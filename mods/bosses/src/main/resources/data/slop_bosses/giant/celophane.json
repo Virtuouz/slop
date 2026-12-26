@@ -2,8 +2,8 @@
   "moves": {
     "rise": { "rise": 120, "wake": 50, "settle": 60 },
     "raise": { "raise": 56, "hold": 24, "back": 70 },
-    "slam": { "raise": 56, "hold": 38, "fall": 12, "lie": 70, "lift": 80 },
-    "sweep": { "reach": 56, "hold": 32, "sweep": 44, "back": 60 },
+    "slam": { "raise": 68, "hold": 46, "fall": 12, "lie": 70, "lift": 80 },
+    "sweep": { "reach": 72, "hold": 54, "sweep": 44, "back": 60 },
     "weak": { "sink": 46, "lie": 110, "back": 60 },
     "death": { "break": 70, "bless": 80, "fade": 130 }
   },

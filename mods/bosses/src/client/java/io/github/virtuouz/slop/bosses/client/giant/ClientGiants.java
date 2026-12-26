@@ -39,7 +39,7 @@ public final class ClientGiants {
                     if (giant != null
                             && giant.level == level
                             && giant.middle.equals(message.middle())) {
-                        giant.take(message.motion());
+                        giant.take(message);
                     } else if (level != null) {
                         GIANTS.put(message.giant(), new ClientGiant(level, message));
                     }

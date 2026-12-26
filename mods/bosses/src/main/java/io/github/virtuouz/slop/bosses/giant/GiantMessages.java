@@ -20,8 +20,13 @@ public final class GiantMessages {
 
     private GiantMessages() {}
 
-    /** How she moves from now on, whole, and where the middle of her island is. */
-    public record Moves(UUID giant, Vec3 middle, GiantMotion motion)
+    /**
+     * How she moves from now on, whole.
+     *
+     * @param middle where the middle of her island is
+     * @param shock how far around her fist its shock reaches, for the mark on the ground
+     */
+    public record Moves(UUID giant, Vec3 middle, float shock, GiantMotion motion)
             implements CustomPacketPayload {
         public static final Type<Moves> TYPE = new Type<>(SlopBosses.id("giant_moves"));
         static final StreamCodec<RegistryFriendlyByteBuf, Moves> CODEC =
@@ -30,6 +35,7 @@ public final class GiantMessages {
         private static void write(RegistryFriendlyByteBuf buf, Moves m) {
             UUIDUtil.STREAM_CODEC.encode(buf, m.giant);
             buf.writeVec3(m.middle);
+            buf.writeFloat(m.shock);
             GiantMotion motion = m.motion;
             buf.writeEnum(motion.move());
             buf.writeByte(motion.side());
@@ -45,10 +51,12 @@ public final class GiantMessages {
         private static Moves read(RegistryFriendlyByteBuf buf) {
             UUID giant = UUIDUtil.STREAM_CODEC.decode(buf);
             Vec3 middle = buf.readVec3();
+            float shock = buf.readFloat();
             GiantMove move = buf.readEnum(GiantMove.class);
             return new Moves(
                     giant,
                     middle,
+                    shock,
                     new GiantMotion(
                             move,
                             buf.readByte() & 1,

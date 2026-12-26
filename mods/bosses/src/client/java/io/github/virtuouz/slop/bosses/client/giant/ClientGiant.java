@@ -14,6 +14,10 @@ final class ClientGiant {
     final ClientLevel level;
     final Vec3 middle;
     GiantMotion motion;
+
+    /** How far the shock of her fist reaches. */
+    float shock;
+
     @Nullable GiantMark mark;
     private float behind;
     private float pace = 1;
@@ -22,10 +26,13 @@ final class ClientGiant {
         this.level = level;
         middle = message.middle();
         motion = message.motion();
+        shock = message.shock();
     }
 
     /** A new move, or the same one told again. */
-    void take(GiantMotion next) {
+    void take(GiantMessages.Moves message) {
+        GiantMotion next = message.motion();
+        shock = message.shock();
         // Her breath goes on as it was seen, or she would twitch by what the message was late.
         float clock =
                 Math.abs(next.clock() - motion.clock()) > LOST ? next.clock() : motion.clock();

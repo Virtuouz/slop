@@ -14,14 +14,13 @@ export const UPPER=31,FORE=38,HAND=1.35;
 const TW=2048,TH=2048;
 
 /** Skin of light, for hands that are seen from a few blocks away: painted by place, so that boxes run into each other. sides: where two fingers lie against each other it is dark. */
-const shine=({dim=0,sides=false}={})=>placed((p,f,x,y,W,H)=>{const n=KIT_fbm(p[0]*.42+3,p[1]*.13,p[2]*.42),v=Math.abs(Math.sin(p[0]*.62+Math.sin(p[1]*.17)*1.5+p[2]*.55+n*2)),s=h3(FL(p[0]*3.2),FL(p[1]*3.2),FL(p[2]*3.2));
+const shine=({dim=0,sides=false}={})=>placed((p,f,x,y,W,H)=>{const n=KIT_fbm(p[0]*.42+3,p[1]*.13,p[2]*.42);
  const e=Math.min(x,W-x),groove=sides?(f=='east'||f=='west'?.75:Math.max(0,1-e/.42)*.8):0;if(groove>.5)return[...ramp(NEB,.5+n*.2),.8];
- if(s>.99)return[...(s>.996?SUN:COLD),1];if(v<.028&&n>.45)return[...mix(WHITE,SUN,.55),1];
  const t=.62+(n-.5)*1.7-dim-groove*.5+(f=='up'?.1:f=='down'?-.12:0);return[...mix([150,118,228],[250,244,255],Math.max(0,FL(t*9)/9)),1]});
 const KIT_fbm=(x,y,z)=>{const c=(a,b,q)=>{const X=FL(a),Y=FL(b),Z=FL(q),s=t=>t*t*(3-2*t),u=s(a-X),v=s(b-Y),w=s(q-Z),l=(p,q,t)=>p+(q-p)*t;return l(l(l(h3(X,Y,Z),h3(X+1,Y,Z),u),l(h3(X,Y+1,Z),h3(X+1,Y+1,Z),u),v),l(l(h3(X,Y,Z+1),h3(X+1,Y,Z+1),u),l(h3(X,Y+1,Z+1),h3(X+1,Y+1,Z+1),u),v),w)};return .6*c(x,y,z)+.4*c(x*2.3+9,y*2.3,z*2.3)};
 const nail=(f,W,H)=>(x,y)=>[...(Math.min(x,W-x,y,H-y)<.12?SUN:mix(WHITE,[255,240,214],y/H)),1];
 const crease=(f,W,H)=>(x,y)=>[...mix(SUN,WHITE,.35+.3*Math.sin(x*3)),1];
-const night=(f,W,H,r,c)=>core(f,W,H,r,c),core=nebula(),rim=nebula({rim:true});
+const core=nebula(),rim=nebula({rim:true});
 
 export function giant(){const m=new Form('celophane_giant',21);m.tw=TW;m.th=TH;m.tex=new Uint8ClampedArray(TW*TH*4);m.glow=new Uint8ClampedArray(TW*TH*4);m.bones=[];m.anims={};m.poses={};
  // what stays of her third form, whose parts are at true size already
@@ -51,7 +50,8 @@ export function giant(){const m=new Form('celophane_giant',21);m.tw=TW;m.th=TH;m
 const gold=(f,W,H)=>(x,y)=>{const e=Math.min(y,H-y);return[...(e<.2?WHITE:mix([214,166,78],SUN,.4+.4*Math.sin(x*4))),1]};
 /** The disc of stars she rises out of: bright round the middle of the island and thinning out into single stars. Drawn flat, 512 pixels wide. */
 const DISC=512,flat=fn=>{const o=new Uint8ClampedArray(DISC*DISC*4);for(let y=0;y<DISC;y++)for(let x=0;x<DISC;x++){const c=fn(x+.5,y+.5);if(c[3]>0)o.set([c[0],c[1],c[2],255],(y*DISC+x)*4)}return o};
-const disc=()=>{const q=spiral(210,2,2.5)('up',420,420);return flat((x,y)=>q(x*420/DISC,y*420/DISC))};
+const disc=()=>{const q=spiral(210,2,2.5)('up',420,420);// calmer toward the middle, so that her face stays the brightest thing
+ return flat((x,y)=>{const c=q(x*420/DISC,y*420/DISC),r=Math.hypot(x-DISC/2,y-DISC/2)/(DISC/2),k=Math.max(0,1-r/.55);return[...mix(c,mul(c,.5).map((v,i)=>v+[22,8,46][i]),k*.9+.1).slice(0,3),c[3]]})};
 /** Loose stars that go the other way over it. */
 const loose=()=>flat((x,y)=>{const r=Math.hypot(x-DISC/2,y-DISC/2)/(DISC/2),n=h2(x,y+5);return r>1||r<.2||n<.988+.008*r?CLEAR:[...(n>.998?SUN:n>.9965?WHITE:PALE),1]});
 
@@ -59,7 +59,7 @@ function hand(m,n,s,W){const A=ARM.right,from=b=>M.bones.find(q=>q.name==b),piv=
  // boxes are given in pixels of her own hand, whose wrist is the middle, and mirrored for the left one
  const u=v=>mul(v,1/SIZE),box=(b,mid,size,mat,{rot=[0,0,0],d=9,pivot,label}={})=>{const c=mul(at(mid),1/SIZE),z=mul(size,K/SIZE);m.box(b,[0,1,2].map(i=>c[i]-z[i]/2),z,mat,{rot:[rot[0],s*rot[1],s*rot[2]],d,name:label||b,...(pivot&&{pivot:mul(at(pivot),1/SIZE)})})};
  const bone=(b,parent,p)=>m.bone(b,parent,at(p));bone(name,'fore_'+n,[0,0,0]);
- const skin=shine(),soft=shine({dim:.05}),bright=shine({dim:-.12}),finger=shine({sides:true}),pad=shine({dim:.22,sides:true});
+ const skin=shine(),soft=shine({dim:.05}),bright=shine({dim:-.12}),finger=shine({sides:true}),pad=shine({dim:.22,sides:true}),fold=shine({dim:.55});
  // the palm: a block with rounded corners, the heel of the hand, and the pad under the thumb
  box(name,[0,-11,0],[17,21,5.6],skin);box(name,[0,-11,0],[14.6,20,8],soft);box(name,[.3,-19,.2],[18.4,6,6.4],soft);box(name,[0,-1.6,0],[11.4,8,7.2],skin);
  box(name,[5.4,-8.6,-3.4],[6,12,4.6],bright,{rot:[0,0,14]});box(name,[-6,-9,-3],[4.6,13,4],soft);
@@ -70,10 +70,11 @@ function hand(m,n,s,W){const A=ARM.right,from=b=>M.bones.find(q=>q.name==b),piv=
   const mid=sub(add(c.from,mul(c.size,.5)),piv),[w,h,d]=c.size,last=j==F.names.length-1;
   // two boxes across each other make it round, a fold of light marks the joint, and the tip has a nail
   box(id,mid,[w,h,d*.74],finger);box(id,mid,[w*.74,h-.4,d],bright);if(!thumb)box(id,[mid[0],mid[1]+.3,mid[2]-d*.5-(j<2?.8:.3)],[w*.8,h*.86,j<2?1.8:.8],pad);
-  if(j)box(id,[p[0],p[1],p[2]+d*.3],[w*.86,2.6,d*.62],bright,{rot:[45,0,0]});
+  if(j){const k=d*.8;box(id,p,[w*.92,k,k],bright,{rot:[45,0,0]});if(!thumb)for(const a of[22.5,67.5])box(id,p,[w*.8,k,k],bright,{rot:[a,0,0]})}
   if(last)box(id,[mid[0],mid[1]-h*.2,mid[2]+d*.5],[w*.56,h*.46,.7],nail)})});
- // the night that a shut hand holds, so that nobody looks through it; the game hides it while the hand is open
- bone('held_'+n,name,[0,-16,-9]);box('held_'+n,[0,-16,-9],[14.5,9,9],night,{d:5});
+ // the flesh that fingers press together: it fills a shut hand up to their skin, so that every gap is a groove and no
+ // hole. The game lets it grow out of the palm as the hand shuts.
+ bone('held_'+n,name,[0,-14,-1]);box('held_'+n,[0,-14.6,-6.6],[16.8,12.2,12],fold,{d:5});box('held_'+n,[0,-13.8,-6.4],[17.6,9.4,9.4],fold,{d:5});
  // the back: a swell, four knuckles in an arch, and tendons that run to them as seams of light
  for(const[i,x]of[6.9,2.3,-2.3,-6.9].entries()){const h=[3,4.1,3.4,1.6][i];box(name,[x,-20.2+[0,-.6,-.1,.9][i],h],[4,5.4,5.4],bright,{rot:[45,0,0]});
   const a=[x*.32,-2.4,4.6],z=[x,-17.4,h+3],v=sub(z,a),l=Math.hypot(...v);box(name,mul(add(a,z),.5),[1.1,l,1.1],crease,{rot:[Math.asin(v[2]/l)*DEG+180,0,Math.atan2(v[0],-v[1])*DEG]})}
@@ -87,8 +88,8 @@ export function mesh(m){const r=v=>+v.toFixed(2)+0,seen=([u,v,w,h])=>{for(let y=
 /** One picture: what glows in its own light, the rest a little darker, as the drawings have it. */
 export function picture(m){const o=new Uint8ClampedArray(TW*m.high*4);for(let k=0;k<o.length;k+=4)if(m.tex[k+3])for(let i=0;i<4;i++)o[k+i]=i==3?255:m.glow[k+3]?m.glow[k+i]:m.tex[k+i]*.7;return o}
 if(process.argv[1]?.endsWith('celophane_giant.mjs')){const m=giant();m.high=2**Math.ceil(Math.log2(m.used));console.log('boxes',m.bones.flatMap(b=>b.cubes).length,'bones',m.bones.length,'rows',m.used,'of',m.high);
- const dir=process.argv[2];if(dir){const{draw,label,compose}=await import('./celophane_draw.mjs'),W=800,H=600,cells=[];let i=0;const w=m.bones.find(b=>b.name=='hand_right').pivot,on=b=>/_right$/.test(b)&&!/face|eye|upper/.test(b);
-   for(const[k,l]of[[0,'FLAT'],[1,'AT EASE'],[2,'SHUT']]){m._q=null;m.still={};for(const[b,p]of Object.entries(m.poses))m.still[b]={r:p[k]};
+ const dir=process.argv[2];if(dir){const{draw,label,compose}=await import('./celophane_draw.mjs'),W=800,H=600,cells=[];let i=0;const held=m.bones.find(b=>b.name=='held_right').cubes,w=m.bones.find(b=>b.name=='hand_right').pivot,on=b=>/_right$/.test(b)&&!/face|eye|upper/.test(b);
+   for(const[k,l]of[[0,'FLAT'],[1,'AT EASE'],[2,'SHUT']]){m._q=null;m.still={};for(const[b,p]of Object.entries(m.poses))m.still[b]={r:p[k]};const hand=b=>m.bones.find(q=>q.name==b);hand('held_right').cubes=k==2?held:[];
     for(const[eye,name]of[[[10,-40,-130],'PALM'],[[60,20,120],'BACK'],[[120,-50,-40],'THUMB'],[[-60,-110,60],'FROM BELOW']])cells.push([label(draw(W,H,[{m,only:on,clip:false}],{env:'end',ground:false,cam:{eye:add(w,eye),at:add(w,[0,k==2?-20:-32,0]),fov:44}}),l+' '+name),(i%4)*W,FL(i/4)*H]),i++}
    compose(dir+'/giant_hand.png',3200,1800,cells)}
  else{const out=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname,s=JSON.stringify(mesh(m));fs.writeFileSync(out+'mesh/celophane_giant.json',s);fs.writeFileSync(out+'textures/entity/celophane_giant.png',png(TW,m.high,picture(m)));fs.writeFileSync(out+'textures/entity/celophane_disc.png',png(DISC,DISC,disc()));fs.writeFileSync(out+'textures/entity/celophane_disc_stars.png',png(DISC,DISC,loose()));console.log('bytes',s.length)}}
