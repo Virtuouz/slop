@@ -21,6 +21,7 @@
       "io.github.virtuouz.slop.armor.test.WeightAloneGameTest",
       "io.github.virtuouz.slop.armor.test.ShellGameTest",
       "io.github.virtuouz.slop.armor.test.LiningGameTest",
+      "io.github.virtuouz.slop.armor.test.PiecesGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorWorkbenchGameTest"
     ]
   }

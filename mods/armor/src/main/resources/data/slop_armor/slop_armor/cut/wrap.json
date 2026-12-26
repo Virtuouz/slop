@@ -1,0 +1,10 @@
+{
+  "weight": "light",
+  "look": "slop_armor:rift_set",
+  "cost": 4,
+  "found": 10,
+  "materials": {
+    "slop_core:arcane": 10,
+    "slop_core:bone": 4
+  }
+}

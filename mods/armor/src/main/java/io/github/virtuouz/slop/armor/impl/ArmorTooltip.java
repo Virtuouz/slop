@@ -44,8 +44,9 @@ public final class ArmorTooltip {
     public static List<Component> lines(
             ItemStack stack, HolderLookup.Provider registries, Optional<GearSource> result) {
         List<Component> lines = rollLines(stack, registries, result);
-        ShellTooltip.add(lines, stack, registries, viewer.get());
+        ShellTooltip.add(lines, stack, registries, viewer.get(), ArmorSettings.shown().engine());
         WeightTooltip.add(lines, stack, viewer.get(), ArmorSettings.shown());
+        Outfit.add(lines, stack, registries, viewer.get(), ArmorSettings.shown());
         return lines;
     }
 

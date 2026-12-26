@@ -1,0 +1,10 @@
+{
+  "repair": {
+    "tag": "c:gems/lapis"
+  },
+  "found": 10,
+  "only_with_spells": true,
+  "armor": -0.25,
+  "durability": 0.8,
+  "spell_chance": 0.5
+}

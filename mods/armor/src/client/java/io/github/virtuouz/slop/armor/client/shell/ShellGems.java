@@ -5,7 +5,9 @@ import io.github.virtuouz.slop.armor.client.gem.GemPlace;
 import io.github.virtuouz.slop.armor.client.gem.GemPlace.Part;
 import io.github.virtuouz.slop.armor.client.gem.GemPlaces;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +29,12 @@ public final class ShellGems {
         if (!(stack.getItem() instanceof ShellArmor)) {
             return null;
         }
-        ResourceLocation shell = ShellArmor.fit(stack).shell();
+        var registries = ArmorRegistries.current();
+        if (registries == null) {
+            return null;
+        }
+        // The places are those of the model, whichever piece has it.
+        ResourceLocation shell = Shells.look(registries, ShellArmor.fit(stack));
         int tier = Math.max(1, Armor.tier(stack));
         boolean bone = shell.equals(BONE);
         if (!bone && !shell.equals(RIFT)) {

@@ -1,13 +1,19 @@
 package io.github.virtuouz.slop.armor.impl.shell;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.ArmorConfig;
+import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
+import io.github.virtuouz.slop.armor.impl.Weight;
 import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import io.github.virtuouz.slop.core.api.gear.bench.Benches;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Holder;
@@ -40,6 +46,11 @@ public final class Shells {
     public static final ResourceKey<Registry<Loaded<Lining>>> LININGS =
             ResourceKey.createRegistryKey(SlopArmor.id("lining"));
 
+    public static final ResourceKey<Registry<Loaded<Cut>>> CUTS =
+            ResourceKey.createRegistryKey(SlopArmor.id("cut"));
+    public static final ResourceKey<Registry<Loaded<ShellMaterial>>> MATERIALS =
+            ResourceKey.createRegistryKey(SlopArmor.id("material_family"));
+
     // The tiers follow iron, diamond and netherite: they last and protect as long as those.
     static final int[] DURABILITY = {15, 33, 37};
     private static final List<Holder<ArmorMaterial>> LIKE =
@@ -66,6 +77,7 @@ public final class Shells {
     public static final List<ShellArmor> PIECES = List.of(HELMET, CHESTPLATE, LEGGINGS, BOOTS);
 
     public static final ResourceLocation LINING_TAB = SlopArmor.id("lining");
+    public static final ResourceLocation SHELL_TAB = SlopArmor.id("shell");
 
     private Shells() {}
 
@@ -73,6 +85,8 @@ public final class Shells {
     public static void register() {
         DynamicRegistries.registerSynced(SHELLS, Loaded.codec(Shell.CODEC));
         DynamicRegistries.registerSynced(LININGS, Loaded.codec(Lining.CODEC));
+        DynamicRegistries.registerSynced(CUTS, Loaded.codec(Cut.CODEC));
+        DynamicRegistries.registerSynced(MATERIALS, Loaded.codec(ShellMaterial.CODEC));
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopArmor.id("fit"), Fit.TYPE);
         for (ShellArmor piece : PIECES) {
             Registry.register(
@@ -84,6 +98,7 @@ public final class Shells {
         Linings.register();
         ShellCommand.register();
         Benches.register(LINING_TAB, new LiningTab());
+        Benches.register(SHELL_TAB, new ShellTab());
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {
                     for (ResourceLocation shell : ids(entries.getContext().holders(), SHELLS)) {
@@ -104,6 +119,77 @@ public final class Shells {
         return Loaded.get(registries, LININGS, id);
     }
 
+    public static Optional<Cut> cut(HolderLookup.Provider registries, ResourceLocation id) {
+        return Loaded.get(registries, CUTS, id);
+    }
+
+    public static Optional<ShellMaterial> material(
+            HolderLookup.Provider registries, ResourceLocation id) {
+        return Loaded.get(registries, MATERIALS, id);
+    }
+
+    /** What a pack's author should hear about. */
+    public static void report(HolderLookup.Provider registries, List<String> problems) {
+        Loaded.report(registries, SHELLS, problems);
+        Loaded.report(registries, LININGS, problems);
+        Loaded.report(registries, CUTS, problems);
+        Loaded.report(registries, MATERIALS, problems);
+    }
+
+    /** The model of a piece. Without data for it, the name of its shell or cut. */
+    public static ResourceLocation look(HolderLookup.Provider registries, Fit fit) {
+        return fit.parts()
+                .map(parts ->
+                        cut(registries, parts.cut())
+                                .map(cut -> cut.look(parts.material()))
+                                .orElse(parts.cut()))
+                .orElseGet(() -> {
+                    ResourceLocation id = fit.shell().orElseThrow();
+                    return shell(registries, id).map(Shell::look).orElse(id);
+                });
+    }
+
+    public static Optional<Weight> weight(HolderLookup.Provider registries, Fit fit) {
+        return fit.parts()
+                .map(parts -> cut(registries, parts.cut()).map(Cut::weight))
+                .orElseGet(
+                        () -> fit.shell().flatMap(id -> shell(registries, id)).map(Shell::weight));
+    }
+
+    static Optional<Ingredient> repair(HolderLookup.Provider registries, Fit fit) {
+        return fit.parts()
+                .map(parts -> material(registries, parts.material()).map(ShellMaterial::repair))
+                .orElseGet(
+                        () -> fit.shell().flatMap(id -> shell(registries, id)).map(Shell::repair));
+    }
+
+    /** What the material of this piece gains and pays now. Sets and other armor do neither. */
+    public static ShellMaterial.Trade trade(ItemStack stack) {
+        HolderLookup.Provider registries = ArmorRegistries.current();
+        return registries == null || !(stack.getItem() instanceof ShellArmor)
+                ? ShellMaterial.Trade.NONE
+                : trade(registries, ShellArmor.fit(stack));
+    }
+
+    static ShellMaterial.Trade trade(HolderLookup.Provider registries, Fit fit) {
+        return fit.parts()
+                .flatMap(parts -> material(registries, parts.material()))
+                .map(material -> material.trade(ArmorSpells.exist()))
+                .orElse(ShellMaterial.Trade.NONE);
+    }
+
+    /** What everything somebody wears gains and pays together. */
+    public static ShellMaterial.Trade trade(LivingEntity wearer) {
+        ShellMaterial.Trade sum = ShellMaterial.Trade.NONE;
+        for (ShellArmor piece : PIECES) {
+            ItemStack stack = wearer.getItemBySlot(piece.getEquipmentSlot());
+            if (stack.is(piece)) {
+                sum = sum.and(trade(stack));
+            }
+        }
+        return sum;
+    }
+
     /** All that could be read, in the same order everywhere. */
     static <T> List<ResourceLocation> ids(
             HolderLookup.Provider registries, ResourceKey<Registry<Loaded<T>>> registry) {
@@ -122,6 +208,40 @@ public final class Shells {
         make(stack, tier);
         stack.set(Fit.TYPE, new Fit(shell, lining));
         return stack;
+    }
+
+    /** A new piece that belongs to no set. */
+    public static ItemStack create(
+            HolderLookup.Provider registries,
+            ShellArmor piece,
+            Fit.Parts parts,
+            Optional<ResourceLocation> lining,
+            int tier) {
+        ItemStack stack = new ItemStack(piece);
+        make(stack, tier);
+        dress(registries, stack, new Fit(parts.cut(), parts.material(), lining));
+        return stack;
+    }
+
+    /** For a piece without wear: its shell and lining, and how long that lasts. */
+    private static void dress(HolderLookup.Provider registries, ItemStack stack, Fit fit) {
+        ItemStack plain = stack.copy();
+        // Sets change nothing, so this is what the tier itself is worth.
+        plain.set(Fit.TYPE, Fit.DEFAULT);
+        stack.set(Fit.TYPE, fit);
+        last(registries, plain, stack);
+    }
+
+    /** Works out how long a piece lasts whose material was another one before. */
+    static void last(HolderLookup.Provider registries, ItemStack before, ItemStack after) {
+        double was = trade(registries, ShellArmor.fit(before)).durability();
+        double is = trade(registries, ShellArmor.fit(after)).durability();
+        if (was != is) {
+            // From what the tier is worth, so that swapping back and forth never adds up.
+            int step = Armor.ownTier(after) - 1;
+            int whole = ((ShellArmor) after.getItem()).getType().getDurability(DURABILITY[step]);
+            after.set(DataComponents.MAX_DAMAGE, Math.max(1, (int) Math.round(whole * is)));
+        }
     }
 
     /** Gives the piece what its tier is worth: durability, armor and the rest. */
@@ -161,11 +281,24 @@ public final class Shells {
             return;
         }
         make(stack, tier);
-        Optional<ResourceLocation> shell =
+        List<ResourceLocation> shells = ids(registries, SHELLS);
+        List<ResourceLocation> cuts =
+                ArmorConfig.file().get().freePieces() ? ids(registries, CUTS) : List.of();
+        Optional<Integer> pick =
                 GearRolls.pick(
-                        ids(registries, SHELLS),
-                        id -> shell(registries, id).orElseThrow().found(),
+                        IntStream.range(0, shells.size() + cuts.size()).boxed().toList(),
+                        i ->
+                                i < shells.size()
+                                        ? shell(registries, shells.get(i)).orElseThrow().found()
+                                        : cut(registries, cuts.get(i - shells.size()))
+                                                .orElseThrow()
+                                                .found(),
                         random);
+        if (pick.isPresent() && pick.get() >= shells.size()) {
+            findFree(stack, cuts.get(pick.get() - shells.size()), registries, random);
+            return;
+        }
+        Optional<ResourceLocation> shell = pick.map(shells::get);
         Optional<ResourceLocation> lining =
                 GearRolls.pick(
                         ids(registries, LININGS),
@@ -174,13 +307,41 @@ public final class Shells {
         shell.ifPresent(id -> stack.set(Fit.TYPE, new Fit(id, lining)));
     }
 
-    /** What each shell comes to on somebody, with how many pieces of it they wear. */
+    /** Material and lining go by what the cut and the lining usually come with. */
+    private static void findFree(
+            ItemStack stack,
+            ResourceLocation id,
+            HolderLookup.Provider registries,
+            RandomSource random) {
+        Cut cut = cut(registries, id).orElseThrow();
+        ResourceLocation material =
+                GearRolls.pick(
+                                ids(registries, MATERIALS),
+                                each ->
+                                        Usual.weight(
+                                                material(registries, each).orElseThrow().foundNow(),
+                                                cut.materials(),
+                                                each),
+                                random)
+                        .orElse(MaterialFamily.METAL);
+        Optional<ResourceLocation> lining =
+                GearRolls.pick(
+                        ids(registries, LININGS),
+                        each -> {
+                            Lining found = lining(registries, each).orElseThrow();
+                            return Usual.weight(found.found(), found.materials(), material);
+                        },
+                        random);
+        dress(registries, stack, new Fit(id, material, lining));
+    }
+
+    /** The fixed shells on somebody, with how many pieces of each they wear. */
     public static Map<ResourceLocation, Integer> worn(LivingEntity wearer) {
         Map<ResourceLocation, Integer> worn = new HashMap<>();
         for (ShellArmor piece : PIECES) {
             ItemStack stack = wearer.getItemBySlot(piece.getEquipmentSlot());
             if (stack.is(piece)) {
-                worn.merge(ShellArmor.fit(stack).shell(), 1, Integer::sum);
+                ShellArmor.fit(stack).shell().ifPresent(id -> worn.merge(id, 1, Integer::sum));
             }
         }
         return worn;

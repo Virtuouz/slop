@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.armor.impl.ArmorTooltip;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
+import java.util.Map;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
@@ -17,8 +18,15 @@ import net.minecraft.world.item.crafting.Ingredient;
  * @param material what it is made of, which pays for sewing it in
  * @param cost how much of it that takes
  * @param found how often it comes up in loot, compared with other linings
+ * @param materials what it usually comes with in free pieces, see {@link Usual}
  */
-public record Lining(Does does, double amount, Ingredient material, int cost, int found) {
+public record Lining(
+        Does does,
+        double amount,
+        Ingredient material,
+        int cost,
+        int found,
+        Map<ResourceLocation, Integer> materials) {
     static final Codec<Lining> CODEC =
             DataCodecs.strict(
                     RecordCodecBuilder.create(i ->
@@ -35,13 +43,15 @@ public record Lining(Does does, double amount, Ingredient material, int cost, in
                                                     .forGetter(Lining::cost),
                                             Codec.intRange(0, 1_000_000)
                                                     .optionalFieldOf("found", 10)
-                                                    .forGetter(Lining::found))
+                                                    .forGetter(Lining::found),
+                                            Usual.FIELD.forGetter(Lining::materials))
                                     .apply(i, Lining::new)),
                     "does",
                     "amount",
                     "material",
                     "cost",
-                    "found");
+                    "found",
+                    "materials");
 
     /** What linings can do. The doing is in {@link Linings}. */
     public enum Does implements StringRepresentable {
