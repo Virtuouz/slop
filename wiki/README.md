@@ -139,7 +139,7 @@ says in which file its line is missing:
 ```
 - `roll_cost`: What a roll costs.
 - `bosses.*.health`: One text for several. `*` is any one name, `**` at the end everything below.
-- `slop_bosses possess` (surprise): Only shown after a click.
+- `slop_bosses lives` (surprise): Only shown after a click.
 ```
 
 The first line that fits a setting counts. A line for something that is gone fails the build too.
@@ -177,10 +177,12 @@ node wiki/biome-pictures.mjs <name>             # into wiki/clips/biome/<name>, 
 What players should find out by themselves is only shown after a click. Until then it is in no title,
 no link preview, no list and no search result.
 
-- `spoiler:` as a field hides a whole page, a boss, an ability or an item. A teaser may follow, such
-  as `spoiler: Someone who wanders`.
+- `spoiler:` as a field hides a whole page, a boss, an ability, a trim or an item. A teaser may
+  follow, such as `spoiler: After the last boss`.
 - `spoilers.json` lists issues that are hidden, and words that may nowhere be read without a click. An
   issue with such a word in its title is hidden too, also a new one.
+- `KEPT` in `lib/site.mjs` leaves out looks that players never meet, such as Bula's pristine model.
+  His worn model and its stages appear on his page like any other boss's.
 
 The build searches the whole site for those words and for the names of hidden pages, bosses and items,
 and fails if it finds one. It doesn't search for the names of hidden abilities, as they are often

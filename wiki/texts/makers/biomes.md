@@ -57,7 +57,7 @@ Here is the day list from a test. The two monsters can appear in sunlight. The u
 
 {{example mods/biomes/src/gametest/resources/data/slop_biomes_test/slop_biomes/life/residents.json#families}}
 
-The optional `boss` is an entity id. A wandering boss prefers land that names it when choosing among possible places. It can still come elsewhere and the chance of a visit stays the same. These preferences need no other mod to load.
+The optional `boss` is an entity id. Set it to `slop_bosses:bula` and [Bula](/bosses/bula/) favors this land when choosing where to appear. He can still come elsewhere and the chance of a visit stays the same. These preferences need no other mod to load.
 
 ### Where it is
 `location` has an entry for each dimension. `instead_of` names the game's biomes whose place it may take. Then there are two kinds:
