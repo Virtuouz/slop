@@ -2,7 +2,7 @@
   "still": "nun_ember.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast",
     "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json",
@@ -12,6 +12,6 @@
   ],
   "fingerprint": "124520c0f3cb05e8",
   "video": "nun_ember.mp4",
-  "asset": "morwenna-nun_ember-731db09c.mp4",
-  "sha256": "731db09c54471d7e3348a57f39b1280e0d6be4f7889d45a9106145a99c4d8de3"
+  "asset": "morwenna-nun_ember-1e952190.mp4",
+  "sha256": "1e9521904cb003ad530837ca1c32933a38da781906ea44265421c88c99429a39"
 }

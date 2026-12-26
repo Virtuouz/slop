@@ -323,14 +323,27 @@ For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|righ
 
 She is slow and solemn and never walks after anyone.
 
-**The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves
-one hand after the other, one wave every 0.8 seconds for about 10 seconds, turning a little so that
-her target is on the side of the waving hand. Each wave marks a circle on the ground, and one beat
-later a pillar of black flame with a red-orange rim stands there. The waves go around among the players, in turn at their
-place and where they are heading. A last wave of both hands makes a ring around her, and she stands
-spent for a moment. Below a third of her health the beat quickens toward the end and each wave calls
-two. The pillars hurt and set on fire but leave the blocks alone; fire resistance takes most of the
-harm and not all. A weak state or her death breaks the dance off.
+**The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves one
+hand after the other, one wave every 0.8 seconds for about 10 seconds, turning a little so that one of
+the players is on the side of the waving hand. Each wave marks a circle for every player in the fight,
+in turn at their place and where they are heading, and one beat later a pillar of black flame with a
+red-orange rim stands there. Whoever stands right beside another shares a circle. Below a third of her
+health the beat quickens toward the end, and each wave calls a second pillar near each player; with
+several players only where a way between the pillars stays free. The pillars hurt and set on fire but
+leave the blocks alone; fire resistance takes most of the harm and not all. A weak state or her death
+breaks the dance off.
+
+**The rings of fire.** A last wave of both hands ends the dance, and she stands spent for a moment.
+Meanwhile rings of black flame spread from her, a little faster than a player sprints: each is 4 blocks
+wide and right outside the last, and one burns every 0.65 seconds, up to 24 blocks away. Each lies on
+the ground between two bright borders for 1.4 seconds and turns black from the inside until it burns,
+for 0.2 seconds. Then its ground is safe, and the way out is **inward**, over what has just burnt: up to
+the border, wait, and across. The warning is a lead, though: whoever sprints straight out within a
+quarter of a second is caught only from within 3 blocks of her, and from farther out gets past the last
+ring just ahead of it. Within 4 blocks of her none of them burns. They follow the land up and down 3
+blocks, go on behind walls and over holes, and hit up to 5 blocks over the ground. Each hits once, and
+spares whoever the one before it has hit. They stay when she leaves through her pool, and go out when
+she falls weak or dies.
 
 **Into the pool.** When players stay within 7 blocks of her for 4 seconds, or take much of her
 health from there, she sinks into her pool and rises from a second one 10 to 16 blocks from the
@@ -339,11 +352,14 @@ between. The pool she left holds and drowns whoever stands in it for 4 seconds, 
 third of her health, further pools open with the true one: she is the one that comes up with her sun.
 She looks for flat, dry ground 9 blocks wide; failing that, 7 wide with one block of difference, then
 5 wide with two, where her pool is drawn smaller. Never over lava or a drop. With nowhere to go she
-stays, and pillars close around her instead.
+stays and sends out the same rings, but the first one burns the ground at her feet: step out of it, and
+in again before the next.
 
 **The three nuns.** They kneel at the foot of her gown and are creatures of their own: a few good
 hits fell one, her light goes out and her cloak stays. No drops and no experience. Only one casts at
-a time, and none while Morwenna dances.
+a time, and none while Morwenna dances. Each stays at her place as if she were fixed to Morwenna: she
+turns with her, sinks into the pool and rises with her, and nothing pushes her away. In front of a
+wall she comes closer. A small bar over her head shows her health, and goes with the hud (F1).
 
 | Nun | Spell | Against it |
 | --- | --- | --- |
@@ -353,8 +369,8 @@ a time, and none while Morwenna dances.
 
 A nun who has lain for 10 seconds is raised: Morwenna draws her cloak up for 3 seconds, and enough
 damage breaks it off. The nun comes back with half her health. No more often than every 25 seconds;
-below a third of her health all the fallen at once. When she leaves through her pool they follow on
-their knees. They die with her.
+below a third of her health all the fallen at once. A cloak stays at its place beside her too, also
+through the pool, and waits while she turns to raise it. They die with her.
 
 **Changing her numbers.** They are in `data/slop_bosses/boss_fight/morwenna.json`, for the engine under
 [Attacks](#attacks). A server's owner changes them in `config/slop_bosses/fights/morwenna.json`, with
@@ -368,7 +384,8 @@ only what is different, and a data pack in a file of the same name as ours:
 | --- | --- |
 | `attacks.dance` | The dance. `range` is how near her target is; `phases.1.pause_seconds` is the pause after it, `first_pause_seconds` the one after her arrival |
 | `attacks.teleport` | Into the pool. `cooldown_seconds` counts from when she begins to sink |
-| `attacks.answer` | The pillars that close around her, with a `pillar` of their own. It shares the rest of `teleport` |
+| `attacks.answer` | The rings when she can't leave, with `rings` of their own. It shares the rest of `teleport` |
+| `rings` of both | `start` (from her to the first; 0 burns her feet too), `width`, `reach`, `height`, `warn_seconds` that each is marked before it burns, `beat_seconds` from one to the next, `burn_seconds`, `damage`, `fire_seconds`, `fire_resistant_share`. `width` divided by `beat_seconds` is how fast they travel: a player walks 4.3 blocks a second and sprints 5.6 |
 | `attacks.revive` | Raising the fallen. When is in `boss.nuns.revive_delay_seconds` |
 | `boss` | `close_range`, `close_seconds` and `close_damage_share`: what makes her leave. `nuns`: their spells |
 
@@ -376,9 +393,10 @@ only what is different, and a data pack in a file of the same name as ours:
 `dance` shows the last row's.
 
 These numbers were in `config/slop_bosses.json` under `morwenna` before. **What was changed there still
-counts**, over data packs and under `config/slop_bosses/fights/morwenna.json`. A number that is still
-as it came doesn't. Changes to the pillar count for the dance and the answer. New configs
-don't have that part any more, and it can be deleted once nothing in it is needed.
+counts**, over data packs and under `config/slop_bosses/fights/morwenna.json`. A number that is still as
+it came doesn't. The pillar's `damage`, `fire_seconds` and `fire_resistant_share` count for the rings
+too; `ring_radius`, `ring_pillars` and `answer_radius` have no meaning any more. New configs don't have
+that part any more, and it can be deleted once nothing in it is needed.
 
 The nuns' health and turns, and how long raising takes, stay in `config/slop_bosses.json` under
 `followers`: `morwenna`, `nun_ember`, `nun_chain` and `nun_veil`.
@@ -878,7 +896,10 @@ back. `/slop_bosses followers` lists those of the nearest boss, and `followers d
 To add a follower kind:
 
 1. **Its line in `follower/FollowerKinds`:** name, boss, size, `DEAD` or `AWAY`, how long it takes
-   to fall and to rise, how near it stays, its `Look`s and its places beside the boss.
+   to fall and to rise, how near it stays, its `Look`s and its places beside the boss. One that is
+   `fixed` never leaves its place: it turns and jumps with the boss, and `followers().sink(down, up)` takes it
+   down with a boss that sinks away. With `bar` players see its health over its head,
+   and one that is `firstLifeOnly` isn't there in a later [life](#lives-and-forms) of the boss.
 2. **Its numbers** in `follower/FollowerConfig`: a `FollowerSettings` field, and a `TroopSettings`
    field if it is the boss's first. In the file they are under `followers`.
 3. **What it does:** a subclass of `FollowerBehavior`. Ask `takeTurn` before an attack, so that
