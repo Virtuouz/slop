@@ -26,7 +26,7 @@ HERE, ROOT, GROUND = film.HERE, film.ROOT, film.GROUND
 WIDTH, HEIGHT = 960, 540
 CLIPS = ROOT / "wiki/clips"
 OUT = ROOT / "testbed/build/film/wiki"
-STILL_BYTES = 60_000  # All of them together stay under 10 MB in the repository.
+STILL_BYTES = 32_000  # All of them together stay under 10 MB in the repository.
 # How much of the end is drawn over the beginning, so that a clip repeats without a jump.
 BLEND = 0.4
 # How long one start of the game films, and what each entry takes besides its film, in seconds.
@@ -311,7 +311,7 @@ def picture(entry):
         sys.exit(f"{entry['id']}: say in wiki.json at which second its picture is: \"still\"")
     target = CLIPS / f"{entry['id']}.webp"
     target.parent.mkdir(parents=True, exist_ok=True)
-    for quality in range(88, 30, -6):
+    for quality in range(88, 44, -6):
         run("-ss", entry["still"], "-i", OUT / f"{entry['id']}.mkv", "-frames:v", 1, "-c:v", "libwebp", "-quality", quality, "-compression_level", 6, target)
         if target.stat().st_size <= STILL_BYTES:
             break

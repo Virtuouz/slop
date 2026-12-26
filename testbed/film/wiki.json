@@ -199,7 +199,7 @@
       "rune_arrow": {"away": 4.5, "ticks": 90, "camera": {"turn": 64, "lift": 10, "far": 5.0, "at": [0, 1.1, 2.9]}, "still": 1.85, "clip": [-0.4, 3.0]}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton iron unsteady_magic", "type": "skeleton", "height": 2.5, "model": "skeleton/skeleton_iron", "code": "SkeletonAbilities", "entries": {
-      "unsteady_magic": {"away": 4.5, "ticks": 130, "start": {"60": ["damage {actor} 2 player_attack by @p"]}, "camera": {"turn": 64, "lift": 10, "far": 5.0, "at": [0, 1.1, 2.9]}}
+      "unsteady_magic": {"away": 4.5, "awake": 40, "ticks": 130, "start": {"26": ["damage {actor} 1 player_attack by @p"], "41": ["damage {actor} 1 player_attack by @p"], "56": ["damage {actor} 1 player_attack by @p"], "71": ["damage {actor} 1 player_attack by @p"]}, "camera": {"turn": 64, "lift": 10, "far": 5.0, "at": [0, 1.1, 2.9]}}
     } },
     { "wiki": "skeleton", "arena": "crypt", "spawn": "affix spawn skeleton diamond rune_circle", "type": "skeleton", "height": 3, "model": "skeleton/skeleton_diamond", "code": "SkeletonAbilities", "entries": {
       "rune_circle": {"away": 4.5, "ticks": 110, "camera": {"turn": 64, "lift": 10, "far": 5.2, "at": [0, 1.3, 2.9]}, "still": 1.95, "clip": [-0.4, 4.6]}
@@ -232,7 +232,7 @@
       "undertow": {"away": 5.0, "ticks": 100, "still": 1.9, "clip": [-0.3, 3.7]}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch iron curse_touch", "type": "witch", "height": 2.7, "model": "witch/witch_iron", "code": "WitchAbilities", "entries": {
-      "curse_touch": {"away": 4.5, "awake": 50, "ticks": 170, "start": {}, "animation": "idle"}
+      "curse_touch": {"away": 4.5, "awake": 50, "ticks": 170, "start": {}, "animation": "idle", "still": 0.95, "clip": [0.2, 3.3]}
     } },
     { "wiki": "witch", "arena": "bog", "spawn": "affix spawn witch iron lesser_hex", "type": "witch", "height": 2.7, "model": "witch/witch_iron", "code": "WitchAbilities", "entries": {
       "lesser_hex": {"away": 4.5, "ticks": 90, "camera": {"turn": 64, "lift": 10, "far": 5.1, "at": [0, 1.1, 2.9]}, "still": 1.9, "clip": [-0.3, 3.2]}
@@ -265,7 +265,7 @@
       "storm": {"away": 4.5, "ticks": 110, "start": {}, "class": "ActionKeywords", "awake": 215, "camera": {"turn": 64, "lift": 7, "far": 5.4, "at": [0, 1.4, 2.7]}}
     } },
     { "wiki": "keywords", "arena": "forge", "spawn": "affix spawn zombie iron detonation", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "ActionKeywords", "entries": {
-      "detonation": {"away": 3, "ticks": 90, "start": {"6": ["damage {actor} 1000 player_attack by @p"]}, "class": "ActionKeywords", "camera": {"turn": 66, "lift": 10, "far": 5.2, "at": [0, 1.1, 1.5]}}
+      "detonation": {"away": 3, "ticks": 90, "start": {"6": ["damage {actor} 1000 player_attack by @p"]}, "class": "ActionKeywords", "camera": {"turn": 66, "lift": 10, "far": 5.2, "at": [0, 1.1, 1.5]}, "still": 1.88, "clip": [-0.4, 3.0]}
     } },
     { "wiki": "keywords", "arena": "den", "spawn": "affix spawn spider iron levitation", "type": "spider", "height": 1.6, "model": "spider/spider_iron", "code": "HitKeywords", "entries": {
       "levitation": {"away": 1.8, "ticks": 110, "start": {"4": ["damage {actor} 1 player_attack by @p"]}, "class": "HitKeywords", "camera": {"turn": 66, "lift": 4, "far": 6.4, "at": [0, 2, 1.2]}}
@@ -274,7 +274,7 @@
       "horde": {"away": 4.5, "ticks": 80, "start": {"8": ["damage {actor} 1 player_attack by @p"]}, "camera": {"turn": 50, "lift": 14, "far": 6, "at": [0, 1.1, 1.6]}}
     } },
     { "wiki": "keywords", "arena": "bog", "spawn": "affix spawn creeper iron miasma", "type": "creeper", "height": 2.2, "model": "creeper/creeper_iron", "code": "UndeadKeywords", "entries": {
-      "miasma": {"away": 3.5, "ticks": 130, "start": {"4": ["data merge entity {actor} {ignited:1b}"]}, "camera": {"turn": 66, "lift": 10, "far": 5.6, "at": [0, 1.1, 1.8]}}
+      "miasma": {"away": 3.5, "ticks": 130, "start": {"4": ["data merge entity {actor} {ignited:1b}"]}, "camera": {"turn": 66, "lift": 10, "far": 5.6, "at": [0, 1.1, 1.8]}, "still": 4.2, "clip": [0.5, 5.2]}
     } },
     { "wiki": "keywords", "arena": "den", "spawn": "affix spawn spider iron broodmother", "type": "spider", "height": 1.6, "model": "spider/spider_iron", "code": "WildKeywords", "entries": {
       "broodmother": {"away": 4.5, "ticks": 110, "start": {"4": ["damage {actor} 1 player_attack by @p"]}, "class": "WildKeywords", "camera": {"turn": 60, "lift": 14, "far": 6, "at": [0, 0.8, 1.8]}}
@@ -307,7 +307,7 @@
       "ascended": {"away": 10, "ticks": 70, "start": {}, "camera": {"turn": 78, "lift": 10, "far": 10.5, "at": [0, 2.4, 6]}}
     } },
     { "wiki": "keywords", "arena": "grave", "spawn": "affix spawn zombie netherite ancient undying", "type": "zombie", "height": 3.8, "model": "zombie/zombie_netherite", "code": "MinibossEndingKeywords", "entries": {
-      "undying": {"away": 5, "ticks": 90, "start": {"10": ["data merge entity {actor} {Health:1f}", "damage {actor} 1000 player_attack by @p"]}}
+      "undying": {"away": 5, "ticks": 90, "start": {"10": ["data merge entity {actor} {Health:1f}", "damage {actor} 1000 player_attack by @p"]}, "still": 1.55, "clip": [0.0, 3.7]}
     } },
     { "wiki": "keywords", "arena": "grave", "spawn": "affix spawn zombie netherite ancient warlord", "type": "zombie", "height": 3.8, "model": "zombie/zombie_netherite", "code": "MinibossEndingKeywords", "entries": {
       "warlord": {"away": 6, "ticks": 90, "start": {}, "camera": {"turn": 30, "lift": 14, "far": 9.5, "at": [0, 1.6, 1]}}

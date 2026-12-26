@@ -1,0 +1,15 @@
+{
+  "still": "detonation.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ActionKeywords.java#ActionKeywords"
+  ],
+  "fingerprint": "6f928b4a1abf4658",
+  "video": "detonation.mp4",
+  "asset": "keywords-detonation-c05524c6.mp4",
+  "sha256": "c05524c6072ee48259e8f82838d0ff1db189ef21a6348cea4a8522d3b6a6f430"
+}

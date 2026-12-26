@@ -1,0 +1,15 @@
+{
+  "still": "undying.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/MinibossEndingKeywords.java#Undying"
+  ],
+  "fingerprint": "4b4e33dd8634bf2c",
+  "video": "undying.mp4",
+  "asset": "keywords-undying-9ed439d3.mp4",
+  "sha256": "9ed439d3b3775d2dd49494eb38c10e89a4f2cc60ebd065c5578db41495a2fb77"
+}

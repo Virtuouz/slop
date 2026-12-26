@@ -1,0 +1,16 @@
+{
+  "still": "curse_touch.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_iron.animation.json#animations/idle",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WitchAbilities.java#CurseTouch"
+  ],
+  "fingerprint": "2bde1891d44f1970",
+  "video": "curse_touch.mp4",
+  "asset": "witch-curse_touch-a0325f51.mp4",
+  "sha256": "a0325f51b0fd6942347828e32322441d39af4873548c7f889ac71663b55e10eb"
+}
