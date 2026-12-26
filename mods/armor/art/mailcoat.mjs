@@ -21,9 +21,9 @@ const coat = (material) => (form, slim) => {
     const belt = strip(strap(form)), best = t5 && metal ? gold() : arcane && t3 ? light : S;
     m.piece = 'helmet';
     // The hood, wider below, where it lies on the shoulders.
-    m.box(h, [0, 28.6, 4.4], [9.2, 8.4, 0.9], M).box(h, [0, 24.6, 4.7], [9.6, 2.4, 1.1], M, { rot: [-10, 0, 0] });
+    m.box(h, [0, 28.2, 4.4], [9.2, 7.8, 0.9], M).box(h, [0, 24.6, 4.7], [9.6, 2.4, 1.1], M, { rot: [-10, 0, 0] });
     for (const s of [1, -1]) {
-        m.box(h, [4.5 * s, 28.6, 0.1], [0.9, 8.4, 8.8], M).box(h, [4.8 * s, 24.7, 0.1], [1, 2.3, 9.2], M, { rot: [0, 0, 9 * s] });
+        m.box(h, [4.5 * s, 28.2, 0.1], [0.9, 7.8, 8.8], M).box(h, [4.8 * s, 24.7, 0.1], [1, 2.3, 9.2], M, { rot: [0, 0, 9 * s] });
         if (!t5) m.box(h, [3.6 * s, 27.9, -4.5], [1.7, 7.4, 0.8], M);
     }
     helmet();
@@ -37,7 +37,7 @@ const coat = (material) => (form, slim) => {
     function helmet() {
         if (!t2) {
             // A small round cap over it.
-            m.box(h, [0, 31.8, 0], [9.7, 1.2, 9.7], S, T).box(h, [0, 33, 0], [8.4, 1.4, 8.4], S, T).box(h, [0, 34.2, 0], [5.6, 1.1, 5.6], S);
+            m.box(h, [0, 31.8, 0], [10.1, 1.2, 10.1], S, T).box(h, [0, 33, 0], [8.4, 1.4, 8.4], S, T).box(h, [0, 34.2, 0], [5.6, 1.1, 5.6], S);
             return;
         }
         // Steps that draw in to a point, higher with every rarity. In bone they are rings, in arcane they come apart.
