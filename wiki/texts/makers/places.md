@@ -26,6 +26,17 @@ A place is not a building but a recipe: which rooms it needs, how they hang toge
 
 {{example mods/poi/src/gametest/resources/outside/slop_poi/style/timber.json#outside}}
 
+### What happened to it
+In `histories`, choose from `slop_poi:abandoned`, `slop_poi:burned` and `slop_poi:occupied`. The engine furnishes the house and walks it before it does any damage. Then it walks the damaged rooms again. A player must still be able to reach every room and get out.
+
+{{example mods/poi/src/test/resources/history/data/review/slop_poi/poi/house.json#histories}}
+
+Here `review:whole` is the undamaged house from the picture pack. To make your own history, give it a `history/<name>.json` file. Keep the `kind` and change the severity, lights, mobs or loot. In a damaged house the history's lists take precedence over the room's when present and nonempty. A file without `kind` keeps the old behavior.
+
+In the timber style above, white terracotta, packed mud and mud bricks act as plaster. On an abandoned house the plaster wears away in patches between the posts. A log from the style's `support` blocks can span a gap in the roof if both ends have something to rest on.
+
+{{example mods/poi/src/main/resources/data/slop_poi/slop_poi/history/burned.json}}
+
 ### One plan of such a recipe
 {{place keep}}
 
