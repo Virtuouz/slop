@@ -42,11 +42,26 @@ import software.bernie.geckolib.util.RenderUtil;
  * <p>Only loaded with GeckoLib.
  */
 public final class CelophaneFace {
-    private static final ResourceLocation MODEL = SlopBosses.id("geo/entity/celophane.geo.json");
-    private static final ResourceLocation TEXTURE = SlopBosses.id("textures/entity/celophane.png");
-    // Her texture once more, for the sky alone: once she has been seen herself, GeckoLib has cut
-    // what glows out of the one her model wears, her face with it.
-    private static final ResourceLocation WHOLE = SlopBosses.id("celophane_face_texture");
+    /**
+     * The head of one of her forms.
+     *
+     * @param whole her texture once more, for the sky alone: once she has been seen herself,
+     *     GeckoLib has cut what glows out of the one her model wears, her face with it
+     * @param parted how far the halves of her face are swung open at rest, in degrees
+     */
+    private record Head(
+            ResourceLocation model,
+            ResourceLocation texture,
+            ResourceLocation whole,
+            float parted) {
+        static Head of(String name, float parted) {
+            return new Head(
+                    SlopBosses.id("geo/entity/" + name + ".geo.json"),
+                    SlopBosses.id("textures/entity/" + name + ".png"),
+                    SlopBosses.id(name + "_face_texture"),
+                    parted);
+        }
+    }
 
     // In blocks of her model: the head's pivot, the middle of her face and how far it reaches
     // ahead of the pivot.
@@ -84,14 +99,20 @@ public final class CelophaneFace {
     private CelophaneFace() {}
 
     public static void register() {
-        SkyLayers.register(SlopBosses.id("celophane_face"), frame -> render(frame, LOOKS));
-        SkyLayers.register(
-                SlopBosses.id("celophane_face_strikes"), frame -> render(frame, STRIKES));
+        register("celophane_face", Head.of("celophane", 0));
+        // The swings are those of art/scripts/celophane_rig.mjs.
+        register("celophane_face_veil", Head.of("celophane_veil", 3));
+        register("celophane_face_cosmos", Head.of("celophane_cosmos", 13));
     }
 
-    private static void render(SkyLayers.Frame frame, Timing timing) {
+    private static void register(String layer, Head of) {
+        SkyLayers.register(SlopBosses.id(layer), frame -> render(frame, LOOKS, of));
+        SkyLayers.register(SlopBosses.id(layer + "_strikes"), frame -> render(frame, STRIKES, of));
+    }
+
+    private static void render(SkyLayers.Frame frame, Timing timing, Head of) {
         float time = frame.seconds();
-        BakedGeoModel model = GeckoLibCache.getBakedModels().get(MODEL);
+        BakedGeoModel model = GeckoLibCache.getBakedModels().get(of.model);
         if (model == null || time >= timing.gone) {
             return;
         }
@@ -164,11 +185,11 @@ public final class CelophaneFace {
         BufferBuilder buffer =
                 Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        bone(buffer, pose, head, light, bright, -eyes * 1.4F / 16, open);
+        bone(buffer, pose, head, light, bright, -eyes * 1.4F / 16, open, of.parted);
         MeshData mesh = buffer.build();
         if (mesh != null) {
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-            RenderSystem.setShaderTexture(0, texture());
+            RenderSystem.setShaderTexture(0, texture(of));
             BufferUploader.drawWithShader(mesh);
         }
         if (beam != null) {
@@ -320,12 +341,12 @@ public final class CelophaneFace {
         buffer.addVertex(at, x * to + dx, y * to + dy, z).setColor(gone);
     }
 
-    private static int texture() {
+    private static int texture(Head of) {
         TextureManager textures = Minecraft.getInstance().getTextureManager();
-        if (textures.getTexture(WHOLE, null) == null) {
-            textures.register(WHOLE, new SimpleTexture(TEXTURE));
+        if (textures.getTexture(of.whole, null) == null) {
+            textures.register(of.whole, new SimpleTexture(of.texture));
         }
-        return textures.getTexture(WHOLE).getId();
+        return textures.getTexture(of.whole).getId();
     }
 
     /** Where the head is turned: from one look to the next, and at last to whom it has found. */
@@ -353,7 +374,8 @@ public final class CelophaneFace {
             Vector3f light,
             float bright,
             float eyes,
-            float open) {
+            float open,
+            float parted) {
         String name = bone.getName();
         if (open > 0.03F && name.equals("crack_line")) {
             return;
@@ -361,11 +383,11 @@ public final class CelophaneFace {
         pose.pushPose();
         if (name.startsWith("eye_")) {
             pose.translate(eyes, 0, 0);
-        } else if (open > 0 && name.startsWith("face_")) {
+        } else if (open + parted > 0 && name.startsWith("face_")) {
             int side = name.equals("face_left") ? -1 : 1;
             pose.translate(-side * (0.8F * Math.min(1, open * 4) + 2.7F * open) / 16, 0, 0);
             RenderUtil.translateToPivotPoint(pose, bone);
-            pose.mulPose(Axis.YP.rotationDegrees(-side * SWING * open));
+            pose.mulPose(Axis.YP.rotationDegrees(-side * (parted + SWING * open)));
             RenderUtil.translateAwayFromPivotPoint(pose, bone);
         } else if (open > 0 && name.equals("nose")) {
             // It stands out from its half and would swing over the light.
@@ -375,7 +397,7 @@ public final class CelophaneFace {
             cube(buffer, pose, cube, light, bright);
         }
         for (GeoBone child : bone.getChildBones()) {
-            bone(buffer, pose, child, light, bright, eyes, open);
+            bone(buffer, pose, child, light, bright, eyes, open, parted);
         }
         pose.popPose();
     }

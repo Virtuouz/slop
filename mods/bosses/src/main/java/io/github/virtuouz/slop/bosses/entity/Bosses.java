@@ -140,6 +140,10 @@ public final class Bosses {
                                     Map.of(
                                             "",
                                             Look.of("celophane"),
+                                            "veil",
+                                            Look.of("celophane_veil"),
+                                            "cosmos",
+                                            Look.of("celophane_cosmos"),
                                             "arm",
                                             Look.of("celophane_arm").textured("celophane")),
                                     5,

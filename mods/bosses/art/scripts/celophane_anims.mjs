@@ -10,6 +10,7 @@
 import{doomClips}from'./celophane_doom.mjs';
 import{lightningClips}from'./celophane_lightning.mjs';
 import{moveClips}from'./celophane_moves.mjs';
+import{passageClips}from'./celophane_passage.mjs';
 import{h2,add,sub,mul,dot,unit,cross,lerp,ease,angles,euler,mm,T,mv,frame,turn}from'./celophane_lib.mjs';
 
 /** Leaves out the samples that playing straight from the one before to a later one gives anyway. */
@@ -31,7 +32,14 @@ export function clip(m,len,loop,pose,rate=20){const N=Math.ceil(len*rate-1e-6),k
 const spinAbout=(axis,deg)=>{const[x,y,z]=unit(axis),c=Math.cos(deg*Math.PI/180),s=Math.sin(deg*Math.PI/180),C=1-c;
  return[[c+x*x*C,x*y*C-z*s,x*z*C+y*s],[y*x*C+z*s,c+y*y*C,y*z*C-x*s],[z*x*C-y*s,z*y*C+x*s,c+z*z*C]]};
 
-export function animate(m,{ARM,CHAINS}){
+/**
+ * All her clips, for her model of today and, with a form, for those of her further forms (celophane_rig.mjs). form: bow(now,
+ * u, b, tools), what else kneels or lies down when she bows, hips: how far they are
+ * turned then; idle, always: more keys by bone. A form has these clips too:
+ *  rise, descend            up into the sky, and down out of it
+ *  false_death              she closes her eyes and comes apart, as if that were all
+ */
+export function animate(m,{ARM,CHAINS,form}){
  const SIDES=[[-1,'left'],[1,'right']];
  const P=b=>m.bones.find(q=>q.name==b),at=(b,p)=>{const M=m.matrix(P(b));return[0,1,2].map(i=>M[i*4]*p[0]+M[i*4+1]*p[1]+M[i*4+2]*p[2]+M[i*4+3])};
  const G=b=>{const M=m.matrix(P(b));return[0,1,2].map(i=>[M[i*4],M[i*4+1],M[i*4+2]])};
@@ -84,7 +92,7 @@ export function animate(m,{ARM,CHAINS}){
  // her face upright to the players with the chin a little over one block up, where a sword reaches it
  const UNIT=16/3,CHIN=[0,168.6,-7.4],CHIN_Y=1.25*UNIT;
  const bodyPose=(u,b)=>{const now={float:{p:[0,0,0]}};
-  for(const[bone,pitch,breathe]of[['hips',-38,0],['torso',-88,-.8],['neck',-96,1],['head',-2,.8]])set(now,bone,euler([pitch+breathe*b,0,0]),u);return now};
+  for(const[bone,pitch,breathe]of[['hips',form?.hips??-38,0],['torso',-88,-.8],['neck',-96,1],['head',-2,.8]])set(now,bone,euler([pitch+breathe*b,0,0]),u);return now};
  /** How far she has to come down, in units, for the chin to be at its height. */
  const DOWN=(()=>{const now=bodyPose(1,0);m.pose=now;const y=at('head',CHIN)[1];return CHIN_Y-y})();
  /** Where elbows and wrists end: forearms flat on the ground beside her face. */
@@ -107,6 +115,7 @@ export function animate(m,{ARM,CHAINS}){
   m.pose=now;const c=at('hips',P('hips').pivot);layAll(now,ease(Math.min(1,u*1.5)),c);
   // the outer lengths of the gown go under the pooled cloth, which carries on where they end
   if(u>.7)for(const k of CHAINS)if(k.bones.length==4)sc(now,k.bones[2],0);
+  form?.bow?.(now,u,b,{set,R,mv_,sc,at,P,m});
   return now}
  const weak_down=clip(m,2.5,'hold',t=>bowPose(ease(t/2.5)),10),weak=clip(m,4,'loop',t=>bowPose(1,t/2*2*Math.PI),10),weak_up=clip(m,2.5,'hold',t=>bowPose(ease(1-t/2.5)),10);
 
@@ -141,6 +150,7 @@ export function animate(m,{ARM,CHAINS}){
 
  // ---- death: in under a second the whole of her comes apart into stars, from the outside in; the light in her opened
  // face is the last to be seen, and goes out. Nothing shrinks as a whole.
+ let apart;
  const death=(()=>{const end=()=>still(5),HEADPARTS=/^(head_skin|face_left|face_right|nose|lids|eye_left|eye_right)$/,LIGHT=/^(heart|spark|mote\d+)$|^(extra_|light_|spark_)/,GOES=.64;
   const world=(b,p)=>{const M_=m.matrix(b);return[0,1,2].map(i=>M_[i*4]*p[0]+M_[i*4+1]*p[1]+M_[i*4+2]*p[2]+M_[i*4+3])};
   const parts=m.bones.filter(b=>b.cubes.length&&!LIGHT.test(b.name)&&b.name!='pool'&&b.name!='crack_line');
@@ -155,7 +165,7 @@ export function animate(m,{ARM,CHAINS}){
   const stars=motes.map((b,i)=>{const{pt,t}=all[Math.floor((i+.5)/motes.length*all.length)],away=unit(add(sub(pt,face),[(h2(i,1)-.5)*30,h2(i,2)*20,(h2(i,3)-.5)*30]));
    return{b,pt,t,v:add(mul(away,26+h2(i,4)*26),[0,16,0]),life:Math.min(.2+h2(i,5)*.12,.8-t)}});
   m.pose=null;
-  return clip(m,.9,'hold',t=>{const now=end();
+  apart=t=>{const now=end();
    for(const q of info)sc(now,q.b.name,t<T_[q.b.name]?1:0);
    for(const b of m.bones)if(/^(extra_|light_|spark_)/.test(b.name))sc(now,b.name,0);
    for(const s of stars){const a=(t-s.t)/s.life,on=a>=0&&a<1;sc(now,s.b.name,on?(a<.6?1.6-a:Math.max(0,(1-a)*2.5)):0);
@@ -164,7 +174,8 @@ export function animate(m,{ARM,CHAINS}){
    // the light in her face: by itself once the face is gone, it flares once and goes out
    sc(now,'heart',t<GOES?1:0);
    if(t>=GOES){now.spark={p:[0,0,-6],s:t<.72?1+.35*ease((t-GOES)/.08):Math.max(0,1.35*(1-ease((t-.72)/.17)))}}
-   return now},40)})();
+   return now};
+  return clip(m,.9,'hold',apart,40)})();
 
  m.pose=null;
  const{clips:lightning,kit}=lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip});
@@ -173,8 +184,11 @@ export function animate(m,{ARM,CHAINS}){
  m.pose=null;
  const doom=doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,kit});
  m.pose=null;
+ Object.assign(idle,form?.idle);Object.assign(always,form?.always);
+ const passage=form?passageClips({m,ARM,CHAINS,kit,G,set,R,mv_,sc,clip,flare,still,apart}):{};
+ m.pose=null;
  // the bow without the way down into it, for after doom_broken
- const all={...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,...moves,...lightning,spawn,face_open,farewell,death};
+ const all={...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,...moves,...lightning,spawn,face_open,farewell,death,...passage};
  // what comes after her lightning lets go of what she pointed at, and blends out of it. Flinches play on top of it
  for(const[k,c]of Object.entries(all))if(!/^(lightning|always)|hurt/.test(k))c.keys={...c.keys,aim_left:{p:[[0,[0,0,0]]]},aim_right:{p:[[0,[0,0,0]]]}};
  // the arm that rests during her lightning still has to be told so, or it would jump out of standing. Her head stays free

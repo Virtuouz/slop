@@ -127,7 +127,7 @@ const veil=(sheer=1)=>(s0,s1,seed)=>(f,W,H)=>{if(f!='north'&&f!='south')return()
 /** A ray that thins out to a point. */
 const ray=(a=WHITE,b=LILAC,point=1)=>(s0,s1,seed)=>(f,W,H)=>{if(f!='north'&&f!='south')return()=>CLEAR;return(x,y)=>{const t=s0+(s1-s0)*y/H,d=Math.abs(x-W/2)/(W/2),e=point?1-t:1;if(d>e)return CLEAR;if(t>.35&&h2(FL(x*1.5)+seed*5,FL((y+s0*90)/2))<(t-.35)*.9)return CLEAR;return[...mix(d<e*.4?WHITE:a,b,t*.85+d*.2),1]}};
 
-export const KIT={night,light,gold,flatStar,veil,ray,hair,negative,lit,radiant,seam,toned,nightHand,lightHand,placed,h3,NEB,Form};
+export const KIT={night,light,gold,flatStar,veil,ray,hair,negative,lit,radiant,seam,toned,nightHand,lightHand,placed,h3,NEB,Form,lum,plain,CLEAR};
 /** Neck, shoulders and trunk, one leg that hangs and one with its knee a little raised. slim: how much is taken off all round. */
 function figure(m,core,rim,slim=0,legs=true){const q=P=>P.map(([y,w,d,...r])=>[y,w-slim,d-slim*.7,...r]),l=P=>P.map(([x,y,z,w])=>[x,y,z,w-slim*.6]);
  m.layers('body',q([[103,16,11,1.2,0],[109,20.5,12.5,1.2,0],[116,18.5,11,.8,0],[122,14,9,.4,-.2],[127,11.4,8,0,-.4],[135,14,9.2,-.4,-.6],[145,19.5,10.8,-.4,-.4],[153,22,10,0,0],[158,13,8,0,.4],[160.5,7,6.5,0,.2]]),11,core,rim);
@@ -310,4 +310,4 @@ export function fist(look='today',{dir=[0,-.72,-.69],palm=[0,-.69,.72],shut=1,le
  m.limb('body',[[...at(len),5.6*w],[...at(len*.6),6.2*w],[...at(len*.2),4.8*w],[...at(-1),3.9*w]],6,core,rim);
  if(look!='light')m.limb('body',[[...at(5),5.4],[...at(8),5.4]],1,goldOld,goldOld);else for(const t of[6,12])m.star('body',add(at(t),[0,3.4,-1]),6);
  m.finish();m.hand('right',{at:[0,0,0],f:d,p:palm,curl:Array(5).fill(shut),k:1.15*w,paint,back:shut?FIST[look]:undefined});return m.pack()}
-export{shards,wound,goldOld,ARM,M,figure,arm,spiral};
+export{shards,wound,goldOld,ARM,M,figure,arm,spiral,nebula,tower,spike,across,mats};
