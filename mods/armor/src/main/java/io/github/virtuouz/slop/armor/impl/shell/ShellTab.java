@@ -63,7 +63,11 @@ final class ShellTab implements BenchTab {
                         new BenchRow(
                                 id.toString(),
                                 Refit.cut(id),
-                                Refit.aboutCut(view.registries(), view.item(), view.material(), id,
+                                Refit.aboutCut(
+                                        view.registries(),
+                                        view.item(),
+                                        view.material(),
+                                        id,
                                         ArmorSettings.shown().engine()),
                                 now.equals(Optional.of(id)),
                                 Refit.shellRefusal(

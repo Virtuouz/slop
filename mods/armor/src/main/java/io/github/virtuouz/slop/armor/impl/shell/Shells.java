@@ -183,8 +183,9 @@ public final class Shells {
         ShellMaterial.Trade sum = ShellMaterial.Trade.NONE;
         for (ShellArmor piece : PIECES) {
             ItemStack stack = wearer.getItemBySlot(piece.getEquipmentSlot());
-            if (stack.is(piece)) {
-                sum = sum.and(trade(stack));
+            ShellMaterial.Trade trade = trade(stack);
+            if (stack.is(piece) && !trade.equals(ShellMaterial.Trade.NONE)) {
+                sum = sum.and(trade);
             }
         }
         return sum;

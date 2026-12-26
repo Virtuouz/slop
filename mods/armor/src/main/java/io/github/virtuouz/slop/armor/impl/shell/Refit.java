@@ -234,8 +234,7 @@ public final class Refit {
                 .flatMap(now -> next(registries, now, payment))
                 .flatMap(material -> Shells.material(registries, material))
                 .ifPresent(material ->
-                        lines.addAll(
-                                TradeText.all(material.trade(ArmorSpells.exist()), engine)));
+                        lines.addAll(TradeText.all(material.trade(ArmorSpells.exist()), engine)));
         MutableComponent about = Component.empty();
         for (int i = 0; i < lines.size(); i++) {
             about.append(i == 0 ? "" : "\n").append(lines.get(i));

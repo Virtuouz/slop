@@ -46,6 +46,10 @@ public enum Weight implements StringRepresentable {
 
     /** What the materials change about blocks comes on top of the weight. */
     private static ArmorWeight with(ArmorWeight weight, ShellMaterial.Trade trade) {
+        // As for nearly everyone, and it is asked often.
+        if (trade.equals(ShellMaterial.Trade.NONE)) {
+            return weight;
+        }
         return new ArmorWeight(
                 weight.rollCost(),
                 weight.staminaDelay(),
