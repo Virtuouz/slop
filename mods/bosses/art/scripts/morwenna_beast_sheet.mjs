@@ -1,11 +1,11 @@
 // Sheets of the drafts for the eclipse beast. node morwenna_beast_sheet.mjs <dir> [overview|a|b|c...] draws the first round,
-// with [essence_overview|1|2|3...] the second.
+// with [essence_overview|1|2|3...] the second, with [beast2_overview|a2|b2|c2...] the third.
 // Flat views, so sizes are true. The burning outline is drawn as the game could draw it: every box of the black body once
 // more, a little larger, inside out and at full light, so that only what stands out behind the body is seen.
 import fs from'node:fs';
 import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{Model,stone}from'../../../mob-affixes/art/scripts/kit.mjs';
 import{build}from'./morwenna.mjs';import{RIM,stalker,mourner,leaper,slash}from'./morwenna_beast_ideas.mjs';
-import{vessel,wound,cut}from'./morwenna_essence_ideas.mjs';
+import{vessel,wound,cut}from'./morwenna_essence_ideas.mjs';import{stalker2,mourner2,leaper2}from'./morwenna_beast2_ideas.mjs';
 const RIMSIZE=.6,Q=2,RAD=Math.PI/180;
 const hash=(x,y,s=0)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+s;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 const turn=(a,p)=>{const[x,y,z]=p,c=Math.cos(a[1]*RAD),s=Math.sin(a[1]*RAD),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*RAD),S=Math.sin(a[0]*RAD);return[X,C*y-S*Z,S*y+C*Z]};
@@ -19,7 +19,7 @@ function draw(W,H,items,{yaw=180,pitch=7,scale=5,base=H-40,env='day'}){const E=B
   for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));y<=Math.min(h-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));x<=Math.min(w-1,Math.max(a[0],b[0],c[0]));x++){
    const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k]||e0*a[3]+e1*b[3]+e2*c[3]<-.05)continue;
    const v=shade(e0*ua[0]+e1*ub[0]+e2*uc[0],e0*ua[1]+e1*ub[1]+e2*uc[1]);if(!v)continue;z[k]=d;im.set(v,k*3)}}};
- for(const{m,x:ox=0,anim,at=[0,0,0]}of items){m.pose=anim?m.sample(anim,0):null;const pr=v=>{const r=turn([pitch,yaw],v);return[(ox+r[0])*scale*Q+w/2,gy-r[1]*scale*Q,r[2],v[1]]},cs=m.bones.flatMap(b=>b.cubes);
+ for(const{m,x:ox=0,anim,k:K=1}of items){m.pose=anim?m.sample(anim,0):null;const pr=v=>{const r=turn([pitch,yaw],K==1?v:v.map(t=>t*K));return[(ox+r[0])*scale*Q+w/2,gy-r[1]*scale*Q,r[2],v[1]]},cs=m.bones.flatMap(b=>b.cubes);
   m.quads().forEach(({p,n,uv},i)=>{const nv=turn([pitch,yaw],n),li=(.5+.5*Math.max(0,(nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2])/ln))*E.lit,U=[[0,0],[1,0],[1,1],[0,1]];
    tri(p.map(pr),U,(a,b)=>{const o=((uv[1]+Math.min(uv[3]-1,Math.floor(b*uv[3])))*m.tw+uv[0]+Math.min(uv[2]-1,Math.floor(a*uv[2])))*4;if(m.tex[o+3]<128)return null;const G=m.glow[o+3]/255;return[0,1,2].map(j=>m.tex[o+j]*(li*(1-G)+G*1.05))});
    const c=cs[Math.floor(i/6)];if(!c.rim||(c.rim==2&&i%6>3))return;
@@ -27,7 +27,7 @@ function draw(W,H,items,{yaw=180,pitch=7,scale=5,base=H-40,env='day'}){const E=B
    const q=(Math.floor(i/6)*6),all=m._q??(m._q=m.quads()),mid=[0,1,2].map(j=>(all[q].p.reduce((t,v)=>t+v[j],0)+all[q+3].p.reduce((t,v)=>t+v[j],0))/8),ax=[all[q],all[q+1],all[q+4]].map(f=>{const l=Math.hypot(...f.n);return f.n.map(v=>v/l)});
    const big=p.map(v=>{const d=v.map((t,j)=>t-mid[j]);return v.map((t,j)=>t+ax.reduce((s,a)=>s+a[j]*Math.sign(d[0]*a[0]+d[1]*a[1]+d[2]*a[2])*RIMSIZE,0))});
    const e=(a,b)=>Math.hypot(...a.map((t,j)=>t-b[j])),lu=e(big[0],big[1]),lv=e(big[1],big[2]);
-   tri([big[1],big[0],big[3],big[2]].map(pr),[U[1],U[0],U[3],U[2]],(a,b)=>{const g=hash(Math.floor(a*lu/1.5),Math.floor(b*lv/1.5),i);return RIM[g>.86?0:g>.5?1:g>.14?2:3]})});m.pose=null}
+   tri([big[1],big[0],big[3],big[2]].map(pr),[U[1],U[0],U[3],U[2]],(a,b)=>{const g=hash(Math.floor(a*lu/1.5),Math.floor(b*lv/1.5),i);if(m.faint)return g>.62?RIM[3]:g>.5?RIM[2]:null;return RIM[g>.86?0:g>.5?1:g>.14?2:3]})});m.pose=null}
  const o=new Uint8ClampedArray(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;for(let i=0;i<3;i++){let s=0;for(let a=0;a<Q;a++)for(let b=0;b<Q;b++)s+=im[((y*Q+a)*w+x*Q+b)*3+i];o[k+i]=s/(Q*Q)}o[k+3]=255}return{w:W,h:H,b:o}}
 const FONT=Object.fromEntries('A:2,5,7,5,5 Q:2,5,5,6,3 B:6,5,6,5,6 C:3,4,4,4,3 D:6,5,5,5,6 E:7,4,6,4,7 F:7,4,6,4,4 G:3,4,5,5,3 H:5,5,7,5,5 I:7,2,2,2,7 J:1,1,1,5,2 K:5,5,6,5,5 L:4,4,4,4,7 M:5,7,7,5,5 N:6,5,5,5,5 O:2,5,5,5,2 P:6,5,6,4,4 R:6,5,6,5,5 S:3,4,2,1,6 T:7,2,2,2,2 U:5,5,5,5,7 V:5,5,5,5,2 W:5,5,7,7,5 X:5,5,2,5,5 Y:5,5,2,2,2 Z:7,1,2,4,7 0:7,5,5,5,7 1:2,6,2,2,7 2:6,1,2,4,7 3:6,1,2,1,6 4:5,5,7,1,1 5:7,4,6,1,6 6:3,4,7,5,7 7:7,1,2,2,2 8:7,5,7,5,7 9:7,5,7,1,6 .:0,0,0,0,2 -:0,0,7,0,0 ,:0,0,0,2,4'.split(' ').map(s=>[s[0],s.slice(2).split(',').map(Number)]));
 function text({w:W,b:o},s,x,y,size=5,col=[244,240,230]){s=s.toUpperCase();const L=s.length*4*size;if(x=='mid')x=Math.round((W-L)/2);if(x<0||x+L>W+size)throw Error('text cut off: '+s);
@@ -45,7 +45,7 @@ for(const n of['a','b','c'])if(want(n)||want('overview'))for(const p of['rest','
 const across=(yaw,p)=>Math.cos(yaw*RAD)*p[0]+Math.sin(yaw*RAD)*p[2];
 /** The thing in the middle of the picture, whatever side it is seen from, with a player on the left of it. */
 const span=(m,yaw)=>{const X=m.quads().flatMap(q=>q.p.map(p=>across(yaw,p)));return[X.reduce((a,b)=>Math.min(a,b)),X.reduce((a,b)=>Math.max(a,b))]};
-const cell=(W,H,label,m,o,{extra=[],gap=12,lab=5}={})=>{const all=[m,...extra].map(e=>span(e,o.yaw)),s=[Math.min(...all.map(a=>a[0])),Math.max(...all.map(a=>a[1]))],left=s[0]-(gap+15),x=-(left+s[1])/2,top=m.bounds()[1][1]*Math.cos(o.pitch*RAD)+Math.max(0,m.bounds()[2][1])*Math.sin(o.pitch*RAD),fit=Math.min(W/(s[1]-left+6),label&&m.id.startsWith('essence')&&o.base>100?(o.base-56)/top:99);if(o.scale>fit){console.log('smaller',label,fit.toFixed(2));o={...o,scale:fit}}const it=[{m,x},...extra.map(e=>({m:e,x}))];if(gap!=null)it.push({m:P,x:s[0]+x-gap-7});const c=draw(W,H,it,o);if(label)text(c,label,16,16,lab);return c};
+const cell=(W,H,label,m,o,{extra=[],gap=12,lab=5}={})=>{const all=[m,...extra].map(e=>span(e,o.yaw)),s=[Math.min(...all.map(a=>a[0])),Math.max(...all.map(a=>a[1]))],left=s[0]-(gap+15),x=-(left+s[1])/2,top=m.bounds()[1][1]*Math.cos(o.pitch*RAD)+Math.max(0,m.bounds()[2][1])*Math.sin(o.pitch*RAD),fit=Math.min(W/(s[1]-left+6),label&&/^(essence|beast2)/.test(m.id)&&o.base>100?(o.base-56)/top:99);if(o.scale>fit){console.log('smaller',label,fit.toFixed(2));o={...o,scale:fit}}const it=[{m,x},...extra.map(e=>({m:e,x}))];if(gap!=null)it.push({m:P,x:s[0]+x-gap-7});const c=draw(W,H,it,o);if(label)text(c,label,16,16,lab);return c};
 for(const n of['a','b','c'])if(want(n)){const m=get(n,'rest'),s=get(n,'swipe'),sl=slash(s.slash),W=960,[H,A]={a:[520,620],b:[680,760],c:[610,760]}[n],N=720,o={scale:5.6,base:H-70,pitch:7},low={...o,yaw:205,base:N-90};
  const title=draw(W*3,120,[],{base:-1e6,env:'night',scale:1});text(title,`${D[n][0]} - ${D[n][2]}`,24,18,8);text(title,`${size(m)}. PLAYER 1.8`,24,78,5,[226,150,120]);
  compose(`${dir}beast_${n}.png`,W*3,120+H+A+N+20,[[title,0,0],
@@ -78,3 +78,17 @@ for(const n of['1','2','3'])if(want(n)){const r=ess(n,'rest'),s=ess(n,'swipe'),w
 if(want('essence_overview')){const M=build(),W=2800,H=1000,row=env=>{const yaw=205,s=6.6,gap=26,it=[],mids=[];let x=0;for(const[l,m,anim]of[['MORWENNA',M,'idle'],['PLAYER',P],...['1','2','3'].map(n=>[E[n][0],ess(n,'rest')])]){const a=anim?[-56,60]:span(m,yaw);it.push({m,x:x-a[0],anim});mids.push([l,x+(a[1]-a[0])/2]);x+=a[1]-a[0]+gap}
   const tot=x-gap;it.forEach(i=>i.x-=tot/2);if(tot*s>W-40)throw Error('too wide '+tot*s);const c=draw(W,H,it,{yaw,pitch:7,scale:s,base:H-140,env});for(const[l,p]of mids)text(c,l,Math.round(W/2+(p-tot/2)*s-l.length*12),H-60,6);text(c,env.toUpperCase(),24,24,8);return c};
  const title=draw(W,120,[],{base:-1e6,env:'night',scale:1});text(title,'THE ECLIPSE ESSENCE - ONE IDEA, THREE WAYS TO SUGGEST A BODY',24,36,9);compose(dir+'essence_overview.png',W,120+H*3+20,[[title,0,0],[row('day'),0,120],[row('night'),0,130+H],[row('nether'),0,140+H*2]])}
+
+// ---- the third round: the bodies of the first without their bones. In the weak state the burning outline breaks up
+const B2={a:['A - THE STALKER',stalker2,'LONG AND LOW, THE SUN IS ITS FRILL'],b:['B - THE MOURNER',mourner2,'STOOPED, HUGE HANDS, THE SUN IN ITS BREAST'],c:['C - THE LEAPER',leaper2,'TWO LEGS, SICKLE ARMS, THE SUN IS ITS HEAD']},kept={},two=(n,p)=>kept[n+p]??(kept[n+p]=Object.assign(B2[n][1](p),{faint:p=='weak'}));
+for(const n of['a','b','c'])if(want(n+'2')){const r=two(n,'rest'),s=two(n,'swipe'),w=two(n,'weak'),sl=slash(s.slash);for(const[p,m]of[['rest',r],['swipe',s],['weak',w]])console.log(n+'2',p,JSON.stringify(m.bounds()),'cubes',m.bones[0].cubes.length,'rim',m.bones[0].cubes.filter(c=>c.rim).length,'rows',m.used);
+ const W=900,H=760,o={scale:7,base:H-100,pitch:7},title=draw(W*4,120,[],{base:-1e6,env:'night',scale:1});text(title,`${B2[n][0]} - ${B2[n][2]}`,24,18,8);text(title,`${size(r)}. PLAYER 1.8`,24,78,5,[226,150,120]);
+ const head=(yaw,env,label,k=17,pitch=4)=>{const f=turn([pitch,yaw],r.face),c=draw(W,H,[{m:r,x:-f[0]}],{yaw,pitch,scale:k,base:H*.5+f[1]*k,env});text(c,label,16,16,5);return c};
+ const small=draw(W,H,[],{base:-1e6,env:'night'}),hw=W/2-4,hh=Math.floor((H-16)/3);[['30 BLOCKS',r,'day'],['SWIPE',s,'day',[sl]],['30, NIGHT',r,'night'],['SWIPE',s,'night',[sl]],['30, NETHER',r,'nether'],['SWIPE',s,'nether',[sl]]].forEach(([l,m,env,x],i)=>put(small,far(hw,hh,l,m,env,x),(i%2)*(hw+8),(i>>1)*(hh+8)));
+ compose(`${dir}beast2_${n}.png`,W*4,120+H*3+20,[[title,0,0],[cell(W,H,'FRONT',r,{...o,yaw:180}),0,120],[cell(W,H,'SIDE',r,{...o,yaw:270}),W,120],[cell(W,H,'BACK',r,{...o,yaw:0}),W*2,120],[cell(W,H,'THREE QUARTER',r,{...o,yaw:218,pitch:11}),W*3,120],
+  [head(196,'day','HEAD'),0,130+H],[head(245,'nether','HEAD, SIDE'),W,130+H],[cell(W*2,H,'SWIPE WITH ITS SLASH',s,{...o,yaw:200,pitch:22,scale:6.4,base:H-200},{extra:[sl]}),W*2,130+H],
+  [cell(W,H,'WEAK STATE',w,{...o,yaw:212,pitch:14,base:H-150}),0,140+H*2],[cell(W,H,'NIGHT',r,{...o,yaw:205,env:'night'}),W,140+H*2],[cell(W,H,'NETHER',r,{...o,yaw:205,env:'nether'}),W*2,140+H*2],[small,W*3,140+H*2]])}
+if(want('beast2_overview')){const M=build(),yaw=208,s=5.6,H=940,it=[],mids=[];let x=0;const go=(l,m,{anim,k=1,gap=18}={})=>{const a=(anim?[-56,60]:span(m,yaw)).map(v=>v*k);it.push({m,x:x-a[0],anim,k});if(l)mids.push([l,x+(a[1]-a[0])/2,k]);x+=a[1]-a[0]+gap};
+ go('MORWENNA',M,{anim:'idle'});go('PLAYER',P,{gap:26});for(const n of['a','b','c']){go(B2[n][0],two(n,'rest'),{gap:8});go('BEFORE',get(n,'rest'),{k:.45,gap:30})}const tot=x-30;it.forEach(i=>i.x-=tot/2);const W=Math.ceil(tot*s)+80;
+ const row=env=>{const c=draw(W,H,it,{yaw,pitch:7,scale:s,base:H-150,env});for(const[l,p,k]of mids){const z=k<1?4:6;text(c,l,Math.round(W/2+(p-tot/2)*s-l.length*2*z),H-(k<1?90:60),z)}text(c,env.toUpperCase(),24,24,8);return c},title=draw(W,120,[],{base:-1e6,env:'night',scale:1});text(title,'THE ECLIPSE BEAST WITHOUT BONES - SMALL BESIDE EACH - THE FIRST ROUND',24,36,9);
+ compose(dir+'beast2_overview.png',W,120+H*3+20,[[title,0,0],[row('day'),0,120],[row('night'),0,130+H],[row('nether'),0,140+H*2]])}

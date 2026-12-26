@@ -28,7 +28,7 @@ const noise=(w,h,r)=>[...Array(w*h)].map(()=>r()),NONE=[0,0,0,0,0],flat=f=>f=='u
 /** The rim of her sun, from the hot inner edge outward. */
 export const RIM=[[255,176,120],[250,104,62],[222,64,44],[158,28,24]];
 /** Eclipse: black as the disk, in long strands like her hair and veil, with a few cracks through which the sun shows. */
-const night=(cracks=.35)=>(f,w,h,r)=>{const g=noise(w,h,r),col=[...Array(w)].map(()=>r()),lit=new Set();
+export const night=(cracks=.35)=>(f,w,h,r)=>{const g=noise(w,h,r),col=[...Array(w)].map(()=>r()),lit=new Set();
  if(!flat(f)&&w>3&&h>6&&r()<cracks){let x=1+Math.floor(r()*(w-2)),y=Math.floor(r()*h*.4);const n=4+r()*h*.5;for(let i=0;i<n&&y<h;i++){lit.add(y*w+x);y++;if(r()<.45)x=Math.max(0,Math.min(w-1,x+(r()<.5?-1:1)))}}
  return(x,y)=>{const i=y*w+x;if(lit.has(i))return[...(g[i]>.6?RIM[1]:g[i]>.25?RIM[2]:RIM[3]),1];
   let c=mix([9,6,8],[24,16,20],col[x]);if((y+Math.floor(col[x]*7))%7==0)c=sh(c,1.7);if(g[i]>.93)c=[44,27,30];if(lit.has(i-1)||lit.has(i+1))c=[58,16,14];return[...c,0]}};
@@ -38,15 +38,15 @@ const bone=(f,w,h,r)=>{const g=noise(w,h,r),off=Math.floor(r()*5),cr=r()<.5?Math
 /** A tooth or claw: dark at the root, old silver at the point, which is where y starts. */
 const claw=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=h>1?y/(h-1):0;let c=mix([222,220,218],[96,84,76],Math.min(1,t*1.1));c=sh(c,.85+g[y*w+x]*.25);if(w>1&&x==w-1)c=sh(c,.7);return[...c,0]}};
 /** Her veil and gown, torn to strips: folds, a silver thread, a burning hem with holes. y runs down the strip. */
-const veil=(up=0)=>(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*4),torn=[...Array(w)].map(()=>Math.floor(r()*Math.min(8,h*.4)));return(x,j)=>{const y=up?h-1-j:j;if(f==(up?'up':'down'))return NONE;if(flat(f))return[20,13,18,0];const e=h-1-torn[x]-y;if(e<0)return NONE;
+export const veil=(up=0)=>(f,w,h,r)=>{const g=noise(w,h,r),o=Math.floor(r()*4),torn=[...Array(w)].map(()=>Math.floor(r()*Math.min(8,h*.4)));return(x,j)=>{const y=up?h-1-j:j;if(f==(up?'up':'down'))return NONE;if(flat(f))return[20,13,18,0];const e=h-1-torn[x]-y;if(e<0)return NONE;
  if(e==0)return[...RIM[g[j*w+x]>.5?2:3],1];if(e==1&&g[j*w+x]>.6)return[...RIM[3],1];if(h>8&&y==Math.floor(h*.55)&&x%3!=1)return[132,128,132,0];if((x==0||x==w-1)&&g[j*w+x]>.62)return[112,22,24,1];
  return[...sh([[34,25,31],[20,13,18],[12,8,11],[26,18,24]][(x+o)%4],.8+g[j*w+x]*.4),0]}};
 /** A slat of the sun that has grown on her: black, with the corona burning along the outer edge (the top). */
 const slat=(f,w,h,r)=>{const n=night(.5)(f,w,h,r),g=noise(w,h,r),top=[...Array(w)].map((_,i)=>Math.floor(r()*2.6));return(x,y)=>{const d=y-top[x];if(d<0)return f=='up'?[...RIM[1],1]:NONE;if(d<1)return[...RIM[g[y*w+x]>.5?1:0],1];if(d<2)return[...RIM[2],1];if(d<3&&g[y*w+x]>.5)return[...RIM[3],1];return n(x,y)}};
-const hot=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>[...(g[y*w+x]>.75?RIM[1]:g[y*w+x]>.2?[255,214,160]:[255,238,208]),1]};
-const ember=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>[...(g[y*w+x]>.6?RIM[1]:g[y*w+x]>.25?RIM[2]:RIM[3]),1]};
+export const hot=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>[...(g[y*w+x]>.75?RIM[1]:g[y*w+x]>.2?[255,214,160]:[255,238,208]),1]};
+export const ember=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>[...(g[y*w+x]>.6?RIM[1]:g[y*w+x]>.25?RIM[2]:RIM[3]),1]};
 /** A streamer of the corona: a thin tongue that frays towards its end (the top). Seen from both flat sides only. */
-const streamer=(f,w,h,r)=>{const g=noise(w,h,r),bend=r()*6;return(x,y)=>{if(f!='north'&&f!='south')return NONE;const up=1-y/h,mid=(w-1)/2+Math.sin(up*3+bend)*w*.16,d=Math.abs(x-mid),half=w*.5*(1-up)**.8;if(d>half||(up>.55&&g[y*w+x]<up-.45))return NONE;
+export const streamer=(f,w,h,r)=>{const g=noise(w,h,r),bend=r()*6;return(x,y)=>{if(f!='north'&&f!='south')return NONE;const up=1-y/h,mid=(w-1)/2+Math.sin(up*3+bend)*w*.16,d=Math.abs(x-mid),half=w*.5*(1-up)**.8;if(d>half||(up>.55&&g[y*w+x]<up-.45))return NONE;
  return[...(up<.2?RIM[0]:up<.5?RIM[1]:up<.75?RIM[2]:RIM[3]),1]}};
 
 // ---- a kit that places boxes by frames. rim: the box belongs to the black body and gets the burning outline.
@@ -84,7 +84,7 @@ export class Kit{
  branch(a,d,l,w,side,{twig=1}={}){const u=unit(d),v=unit(side),b=add(add(a,mul(u,l*.45)),mul(v,l*.06)),c=add(add(a,mul(u,l*.78)),mul(v,-l*.02)),e=add(add(a,mul(u,l)),mul(v,l*.1));this.bar(a,b,w,thorn);this.bar(b,c,w*.75,thorn);this.bar(c,e,w*.55,claw,{hd:2});if(twig)this.bar(b,add(b,add(mul(u,l*.24),mul(v,l*.2))),w*.55,thorn);return c}
  streamers(list){for(const[p,d,w,l]of list){const f=Frame.along(p,add(p,d),[0,0,-1]);for(const a of[0,90])this.box(f.turn(0,a,0),[0,l/2,0],[w,l,.6],streamer,{hd:1.6})}}
  done(){return this.m.pack()}}
-const both=fn=>[-1,1].forEach(fn);
+export const both=fn=>[-1,1].forEach(fn);
 
 // ---- A, the stalker: long and low on four limbs. The black sun is a frill of slats round its neck, with her crown as rays.
 export function stalker(pose='rest'){const k=new Kit('beast_a',11),sw=pose=='swipe';
