@@ -10,6 +10,7 @@
       "io.github.virtuouz.slop.armor.test.TestGems"
     ],
     "fabric-gametest": [
+      "io.github.virtuouz.slop.armor.test.FormGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorValueGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorRollGameTest",
       "io.github.virtuouz.slop.armor.test.ArmorEffectGameTest",
@@ -20,6 +21,7 @@
       "io.github.virtuouz.slop.armor.test.TrimGameTest",
       "io.github.virtuouz.slop.armor.test.TrimGatherGameTest",
       "io.github.virtuouz.slop.armor.test.TrimSenseGameTest",
+      "io.github.virtuouz.slop.armor.test.TrimBossGameTest",
       "io.github.virtuouz.slop.armor.test.WeightAloneGameTest",
       "io.github.virtuouz.slop.armor.test.ShellGameTest",
       "io.github.virtuouz.slop.armor.test.LiningGameTest",

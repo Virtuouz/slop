@@ -37,6 +37,14 @@ public class BossBehavior {
     /** Every tick in which it has a target and could attack, but no attack has hold of it. */
     public void waits(Boss boss) {}
 
+    /**
+     * Whether it is at something of its own that is no attack, such as a cry. Meanwhile the pause
+     * stands still and no attack is drawn. What goes before all others can still come.
+     */
+    public boolean isOccupied(Boss boss) {
+        return false;
+    }
+
     /** Whether it also attacks by itself with {@code NoAI}, and not only by command. */
     public boolean attacksWithoutAi() {
         return false;
@@ -110,14 +118,6 @@ public class BossBehavior {
     /** What the thread is made of, from the boss to the follower it is raising. */
     public ParticleOptions reviveThread() {
         return ParticleTypes.SOUL_FIRE_FLAME;
-    }
-
-    /**
-     * Whether the pause after a hit is each attacker's own, so that nobody's blow stands in the way
-     * of another's.
-     */
-    public boolean pausesForEach() {
-        return false;
     }
 
     /** What counts for a group that fights it, given the config's rules for all bosses. */

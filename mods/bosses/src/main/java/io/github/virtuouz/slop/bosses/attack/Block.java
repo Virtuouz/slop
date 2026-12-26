@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.bosses.attack;
 
 /** What keeps an attack from coming now. */
 enum Block {
+    OFF("switched off"),
+    CLOSED("only during %s"),
     NO_WEIGHT("only by command, in a pair or when it is due"),
     PHASE("not in this phase"),
     PLAYERS("not for this many players"),

@@ -243,16 +243,7 @@
       "hours_between": 25.0,
       "nearest": 72.0
     },
-    "config_version": 1,
-    "doom": {
-      "beam_seconds": 12.0,
-      "distance": 24.0,
-      "height": 30.0,
-      "hits_per_hand": 5,
-      "one_hand_strength": 0.6666666666666666,
-      "pause_seconds": 60.0,
-      "warning_seconds": 3.0
-    },
+    "config_version": 2,
     "followers": {
       "morwenna": {
         "attack_pause_seconds": 2.5,
@@ -311,25 +302,15 @@
     "group": {
       "calm_heal_percent_per_second": 5.0,
       "calm_seconds": 30.0,
-      "combat_health_percent_per_extra_player": 75.0,
+      "combat_health_percent_per_extra_player": 50.0,
       "health_percent_per_extra_player": 50.0,
       "max_extra_players": 4
-    },
-    "lightning": {
-      "damage": 9.0,
-      "gap_seconds": 0.6,
-      "lead": 1.0,
-      "pause_seconds": 4.0,
-      "volley": 3,
-      "volley_pause_seconds": 6.0,
-      "volley_phase": 1,
-      "warning_seconds": 0.8,
-      "width": 2.5
     },
     "weapon_drop_percent": 40.0
   },
   "slop_bosses_arrival": {
-    "celophane_after_first_dragon": true
+    "celophane_after_first_dragon": true,
+    "celophane_pause_days": 1.0
   },
   "slop_bosses_client": {
     "camera_shake": true,
@@ -414,6 +395,36 @@
     "help_seconds": 4.0,
     "risen_health_percent": 30.0
   },
+  "slop_magic": {
+    "bolt": {
+      "damage": 4.0,
+      "range": 24.0,
+      "seconds": 0.6,
+      "speed": 40.0
+    },
+    "clean_strength": 1.0,
+    "cooldown_factor": 1.0,
+    "fizzle_seconds": 1.5,
+    "flawless_strength": 1.25,
+    "judging": {
+      "clean_distance": 0.07,
+      "flawless_distance": 0.032,
+      "flawless_seconds_per_length": 0.7,
+      "rough_distance": 0.16,
+      "tolerance": 1.0,
+      "worst_factor": 1.8
+    },
+    "rough_strength": 0.7,
+    "trace_seconds": 8.0,
+    "wait_seconds": 4.0,
+    "walk_speed": 0.4
+  },
+  "slop_magic_client": {
+    "camera_return_seconds": 0.2,
+    "pen_speed": 1.0,
+    "settle_seconds": 0.05,
+    "sigil_size": 0.4
+  },
   "slop_mob_affixes": {
     "aggro": {
       "boss_hold_seconds": 6.0,
@@ -435,7 +446,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 13,
+    "config_version": 14,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1770,10 +1781,10 @@
         "calm_heal_percent_per_second": 5.0,
         "calm_range": 64.0,
         "calm_seconds": 30.0,
-        "combat_health_percent_per_extra_player": 0.0,
-        "health_percent_per_extra_player": 0.0,
+        "combat_health_percent_per_extra_player": 50.0,
+        "health_percent_per_extra_player": 50.0,
         "max_extra_players": 4,
-        "threshold_percent_per_extra_player": 60.0
+        "threshold_percent_per_extra_player": 50.0
       },
       "spacing": 128.0,
       "world_spawn_distance": 200.0

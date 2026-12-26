@@ -101,7 +101,7 @@ A kind is a file, `data/<namespace>/slop_loot_bag/<path>.json`:
   are the same item until then, so they stack and can be given away. Use the table type `minecraft:gift`.
 - The look is the model `assets/<namespace>/models/item/loot_bag/<path>.json`, or that of another ID in
   `look`. Without a model it is a plain sack. `core/art/bags.mjs` draws ours.
-- `gear` sends a `LootRequest` this often, next to the loot table. Unlike `slop_weapons:weapon` in the
+- `gear` sends a `LootRequest` this often, next to the loot table, for gear as good as a boss gives. Unlike `slop_weapons:weapon` in the
   table it needs no mod to be there; without one it gives nothing.
 - The bag is a trial key with data on it and not an item of its own, as players without the mods could
   not join a server with one. They see a key with the bag's name, and can open it all the same.
@@ -315,6 +315,11 @@ registers a kind of gear: no items, components, commands, loot or registries.
 
 For items that are vanilla's or another mod's, there is more:
 
+- Everything found has a `GearSource`: a chest, fishing, a trade, a mob, a strong mob, a boss, or
+  crafted. It decides how often something rolls, and a mod may let it decide how good a find is
+  (`Range` helps with that). A `LootRequest` and the loot functions (`"source"`, else a killed mob or a
+  chest) carry it too. Strong mobs are the entity tag `slop_core:strong_mobs` and whatever a mod
+  names with `GearSource.strongMobs`, but never what a boss has called (`Called`).
 - `GearMod.draw()` gives a `GearDraw`, which the core asks once for every item that comes out of a
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
@@ -324,9 +329,12 @@ For items that are vanilla's or another mod's, there is more:
 - `ArmorWeight.provide` (`api.combat`) tells the combat engine what a player's armor changes about
   rolls, stamina, blocks and knockback. Without the engine nobody asks.
 - `WeaponGuard.provide` (`api.combat`) does the same for what a single weapon changes about blocks.
+  `WeaponGuard.block` asks the engine what a block then stops and costs, for a tooltip.
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
   possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
   them neither swing, block nor roll.
+- `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
+  the half second after a hit for themselves. For one player alone nothing changes.
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
@@ -335,6 +343,9 @@ For items that are vanilla's or another mod's, there is more:
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
+- `Called.is(entity)` (`api.combat`) says that a monster is only part of a boss's fight: called into it, or
+  standing at the boss's side. Leave it out when you hand something out for monsters or make them
+  stronger. A mod puts its own into the tag `slop_core:called` of entity types.
 
 ### Slots
 
@@ -411,6 +422,23 @@ Whoever isn't worn, rests, or is refused by `MayMove` answers `null` and leaves 
 
 The answer runs at the end of the tick. Before that the game still checks the player's movement and would
 put them back.
+
+### The blow after a roll
+
+Several things may want to carry a player to their target when they strike right after a roll. They share
+one place, too, and offer how many blocks:
+
+```java
+RollStrikes.offer(MY_ID, (player, heavy) -> wears(player) && rested(player) ? 5 : 0);
+```
+
+With the first swing within a second after a roll, all are asked, and the player goes once, as far as the best
+offer reaches. Only that one hears `taken`, where it begins its rest; the others spend nothing. The target is
+whoever the player looks at and may harm, or a hitbox known to `EnemyHitboxes`. The player's own game does the
+running, so walls stop it. It doesn't ask `MayMove`, as it goes no further than rolls do and protects from nothing.
+
+A combat engine has to tell of `CombatSignals.ROLL`, `ROLL_END` and `SWING` for that. `ROLL_END` comes once for
+each roll, also for one that death broke off.
 
 ### Benches
 

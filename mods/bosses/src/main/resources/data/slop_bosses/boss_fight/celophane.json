@@ -1,0 +1,61 @@
+{
+  "first_pause_seconds": 4,
+  "first_pause_from": "ready",
+  "phases": {
+    "1": {
+      "pause_seconds": 4,
+      "at_once": 2
+    },
+    "2": {
+      "pause_seconds": 6,
+      "attacks": {
+        "lightning": {
+          "settings": {
+            "strikes": 3
+          }
+        }
+      }
+    }
+  },
+  "attacks": {
+    "doom": {
+      "first": true,
+      "from_phase": "last",
+      "first_after_seconds": 4.5,
+      "cooldown_seconds": 60,
+      "settings": {
+        "hits_per_hand": 5,
+        "hits_from": "ranged",
+        "one_hand_strength": 0.6666666666666666,
+        "warning_seconds": 3,
+        "kills_after_seconds": 0,
+        "height": 30,
+        "distance": 24
+      }
+    },
+    "face_beam": {
+      "first": true,
+      "during": "doom",
+      "first_after_seconds": 12,
+      "cooldown_seconds": 12,
+      "cooldown_from": "start",
+      "retry_seconds": 1,
+      "settings": {
+        "beam": "slop_bosses:doom",
+        "spares": 1
+      }
+    },
+    "lightning": {
+      "weight": 10,
+      "others_between": 0,
+      "settings": {
+        "warning_seconds": 0.8,
+        "width": 2.5,
+        "damage": 9,
+        "strikes": 1,
+        "gap_seconds": 0.6,
+        "lead": 1
+      }
+    }
+  }
+}

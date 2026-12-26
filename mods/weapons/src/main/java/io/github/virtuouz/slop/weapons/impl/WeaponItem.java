@@ -18,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -116,7 +117,8 @@ public final class WeaponItem extends Item {
                                 WeaponRegistries.get(registries, WeaponRegistries.RARITIES, id));
 
         boolean preview = stack.has(WeaponComponent.PREVIEW);
-        GearTooltip.tier(lines, Tiers.of(data.score()), data.rarity(), rarity, preview);
+        GearTooltip.tier(
+                lines, Tiers.of(Weapons.score(stack, registries)), data.rarity(), rarity, preview);
 
         if (Weapons.twoHanded(registries, stack) && !Weapons.oneHanded(registries, stack)) {
             lines.add(line("tooltip.slop_weapons.two_handed"));
@@ -144,7 +146,10 @@ public final class WeaponItem extends Item {
                                                 material(registries, id)))
                                 .orElse(blade))
                 .ifPresent(line -> TooltipLines.add(lines, line));
-        lines.addAll(Trades.describe(Trades.acting(registries, stack, Network.shown().engine())));
+        // A hidden one has no numbers yet.
+        if (!preview) {
+            Numbers.of(stack, registries).describe(lines);
+        }
         Weapons.shownEffects(stack, registries)
                 .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {
@@ -171,8 +176,21 @@ public final class WeaponItem extends Item {
         Optional<Material> material =
                 WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, id);
         MutableComponent name = name("material", id, material.isPresent());
-        return material.map(found -> name.withStyle(style -> style.withColor(found.color())))
+        return material.map(
+                        found -> name.withStyle(style -> style.withColor(readable(found.color()))))
                 .orElseGet(() -> name.withStyle(ChatFormatting.GRAY));
+    }
+
+    /** The same color, but never so dark that it is lost on a tooltip. */
+    private static TextColor readable(TextColor color) {
+        int red = color.getValue() >> 16 & 255;
+        int green = color.getValue() >> 8 & 255;
+        int blue = color.getValue() & 255;
+        double more = 150.0 / Math.max(1, Math.max(red, Math.max(green, blue)));
+        return more <= 1
+                ? color
+                : TextColor.fromRgb(
+                        (int) (red * more) << 16 | (int) (green * more) << 8 | (int) (blue * more));
     }
 
     private static MutableComponent line(String key, Object... values) {
