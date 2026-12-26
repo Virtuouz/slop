@@ -84,6 +84,52 @@
     "mod": "mob-affixes"
   },
   {
+    "name": "downed",
+    "argument": false,
+    "level": 0,
+    "runs": false,
+    "then": [
+      {
+        "name": "down",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "give_up",
+        "argument": false,
+        "level": 0,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "up",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      }
+    ],
+    "mod": "downed"
+  },
+  {
     "name": "slop",
     "argument": false,
     "level": 2,
@@ -334,6 +380,22 @@
     "mod": "core"
   },
   {
+    "name": "slop_biomes",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "check",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "biomes"
+  },
+  {
     "name": "slop_bosses",
     "argument": false,
     "level": 2,
@@ -496,6 +558,21 @@
                 "then": []
               }
             ]
+          }
+        ]
+      },
+      {
+        "name": "called",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": [
+          {
+            "name": "end",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
           }
         ]
       },
@@ -1214,7 +1291,7 @@
                 "runs": false,
                 "then": [
                   {
-                    "name": "tier",
+                    "name": "rarity",
                     "argument": true,
                     "level": 2,
                     "runs": true,
@@ -1274,7 +1351,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }
@@ -1331,7 +1416,7 @@
             "runs": false,
             "then": [
               {
-                "name": "tier",
+                "name": "rarity",
                 "argument": true,
                 "level": 2,
                 "runs": true,
@@ -1375,7 +1460,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }

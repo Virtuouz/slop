@@ -6,8 +6,10 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +44,9 @@ final class Scene {
     // The test world is kept between runs, and a failed test leaves its bosses behind.
     private static final int ROW = 300_000 + ThreadLocalRandom.current().nextInt(4096) * 512;
 
+    // Two tests in one place would stop each other's chunks and remove each other's bosses.
+    private static final Set<Integer> TAKEN = new HashSet<>();
+
     final GameTestHelper helper;
     final ServerLevel level;
     final BlockPos floor;
@@ -50,12 +55,17 @@ final class Scene {
     private final Map<ServerPlayer, EmbeddedChannel> channels = new HashMap<>();
 
     /**
-     * @param number a place of its own, farther from the others than any boss notices
+     * @param number a place of its own, farther from the others than any boss notices. If another
+     *     test has it already, this one gets one farther away
      */
     Scene(GameTestHelper helper, int number) {
         this.helper = helper;
         level = helper.getLevel();
-        floor = new BlockPos(300_000 + number * 512, HEIGHT, ROW);
+        int place = number;
+        while (!TAKEN.add(place)) {
+            place += 1000;
+        }
+        floor = new BlockPos(300_000 + place * 512, HEIGHT, ROW);
         keepTicking();
         for (BlockPos pos :
                 BlockPos.betweenClosed(
@@ -118,6 +128,8 @@ final class Scene {
 
     /** Every line that the chat has shown them. */
     List<String> heard(ServerPlayer player) {
+        // The server holds everything back until the end of its tick.
+        channels.get(player).flushOutbound();
         return channels.get(player).outboundMessages().stream()
                 .filter(ClientboundSystemChatPacket.class::isInstance)
                 .map(packet -> ((ClientboundSystemChatPacket) packet).content().getString())

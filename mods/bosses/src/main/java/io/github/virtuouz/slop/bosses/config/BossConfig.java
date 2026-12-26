@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.bosses.config;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -9,15 +11,29 @@ import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
-/** {@code config/slop_bosses.json}. */
+/**
+ * {@code config/slop_bosses.json}.
+ *
+ * @param version of the file, which {@link #UPGRADE} goes by
+ * @param weaponDropPercent how often a boss drops its weapon, with Slop Weapons. Each player's bag
+ *     may hold another
+ * @param morwenna only in files from before her numbers moved to {@code
+ *     data/slop_bosses/boss_fight/morwenna.json}. What was changed there still counts
+ * @param doom the same for Celophane, whose numbers moved to {@code celophane.json} beside it
+ * @param lightning also Celophane's
+ */
 public record BossConfig(
+        int version,
         GroupRules group,
+        double weaponDropPercent,
         Numbers bosses,
         FollowerConfig followers,
-        MorwennaConfig morwenna,
-        DoomSettings doom,
-        LightningSettings lightning,
+        Optional<MorwennaConfig> morwenna,
+        Optional<DoomSettings> doom,
+        Optional<LightningSettings> lightning,
         WanderSettings bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
@@ -127,21 +143,51 @@ public record BossConfig(
         }
     }
 
+    /**
+     * Version 1 has bags for everyone in place of a set of drops for a share of the damage. Version
+     * 2 adds less health for each further player with Slop Combat, where the file has the old
+     * default.
+     */
+    static final ConfigFile.Upgrade UPGRADE =
+            new ConfigFile.Upgrade(2, Set.of(), 0, BossConfig::change);
+
+    private static void change(JsonObject file) {
+        if (file.get("group") instanceof JsonObject group) {
+            group.remove("reward_min_damage_percent");
+            // Without Slop Combat the default is what it always was.
+            String combat = "combat_health_percent_per_extra_player";
+            if (group.get(combat) instanceof JsonPrimitive health
+                    && health.isNumber()
+                    && health.getAsDouble() == 75) {
+                group.remove(combat);
+            }
+        }
+    }
+
     public static final BossConfig DEFAULT =
             new BossConfig(
+                    UPGRADE.version(),
                     GroupRules.DEFAULT,
+                    40,
                     Numbers.DEFAULT,
                     FollowerConfig.DEFAULT,
-                    MorwennaConfig.DEFAULT,
-                    DoomSettings.DEFAULT,
-                    LightningSettings.DEFAULT,
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
                     WanderSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
+                                    Settings.setting("config_version", Codec.INT, DEFAULT.version)
+                                            .forGetter(BossConfig::version),
                                     Settings.setting("group", GroupRules.CODEC, DEFAULT.group)
                                             .forGetter(BossConfig::group),
+                                    Settings.setting(
+                                                    "weapon_drop_percent",
+                                                    number(0, 100),
+                                                    DEFAULT.weaponDropPercent)
+                                            .forGetter(BossConfig::weaponDropPercent),
                                     Settings.setting("bosses", Numbers.CODEC, DEFAULT.bosses)
                                             .forGetter(BossConfig::bosses),
                                     Settings.setting(
@@ -149,17 +195,14 @@ public record BossConfig(
                                                     FollowerConfig.CODEC,
                                                     DEFAULT.followers)
                                             .forGetter(BossConfig::followers),
-                                    Settings.setting(
-                                                    "morwenna",
-                                                    MorwennaConfig.CODEC,
-                                                    DEFAULT.morwenna)
+                                    MorwennaConfig.CODEC
+                                            .optionalFieldOf("morwenna")
                                             .forGetter(BossConfig::morwenna),
-                                    Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
+                                    DoomSettings.CODEC
+                                            .optionalFieldOf("doom")
                                             .forGetter(BossConfig::doom),
-                                    Settings.setting(
-                                                    "lightning",
-                                                    LightningSettings.CODEC,
-                                                    DEFAULT.lightning)
+                                    LightningSettings.CODEC
+                                            .optionalFieldOf("lightning")
                                             .forGetter(BossConfig::lightning),
                                     Settings.setting("bula", WanderSettings.CODEC, DEFAULT.bula)
                                             .forGetter(BossConfig::bula))
@@ -168,7 +211,7 @@ public record BossConfig(
     private static ConfigFile<BossConfig> file;
 
     public static void register() {
-        file = ConfigFile.register(SlopBosses.MOD_ID, CODEC, DEFAULT);
+        file = ConfigFile.register(SlopBosses.MOD_ID, CODEC, DEFAULT, UPGRADE);
     }
 
     public static BossConfig get() {

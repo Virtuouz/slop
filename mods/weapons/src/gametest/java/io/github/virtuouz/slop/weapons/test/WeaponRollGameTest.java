@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.HolderLookup;
@@ -36,6 +37,15 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 
 public final class WeaponRollGameTest implements FabricGameTest {
     private static final int ROLLS = 10_000;
+    private static final Set<String> FOUND =
+            Set.of(
+                    "slop_weapons:copper",
+                    "slop_weapons:iron",
+                    "slop_weapons:diamond",
+                    "slop_weapons:netherite",
+                    "slop_weapons:bone",
+                    "slop_weapons:wither_bone",
+                    "slop_weapons:boss_bone");
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void onlyTheAskedTiersAreRolled(GameTestHelper helper) {
@@ -47,8 +57,8 @@ public final class WeaponRollGameTest implements FabricGameTest {
         for (int i = 0; i < ROLLS; i++) {
             ItemStack stack = roll(request(4, 5, null), registries, random);
             WeaponData data = Weapons.data(stack);
-            int tier = Tiers.of(data.score());
-            helper.assertTrue(tier == 4 || tier == 5, "Tier " + tier + " of " + data.score());
+            int tier = Tiers.of(Weapons.score(stack, registries));
+            helper.assertTrue(tier == 4 || tier == 5, "Tier " + tier + " of " + data);
             fives += tier == 5 ? 1 : 0;
             items.merge(stack.getItem(), 1, Integer::sum);
             helper.assertTrue(
@@ -68,7 +78,8 @@ public final class WeaponRollGameTest implements FabricGameTest {
                             .sum();
             helper.assertTrue(shares <= maxShare + 1e-9, "Shares " + shares);
         }
-        near(helper, ROLLS / 2, fives, "Tier V");
+        // Only the best of what bosses drop reaches tier V.
+        helper.assertTrue(fives > ROLLS / 20 && fives < ROLLS / 2, "Tier V: " + fives);
         helper.assertTrue(items.size() == 3, "Types: " + items);
         items.values().forEach(count -> near(helper, ROLLS / 3, count, "One type"));
 
@@ -131,15 +142,16 @@ public final class WeaponRollGameTest implements FabricGameTest {
             WeaponData data = Weapons.data(stack);
             for (Part.Slot slot : Part.Slot.values()) {
                 String material = data.material(slot).orElseThrow().toString();
-                helper.assertTrue(
-                        List.of("slop_weapons:iron", "slop_weapons:bone").contains(material),
-                        "Found " + material);
+                helper.assertTrue(FOUND.contains(material), "Found " + material);
             }
             if (data.handleMaterial().isPresent()) {
                 mixed++;
-                boolean iron = data.handleMaterial().get().getPath().equals("iron");
+                int head = durability(registries, data, Part.Slot.BLADE);
+                int handle = durability(registries, data, Part.Slot.HANDLE);
+                double crafted = (head * 2 + handle) / 3.0;
                 helper.assertTrue(
-                        stack.getMaxDamage() == (iron ? 1000 : 1100),
+                        stack.getMaxDamage()
+                                == Math.round(crafted * data.base().orElseThrow().durability()),
                         "Durability " + stack.getMaxDamage());
             }
         }
@@ -256,7 +268,8 @@ public final class WeaponRollGameTest implements FabricGameTest {
                         new LootParams.Builder(level).create(LootContextParamSets.EMPTY), 5);
         helper.assertTrue(
                 drops.size() == 1 && drops.getFirst().is(WeaponItems.HAMMER), "Drops " + drops);
-        helper.assertTrue(Tiers.of(Weapons.data(drops.getFirst()).score()) >= 4, "Tier");
+        helper.assertTrue(
+                Tiers.of(Weapons.score(drops.getFirst(), level.registryAccess())) >= 4, "Tier");
         helper.succeed();
     }
 
@@ -271,13 +284,29 @@ public final class WeaponRollGameTest implements FabricGameTest {
             run(helper, player, 2, "slopweapons give 4-5 slop_weapons:sword");
             ItemStack given = player.getInventory().getItem(0);
             helper.assertTrue(given.is(WeaponItems.SWORD), "Given " + given);
-            helper.assertTrue(Tiers.of(Weapons.data(given).score()) >= 4, "Tier");
+            helper.assertTrue(Tiers.of(Weapons.score(given, player.registryAccess())) >= 4, "Tier");
             run(helper, player, 2, "slopweapons give 1");
             helper.assertTrue(!player.getInventory().getItem(1).isEmpty(), "Any type");
+            run(helper, player, 2, "slopweapons give 1 slop_weapons:hammer slop_weapons:fabled");
+            helper.assertTrue(player.getInventory().getItem(2).isEmpty(), "Unknown rarity");
+            run(helper, player, 2, "slopweapons give 1 slop_weapons:hammer slop_weapons:legendary");
+            ItemStack legendary = player.getInventory().getItem(2);
+            helper.assertTrue(
+                    Weapons.form(legendary, player.registryAccess()) == 5
+                            && Weapons.data(legendary).effects().size() == 3,
+                    "Not legendary: " + Weapons.data(legendary));
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
         helper.succeed();
+    }
+
+    private static int durability(
+            HolderLookup.Provider registries, WeaponData data, Part.Slot slot) {
+        return WeaponRegistries.get(
+                        registries, WeaponRegistries.MATERIALS, data.material(slot).orElseThrow())
+                .orElseThrow()
+                .durability();
     }
 
     private static void run(

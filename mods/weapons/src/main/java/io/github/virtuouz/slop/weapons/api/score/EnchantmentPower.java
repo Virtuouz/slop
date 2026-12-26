@@ -10,8 +10,8 @@ import java.util.function.DoubleUnaryOperator;
  * <p>This is the only place that decides it. The score and tier never count enchantments.
  */
 public final class EnchantmentPower {
-    // Hits per second of vanilla's swords, with a damage factor of 1.
-    private static final double SWORD_SPEED = 1.6;
+    /** Hits per second of vanilla's swords, with a damage factor of 1. */
+    public static final double SWORD_SPEED = 1.6;
 
     private EnchantmentPower() {}
 

@@ -1,0 +1,16 @@
+{
+  "still": "rune_arrow.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_iron.animation.json#animations/rune_arrow",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SkeletonAbilities.java#RuneArrow"
+  ],
+  "fingerprint": "e212ac7218b4374d",
+  "video": "rune_arrow.mp4",
+  "asset": "skeleton-rune_arrow-4c37d963.mp4",
+  "sha256": "4c37d9630b74c0e2d289d90886f4c177cc2dfa27907f06ea773a31de3f612795"
+}

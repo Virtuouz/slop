@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.client.render;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -62,8 +63,8 @@ final class Aim {
         Quaternionf turn = new Quaternionf().slerp(whole, part);
         Quaternionf parent = carried.getUnnormalizedRotation(new Quaternionf());
         Quaternionf own = new Quaternionf(parent).conjugate().mul(turn).mul(parent);
-        // The order in which GeckoLib turns a bone.
-        return own.getEulerAnglesZYX(new Vector3f());
+        // The order in which GeckoLib turns a bone. JOML 1.10.5 gets it wrong from a quaternion.
+        return new Matrix3f().set(own).getEulerAnglesZYX(new Vector3f());
     }
 
     /** A place in the world, in the model's pixels. */

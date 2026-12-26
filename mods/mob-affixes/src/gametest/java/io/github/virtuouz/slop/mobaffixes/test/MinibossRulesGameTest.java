@@ -10,7 +10,9 @@ import io.github.virtuouz.slop.mobaffixes.miniboss.KillLog;
 import io.github.virtuouz.slop.mobaffixes.miniboss.Minibosses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -73,22 +75,35 @@ public final class MinibossRulesGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void playersGetRewards(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        Mob star = spawn(helper, EntityType.HUSK, Tier.NETHER_STAR);
-        star.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
-        for (Item item :
+        // The rest is in the bags of those who fought. The same luck every time the test runs.
+        Map<Item, Integer> found = new HashMap<>();
+        List<Item> best =
                 List.of(
                         Items.NETHERITE_INGOT,
                         Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE,
-                        Items.ENCHANTED_GOLDEN_APPLE)) {
-            helper.assertTrue(dropped(helper, star, item) == 1, "one " + item);
-        }
-        clearDrops(helper, star);
+                        Items.ENCHANTED_GOLDEN_APPLE);
+        for (int i = 0; i < 40; i++) {
+            Mob star = spawn(helper, EntityType.HUSK, Tier.NETHER_STAR);
+            star.getRandom().setSeed(i * 7919L);
+            star.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
+            for (Item item : best) {
+                int count = dropped(helper, star, item);
+                helper.assertTrue(count <= 1, "one " + item + " at most");
+                found.merge(item, count, Integer::sum);
+            }
+            clearDrops(helper, star);
 
-        Mob netherite = spawn(helper, EntityType.HUSK, Tier.NETHERITE);
-        netherite.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
-        helper.assertTrue(dropped(helper, netherite, Items.NETHERITE_SCRAP) == 2, "scrap");
-        helper.assertTrue(dropped(helper, netherite, Items.ENCHANTED_BOOK) == 1, "book");
-        clearDrops(helper, netherite);
+            Mob netherite = spawn(helper, EntityType.HUSK, Tier.NETHERITE);
+            netherite.getRandom().setSeed(i * 7919L);
+            netherite.hurt(helper.getLevel().damageSources().playerAttack(player), 100_000);
+            helper.assertTrue(dropped(helper, netherite, Items.NETHERITE_SCRAP) == 1, "scrap");
+            int books = dropped(helper, netherite, Items.ENCHANTED_BOOK);
+            helper.assertTrue(books <= 1, "one book at most");
+            found.merge(Items.ENCHANTED_BOOK, books, Integer::sum);
+            clearDrops(helper, netherite);
+        }
+        found.forEach((item, count) ->
+                helper.assertTrue(count > 0 && count < 40, count + " of 40 " + item));
 
         // Not a husk, which now and then drops an ingot of its own.
         Mob iron = spawn(helper, EntityType.SPIDER, Tier.IRON);

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.behavior;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.GroupRules;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -24,6 +26,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -66,6 +69,9 @@ public final class Fight {
     private static final AttachmentType<Record> RECORD =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("fight"), Record.CODEC);
 
+    private static final AttachmentType<HitPauses> PAUSES =
+            AttachmentRegistry.create(SlopMobAffixes.id("hit_pauses"));
+
     /** The effects bosses gave a player, and in which dimension. */
     private record Given(ResourceKey<Level> where, Set<Holder<MobEffect>> effects) {}
 
@@ -79,13 +85,12 @@ public final class Fight {
 
     static void register() {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, damage, blocked) -> {
-            if (!blocked
-                    && victim instanceof ServerPlayer player
-                    && source.getEntity() instanceof Mob mob
-                    && isBoss(mob)) {
-                add(mob, player.getUUID(), 0);
+            if (!blocked) {
+                hurt(victim, source);
             }
         });
+        // The event above leaves out a hit that kills.
+        ServerLivingEntityEvents.AFTER_DEATH.register(Fight::hurt);
         // Looked for each tick: no event covers every way to change dimension.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -100,6 +105,16 @@ public final class Fight {
                 (handler, server) -> release(handler.player));
     }
 
+    /** Whom a boss hurts is in its fight. */
+    private static void hurt(LivingEntity victim, DamageSource source) {
+        if (victim instanceof ServerPlayer player
+                && source.getEntity() instanceof Mob mob
+                && mob.isAlive()
+                && isBoss(mob)) {
+            add(mob, player.getUUID(), 0);
+        }
+    }
+
     public static GroupRules rules() {
         GroupRules test = testRules;
         return test != null ? test : SlopMobAffixes.CONFIG.get().minibosses().group();
@@ -107,6 +122,13 @@ public final class Fight {
 
     private static boolean isBoss(Mob mob) {
         return AffixedMobs.get(mob).tier().isMiniboss();
+    }
+
+    /** A mob is hit. On a boss nobody's blow is in the way of another's. */
+    public static boolean hit(Mob mob, DamageSource source, BooleanSupplier hurt) {
+        return mob.level().isClientSide || !isBoss(mob)
+                ? hurt.getAsBoolean()
+                : mob.getAttachedOrCreate(PAUSES, HitPauses::new).hurt(mob, source, hurt);
     }
 
     /** A player took this much health from a mob. */
@@ -200,23 +222,6 @@ public final class Fight {
      */
     static double threshold(Mob mob) {
         return (1 + rules().thresholdPerExtraPlayer() / 100 * extra(mob)) / healthFactor(mob);
-    }
-
-    /**
-     * The share of the damage each player did, from 0 to 1. It is empty if nobody is known to have
-     * done any.
-     */
-    public static Map<UUID, Float> shares(Mob mob) {
-        Record record = mob.getAttached(RECORD);
-        if (record == null) {
-            return Map.of();
-        }
-        float total = (float) record.dealt.values().stream().mapToDouble(d -> d).sum();
-        Map<UUID, Float> shares = new HashMap<>();
-        if (total > 0) {
-            record.dealt.forEach((player, dealt) -> shares.put(player, dealt / total));
-        }
-        return shares;
     }
 
     /** One tick of a boss: notices that everybody has gone, and lets it recover. */

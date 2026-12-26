@@ -1,0 +1,15 @@
+{
+  "still": "storm.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ActionKeywords.java#ActionKeywords"
+  ],
+  "fingerprint": "5ec55541829b5c15",
+  "video": "storm.mp4",
+  "asset": "keywords-storm-00e43510.mp4",
+  "sha256": "00e4351058a5b0160ee06844834b64871ca370557849591b91dd7b8cc1a14a82"
+}

@@ -1,0 +1,14 @@
+{
+  "still": "coast.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/coast.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/Magnet.java"
+  ],
+  "fingerprint": "d833147fe7a10c37",
+  "video": "coast.mp4",
+  "asset": "armor-coast-ee0c6919.mp4",
+  "sha256": "ee0c69198d3937754d2a33e7a94daaeae8791fbbd24a0d034530c1a122a57cff"
+}

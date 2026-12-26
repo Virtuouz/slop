@@ -1,47 +1,58 @@
 package io.github.virtuouz.slop.mobaffixes.miniboss;
 
+import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Fight;
 import io.github.virtuouz.slop.mobaffixes.config.Reward;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
-import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Extra items for killing a high tier, and the kill log. Bonus XP is handled where the game counts
- * XP.
+ * Extra items for killing a high tier, bags for everyone in a boss's fight, and the kill log. Bonus
+ * XP is handled where the game counts XP.
  */
 final class Rewards {
     private Rewards() {}
 
     static void register() {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof Mob mob
-                    && mob.getKillCredit() instanceof Player player
-                    && mob.level() instanceof ServerLevel level
-                    && !AffixedMobs.get(mob).summoned()) {
-                if (AffixedMobs.get(mob).tier().isMiniboss()) {
-                    KillLog.add(level.getServer(), player.getScoreboardName(), mob);
+            if (!(entity instanceof Mob mob)
+                    || !(mob.level() instanceof ServerLevel level)
+                    || AffixedMobs.get(mob).summoned()) {
+                return;
+            }
+            Player killer = mob.getKillCredit() instanceof Player player ? player : null;
+            boolean boss = AffixedMobs.get(mob).tier().isMiniboss();
+            if (boss && killer != null) {
+                KillLog.add(level.getServer(), killer.getScoreboardName(), mob);
+            }
+            if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+                if (killer != null) {
+                    drop(level, mob, killer);
                 }
-                if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-                    drop(level, mob, player);
+                if (boss) {
+                    giveBags(level, mob, killer);
                 }
             }
         });
@@ -52,50 +63,33 @@ final class Rewards {
         if (affixes.tier().isMiniboss() && SlopMobAffixes.CONFIG.get().cosmetics().trophies()) {
             Trophies.create(affixes, player.getName()).ifPresent(mob::spawnAtLocation);
         }
-        List<Player> earners = earners(level, mob, player);
-        for (Player earner : earners) {
-            // With more than one set, each is its owner's alone to pick up.
-            Consumer<ItemStack> give =
-                    stack -> {
-                        ItemEntity dropped = mob.spawnAtLocation(stack);
-                        if (dropped != null && earners.size() > 1) {
-                            dropped.setTarget(earner.getUUID());
-                        }
-                    };
-            for (Reward reward :
-                    SlopMobAffixes.CONFIG.get().rewards().getOrDefault(affixes.tier(), List.of())) {
-                switch (reward) {
-                    case Reward.Item item -> dropItem(level, mob, item, give);
-                    case Reward.Weapon weapon -> dropWeapon(level, mob, earner, weapon, give);
-                }
+        for (Reward reward :
+                SlopMobAffixes.CONFIG.get().rewards().getOrDefault(affixes.tier(), List.of())) {
+            switch (reward) {
+                case Reward.Item item -> dropItem(level, mob, item);
+                case Reward.Weapon weapon -> dropWeapon(level, mob, player, weapon);
             }
         }
     }
 
     /**
-     * Who gets a set of rewards: the one with the last hit, and for a boss, if the owner switched
-     * it on, everyone online who did enough of the damage.
+     * A bag of their own for everyone who hurt the boss or was hurt by it, wherever they are now.
+     *
+     * @param killer null if it died of something else
      */
-    private static List<Player> earners(ServerLevel level, Mob mob, Player killer) {
-        List<Player> earners = new ArrayList<>(List.of(killer));
-        double needed = Fight.rules().rewardDamagePercent() / 100;
-        if (needed > 0 && AffixedMobs.get(mob).tier().isMiniboss()) {
-            Fight.shares(mob)
-                    .forEach((id, share) -> {
-                        Player player = level.getServer().getPlayerList().getPlayer(id);
-                        // A little slack, as the shares are of added-up fractions.
-                        if (player != null
-                                && !id.equals(killer.getUUID())
-                                && share >= needed - 1.0E-4) {
-                            earners.add(player);
-                        }
-                    });
+    private static void giveBags(ServerLevel level, Mob mob, @Nullable Player killer) {
+        ResourceLocation bag = SlopMobAffixes.id(AffixedMobs.get(mob).tier().getSerializedName());
+        if (!LootBags.exists(bag)) {
+            return;
         }
-        return earners;
+        Set<UUID> participants = new LinkedHashSet<>(Fight.fighters(mob));
+        if (killer instanceof ServerPlayer player) {
+            participants.add(player.getUUID());
+        }
+        participants.forEach(player -> LootBags.give(level.getServer(), player, bag));
     }
 
-    private static void dropItem(
-            ServerLevel level, Mob mob, Reward.Item reward, Consumer<ItemStack> give) {
+    private static void dropItem(ServerLevel level, Mob mob, Reward.Item reward) {
         Optional<Item> item = BuiltInRegistries.ITEM.getOptional(reward.item());
         if (item.isEmpty()) {
             SlopMobAffixes.LOGGER.warn("The reward item {} doesn't exist", reward.item());
@@ -117,21 +111,20 @@ final class Rewards {
                                         .registryOrThrow(Registries.ENCHANTMENT)
                                         .getTag(EnchantmentTags.ON_RANDOM_LOOT));
             }
-            give.accept(stack);
+            mob.spawnAtLocation(stack);
         }
     }
 
     /** Whichever mod makes weapons answers. Without one nothing drops, which is no mistake. */
     private static void dropWeapon(
-            ServerLevel level,
-            Mob mob,
-            Player player,
-            Reward.Weapon reward,
-            Consumer<ItemStack> give) {
+            ServerLevel level, Mob mob, Player player, Reward.Weapon reward) {
         if (!reward.drops(mob.getRandom())) {
             return;
         }
         ServerPlayer killer = player instanceof ServerPlayer found ? found : null;
+        // Also one without a weak state, which the core doesn't know as a boss.
+        GearSource source =
+                AffixedMobs.get(mob).tier().isMiniboss() ? GearSource.BOSS : GearSource.of(mob);
         List<ItemStack> stacks = List.of();
         Optional<Reward.Named> named =
                 reward.weapon()
@@ -142,15 +135,17 @@ final class Rewards {
         if (named.isPresent() && mob.getRandom().nextDouble() < named.get().chance()) {
             stacks =
                     LootRequests.create(
-                            reward.weapon().request(Optional.of(named.get().id())),
+                            reward.weapon().request(Optional.of(named.get().id()), source),
                             level,
                             killer,
                             mob.getRandom());
         }
         // A weapon mod that lacks the named one still owes the boss's weapon.
         if (stacks.isEmpty()) {
-            stacks = LootRequests.create(reward.weapon().request(), level, killer, mob.getRandom());
+            stacks =
+                    LootRequests.create(
+                            reward.weapon().request(source), level, killer, mob.getRandom());
         }
-        stacks.forEach(give);
+        stacks.forEach(mob::spawnAtLocation);
     }
 }

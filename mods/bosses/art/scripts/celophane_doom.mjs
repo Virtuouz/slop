@@ -1,6 +1,11 @@
 // Celophane's Doom (#178): the dark light in her palms, the damage her hands take, and the clips of the cast.
 // The bones beginning with `extra_` are only drawn when the fight shows them.
 import{sub,add,mul,unit,lerp,ease,h2,angles,T,turn,frame}from'./celophane_lib.mjs';
+import{path}from'./celophane_lightning.mjs';
+import{flinch,LET_GO}from'./celophane_moves.mjs';
+
+/** Seconds that DoomAttack knows too: the raise, a hand that gives way to a shot, one that falls, and both. */
+export const RAISE=3,GIVE=1.3,DOWN=2.2,BROKEN=2.5;
 
 /** The dark light in percent of its full size, after 0 to 4 hits. */
 export const LIGHT=[1,.8,.62,.46,.32];
@@ -70,30 +75,40 @@ export function doomParts(m,ARM){const bone=n=>m.bones.find(b=>b.name==n);
   const arm=br+'_arm',E=A.Ec,Lf=A.Lf;B(arm,'fore3_'+n,E);C(arm,[E[0],E[1]-Lf*.82,E[2]],[13/3,Lf*.36,13/3],dead(95+s),{name:'dead',d:3});
   C(arm,[E[0],E[1]-Lf*.62,E[2]],[14/3,2/3,14/3],starlight(5,4),{name:'break',d:3,rot:[8,20,6]})}}
 
-export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open}){
+// The raise: she bears the hole up from below, palm up. The right hand leads through the middle, the left one comes after it
+// on a way of its own, farther out. Both end as cast() holds them.
+const LIFT={
+ heft:{arm:[.78,-.42,-.46],fore:[.2,-.16,-.97],hand:[.06,.1,-.99],palm:[-.12,.96,.1],curl:.36,first:.3,spread:.4,lift:.7},
+ bearUp:{arm:[.88,.1,-.46],fore:[.32,.52,-.79],hand:[.14,.66,-.74],palm:[-.16,.62,.4],curl:.24,first:.2,spread:.5,lift:1},
+ sweep:{arm:[.72,-.62,-.32],fore:[.6,-.6,-.53],hand:[.56,-.64,-.52],palm:[-.12,.78,-.62],curl:.36,first:.34,spread:.25,lift:.45},
+ scoop:{arm:[.92,-.26,-.3],fore:[.74,.02,-.67],hand:[.6,.12,-.79],palm:[-.3,.95,0],curl:.34,first:.26,spread:.45,lift:.8},
+ up:{arm:[.86,.34,-.38],fore:[.32,.9,-.34],hand:[.15,.96,-.24],palm:[0,.3,-1],curl:.14,first:.1,spread:.5,lift:.85}};
+
+export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,kit:{STAND,arm,put}}){
  const SIDES=[[-1,'left'],[1,'right']];
  const RINGS=['ring1','ring2','ring3'];
- const L=4,TAU=Math.PI*2;
- const jolt=(t,a,len)=>t<a||t>a+len?0:Math.sin((t-a)/len*Math.PI);
+ const L=4,TAU=Math.PI*2,S=(t,a,b)=>ease((t-a)/(b-a));
  /** Every bone of the two lights: hidden, or each ball at its size. */
  const balls=n=>['light_'+n,...[1,2,3,4].map(h=>`extra_light${h}_${n}`)];
  /**
-  * The cast. h.left and h.right each: up (0 as she stands, 1 raised), fall (0 raised, 1 hanging dead),
-  * light (0 none, 1 full), hit (a flinch) and burst. t: where in the breathing of the loop.
+  * The cast. h.left and h.right each: up (0 as she stands, 1 raised), fall (0 raised, 1 hanging dead; or for upper arm, forearm
+  * and hand each), give (how far a shot has pushed the same three back), light (0 none, 1 full) and burst. lean: to the side
+  * that fell, if her body isn't as far as the arm. t: where in the breathing of the loop.
   */
- function cast(h,t,ts=t){const now={},w=Math.max(h.left.up,h.right.up),lean=h.left.fall-h.right.fall,strain=Math.abs(lean),k=t/L*TAU,br=Math.sin(k),tr=Math.sin(k*28)*(.5+strain)*w;
+ function cast(h,t,ts=t,lean=[h.left.fall,h.right.fall].map(f=>[f].flat()[0]).reduce((a,b)=>a-b)){const now={},w=Math.max(h.left.up,h.right.up),strain=Math.abs(lean),k=t/L*TAU,br=Math.sin(k),tr=Math.sin(k*28)*(.5+strain)*w;
   // toward the hole, and toward the hand that still casts
   R(now,'torso',[(-4-4*strain+br)*w,-5*lean,-7*lean+.3*tr]);R(now,'hips',[0,0,-2.5*lean]);R(now,'neck',[(5-3*strain)*w,0,-3*lean]);
   R(now,'head',[(12+1.2*br)*w-4*strain,-4*lean,-5*lean+.5*tr]);mv_(now,'float',[5*lean,(4+2*br)*w-3*strain,-3*w]);
-  for(const[s,n]of SIDES){const q=h[n],A=ARM[n],live=q.up*(1-q.fall),dir=(up,down)=>unit(lerp(up,down,q.fall));
+  for(const[s,n]of SIDES){const q=h[n],A=ARM[n],fall=Array.isArray(q.fall)?q.fall:[q.fall,q.fall,q.fall],live=q.up*(1-Math.min(1,fall[0])),dir=(up,down,i)=>unit(lerp(up,down,fall[i]));
    const pull=br*.02+strain*.08,sh=tr*.008;
-   if(q.up>0){set(now,'arm_'+n,frame(dir([s*.86,.34+pull*.6,-.38-pull],[s*.2,-.97,.06]),[0,0,-1]),q.up);
-    set(now,'forearm_'+n,frame(dir([s*(.3+sh),.9,-.34-pull],[s*.07,-1,-.14]),[0,0,-1]),q.up);
-    set(now,'hand_'+n,frame(dir([s*(.14+sh),.96,-.24-pull],[-s*.08,-1,-.04]),unit(lerp([0,.3,-1],[-s,0,-.4],q.fall))),q.up);
-    fingers(now,n,(F,i,j)=>add(mul(sub(F.flat[j],F.rest[j]),live),F.names.length==2?[0,0,0]:[[5,11,12][j]*(live*(1+strain))+[8,14,12][j]*q.fall,0,0]));
-    const sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);m.pose=now;set(now,'drape_'+n,turn(sleeve.v[0],[s*.3,-1,.3]),q.up*(1-q.fall))}
+   if(q.up>0){set(now,'arm_'+n,frame(dir([s*.86,.34+pull*.6,-.38-pull],[s*.2,-.97,.06],0),[0,0,-1]),q.up);
+    set(now,'forearm_'+n,frame(dir([s*(.3+sh),.9,-.34-pull],[s*.07,-1,-.14],1),[0,0,-1]),q.up);
+    set(now,'hand_'+n,frame(dir([s*(.14+sh),.96,-.24-pull],[-s*.08,-1,-.04],2),unit(lerp([0,.3,-1],[-s,0,-.4],Math.min(1,fall[2])))),q.up);
+    fingers(now,n,(F,i,j)=>add(mul(sub(F.flat[j],F.rest[j]),live),F.names.length==2?[0,0,0]:[[5,11,12][j]*(live*(1+strain))+[8,14,12][j]*Math.min(1,fall[2]),0,0]));
+    const sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);m.pose=now;set(now,'drape_'+n,turn(sleeve.v[0],[s*.3,-1,.3]),q.up*(1-Math.min(1,fall[1])))}
    mv_(now,'shoulder_'+n,[0,2.2*live,0]);R(now,'shoulder_'+n,[0,0,s*4*live]);
-   if(q.hit){R(now,'arm_'+n,[9*q.hit,0,-s*4*q.hit]);R(now,'forearm_'+n,[10*q.hit,0,-s*5*q.hit]);R(now,'hand_'+n,[16*q.hit,0,-s*8*q.hit]);R(now,'head',[-3*q.hit,-s*5*q.hit,0]);R(now,'torso',[2*q.hit,-s*3*q.hit,0])}
+   if(q.give){const[a,f,d,c]=q.give;mv_(now,'shoulder_'+n,[0,-1.6*a,1.4*a]);R(now,'arm_'+n,[11*a,0,-s*5*a]);R(now,'forearm_'+n,[13*f,0,-s*7*f]);R(now,'hand_'+n,[20*d,0,-s*9*d]);
+    fingers(now,n,(F,i,j)=>F.names.length==2?null:[[10,16,10][j]*c,0,0])}
    // the light before her palm: in her hand it is too small to be seen
    const lit=q.light,size=lit>0?1+(GROWN-1)*lit*(1+.03*br):0,away=Math.min(1,lit*1.6);
    sc(now,'orb_'+n,+size.toFixed(3));mv_(now,'orb_'+n,ABOVE.map(v=>v*away));
@@ -105,39 +120,67 @@ export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open})
   // hair, gown and rings are drawn after the hole
   for(const c of CHAINS){if(/^drape/.test(c.bones[0]))continue;c.bones.forEach((b,i)=>{const v=c.v[i],len=Math.hypot(...v),amt=(c.gown?.05:.13)*w*(1+i*.6)*(1+.12*Math.sin(k*2+(c.gown??+b.match(/\d+/)[0])));
     const d=unit(lerp(unit(v),[lean*.5,.3,-1],amt));m.pose=now;set(now,b,turn(v,d))})}
-  for(const[i,r]of RINGS.entries()){R(now,r+'_tilt',[(-9+1.5*Math.sin(k+i))*w,0,-6*lean]);R(now,r,[0,0,(i==1?-1:1)*360*t/L*(t<L+.001?1:0)*w])}
+  for(const[i,r]of RINGS.entries()){R(now,r+'_tilt',[(-9+1.5*Math.sin(k+i))*w,0,-6*lean]);R(now,r,[0,0,(i==1?-1:1)*360*t/L*w])}
   return now}
- const hand=(o={})=>({up:1,fall:0,light:1,hit:0,...o}),DOWNED={fall:1,light:0};
+ const hand=(o={})=>({up:1,fall:0,light:1,...o}),DOWNED={fall:1,light:0};
  const STATES={doom:{left:{},right:{}},doom_limp_left:{left:DOWNED,right:{}},doom_limp_right:{left:{},right:DOWNED}};
- const held=(state,t,o={},ts)=>cast({left:hand({...STATES[state].left,...o.left}),right:hand({...STATES[state].right,...o.right})},t,ts);
- const out={};
- // the raise: slow, and the light grows once the hands are up
- out.doom_start=clip(m,3,'hold',t=>{const q={up:ease(t/2.5),light:ease((t-1.2)/1.8)};return cast({left:hand(q),right:hand(q)},0)},20);
- for(const s of Object.keys(STATES))out[s]=clip(m,L,'loop',t=>held(s,t),20);
- for(const[,n]of SIDES){const other=n=='left'?'right':'left';
-  // struck: with both up, and as the only one left
-  for(const[name,state]of[['doom_hit_'+n,'doom'],['doom_last_hit_'+n,'doom_limp_'+other]])out[name]=clip(m,.5,'once',t=>held(state,0,{[n]:{hit:t<.08?t/.08:1-ease((t-.08)/.42)}}),40);
-  // shot down: the light bursts, the arm falls, swings once and hangs
-  const falling=t=>{const f=Math.max(0,Math.min(1,(t-.2)/.55));return f*f+(t>.75?-.07*Math.sin((t-.75)/.25*Math.PI):0)};
-  const shot=(t,len=1)=>({fall:falling(t),light:t<.1?1+.5*t/.1:Math.max(0,1.5*(1-(t-.1)/.18)),hit:jolt(t,0,.3),burst:t<.12?t/.12:Math.max(0,1-ease((t-.12)/.4))});
-  out['doom_down_'+n]=clip(m,1,'hold',t=>held('doom',0,{[n]:shot(t)}),40)}
- // both gone: she falls forward, into the first pose of the bow
+ const held=(state,t,o={},ts,lean)=>cast({left:hand({...STATES[state].left,...o.left}),right:hand({...STATES[state].right,...o.right})},t,ts,lean);
  const mix=(a,b,k)=>{const now={};for(const bone of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[bone]??{},y=b[bone]??{};now[bone]={};
    for(const c of new Set([...Object.keys(x),...Object.keys(y)])){const rest=c=='s'?1:[0,0,0],p=x[c]??rest,q=y[c]??rest;
     now[bone][c]=c=='s'?p+(q-p)*k:p.map((v,i)=>{let to=q[i];if(c=='r')to+=360*Math.round((v-to)/360);return v+(to-v)*k})}}return now};
+ const out={},FIRST=cast({left:hand(),right:hand()},0);
+
+ // ---- the raise. The light grows once the hands are up
+ {const begin=at=>[[0,'home'],[at,'home',0]];
+ const way={right:arm('right',[...begin(.1),[.6,'sink'],[1.02,'low'],[1.5,LIFT.heft],[2.1,LIFT.bearUp],[2.75,LIFT.up,0],[RAISE,LIFT.up]]),
+  left:arm('left',[...begin(.3),[.92,'sink'],[1.3,LIFT.sweep],[1.8,LIFT.scoop],[2.35,LIFT.bearUp],[2.95,LIFT.up,0],[RAISE+.1,LIFT.up]])};
+ // while the one hand is ahead she turns a little after it
+ const sway=path([[0,[0]],[.7,[-.35]],[1.7,[.7]],[2.4,[.25]],[RAISE,[0]]]);
+ out.doom_start=clip(m,RAISE,'hold',t=>{const q={up:S(t,.35,2.8),light:S(t,1.3,RAISE)},now=cast({left:hand(q),right:hand({...q,light:S(t,1.05,2.8)})},0),w=sway(t)[0],late=sway(t-.15)[0],down=S(t,.1,.9)*(1-S(t,.9,2));
+  // first she looks down to what she is about to lift
+  R(now,'hips',[0,-2*w,0]);R(now,'torso',[0,-5*w,-2*late]);R(now,'neck',[-4*down,-3*late,0]);R(now,'head',[-5*down,-4*sway(t-.25)[0],0]);
+  const free=structuredClone(now);for(const[s,n]of SIDES){for(const b of[...['shoulder_','arm_','forearm_','hand_','drape_'].map(b=>b+n),...ARM[n].fingers.flatMap(F=>F.names)])free[b]=structuredClone(STAND[b]??{});put(free,s,n,way[n](t),way[n](t-.14))}
+  return mix(free,now,S(t,2.1,RAISE))},30)}
+
+ for(const s of Object.keys(STATES))out[s]=clip(m,L,'loop',t=>held(s,t),20);
+ for(const[side,n]of SIDES){const other=n=='left'?'right':'left';
+  // ---- struck, with both up and as the only one left: the arm gives way from the shoulder outward, the fingers close over
+  // the pain, and it finds its way back. The game lays this over the cast, which goes on: only what moves is told
+  const k=(t,d)=>{t-=d;return t<=0?0:t<.24?Math.sin(t/.24*Math.PI/2)**1.6:1-ease((t-.24)/(GIVE-.24-.02-d))};
+  for(const[name,state]of[['doom_hit_'+n,'doom'],['doom_last_hit_'+n,'doom_limp_'+other]])out[name]=clip(m,GIVE,'once',t=>{const all=held(state,0,{[n]:{give:[k(t,0),k(t,.05),k(t,.1),k(t,.16)]}}),b=k(t,.06);
+   R(all,'torso',[1.6*b,-side*2.6*b,side*-1.2*b]);R(all,'neck',[-2*b,side*-4*k(t,.1),0]);R(all,'head',[-5*k(t,.14),side*-9*k(t,.14),0]);
+   const keep=[...['torso','neck','head'],...['shoulder_','arm_','forearm_','hand_'].map(b=>b+n),...ARM[n].fingers.flatMap(F=>F.names)];return Object.fromEntries(keep.map(b=>[b,all[b]]))},30);
+  // ---- shot down: the light bursts, the shoulder gives, the arm falls elbow first, swings out and hangs. It pulls her after it
+  const drop=(t,d)=>{const u=Math.max(0,(t-.14-d)/.78);return u<1?u*u*(1.25-.25*u):1-.1*Math.sin((u-1)*4.4)*Math.exp(-(u-1)*1.9)*(1-S(t,1.5,DOWN-.02))};
+  const lost=t=>({fall:[drop(t,0),drop(t,.07),drop(t,.16)],light:t<.1?1+.5*t/.1:Math.max(0,1.5*(1-(t-.1)/.18)),give:[0,.05,.1,.16].map(d=>1.3*k(t,d)*(1-S(t,.25,.8))),burst:t<.12?t/.12:Math.max(0,1-ease((t-.12)/.4))});
+  const sag=t=>{const u=S(t,.2,1.2);return u+.22*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.75)/1.35)))**2};
+  const falling=t=>{const now=held('doom',0,{[n]:lost(t)},t,-side*sag(t)),b=S(t,.15,.8)*(1-S(t,.9,DOWN-.1));
+   // her eyes go with it, and back to the hole
+   R(now,'head',[-15*b,-side*9*b,0]);R(now,'neck',[-6*b,-side*4*b,0]);for(const r of RINGS)delete now[r];return now};
+  out['doom_down_'+n]=clip(m,DOWN,'hold',falling,40);
+  // the same while the light swells in her face or falls: it stays open
+  out['doom_down_'+n+'_beam']=clip(m,DOWN,'hold',t=>{const now=beam(falling(t),1);return open(now,1)},40);
+  out['doom_limp_'+n+'_beam_wait']=clip(m,L,'loop',t=>open(beam(held('doom_limp_'+n,t),1),1),20);
+ }
+ // ---- both gone. The hand that was struck last drags her down, into the first pose of the bow
  const BOW=bowPose(1,0);
- const collapse=(state,fresh)=>clip(m,2.5,'hold',t=>{if(t>=2.499)return structuredClone(BOW);const o={};
-   for(const n of fresh){const f=Math.max(0,Math.min(1,(t-.15)/.6));o[n]={fall:f*f,light:t<.1?1+5*t:Math.max(0,1.5*(1-(t-.1)/.18)),hit:jolt(t,0,.3),burst:t<.12?t/.12:Math.max(0,1-ease((t-.12)/.4))}}
-   const u=ease((t-.6)/1.9),from=held(state,0,o);return mix(from,bowPose(u,0),ease((t-.6)/1.1))},20);
+ const collapse=(state,fresh)=>clip(m,BROKEN,'hold',t=>{if(t>=BROKEN-.001)return structuredClone(BOW);const o={};
+   for(const[i,n]of fresh.entries()){const d=i*.16,f=e=>{const u=Math.max(0,Math.min(1.15,(t-.1-d-e)/.72));return Math.min(1.04,u*u)};
+    o[n]={fall:[f(0),f(.06),f(.14)],light:t<.1?1+5*t:Math.max(0,1.5*(1-(t-.1)/.18)),burst:t<.12?t/.12:Math.max(0,1-ease((t-.12)/.4))}}
+   // her hips give with the first arm, long before it hangs
+   const from=held(state,0,o,t),b=S(t,.05,.5)*(1-S(t,.6,1.3));R(from,'hips',[-4*b,0,0]);R(from,'torso',[-7*b,0,0]);R(from,'head',[-12*b,0,0]);mv_(from,'float',[0,-7*S(t,.1,.9),0]);
+   return mix(from,bowPose(S(t,.35,BROKEN),0),S(t,.45,1.75))},30);
  out.doom_broken=collapse('doom',['left','right']);out.doom_broken_left=collapse('doom_limp_right',['left']);out.doom_broken_right=collapse('doom_limp_left',['right']);
  // a hit on her body while she casts: only the head
- out.doom_hurt=clip(m,.4,'once',t=>{const k=t<.08?t/.08:1-ease((t-.08)/.32),base=held('doom',0);return{head:{r:add(base.head.r,[-4*k,8*k,-6*k])},neck:{r:add(base.neck.r,[0,3*k,-2*k])}}},40);
- // the beam over each state: the head, face, body and rings; the arms stay as they are
+ out.doom_hurt=clip(m,.9,'once',t=>{const k=flinch(t),base=held('doom',0);return{head:{r:add(base.head.r,[-4*k,8*k,-5*k])},neck:{r:add(base.neck.r,[0,3*k,-2*k])}}},40);
+
+ // ---- the beam over each state: the head, face, body and rings; the arms stay as they are
  function beam(now,k,shake=0){R(now,'neck',[-6*k,0,shake*.6]);R(now,'head',[-12*k+shake,0,0]);R(now,'torso',[2*k,0,0]);
   for(const r of RINGS)sc(now,r+'_tilt',1+.12*k);for(const[,n]of SIDES)mv_(now,'eye_'+n,[0,-.35*k,0]);return now}
  for(const s of Object.keys(STATES)){
   out[s+'_face_open']=clip(m,2.5,'hold',t=>open(held(s,t),ease((t-.3)/2.1)),20);
-  out[s+'_beam_charge']=clip(m,3,'hold',t=>{const now=beam(held(s,t),ease(t/1.6),t>1.8?Math.sin(t*38)*(t-1.8)*.7:0);for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*90*(t/3)**2]);return open(now,ease((t-.9)/1.9))},20);
+  // the light takes nearly 6 seconds, and she breathes on until it falls
+  out[s+'_beam_charge']=clip(m,2*L,'hold',t=>{const now=beam(held(s,t),S(t,.1,2.1));for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*(t<3?10*t*t:90+60*(t-3))]);return open(now,ease((t-.9)/1.9))},20);
   out[s+'_beam_fire']=clip(m,1,'loop',t=>{const now=beam(held(s,0,{},t),1,Math.sin(t*9*TAU)*1.1+Math.sin(t*13*TAU)*.6);R(now,'head',[4,0,0]);for(const[i,r]of RINGS.entries())R(now,r,[0,0,(i==1?-1:1)*360*t]);return open(now,1)},20);
-  out[s+'_beam_end']=clip(m,1.5,'hold',t=>open(beam(held(s,t),1-ease((t-.3)/1.2)),1-ease(t/1.1)),20)}
+  out[s+'_beam_end']=clip(m,LET_GO,'hold',t=>open(beam(held(s,t),1-S(t,.2,2.4)),1-S(t,.15,1.8)),20)}
  return out}

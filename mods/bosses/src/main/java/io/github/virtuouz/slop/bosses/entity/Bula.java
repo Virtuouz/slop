@@ -203,23 +203,12 @@ public class Bula extends BossBehavior {
         return glances ? (float) (amount * BulaNumbers.of(boss).shotWorth()) : amount;
     }
 
-    /** His health grows with the number of players, so the blows of all of them have to count. */
-    @Override
-    public boolean pausesForEach() {
-        return true;
-    }
-
     /** As all their blows count, two do twice as much as one. */
     @Override
     public GroupRules rules(Boss boss, GroupRules usual) {
         double more = BulaNumbers.of(boss).healthPercentPerExtraPlayer();
         return new GroupRules(
-                more,
-                more,
-                usual.maxExtraPlayers(),
-                usual.rewardDamagePercent(),
-                usual.calmSeconds(),
-                usual.healPercent());
+                more, more, usual.maxExtraPlayers(), usual.calmSeconds(), usual.healPercent());
     }
 
     /** Arrows, tridents, potions, blasts and spells: all but a blow by hand. */

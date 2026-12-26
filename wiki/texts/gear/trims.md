@@ -35,3 +35,40 @@ Once you have sprinted for {after} s, you run faster. It ends when you stop, str
 
 ## tide
 You swim faster and see clearly under water at once. Your air lasts {air.0} times as long with one piece, {air.1} times with two and {air.2} times with three. With four it never runs out.
+
+## wild
+Chop one log and what stands on it falls too, log by log. Each log wears your axe, and it stops before the axe breaks. Only trees with leaves that grew there fall, so log houses stay. Sneak to chop a single log. Huge mushrooms and huge fungi stay as they are.
+
+## rib
+Ore drops smelted, and meat of what you kill drops cooked. Every few ores give one more, counted and not by luck. With Silk Touch ore drops as always. The furnace's experience is missing.
+
+## bolt
+Mine an ore, and sparks jump through the stone to more of the same kind nearby. For five seconds you see their outlines, and nobody else does. It works for ancient debris too.
+
+## raiser
+Right-click a ripe crop, and the ripe ones around it are harvested and sown again. Fortune on your tool counts. It works for wheat, carrots, potatoes, beetroot and nether wart. Sneak, and the click does what it always did.
+
+## silence
+Whatever moves nearby shows through walls, for your eyes only. Who stands still or sneaks doesn't. With four pieces sculk doesn't hear you, shriekers stay silent and the Warden leaves you alone. Hurt a Warden, and that is over for {strike} s.
+
+## wayfinder
+Your compass points to the nearest structure you haven't been to. While it searches, or if there is nothing near, the needle spins. With four pieces it tells you what it has found. What you have been to is remembered with or without the trim. Mineshafts, ruined portals, buried treasure and nether fossils don't count. Sneak, and it shows the way to spawn as always.
+
+## morwenna
+A trim of [Morwenna](/bosses/morwenna/). Roll, and a line of black fire stays behind you. Ordinary mobs don't cross it, bosses and arrows do. It hurts nobody. With four pieces the fire closes into a ring around you as the roll ends, once every {rest} s. It needs the rolls of Slop Combat.
+
+## celophane
+A trim of [Celophane](/bosses/celophane/). Throw an ender pearl, and where it lands the enemies around are drawn together, for {seconds.0} s with one piece and {seconds.3} s with four. You land among them. Bosses and other players don't move.
+
+## aveline
+A trim of [Aveline](/bosses/aveline/). Strike right after a roll while you look at somebody a few steps away, and you are in front of them before the blow lands. It is a run, so walls stop you, and you can be hit on the way. It needs the rolls of Slop Combat.
+
+## ondine
+A trim of [Ondine](/bosses/ondine/). Splash potions you throw leave a cloud besides their splash, as lingering potions do. Good ones serve whoever comes late, bad ones close a doorway.
+
+## frater: Frater 474
+A trim of [Frater 474](/bosses/frater/). When you use up the last of a stack, a third hand passes you the next one from your inventory. Each further piece adds something: your off hand, tools that broke, shulker boxes you carry. It never passes you a totem.
+
+## bula: Pale Horse
+spoiler: A trim of someone who wanders
+Sneak and hold use for a moment with an empty hand, and a pale horse comes for you alone. With up to three pieces it leaves when its time is over, with four when you get off, and then it gallops over water too. It rests for {rest.0} s with one piece and {rest.3} s with four, and stays away from the fights of bosses.

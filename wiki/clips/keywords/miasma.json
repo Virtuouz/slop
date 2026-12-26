@@ -1,0 +1,15 @@
+{
+  "still": "miasma.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/UndeadKeywords.java#Miasma"
+  ],
+  "fingerprint": "6842666ef822d077",
+  "video": "miasma.mp4",
+  "asset": "keywords-miasma-2b60a49c.mp4",
+  "sha256": "2b60a49c153a1cfa18477c82d588320badd590fa6610d6f7b05e98b7c45b3495"
+}

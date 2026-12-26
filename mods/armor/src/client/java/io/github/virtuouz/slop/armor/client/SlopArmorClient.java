@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorSettings;
 import io.github.virtuouz.slop.armor.impl.ArmorTooltip;
 import io.github.virtuouz.slop.armor.impl.ArmorWorkbench;
+import io.github.virtuouz.slop.armor.impl.trim.CallHorse;
 import io.github.virtuouz.slop.armor.impl.trim.TrimTooltip;
 import io.github.virtuouz.slop.armor.impl.trim.TrimsMessage;
 import io.github.virtuouz.slop.armor.impl.trim.WornTrims;
@@ -19,6 +20,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.SmithingTemplateItem;
@@ -54,7 +56,11 @@ public final class SlopArmorClient implements ClientModInitializer {
                 TrimsMessage.TYPE,
                 (message, context) ->
                         WornTrims.receive(message, context.player().registryAccess()));
+        EntityRendererRegistry.register(CallHorse.HORSE, PaleHorseRenderer::new);
         TrimKeys.register();
+        TrimCompass.register();
+        SensedMobs.register();
+        OreSparks.register();
         ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> WornTrims.receive(null, null));
         if (FabricLoader.getInstance().isModLoaded("slop_tooltips")) {

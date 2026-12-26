@@ -2,12 +2,15 @@
   "still": "enrage.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_nether_star.animation.json#animations/enrage",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Eruption"
   ],
-  "fingerprint": "09704aad8956e1ab"
+  "fingerprint": "09704aad8956e1ab",
+  "video": "enrage.mp4",
+  "asset": "creeper-nether_star-enrage-a4c2caa0.mp4",
+  "sha256": "a4c2caa04cad0d3d7b3dab98aa87210aca8d9b98d115af411f4ed412781198b0"
 }

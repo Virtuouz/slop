@@ -8,7 +8,8 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 - [Slop Combat](/mods/combat/) changes how you fight.
 - [Slop Weapons](/mods/weapons/) and [Slop Armor](/mods/armor/) change what you find.
 - [Slop Bosses](/mods/bosses/) brings bosses with their own stories.
-- [Slop POI](/mods/poi/) builds places, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable.
+- [Slop Downed](/mods/downed/) lets you fall and bleed out instead of dying at once.
+- [Slop POI](/mods/poi/) builds places, [Slop Biomes](/mods/biomes/) will bring new lands, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable.
 
 New to the fighting? [Combat](/combat/) shows every move. Servers can change nearly everything in the [settings](/settings/).
 

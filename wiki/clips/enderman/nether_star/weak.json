@@ -1,0 +1,16 @@
+{
+  "still": "weak.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_nether_star.animation.json#animations/sightless",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#Sightless"
+  ],
+  "fingerprint": "37cba73bdf9b8194",
+  "video": "weak.mp4",
+  "asset": "enderman-nether_star-weak-dde11992.mp4",
+  "sha256": "dde1199284bcc75b8e2a9e4774c5bacaecb33b94aca07760fae09ab094239bb8"
+}

@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.net.Messages;
 import io.github.virtuouz.slop.core.api.combat.DualWield;
+import io.github.virtuouz.slop.core.api.combat.WeaponGuard;
 import io.github.virtuouz.slop.core.api.combat.WeaponKinds;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
@@ -30,6 +31,7 @@ public final class SlopCombat implements ModInitializer {
         Dual.register();
         DualWield.provide(player -> DualWielding.of(player).isPresent(), Swings::striking);
         WeaponKinds.provide(CombatData::choose);
+        WeaponGuard.provideBlocks(Blocks::about);
         DualWield.provideTwoHanded(Dual::twoHanded);
         JoinCheck.register();
         Messages.register();

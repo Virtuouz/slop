@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.api.trim.TrimRule;
 import io.github.virtuouz.slop.armor.impl.ArmorConfig;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -54,7 +55,7 @@ public final class WornTrims {
     private static final int SECOND = 20;
     private static final double SPARKS_REST = 10;
     private static final ResourceLocation SPARKS = SlopArmor.id("sparks");
-    private static final Perf.Part PERF = Perf.part(SlopArmor.MOD_ID, "trims");
+    static final Perf.Part PERF = Perf.part(SlopArmor.MOD_ID, "trims");
 
     private static final Map<UUID, State> STATES = new HashMap<>();
     // What each player's game was told last. Outlives the state, to take back what it said.
@@ -111,6 +112,9 @@ public final class WornTrims {
 
     /** What acts for this player; for others than its own a player's game knows nothing. */
     public static List<Worn> of(Player player) {
+        if (Downed.is(player)) {
+            return List.of();
+        }
         if (player instanceof ServerPlayer server) {
             State state = STATES.get(server.getUUID());
             return state == null || state.player != server ? List.of() : state.worn;
@@ -120,6 +124,9 @@ public final class WornTrims {
 
     /** The trims as a piece of gear, for those that are effects. */
     public static List<GearPiece> gear(Player player) {
+        if (Downed.is(player)) {
+            return List.of();
+        }
         if (player instanceof ServerPlayer server) {
             State state = STATES.get(server.getUUID());
             return state == null || state.player != server ? List.of() : state.effects;
@@ -351,6 +358,7 @@ public final class WornTrims {
                 judge(state);
             }
             Magnet.tick(player, turn);
+            Wayfinder.tick(player, now);
             move(player);
         }
     }
@@ -360,6 +368,10 @@ public final class WornTrims {
         WallPass.tick(player);
         WingBeat.tick(player);
         LongRun.tick(player);
+        TreeFelling.tick(player);
+        OreSense.tick(player);
+        FieldHarvest.tick(player);
+        ThirdHand.tick(player);
     }
 
     private static void forget(ServerPlayer player) {

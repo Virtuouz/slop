@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.test;
 
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.bosses.SlopBosses;
@@ -10,21 +11,37 @@ import io.github.virtuouz.slop.bosses.attack.Attacks;
 import io.github.virtuouz.slop.bosses.attack.Ending;
 import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.attack.FightRules;
+import io.github.virtuouz.slop.bosses.attack.LandmarkCall;
+import io.github.virtuouz.slop.bosses.attack.LandmarkCalls;
+import io.github.virtuouz.slop.bosses.attack.Measure;
+import io.github.virtuouz.slop.bosses.attack.Measures;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Unit;
 
 /** Attacks that only write down what happens to them. Their rules are given by each test. */
 public final class TrialAttacks implements ModInitializer {
     static final ResourceLocation FIGHT = SlopBosses.id("trial");
     static final ResourceLocation MARK = SlopBosses.id("trial/mark");
+
+    /** What a server's owner once set elsewhere. */
+    static final JsonObject OLDER = new JsonObject();
+
+    /** How often each boss measured something. */
+    static final Map<UUID, Integer> COUNTED = new ConcurrentHashMap<>();
+
+    static final Set<UUID> DOWN = ConcurrentHashMap.newKeySet();
 
     /** What happened, by boss, with the attack's own tick. */
     private static final Map<UUID, List<String>> LOG = new ConcurrentHashMap<>();
@@ -58,6 +75,25 @@ public final class TrialAttacks implements ModInitializer {
                         .steadfast());
         AttackKinds.register(
                 new AttackKind<>(id("again"), Numbers.CODEC, Trial::new).resumes().limit(0));
+        AttackKinds.register(new AttackKind<>(id("twice"), Numbers.CODEC, Trial::new).overlaps());
+        // As another mod adds its own.
+        Measures.register(
+                new Measure<>(
+                        MARK.withPath("trial/count"),
+                        Codec.unit(Unit.INSTANCE),
+                        (around, none) -> COUNTED.merge(around.boss().getUUID(), 1, Integer::sum)));
+        LandmarkCalls.register(
+                new LandmarkCall<>(
+                        MARK.withPath("trial/note"),
+                        Codec.unit(Unit.INSTANCE),
+                        (attacks, none) -> {
+                            log(attacks.boss()).add("called begins 0");
+                            // It finds a way the second time.
+                            return Collections.frequency(log(attacks.boss()), "called begins 0")
+                                    > 1;
+                        }));
+        Downed.when(player -> DOWN.contains(player.getUUID()));
+        FightFiles.carryOver(FIGHT, "an older config", OLDER::deepCopy);
         AttackKinds.register(new AttackKind<>(id("short"), Numbers.CODEC, Trial::new).limit(50));
     }
 

@@ -67,7 +67,7 @@ Every fight can be won alone, and none needs a second player. In a group:
 
 - The boss bar is shown to everyone in the fight, however far away, and to anyone near.
 - A cocoon takes more damage to tear, the skeleton's crown more to crack and the witch loses a
-  curse less often: 60% more for each further player, counted as the weak state starts.
+  curse less often: 50% more for each further player, counted as the weak state starts.
 - The Crimson Pontiff and Sleeping God call one more follower for each further player.
 - The burnt-out creeper crawls to the fire with the fewest players by it.
 - While its gravestone is down, the zombie boss whirls every 4 s on whoever has been hitting its
@@ -80,14 +80,30 @@ Every fight can be won alone, and none needs a second player. In a group:
 - When everyone in the fight has died or left for 30 s, the boss calms down: what it called goes,
   it heals 5% of its health a second and counts its moves from the start.
 
-Extra health and rewards for everyone are **off** by default. Two
-settings make a boss's health count for more for each further player, up to four of them. It never
-shrinks during a fight. Without Slop Combat it is `health_percent_per_extra_player`; a group hardly
-kills faster there, so it is best left at 0. With Slop Combat installed only
-`combat_health_percent_per_extra_player` counts: each player's hits land, and 175 makes five
-players take about half as long again as one. Set
-`reward_min_damage_percent` (10 is the suggestion) to give everyone who did that share of the damage
-their own set of rewards, weapon included. The trophy stays single.
+On a boss nobody's blow blocks another's. Each player has the half second after a hit for
+themselves, and a player's weapons, shots and pets share it. Ordinary mobs have one pause for all, as
+in the game.
+
+A boss's health counts for more for each further player, up to four of them:
+`health_percent_per_extra_player` (50) percent, or `combat_health_percent_per_extra_player` (50) with Slop Combat installed. It never shrinks during a
+fight, and 0 switches it off.
+
+A boss drops one set of rewards and its trophy, for whoever takes them. Everyone who hurt it or was hurt
+by it also gets a loot bag of their own, to open with a right-click. What is in it is luck and doesn't
+depend on the damage. The dead get theirs after respawning, and whoever left when they come back. The
+bags are the loot tables `slop_mob_affixes:bags/netherite` and `bags/nether_star`, with their weapon in
+`data/slop_mob_affixes/slop_loot_bag/`; a data pack can replace both. What one player alone gets on average:
+
+| | Before | The boss drops | In the bag | Now |
+| --- | --- | --- | --- | --- |
+| Netherite: scrap | 2 | 1 | 1.1 | 2.1 |
+| Netherite: enchanted book | 1 | 0.5 | 0.5 | 1 |
+| Netherite: weapon of tier III to IV | 1 | 0.4 | 0.6 | 1 |
+| Netherite: golden apple | 0 | 0 | 0.1 | 0.1 |
+| Nether Star: netherite, in ingots | 1 | 0.5 | 0.55 | 1.05 |
+| Nether Star: upgrade template | 1 | 0.5 | 0.5 | 1 |
+| Nether Star: enchanted golden apple | 1 | 0.8 | 0.2 | 1 |
+| Nether Star: weapon of tier IV to V | 1 | 0.4 | 0.6 | 1 |
 
 ## Titled minibosses
 
@@ -167,7 +183,7 @@ afterwards.
 - `excluded_entities`, `excluded_mods`: mobs that never get any.
 - `unlocks`, `minibosses`: when and where the high tiers may appear. `minibosses.group` sets
   [group fights](#fighting-a-boss-together): `health_percent_per_extra_player`,
-  `combat_health_percent_per_extra_player`, `max_extra_players`, `threshold_percent_per_extra_player`, `reward_min_damage_percent`,
+  `combat_health_percent_per_extra_player`, `max_extra_players`, `threshold_percent_per_extra_player`,
   `calm_seconds` (0 never calms), `calm_range` and `calm_heal_percent_per_second`.
 - `tiers`, `rewards`, `keywords`: all balance numbers. A reward's `chance` from 0 to 1 says how often
   it drops. Each keyword can be turned off or made rarer
@@ -183,6 +199,9 @@ A config from an older version is copied to `slop_mob_affixes.json.old` when it 
 (`.old.2` if that name is taken). A file from before the tier ladder then gets the new `tiers` and
 `rewards`, and keeps everything else. A later one keeps its `rewards` too, and only gets the weapon
 entries added to them. A tier with an empty or missing reward list stays without.
+In a file from before version 13, boss rewards that were never changed move to the smaller ones that go
+with the bags, and `reward_min_damage_percent` goes. In one from before version 14, the health for further
+players gets the new number if it was still off, and the damage for weak states if it was still 60.
 
 ## Weapon rewards
 
@@ -193,22 +212,23 @@ it these entries do nothing.
 | --- | --- |
 | Iron | 4%, of tier I to II |
 | Diamond | 15%, of tier II to III |
-| Netherite | always, of tier III to IV |
-| Nether Star | always, of tier IV to V |
+| Netherite | 40%, of tier III to IV, and 60% in each player's bag |
+| Nether Star | 40%, of tier IV to V, and 60% in each player's bag |
 
 A weapon drops under the same rules as the other rewards: a player must have had a hand in the kill,
 called and split mobs give none, and `doMobLoot` must be on. In the config such a reward looks like
 this:
 
 ```json
-{ "weapon": { "tiers": [4, 5], "type": "any" }, "chance": 1.0 }
+{ "weapon": { "tiers": [4, 5], "type": "any" }, "chance": 0.4 }
 ```
 
 `tiers` are the lowest and highest weapon tier from 1 to 5, and `type` is a weapon type such as
 `slop_weapons:hammer`, or `any`. A `named` part, such as
-`{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.25}`, has bosses with that title
+`{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.625}`, has bosses with that title
 drop the named weapon that often instead. By default Gravelords drop Slop Weapons' hammer
-Gravemaker: 10% of their weapons at Netherite, 25% at Nether Star.
+Gravemaker: 25% of their weapons at Netherite, 62.5% at Nether Star, which is 10% and 25% of the kills.
+It is never in a bag.
 
 ## Good to know
 

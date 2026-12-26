@@ -233,7 +233,7 @@ public final class SharedGameTest implements FabricGameTest {
         ServerPlayer player = scene.player(20, 20);
         Boss boss = scene.boss("placeholder", -20, 0);
         // A second of patience instead of half a minute.
-        boss.setRules(new GroupRules(50, 75, 4, 10, 1, 5));
+        boss.setRules(new GroupRules(50, 75, 4, 1, 5));
         Vec3 home = boss.position();
         scene.after(
                 Scene.ARRIVED,
@@ -275,7 +275,7 @@ public final class SharedGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 8);
         ServerPlayer player = scene.player(14, 0);
         Boss boss = scene.boss("placeholder", 0, 0);
-        boss.setRules(new GroupRules(50, 75, 4, 10, 1, 5));
+        boss.setRules(new GroupRules(50, 75, 4, 1, 5));
         Vec3 home = boss.position();
         scene.after(
                 Scene.ARRIVED + 100,

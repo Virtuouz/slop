@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_biomes_test",
+  "version": "1.0.0",
+  "name": "Slop Biomes tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.biomes.FilesGameTest",
+      "io.github.virtuouz.slop.biomes.GrowthOrderGameTest",
+      "io.github.virtuouz.slop.biomes.GroundGameTest"
+    ]
+  }
+}

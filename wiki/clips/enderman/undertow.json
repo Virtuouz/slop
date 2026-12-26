@@ -1,0 +1,16 @@
+{
+  "still": "undertow.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_diamond.animation.json#animations/undertow",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EndermanAbilities.java#Undertow"
+  ],
+  "fingerprint": "db65baf39e2f041e",
+  "video": "undertow.mp4",
+  "asset": "enderman-undertow-f7101fd1.mp4",
+  "sha256": "f7101fd1f5188914481421cea0a8c4d6da56be4bcb37fb241eb46f1744a0185c"
+}

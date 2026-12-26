@@ -29,6 +29,8 @@ public final class WeaponLook {
     // Its blanks stand in for those of a weapon that has none, such as a pack's.
     private static final String BLANKS = "sword";
 
+    private static final int FORMS = 5;
+
     private static final String GROWTH = "growth/";
     private static final String NAMED = "named/";
 
@@ -51,14 +53,14 @@ public final class WeaponLook {
 
     /**
      * @param item the item's name, such as {@code sword}
-     * @param tier 1 to 5
+     * @param form how ornate it is, from 1 to 5, as its rarity says
      */
     public record Request(
             String item,
             Optional<ResourceLocation> blade,
             Optional<ResourceLocation> handle,
             Optional<ResourceLocation> named,
-            int tier) {}
+            int form) {}
 
     /**
      * @param gripX where the hand takes it, in pixels of the big picture from the left
@@ -110,7 +112,7 @@ public final class WeaponLook {
                         madeHandle.family(),
                         request.handle().orElse(own(plain[1])),
                         "missing_handle");
-        // A part drawn by a resource pack without tier growth of its own takes the blank's.
+        // A part drawn by a resource pack without growth of its own takes the blank's.
         Drawing growth =
                 files.image(blade.file(GROWTH, ".png")).isPresent()
                         ? blade
@@ -128,15 +130,15 @@ public final class WeaponLook {
             Canvas canvas = new Canvas(files, size, suffix);
             int dx = (int) Math.round(offset[0] * size / SIZE);
             int dy = (int) Math.round(offset[1] * size / SIZE);
-            int column = Math.clamp(request.tier(), 1, 5) - 1;
-            canvas.draw(growth, GROWTH, ofBlade, column, 0, dx, dy);
+            int form = Math.clamp(request.form(), 1, FORMS);
+            canvas.draw(growth, GROWTH, ofBlade, form, 0, dx, dy);
             // Few handles grow. One without such a file stays as it is.
-            canvas.draw(handle, GROWTH, ofHandle, column, 0, 0, 0);
-            canvas.draw(handle, "", ofHandle, 0, 0, 0, 0);
-            canvas.draw(handle, GROWTH, ofHandle, column, 1, 0, 0);
-            canvas.draw(blade, "", ofBlade, 0, 0, dx, dy);
-            canvas.draw(growth, GROWTH, ofBlade, column, 1, dx, dy);
-            named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 0, 0, dx, dy));
+            canvas.draw(handle, GROWTH, ofHandle, form, 0, 0, 0);
+            canvas.draw(handle, "", ofHandle, form, 0, 0, 0);
+            canvas.draw(handle, GROWTH, ofHandle, form, 1, 0, 0);
+            canvas.draw(blade, "", ofBlade, form, 0, dx, dy);
+            canvas.draw(growth, GROWTH, ofBlade, form, 1, dx, dy);
+            named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 1, 0, dx, dy));
             pictures[i] = new Picture(size, canvas.colors, canvas.depths, canvas.glow);
         }
         return new Result(pictures[0], pictures[1], grip[0], grip[1]);
@@ -208,14 +210,15 @@ public final class WeaponLook {
         }
 
         /**
-         * Lays one picture on top, moved by dx and dy. A file may hold several side by side and one
-         * under another. Without a thickness file, and in the icon, every pixel is 2 thick.
+         * Lays one picture on top, moved by dx and dy. A file may hold one for each form side by
+         * side; a single one is for all forms. What grows has two rows, behind and in front.
+         * Without a thickness file, and in the icon, every pixel is 2 thick.
          */
         private void draw(
                 Drawing drawing,
                 String kind,
                 MaterialColors material,
-                int column,
+                int form,
                 int row,
                 int dx,
                 int dy) {
@@ -224,6 +227,7 @@ public final class WeaponLook {
                 return;
             }
             Image image = found.get();
+            int column = image.width() >= FORMS * size ? form - 1 : 0;
             Optional<Image> thickness =
                     suffix.isEmpty()
                             ? files.image(drawing.file(kind, "_depth.png"))

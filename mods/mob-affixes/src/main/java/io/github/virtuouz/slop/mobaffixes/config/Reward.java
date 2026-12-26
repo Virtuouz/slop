@@ -9,6 +9,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
@@ -114,19 +115,20 @@ public sealed interface Reward {
                                         Named.CODEC.optionalFieldOf("named").forGetter(Wish::named))
                                 .apply(i, Wish::new));
 
-        /** The request for a rolled weapon. */
-        public LootRequest request() {
-            return request(Optional.empty());
+        /** The request for a rolled weapon from this kind of mob. */
+        public LootRequest request(GearSource source) {
+            return request(Optional.empty(), source);
         }
 
         /** The request for the named weapon instead, or for a rolled one if there is no name. */
-        public LootRequest request(Optional<ResourceLocation> name) {
+        public LootRequest request(Optional<ResourceLocation> name, GearSource source) {
             return new LootRequest(
                     tiers.get(0),
                     tiers.get(1),
                     type.equals(ANY) ? Optional.empty() : Optional.of(ResourceLocation.parse(type)),
                     Optional.empty(),
-                    name);
+                    name,
+                    Optional.of(source));
         }
     }
 
@@ -161,13 +163,16 @@ public sealed interface Reward {
 
     Codec<Map<Tier, List<Reward>>> BY_TIER = Codec.unboundedMap(Tier.CODEC, CODEC.listOf());
 
-    /** Weapons came later than items, so they are also added to older files on their own. */
+    /**
+     * Weapons came later than items, so they are also added to older files on their own. A named
+     * one is only among what a boss drops, not in the bags, so its share is larger there.
+     */
     Map<Tier, Weapon> WEAPONS =
             Map.of(
                     Tier.IRON, weapon(1, 2, 0.04, 0),
                     Tier.DIAMOND, weapon(2, 3, 0.15, 0),
-                    Tier.NETHERITE, weapon(3, 4, 1, 0.1),
-                    Tier.NETHER_STAR, weapon(4, 5, 1, 0.25));
+                    Tier.NETHERITE, weapon(3, 4, 0.4, 0.25),
+                    Tier.NETHER_STAR, weapon(4, 5, 0.4, 0.625));
 
     Map<Tier, List<Reward>> DEFAULT =
             withWeapons(
@@ -177,13 +182,50 @@ public sealed interface Reward {
                                     List.of(item("diamond", 1, 0, 0.25), item("book", 1, 15, 0.25)),
                             Tier.NETHERITE,
                                     List.of(
-                                            item("netherite_scrap", 2, 0, 1),
-                                            item("book", 1, 30, 1)),
+                                            item("netherite_scrap", 1, 0, 1),
+                                            item("book", 1, 30, 0.5)),
                             Tier.NETHER_STAR,
                                     List.of(
-                                            item("netherite_ingot", 1, 0, 1),
-                                            item("netherite_upgrade_smithing_template", 1, 0, 1),
-                                            item("enchanted_golden_apple", 1, 0, 1))));
+                                            item("netherite_ingot", 1, 0, 0.5),
+                                            item("netherite_upgrade_smithing_template", 1, 0, 0.5),
+                                            item("enchanted_golden_apple", 1, 0, 0.8))));
+
+    /** What a boss dropped before version 13, when there were no bags to share it with. */
+    Map<Tier, List<Reward>> BEFORE_BAGS =
+            Map.of(
+                    Tier.NETHERITE,
+                            List.of(
+                                    item("netherite_scrap", 2, 0, 1),
+                                    item("book", 1, 30, 1),
+                                    weapon(3, 4, 1, 0.1)),
+                    Tier.NETHER_STAR,
+                            List.of(
+                                    item("netherite_ingot", 1, 0, 1),
+                                    item("netherite_upgrade_smithing_template", 1, 0, 1),
+                                    item("enchanted_golden_apple", 1, 0, 1),
+                                    weapon(4, 5, 1, 0.25)));
+
+    /**
+     * Bosses whose rewards the owner never changed now drop less, as each player gets a bag too.
+     */
+    static void shareWithBags(JsonObject file) {
+        if (!(file.get("rewards") instanceof JsonObject rewards)) {
+            return;
+        }
+        Codec<List<Reward>> codec = CODEC.listOf();
+        BEFORE_BAGS.forEach((tier, before) -> {
+            JsonElement list = rewards.get(tier.getSerializedName());
+            if (list != null
+                    && codec.parse(JsonOps.INSTANCE, list)
+                            .result()
+                            .filter(before::equals)
+                            .isPresent()) {
+                rewards.add(
+                        tier.getSerializedName(),
+                        codec.encodeStart(JsonOps.INSTANCE, DEFAULT.get(tier)).getOrThrow());
+            }
+        });
+    }
 
     /**
      * Adds the default weapons to the rewards of an older file. A tier whose rewards were all taken
@@ -196,7 +238,10 @@ public sealed interface Reward {
         WEAPONS.forEach((tier, weapon) -> {
             JsonElement list = rewards.get(tier.getSerializedName());
             if (list instanceof JsonArray entries && !entries.isEmpty()) {
-                entries.add(CODEC.encodeStart(JsonOps.INSTANCE, weapon).getOrThrow());
+                // As it was then: the step to version 13 comes after this one.
+                List<Reward> before = BEFORE_BAGS.get(tier);
+                Reward added = before == null ? weapon : before.getLast();
+                entries.add(CODEC.encodeStart(JsonOps.INSTANCE, added).getOrThrow());
             }
         });
     }

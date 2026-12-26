@@ -80,6 +80,9 @@ export function buildSite(options) {
   /** @param told whether it is on a page that is hidden as a whole */
   const coming = (open, told = false) => (open.length ? `<section class="part"><h2>Still coming</h2><ul class="issues">${open.map(i => issueLine(i, told)).join('')}</ul></section>` : '');
 
+  /** The clip of something that only some of its kind have. The others don't say that one follows. */
+  const filmed = (id, name, secret = false) => (clips.has(id) ? clipBox([id], name, secret) : '');
+
   /** @param secret whether it is behind a veil, so that its address must not say what it shows */
   function clipBox(ids, name, secret = false) {
     const id = ids.find(i => clips.has(i));
@@ -331,7 +334,8 @@ ${secret ? `<div class="plain"><h1>A surprise</h1>${veil(body, { teaser: 'This p
       !boss && t.other_damage_multiplier !== 1 && ['Other damage', times(t.other_damage_multiplier)],
       boss && ['Armor, toughness', `${number(t.armor)}, ${number(t.toughness)}`],
       ['Experience', `${number(t.xp_multiplier)} times the usual`],
-      ['Loot', loot.length ? loot : 'The usual, and more experience'],
+      [boss ? 'It drops' : 'Loot', loot.length ? loot : 'The usual, and more experience'],
+      boss && ['In each player’s bag', facts.bags[x.tier]],
       ['Height', height(x.creature)],
     ]);
     const at = family.forms.indexOf(x);
@@ -395,7 +399,7 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
       found(keywordName(k), `keywords/#${k.id}`, 'Keyword', text);
       // Many only change a number, so nothing is said of those without a picture.
       const shot = `keywords/${k.id}`;
-      return `<article class="entry" id="${k.id}"><h3>${escape(keywordName(k))}</h3>${k.mobs.length ? `<p class="soft">${k.mobs.map(words).join(', ')}</p>` : ''}${blocks(text, link)}${clips.has(shot) ? clipBox([shot], keywordName(k)) : ''}</article>`;
+      return `<article class="entry" id="${k.id}"><h3>${escape(keywordName(k))}</h3>${k.mobs.length ? `<p class="soft">${k.mobs.map(words).join(', ')}</p>` : ''}${blocks(text, link)}${filmed(shot, keywordName(k))}</article>`;
     };
     page({
       to: 'keywords/', title: 'Keywords', about: 'What the prefixes and suffixes in a mob’s name do.', state: 'done',
@@ -458,8 +462,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
   }
   for (const b of bosses) {
     const { text, settings: s } = b;
-    const say = (id, values) => fill(text.sections.get(id)?.text || '', numbersOfBoss(facts, values), `${text.file}, "${id}"`, problems, true);
-    const intro = fill(text.intro, numbersOfBoss(facts), text.file, problems, true);
+    const say = (id, values) => fill(text.sections.get(id)?.text || '', numbersOfBoss(facts, values, b.numbers), `${text.file}, "${id}"`, problems, true);
+    const intro = fill(text.intro, numbersOfBoss(facts, null, b.numbers), text.file, problems, true);
     const abilities = [];
     const add = (id, name, values, creature, usual = id) => {
       const animations = creature.animations;
@@ -487,7 +491,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     ['New phases at', `${s.phase_health.map(p => `${number(p * 100)}%`).join(' and ')} of its health`],
     ['Weak state', `${number(s.weak_seconds)} s, in which it takes ${number(s.weak_damage_multiplier)} times the damage`],
     ['Experience', number(s.xp)],
-    ['Loot', [...b.loot.map(l => `${l.count} ${l.name}`), weaponTiers(s)].filter(Boolean)],
+    ['It drops', [...b.loot, weaponTiers(s, facts.bossConfig.weapon_drop_percent)].filter(Boolean)],
+    ['In each player’s bag', b.bag],
     b.gate && ['Comes after', gateText(b.gate)],
     ['Height', height(b.main)],
   ])}</div>
@@ -497,7 +502,7 @@ ${coming(b.open, b.secret)}`,
     });
   }
   const bossCards = `<div class="cards">${bosses.map(b => {
-    const html = `<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b><span>${escape(plain(fill(b.text.intro, numbersOfBoss(facts), b.text.file, problems)).split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(b.state)}</a>`;
+    const html = `<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b><span>${escape(plain(fill(b.text.intro, numbersOfBoss(facts, null, b.numbers), b.text.file, problems)).split('. ')[0].replace(/\.?$/, '.'))}</span>${badge(b.state)}</a>`;
     return b.secret ? veil(html, { kind: 'card' }) : html;
   }).join('')}</div>`;
 
@@ -520,7 +525,7 @@ ${coming(b.open, b.secret)}`,
   // Weapons, gems and armor
 
   const gear = gearPages({
-    root, texts, facts, problems, warnings, byNumber, bosses, write, keep, veil, repository: options.repository, link, page, found, list, headLine, badge, stage, ability, creature, picture, viewer, itemTexts: keywordTexts.get('items'),
+    root, texts, facts, problems, warnings, byNumber, bosses, write, keep, veil, repository: options.repository, link, page, found, list, headLine, badge, stage, filmed, ability, creature, picture, viewer, itemTexts: keywordTexts.get('items'),
   });
 
   // Items
@@ -657,7 +662,7 @@ ${viewer(star.name, `<a href="${link(star.to)}">${escape(star.name.split(',')[0]
     });
   }
 
-  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json or keywords/<keyword>.json');
+  for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json, keywords/<keyword>.json, armor/<trim, lining or bonus of a set>.json or gem/<gem>.json');
   problems.stop();
 
   search.sort((a, b) => a.t.localeCompare(b.t));

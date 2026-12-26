@@ -1,0 +1,23 @@
+{
+  "still": "lightning.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_wave_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_reach_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_lift_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_down_right",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_lift_left",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_last_left_out",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/celophane.animation.json#animations/lightning_last_right_out",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/celophane.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/celophane.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/celophane/LightningAttack.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bolt/BoltSpec.java"
+  ],
+  "fingerprint": "1a9f39870904c521",
+  "video": "lightning.mp4",
+  "asset": "celophane-lightning-2f589a58.mp4",
+  "sha256": "2f589a58a66cba4c66042c690bf975054c947c48ac0fb229e1a40a27b96f6ed3"
+}

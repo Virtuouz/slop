@@ -10,6 +10,9 @@ final class TrimMap {
     private static final int LEGGINGS = 2;
     private static final float WIDE = 64;
     private static final float HIGH = 32;
+    // What lies beyond vanilla's armor takes its outermost pixel, and never the line between two:
+    // there the colors of both would flicker.
+    private static final float INSIDE = 0.05F;
 
     private TrimMap() {}
 
@@ -47,7 +50,8 @@ final class TrimMap {
             float v = box.v + box.d + y;
             if (top) {
                 u = box.d + x;
-                v = box.v + z;
+                // The picture's upper edge is the back of the head.
+                v = box.v + box.d - z;
             } else if (side) {
                 // The wearer's right side comes first in the picture, from back to front.
                 u = nx < 0 != mirrored ? box.d - z : box.d + box.w + z;
@@ -66,6 +70,9 @@ final class TrimMap {
     }
 
     private static float part(float at, float size) {
-        return Math.clamp(at, 0, size);
+        if (at < 0) {
+            return INSIDE;
+        }
+        return at > size ? size - INSIDE : at;
     }
 }

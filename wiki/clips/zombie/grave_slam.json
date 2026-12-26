@@ -1,0 +1,16 @@
+{
+  "still": "grave_slam.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/grave_slam",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ZombieAbilities.java#GraveSlam"
+  ],
+  "fingerprint": "471f84c6170e2b2e",
+  "video": "grave_slam.mp4",
+  "asset": "zombie-grave_slam-549f6eb4.mp4",
+  "sha256": "549f6eb4cf7aed0f621b27ad1fe5148edbcacb700ed99070ff8abc23cd51a5b5"
+}

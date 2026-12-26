@@ -1,11 +1,14 @@
 package io.github.virtuouz.slop.bosses.attack;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.reset.JsonFields;
 import java.util.ArrayList;
@@ -28,6 +31,23 @@ final class FightReader implements FightLayers.Reader {
     private static final int MOST = 1000;
     private static final double LONGEST = 3600;
     private static final int FIRST_PAUSE = 40;
+    private static final double LARGEST = 1_000_000;
+
+    /** One that couldn't begin isn't asked again for so long. */
+    private static final int RETRY_TICKS = 100;
+
+    /** How likely the best attack is at most, if the file doesn't say. */
+    private static final double BEST_SHARE = 0.75;
+
+    private static final double MOST_FACTOR = 100;
+
+    /**
+     * What holds for all attacks that say nothing else.
+     *
+     * @param mustCome after so many others, or 0
+     */
+    private record Choosing(int mustCome, double growsTo, double bestShare) {}
+
     private static final List<Difficulty> CHANGED = List.of(Difficulty.EASY, Difficulty.HARD);
 
     private final ResourceLocation fight;
@@ -37,7 +57,8 @@ final class FightReader implements FightLayers.Reader {
 
     /**
      * @param fight the id of its file, which is also the start of its kinds' ids
-     * @param lastPhase how many phases it has, by its {@code phase_health}
+     * @param lastPhase how many phases it has by its {@code phase_health}, unless the file says
+     *     when they start
      * @param numbers how to read those of the boss itself, or null if it has none
      */
     FightReader(
@@ -71,6 +92,7 @@ final class FightReader implements FightLayers.Reader {
                 JsonObject change = object(fields.get(name), where);
                 known(change, usual, "attacks", where);
                 known(change, usual, "pairs", where);
+                known(change, usual, "landmarks", where);
                 JsonObject changed = usual.deepCopy();
                 FightLayers.merge(changed, change);
                 try {
@@ -88,9 +110,19 @@ final class FightReader implements FightLayers.Reader {
         JsonFields root = new JsonFields(json, "the file");
         int firstPause =
                 root.has("first_pause_seconds") ? ticks(root, "first_pause_seconds") : FIRST_PAUSE;
+        boolean steady = root.has("steady_pauses") && root.bool("steady_pauses");
+        boolean fromReady = root.has("first_pause_from") && fromReady(root);
+        if (steady && fromReady) {
+            throw new JsonParseException("first_pause_from has no use with steady_pauses");
+        }
         JsonObject attacks = object(root.get("attacks"), "attacks");
         List<PairEntry> pairs =
                 root.has("pairs") ? pairs(object(root.get("pairs"), "pairs")) : List.of();
+        List<Landmark> landmarks =
+                root.has("landmarks")
+                        ? landmarks(object(root.get("landmarks"), "landmarks"))
+                        : List.of();
+        Choosing choosing = choosing(root);
         JsonObject phases = object(root.get("phases"), "phases");
         // Without numbers of its own, "boss" is an unknown setting like any other.
         Object boss =
@@ -110,14 +142,20 @@ final class FightReader implements FightLayers.Reader {
         if (!phases.has("1")) {
             throw new JsonParseException("phases.1 is missing");
         }
+        List<Double> starts = starts(phases, known);
+        int last = starts.isEmpty() ? lastPhase : known;
         List<FightTable> tables = new ArrayList<>();
         int pause = 0;
         int atOnce = 1;
-        for (int phase = 1; phase <= Math.max(known, lastPhase); phase++) {
+        for (int phase = 1; phase <= Math.max(known, last); phase++) {
             String number = Integer.toString(phase);
             if (phases.has(number)) {
                 String where = "phases." + number;
                 JsonFields fields = new JsonFields(phases.get(number), where);
+                if (!starts.isEmpty() && phase > 1) {
+                    // Read by starts().
+                    fields.get("starts_at");
+                }
                 if (phase == 1 || fields.has("pause_seconds")) {
                     pause = ticks(fields, "pause_seconds");
                 }
@@ -134,12 +172,70 @@ final class FightReader implements FightLayers.Reader {
                 fields.done();
             }
             FightTable table =
-                    new FightTable(firstPause, pause, atOnce, attacks(attacks), pairs, boss);
+                    new FightTable(
+                            firstPause,
+                            steady,
+                            fromReady,
+                            pause,
+                            atOnce,
+                            attacks(attacks, choosing),
+                            pairs,
+                            choosing.bestShare(),
+                            landmarks,
+                            starts,
+                            boss);
             check(table);
+            roomForAll(table, phase, last);
             tables.add(table);
         }
-        somethingToDo(tables);
+        somethingToDo(tables, last);
         return List.copyOf(tables);
+    }
+
+    private static Choosing choosing(JsonFields root) {
+        if (!root.has("choice")) {
+            return new Choosing(0, 1, BEST_SHARE);
+        }
+        JsonFields fields = new JsonFields(root.get("choice"), "choice");
+        int mustCome =
+                fields.has("must_come_after") ? fields.integer("must_come_after", 0, MOST) : 0;
+        double growsTo = fields.has("grows_to") ? fields.number("grows_to", 1, MOST_FACTOR) : 1;
+        if (growsTo > 1 && mustCome == 0) {
+            throw new JsonParseException("choice.grows_to needs must_come_after");
+        }
+        double best = fields.has("best_share") ? fields.number("best_share", 0.3, 1) : BEST_SHARE;
+        fields.done();
+        return new Choosing(mustCome, growsTo, best);
+    }
+
+    /** The shares of health at which the phases from the second on begin, if the file says so. */
+    private static List<Double> starts(JsonObject phases, int known) {
+        List<Double> starts = new ArrayList<>();
+        boolean any = false;
+        for (Map.Entry<String, JsonElement> entry : phases.entrySet()) {
+            boolean says =
+                    new JsonFields(entry.getValue(), "phases." + entry.getKey()).has("starts_at");
+            if (says && entry.getKey().equals("1")) {
+                throw new JsonParseException("phases.1.starts_at: the first begins with the fight");
+            }
+            any |= says;
+        }
+        for (int phase = 2; any && phase <= known; phase++) {
+            String number = Integer.toString(phase);
+            String where = "phases." + number;
+            if (!phases.has(number) || !phases.getAsJsonObject(number).has("starts_at")) {
+                throw new JsonParseException(
+                        where + ".starts_at is missing: either all phases have it or none");
+            }
+            double start =
+                    new JsonFields(phases.get(number), where).number("starts_at", 0.001, 0.999);
+            if (!starts.isEmpty() && start >= starts.getLast()) {
+                throw new JsonParseException(
+                        where + ".starts_at must be less than that of the phase before: " + start);
+            }
+            starts.add(start);
+        }
+        return List.copyOf(starts);
     }
 
     private static int phaseNumber(String name) {
@@ -149,15 +245,15 @@ final class FightReader implements FightLayers.Reader {
         throw new JsonParseException("phases." + name + " is not a phase: they count from 1 to 20");
     }
 
-    private List<AttackEntry> attacks(JsonObject json) {
+    private List<AttackEntry> attacks(JsonObject json, Choosing choosing) {
         List<AttackEntry> attacks = new ArrayList<>();
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
-            attacks.add(attack(entry.getKey(), entry.getValue()));
+            attacks.add(attack(entry.getKey(), entry.getValue(), choosing));
         }
         return List.copyOf(attacks);
     }
 
-    private AttackEntry attack(String name, JsonElement json) {
+    private AttackEntry attack(String name, JsonElement json, Choosing choosing) {
         String where = "attacks." + name;
         if (!name.matches("[a-z0-9_]+")) {
             throw new JsonParseException(where + ": a name has only a-z, 0-9 and _");
@@ -169,6 +265,20 @@ final class FightReader implements FightLayers.Reader {
             throw new JsonParseException(where + ": there is no kind of attack " + id);
         }
         boolean first = fields.has("first") && fields.bool("first");
+        // One that goes before all others isn't drawn.
+        int weight = first && !fields.has("weight") ? 0 : fields.integer("weight", 0, MOST);
+        boolean own = fields.has("at_latest_after");
+        int mustCome = own || first || weight == 0 ? 0 : choosing.mustCome();
+        double growsTo = mustCome > 0 ? choosing.growsTo() : 1;
+        if (fields.has("grows_to")) {
+            growsTo = fields.number("grows_to", 1, MOST_FACTOR);
+            if (growsTo > 1
+                    && mustCome == 0
+                    && !(own && fields.integer("at_latest_after", 0, MOST) > 0)) {
+                throw new JsonParseException(
+                        where + ".grows_to needs at_latest_after, or must_come_after for all");
+            }
+        }
         double[] range = span(fields, "range", Integer.MAX_VALUE);
         double[] players = span(fields, "players", MOST);
         AttackEntry entry =
@@ -179,8 +289,7 @@ final class FightReader implements FightLayers.Reader {
                                 kind,
                                 fields.has("settings") ? fields.get("settings") : new JsonObject(),
                                 where + ".settings"),
-                        // One that goes before all others isn't drawn.
-                        first && !fields.has("weight") ? 0 : fields.integer("weight", 0, MOST),
+                        weight,
                         fields.has("from_phase") ? phase(fields, "from_phase") : 1,
                         fields.has("to_phase") ? phase(fields, "to_phase") : AttackEntry.LAST,
                         range[0],
@@ -191,6 +300,12 @@ final class FightReader implements FightLayers.Reader {
                         count(fields, "others_between", first ? 0 : 1),
                         count(fields, "at_latest_after", 0),
                         fields.has("cooldown_seconds") ? ticks(fields, "cooldown_seconds") : 0,
+                        fields.has("cooldown_from") && fromStart(fields),
+                        fields.has("cooldown_with") ? fields.string("cooldown_with") : name,
+                        // It is asked again in the next tick at the earliest.
+                        fields.has("retry_seconds")
+                                ? Math.max(1, ticks(fields, "retry_seconds"))
+                                : RETRY_TICKS,
                         fields.has("first_after_seconds")
                                 ? ticks(fields, "first_after_seconds")
                                 : 0,
@@ -199,9 +314,132 @@ final class FightReader implements FightLayers.Reader {
                         fields.has("never_with")
                                 ? Set.copyOf(fields.strings("never_with"))
                                 : Set.of(),
-                        fields.has("pause_seconds") ? ticks(fields, "pause_seconds") : -1);
+                        fields.has("pause_seconds") ? ticks(fields, "pause_seconds") : -1,
+                        mustCome,
+                        growsTo,
+                        fields.has("considers")
+                                ? considers(
+                                        object(fields.get("considers"), where + ".considers"),
+                                        where + ".considers")
+                                : List.of(),
+                        fields.has("off") && fields.bool("off"),
+                        fields.has("during") ? fields.string("during") : "");
         fields.done();
         return entry;
+    }
+
+    private static List<Consideration> considers(JsonObject json, String within) {
+        List<Consideration> considers = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+            String where = within + "." + entry.getKey();
+            JsonFields fields = new JsonFields(entry.getValue(), where);
+            ResourceLocation id =
+                    ourId(
+                            fields.has("measure") ? fields.string("measure") : entry.getKey(),
+                            fields.where("measure"));
+            Measure<?> measure = Measures.get(id);
+            if (measure == null) {
+                throw new JsonParseException(where + ": there is no measure " + id);
+            }
+            double from = fields.number("from", -LARGEST, LARGEST);
+            double to = fields.number("to", -LARGEST, LARGEST);
+            if (from > to) {
+                throw new JsonParseException(
+                        where + ": from is more than to. To turn it around, swap the weights");
+            }
+            double[] weight = factors(fields);
+            JsonObject own = entry.getValue().getAsJsonObject().deepCopy();
+            List.of("measure", "from", "to", "weight").forEach(own::remove);
+            considers.add(
+                    new Consideration(
+                            entry.getKey(),
+                            measure,
+                            decode(measure.settings(), own, where),
+                            from,
+                            to,
+                            weight[0],
+                            weight[1]));
+        }
+        return List.copyOf(considers);
+    }
+
+    /** {@code [at from, at to]}. */
+    private static double[] factors(JsonFields fields) {
+        JsonArray weight = fields.array("weight");
+        double[] factors = new double[2];
+        for (int i = 0; i < 2; i++) {
+            JsonElement one = weight.size() == 2 ? weight.get(i) : JsonNull.INSTANCE;
+            factors[i] =
+                    one.isJsonPrimitive() && one.getAsJsonPrimitive().isNumber()
+                            ? one.getAsDouble()
+                            : -1;
+            if (!(factors[i] >= 0 && factors[i] <= MOST_FACTOR)) {
+                throw new JsonParseException(
+                        fields.where("weight")
+                                + " must be [at from, at to], each from 0 to 100: "
+                                + weight);
+            }
+        }
+        return factors;
+    }
+
+    private static List<Landmark> landmarks(JsonObject json) {
+        List<Landmark> landmarks = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+            String where = "landmarks." + entry.getKey();
+            JsonFields fields = new JsonFields(entry.getValue(), where);
+            double at = fields.number("at", 0.001, 1);
+            int every =
+                    fields.has("every_seconds")
+                            ? (int) Math.round(fields.number("every_seconds", 1, LONGEST) * 20)
+                            : 0;
+            double until = fields.has("until") ? fields.number("until", 0.001, 1) : 0;
+            if (until > 0 && (every == 0 || until >= at)) {
+                throw new JsonParseException(
+                        where + ".until needs every_seconds, and must be less than at");
+            }
+            if (fields.has("attack") == fields.has("calls")) {
+                throw new JsonParseException(where + " must have either attack or calls");
+            }
+            if (fields.has("attack")) {
+                landmarks.add(
+                        new Landmark(
+                                entry.getKey(),
+                                at,
+                                every,
+                                until,
+                                fields.string("attack"),
+                                null,
+                                null));
+            } else {
+                ResourceLocation id = ourId(fields.string("calls"), fields.where("calls"));
+                LandmarkCall<?> call = LandmarkCalls.get(id);
+                if (call == null) {
+                    throw new JsonParseException(where + ".calls: there is no " + id);
+                }
+                Object settings =
+                        decode(
+                                call.settings(),
+                                fields.has("settings")
+                                        ? object(fields.get("settings"), where + ".settings")
+                                        : new JsonObject(),
+                                where + ".settings");
+                landmarks.add(new Landmark(entry.getKey(), at, every, until, null, call, settings));
+            }
+            fields.done();
+        }
+        return List.copyOf(landmarks);
+    }
+
+    /** One of ours needs no namespace. */
+    private static ResourceLocation ourId(String text, String where) {
+        ResourceLocation id =
+                ResourceLocation.tryParse(
+                        text.contains(":") ? text : SlopBosses.MOD_ID + ":" + text);
+        if (id == null) {
+            throw new JsonParseException(where + ": " + text + " is not an id");
+        }
+        return id;
     }
 
     private static List<PairEntry> pairs(JsonObject json) {
@@ -230,6 +468,23 @@ final class FightReader implements FightLayers.Reader {
 
     private static int count(JsonFields fields, String name, int usual) {
         return fields.has(name) ? fields.integer(name, 0, MOST) : usual;
+    }
+
+    private static boolean fromStart(JsonFields fields) {
+        String from = fields.string("cooldown_from");
+        if (!from.equals("start") && !from.equals("end")) {
+            throw new JsonParseException(
+                    fields.where("cooldown_from") + " must be start or end: " + from);
+        }
+        return from.equals("start");
+    }
+
+    private static boolean fromReady(JsonFields root) {
+        String from = root.string("first_pause_from");
+        if (!from.equals("target") && !from.equals("ready")) {
+            throw new JsonParseException("first_pause_from must be target or ready: " + from);
+        }
+        return from.equals("ready");
     }
 
     private static int phase(JsonFields fields, String name) {
@@ -362,8 +617,26 @@ final class FightReader implements FightLayers.Reader {
                 throw new JsonParseException(
                         where + ": one with first can't have weight or at_latest_after");
             }
+            exists(table, attack.restsWith(), where + ".cooldown_with");
             for (String other : attack.neverWith()) {
                 exists(table, other, where + ".never_with");
+            }
+            if (attack.isGuest()) {
+                AttackEntry host = exists(table, attack.during(), where + ".during");
+                if (!attack.first() || host.isGuest() || attack.excludes(host)) {
+                    throw new JsonParseException(
+                            where
+                                    + ": one with during needs first, and can't be during another"
+                                    + " such attack or one it excludes");
+                }
+                if (table.atOnce() < 2) {
+                    throw new JsonParseException(where + ".during needs at_once of 2 or more");
+                }
+            }
+        }
+        for (Landmark landmark : table.landmarks()) {
+            if (landmark.attack() != null) {
+                exists(table, landmark.attack(), "landmarks." + landmark.name() + ".attack");
             }
         }
         for (PairEntry pair : table.pairs()) {
@@ -397,14 +670,34 @@ final class FightReader implements FightLayers.Reader {
     }
 
     /**
+     * If all were due all the time, they would come one after the other, always in the same order.
+     */
+    private static void roomForAll(FightTable table, int phase, int last) {
+        long forced =
+                table.attacks().stream()
+                        .filter(attack -> attack.mustCome() > 0 && attack.inPhase(phase, last))
+                        .count();
+        for (AttackEntry attack : table.attacks()) {
+            if (attack.mustCome() > 0 && attack.mustCome() <= forced) {
+                throw new JsonParseException(
+                        "choice.must_come_after must be more than "
+                                + forced
+                                + ", the number of attacks in phase "
+                                + phase
+                                + ", or they would always come in the same order");
+            }
+        }
+    }
+
+    /**
      * In every phase and for any number of players there has to be something that can be drawn.
      * Pauses, cooldowns and exclusions pass, but these two don't.
      */
-    private void somethingToDo(List<FightTable> tables) {
+    private static void somethingToDo(List<FightTable> tables, int lastPhase) {
         for (int phase = 1; phase <= lastPhase; phase++) {
             FightTable table = tables.get(phase - 1);
             for (int players = 1; players <= MOST; players++) {
-                if (!canDraw(table, phase, players)) {
+                if (!canDraw(table, phase, lastPhase, players)) {
                     throw new JsonParseException(
                             "in phase "
                                     + phase
@@ -417,7 +710,7 @@ final class FightReader implements FightLayers.Reader {
         }
     }
 
-    private boolean canDraw(FightTable table, int phase, int players) {
+    private static boolean canDraw(FightTable table, int phase, int lastPhase, int players) {
         for (AttackEntry attack : table.attacks()) {
             if (attack.weight() > 0
                     && attack.inPhase(phase, lastPhase)

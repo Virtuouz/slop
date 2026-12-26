@@ -1,0 +1,16 @@
+{
+  "still": "slash.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_nether_star.animation.json#animations/slash",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#Slash"
+  ],
+  "fingerprint": "c4eb806aac695a26",
+  "video": "slash.mp4",
+  "asset": "spider-nether_star-slash-978676a3.mp4",
+  "sha256": "978676a3eeefa2eb8d3ba30b3af4a3e3b1af15237be3d3b4a20adf90afccb332"
+}

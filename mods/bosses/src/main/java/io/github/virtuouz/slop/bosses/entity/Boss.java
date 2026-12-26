@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.fight.Loot;
 import io.github.virtuouz.slop.bosses.follower.Followers;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import java.util.ArrayList;
@@ -612,6 +613,14 @@ public class Boss extends Monster implements Animated {
         return phase;
     }
 
+    /**
+     * The shares of health at which each phase after the first begins: its file's, or its config's.
+     */
+    public List<Double> phaseHealth() {
+        List<Double> starts = attacks == null ? null : attacks.phaseStarts();
+        return starts == null ? settings().phaseHealth() : starts;
+    }
+
     /** Starts the weak state for the time in the settings. */
     public boolean expose() {
         return expose(ticks(settings().weakSeconds()));
@@ -797,7 +806,7 @@ public class Boss extends Monster implements Animated {
         // A little slack, as health is a float.
         int passed =
                 (int)
-                        settings().phaseHealth().stream()
+                        phaseHealth().stream()
                                 .filter(threshold -> share <= threshold + 1.0E-4)
                                 .count();
         if (passed > phase) {
@@ -862,7 +871,6 @@ public class Boss extends Monster implements Animated {
     /** Nobody is left: everything the fight changed is undone, and it goes home. */
     public void giveUp() {
         fight.clear();
-        pauses.clear();
         comeBack();
         phase = 0;
         staggered = false;
@@ -1131,17 +1139,8 @@ public class Boss extends Monster implements Animated {
             fight.join(player.getUUID(), level().getGameTime());
             fight.seen(level().getGameTime());
         }
-        if (!level().isClientSide && behavior.pausesForEach()) {
-            HitPauses.Pause own =
-                    pauses.turnTo(
-                            player == null ? null : player.getUUID(),
-                            tickCount,
-                            invulnerableTime,
-                            lastHurt);
-            invulnerableTime = own.left();
-            lastHurt = own.hurt();
-        }
-        return super.hurt(source, amount);
+        // Its health grows with the number of players, so the blows of all of them have to count.
+        return pauses.hurt(this, source, () -> super.hurt(source, amount));
     }
 
     /** Runs a blow that goes through one of its parts, so that its attacks learn which. */

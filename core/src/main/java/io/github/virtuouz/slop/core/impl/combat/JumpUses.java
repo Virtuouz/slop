@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.impl.combat;
 
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.Jumps;
 import io.github.virtuouz.slop.core.impl.Guard;
 import java.util.ArrayList;
@@ -37,6 +38,9 @@ public final class JumpUses {
 
     /** The player leaves the ground by their own jump. */
     public static void jumped(ServerPlayer player) {
+        if (Downed.is(player)) {
+            return;
+        }
         // With several messages in one tick a player may jump twice; the first one counts.
         if (taken.stream().anyMatch(each -> each.player == player)) {
             return;

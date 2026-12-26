@@ -163,7 +163,7 @@ hurt it, beyond the first, at most `max_extra_players` (4). Alone everything is 
 that a boss now calms down. The settings are in `minibosses.group`; `behavior/Fight` keeps the
 record, saved with the boss.
 
-- **Damage thresholds** grow by `threshold_percent_per_extra_player` (60) for each extra player:
+- **Damage thresholds** grow by `threshold_percent_per_extra_player` (50) for each extra player:
   tearing the cocoon, cracking the crown and the health that knocks a curse off the reckoning witch.
   Counted as the state starts.
 - **Burnt Out:** of the fires it can reach it takes the one with the fewest players within
@@ -182,11 +182,13 @@ record, saved with the boss.
   boss ends its move and weak state, what it called vanishes, it heals
   `calm_heal_percent_per_second` (5) and its moves (or heat) are counted from the start. Time spent
   unloaded counts. The limits on cocoon and sacrifice healing for its whole life stay.
-- **Off until the owner agrees:** `health_percent_per_extra_player` (0, suggested 0), or with Slop
-  Combat installed `combat_health_percent_per_extra_player` (0, suggested 175) instead, divides the
-  damage it takes, after armor, by 1 + that share for each extra player. It only grows during a
-  fight and keeps the share of health. Heals of a fixed number of health are divided the same. `reward_min_damage_percent` (0, suggested 10) gives each
-  player who did that share of the damage a set of rewards of their own.
+- **Hits:** each player has the pause after a hit for themselves (the core's `HitPauses`), so nobody's
+  blow blocks another's. Ordinary mobs keep the game's one pause.
+- **Health:** `health_percent_per_extra_player` (50), or with Slop Combat installed
+  `combat_health_percent_per_extra_player` (50) instead, divides the damage it takes, after armor,
+  by 1 + that share for each extra player. It only grows during a fight and keeps the share of
+  health. Heals of a fixed number of health are divided the same.
+- It drops one set of rewards, and everyone in its fight gets a loot bag of their own from the core.
 
 ### Vulnerability states
 

@@ -1,0 +1,16 @@
+{
+  "still": "unsteady_magic.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_iron.animation.json#animations/unsteady_magic",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SkeletonAbilities.java#UnsteadyMagic"
+  ],
+  "fingerprint": "dbd70d36467a552b",
+  "video": "unsteady_magic.mp4",
+  "asset": "skeleton-unsteady_magic-c06d5397.mp4",
+  "sha256": "c06d53971f2ee223204940cc73371aae4e5a46ec30d8f353c9910cd95b021818"
+}

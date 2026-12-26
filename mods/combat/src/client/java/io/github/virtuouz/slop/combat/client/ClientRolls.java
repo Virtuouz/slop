@@ -6,6 +6,8 @@ import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.RollMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
+import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.Rolling;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -75,6 +77,7 @@ public final class ClientRolls {
     static void register(StaminaBar stamina, ClientSwings swings) {
         ClientRolls rolls = new ClientRolls(stamina, swings);
         instance = rolls;
+        Rolling.provideOwn(player -> player == rolls.player && rolling());
         KeyBindingHelper.registerKeyBinding(rolls.key);
         ClientTickEvents.END_CLIENT_TICK.register(rolls::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -161,6 +164,7 @@ public final class ClientRolls {
         return client.screen == null
                 && ClientPlayNetworking.canSend(RollMessage.TYPE)
                 && player.isAlive()
+                && !Downed.is(player)
                 && !player.isSpectator()
                 && !player.isSleeping()
                 && !player.isPassenger()

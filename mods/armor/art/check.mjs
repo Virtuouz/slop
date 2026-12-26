@@ -35,13 +35,13 @@ function deepest(m, pose) {
 
 const suits = { bone, rift };
 for (const [cut, make] of Object.entries({ wrap, mail: mailcoat, plate })) for (const k of ['metal', 'bone', 'arcane']) suits[`${cut}_${k}`] = make[k];
-for (const [name, make] of Object.entries(suits)) for (const tier of [1, 2, 3, 4, 5]) for (const slim of [false, true]) {
-    const m = make(tier, slim), bare = Object.fromEntries(Object.keys(poses).map((k) => [k, null])), still = deepest(m, null), plain = make(tier, slim);
+for (const [name, make] of Object.entries(suits)) for (const form of [1, 2, 3, 4, 5]) for (const slim of [false, true]) {
+    const m = make(form, slim), bare = Object.fromEntries(Object.keys(poses).map((k) => [k, null])), still = deepest(m, null), plain = make(form, slim);
     // The wearer alone also runs into himself in these poses; that is not the armor's doing.
     for (const b of plain.bones) b.cubes = b.cubes.slice(0, b.name.startsWith('skirt') ? 0 : 1);
     for (const k of Object.keys(bare)) {
         const a = deepest(m, poses[k]), w = deepest(plain, poses[k]);
         const bad = Object.entries(a).filter(([key, d]) => d > (still[key] ?? 0) + 0.5 && d > (w[key] ?? 0) + 0.8);
-        if (bad.length) console.log(name, tier, slim ? 'slim' : 'wide', k, bad.map(([key, d]) => `${key} ${d.toFixed(1)}`).join(', '));
+        if (bad.length) console.log(name, form, slim ? 'slim' : 'wide', k, bad.map(([key, d]) => `${key} ${d.toFixed(1)}`).join(', '));
     }
 }

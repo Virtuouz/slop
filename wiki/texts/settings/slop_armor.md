@@ -38,3 +38,6 @@ for: server
 - `weight.*.armor`: What its armor points are worth, where 1 changes nothing.
 - `trims.enabled`: Whether armor trims do anything. Off, they only look good. Armor that is worn follows within a second.
 - `trims.disabled`: Patterns that do nothing, by ID, such as `minecraft:ward`.
+- `trims.most_logs`: The most logs of one tree that Wild fells, whatever the trim's file says. 0 fells none.
+- `trims.most_ores_shown`: The most ores that Bolt shows at once.
+- `trims.search_blocks`: How many blocks a tick Bolt looks at for one player.

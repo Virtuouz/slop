@@ -1,0 +1,15 @@
+{
+  "still": "blinking.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ActionKeywords.java#ActionKeywords"
+  ],
+  "fingerprint": "6f928b4a1abf4658",
+  "video": "blinking.mp4",
+  "asset": "keywords-blinking-67b5145e.mp4",
+  "sha256": "67b5145e9a8460efbd88b142feeeb9229fb4006fb49f680c84b60f798858e3a5"
+}

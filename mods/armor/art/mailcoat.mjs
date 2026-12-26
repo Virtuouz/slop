@@ -106,10 +106,11 @@ const coat = (material) => (form, slim) => {
         if (t4) m.box(bn, [0, 9.4, z * 0.92], [3.4, 7, 0.4], cloth(strap(form), 0.1), { rot: [-a * 6, 0, 0], pivot: [0, 13, z] });
         m.back = 0;
     }
+    // No loose strings of bone there: the leg would show between them.
     for (const { t, s, L } of sides) {
         const l = Math.min(L0, 6.4);
         m.box(t, [L(1.3 + flare * 0.15), 12.4 - l / 4, 0], [3.3 + flare * 0.3, l / 2 + 0.2, 5.8], M, { ...T, rot: [0, 0, 5 * s] });
-        m.box(t, [L(1.5 + flare * 0.5), 12.4 - l * 0.72, 0], [3.6 + flare, l * 0.5, 6.4 + flare * 0.7], t3 ? P : E, { ...T, rot: [0, 0, 7 * s] });
+        m.box(t, [L(1.5 + flare * 0.5), 12.4 - l * 0.72, 0], [3.6 + flare, l * 0.5, 6.4 + flare * 0.7], bone ? M : t3 ? P : E, { ...T, rot: [0, 0, 7 * s] });
     }
     if (t3) m.box(c, [0, 12.8, -2.9], [2.2, 1.8, 0.6], S);
 

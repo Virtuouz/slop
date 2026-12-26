@@ -41,7 +41,11 @@ final class DoomDeath {
         // After the death the drops are there, and have not moved yet.
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, how) -> {
             if (dead instanceof ServerPlayer player && how.is(TYPE)) {
-                dropUnderTheHole(player);
+                Boss boss = bringer(player);
+                if (boss != null) {
+                    boss.fight().traded(player.getUUID(), player.level().getGameTime());
+                    dropUnderTheHole(player, holeOf(boss));
+                }
             }
         });
     }
@@ -52,11 +56,7 @@ final class DoomDeath {
      * island or into the exit portal. So it falls straight from the middle of the hole, onto the
      * ground under it.
      */
-    private static void dropUnderTheHole(ServerPlayer dead) {
-        ForceField field = holeOver(dead);
-        if (field == null) {
-            return;
-        }
+    private static void dropUnderTheHole(ServerPlayer dead, ForceField field) {
         Vec3 middle = field.center();
         AABB around = AABB.ofSize(dead.position(), 4, 6, 4);
         for (Entity drop :
@@ -74,23 +74,27 @@ final class DoomDeath {
         }
     }
 
-    /** The Doom that killed them: the one whose middle they were in. */
+    /** Whose Doom killed them: the one whose middle they were in. */
     @Nullable
-    private static ForceField holeOver(ServerPlayer dead) {
+    private static Boss bringer(ServerPlayer dead) {
         return dead
                 .serverLevel()
                 .getEntitiesOfClass(Boss.class, dead.getBoundingBox().inflate(320))
                 .stream()
-                .map(boss ->
-                        boss.behavior() instanceof CelophaneFight fight
-                                ? fight.doom().field()
-                                : null)
-                .filter(field -> field != null && field.center().distanceTo(dead.position()) < 8)
+                .filter(boss -> {
+                    ForceField field = holeOf(boss);
+                    return field != null && field.center().distanceTo(dead.position()) < 8;
+                })
                 .findFirst()
                 .orElse(null);
     }
 
-    private static DamageSource source(Entity dead) {
+    @Nullable
+    private static ForceField holeOf(Boss boss) {
+        return boss.behavior() instanceof CelophaneFight fight ? fight.doom().field() : null;
+    }
+
+    static DamageSource source(Entity dead) {
         Holder<DamageType> type =
                 dead.level()
                         .registryAccess()

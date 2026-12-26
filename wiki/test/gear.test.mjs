@@ -64,7 +64,7 @@ test('every kind of weapon has a page with one 3D view', () => {
 test('a weapon put together here is the one in the item texture', () => {
   for (const { id, kit, blades, handles, data } of gear.types.values()) {
     const file = path.join(root, `mods/weapons/src/main/resources/assets/slop_weapons/textures/item/${data.item.split(':')[1]}.png`), real = readPng(fs.readFileSync(file), file);
-    const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', tier: 1 });
+    const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', tier: 1, form: 1 });
     assert.equal(real.width, size[0] ?? size);
     let shape = 0, all = 0;
     for (let i = 3; i < colors.length; i += 4) if (colors[i] || real.data[i]) { all++; if (!!colors[i] !== real.data[i] >= 128) shape++; }
@@ -72,9 +72,20 @@ test('a weapon put together here is the one in the item texture', () => {
   }
 });
 
+test('each rarity shows its own form, and a pack may say which', () => {
+  assert.deepEqual([...gear.rarities.values()].map(r => [r.id, r.form]), [['common', 1], ['uncommon', 2], ['rare', 3], ['epic', 4], ['legendary', 5]]);
+  const { kit, blades, handles } = gear.types.get('sword');
+  for (const material of ['iron', 'bone', 'lapis']) {
+    const seen = [1, 2, 3, 4, 5].map(form => String(compose(kit, { blade: blades[0], handle: handles[0], material, form }).colors));
+    assert.equal(new Set(seen).size, 5, material);
+  }
+  const s = build({ data: at => change(at, `${DATA}/slop_weapons/rarity/common.json`, r => { r.form = 5; }) });
+  assert.match(s.read('gear/weapons/sword/index.html'), /<option value="5"[^>]*>[^<]*Common/);
+});
+
 test('every choice in the 3D view can be put together', () => {
   for (const { kit, blades, handles } of gear.types.values()) {
-    for (const blade of blades) for (const handle of handles) for (const material of gear.materials.keys()) for (const tier of [1, 5]) assert.ok(forge(kit, { blade, handle, material, tier }).model);
+    for (const blade of blades) for (const handle of handles) for (const material of gear.materials.keys()) for (const form of [1, 5]) assert.ok(forge(kit, { blade, handle, material, tier: 1, form }).model);
   }
 });
 
@@ -132,9 +143,9 @@ test('chances are those of the settings', () => {
 });
 
 test('what is planned links to its issue and goes when the issue is closed', () => {
-  assert.match(site.read('gear/armor/index.html'), /issues\/208"/);
-  const s = build({ issues: issues.map(i => (i.number === 208 ? { ...i, state: 'closed' } : i)) });
-  assert.ok(!s.read('gear/armor/index.html').includes('Armor trims'));
+  assert.match(site.read('gear/weapons/index.html'), /issues\/135"/);
+  const s = build({ issues: issues.map(i => (i.number === 135 ? { ...i, state: 'closed' } : i)) });
+  assert.ok(!s.read('gear/weapons/index.html').includes('Bows, crossbows and tridents'));
 });
 
 test('trims show the numbers of their files, and are gone when switched off', () => {
@@ -152,7 +163,7 @@ test('trims show the numbers of their files, and are gone when switched off', ()
 
 test('a material that is gone and a planned text without a page are named', () => {
   assert.throws(() => build({ change: t => {
-    for (const [f, a, b] of [['gear/weapons.md', /material: \w+/, 'material: cheese'], ['gear/planned.md', 'page: armor', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
+    for (const [f, a, b] of [['gear/weapons.md', /material: \w+/, 'material: cheese'], ['gear/planned.md', 'page: weapons', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
   } }), /needs "page:"[\s\S]*gear\/weapons\.md: needs "material:"/);
 });
 
@@ -160,8 +171,9 @@ test('a material says what it gives and takes, and arcane only once there are sp
   const row = (s, name) => s.read('gear/weapons/index.html').match(new RegExp(`<tr>\\s*<t[hd][^>]*>${name}</t[hd]>[\\s\\S]*?</tr>`))[0];
   const bone = at => change(at, 'mods/weapons/src/main/resources/data/slop_core/slop_weapons/material_family/bone.json', f => { f.damage = 0.83; f.armor = 3; });
   const now = build({ data: bone });
-  assert.match(row(now, 'Bone'), /83%[\s\S]*\+3/);
+  // The damage of a plain sword: 6 for bone's level, of which its family leaves 83%.
+  assert.match(row(now, 'Bone'), /<td>4\.98<\/td>[\s\S]*\+3/);
   assert.match(now.read('gear/weapons/index.html'), /does 17% less damage/);
-  assert.doesNotMatch(row(now, 'Lapis Lazuli'), /88%/);
-  assert.match(row(build({ data: at => change(at, 'wiki/facts/weapons.json', f => { f.spells = true; }) }), 'Lapis Lazuli'), /88%/);
+  assert.doesNotMatch(row(now, 'Lapis Lazuli'), /<td>5\.28<\/td>/);
+  assert.match(row(build({ data: at => change(at, 'wiki/facts/weapons.json', f => { f.spells = true; }) }), 'Lapis Lazuli'), /<td>5\.28<\/td>/);
 });

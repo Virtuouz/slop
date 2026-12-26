@@ -2,12 +2,15 @@
   "still": "ambush.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_netherite.animation.json#animations/ambush",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#Ambush"
   ],
-  "fingerprint": "965a4a97f986e202"
+  "fingerprint": "965a4a97f986e202",
+  "video": "ambush.mp4",
+  "asset": "spider-netherite-ambush-4a585613.mp4",
+  "sha256": "4a58561336b71feb7d9b9b5a62627d0e030ac4161237d39c8efaf9ee31aeee80"
 }

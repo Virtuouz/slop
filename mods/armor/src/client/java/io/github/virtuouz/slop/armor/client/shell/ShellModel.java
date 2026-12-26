@@ -17,7 +17,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * The model of one shell at one tier: boxes on the parts of the player model, sorted by what is
+ * The model of one shell in one form: boxes on the parts of the player model, sorted by what is
  * drawn together. The files are written by {@code mods/armor/art/export.mjs}.
  */
 final class ShellModel {

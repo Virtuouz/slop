@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.shell.Fit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -128,7 +129,8 @@ public final class ShellRenderer implements ArmorRenderer {
                     level == null
                             ? fit.shell().orElse(Fit.DEFAULT.shell().orElseThrow())
                             : Shells.look(level.registryAccess(), fit);
-            known = new Known(now, ShellModels.get(look, Math.max(1, Armor.tier(stack))));
+            int form = level == null ? Rarity.PLAINEST : Armor.form(stack, level.registryAccess());
+            known = new Known(now, ShellModels.get(look, form));
             KNOWN.put(stack, known);
         }
         return known.look;
@@ -184,6 +186,7 @@ public final class ShellRenderer implements ArmorRenderer {
     }
 
     /** A breath every seven seconds, never darker than three quarters. */
+    // The shared clock for moving looks (#400) is to give the time here, once it is in.
     private static int pulse() {
         double turn = (Util.getMillis() % PULSE) * 2 * Math.PI / PULSE;
         float bright = 0.875F + 0.125F * (float) Math.sin(turn);

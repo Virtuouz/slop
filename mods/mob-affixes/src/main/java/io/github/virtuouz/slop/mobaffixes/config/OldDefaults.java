@@ -12,6 +12,13 @@ final class OldDefaults {
     static void forget(JsonObject file) {
         forget(file, 300, "tiers", "netherite", "health");
         forget(file, 600, "tiers", "nether_star", "health");
+        // Version 13 gives everyone in the fight a bag instead.
+        remove(file, "minibosses", "group", "reward_min_damage_percent");
+        // Version 14, as the blows of a group no longer block each other. What tears a cocoon grows
+        // as much as the health.
+        forget(file, 60, "minibosses", "group", "threshold_percent_per_extra_player");
+        forget(file, 0, "minibosses", "group", "health_percent_per_extra_player");
+        forget(file, 0, "minibosses", "group", "combat_health_percent_per_extra_player");
         value(file, "walking_cataclysm", "vulnerable_seconds", 8);
         value(file, "walking_cataclysm", "vulnerable_damage_multiplier", 1.75);
         value(file, "gravelord", "vulnerable_after_moves", 5);
@@ -38,19 +45,31 @@ final class OldDefaults {
 
     /** Drops a setting that still has its old default, so that it takes the new one. */
     private static void forget(JsonObject file, double old, String... path) {
-        JsonElement at = file;
-        for (int i = 0; i < path.length - 1; i++) {
-            if (!(at instanceof JsonObject object)) {
-                return;
-            }
-            at = object.get(path[i]);
-        }
         String name = path[path.length - 1];
-        if (at instanceof JsonObject object
+        if (holder(file, path) instanceof JsonObject object
                 && object.get(name) instanceof JsonPrimitive value
                 && value.isNumber()
                 && value.getAsDouble() == old) {
             object.remove(name);
         }
+    }
+
+    /** Drops a setting that is no longer used. */
+    private static void remove(JsonObject file, String... path) {
+        if (holder(file, path) instanceof JsonObject object) {
+            object.remove(path[path.length - 1]);
+        }
+    }
+
+    /** What the last name of a path is in, or null if the file lacks it. */
+    private static JsonElement holder(JsonObject file, String... path) {
+        JsonElement at = file;
+        for (int i = 0; i < path.length - 1; i++) {
+            if (!(at instanceof JsonObject object)) {
+                return null;
+            }
+            at = object.get(path[i]);
+        }
+        return at;
     }
 }

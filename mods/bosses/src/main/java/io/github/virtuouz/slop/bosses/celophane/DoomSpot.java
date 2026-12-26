@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
-import io.github.virtuouz.slop.bosses.config.DoomSettings;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -32,8 +31,12 @@ record DoomSpot(Vec3 at, Vec3 ground) {
     /** The End's exit portal and a little round it. */
     private static final double PORTAL = 7;
 
+    /**
+     * @param usual how far from the middle of the arena, if there is ground
+     * @param height above that ground
+     */
     @Nullable
-    static DoomSpot find(Boss boss, DoomSettings settings) {
+    static DoomSpot find(Boss boss, double usual, double height) {
         ServerLevel level = (ServerLevel) boss.level();
         Vec3 home = boss.home() == null ? boss.position() : boss.home();
         // The island's middle is where the exit portal is. Elsewhere it is before her.
@@ -45,7 +48,7 @@ record DoomSpot(Vec3 at, Vec3 ground) {
         for (int turned : TURNED) {
             Vec3 way = away.yRot((float) Math.toRadians(turned));
             for (int farther : FARTHER) {
-                double distance = settings.distance() + farther;
+                double distance = usual + farther;
                 if (distance < 0) {
                     continue;
                 }
@@ -53,7 +56,7 @@ record DoomSpot(Vec3 at, Vec3 ground) {
                 double ground = ground(level, flat, home.y);
                 if (!Double.isNaN(ground)) {
                     Vec3 under = new Vec3(flat.x, ground, flat.z);
-                    return new DoomSpot(under.add(0, settings.height(), 0), under);
+                    return new DoomSpot(under.add(0, height, 0), under);
                 }
             }
         }

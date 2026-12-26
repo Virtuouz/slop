@@ -217,10 +217,143 @@ class FightFileTest {
         assertEquals(60, stack.rules().table(Difficulty.NORMAL, 1).pause());
     }
 
+    @Test
+    void theExampleWithSituationsIsRight() throws IOException {
+        FightLayers.Stack stack = read(2, example("example_situation"));
+        assertEquals(List.of(), stack.mistakes());
+        // The file says when its phases begin, whatever the config has.
+        FightTable last = stack.rules().table(Difficulty.NORMAL, 3);
+        assertEquals(List.of(0.6, 0.25), last.phaseStarts());
+        assertEquals(40, last.pause());
+        assertEquals(8, last.attack("fire").mustCome());
+        assertEquals(3, last.attack("fire").growsTo());
+        assertEquals(
+                "distance", last.attack("roar").considers().getFirst().measure().id().getPath());
+        assertEquals(900, last.landmarks().getFirst().every());
+        assertEquals("slop_bosses:scene", last.landmarks().getLast().what());
+    }
+
+    /** One that says nothing of the situation has nothing of it. */
+    @Test
+    void olderFilesHaveNothingNew() {
+        FightTable table = rules(3, BASE).table(Difficulty.NORMAL, 1);
+        assertEquals(List.of(), table.landmarks());
+        assertEquals(List.of(), table.phaseStarts());
+        assertEquals(false, table.watches());
+        for (AttackEntry attack : table.attacks()) {
+            assertEquals(0, attack.mustCome());
+            assertEquals(false, attack.isWeighed());
+        }
+    }
+
+    @Test
+    void mistakesInTheNewSettings() {
+        String considers = "{\"attacks\": {\"a\": {\"considers\": {\"near\": %s}}}}";
+        String right = "\"from\": 0, \"to\": 3, \"weight\": [1, 2]";
+        String at = "attacks.a.considers.near";
+        wrong(considers.formatted("{\"from\": 0, \"to\": 3}"), at + ".weight is missing");
+        wrong(
+                considers.formatted("{\"from\": 4, \"to\": 3, \"weight\": [1, 2]}"),
+                at + ": from is more than to");
+        wrong(
+                considers.formatted("{\"from\": 0, \"to\": 3, \"weight\": [1, -2]}"),
+                at + ".weight must be [at from, at to]");
+        wrong(
+                considers.formatted("{\"measure\": \"luck\", " + right + "}"),
+                at + ": there is no measure slop_bosses:luck");
+        wrong(
+                considers.formatted("{\"radios\": 3, " + right + "}"),
+                at + ".radios is not a setting");
+        wrong(considers.formatted("{\"radius\": -3, " + right + "}"), at + ".radius: ");
+        wrong("{\"attacks\": {\"a\": {\"grows_to\": 2}}}", "attacks.a.grows_to needs");
+        wrong(
+                "{\"choice\": {\"must_come_after\": 2}}",
+                "choice.must_come_after must be more than 2");
+        String marks = "{\"landmarks\": {\"x\": {\"at\": 0.5, %s}}}";
+        wrong(marks.formatted("\"attack\": \"q\""), "landmarks.x.attack: there is no attack q");
+        wrong(
+                marks.formatted("\"attack\": \"a\", \"calls\": \"scene\""),
+                "landmarks.x must have either attack or calls");
+        wrong(marks.formatted("\"calls\": \"tea\""), "landmarks.x.calls: there is no");
+        wrong(marks.formatted("\"calls\": \"scene\""), "landmarks.x.settings: ");
+        wrong(marks.formatted("\"attack\": \"a\", \"until\": 0.2"), "landmarks.x.until needs");
+        wrong(
+                "{\"phases\": {\"3\": {\"starts_at\": 0.2}}}",
+                "phases.2.starts_at is missing: either all");
+        wrong(
+                "{\"phases\": {\"2\": {\"starts_at\": 0.2}, \"3\": {\"starts_at\": 0.5}}}",
+                "phases.3.starts_at must be less");
+        wrong(
+                "{\"difficulty\": {\"hard\": {\"landmarks\": {\"x\": {\"at\": 0.5}}}}}",
+                "difficulty.hard.landmarks.x: there is no x to change");
+    }
+
     private static FightLayers.Layer example(String name) throws IOException {
         String path = "/boss_fight/" + name + ".json";
         try (InputStream in = FightFileTest.class.getResourceAsStream(path)) {
             return layer(name, new String(in.readAllBytes(), StandardCharsets.UTF_8));
         }
+    }
+
+    @Test
+    void cooldownsSayWhereTheyStartAndWhoSharesThem() {
+        String file =
+                """
+                {"steady_pauses": true, "phases": {"1": {"pause_seconds": 2}},
+                 "attacks": {"a": {"weight": 1},
+                  "b": {"weight": 1, "cooldown_from": "start", "cooldown_with": "a",
+                   "retry_seconds": 0}}}
+                """;
+        FightTable table = rules(3, file).table(Difficulty.NORMAL, 1);
+        assertEquals(true, table.steady());
+        AttackEntry a = table.attack("a");
+        assertEquals(false, a.restsFromStart());
+        assertEquals("a", a.restsWith());
+        assertEquals(100, a.retry());
+        AttackEntry b = table.attack("b");
+        assertEquals(true, b.restsFromStart());
+        assertEquals("a", b.restsWith());
+        assertEquals(1, b.retry());
+        wrong(
+                "{\"attacks\": {\"a\": {\"cooldown_from\": \"middle\"}}}",
+                "attacks.a.cooldown_from must be start or end: middle");
+        wrong(
+                "{\"attacks\": {\"a\": {\"cooldown_with\": \"z\"}}}",
+                "attacks.a.cooldown_with: there is no attack z");
+    }
+
+    @Test
+    void whatComesDuringAnotherHasToFitIt() {
+        String file =
+                """
+                {"first_pause_from": "ready", "phases": {"1": {"pause_seconds": 2, "at_once": 2}},
+                 "attacks": {"a": {"weight": 1},
+                  "b": {"first": true, "during": "a", "off": true}}}
+                """;
+        FightTable table = rules(3, file).table(Difficulty.NORMAL, 1);
+        assertEquals(true, table.fromReady());
+        assertEquals("a", table.attack("b").during());
+        assertEquals(true, table.attack("b").off());
+        String fits =
+                "attacks.b: one with during needs first, and can't be during another such attack or"
+                        + " one it excludes";
+        String two = "\"phases\": {\"1\": {\"at_once\": 2}}, ";
+        wrong("{" + two + "\"attacks\": {\"b\": {\"during\": \"a\"}}}", fits);
+        wrong(
+                "{"
+                        + two
+                        + "\"attacks\": {\"b\": {\"weight\": 0, \"first\": true,"
+                        + " \"during\": \"a\", \"alone\": true}}}",
+                fits);
+        wrong(
+                "{\"attacks\": {\"b\": {\"weight\": 0, \"first\": true, \"during\": \"a\"}}}",
+                "attacks.b.during needs at_once of 2 or more");
+        wrong(
+                "{\"attacks\": {\"b\": {\"during\": \"z\"}}}",
+                "attacks.b.during: there is no attack z");
+        wrong("{\"first_pause_from\": \"now\"}", "first_pause_from must be target or ready: now");
+        wrong(
+                "{\"first_pause_from\": \"ready\", \"steady_pauses\": true}",
+                "first_pause_from has no use with steady_pauses");
     }
 }

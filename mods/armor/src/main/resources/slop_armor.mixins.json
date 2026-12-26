@@ -5,6 +5,7 @@
   "mixins": [
     "AbstractArrowMixin",
     "ArmorTrimMixin",
+    "BlockMixin",
     "CombatTrackerMixin",
     "EnderManMixin",
     "EntityMixin",
@@ -17,7 +18,11 @@
     "PiglinBruteAiMixin",
     "PlayerMixin",
     "PotionItemMixin",
-    "ThrownEnderpearlMixin"
+    "SculkShriekerBlockEntityMixin",
+    "ServerPlayerMixin",
+    "ThrownEnderpearlMixin",
+    "ThrownPotionMixin",
+    "WardenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

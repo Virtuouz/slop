@@ -2,12 +2,15 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_nether_star.animation.json#animations/unstrung",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#Unstrung"
   ],
-  "fingerprint": "8aacc3e5075c0907"
+  "fingerprint": "8aacc3e5075c0907",
+  "video": "weak.mp4",
+  "asset": "skeleton-nether_star-weak-8602ad1b.mp4",
+  "sha256": "8602ad1b45ac490692c9a36aa8173ddd7464275c1d008b3dafd0aee2fb41c2d1"
 }

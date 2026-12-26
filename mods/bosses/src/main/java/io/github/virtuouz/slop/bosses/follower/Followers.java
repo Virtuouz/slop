@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.bosses.follower;
 
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.called.CalledMob;
+import io.github.virtuouz.slop.bosses.called.Calls;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.ArrayList;
@@ -36,6 +38,7 @@ public final class Followers {
     private static final int STREAM_TICKS = 4;
 
     private final Boss boss;
+    private final Calls called;
     private final List<Slot> slots = new ArrayList<>();
     private boolean mustered;
     // Further players in the fight. It only grows during one.
@@ -54,15 +57,23 @@ public final class Followers {
 
     public Followers(Boss boss) {
         this.boss = boss;
+        called = new Calls(boss);
     }
 
     public Boss boss() {
         return boss;
     }
 
-    /** Whether this is the boss itself or one of its followers. */
+    /** What it has called into the fight, which has no place beside it and isn't revived. */
+    public Calls called() {
+        return called;
+    }
+
+    /** Whether this is the boss itself, one of its followers or something it called. */
     public static boolean sameSide(Boss boss, @Nullable Entity entity) {
-        return entity == boss || entity instanceof Follower follower && follower.boss() == boss;
+        return entity == boss
+                || entity instanceof Follower follower && follower.boss() == boss
+                || entity instanceof CalledMob called && called.boss() == boss;
     }
 
     private FollowerConfig config() {
@@ -153,6 +164,7 @@ public final class Followers {
             }
         }
         slots.forEach(this::step);
+        called.tick();
     }
 
     /** Whether they may do anything: the boss goes on, and has arrived. */
@@ -473,14 +485,26 @@ public final class Followers {
                 .toList();
     }
 
+    /** Whether {@link #revive} would start now. */
+    public boolean canRevive() {
+        return anyDead()
+                && !isReviving()
+                && revivePause <= 0
+                && boss.isAlive()
+                && !boss.isArriving()
+                && !boss.isWeak()
+                && !boss.isGone();
+    }
+
+    /** Breaks it off, if it is going on. */
+    public void stopReviving() {
+        if (isReviving()) {
+            endReviving(false);
+        }
+    }
+
     private boolean startReviving(List<Slot> who) {
-        if (who.isEmpty()
-                || isReviving()
-                || revivePause > 0
-                || !boss.isAlive()
-                || boss.isArriving()
-                || boss.isWeak()
-                || boss.isGone()) {
+        if (!canRevive()) {
             return false;
         }
         revived.addAll(who);
@@ -525,6 +549,9 @@ public final class Followers {
         reviveLeft = 0;
         revivePause = ticks(settings().revivePauseSeconds());
         boss.behavior().reviveEnded(boss, done);
+        if (boss.attacks() != null) {
+            boss.attacks().reviveEnded(done);
+        }
     }
 
     /** The boss lost this much health. */
@@ -621,9 +648,8 @@ public final class Followers {
 
     /** It was defeated: they fall where they are and don't get up again. */
     public void bossDied() {
-        if (isReviving()) {
-            endReviving(false);
-        }
+        called.end();
+        stopReviving();
         turns.clear();
         for (Slot slot : slots) {
             if (slot.state == Slot.State.UP) {
@@ -656,6 +682,7 @@ public final class Followers {
 
     /** Takes them out of the world. What is known of them stays. */
     public void dismiss() {
+        called.dismiss();
         slots.forEach(slot -> {
             note(slot);
             remove(slot);

@@ -8,13 +8,12 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * A boss's fight with more than one player. The extra players are those beyond the first who have
  * hurt it and are still there.
  *
- * @param healthPerExtraPlayer percent more health for each, or 0 for none
- * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above:
- *     there players don't lose hits to each other, so a group kills far faster
+ * @param healthPerExtraPlayer percent more health for each, or 0 for none. No player loses blows to
+ *     another, so a group still kills faster than one player
+ * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above
  * @param maxExtraPlayers no more than these count, for health, thresholds and followers
- * @param thresholdPerExtraPlayer percent that damage needed for something grows by for each
- * @param rewardDamagePercent everyone who did this share of the damage gets their own drops, or 0
- *     for one set for the last hit
+ * @param thresholdPerExtraPlayer percent that damage needed for something grows by for each. As
+ *     much as its health, so that it stays the same share of it
  * @param calmSeconds after this long with nobody left it calms down, or 0 for never
  * @param calmRange how far away still counts as there
  * @param calmHealPercent of its health that a calm boss gets back each second
@@ -24,12 +23,11 @@ public record GroupRules(
         double combatHealthPerExtraPlayer,
         int maxExtraPlayers,
         double thresholdPerExtraPlayer,
-        double rewardDamagePercent,
         double calmSeconds,
         double calmRange,
         double calmHealPercent) {
 
-    static final GroupRules DEFAULT = new GroupRules(0, 0, 4, 60, 0, 30, 64, 5);
+    static final GroupRules DEFAULT = new GroupRules(50, 50, 4, 50, 30, 64, 5);
 
     static final Codec<GroupRules> CODEC =
             RecordCodecBuilder.create(i ->
@@ -54,11 +52,6 @@ public record GroupRules(
                                                     Numbers.NOT_NEGATIVE,
                                                     DEFAULT.thresholdPerExtraPlayer)
                                             .forGetter(GroupRules::thresholdPerExtraPlayer),
-                                    Settings.setting(
-                                                    "reward_min_damage_percent",
-                                                    Numbers.PERCENT,
-                                                    DEFAULT.rewardDamagePercent)
-                                            .forGetter(GroupRules::rewardDamagePercent),
                                     Settings.setting(
                                                     "calm_seconds",
                                                     Numbers.NOT_NEGATIVE,

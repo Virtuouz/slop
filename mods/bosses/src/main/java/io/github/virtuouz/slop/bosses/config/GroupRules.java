@@ -8,12 +8,10 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * A fight with more than one player, and what happens when everyone is gone. The extra players are
  * those beyond the first who have hurt the boss and are still there.
  *
- * @param healthPerExtraPlayer percent more health for each
- * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above:
- *     there players don't lose hits to each other, so a group kills far faster
+ * @param healthPerExtraPlayer percent more health for each. None loses blows to another, so a group
+ *     still kills faster than one player
+ * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above
  * @param maxExtraPlayers no more than these count
- * @param rewardDamagePercent everyone who did this share of the damage gets their own drops, as
- *     does the one with the last hit
  * @param calmSeconds after this long with nobody left it gives up and returns to its place
  * @param healPercent of its health that a calm boss gets back each second
  */
@@ -21,11 +19,10 @@ public record GroupRules(
         double healthPerExtraPlayer,
         double combatHealthPerExtraPlayer,
         int maxExtraPlayers,
-        double rewardDamagePercent,
         double calmSeconds,
         double healPercent) {
 
-    public static final GroupRules DEFAULT = new GroupRules(50, 75, 4, 10, 30, 5);
+    public static final GroupRules DEFAULT = new GroupRules(50, 50, 4, 30, 5);
 
     static final Codec<GroupRules> CODEC =
             RecordCodecBuilder.create(i ->
@@ -45,11 +42,6 @@ public record GroupRules(
                                                     Codec.intRange(0, 100),
                                                     DEFAULT.maxExtraPlayers)
                                             .forGetter(GroupRules::maxExtraPlayers),
-                                    Settings.setting(
-                                                    "reward_min_damage_percent",
-                                                    BossConfig.number(0, 100),
-                                                    DEFAULT.rewardDamagePercent)
-                                            .forGetter(GroupRules::rewardDamagePercent),
                                     Settings.setting(
                                                     "calm_seconds",
                                                     BossConfig.number(0, 3600),

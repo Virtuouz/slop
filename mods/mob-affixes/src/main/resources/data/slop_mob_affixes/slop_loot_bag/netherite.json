@@ -1,0 +1,6 @@
+{
+  "loot_table": "slop_mob_affixes:bags/netherite",
+  "name": { "translate": "item.slop_mob_affixes.loot_bag.netherite", "fallback": "Netherite Spoils" },
+  "color": "#8A7F86",
+  "gear": { "chance": 0.6, "tiers": [3, 4] }
+}
