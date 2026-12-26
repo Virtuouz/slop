@@ -36,7 +36,7 @@ it writes.
 | Metal and arcane weapons | `metal.mjs` and `arcane.mjs`, `head` and `handle` |
 | Their colors, and how their edges are shaded | `kit.mjs` |
 | Their kinds: where head meets handle, how long, where the hand is | `parts.mjs`, `kinds` |
-| Drafts of the ultra greatsword's great blade (#360), on a field of 64 instead of 32; the game doesn't have it yet | `great_blade.mjs` |
+| The ultra greatsword's heads and handle (#360), 64 pixels wide instead of 32, where they join and where the hands are; the game doesn't have it yet | `great_blade.mjs` |
 | Crystal weapons, kept for named ones; the game has no pictures of them | `crystal.mjs` |
 | What a named weapon wears on top | `shapes.mjs`, `named` |
 | Colors that aren't the material | `pix.mjs`, `fixed` and `flat` |
