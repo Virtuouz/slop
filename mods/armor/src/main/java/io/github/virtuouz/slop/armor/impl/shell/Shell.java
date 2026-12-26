@@ -14,6 +14,9 @@ import net.minecraft.world.item.crafting.Ingredient;
  * The outside of a piece: how it looks, what it weighs, what repairs it, and what a set of it can
  * do. With bonuses, the pieces that share it are a named set.
  *
+ * @param cut its cut, which it keeps: benches change nothing about such a shell
+ * @param material what it is made of. A set gains and pays nothing for it, as its bonuses are
+ *     balanced without
  * @param look the model, a file in {@code assets/<namespace>/shell_models} for each tier
  * @param found how often it comes up in loot, compared with other shells
  * @param two what two pieces do
@@ -21,12 +24,14 @@ import net.minecraft.world.item.crafting.Ingredient;
  */
 public record Shell(
         ResourceLocation look,
+        Optional<ResourceLocation> cut,
+        Optional<ResourceLocation> material,
         Weight weight,
         Ingredient repair,
         int found,
         Optional<Bonus> two,
         Optional<Bonus> four) {
-    private static final Codec<Weight> WEIGHT = StringRepresentable.fromEnum(Weight::values);
+    static final Codec<Weight> WEIGHT = StringRepresentable.fromEnum(Weight::values);
 
     static final Codec<Shell> CODEC =
             DataCodecs.strict(
@@ -35,6 +40,12 @@ public record Shell(
                                             ResourceLocation.CODEC
                                                     .fieldOf("look")
                                                     .forGetter(Shell::look),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("cut")
+                                                    .forGetter(Shell::cut),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("material")
+                                                    .forGetter(Shell::material),
                                             WEIGHT.optionalFieldOf("weight", Weight.MEDIUM)
                                                     .forGetter(Shell::weight),
                                             Ingredient.CODEC_NONEMPTY
@@ -51,6 +62,8 @@ public record Shell(
                                                     .forGetter(Shell::four))
                                     .apply(i, Shell::new)),
                     "look",
+                    "cut",
+                    "material",
                     "weight",
                     "repair",
                     "found",

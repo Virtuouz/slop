@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.attack.Track;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -118,6 +119,13 @@ final class JudgmentAttack extends BulaAttack<JudgmentAttack.Numbers> {
     @Override
     protected boolean begin() {
         wake(Instrument.SUN);
+        CompoundTag shape = new CompoundTag();
+        shape.putIntArray("out", out);
+        shape.putDouble("start", START);
+        shape.putDouble("speed", perTick());
+        shape.putDouble("reach", settings.reach());
+        shape.putDouble("height", settings.height());
+        show(BulaAttacks.FIRE_RINGS, middle, over + 2, shape);
         play(RAISE);
         for (int ring : out) {
             cue(ring).clip(PULSE).hit(() -> sound(middle, SoundEvents.FIRECHARGE_USE, 3, 0.5F));

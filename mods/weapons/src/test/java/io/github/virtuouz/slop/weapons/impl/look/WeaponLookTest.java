@@ -231,6 +231,86 @@ class WeaponLookTest {
         assertTrue(head > 20 && handle > 10, head + " and " + handle);
     }
 
+    // Every kind in metal and arcane: its two heads and its two handles.
+    private static final List<List<String>> FORGED =
+            List.of(
+                    List.of("dagger", "shiv_blade", "hook_blade", "short_grip", "long_grip"),
+                    List.of("sword", "straight_blade", "cleaver_blade", "short_grip", "long_grip"),
+                    List.of("sickle", "scythe_blade", "reaping_hook", "short_grip", "long_grip"),
+                    List.of("hatchet", "axe_head", "twin_axe", "short_grip", "long_grip"),
+                    List.of("mace", "maul_head", "grave_slab", "short_grip", "long_grip"),
+                    List.of("spear", "shiv_blade", "hook_blade", "long_handle", "short_haft"),
+                    List.of(
+                            "greatsword",
+                            "straight_blade",
+                            "cleaver_blade",
+                            "long_handle",
+                            "short_haft"),
+                    List.of("scythe", "scythe_blade", "reaping_hook", "long_handle", "short_haft"),
+                    List.of("battle_axe", "axe_head", "twin_axe", "long_handle", "short_haft"),
+                    List.of("hammer", "maul_head", "grave_slab", "long_handle", "short_haft"));
+
+    private static WeaponLook.Result forged(
+            String kind, String blade, String handle, String family, MaterialColors colors) {
+        WeaponLook.Made made = made(colors, family);
+        return WeaponLook.compose(
+                SHIPPED,
+                new WeaponLook.Request(
+                        kind,
+                        Optional.of(id("slop_weapons:" + blade)),
+                        Optional.of(id("slop_weapons:" + handle)),
+                        Optional.empty(),
+                        1),
+                made,
+                made);
+    }
+
+    private static int glowing(Picture picture) {
+        int glowing = 0;
+        for (boolean glow : picture.glow()) {
+            glowing += glow ? 1 : 0;
+        }
+        return glowing;
+    }
+
+    @Test
+    void everyKindIsDrawnInMetalAndArcane() {
+        for (List<String> kind : FORGED) {
+            for (String blade : kind.subList(1, 3)) {
+                for (String handle : kind.subList(3, 5)) {
+                    String name = String.join(" ", kind.get(0), blade, handle);
+                    for (String family : List.of("metal", "arcane")) {
+                        for (String part : List.of(blade, handle)) {
+                            assertTrue(
+                                    SHIPPED.image(file(kind.get(0) + "/" + family, part))
+                                            .isPresent(),
+                                    name);
+                        }
+                    }
+                    var metal = forged(kind.get(0), blade, handle, "metal", IRON);
+                    assertEquals(0, glowing(metal.picture()) + glowing(metal.icon()), name);
+                    // Even the smallest icon has to show that it is no metal.
+                    Picture icon = forged(kind.get(0), blade, handle, "arcane", IRON).icon();
+                    long all = Arrays.stream(icon.colors()).filter(color -> color != 0).count();
+                    assertTrue(glowing(icon) * 5 >= all, name + ": " + glowing(icon) + "/" + all);
+                }
+            }
+        }
+    }
+
+    @Test
+    void theLightOfAnArcaneWeaponIsPurpleUnlessItsMaterialSaysOtherwise() {
+        Picture purple = forged("sword", "straight_blade", "short_grip", "arcane", IRON).picture();
+        Picture green =
+                forged("sword", "straight_blade", "short_grip", "arcane", IRON.withLight(0x40D080))
+                        .picture();
+        for (int i = 0; i < purple.colors().length; i++) {
+            assertEquals(purple.glow()[i], purple.colors()[i] != green.colors()[i], "pixel " + i);
+        }
+        assertTrue(Arrays.stream(purple.colors()).anyMatch(color -> color == 0xFFA84CF4));
+        assertTrue(Arrays.stream(green.colors()).anyMatch(color -> color == 0xFF40D080));
+    }
+
     private static WeaponLook.Made made(MaterialColors colors, String family) {
         return new WeaponLook.Made(colors, family);
     }
@@ -274,14 +354,14 @@ class WeaponLookTest {
                 WeaponLook.compose(files, sword, made(IRON, "bone"), made(IRON, "bone"))
                         .picture()
                         .colors();
-        int[] metal =
-                WeaponLook.compose(files, sword, made(IRON, "metal"), made(IRON, "bone"))
+        int[] glass =
+                WeaponLook.compose(files, sword, made(IRON, "glass"), made(IRON, "bone"))
                         .picture()
                         .colors();
-        assertTrue(!Arrays.equals(bone, metal), "The same blade");
-        // The handle has none for bone, and metal has none at all.
+        assertTrue(!Arrays.equals(bone, glass), "The same blade");
+        // The handle has none for bone, and glass has none at all.
         int[] plain = WeaponLook.compose(SHIPPED, sword, IRON).picture().colors();
-        assertTrue(Arrays.equals(metal, plain), "Not the usual picture");
+        assertTrue(Arrays.equals(glass, plain), "Not the usual picture");
     }
 
     @Test

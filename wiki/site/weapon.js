@@ -1,22 +1,24 @@
 // One of our weapons, put together from its drawn layers the way the game does it: the layers and
 // colors as in WeaponLook.java and MaterialColors.java, the shape as in WeaponModel.java. The page
 // and the build, which draws the small pictures, share it.
-const GRAYS = [40, 90, 140, 190, 240], FLECK = 115, DARK = [0x0e, 0x0a, 0x12], SHINE = [0xff, 0xfa, 0xeb];
+const GRAYS = [40, 90, 140, 190, 240], FLECK = 115, DARK = [0x0e, 0x0a, 0x12], SHINE = [0xff, 0xfa, 0xeb], WHITE = [255, 255, 255];
 const parts = color => [color >> 16, (color >> 8) & 255, color & 255];
 const mix = (from, to, share) => from.map((a, i) => Math.round(a + (to[i] - a) * share));
 
-/** What a drawn color becomes in a material: grays take its colors, all others stay. */
-function dye({ color, fleck }) {
+/** What a drawn color becomes in a material: grays take its colors, grays without green those of its light, all others stay. */
+function dye({ color, fleck, light = '#A84CF4' }) {
   const own = parts(parseInt(color.slice(1), 16));
   const ramp = [mix(DARK, own, 0.14), mix(DARK, own, 0.36), mix(DARK, own, 0.6), mix(DARK, own, 0.84), mix(own, SHINE, 0.25)];
   const spot = fleck ? parts(parseInt(fleck.slice(1), 16)) : ramp[1];
+  const magic = parts(parseInt(light.slice(1), 16));
+  const beam = [mix(DARK, magic, 0.4), mix(DARK, magic, 0.7), magic, mix(magic, WHITE, 0.42), mix(magic, WHITE, 0.86)];
+  const step = drawn => GRAYS.reduce((near, gray, i) => (Math.abs(gray - drawn) < Math.abs(GRAYS[near] - drawn) ? i : near), 0);
   return drawn => {
     const [r, g, b] = parts(drawn);
+    if (r && r === b && !g) return beam[step(r)];
     if (r !== g || r !== b) return [r, g, b];
     if (r === FLECK) return spot;
-    let near = 0;
-    GRAYS.forEach((gray, i) => { if (Math.abs(gray - r) < Math.abs(GRAYS[near] - r)) near = i; });
-    return ramp[near];
+    return ramp[step(r)];
   };
 }
 

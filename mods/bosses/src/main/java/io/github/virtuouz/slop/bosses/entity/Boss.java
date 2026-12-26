@@ -130,6 +130,7 @@ public class Boss extends Monster implements Animated {
     private final Fight fight = new Fight();
     private final Followers followers;
     @Nullable private Attacks attacks;
+    private final HitPauses pauses = new HitPauses();
     // The part that a hit goes through at this moment.
     @Nullable private String struckPart;
     private final List<BossPart> parts = new ArrayList<>();
@@ -218,7 +219,7 @@ public class Boss extends Monster implements Animated {
     }
 
     public GroupRules rules() {
-        return testRules != null ? testRules : BossConfig.get().group();
+        return testRules != null ? testRules : behavior.rules(this, BossConfig.get().group());
     }
 
     /** Other rules than the config's, for this one boss. For tests. */
@@ -655,7 +656,8 @@ public class Boss extends Monster implements Animated {
 
     /** A step of the parts to where the weak state has them, or back. */
     private void bend() {
-        int ticks = isWeak() ? kind.weak().startTicks() : kind.weak().endTicks();
+        boolean down = behavior.bows(this);
+        int ticks = down ? kind.weak().startTicks() : kind.weak().endTicks();
         if (ticks <= 0) {
             double farthest =
                     kind.weak().parts().stream()
@@ -664,7 +666,7 @@ public class Boss extends Monster implements Animated {
                             .orElse(0);
             ticks = Math.max(1, (int) Math.ceil(farthest / BOW_SPEED));
         }
-        bent = Math.clamp(bent + (isWeak() ? 1.0 : -1.0) / ticks, 0, 1);
+        bent = Math.clamp(bent + (down ? 1.0 : -1.0) / ticks, 0, 1);
     }
 
     /**
@@ -860,6 +862,7 @@ public class Boss extends Monster implements Animated {
     /** Nobody is left: everything the fight changed is undone, and it goes home. */
     public void giveUp() {
         fight.clear();
+        pauses.clear();
         comeBack();
         phase = 0;
         staggered = false;
@@ -1128,6 +1131,16 @@ public class Boss extends Monster implements Animated {
             fight.join(player.getUUID(), level().getGameTime());
             fight.seen(level().getGameTime());
         }
+        if (!level().isClientSide && behavior.pausesForEach()) {
+            HitPauses.Pause own =
+                    pauses.turnTo(
+                            player == null ? null : player.getUUID(),
+                            tickCount,
+                            invulnerableTime,
+                            lastHurt);
+            invulnerableTime = own.left();
+            lastHurt = own.hurt();
+        }
         return super.hurt(source, amount);
     }
 
@@ -1179,7 +1192,7 @@ public class Boss extends Monster implements Animated {
         float before = getHealth();
         // What gets past everything gets past this too.
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            amount = behavior.damageTaken(this, amount);
+            amount = behavior.damageTaken(this, source, amount);
         }
         super.actuallyHurt(source, amount);
         ServerPlayer player = attacker(source);

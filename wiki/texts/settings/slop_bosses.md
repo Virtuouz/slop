@@ -58,3 +58,6 @@ What a boss does, and how hard, can be in a file of its own instead. [This page]
 - `lightning.volley_pause_seconds`: How long after such a row the next one comes.
 - `lightning.gap_seconds`: At least this long lies between two strikes of a row.
 - `lightning.lead`: How far ahead of a running player a row aims. 1 is where they will be when it strikes, 0 is where they are.
+- `bula.hours_between` (surprise): How rarely Bula comes by himself: for each hour somebody plays in the Overworld, the chance is one in this many. 0 is never.
+- `bula.nearest` (surprise): How far from a player he appears, in blocks.
+- `bula.days_he_stays` (surprise): How many days of the game before he wanders off, if nobody fights him.

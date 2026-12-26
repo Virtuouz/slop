@@ -28,16 +28,26 @@ public final class ShellArmor extends ArmorItem {
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.translatable(
-                getDescriptionId(), Component.translatable(Shell.key(fit(stack).shell()) + ".of"));
+        Fit fit = fit(stack);
+        return fit.parts()
+                .map(parts ->
+                        Component.translatable(
+                                getDescriptionId() + ".parts",
+                                Refit.material(parts.material()),
+                                Refit.cut(parts.cut())))
+                .orElseGet(() ->
+                        Component.translatable(
+                                getDescriptionId(),
+                                Component.translatable(
+                                        Shell.key(fit.shell().orElseThrow()) + ".of")));
     }
 
     @Override
     public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
         HolderLookup.Provider registries = ArmorRegistries.current();
         return registries != null
-                && Shells.shell(registries, fit(stack).shell())
-                        .filter(shell -> shell.repair().test(repair))
+                && Shells.repair(registries, fit(stack))
+                        .filter(with -> with.test(repair))
                         .isPresent();
     }
 }

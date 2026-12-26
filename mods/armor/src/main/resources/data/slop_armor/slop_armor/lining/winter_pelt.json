@@ -4,5 +4,9 @@
   "material": {
     "item": "minecraft:rabbit_hide"
   },
-  "cost": 8
+  "cost": 8,
+  "materials": {
+    "slop_core:bone": 10,
+    "slop_core:metal": 5
+  }
 }

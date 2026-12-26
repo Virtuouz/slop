@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransform;
@@ -24,6 +25,13 @@ import org.joml.Vector3f;
  * plain sprite tinted to the pixel's color.
  */
 public final class WeaponModel implements BakedModel {
+    /** One that shines in the dark. */
+    public static final class GlowingQuad extends BakedQuad {
+        private GlowingQuad(int[] data, int color, Direction side, TextureAtlasSprite sprite) {
+            super(data, color, side, sprite, true);
+        }
+    }
+
     // Where vanilla's tools are held, from the item's middle. Slop Combat turns weapons about it.
     private static final float GRIP = -0.28F;
 
@@ -174,8 +182,11 @@ public final class WeaponModel implements BakedModel {
         }
 
         private boolean same(int x, int y, int otherX, int otherY) {
+            int one = y * size + x;
+            int other = otherY * size + otherX;
             return depth(otherX, otherY) == depth(x, y)
-                    && picture.colors()[otherY * size + otherX] == picture.colors()[y * size + x];
+                    && picture.colors()[other] == picture.colors()[one]
+                    && picture.glow()[other] == picture.glow()[one];
         }
 
         /** Front and back, as rectangles. */
@@ -275,12 +286,16 @@ public final class WeaponModel implements BakedModel {
                         case DOWN -> new float[] {x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1};
                     };
             // Position, color, texture, light and normal for each corner.
+            boolean glow = picture.glow()[y * size + x];
             int[] data = new int[4 * 8];
             for (int i = 0; i < 4; i++) {
                 for (int axis = 0; axis < 3; axis++) {
                     data[i * 8 + axis] = Float.floatToRawIntBits(corners[i * 3 + axis]);
                 }
                 data[i * 8 + 3] = -1;
+                // The game doesn't read this, some render mods do. ItemRendererMixin is for the
+                // game.
+                data[i * 8 + 6] = glow ? LightTexture.FULL_BRIGHT : 0;
                 // Where the corner is in the picture. The sprite is white all over, so this only
                 // places the enchantment glint: one sweep across the weapon, as across vanilla's.
                 data[i * 8 + 4] = Float.floatToRawIntBits(sprite.getU(inside(corners[i * 3])));
@@ -289,7 +304,10 @@ public final class WeaponModel implements BakedModel {
             }
             // The tint index is the color itself, so one white sprite draws every weapon.
             int color = picture.colors()[y * size + x] & 0xFFFFFF;
-            quads.add(new BakedQuad(data, color, side, sprite, true));
+            quads.add(
+                    glow
+                            ? new GlowingQuad(data, color, side, sprite)
+                            : new BakedQuad(data, color, side, sprite, true));
         }
     }
 }

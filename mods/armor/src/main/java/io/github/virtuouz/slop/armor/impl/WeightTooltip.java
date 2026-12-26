@@ -42,7 +42,8 @@ final class WeightTooltip {
                                 key,
                                 weights.pieces(),
                                 ComponentUtils.formatList(changes, Component.literal(", "))));
-        if (viewer != null) {
+        // On a worn piece the summary of the outfit says it.
+        if (viewer != null && !Outfit.wears(viewer, stack)) {
             detail(
                     lines,
                     Component.translatable(KEY + ".worn", Weight.worn(viewer, weights).title()));

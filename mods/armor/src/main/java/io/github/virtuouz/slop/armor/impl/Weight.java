@@ -1,8 +1,8 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
-import io.github.virtuouz.slop.armor.impl.shell.Shell;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
+import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import java.util.List;
@@ -40,8 +40,23 @@ public enum Weight implements StringRepresentable {
     static void register() {
         ArmorWeight.provide(player -> {
             WeightSettings settings = ArmorConfig.file().get().weight();
-            return worn(player, settings).changes(settings);
+            return with(worn(player, settings).changes(settings), Shells.trade(player));
         });
+    }
+
+    /** What the materials change about blocks comes on top of the weight. */
+    private static ArmorWeight with(ArmorWeight weight, ShellMaterial.Trade trade) {
+        // As for nearly everyone, and it is asked often.
+        if (trade.equals(ShellMaterial.Trade.NONE)) {
+            return weight;
+        }
+        return new ArmorWeight(
+                weight.rollCost(),
+                weight.staminaDelay(),
+                weight.blockLeak() * trade.blockLeak(),
+                weight.blockCost() * trade.blockCost(),
+                weight.armor(),
+                weight.knockbackResistance());
     }
 
     /**
@@ -53,9 +68,7 @@ public enum Weight implements StringRepresentable {
             HolderLookup.Provider registries = ArmorRegistries.current();
             return registries == null
                     ? MEDIUM
-                    : Shells.shell(registries, ShellArmor.fit(stack).shell())
-                            .map(Shell::weight)
-                            .orElse(MEDIUM);
+                    : Shells.weight(registries, ShellArmor.fit(stack)).orElse(MEDIUM);
         }
         boolean light = stack.is(LIGHT_PIECES);
         return light == stack.is(HEAVY_PIECES) ? MEDIUM : light ? LIGHT : HEAVY;
@@ -93,7 +106,7 @@ public enum Weight implements StringRepresentable {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    Component title() {
+    public Component title() {
         return Component.translatable("weight.slop_armor." + key());
     }
 }
