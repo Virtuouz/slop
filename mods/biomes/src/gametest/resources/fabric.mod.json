@@ -7,6 +7,7 @@
   "entrypoints": {
     "main": ["io.github.virtuouz.slop.biomes.BiomeTimes"],
     "fabric-gametest": [
+      "io.github.virtuouz.slop.biomes.AtmosphereGameTest",
       "io.github.virtuouz.slop.biomes.FilesGameTest",
       "io.github.virtuouz.slop.biomes.LifeGameTest",
       "io.github.virtuouz.slop.biomes.GrowthOrderGameTest",

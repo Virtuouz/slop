@@ -187,7 +187,8 @@ public final class Assembler {
                                 ? maker.ground(ground.orElseThrow(), biome)
                                 : null,
                         resolved.get(PartKind.PLACES),
-                        location.orElseThrow());
+                        location.orElseThrow(),
+                        mood.orElseThrow().client());
         disagreements(biome).forEach(hints::add);
         hints.forEach(hint -> problems.add(new Problem(path, hint, false)));
         own.attach(biome);

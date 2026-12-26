@@ -12,6 +12,17 @@
     "chance": 0.01
   },
   "sounds": {
+    "loop": "minecraft:ambient.soul_sand_valley.loop",
+    "mood": "minecraft:ambient.soul_sand_valley.mood",
+    "extra": {
+      "sound": "minecraft:ambient.soul_sand_valley.additions",
+      "chance": 0.001
+    },
     "music": "minecraft:music.overworld.old_growth_taiga"
+  },
+  "client": {
+    "fog": 0.75,
+    "darken": 0.45,
+    "pulse": 0.7
   }
 }
