@@ -137,7 +137,7 @@ public final class WeaponLook {
             canvas.draw(blade, "", ofBlade, 0, 0, dx, dy);
             canvas.draw(growth, GROWTH, ofBlade, column, 1, dx, dy);
             named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 0, 0, dx, dy));
-            pictures[i] = new Picture(size, canvas.colors, canvas.depths);
+            pictures[i] = new Picture(size, canvas.colors, canvas.depths, canvas.glow);
         }
         return new Result(pictures[0], pictures[1], grip[0], grip[1]);
     }
@@ -196,6 +196,7 @@ public final class WeaponLook {
         private final String suffix;
         private final int[] colors;
         private final int[] depths;
+        private final boolean[] glow;
 
         private Canvas(Files files, int size, String suffix) {
             this.files = files;
@@ -203,6 +204,7 @@ public final class WeaponLook {
             this.suffix = suffix;
             colors = new int[size * size];
             depths = new int[size * size];
+            glow = new boolean[size * size];
         }
 
         /**
@@ -242,6 +244,7 @@ public final class WeaponLook {
                     }
                     int to = toY * size + toX;
                     colors[to] = material.color(0xFF000000 | image.argb()[from]);
+                    glow[to] = MaterialColors.glows(image.argb()[from]);
                     depths[to] =
                             thickness
                                     .filter(map ->

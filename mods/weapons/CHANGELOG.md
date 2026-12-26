@@ -14,7 +14,10 @@
 - Blade and handle have their own materials, colors and share of the durability. A new part is made
   of what lies in the workbench. One found weapon in ten is mixed (`mixed_materials`).
 - Pictures of parts may differ by the material's family and be shared by all kinds, handles may grow
-  with the tier too, and a kind may be held larger (`held_size`). Nothing uses these yet.
+  with the tier too, and a kind may be held larger (`held_size`).
+- Metal and arcane weapons have looks of their own: forged steel, and an old weapon in
+  pieces held by purple light that glows in the dark. Bone weapons stay as they were. Drawn for ten
+  kinds, also those still to come. A material's `light` gives another color.
 - The workbench says first that the old part breaks, in words that always fit.
 - Lapis lazuli, the first arcane material. Only the workbench makes parts of it yet.
 - The Short Haft is called Stout Haft now. Its ID and all saved weapons stay as they are.
