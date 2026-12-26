@@ -67,23 +67,20 @@ public final class TitlesBossGameTest implements FabricGameTest {
         List<Float> before =
                 boss.settings().phaseHealth().stream().map(Double::floatValue).toList();
         helper.startSequence()
-                .thenWaitUntil(
-                        () ->
-                                helper.assertTrue(
-                                        !before.isEmpty() && before.equals(notches(sent)),
-                                        "Expected " + before + ", got " + notches(sent)))
+                .thenWaitUntil(() ->
+                        helper.assertTrue(
+                                !before.isEmpty() && before.equals(notches(sent)),
+                                "Expected " + before + ", got " + notches(sent)))
                 .thenExecute(() -> phases(usual, 0.8, 0.5, 0.1))
-                .thenWaitUntil(
-                        () ->
-                                helper.assertTrue(
-                                        List.of(0.8F, 0.5F, 0.1F).equals(notches(sent)),
-                                        "Not changed: " + notches(sent)))
-                .thenExecute(
-                        () -> {
-                            write(usual);
-                            boss.discard();
-                            level.getServer().getPlayerList().remove(player);
-                        })
+                .thenWaitUntil(() ->
+                        helper.assertTrue(
+                                List.of(0.8F, 0.5F, 0.1F).equals(notches(sent)),
+                                "Not changed: " + notches(sent)))
+                .thenExecute(() -> {
+                    write(usual);
+                    boss.discard();
+                    level.getServer().getPlayerList().remove(player);
+                })
                 .thenSucceed();
     }
 

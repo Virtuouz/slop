@@ -4,7 +4,13 @@ label: mod:titles
 
 A card announces where you are and whom you face: a new biome, another dimension, a village, a boss. What you know already only gets a small nameplate.
 
+{{clip titles/biome A new biome, and the nameplate on a later visit}}
+
 Boss bars get a look of their own. A pale trail shows what your last hits took, notches show where a phase begins, and the bar looks different while the boss is weak.
+
+{{clip titles/boss A boss arrives, and its card becomes its bar}}
+
+{{clip titles/bar Lost health, a notch passed and the weak state}}
 
 ### What it leaves alone
 - It never covers the crosshair, and the chat always lies above it.

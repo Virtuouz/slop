@@ -8,8 +8,8 @@ import net.minecraft.server.level.ServerBossEvent;
 
 /**
  * What Slop Bosses tells Slop Titles about a boss bar: where phases begin, which the settings may
- * change, and the weak state. The look follows from the bar's name, so a boss that is renamed in the
- * middle of a fight changes it too. Only load this class if that mod is there.
+ * change, and the weak state. The look follows from the bar's name, so a boss that is renamed in
+ * the middle of a fight changes it too. Only load this class if that mod is there.
  */
 final class SlopTitlesSupport {
     private SlopTitlesSupport() {}

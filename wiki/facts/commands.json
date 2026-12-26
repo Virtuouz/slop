@@ -1236,6 +1236,77 @@
     "mod": "poi"
   },
   {
+    "name": "slop_titles",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "card",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "card",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "show",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "players",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "style",
+                "argument": true,
+                "level": 2,
+                "runs": false,
+                "then": [
+                  {
+                    "name": "name",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": [
+                      {
+                        "name": "line",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "mod": "titles"
+  },
+  {
     "name": "sloparmor",
     "argument": false,
     "level": 2,
