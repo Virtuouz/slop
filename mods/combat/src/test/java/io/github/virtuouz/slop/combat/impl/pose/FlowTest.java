@@ -3,6 +3,10 @@ package io.github.virtuouz.slop.combat.impl.pose;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.combat.api.Attack;
+import io.github.virtuouz.slop.combat.api.Moveset;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -24,10 +28,14 @@ class FlowTest {
     /**
      * A combo as the game times it.
      *
+     * @param last which way the last attack goes, if that is up to the player
+     * @param lastHit when that one hits
      * @param lengths how long each attack takes, over and over
      * @param hands which hands strike each, and {@code steps} its place among those of that hand
      */
     private record Combo(
+            StepWay last,
+            double lastHit,
             String name,
             AnimationSet set,
             Holding holding,
@@ -35,9 +43,27 @@ class FlowTest {
             double[] lengths,
             Hands[] hands,
             int[] steps) {
+        Combo(
+                String name,
+                AnimationSet set,
+                Holding holding,
+                double hit,
+                double[] lengths,
+                Hands[] hands,
+                int[] steps) {
+            this(StepWay.NONE, hit, name, set, holding, hit, lengths, hands, steps);
+        }
+
         BodyMotion.Blow blow(int n) {
             int i = n % lengths.length;
-            return new BodyMotion.Blow(hands[i], steps[i], false, hit, lengths[i]);
+            boolean ends = i == lengths.length - 1;
+            return new BodyMotion.Blow(
+                    hands[i],
+                    steps[i],
+                    ends ? last : StepWay.NONE,
+                    false,
+                    ends ? lastHit : hit,
+                    lengths[i]);
         }
     }
 
@@ -58,41 +84,73 @@ class FlowTest {
         return AnimationSet.read(JsonParser.parseString(json).getAsJsonObject());
     }
 
+    private static Moveset colossus() throws Exception {
+        Path at =
+                Path.of(
+                        "../../../src/gametest/resources/data/slop_combat_test/slop_combat/moveset",
+                        "colossus.json");
+        return Moveset.CODEC
+                .parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(at)))
+                .getOrThrow();
+    }
+
     private static List<Combo> combos() throws Exception {
         Hands main = Hands.MAIN;
-        return List.of(
-                new Combo(
-                        "sword",
-                        shipped("sword"),
-                        Holding.ONE,
-                        2,
-                        new double[] {12.5, 12.5, 15},
-                        new Hands[] {main, main, main},
-                        new int[] {0, 1, 2}),
-                new Combo(
-                        "hammer",
-                        shipped("hammer"),
-                        Holding.BOTH,
-                        7,
-                        new double[] {25, 25},
-                        new Hands[] {main, main},
-                        new int[] {0, 1}),
-                new Combo(
-                        "pair",
-                        shipped("sword").pair(),
-                        Holding.PAIR,
-                        2,
-                        new double[] {12.5, 12.5, 12.5, 12.5, 15},
-                        new Hands[] {main, Hands.OTHER, main, Hands.OTHER, Hands.BOTH},
-                        new int[] {0, 0, 1, 1, 0}),
-                new Combo(
-                        "glaive",
-                        added("glaive"),
-                        Holding.BOTH,
-                        6,
-                        new double[] {24, 24},
-                        new Hands[] {main, main},
-                        new int[] {0, 1}));
+        List<Combo> combos = new ArrayList<>();
+        Attack fourth = colossus().light().getLast();
+        for (StepWay way : StepWay.values()) {
+            if (way != StepWay.NONE) {
+                Attack last = fourth.toward(way);
+                double length = 20 * last.duration();
+                combos.add(
+                        new Combo(
+                                way,
+                                last.hitTick(length),
+                                "colossus " + way.key(),
+                                added("colossus"),
+                                Holding.BOTH,
+                                7,
+                                new double[] {24, 24, 26, length},
+                                new Hands[] {main, main, main, main},
+                                new int[] {0, 1, 2, 3}));
+            }
+        }
+        combos.addAll(
+                0,
+                List.of(
+                        new Combo(
+                                "sword",
+                                shipped("sword"),
+                                Holding.ONE,
+                                2,
+                                new double[] {12.5, 12.5, 15},
+                                new Hands[] {main, main, main},
+                                new int[] {0, 1, 2}),
+                        new Combo(
+                                "hammer",
+                                shipped("hammer"),
+                                Holding.BOTH,
+                                7,
+                                new double[] {25, 25},
+                                new Hands[] {main, main},
+                                new int[] {0, 1}),
+                        new Combo(
+                                "pair",
+                                shipped("sword").pair(),
+                                Holding.PAIR,
+                                2,
+                                new double[] {12.5, 12.5, 12.5, 12.5, 15},
+                                new Hands[] {main, Hands.OTHER, main, Hands.OTHER, Hands.BOTH},
+                                new int[] {0, 0, 1, 1, 0}),
+                        new Combo(
+                                "glaive",
+                                added("glaive"),
+                                Holding.BOTH,
+                                6,
+                                new double[] {24, 24},
+                                new Hands[] {main, main},
+                                new int[] {0, 1})));
+        return combos;
     }
 
     /** What moves, at one moment. */
@@ -115,7 +173,7 @@ class FlowTest {
         List<Moment> moments = new ArrayList<>();
         double free = 10;
         int done = 0;
-        for (int tick = 1; tick < 140; tick++) {
+        for (int tick = 1; tick < 180; tick++) {
             body.tick(tick, false);
             if (done < attacks && tick >= free - 1.0E-6 + (done == 0 ? 0 : late)) {
                 BodyMotion.Blow blow = combo.blow(done);
@@ -425,7 +483,7 @@ class FlowTest {
     }
 
     private static Flow.Part part(Combo combo, BodyMotion.Blow blow) {
-        Track track = combo.set.light(blow.hands(), blow.step());
+        Track track = combo.set.light(blow.hands(), blow.step(), blow.way());
         return new Flow.Part(track, blow.hit(), blow.length());
     }
 

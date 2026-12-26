@@ -1,5 +1,11 @@
 # Unreleased
 
+- An attack can carry the player over the ground, as part of the swing, and the movement keys can
+  direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look.
+- A moveset can reward a light combo in which every attack hits an enemy with a little more damage,
+  which adds up and quickly runs out. Small fields below the crosshair show it.
+- Both are for data packs. None of the engine's own weapons does either yet, and without the new
+  fields a moveset works as before.
 - Whoever is held, such as in a possession or in Coffin Sleep of Slop Armor, neither swings, blocks
   nor rolls.
 - A weapon may block better by what it is made of, as those of bone from Slop Weapons do. A pair takes

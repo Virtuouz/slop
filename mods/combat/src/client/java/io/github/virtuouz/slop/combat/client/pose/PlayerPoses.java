@@ -5,6 +5,8 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Hand;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
@@ -99,12 +101,21 @@ public final class PlayerPoses {
      * An attack that a player shows.
      *
      * @param hand the hand that strikes
+     * @param attack what the attack is by the player's choice
      * @param step the attack's place among those of that hand
+     * @param way which choice it is, as drawn for a right-handed player
      * @param length how long it takes, in ticks
      */
-    public record Swing(Hand hand, Attack attack, int step, boolean heavy, double length) {
+    public record Swing(
+            Hand hand, Attack attack, int step, StepWay way, boolean heavy, double length) {
         private BodyMotion.Blow blow() {
-            return new BodyMotion.Blow(striking(hand), step, heavy, attack.hitTick(length), length);
+            return new BodyMotion.Blow(
+                    striking(hand), step, way, heavy, attack.hitTick(length), length);
+        }
+
+        /** The same one, taking this long. */
+        public Swing lasting(double ticks) {
+            return new Swing(hand, attack, step, way, heavy, ticks);
         }
 
         @Nullable
@@ -203,13 +214,18 @@ public final class PlayerPoses {
                     if (heavy && moveset.heavy().isEmpty()) {
                         return;
                     }
+                    StepWay way = message.way();
                     Attack attack = heavy ? moveset.heavy().get() : light(moveset, message.step());
+                    attack = attack.toward(way);
                     // How long an attack takes that lasts as long as the item's speed says.
                     double whole = message.length() / attack.duration();
+                    // Where they will go next, nobody knows yet.
+                    int then = message.step() + 1;
+                    StepWay usual = light(moveset, then).choose(Steering.NONE);
                     swing(
                             p,
-                            swing(moveset, pair, message.step(), heavy, whole),
-                            heavy ? null : swing(moveset, pair, message.step() + 1, false, whole),
+                            swing(p, moveset, pair, message.step(), heavy, way, whole),
+                            heavy ? null : swing(p, moveset, pair, then, false, usual, whole),
                             moveset.twoHanded());
                 });
     }
@@ -222,20 +238,25 @@ public final class PlayerPoses {
      * An attack of a moveset or a pair.
      *
      * @param step its place in the combo, which starts over after its end
+     * @param way which of its choices it is, or none
      * @param whole how long an attack with the duration 1 takes, in ticks
      */
     public static Swing swing(
+            Player player,
             Moveset moveset,
             Optional<DualWielding.Pair> pair,
             int step,
             boolean heavy,
+            StepWay way,
             double whole) {
         Attack attack = heavy ? moveset.heavy().orElseThrow() : light(moveset, step);
+        attack = attack.toward(way);
         int at = Math.floorMod(step, moveset.light().size());
         return new Swing(
                 pair.map(both -> both.hand(at, heavy)).orElse(Hand.MAIN),
                 attack,
                 pair.map(both -> both.handStep(at, heavy)).orElse(at),
+                player.getMainArm() == HumanoidArm.RIGHT ? way : way.mirrored(),
                 heavy,
                 Math.max(SwingTimer.SHORTEST, attack.duration() * whole));
     }
@@ -353,7 +374,10 @@ public final class PlayerPoses {
 
     /** What the attacks of the weapon now held were last worked out for. */
     private record Prepared(
-            AnimationSet set, List<BodyMotion.Blow> combo, BodyMotion.Blow heavy, double hold) {}
+            AnimationSet set,
+            List<List<BodyMotion.Blow>> combo,
+            BodyMotion.Blow heavy,
+            double hold) {}
 
     @Nullable private static Prepared prepared;
 
@@ -361,15 +385,16 @@ public final class PlayerPoses {
      * Works out in the background how the own player's attacks will move, so that the first one
      * doesn't make the picture stop. Called every tick.
      *
-     * @param combo the light attacks in their order
+     * @param combo the light attacks in their order, each in all the ways it can go
      */
     public static void prepare(
-            Player player, List<Swing> combo, @Nullable Swing heavy, double holdTicks) {
+            Player player, List<List<Swing>> combo, @Nullable Swing heavy, double holdTicks) {
         Animations.Held held = Animations.of(player);
         if (held == null) {
             return;
         }
-        List<BodyMotion.Blow> blows = combo.stream().map(Swing::blow).toList();
+        List<List<BodyMotion.Blow>> blows =
+                combo.stream().map(ways -> ways.stream().map(Swing::blow).toList()).toList();
         Prepared now = new Prepared(held.set(), blows, blow(heavy), holdTicks);
         if (!now.equals(prepared)) {
             prepared = now;

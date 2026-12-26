@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet.Hands;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,11 +53,20 @@ public final class BodyMotion {
      *
      * @param hands which hands strike, if it is a light one
      * @param step its place among the attacks of the same hands
+     * @param way which of the ways it can go
      * @param hit when it hits, in ticks from its start
      * @param length how long it takes
      */
-    public record Blow(Hands hands, int step, boolean heavy, double hit, double length) {
-        /** Whether it is the same one, however long it takes. */
+    public record Blow(
+            Hands hands, int step, StepWay way, boolean heavy, double hit, double length) {
+        public Blow(Hands hands, int step, boolean heavy, double hit, double length) {
+            this(hands, step, StepWay.NONE, heavy, hit, length);
+        }
+
+        /**
+         * Whether it is the same one, however long it takes and wherever it goes: until it begins,
+         * the player may change their mind about that.
+         */
         boolean is(@Nullable Blow other) {
             return other != null
                     && hands == other.hands
@@ -243,18 +253,27 @@ public final class BodyMotion {
      * Works out how a weapon's attacks move before the first of them is asked for, as that takes
      * too long for the thread that draws. May run on any thread.
      *
-     * @param combo the light attacks in their order
+     * @param combo the light attacks in their order, each in all the ways it can go
      * @param heavy the heavy one, or null
      * @param holdTicks how long the key is held for it
      */
     public static void prepare(
-            AnimationSet set, List<Blow> combo, @Nullable Blow heavy, double holdTicks) {
+            AnimationSet set, List<List<Blow>> combo, @Nullable Blow heavy, double holdTicks) {
         int count = combo.size();
-        new Planned(set, null, combo.get(0), null, PRESS).flow();
-        new Planned(set, null, combo.get(0), combo.get(1 % count), PRESS).flow();
+        for (Blow first : combo.get(0)) {
+            new Planned(set, null, first, null, PRESS).flow();
+            for (Blow after : combo.get(1 % count)) {
+                new Planned(set, null, first, after, PRESS).flow();
+            }
+        }
         for (int i = 0; i < count; i++) {
-            Blow before = combo.get((i + count - 1) % count);
-            new Planned(set, before, combo.get(i), combo.get((i + 1) % count), 0).flow();
+            for (Blow before : combo.get((i + count - 1) % count)) {
+                for (Blow attack : combo.get(i)) {
+                    for (Blow after : combo.get((i + 1) % count)) {
+                        new Planned(set, before, attack, after, 0).flow();
+                    }
+                }
+            }
         }
         if (heavy != null) {
             new Planned(set, null, heavy, null, Math.max(1, holdTicks - 1 - PRESS)).flow();
@@ -266,7 +285,10 @@ public final class BodyMotion {
         if (attack == null) {
             return null;
         }
-        Track track = attack.heavy() ? set.heavy() : set.light(attack.hands(), attack.step());
+        Track track =
+                attack.heavy()
+                        ? set.heavy(attack.way())
+                        : set.light(attack.hands(), attack.step(), attack.way());
         return new Flow.Part(track, attack.hit(), attack.length());
     }
 
@@ -395,7 +417,9 @@ public final class BodyMotion {
     public void correct(double now, Blow attack, @Nullable Blow after) {
         if (set == null
                 || doing != Doing.SWINGING
-                || attack.is(blow) && Math.abs(attack.length() - blow.length()) < 0.01) {
+                || attack.is(blow)
+                        && attack.way() == blow.way()
+                        && Math.abs(attack.length() - blow.length()) < 0.01) {
             return;
         }
         change(

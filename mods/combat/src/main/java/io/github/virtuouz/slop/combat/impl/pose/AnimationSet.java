@@ -4,6 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -19,10 +22,10 @@ import org.jetbrains.annotations.Nullable;
  * @param ready how it is held in peace
  * @param fight how it is held in a fight
  * @param sprint how it is carried while sprinting
- * @param light the light combo: the attacks of the main hand
- * @param other the light attacks of the other hand, of a pair
- * @param both the light attacks of both hands at once, of a pair
- * @param heavy the heavy attack
+ * @param lights the light combo: the attacks of the main hand
+ * @param others the light attacks of the other hand, of a pair
+ * @param boths the light attacks of both hands at once, of a pair
+ * @param heavies the heavy attack
  * @param block how it is held to block
  * @param perfect the jolt of a perfect block
  * @param weight how heavy it is in the hand, 0 to 1: how far the body goes ahead of it, and how far
@@ -33,14 +36,27 @@ public record AnimationSet(
         double[] ready,
         double[] fight,
         double[] sprint,
-        List<Track> light,
-        List<Track> other,
-        List<Track> both,
-        Track heavy,
+        List<Drawn> lights,
+        List<Drawn> others,
+        List<Drawn> boths,
+        Drawn heavies,
         double[] block,
         double[] perfect,
         double weight,
         @Nullable AnimationSet pair) {
+    /**
+     * One attack, in each way that is drawn for it.
+     *
+     * @param ways by the choice it belongs to, or under none if it is the same for all
+     */
+    public record Drawn(Map<StepWay, Track> ways) {
+        /** The one of this choice. If it isn't drawn, the first that is stands in for it. */
+        Track toward(StepWay way) {
+            Track own = ways.get(way);
+            return own != null ? own : ways.values().iterator().next();
+        }
+    }
+
     /** Which hands strike a light attack. */
     public enum Hands {
         MAIN,
@@ -121,13 +137,45 @@ public record AnimationSet(
      * @param step its place among the attacks of the same hands
      */
     public Track light(Hands hands, int step) {
-        List<Track> attacks =
+        return light(hands, step, StepWay.NONE);
+    }
+
+    /**
+     * @param way which of the attack's choices it is
+     */
+    public Track light(Hands hands, int step, StepWay way) {
+        List<Drawn> attacks =
                 switch (hands) {
-                    case MAIN -> light;
-                    case OTHER -> other;
-                    case BOTH -> both;
+                    case MAIN -> lights;
+                    case OTHER -> others;
+                    case BOTH -> boths;
                 };
-        return attacks.get(Math.floorMod(step, attacks.size()));
+        return attacks.get(Math.floorMod(step, attacks.size())).toward(way);
+    }
+
+    /** The main hand's light attacks, one way each. */
+    public List<Track> light() {
+        return oneWay(lights);
+    }
+
+    public List<Track> other() {
+        return oneWay(others);
+    }
+
+    public List<Track> both() {
+        return oneWay(boths);
+    }
+
+    private static List<Track> oneWay(List<Drawn> attacks) {
+        return attacks.stream().map(attack -> attack.toward(StepWay.NONE)).toList();
+    }
+
+    public Track heavy() {
+        return heavy(StepWay.NONE);
+    }
+
+    public Track heavy(StepWay way) {
+        return heavies.toward(way);
     }
 
     /**
@@ -146,12 +194,12 @@ public record AnimationSet(
         }
         double[] ready = pose(json, "ready", in.isEmpty() ? PLAIN : PAIR);
         double[] fight = pose(json, "fight", ready);
-        List<Track> light = tracks(json, "light", in, fight);
-        List<Track> other =
+        List<Drawn> light = tracks(json, "light", in, fight);
+        List<Drawn> other =
                 json.has("other_light") ? tracks(json, "other_light", in, fight) : light;
-        List<Track> both = json.has("both_light") ? tracks(json, "both_light", in, fight) : light;
-        Track heavy =
-                json.has("heavy") ? track(json.get("heavy"), in + "heavy", fight) : both.getLast();
+        List<Drawn> both = json.has("both_light") ? tracks(json, "both_light", in, fight) : light;
+        Drawn heavy =
+                json.has("heavy") ? drawn(json.get("heavy"), in + "heavy", fight) : both.getLast();
         double[] block = pose(json, "block", fight);
         double weight = json.has("weight") ? number(json.get("weight"), in + "\"weight\"") : usual;
         if (!(weight >= 0 && weight <= 1)) {
@@ -173,17 +221,37 @@ public record AnimationSet(
                         : null);
     }
 
-    private static List<Track> tracks(JsonObject json, String name, String in, double[] rest) {
+    private static List<Drawn> tracks(JsonObject json, String name, String in, double[] rest) {
         JsonElement attacks = json.get(name);
         if (attacks == null || !attacks.isJsonArray() || attacks.getAsJsonArray().isEmpty()) {
             throw new JsonParseException(in + "\"" + name + "\" must be a list of attacks");
         }
-        List<Track> tracks = new ArrayList<>();
+        List<Drawn> tracks = new ArrayList<>();
         for (JsonElement attack : attacks.getAsJsonArray()) {
             String which = in + name.replace('_', ' ') + " attack " + (tracks.size() + 1);
-            tracks.add(track(attack, which, rest));
+            tracks.add(drawn(attack, which, rest));
         }
         return List.copyOf(tracks);
+    }
+
+    // A list of keys, or one for each choice.
+    private static Drawn drawn(JsonElement json, String where, double[] rest) {
+        if (!json.isJsonObject()) {
+            return new Drawn(Map.of(StepWay.NONE, track(json, where, rest)));
+        }
+        Map<StepWay, Track> ways = new EnumMap<>(StepWay.class);
+        JsonObject given = json.getAsJsonObject();
+        for (String name : given.keySet()) {
+            StepWay way =
+                    StepWay.CODEC
+                            .parse(JsonOps.INSTANCE, new JsonPrimitive(name))
+                            .getOrThrow(e -> new JsonParseException(where + ": " + e));
+            ways.put(way, track(given.get(name), where + ", " + name, rest));
+        }
+        if (ways.isEmpty()) {
+            throw new JsonParseException(where + " must be a list of keys, or one for each way");
+        }
+        return new Drawn(ways);
     }
 
     private static double[] pose(JsonObject json, String name, double[] rest) {

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.net;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.Rolls;
@@ -24,6 +25,7 @@ public final class Messages {
         PayloadTypeRegistry.playS2C().register(SwingReply.TYPE, SwingReply.CODEC);
         PayloadTypeRegistry.playS2C().register(ActionMessage.TYPE, ActionMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StaminaMessage.TYPE, StaminaMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(StacksMessage.TYPE, StacksMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StaggerMessage.TYPE, StaggerMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(RollMessage.TYPE, RollMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(RollReply.TYPE, RollReply.CODEC);
@@ -49,7 +51,11 @@ public final class Messages {
         ServerPlayNetworking.registerGlobalReceiver(
                 AttackMessage.TYPE,
                 (message, context) ->
-                        Swings.attack(context.player(), message.number(), message.kind()));
+                        Swings.attack(
+                                context.player(),
+                                message.number(),
+                                message.kind(),
+                                Steering.of(message.held())));
         ServerPlayNetworking.registerGlobalReceiver(
                 HitsMessage.TYPE,
                 (message, context) ->

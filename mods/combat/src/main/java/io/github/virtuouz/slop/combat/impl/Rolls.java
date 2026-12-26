@@ -206,6 +206,13 @@ public final class Rolls {
                         || player.getUseItem().getUseAnimation() == UseAnim.BLOCK);
     }
 
+    /** Whether the player stands, or did a moment ago, give or take what messages take. */
+    static boolean stoodLately(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return player.onGround()
+                || state != null && player.server.getTickCount() - state.groundedAt <= GROUND_GRACE;
+    }
+
     private static boolean grounded(ServerPlayer player) {
         return player.onGround() || player.isInWater() || player.isInLava();
     }
