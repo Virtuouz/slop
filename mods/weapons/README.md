@@ -162,6 +162,9 @@ Hold attack for a straight thrust. The weapon's own block covers 120 degrees and
 
 `CoulterTest` plays the files through both views and checks all four endings, including the
 return to the first sweep. It also checks the steel picture against the tread under it.
+In first person it samples the blade beyond the fist every tenth of a tick, using the game's
+70° hand view at 16:9. The blade can leave the frame for at most four ticks in a row, even
+across the change from one light attack to the next.
 On a stationary wide player the steel point rises to about 3.57
 blocks. The front knee bends about 113 degrees at the hit. In samples 0.05 ticks apart the
 point moved at most 0.22 model pixels across a change of blows. The dash leans about 46

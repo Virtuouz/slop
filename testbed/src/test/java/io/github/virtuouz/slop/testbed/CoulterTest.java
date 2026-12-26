@@ -30,11 +30,18 @@ import java.util.Set;
 import javax.imageio.ImageIO;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
+import org.joml.FrustumIntersection;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /** The real files together, at the size and speed of a crafted ultra greatsword. */
 class CoulterTest {
+    // GameRenderer draws held items at 70 degrees vertically. BossShots films at 16:9.
+    private static final FrustumIntersection VIEW =
+            new FrustumIntersection(
+                    new Matrix4f().perspective((float) Math.toRadians(70), 16F / 9, 0.05F, 100));
+
     private static JsonObject read(String root, String directory) throws IOException {
         String path = "/" + root + "/slop_weapons/" + directory + "/ultra_greatsword.json";
         return json(path);
@@ -156,6 +163,13 @@ class CoulterTest {
         }
     }
 
+    private static boolean visible(OwnView.Held held) {
+        // Require some of the blade's center line beyond the fist, even if the guard shows.
+        Vector3f start = new Vector3f(held.arm().fist()).fma(0.2F, held.blade());
+        Vector3f end = new Vector3f(held.grip()).fma(1.35F, held.blade());
+        return VIEW.testLineSegment(start, end);
+    }
+
     private static void play(AnimationSet set, BodyMotion.Blow[] blows, StepWay way) {
         BodyMotion motion = new BodyMotion();
         motion.use(0, set);
@@ -164,6 +178,8 @@ class CoulterTest {
         int count = 0;
         Vector3f last = null;
         Vector3f lastOwn = null;
+        OwnView previous = null;
+        int unseen = 0;
         float high = 0;
         float low = 24;
         for (int tick = 1; tick <= 183; tick++) {
@@ -214,6 +230,14 @@ class CoulterTest {
                 }
                 var view = OwnView.of(p, 1, 1.6F, Holding.BOTH, false);
                 Vector3f own = new Vector3f(view.main().grip()).fma(1.6F, view.main().blade());
+                if (count > 0) {
+                    // Tenths of a tick, counted through the joins between attacks too.
+                    unseen = visible(view.main()) ? 0 : unseen + 1;
+                    assertTrue(
+                            unseen <= 40,
+                            way + " blade out of view for over four ticks at " + tick);
+                    assertTrue(lastOwn.distance(own) < 0.3, way + " blade jumped at " + tick);
+                }
                 if (tick >= 17) {
                     assertTrue(lastOwn.distance(own) > 0.001, "Own view stopped at " + tick);
                 }
@@ -222,10 +246,17 @@ class CoulterTest {
                 }
                 lastOwn = own;
                 for (var hand : new OwnView.Held[] {view.main(), view.other()}) {
+                    if (previous != null) {
+                        var before = hand == view.main() ? previous.main() : previous.other();
+                        // FlowTest allows less than 90 degrees of forearm turn per tick.
+                        double turn = hand.arm().forearm().angle(before.arm().forearm());
+                        assertTrue(Math.toDegrees(turn) < 9, way + " arm jumped at " + tick);
+                    }
                     assertTrue(
                             Math.abs(Math.toDegrees(hand.arm().forearm().angle(hand.blade())) - 90)
                                     <= 28.5);
                 }
+                previous = view;
             }
         }
         assertTrue(high > 60 && low >= 0 && low < 5, "Smash " + high + " to " + low);

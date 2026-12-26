@@ -3,6 +3,8 @@
 - The ultra greatsword and its first blade, the Coulter. Find one as loot or put the blade on a
   hammer's handle at the workbench. It drags behind you. With Slop Combat it can block, sweep,
   spin, smash and dash. Landing every blow of the combo adds damage for the next one.
+- In first person the Coulter now sweeps low across the picture during the whirlwind and only
+  slips out of sight briefly as it passes behind you.
 - Held weapons can use pictures 64 pixels across. Needs Slop Core 0.39.0.
 
 - Weapons have no tier anymore. How good one is as a whole is a hidden number for loot; compare the numbers in
