@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:dune",
+  "rule": {"type": "slop_armor:long_run", "faster": [0.15, 0.2, 0.3, 0.4, 0.45], "after": 4}
+}
