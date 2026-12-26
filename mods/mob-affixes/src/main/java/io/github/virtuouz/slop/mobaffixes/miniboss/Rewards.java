@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.miniboss;
 
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
@@ -121,6 +122,9 @@ final class Rewards {
             return;
         }
         ServerPlayer killer = player instanceof ServerPlayer found ? found : null;
+        // Also one without a weak state, which the core doesn't know as a boss.
+        GearSource source =
+                AffixedMobs.get(mob).tier().isMiniboss() ? GearSource.BOSS : GearSource.of(mob);
         List<ItemStack> stacks = List.of();
         Optional<Reward.Named> named =
                 reward.weapon()
@@ -131,14 +135,16 @@ final class Rewards {
         if (named.isPresent() && mob.getRandom().nextDouble() < named.get().chance()) {
             stacks =
                     LootRequests.create(
-                            reward.weapon().request(Optional.of(named.get().id())),
+                            reward.weapon().request(Optional.of(named.get().id()), source),
                             level,
                             killer,
                             mob.getRandom());
         }
         // A weapon mod that lacks the named one still owes the boss's weapon.
         if (stacks.isEmpty()) {
-            stacks = LootRequests.create(reward.weapon().request(), level, killer, mob.getRandom());
+            stacks =
+                    LootRequests.create(
+                            reward.weapon().request(source), level, killer, mob.getRandom());
         }
         stacks.forEach(mob::spawnAtLocation);
     }

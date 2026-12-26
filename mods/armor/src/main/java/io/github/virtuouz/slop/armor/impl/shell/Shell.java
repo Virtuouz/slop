@@ -17,7 +17,7 @@ import net.minecraft.world.item.crafting.Ingredient;
  * @param cut its cut, which it keeps: benches change nothing about such a shell
  * @param material what it is made of. A set gains and pays nothing for it, as its bonuses are
  *     balanced without
- * @param look the model, a file in {@code assets/<namespace>/shell_models} for each tier
+ * @param look the model, a file in {@code assets/<namespace>/shell_models} for each form
  * @param found how often it comes up in loot, compared with other shells
  * @param two what two pieces do
  * @param four what four pieces do as well

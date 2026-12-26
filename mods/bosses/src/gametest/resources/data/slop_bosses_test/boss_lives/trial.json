@@ -5,6 +5,7 @@
       "name": "entity.slop_bosses.placeholder.second",
       "health": 0.4,
       "form": "grown",
+      "followers": false,
       "fight": "slop_bosses_test:second",
       "xp": 0,
       "scene": "slop_bosses_test:next_life"

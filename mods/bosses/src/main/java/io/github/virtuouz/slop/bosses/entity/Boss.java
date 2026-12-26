@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
 import io.github.virtuouz.slop.bosses.scene.Scenes;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import java.util.ArrayList;
@@ -175,6 +176,10 @@ public class Boss extends Monster implements Animated {
     private String began;
     private ResourceLocation lives;
     private int life;
+    // The body its fight began with, or null for this one.
+    @Nullable private UUID fightId;
+    // This body's life has ended, and the fight goes on without it.
+    private boolean fell;
     // The file of its attacks, if a life or a form names one.
     @Nullable private ResourceLocation fightFile;
     // The scene that brings it into this life. Nothing hurts it before that is over.
@@ -319,6 +324,9 @@ public class Boss extends Monster implements Animated {
             homeYaw = getYRot();
         }
         beginLife();
+        if (life > 0) {
+            fight.recount(this, settings().calmRange(), rules());
+        }
         refreshDimensions();
         if (kind.rooted()) {
             setNoGravity(true);
@@ -368,6 +376,16 @@ public class Boss extends Monster implements Animated {
         return Bosses.type(began);
     }
 
+    /** What its fight is known by, the same for all bodies it has during it. */
+    public UUID fightId() {
+        return fightId == null ? getUUID() : fightId;
+    }
+
+    /** This body only shows its death, and the fight goes on without it. */
+    public boolean hasFallen() {
+        return fell;
+    }
+
     /** The table of its drops, those of all its lives. */
     public ResourceKey<LootTable> lootOfAll() {
         // One it was given for itself counts too.
@@ -376,11 +394,12 @@ public class Boss extends Monster implements Animated {
 
     /** What a body with another of its lives takes over from this one. */
     public BetweenLives.Heritage heritage(int number) {
-        return new BetweenLives.Heritage(began, lives, number, home, homeYaw, null);
+        return new BetweenLives.Heritage(fightId(), began, lives, number, home, homeYaw, null);
     }
 
     /** Goes on with a fight that began with another body. Before it is put into the world. */
     public void inherit(BetweenLives.Heritage from, @Nullable Fight goesOn) {
+        fightId = from.fight();
         began = from.began();
         lives = from.lives();
         life = from.life();
@@ -401,6 +420,7 @@ public class Boss extends Monster implements Animated {
         began = kind.name();
         // Nothing of what came before counts.
         breakOff(Ending.GAVE_UP);
+        followers.dissolve();
         beginLife();
     }
 
@@ -1081,7 +1101,6 @@ public class Boss extends Monster implements Animated {
      */
     public void giveUp() {
         fight.clear();
-        pauses.clear();
         comeBack();
         phase = 0;
         staggered = false;
@@ -1103,12 +1122,18 @@ public class Boss extends Monster implements Animated {
         homeTicks = 0;
         followers.reset();
         breakOff(Ending.GAVE_UP);
+        if (life == 0) {
+            // First, as another form may behave differently.
+            firstForm();
+        }
         behavior.reset(this);
         if (life > 0) {
-            BetweenLives.of((ServerLevel) level()).startOver(this);
-            return;
+            ServerLevel server = (ServerLevel) level();
+            if (Bosses.kind(began()).behavior().get().startsOver(server, fightId(), this)) {
+                BetweenLives.of(server).startOver(this);
+                return;
+            }
         }
-        firstForm();
         updateBar();
     }
 
@@ -1360,17 +1385,8 @@ public class Boss extends Monster implements Animated {
             fight.join(player.getUUID(), level().getGameTime());
             fight.seen(level().getGameTime());
         }
-        if (!level().isClientSide && behavior.pausesForEach()) {
-            HitPauses.Pause own =
-                    pauses.turnTo(
-                            player == null ? null : player.getUUID(),
-                            tickCount,
-                            invulnerableTime,
-                            lastHurt);
-            invulnerableTime = own.left();
-            lastHurt = own.hurt();
-        }
-        return super.hurt(source, amount);
+        // Its health grows with the number of players, so the blows of all of them have to count.
+        return pauses.hurt(this, source, () -> super.hurt(source, amount));
     }
 
     /** Runs a blow that goes through one of its parts, so that its attacks learn which. */
@@ -1451,7 +1467,11 @@ public class Boss extends Monster implements Animated {
             Calls stays = falls ? followers.handOver() : null;
             followers.bossDied();
             breakOff(Ending.DIED);
-            behavior.died(this);
+            behavior.lifeEnded(this);
+            if (!falls && !fell) {
+                BossBehavior first = Bosses.kind(began()).behavior().get();
+                (first.getClass() == behavior.getClass() ? behavior : first).died(this);
+            }
             removeParts();
             removeBar();
             // A flying boss falls: its death is posed on the ground.
@@ -1473,6 +1493,7 @@ public class Boss extends Monster implements Animated {
      */
     private void fall(DamageSource source, Calls stays) {
         dead = true;
+        fell = true;
         getCombatTracker().recheckStatus();
         gameEvent(GameEvent.ENTITY_DIE);
         dropExperience(source.getEntity());
@@ -1701,6 +1722,7 @@ public class Boss extends Monster implements Animated {
         own.putFloat("home_yaw", homeYaw);
         own.put("life", heritage(life).save());
         own.putString("form", form());
+        own.putBoolean("fell", fell);
         if (fightFile != null) {
             own.putString("fight_file", fightFile.toString());
         }
@@ -1747,6 +1769,7 @@ public class Boss extends Monster implements Animated {
         if (own.contains("life")) {
             inherit(BetweenLives.Heritage.load(own.getCompound("life")), null);
             entityData.set(FORM, own.getString("form"));
+            fell = own.getBoolean("fell");
             entrance = own.hasUUID("entrance") ? own.getUUID("entrance") : null;
             ResourceLocation file =
                     own.contains("fight_file")

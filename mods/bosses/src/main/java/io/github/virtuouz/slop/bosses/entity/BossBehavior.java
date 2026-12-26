@@ -1,11 +1,14 @@
 package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.config.GroupRules;
+import java.util.UUID;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.projectile.Projectile;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What a boss does that the others don't: its fight. A kind names the class, and each boss in the
@@ -120,14 +123,6 @@ public class BossBehavior {
         return ParticleTypes.SOUL_FIRE_FLAME;
     }
 
-    /**
-     * Whether the pause after a hit is each attacker's own, so that nobody's blow stands in the way
-     * of another's.
-     */
-    public boolean pausesForEach() {
-        return false;
-    }
-
     /** What counts for a group that fights it, given the config's rules for all bosses. */
     public GroupRules rules(Boss boss, GroupRules usual) {
         return usual;
@@ -143,8 +138,36 @@ public class BossBehavior {
         return damageTaken(boss, amount);
     }
 
-    /** It was defeated, and only its death is left to show. Stop whatever still attacks. */
+    /**
+     * One of its lives has ended, its last one or not, and only its death is left to show. Stop
+     * whatever still attacks. It must not show which of the two it is.
+     */
+    public void lifeEnded(Boss boss) {}
+
+    // A fight can go on over several bodies, also of different kinds. What concerns all of it is
+    // told to the behavior of the boss it began with, if need be to a new object that has seen
+    // nothing of the fight. Know it by Boss.fightId().
+
+    /**
+     * It was defeated: its last life has ended, and its fight is won. After {@link #lifeEnded}.
+     *
+     * @param boss the last body
+     */
     public void died(Boss boss) {}
+
+    /**
+     * Its fight was lost between two lives or in a later one. Usually its first life is then back
+     * at its home.
+     *
+     * @param last the body it has, after its {@link #reset}, or null between two lives
+     * @return false if nobody is to come back. Then the last body has to be on its way out
+     */
+    public boolean startsOver(ServerLevel level, UUID fight, @Nullable Boss last) {
+        return true;
+    }
+
+    /** Its fight was called off between two lives, neither won nor lost, as by a command. */
+    public void calledOff(ServerLevel level, UUID fight) {}
 
     /** Nobody was left, and it gave up. Undo what the fight changed. */
     public void reset(Boss boss) {}

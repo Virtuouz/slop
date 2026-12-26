@@ -137,6 +137,12 @@ public final class Fight {
         group = Math.max(group, 1 + rules.health(CombatSignals.isActive()) / 100 * extra);
     }
 
+    /** A new life begins: it counts for those who are there now, by the rules of this boss. */
+    public void recount(Mob boss, double range, GroupRules rules) {
+        group = 1;
+        grow(boss, range, rules);
+    }
+
     /** It is over: nobody is in it any more. */
     public void clear() {
         dealt.clear();

@@ -41,12 +41,14 @@ public final class RollGameTest implements FabricGameTest {
     // New players can't be hurt for this long.
     private static final int SPAWN_PROTECTION = 61;
 
+    private static final Map<UUID, Integer> ENDED = new ConcurrentHashMap<>();
     private static final Map<UUID, List<Vec3>> ROLLED = new ConcurrentHashMap<>();
 
     static {
         CombatSignals.ROLL.register((player, start, direction) ->
                 ROLLED.computeIfAbsent(player.getUUID(), id -> new CopyOnWriteArrayList<>())
                         .add(direction));
+        CombatSignals.ROLL_END.register(player -> ENDED.merge(player.getUUID(), 1, Integer::sum));
     }
 
     private static ServerPlayer player(GameTestHelper helper) {
@@ -84,6 +86,33 @@ public final class RollGameTest implements FabricGameTest {
 
     private static boolean hurt(ServerPlayer player) {
         return hurt(player, player.damageSources().magic());
+    }
+
+    /** Other mods hear once that a roll is over, also of one that death broke off. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void theEndOfEachRollIsToldOnce(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ServerPlayer dies = player(helper);
+        helper.assertTrue(roll(player, 1) && roll(dies, 1), "Roll refused");
+        dies.setHealth(0);
+        helper.runAfterDelay(
+                3,
+                () -> {
+                    helper.assertTrue(ended(player) == 0, "Over while it still rolls");
+                    helper.assertTrue(ended(dies) == 1, "The dead roll on");
+                });
+        helper.runAfterDelay(
+                40,
+                () -> {
+                    helper.assertTrue(ended(player) == 1, "Told " + ended(player) + " times");
+                    helper.assertTrue(ended(dies) == 1, "Told twice");
+                    helper.getLevel().getServer().getPlayerList().remove(dies);
+                    end(helper, player);
+                });
+    }
+
+    private static int ended(ServerPlayer player) {
+        return ENDED.getOrDefault(player.getUUID(), 0);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)

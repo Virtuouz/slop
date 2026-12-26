@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.test;
 
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.called.CalledCreature;
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
@@ -145,6 +146,7 @@ public final class LivesGameTest implements FabricGameTest {
                 START,
                 () -> {
                     scene.check(boss.form().isEmpty() && boss.parts().isEmpty(), "As it came");
+                    scene.check(boss.followers().count() == 2, "With its followers");
                     scene.check(boss.attacks().names().equals(List.of("a")), "The life's attacks");
                     scene.hit(boss, first, 10);
                     scene.hit(boss, second, 10);
@@ -237,6 +239,8 @@ public final class LivesGameTest implements FabricGameTest {
                     scene.check(next.attacks().names().equals(List.of("second")), "Its attacks");
                     scene.near(next.toughness(), 1.5, 1.0E-6, "Still two of them");
                     scene.check(next.fight().participants().size() == 2, "The same fighters");
+                    scene.check(next.followers().count() == 0, "Without followers in this life");
+                    scene.check(next.fightId().equals(boss.getUUID()), "The same fight");
                 });
         scene.after(
                 fell + SCENE - 5,
@@ -499,6 +503,79 @@ public final class LivesGameTest implements FabricGameTest {
                     Boss next = only(scene);
                     scene.hit(next, player, 1000);
                     scene.check(DEAD.contains(next.getUUID()), "This was the last");
+                    scene.end();
+                });
+    }
+
+    /** What a boss does when it is defeated belongs to the one the fight began with. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 600)
+    public void theLastBodyIsNotAskedWhatAVictoryMeans(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 3980);
+        ServerPlayer player = scene.player(0, 14);
+        Boss boss = boss(scene, id("ends_as_celophane"));
+        scene.after(START, () -> scene.hit(boss, player, 100_000));
+        scene.after(
+                START + 200,
+                () -> {
+                    Boss last = only(scene);
+                    scene.check(last.kind().name().equals("celophane"), "In her body");
+                    last.kill();
+                    scene.check(last.isDeadOrDying(), "Defeated");
+                    scene.check(
+                            scene.drops(last).stream()
+                                    .noneMatch(item -> item.getItem().is(SkyShard.item())),
+                            "It wasn't her fight, so no shard");
+                    scene.end();
+                });
+    }
+
+    /** Half as much again for each further player, counted anew for each life. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 500)
+    public void eachLifeCountsThoseWhoAreThere(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 3979);
+        ServerPlayer first = scene.player(-10, 14);
+        ServerPlayer second = scene.player(10, 14);
+        ServerPlayer third = scene.player(0, 14);
+        ServerPlayer late = scene.player(5, 14);
+        Boss boss = boss(scene, TRIAL);
+        scene.after(
+                START,
+                () -> {
+                    List.of(first, second, third).forEach(one -> scene.hit(boss, one, 10));
+                    scene.near(boss.toughness(), 2, 1.0E-6, "Three");
+                    scene.hit(boss, first, 1000);
+                });
+        // Two go while there is nobody to fight.
+        scene.after(
+                START + 20,
+                () -> {
+                    scene.leave(second);
+                    scene.leave(third);
+                });
+        scene.after(
+                START + SCENE + 10,
+                () -> {
+                    Boss next = only(scene);
+                    scene.near(next.toughness(), 1, 1.0E-6, "The one who stayed");
+                    scene.hit(next, first, 10);
+                    scene.near(next.getHealth(), 70, 0.01, "Counts whole");
+                    scene.hit(next, late, 10);
+                    scene.near(next.toughness(), 1.5, 1.0E-6, "And one who came");
+                    scene.hit(next, late, 15);
+                    scene.near(next.getHealth(), 50, 0.01, "From then on");
+                    scene.leave(late);
+                    scene.hit(next, first, 15);
+                    scene.near(next.getHealth(), 40, 0.01, "It never shrinks during a life");
+                    scene.hit(next, first, 1000);
+                });
+        scene.after(
+                START + 2 * SCENE + 20,
+                () -> {
+                    Boss last = only(scene);
+                    scene.near(last.toughness(), 1, 1.0E-6, "Alone again");
+                    scene.hit(last, first, 100_000);
+                    scene.check(bags(second) + bags(third) == 0, "They are away");
+                    scene.check(bags(first) == 1, "A bag for the one who is there");
                     scene.end();
                 });
     }

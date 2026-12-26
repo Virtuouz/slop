@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.called.Calls;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.scene.EndReason;
@@ -45,12 +46,14 @@ public final class BetweenLives extends SavedData {
     /**
      * What a body takes over from the one before it.
      *
+     * @param fight what the fight is known by, over all bodies
      * @param began the boss the fight began with, whose loot and record it is
      * @param lives the file of its lives
      * @param life which of them, from 0
      * @param scene the one that brings it in, during which nothing hurts it, or null
      */
     public record Heritage(
+            UUID fight,
             String began,
             ResourceLocation lives,
             int life,
@@ -58,11 +61,12 @@ public final class BetweenLives extends SavedData {
             float homeYaw,
             @Nullable UUID scene) {
         Heritage life(int number, @Nullable UUID entrance) {
-            return new Heritage(began, lives, number, home, homeYaw, entrance);
+            return new Heritage(fight, began, lives, number, home, homeYaw, entrance);
         }
 
         public CompoundTag save() {
             CompoundTag tag = pack(home, homeYaw);
+            tag.putUUID("fight", fight);
             tag.putString("began", began);
             tag.putString("lives", lives.toString());
             tag.putInt("life", life);
@@ -74,6 +78,7 @@ public final class BetweenLives extends SavedData {
 
         public static Heritage load(CompoundTag tag) {
             return new Heritage(
+                    tag.getUUID("fight"),
                     tag.getString("began"),
                     ResourceLocation.parse(tag.getString("lives")),
                     tag.getInt("life"),
@@ -206,15 +211,17 @@ public final class BetweenLives extends SavedData {
         if (!pause.fight.present(level, pause.place, range).isEmpty()) {
             pause.fight.seen(now);
         } else if (pause.fight.unseen(now) >= BossConfig.get().group().calmSeconds() * 20) {
-            lose(pause);
-            return false;
+            return lose(pause);
         }
         return pause.scene == null
                 && pause.dying <= 0
                 && raise(pause.next, pause.place, pause.yaw, pause.fight, pause.called) != null;
     }
 
-    private void lose(Pause pause) {
+    /**
+     * @return whether nobody comes back
+     */
+    private boolean lose(Pause pause) {
         stopScene(pause);
         if (pause.risen != null) {
             toRemove.add(pause.risen);
@@ -222,6 +229,12 @@ public final class BetweenLives extends SavedData {
         pause.risen = null;
         pause.lost = true;
         sendAway(pause);
+        return !first(pause).startsOver(level, pause.next.fight(), null);
+    }
+
+    /** For what concerns the whole fight. */
+    private static BossBehavior first(Pause pause) {
+        return Bosses.kind(Bosses.type(pause.next.began())).behavior().get();
     }
 
     private void stopScene(Pause pause) {
@@ -307,7 +320,11 @@ public final class BetweenLives extends SavedData {
                     pause.scene = null;
                     switch (reason) {
                         case STOPPED -> callOff(pause);
-                        case EMPTY -> lose(pause);
+                        case EMPTY -> {
+                            if (lose(pause)) {
+                                pauses.remove(pause);
+                            }
+                        }
                         // The next life begins without it, if it hasn't.
                         default -> {}
                     }
@@ -321,6 +338,7 @@ public final class BetweenLives extends SavedData {
         }
         sendAway(pause);
         pauses.remove(pause);
+        first(pause).calledOff(level, pause.next.fight());
         setDirty();
     }
 
@@ -345,6 +363,11 @@ public final class BetweenLives extends SavedData {
     /** Whether a fight that began with this boss is between two lives. */
     public boolean isPaused(String began) {
         return pauses.stream().anyMatch(pause -> !pause.lost && pause.next.began().equals(began));
+    }
+
+    /** The same for one fight, see {@link Boss#fightId}. */
+    public boolean isPaused(UUID fight) {
+        return pauses.stream().anyMatch(pause -> !pause.lost && pause.next.fight().equals(fight));
     }
 
     // Saving

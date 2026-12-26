@@ -1306,7 +1306,7 @@
                 "runs": false,
                 "then": [
                   {
-                    "name": "tier",
+                    "name": "rarity",
                     "argument": true,
                     "level": 2,
                     "runs": true,
@@ -1366,7 +1366,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }
@@ -1423,7 +1431,7 @@
             "runs": false,
             "then": [
               {
-                "name": "tier",
+                "name": "rarity",
                 "argument": true,
                 "level": 2,
                 "runs": true,
@@ -1467,7 +1475,15 @@
                 "argument": true,
                 "level": 2,
                 "runs": true,
-                "then": []
+                "then": [
+                  {
+                    "name": "rarity",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
               }
             ]
           }

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.impl.loot;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.score.TierRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
@@ -54,8 +55,8 @@ public record BagKind(
                             .apply(i, BagKind::new));
 
     /**
-     * Gear by the rules of the bosses, from whichever mod has any. It isn't an entry for loot
-     * tables, as the core registers nothing.
+     * Gear as good as a boss gives, from whichever mod has any. It isn't an entry for loot tables,
+     * as the core registers nothing.
      *
      * @param chance from 0 to 1
      */
@@ -91,7 +92,8 @@ public record BagKind(
                             tiers.max(),
                             Optional.empty(),
                             Optional.empty(),
-                            Optional.empty());
+                            Optional.empty(),
+                            Optional.of(GearSource.BOSS));
             return LootRequests.create(request, player.serverLevel(), player, random);
         }
     }

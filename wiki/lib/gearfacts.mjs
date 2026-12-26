@@ -5,6 +5,7 @@ import path from 'node:path';
 import { readJson } from './models.mjs';
 import { readPng } from './png.mjs';
 
+const FORMS = [1, 2, 3, 4, 5];
 const plainId = id => id.replace(/^#?.*:/, '');
 
 export function readGear(root, problems) {
@@ -83,6 +84,11 @@ export function readGear(root, problems) {
       }
       return out;
     };
+    /** A part's picture: one for all forms, else one for each side by side, as in WeaponLook.java. */
+    const drawing = (space, file, dir) => {
+      const at = looks(space, `${dir}/${file}.png`);
+      return at && png(at).width >= FORMS.length * size ? { forms: FORMS.map(f => layer(space, file, dir, f - 1)) } : { layer: layer(space, file, dir) };
+    };
     // As in the game: what nobody has drawn shows as a blank.
     const drawn = (id, blank, family) => {
       const own = parts.get(id).ns, dir = folder(own, id, family);
@@ -91,11 +97,11 @@ export function readGear(root, problems) {
     const growth = (space, file, dir) => [0, 1, 2, 3, 4].map(c => [0, 1].map(r => layer(space, `growth/${file}`, dir, c, r) || []));
     const blade = (id, family) => {
       const [space, file, dir] = drawn(id, 'missing_blade', family), grown = looks(space, `${dir}/growth/${file}.png`) ? [space, file, dir] : [ns, 'missing_blade', folder(ns, 'missing_blade')];
-      return { layer: layer(space, file, dir), growth: growth(...grown) };
+      return { ...drawing(space, file, dir), growth: growth(...grown) };
     };
     const handle = (id, family) => {
       const [space, file, dir] = drawn(id, 'missing_handle', family), at = looks(space, `${dir}/${file}.json`);
-      return { layer: layer(space, file, dir), at: (at && readJson(at).blade_offset) || [0, 0], ...(looks(space, `${dir}/growth/${file}.png`) ? { growth: growth(space, file, dir) } : {}) };
+      return { ...drawing(space, file, dir), at: (at && readJson(at).blade_offset) || [0, 0], ...(looks(space, `${dir}/growth/${file}.png`) ? { growth: growth(space, file, dir) } : {}) };
     };
     // Pictures of their own for some families of materials, by the family's name.
     const families = [...new Set([...materials.values()].map(m => plainId(m.data.family || 'metal')))];
@@ -104,7 +110,7 @@ export function readGear(root, problems) {
       return [id, { ...make(id), ...(own.length ? { families: Object.fromEntries(own.map(f => [f, make(id, f)])) } : {}) }];
     }));
     const blades = all(type.blades, blade, 'missing_blade'), handles = all(type.handles, handle, 'missing_handle');
-    if (![...Object.values(blades), ...Object.values(handles)].every(p => p.layer)) problems.add(`weapon_looks/${item}`, `the weapon type "${type.id}" has no pictures, not even missing_blade.png and missing_handle.png`);
+    if (![...Object.values(blades), ...Object.values(handles)].every(p => p.layer || p.forms)) problems.add(`weapon_looks/${item}`, `the weapon type "${type.id}" has no pictures, not even missing_blade.png and missing_handle.png`);
     const model = under('assets', 'models/item/held_weapon.json')[0];
     const third = model ? readJson(model.at).display.thirdperson_righthand.scale[0] : 1;
     return {
@@ -130,11 +136,14 @@ export function readGear(root, problems) {
   };
   const gems = new Map([...registry('slop_weapons/gem', 'gem'), ...registry('slop_armor/gem', 'gem')].map(([id, g]) => [id, { ...g, slots: g.data.slots || ['weapon'], picture: gemPicture(g) }]));
 
+  // As in Rarity.java: a file without a form has one more for each effect and gem slot.
+  const rarities = where => new Map([...registry(where, 'rarity')].map(([id, r]) => [id, { ...r, form: r.data.form ?? Math.min(5, 1 + r.data.effects + r.data.gems) }]).sort(([, a], [, b]) => a.form - b.form || b.data.weight - a.data.weight));
+
   const chance = table => readJson(under('data', `loot_table/${plainId(table)}.json`).find(x => x.ns === table.split(':')[0]).at).pools[0].conditions?.find(c => c.condition === 'minecraft:random_chance')?.chance ?? 1;
   return {
     lang, name, tag, types, parts, materials, named, gems,
     effects: registry('slop_weapons/effect', 'effect'), armorEffects: registry('slop_armor/effect', 'effect'),
-    rarities: registry('slop_weapons/rarity', 'rarity'), armorRarities: registry('slop_armor/rarity', 'rarity'),
+    rarities: rarities('slop_weapons/rarity'), armorRarities: rarities('slop_armor/rarity'),
     trims: registry('slop_armor/trim_pattern'), trimMaterials: registry('slop_armor/trim_material'),
     strengths: weapons.effects, armorStrengths: armor.effects,
     settings: { weapons: weapons.config, armor: armor.config },

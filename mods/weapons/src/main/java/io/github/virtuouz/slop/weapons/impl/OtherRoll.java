@@ -5,16 +5,22 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.StoredRoll;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/** The roll of vanilla's or another mod's weapon, see {@link StoredRoll}. */
+/**
+ * The roll of vanilla's or another mod's weapon, see {@link StoredRoll}.
+ *
+ * @param base what was rolled on the item's own numbers. Without one they are as the item has them
+ */
 record OtherRoll(
         Optional<ResourceLocation> rarity,
         List<RolledEffect> effects,
-        List<ResourceLocation> gems) {
+        List<ResourceLocation> gems,
+        Optional<Base> base) {
 
     static final String KEY = SlopWeapons.MOD_ID + ":roll";
 
@@ -31,7 +37,8 @@ record OtherRoll(
                                     ResourceLocation.CODEC
                                             .listOf()
                                             .optionalFieldOf("gems", List.of())
-                                            .forGetter(OtherRoll::gems))
+                                            .forGetter(OtherRoll::gems),
+                                    Base.CODEC.optionalFieldOf("base").forGetter(OtherRoll::base))
                             .apply(i, OtherRoll::new));
 
     private static final StoredRoll<OtherRoll> STORED = new StoredRoll<>(KEY, CODEC);

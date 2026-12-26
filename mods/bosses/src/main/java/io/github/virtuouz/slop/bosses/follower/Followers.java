@@ -197,6 +197,9 @@ public final class Followers {
             return;
         }
         mustered = true;
+        if (!boss.life().followers()) {
+            return;
+        }
         for (FollowerKind kind : FollowerKinds.of(boss.kind().name())) {
             for (int number = 0; number < settings(kind).count(); number++) {
                 Slot slot = new Slot(kind, number);
@@ -695,6 +698,13 @@ public final class Followers {
         revived.clear();
         reviveLeft = 0;
         revivePause = 0;
+    }
+
+    /** Forgets them all, and asks anew how many there are. */
+    public void dissolve() {
+        dismiss();
+        slots.clear();
+        mustered = false;
     }
 
     /** Takes them out of the world. What is known of them stays. */

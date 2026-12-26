@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * @param fight the file of its attacks, or empty for that boss's own
  * @param form the one it begins this life in, see {@link BossKind#forms}, or empty for the usual
  *     one. What changes it later is a landmark of its attacks, see {@link FormCall}
+ * @param followers whether it has the followers of that boss
  * @param xp what it leaves at the end of this life, or empty for that boss's settings
  * @param scene what plays between this life and the next, from the last blow on
  */
@@ -29,6 +30,7 @@ public record Life(
         double health,
         Optional<ResourceLocation> fight,
         Optional<String> form,
+        boolean followers,
         Optional<Integer> xp,
         Optional<ResourceLocation> scene) {
 
@@ -40,6 +42,7 @@ public record Life(
                     1,
                     Optional.empty(),
                     Optional.empty(),
+                    true,
                     Optional.empty(),
                     Optional.empty());
 
@@ -61,6 +64,9 @@ public record Life(
                                             Codec.STRING
                                                     .optionalFieldOf("form")
                                                     .forGetter(Life::form),
+                                            Codec.BOOL
+                                                    .optionalFieldOf("followers", true)
+                                                    .forGetter(Life::followers),
                                             Codec.intRange(0, 100_000)
                                                     .optionalFieldOf("xp")
                                                     .forGetter(Life::xp),

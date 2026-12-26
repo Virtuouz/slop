@@ -1,0 +1,8 @@
+{
+  "pools": [
+    {
+      "rolls": { "type": "minecraft:uniform", "min": 1, "max": 2 },
+      "entries": [{ "type": "minecraft:item", "name": "slop_weapons:boss_bone" }]
+    }
+  ]
+}

@@ -44,9 +44,8 @@ public final class NamedWeaponGameTest implements FabricGameTest {
         ItemStack hammer = request(helper, Optional.empty(), GRAVEMAKER).getFirst();
         WeaponData data = Weapons.data(hammer);
         helper.assertTrue(hammer.is(WeaponItems.HAMMER), "A hammer, not " + hammer);
-        helper.assertTrue(
-                data.score() >= 0.9 && data.score() <= 0.97 && Tiers.of(data.score()) == 5,
-                "Score " + data.score());
+        double score = data.score().orElseThrow();
+        helper.assertTrue(score >= 0.9 && score <= 0.97 && Tiers.of(score) == 5, "Score " + score);
         helper.assertTrue(data.named().equals(Optional.of(GRAVEMAKER)), "Named");
         helper.assertTrue(
                 data.effects().equals(List.of(new RolledEffect(GRAVEMAKER, 0.15))),
