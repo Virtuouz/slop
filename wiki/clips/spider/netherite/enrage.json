@@ -2,12 +2,15 @@
   "still": "enrage.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_netherite.animation.json#animations/enrage",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#Shriek"
   ],
-  "fingerprint": "c9f8ca8a67e50c08"
+  "fingerprint": "c9f8ca8a67e50c08",
+  "video": "enrage.mp4",
+  "asset": "spider-netherite-enrage-6916549c.mp4",
+  "sha256": "6916549c3406694c933077b7e8a85e338085e1414f21ac5e546468985999429b"
 }

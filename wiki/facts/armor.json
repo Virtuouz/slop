@@ -1,6 +1,9 @@
 {
   "config": {
     "trims": {
+      "most_logs": 160,
+      "most_ores_shown": 32,
+      "search_blocks": 4096,
       "enabled": true,
       "disabled": []
     },

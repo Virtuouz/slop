@@ -2,12 +2,15 @@
   "still": "enrage.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_nether_star.animation.json#animations/enrage",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#Roar"
   ],
-  "fingerprint": "c064a729750a1e2f"
+  "fingerprint": "c064a729750a1e2f",
+  "video": "enrage.mp4",
+  "asset": "evoker-nether_star-enrage-fddd6250.mp4",
+  "sha256": "fddd625091034762cd709737f5bd058f14c7e7f40dd40106cafaad9a82c3c36a"
 }

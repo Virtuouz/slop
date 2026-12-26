@@ -1,0 +1,16 @@
+{
+  "still": "rift_orbs.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/enderman/enderman_nether_star.animation.json#animations/rift_orbs",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/enderman/enderman_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/enderman/enderman_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/VoidHeraldMoves.java#RiftOrbs"
+  ],
+  "fingerprint": "63ec317ecb1476d0",
+  "video": "rift_orbs.mp4",
+  "asset": "enderman-nether_star-rift_orbs-d5ddf494.mp4",
+  "sha256": "d5ddf4940d29e993e7aa5bd1ed98e75dd2c2be8f0325812c02e12e3e3f13d6ea"
+}

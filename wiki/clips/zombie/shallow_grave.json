@@ -1,0 +1,16 @@
+{
+  "still": "shallow_grave.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_diamond.animation.json#animations/buried",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ZombieAbilities.java#ShallowGrave"
+  ],
+  "fingerprint": "7bfe3b044a527eb2",
+  "video": "shallow_grave.mp4",
+  "asset": "zombie-shallow_grave-bcad3e3c.mp4",
+  "sha256": "bcad3e3c815c22f7dd68c9cf69541d216844f0e29c284be9b59f6e863e9a21e3"
+}

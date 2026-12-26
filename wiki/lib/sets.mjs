@@ -16,7 +16,7 @@ export const setTexts = ({ shells, linings }) => new Map([
 ]);
 
 /** @param t the texts of `gear/sets.md` */
-export function setPages({ facts, problems, link, page, found, list, headLine, ability, creature, picture, viewer }, t) {
+export function setPages({ facts, problems, link, page, found, list, headLine, ability, filmed, creature, picture, viewer }, t) {
   const { shells, linings, assets } = facts.armor;
   const say = (id, values) => {
     const s = t.sections.get(id);
@@ -45,7 +45,7 @@ export function setPages({ facts, problems, link, page, found, list, headLine, a
   const sewn = linings.map(l => {
     const text = say(l.id, l);
     found(l.name, `${HOME}#${l.id}`, 'Lining', text);
-    return `<article class="entry" id="${l.id}"><h3>${escape(l.name)}</h3><p class="soft">${number(l.cost)} ${escape(words(l.material.item || l.material.tag))}</p>${blocks(text, link)}</article>`;
+    return `<article class="entry" id="${l.id}"><h3>${escape(l.name)}</h3><p class="soft">${number(l.cost)} ${escape(words(l.material.item || l.material.tag))}</p>${blocks(text, link)}${filmed(`armor/${l.id}`, l.name)}</article>`;
   });
   page({
     to: HOME, title: t.head.title, about: t.intro, state: t.head.state, image: made[0]?.image,

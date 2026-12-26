@@ -6,10 +6,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.virtuouz.slop.armor.impl.effect.Moves;
 import io.github.virtuouz.slop.armor.impl.trim.Lasting;
+import io.github.virtuouz.slop.armor.impl.trim.SmeltedDrops;
 import io.github.virtuouz.slop.armor.impl.trim.WaterBorn;
+import java.util.function.Consumer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -51,5 +56,21 @@ public abstract class LivingEntityMixin {
     private MobEffectInstance slopArmor$lasting(
             MobEffectInstance effect, @Local(argsOnly = true) Entity source) {
         return Lasting.given((LivingEntity) (Object) this, effect, source);
+    }
+
+    /** Meat of what the wearer of a trim killed is cooked. */
+    @ModifyArg(
+            method = "dropFromLootTable",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/storage/loot/LootTable;getRandomItems(Lnet/minecraft/world/level/storage/loot/LootParams;JLjava/util/function/Consumer;)V"),
+            index = 2)
+    private Consumer<ItemStack> slopArmor$cook(
+            Consumer<ItemStack> drops, @Local(argsOnly = true) DamageSource source) {
+        return ((LivingEntity) (Object) this).level() instanceof ServerLevel level
+                ? SmeltedDrops.killed(drops, level, source.getEntity())
+                : drops;
     }
 }

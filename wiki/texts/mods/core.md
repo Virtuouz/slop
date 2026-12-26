@@ -14,7 +14,7 @@ Rarity, effects, gems, rolling and re-rolling are here, so that weapons and armo
 Whatever throws a player into the air or takes them through a wall asks the core first. So one mod can say no for all of them: during a boss fight, nobody is moved that way. And if two things want the same jump, only one of them gets it.
 
 ### Heavy work beside the game
-Long calculations run beside the server instead of holding it up: what is needed is copied, worked out elsewhere, and the result is put into the world at once. `/slop perf report` shows what each mod costs.
+Long calculations run beside the server instead of holding it up: what is needed is copied, worked out elsewhere, and the result is put into the world at once. The search for the nearest structure works like that, so a compass can look for one without stopping the game. `/slop perf report` shows what each mod costs.
 
 ### Effects
 The dots and lines that warn of an attack are sent as one message and drawn by the player's own game. Warnings are never left out, even for players without the mod.

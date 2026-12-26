@@ -1,0 +1,16 @@
+{
+  "still": "lesser_hex.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_iron.animation.json#animations/lesser_hex",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WitchAbilities.java#LesserHex"
+  ],
+  "fingerprint": "15825489820cc084",
+  "video": "lesser_hex.mp4",
+  "asset": "witch-lesser_hex-14a98cc5.mp4",
+  "sha256": "14a98cc57103b57dfbbff55c75d34dd416b18dd935665e57734777e7d0a6fe41"
+}

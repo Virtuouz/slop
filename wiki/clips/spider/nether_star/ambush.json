@@ -1,0 +1,16 @@
+{
+  "still": "ambush.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_nether_star.animation.json#animations/ambush",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#Ambush"
+  ],
+  "fingerprint": "b06eda44a7a15704",
+  "video": "ambush.mp4",
+  "asset": "spider-nether_star-ambush-50d2579b.mp4",
+  "sha256": "50d2579b630bc639a65ddcf951aee492910061c3a0243f4f256f52f38232d5c9"
+}

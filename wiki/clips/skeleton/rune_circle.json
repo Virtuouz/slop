@@ -1,0 +1,16 @@
+{
+  "still": "rune_circle.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_diamond.animation.json#animations/rune_circle",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SkeletonAbilities.java#RuneCircle"
+  ],
+  "fingerprint": "928271dedd26bd08",
+  "video": "rune_circle.mp4",
+  "asset": "skeleton-rune_circle-7c316baf.mp4",
+  "sha256": "7c316bafb2d8719e43f06a09fc32effd89a4a0181d6b5dc041400314c8070ff7"
+}

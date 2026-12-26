@@ -1,0 +1,16 @@
+{
+  "still": "silk_lash.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_nether_star.animation.json#animations/silk_lash",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_nether_star.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_nether_star.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SilkTyrantMoves.java#SilkLash"
+  ],
+  "fingerprint": "1240d53b1b3b5216",
+  "video": "silk_lash.mp4",
+  "asset": "spider-nether_star-silk_lash-45ecc057.mp4",
+  "sha256": "45ecc05751b03cfa72b61a374ccc962a9c2a8eb2284ee0146352f866bf8fa0d9"
+}

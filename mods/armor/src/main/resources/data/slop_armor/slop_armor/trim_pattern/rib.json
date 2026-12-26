@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:rib",
+  "rule": {"type": "slop_armor:smelted_drops", "one_more_every": [10, 8, 6, 4, 3]}
+}
