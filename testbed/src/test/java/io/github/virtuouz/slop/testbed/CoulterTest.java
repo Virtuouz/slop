@@ -21,7 +21,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Gait;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
-import io.github.virtuouz.slop.weapons.impl.look.Picture;
+import io.github.virtuouz.slop.core.api.look.Picture;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
