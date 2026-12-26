@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.armor.impl.trim.MaterialData;
 import io.github.virtuouz.slop.armor.impl.trim.PatternData;
 import io.github.virtuouz.slop.armor.impl.trim.TrimData;
@@ -69,6 +70,7 @@ public final class ArmorRegistries {
         Loaded.report(registries, GEMS, problems);
         Loaded.report(registries, TRIM_PATTERNS, problems);
         Loaded.report(registries, TRIM_MATERIALS, problems);
+        Shells.report(registries, problems);
         problems.addAll(TrimData.problems(registries));
         return problems;
     }

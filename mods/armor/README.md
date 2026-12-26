@@ -160,7 +160,7 @@ you fight and never prevents death. At most two work at once on everything you w
 any armor and rolls, takes gems, trims and enchantments in the same way. It has two parts, and a rarity:
 
 - **The shell** is the outside: the look, the weight, and the set. It
-  stays as it is. A data pack can add shells without a bonus, which belong to no set.
+  stays as it is.
 - **The rarity** decides how grand each piece looks, from 1 (Common) to 5 (Legendary), each by its own.
   Without one it is the plainest, and the anvil's preview shows that too. No number changes with it.
 - **The lining** is the inside and does one small thing. Any lining fits any shell,
@@ -197,6 +197,39 @@ and everything else about the piece stays: shell, tier, roll, gems, trim, enchan
 
 For operators, `/sloparmor wear <shell> <rarity> [lining]` puts a full set on, as strong as netherite, and `/sloparmor refit lining
 <lining>` lines the piece in the main hand without a bench, paid from the other hand.
+
+## Free pieces
+
+**Off for now:** the setting `free_pieces` keeps them out of loot and hides the bench's tab Shell. They
+have no looks of their own yet and borrow those of the two sets.
+
+A piece that belongs to no set is put together from a cut, a material and a lining. Every combination
+works.
+
+| Cut | Weight | A new shell takes |
+|---|---|---|
+| Wrap | Light | 4 of the material |
+| Mail | Medium | 6 |
+| Plate | Heavy | 8 |
+
+| Material | One piece | Four pieces | Made of, and repaired with |
+|---|---|---|---|
+| Metal | Changes nothing | | Iron ingots |
+| Bone | 5% more knockback resistance, blocks let through and cost 3% less, 2% less melee damage | 20%, 12%, 8% | Bones |
+| Arcane | Changes nothing yet. Once armor has spells: often one of them, for 0.25 armor points and 20% durability | 1 point less | Lapis lazuli |
+
+- The numbers of worn pieces are added up. Blocks need Slop Combat.
+- No material adds armor points. Matching materials give no bonus; only sets have bonuses.
+- Pieces of a set have a cut and a material as well, but gain and pay nothing for it.
+- The tab Shell makes a new shell of what lies in the middle slot. The old one is lost. Tier, roll, gems,
+  trim, enchantments, name, wear and lining stay. A piece so worn that the new shell would break is refused.
+- Loot seldom mixes odd pairs, such as an arcane plate.
+
+The tooltip of a piece you wear sums up everything you wear: weight, materials and bonuses.
+
+For operators, `/sloparmor assemble <cut> <material> <rarity> [lining]` puts four pieces on, as strong as netherite, and
+`/sloparmor refit shell <cut>` changes the one in the main hand, paid from the other hand. Both work
+without the setting.
 
 Limbs that Slop Combat bends bend the armor with them. A cape hides what is on the back. Beyond 20
 blocks, and for all but the 8 nearest wearers in a crowd, only the larger parts are drawn.
@@ -293,9 +326,10 @@ players in them take more than this.
 
 ## Tooltips
 
-The roll's lines come under the name. With [Slop Tooltips](../tooltips/README.md) the tooltip is
-short and shows its details while Shift is held, and rolled armor gets the same frames as weapons: a
-style `slop_armor:tier/5` for tier V, else `<namespace>:rarity/<name>`.
+The roll's lines come under the name; the tier isn't named. With
+[Slop Tooltips](../tooltips/README.md) the tooltip is short and shows its details while Shift is held,
+and rolled armor gets the same frames as weapons: a style `slop_armor:tier/5` for tier V, else
+`<namespace>:rarity/<name>`.
 
 ## Settings
 
@@ -311,6 +345,7 @@ again.
 | `crafted_max_rarity` | `rare` | |
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
 | `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`). Applies to worn armor within a second |
+| `free_pieces` | `false` | Whether loot and benches give [pieces that belong to no set](#free-pieces). Off until they have looks of their own |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
 | `gem_chests` | see [gems](#gems) | Loot tables, and the table with gems that each also rolls. Applied by `/reload` |
@@ -393,10 +428,30 @@ A trail in a trail's own actions does nothing, as it would never end.
   "four_pieces": { "type": "slop_armor:open_rift", "open": 4, "radius": 1.25 } }
 ```
 
-`weight` is `light`, `medium` or `heavy`, and `found` says how often loot picks it. The bonuses are
+`weight` is `light`, `medium` or `heavy`, and `found` says how often loot picks it. `cut` and `material` may
+say what it is made of; it gains and pays nothing for that. The bonuses are
 `loose_rib` (`hit`, `lies`, `pins`), `embrace` (`ribs`, `holds`), `thin_place` and `open_rift`, and may be
 left out. Shots of types in the tag `slop_armor:not_returned` fly through a rift. The name is the text
 `shell.<pack>.<name>`, and `shell.<pack>.<name>.of` in the names of its pieces, as in "Helmet of the Absent".
+
+**Cuts** are `data/<pack>/slop_armor/cut/<name>.json`, **materials**
+`data/<pack>/slop_armor/material_family/<name>.json`. A pair needs no file of its own:
+
+```json
+{ "weight": "heavy", "look": "slop_armor:bone_set", "looks": { "slop_core:arcane": "my_pack:glass_plate" },
+  "cost": 8, "found": 10, "materials": { "slop_core:metal": 10, "slop_core:bone": 5 } }
+```
+
+```json
+{ "repair": { "tag": "c:bones" }, "found": 10, "knockback_resistance": 0.05,
+  "block_leak": 0.97, "block_cost": 0.97, "damage": 0.98 }
+```
+
+`looks` is for single materials, all others get `look`. `materials`, which linings have too, says how often
+loot makes it of which; one that isn't named has 1. A material can also have `armor` (-2 to 0), `durability`,
+`spell_chance`, and `only_with_spells`: then it is like metal and isn't found until armor has spells. All numbers
+are for one piece. Names are the texts `cut.<pack>.<name>` and `armor_material.<pack>.<name>`. Metal, bone and
+arcane are `slop_core:metal`, `slop_core:bone` and `slop_core:arcane`, as on weapons.
 
 **Linings** are `data/<pack>/slop_armor/lining/<name>.json`:
 
@@ -413,10 +468,12 @@ the form that the piece's rarity names, 1 to 5. The files are the same. `mods/ar
 Every look keeps to the same seams at neck, waist, wrist and ankle (`SEAMS` in `art/suit.mjs`), so that
 pieces of different shells can be worn together.
 
-A piece's shell and lining are its component `slop_armor:fit`:
+A piece's parts are its component `slop_armor:fit`: a `shell`, or a `cut` and a `material`, and a `lining`.
+`spell` is kept for later:
 
 ```
 /give @s slop_armor:shell_helmet[slop_armor:fit={shell:"slop_armor:rift_set",lining:"slop_armor:pearl_silk"}]
+/give @s slop_armor:shell_boots[slop_armor:fit={cut:"slop_armor:mail",material:"slop_core:bone"}]
 ```
 
 

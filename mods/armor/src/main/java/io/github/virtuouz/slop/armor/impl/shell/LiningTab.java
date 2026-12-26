@@ -74,16 +74,6 @@ final class LiningTab implements BenchTab {
         if (id == null) {
             return new BenchOffer.Refused(Refit.text("lining.unknown"));
         }
-        return switch (Refit.lining(view.registries(), view.item(), view.material(), id)) {
-            case Refit.Refused refused -> new BenchOffer.Refused(refused.why());
-            case Refit.Change change ->
-                    new BenchOffer.Change(
-                            change.item(),
-                            change.cost(),
-                            0,
-                            change.breaks(),
-                            change.says(),
-                            Optional.empty());
-        };
+        return Refit.lining(view.registries(), view.item(), view.material(), id).offer();
     }
 }

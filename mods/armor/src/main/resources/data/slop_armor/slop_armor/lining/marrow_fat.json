@@ -4,5 +4,9 @@
   "material": {
     "item": "minecraft:bone_meal"
   },
-  "cost": 16
+  "cost": 16,
+  "materials": {
+    "slop_core:bone": 10,
+    "slop_core:metal": 3
+  }
 }

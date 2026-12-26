@@ -7,8 +7,7 @@ import io.github.virtuouz.slop.armor.client.gem.GemPlaces;
 import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
-import io.github.virtuouz.slop.core.api.gear.Rarity;
-import net.minecraft.core.HolderLookup;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -30,9 +29,13 @@ public final class ShellGems {
         if (!(stack.getItem() instanceof ShellArmor)) {
             return null;
         }
-        ResourceLocation shell = ShellArmor.fit(stack).shell();
-        HolderLookup.Provider registries = ArmorRegistries.current();
-        int form = registries == null ? Rarity.PLAINEST : Armor.form(stack, registries);
+        var registries = ArmorRegistries.current();
+        if (registries == null) {
+            return null;
+        }
+        // The places are those of the model, whichever piece has it.
+        ResourceLocation shell = Shells.look(registries, ShellArmor.fit(stack));
+        int form = Armor.form(stack, registries);
         boolean bone = shell.equals(BONE);
         if (!bone && !shell.equals(RIFT)) {
             return null;

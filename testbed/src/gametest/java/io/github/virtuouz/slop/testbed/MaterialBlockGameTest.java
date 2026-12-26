@@ -1,8 +1,12 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.armor.impl.shell.Fit;
+import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Stamina;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
@@ -54,6 +58,22 @@ public final class MaterialBlockGameTest implements FabricGameTest {
         check(helper, Wearer.HEAVY, "bone", null, 17, 2.4, 12.6 * 0.6);
     }
 
+    /** Mail is medium, so only the material counts: 3% less on each piece, added up. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void armorOfBoneBlocksBetter(GameTestHelper helper) {
+        List<ItemStack> mail =
+                Shells.PIECES.stream()
+                        .map(piece ->
+                                Shells.create(
+                                        helper.getLevel().registryAccess(),
+                                        piece,
+                                        new Fit.Parts(SlopArmor.id("mail"), MaterialFamily.BONE),
+                                        Optional.empty(),
+                                        3))
+                        .toList();
+        checkWorn(helper, mail, "iron", null, 20, 4 * 0.88, (15 - 4 * 0.88) * 0.88);
+    }
+
     /**
      * @param leak what the block lets through of a hit of 10, before armor
      * @param cost in stamina
@@ -66,7 +86,19 @@ public final class MaterialBlockGameTest implements FabricGameTest {
             double armor,
             double leak,
             double cost) {
-        Wearer wearer = Wearer.join(helper, worn);
+        checkWorn(helper, worn.stream().map(ItemStack::new).toList(), main, off, armor, leak, cost);
+    }
+
+    private static void checkWorn(
+            GameTestHelper helper,
+            List<ItemStack> worn,
+            String main,
+            String off,
+            double armor,
+            double leak,
+            double cost) {
+        Wearer wearer = Wearer.join(helper, NOTHING);
+        wearer.wearStacks(worn);
         ServerPlayer player = wearer.player();
         player.setItemSlot(EquipmentSlot.MAINHAND, sword(helper, main));
         if (off != null) {

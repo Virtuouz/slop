@@ -2,31 +2,39 @@ package io.github.virtuouz.slop.armor.impl.shell;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * For operators: {@code /sloparmor wear <shell> <rarity> [lining]} puts a full set on, and {@code
- * /sloparmor refit lining <lining>} changes the piece in the main hand and takes the payment from
- * the other.
+ * For operators: {@code /sloparmor wear <shell> <rarity> [lining]} puts a full set on, {@code
+ * /sloparmor assemble <cut> <material> <rarity> [lining]} four pieces that belong to no set, and
+ * {@code /sloparmor refit lining <lining>} or {@code refit shell <cut>} changes the piece in the
+ * main hand and takes the payment from the other. The setting {@code free_pieces} doesn't matter
+ * here.
  */
 final class ShellCommand {
     private static final String SHELL = "shell";
     private static final String RARITY = "rarity";
     private static final String LINING = "lining";
+    private static final String CUT = "cut";
+    private static final String MATERIAL = "material";
 
     // As strong as netherite, whatever it looks like.
     private static final int WORN_TIER = 3;
@@ -50,12 +58,7 @@ final class ShellCommand {
                                         builder));
         var rarity =
                 Commands.argument(RARITY, ResourceLocationArgument.id())
-                        .suggests((context, builder) ->
-                                SharedSuggestionProvider.suggestResource(
-                                        Shells.ids(
-                                                context.getSource().registryAccess(),
-                                                ArmorRegistries.RARITIES),
-                                        builder));
+                        .suggests(ids(ArmorRegistries.RARITIES));
         var wear =
                 Commands.literal("wear")
                         .then(
@@ -79,13 +82,56 @@ final class ShellCommand {
                                                                 ResourceLocationArgument.id())
                                                         .suggests(lining.getSuggestionsProvider())
                                                         .executes(ShellCommand::lining)));
+        var cut = Commands.argument(CUT, ResourceLocationArgument.id()).suggests(ids(Shells.CUTS));
+        var material =
+                Commands.argument(MATERIAL, ResourceLocationArgument.id())
+                        .suggests(ids(Shells.MATERIALS));
+        var assemble =
+                Commands.literal("assemble")
+                        .then(
+                                cut.then(
+                                        material.then(
+                                                Commands.argument(
+                                                                RARITY,
+                                                                ResourceLocationArgument.id())
+                                                        .suggests(ids(ArmorRegistries.RARITIES))
+                                                        .executes(context ->
+                                                                assemble(context, Optional.empty()))
+                                                        .then(
+                                                                Commands.argument(
+                                                                                LINING,
+                                                                                ResourceLocationArgument
+                                                                                        .id())
+                                                                        .suggests(
+                                                                                ids(Shells.LININGS))
+                                                                        .executes(context ->
+                                                                                assemble(
+                                                                                        context,
+                                                                                        Optional.of(
+                                                                                                id(
+                                                                                                        context,
+                                                                                                        LINING))))))));
+        refit.then(
+                Commands.literal(SHELL)
+                        .then(
+                                Commands.argument(CUT, ResourceLocationArgument.id())
+                                        .suggests(ids(Shells.CUTS))
+                                        .executes(ShellCommand::shell)));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 dispatcher.register(
                         Commands.literal("sloparmor")
                                 .requires(
                                         source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(wear)
+                                .then(assemble)
                                 .then(refit)));
+    }
+
+    private static <T> SuggestionProvider<CommandSourceStack> ids(
+            ResourceKey<Registry<Loaded<T>>> registry) {
+        return (context, builder) ->
+                SharedSuggestionProvider.suggestResource(
+                        Shells.ids(context.getSource().registryAccess(), registry), builder);
     }
 
     private static ResourceLocation id(CommandContext<CommandSourceStack> context, String name) {
@@ -106,17 +152,71 @@ final class ShellCommand {
             source.sendFailure(Component.translatable("refit.slop_armor.lining.unknown"));
             return 0;
         }
+        return putOn(context, piece -> Shells.create(piece, shell, lining, WORN_TIER)) ? 1 : 0;
+    }
+
+    private static int assemble(
+            CommandContext<CommandSourceStack> context, Optional<ResourceLocation> lining)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        var registries = source.registryAccess();
+        Fit.Parts parts = new Fit.Parts(id(context, CUT), id(context, MATERIAL));
+        Optional<String> unknown =
+                Shells.cut(registries, parts.cut()).isEmpty()
+                        ? Optional.of("cut")
+                        : Shells.material(registries, parts.material()).isEmpty()
+                                ? Optional.of("material")
+                                : lining.filter(id -> Shells.lining(registries, id).isEmpty())
+                                        .map(id -> "lining");
+        if (unknown.isPresent()) {
+            source.sendFailure(
+                    Component.translatable("refit.slop_armor." + unknown.get() + ".unknown"));
+            return 0;
+        }
+        if (!putOn(context, piece -> Shells.create(registries, piece, parts, lining, WORN_TIER))) {
+            return 0;
+        }
+        source.sendSuccess(
+                () ->
+                        Component.translatable(
+                                "commands.slop_armor.assemble",
+                                player.getDisplayName(),
+                                Refit.material(parts.material()),
+                                Refit.cut(parts.cut())),
+                true);
+        return 1;
+    }
+
+    /** Puts all four on, of the rarity in the command. False if there is no such rarity. */
+    private static boolean putOn(
+            CommandContext<CommandSourceStack> context, Function<ShellArmor, ItemStack> making)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
         ResourceLocation rarity = id(context, RARITY);
         if (Loaded.get(source.registryAccess(), ArmorRegistries.RARITIES, rarity).isEmpty()) {
             source.sendFailure(Component.translatable("commands.slop_armor.rarity"));
-            return 0;
+            return false;
         }
         for (ShellArmor piece : Shells.PIECES) {
-            ItemStack stack = Shells.create(piece, shell, lining, WORN_TIER);
+            ItemStack stack = making.apply(piece);
             new ArmorRoll(Optional.empty(), Optional.of(rarity), List.of(), List.of()).write(stack);
             player.setItemSlot(piece.getEquipmentSlot(), stack);
         }
-        return 1;
+        return true;
+    }
+
+    private static int shell(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        return pay(
+                context,
+                Refit.shell(
+                        player.registryAccess(),
+                        player.getMainHandItem(),
+                        player.getOffhandItem(),
+                        id(context, CUT)));
     }
 
     private static int lining(CommandContext<CommandSourceStack> context)

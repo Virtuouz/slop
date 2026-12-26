@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** All models of shells: {@code assets/<namespace>/shell_models/<name>_<tier>.json}. */
+/** All models of shells: {@code assets/<namespace>/shell_models/<name>_<form>.json}. */
 final class ShellModels implements SimpleSynchronousResourceReloadListener {
     private static final String FOLDER = "shell_models";
     private static final String END = ".json";

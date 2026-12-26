@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import io.github.virtuouz.slop.armor.client.shell.ShellModel.Layer;
 import io.github.virtuouz.slop.armor.client.shell.ShellModel.Limb;
 import io.github.virtuouz.slop.armor.impl.Armor;
+import io.github.virtuouz.slop.armor.impl.shell.Fit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
@@ -119,21 +120,13 @@ public final class ShellRenderer implements ArmorRenderer {
         long now = level == null ? 0 : level.getGameTime();
         Known known = KNOWN.get(stack);
         if (known == null || Math.abs(now - known.tick) >= KEEP) {
-            ResourceLocation shell = ShellArmor.fit(stack).shell();
+            Fit fit = ShellArmor.fit(stack);
             ResourceLocation look =
                     level == null
-                            ? shell
-                            : Shells.shell(level.registryAccess(), shell)
-                                    .map(found -> found.look())
-                                    .orElse(shell);
-            known =
-                    new Known(
-                            now,
-                            ShellModels.get(
-                                    look,
-                                    level == null
-                                            ? Rarity.PLAINEST
-                                            : Armor.form(stack, level.registryAccess())));
+                            ? fit.shell().orElse(Fit.DEFAULT.shell().orElseThrow())
+                            : Shells.look(level.registryAccess(), fit);
+            int form = level == null ? Rarity.PLAINEST : Armor.form(stack, level.registryAccess());
+            known = new Known(now, ShellModels.get(look, form));
             KNOWN.put(stack, known);
         }
         return known.look;
