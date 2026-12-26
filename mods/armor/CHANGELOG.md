@@ -6,9 +6,13 @@
 - The light in legendary arcane armor really swells and fades now, worn and as an item in step.
 - Armor has no tier anymore. Pieces that protect better than netherite are still found, and the tooltip says by
   how much. Armor you have protects as before.
+- Found armor rolls protection, toughness and durability together. Crafted pieces start at 100%.
+  Smithing and refitting keep the percentage. Existing armor keeps its strength.
+- Each named set has one recipe per slot, with iron's protection. The creative tab has the same pieces.
+- The tooltip shows one total per attribute. Rarity still decides how each piece looks.
 - `/sloparmor give` takes a source such as `boss` or a score such as `150-200`, and `/sloparmor score` says what a
   piece has. The loot function takes `score`; `tiers` is still read. In the settings `tiers` is called `found`
-  now; your file is moved over. The creative tab has each set once, as strong as netherite. Needs Slop Core 0.34.0.
+  now; your file is moved over. Needs Slop Core 0.34.0.
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
 - The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your
