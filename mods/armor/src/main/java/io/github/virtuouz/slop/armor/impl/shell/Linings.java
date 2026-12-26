@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.armor.impl.shell;
 
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.armor.SlopArmor;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -60,6 +61,9 @@ public final class Linings {
      * piece, a quarter on a third.
      */
     public static double amount(LivingEntity wearer, Lining.Does does) {
+        if (Downed.is(wearer)) {
+            return 0;
+        }
         double sum = 0;
         Map<ResourceLocation, Double> next = null;
         for (ShellArmor piece : Shells.PIECES) {

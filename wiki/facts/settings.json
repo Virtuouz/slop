@@ -2,6 +2,7 @@
   "slop_armor": {
     "boss_chance": 1.0,
     "chest_chance": 0.25,
+    "config_version": 1,
     "crafted_chance": 0.25,
     "crafted_max_rarity": "rare",
     "effects": {
@@ -14,6 +15,24 @@
     "enabled": true,
     "excluded": [],
     "fishing_chance": 0.25,
+    "found": {
+      "best_armor": 1.0,
+      "boss_chance": 0.1,
+      "deep_chest_chance": 0.01,
+      "deep_chests": [
+        "minecraft:chests/ancient_city",
+        "minecraft:chests/bastion_treasure",
+        "minecraft:chests/end_city_treasure"
+      ],
+      "raised_armor": 0.5,
+      "weights": [
+        40,
+        30,
+        20,
+        8,
+        2
+      ]
+    },
     "free_pieces": false,
     "gem_chests": {
       "minecraft:chests/abandoned_mineshaft": "slop_armor:gems/webs",
@@ -34,24 +53,6 @@
     "mob_chance": 0.1,
     "reroll_levels": 10,
     "reroll_materials": 8,
-    "tiers": {
-      "boss_chance": 0.1,
-      "deep_chest_chance": 0.01,
-      "deep_chests": [
-        "minecraft:chests/ancient_city",
-        "minecraft:chests/bastion_treasure",
-        "minecraft:chests/end_city_treasure"
-      ],
-      "tier_4_armor": 0.5,
-      "tier_5_armor": 1.0,
-      "weights": [
-        40,
-        30,
-        20,
-        8,
-        2
-      ]
-    },
     "trade_chance": 0.25,
     "trims": {
       "disabled": [],
@@ -81,6 +82,14 @@
       "pieces": 3
     }
   },
+  "slop_biomes": {
+    "at_most": 0.4,
+    "common": 1.0,
+    "dimensions": {},
+    "enabled": true,
+    "left_out": [],
+    "rare_at_most": 0.05
+  },
   "slop_bosses": {
     "bosses": {
       "aveline": {
@@ -100,8 +109,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "bula": {
@@ -121,8 +132,10 @@
         "weak_damage_multiplier": 1.75,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 8.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "celophane": {
@@ -142,8 +155,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "frater": {
@@ -162,8 +177,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 4,
-        "weapon_min_tier": 3,
+        "weapon_score": [
+          145.0,
+          210.0
+        ],
         "xp": 150
       },
       "morwenna": {
@@ -183,8 +200,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "ondine": {
@@ -204,8 +223,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 5,
-        "weapon_min_tier": 4,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
         "xp": 500
       },
       "placeholder": {
@@ -225,8 +246,10 @@
         "weak_damage_multiplier": 1.5,
         "weak_min_gap_seconds": 25.0,
         "weak_seconds": 6.0,
-        "weapon_max_tier": 0,
-        "weapon_min_tier": 0,
+        "weapon_score": [
+          0.0,
+          0.0
+        ],
         "xp": 0
       }
     },
@@ -235,15 +258,7 @@
       "hours_between": 25.0,
       "nearest": 72.0
     },
-    "doom": {
-      "beam_seconds": 12.0,
-      "distance": 24.0,
-      "height": 30.0,
-      "hits_per_hand": 5,
-      "one_hand_strength": 0.6666666666666666,
-      "pause_seconds": 60.0,
-      "warning_seconds": 3.0
-    },
+    "config_version": 3,
     "followers": {
       "morwenna": {
         "attack_pause_seconds": 2.5,
@@ -302,25 +317,15 @@
     "group": {
       "calm_heal_percent_per_second": 5.0,
       "calm_seconds": 30.0,
-      "combat_health_percent_per_extra_player": 75.0,
+      "combat_health_percent_per_extra_player": 50.0,
       "health_percent_per_extra_player": 50.0,
-      "max_extra_players": 4,
-      "reward_min_damage_percent": 10.0
+      "max_extra_players": 4
     },
-    "lightning": {
-      "damage": 9.0,
-      "gap_seconds": 0.6,
-      "lead": 1.0,
-      "pause_seconds": 4.0,
-      "volley": 3,
-      "volley_pause_seconds": 6.0,
-      "volley_phase": 1,
-      "warning_seconds": 0.8,
-      "width": 2.5
-    }
+    "weapon_drop_percent": 40.0
   },
   "slop_bosses_arrival": {
-    "celophane_after_first_dragon": true
+    "celophane_after_first_dragon": true,
+    "celophane_pause_days": 1.0
   },
   "slop_bosses_client": {
     "camera_shake": true,
@@ -394,6 +399,47 @@
     "gates": true,
     "vanilla_effect_packets": 16
   },
+  "slop_downed": {
+    "again_factor": 2.0,
+    "again_minutes": 5.0,
+    "bleed_seconds": 30.0,
+    "crawl_speed_percent": 20.0,
+    "downed_health": 20.0,
+    "enabled": true,
+    "give_up_seconds": 1.0,
+    "help_seconds": 4.0,
+    "risen_health_percent": 30.0
+  },
+  "slop_magic": {
+    "bolt": {
+      "damage": 4.0,
+      "range": 24.0,
+      "seconds": 0.6,
+      "speed": 40.0
+    },
+    "clean_strength": 1.0,
+    "cooldown_factor": 1.0,
+    "fizzle_seconds": 1.5,
+    "flawless_strength": 1.25,
+    "judging": {
+      "clean_distance": 0.07,
+      "flawless_distance": 0.032,
+      "flawless_seconds_per_length": 0.7,
+      "rough_distance": 0.16,
+      "tolerance": 1.0,
+      "worst_factor": 1.8
+    },
+    "rough_strength": 0.7,
+    "trace_seconds": 8.0,
+    "wait_seconds": 4.0,
+    "walk_speed": 0.4
+  },
+  "slop_magic_client": {
+    "camera_return_seconds": 0.2,
+    "pen_speed": 1.0,
+    "settle_seconds": 0.05,
+    "sigil_size": 0.4
+  },
   "slop_mob_affixes": {
     "aggro": {
       "boss_hold_seconds": 6.0,
@@ -415,7 +461,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 11,
+    "config_version": 15,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1750,11 +1796,10 @@
         "calm_heal_percent_per_second": 5.0,
         "calm_range": 64.0,
         "calm_seconds": 30.0,
-        "combat_health_percent_per_extra_player": 0.0,
-        "health_percent_per_extra_player": 0.0,
+        "combat_health_percent_per_extra_player": 50.0,
+        "health_percent_per_extra_player": 50.0,
         "max_extra_players": 4,
-        "reward_min_damage_percent": 0.0,
-        "threshold_percent_per_extra_player": 60.0
+        "threshold_percent_per_extra_player": 50.0
       },
       "spacing": 128.0,
       "world_spawn_distance": 200.0
@@ -1776,9 +1821,9 @@
         },
         {
           "weapon": {
-            "tiers": [
-              2,
-              3
+            "score": [
+              115.0,
+              165.0
             ],
             "type": "any"
           },
@@ -1793,9 +1838,9 @@
         },
         {
           "weapon": {
-            "tiers": [
-              1,
-              2
+            "score": [
+              85.0,
+              130.0
             ],
             "type": "any"
           },
@@ -1805,24 +1850,56 @@
       "nether_star": [
         {
           "max": 1,
+          "chance": 0.5,
           "item": "minecraft:netherite_ingot",
           "min": 1
         },
         {
           "max": 1,
+          "chance": 0.5,
           "item": "minecraft:netherite_upgrade_smithing_template",
           "min": 1
         },
         {
           "max": 1,
+          "chance": 0.8,
           "item": "minecraft:enchanted_golden_apple",
           "min": 1
         },
         {
           "weapon": {
-            "tiers": [
-              4,
-              5
+            "score": [
+              170.0,
+              265.0
+            ],
+            "type": "any",
+            "named": {
+              "id": "slop_weapons:gravemaker",
+              "boss": "gravelord",
+              "chance": 0.625
+            }
+          },
+          "chance": 0.4
+        }
+      ],
+      "netherite": [
+        {
+          "max": 1,
+          "item": "minecraft:netherite_scrap",
+          "min": 1
+        },
+        {
+          "max": 1,
+          "enchant_level": 30,
+          "chance": 0.5,
+          "item": "minecraft:book",
+          "min": 1
+        },
+        {
+          "weapon": {
+            "score": [
+              145.0,
+              210.0
             ],
             "type": "any",
             "named": {
@@ -1830,34 +1907,8 @@
               "boss": "gravelord",
               "chance": 0.25
             }
-          }
-        }
-      ],
-      "netherite": [
-        {
-          "max": 2,
-          "item": "minecraft:netherite_scrap",
-          "min": 2
-        },
-        {
-          "max": 1,
-          "enchant_level": 30,
-          "item": "minecraft:book",
-          "min": 1
-        },
-        {
-          "weapon": {
-            "tiers": [
-              3,
-              4
-            ],
-            "type": "any",
-            "named": {
-              "id": "slop_weapons:gravemaker",
-              "boss": "gravelord",
-              "chance": 0.1
-            }
-          }
+          },
+          "chance": 0.4
         }
       ]
     },
@@ -2173,7 +2224,7 @@
       "nether_star": {
         "armor": 24.0,
         "chance_percent": 0.01,
-        "combat_health_percent": 25.0,
+        "combat_health_percent": 55.0,
         "health": 900.0,
         "melee_damage": 50.0,
         "normal_keyword_count_weights": [

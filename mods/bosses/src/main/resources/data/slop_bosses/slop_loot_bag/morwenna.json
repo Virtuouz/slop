@@ -1,0 +1,6 @@
+{
+  "loot_table": "slop_bosses:bags/morwenna",
+  "name": { "translate": "item.slop_bosses.loot_bag.morwenna", "fallback": "Spoils of Morwenna" },
+  "color": "#E04A3A",
+  "gear": { "chance": 0.6, "score": [170, 265] }
+}

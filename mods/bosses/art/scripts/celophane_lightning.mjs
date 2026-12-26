@@ -19,7 +19,7 @@
 // place at the elbow, as far as aim_<n>'s height says, 1 being all of it.
 import{SIZE,add,sub,mul,unit,lerp,ease,dot,frame,turn,T}from'./celophane_lib.mjs';
 
-/** Seconds: from strike to strike, the way to the first ring, and the ways home. LightningStrikes knows them. */
+/** Seconds: from strike to strike, the way to the first ring, and the ways home. LightningAttack knows them. */
 export const BEAT=.8,RAISE=1.5,DOWN=2.1,FADE=3.6;
 const S=(t,a,b)=>ease((t-a)/(b-a));
 const bell=(t,a,b,c,d)=>S(t,a,b)*(1-S(t,c,d));
@@ -27,7 +27,7 @@ const bell=(t,a,b,c,d)=>S(t,a,b)*(1-S(t,c,d));
 const through=(from,x,to,a,b)=>x.map((_,c)=>{const p=(x[c]-from[c])/a,q=(to[c]-x[c])/b;return(p*b+q*a)/(a+b)});
 /** Goes through [time, value] by smooth curves, faster where the way is longer. A third entry 0 has it rest there, or is
  *  the speed it has there. */
-const path=ks=>{const v=ks.map((k,i)=>Array.isArray(k[2])?k[2]:!i||i==ks.length-1||k[2]===0?k[1].map(()=>0):through(ks[i-1][1],k[1],ks[i+1][1],k[0]-ks[i-1][0],ks[i+1][0]-k[0]));
+export const path=ks=>{const v=ks.map((k,i)=>Array.isArray(k[2])?k[2]:!i||i==ks.length-1||k[2]===0?k[1].map(()=>0):through(ks[i-1][1],k[1],ks[i+1][1],k[0]-ks[i-1][0],ks[i+1][0]-k[0]));
  return t=>{if(t<=ks[0][0])return ks[0][1];if(t>=ks.at(-1)[0])return ks.at(-1)[1];const i=ks.findIndex(k=>k[0]>t)-1,[a,p]=ks[i],[b,q]=ks[i+1],L=b-a,u=(t-a)/L;
   return p.map((x,c)=>x*(1+2*u)*(1-u)**2+v[i][c]*L*u*(1-u)**2+q[c]*u*u*(3-2*u)+v[i+1][c]*L*u*u*(u-1))}};
 
@@ -89,12 +89,27 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
  // How much earlier than the hand each part is: a wave from the shoulder outward. The fingers unroll from the last to
  // the first, which opens with the strike
  const EARLY=[.13,.06,0,0,.05,.1,.15,.08,.05,.18,.1],LEAD=.18;
- /** An arm that goes through poses, [time, pose, 0 to rest there]: numbers by time. A number for a pose is a moment of round(). */
- const arm=(n,ks)=>{const fs=PARTS.map((f,i)=>{const at=q=>f(q=='home'?HOME[n]:POSES[q]),p=path(ks.map(([t,q,r])=>{if(typeof q=='number'){const cut=u=>ROUND[i].map(j=>round(u)[j]);return[t,cut(q),cut(q+.005).map((x,j)=>(x-cut(q-.005)[j])*100)]}const w=VIA[q];return[t,at(q),w?through(at(w[0]),at(q),at(w[2]),w[1],w[3]):r]}));return t=>p(t+EARLY[i])});return t=>fs.flatMap(f=>f(t))};
+ /** An arm that goes through poses, [time, pose, 0 to rest there]: numbers by time. A pose is a name, one like those above, or a
+  *  number: a moment of round(). */
+ const arm=(n,ks)=>{const fs=PARTS.map((f,i)=>{const at=q=>f(q=='home'?HOME[n]:typeof q=='object'?q:POSES[q]),p=path(ks.map(([t,q,r])=>{if(typeof q=='number'){const cut=u=>ROUND[i].map(j=>round(u)[j]);return[t,cut(q),cut(q+.005).map((x,j)=>(x-cut(q-.005)[j])*100)]}const w=VIA[q];return[t,at(q),w?through(at(w[0]),at(q),at(w[2]),w[1],w[3]):r]}));return t=>p(t+EARLY[i])});return t=>fs.flatMap(f=>f(t))};
  const mix=(a,b,w)=>a.map((x,i)=>x+(b[i]-x)*w);
  /** Follows a until the one time and b from the other on. */
  const over=(a,b,from,to)=>t=>t<=from?a(t):t>=to?b(t):mix(a(t),b(t),S(t,from,to));
  const later=(f,by)=>t=>f(t+by);
+
+ /** Sets an arm, as arm() tells it, with its fingers and sleeve. before: the same a moment ago, which the sleeve follows. */
+ function put(now,s,n,A,before){
+  const side=v=>unit([v[0]*s,v[1],v[2]]),[first,c2,c3,c4,cThumb,spread,lift,home]=A.slice(18);
+  mv_(now,'shoulder_'+n,[0,2.6*lift,-1.2*lift]);R(now,'shoulder_'+n,[0,0,s*4*lift]);
+  JOINTS.forEach((j,i)=>set(now,j+'_'+n,frame(side(A.slice(i*6,i*6+3)),side(A.slice(i*6+3,i*6+6)))));
+  fingers(now,n,(F,i,j)=>{const thumb=F.names.length==2,c=Math.max(0,thumb?cThumb:[first,c2,c3,c4][i]),open=1-home;
+   // straight, and from there closed, from the tips on as a hand at ease does
+   const bend=thumb?[c*30,0,-s*c*30]:[[62,84,52][j]*c,0,0],fan=thumb?[0,0,s*8*spread]:j?[0,0,0]:[0,0,s*[7,2.5,-2.5,-8][i]*spread];
+   return mul(add(sub(F.flat[j],F.rest[j]),add(bend,fan)),open)});
+  // the sleeve hangs from the elbow and swings after it
+  const swing=(A[1]-before[1])*1.6,out=(A[0]-before[0])*1.2,sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);
+  m.pose=now;set(now,'drape_'+n,turn(sleeve.v[0],unit([s*(.3-out),-1-Math.min(0,swing),.24+.3*Math.sqrt(swing*swing+.01)-.03])));
+  now['drape_'+n].r=lerp(STAND['drape_'+n]?.r??[0,0,0],now['drape_'+n].r,ease((1-home)*1.2))}
 
  /**
   * One clip. hands: for each side the arm, by the clip's time, or nothing for one that rests. body: how far she leans to
@@ -107,17 +122,7 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
    R(now,'neck',[-6*at(.1)[2],-5*at(.14)[0],-2.2*at(.14)[0]]);
    for(const[s,n]of SIDES){
     if(!hands[n]){const b=at(.12)[1];mv_(now,'shoulder_'+n,[0,1.1*up,0]);R(now,'arm_'+n,[-1.6*b,0,s*2*b]);R(now,'forearm_'+n,[-2.4*at(.2)[1],0,0]);R(now,'hand_'+n,[2*at(.28)[1],0,0]);continue}
-    const A=hands[n](t),side=v=>unit([v[0]*s,v[1],v[2]]),[first,c2,c3,c4,cThumb,spread,lift,home]=A.slice(18);
-    mv_(now,'shoulder_'+n,[0,2.6*lift,-1.2*lift]);R(now,'shoulder_'+n,[0,0,s*4*lift]);
-    JOINTS.forEach((j,i)=>set(now,j+'_'+n,frame(side(A.slice(i*6,i*6+3)),side(A.slice(i*6+3,i*6+6)))));
-    fingers(now,n,(F,i,j)=>{const thumb=F.names.length==2,c=Math.max(0,thumb?cThumb:[first,c2,c3,c4][i]),open=1-home;
-     // straight, and from there closed, from the tips on as a hand at ease does
-     const bend=thumb?[c*30,0,-s*c*30]:[[62,84,52][j]*c,0,0],fan=thumb?[0,0,s*8*spread]:j?[0,0,0]:[0,0,s*[7,2.5,-2.5,-8][i]*spread];
-     return mul(add(sub(F.flat[j],F.rest[j]),add(bend,fan)),open)});
-    // the sleeve hangs from the elbow and swings after it
-    const before=hands[n](t-.14),swing=(A[1]-before[1])*1.6,out=(A[0]-before[0])*1.2,sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);
-    m.pose=now;set(now,'drape_'+n,turn(sleeve.v[0],unit([s*(.3-out),-1-Math.min(0,swing),.24+.3*Math.sqrt(swing*swing+.01)-.03])));
-    now['drape_'+n].r=lerp(STAND['drape_'+n]?.r??[0,0,0],now['drape_'+n].r,ease((1-home)*1.2));
+    put(now,s,n,hands[n](t),hands[n](t-.14));
     const mine=n==n0;mv_(now,'aim_'+n,[0,(mine?aim(t):0)/SIZE,0]);
     // the light sits at the tip of the first finger
     const size=mine?light(t):0;sc(now,'glow_'+n,+(size*(1+.08*Math.sin(t*41))).toFixed(2));
@@ -177,6 +182,6 @@ export function lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip}){
  const clips=Object.fromEntries(Object.entries(C).map(([k,v])=>['lightning_'+k,v]));
  // the other clips leave her head alone, so that this one can go on top
  clips.lightning_hurt=clip(m,.4,'once',t=>{const k=t<.08?t/.08:1-ease((t-.08)/.32);return{head:{r:[-4*k,7*k,-5*k]}}},40);
- return clips}
+ return{clips,kit:{STAND,arm,put,strands}}}
 /** Where the finger points in the clips, from the elbow, for the hand on side s. */
 export const pointing=s=>unit([s*POINT_AT[0],POINT_AT[1],POINT_AT[2]]);

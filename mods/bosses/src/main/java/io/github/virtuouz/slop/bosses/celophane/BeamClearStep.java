@@ -159,7 +159,7 @@ record BeamClearStep(
                 boss.play("beam_fire", ticks(fired.definition().timing().column()) + 5);
             }
             if (phase == BeamPhase.FADE && boss.animation().equals("beam_fire")) {
-                boss.play("beam_end", 30);
+                boss.play("beam_end", DoomFight.BEAM_END_TICKS);
             }
         }
         if (phase == BeamPhase.COLUMN) {
@@ -232,7 +232,7 @@ record BeamClearStep(
     }
 
     /** A dragon lives or is being summoned: her beam stays out of that. */
-    private static boolean dragonAbout(ServerLevel level) {
+    static boolean dragonAbout(ServerLevel level) {
         var fight = level.getDragonFight();
         return !level.getDragons().isEmpty()
                 || fight != null

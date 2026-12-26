@@ -66,6 +66,11 @@ These are for finding what is wrong, not proof that something is right. Look at 
   Otherwise it jumps with every move. Celophane's is `always`; a boss that has a clip of that name gets it.
 - Blending is a straight line to the first pose of the next clip, and that clip waits meanwhile. It hides
   a small difference, not a large one. `Look.blendTicks` in `mods/bosses` has the times.
+- **Smooth joins** do without that blending. A model asks for them with an empty bone `smooth_joins`, so far only
+  Celophane's (`SmoothJoins`, `Glide` in `mods/bosses`). The next clip runs from its first moment. The body goes on as
+  it was moving and is bent into the clip over 0.3 to 1.2 seconds, the longer the farther apart they are. So a
+  move may be interrupted anywhere, and what a clip leaves out floats home. It suits large, slow bodies. A clip that has to
+  be exact in its first half second must still begin where the body is. Her lightning keeps its own times.
 - With a blend of 0, the next clip must begin in the pose, and at the speed, in which the last one ends.
   `CelophaneClipsTest` checks the poses for her lightning. There are two ways:
   - Every clip begins and ends in a named pose where the movement rests for an instant. Simple, but a row of
@@ -76,6 +81,33 @@ These are for finding what is wrong, not proof that something is right. Look at 
   and whether its speed jumps at a seam.
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so
   change both.
+
+## Players: a fist never opens, an elbow stays home
+
+Players' weapons keep rule 8, and two more. A player's hand is a closed block. It can't open its fingers
+to let a weapon tip forward, and a weapon that does it anyway looks loose.
+
+- **In the player's own view a weapon tilts by at most 28° either way from standing square to the
+  forearm.** Whatever it needs beyond that comes from the arm: forearm, elbow and shoulder turn with the
+  weapon, and in the strike the arm reaches.
+- **With two hands on a shaft it counts for each fist.**
+- **An elbow stays on its own side.** A right arm comes into the picture from the lower right or from
+  below, or it looks like somebody else's. Its elbow is no further across than the breastbone, lower than
+  the fist, and not in front of it.
+- **Where the two collide, the drawing gives**, not the rules: the hand stays nearer to the middle, a raised
+  weapon leans back over the shoulder, a cut from the far side comes in flat. The moment of contact stays.
+- **An arm moves because its weapon does.** One that swings out and back, or spins about itself, while the
+  blade hardly turns looks broken, and so does one that whips around as a roll or a block breaks a swing
+  off. The forearm gets a way of its own, planned ahead, not a straight line between two directions.
+  `CalmArmTest` limits how fast it may turn, alone and compared with its weapon, how suddenly, and how
+  fast it may spin.
+- The code plans every drawn weapon's arms so (`Forearm`, `ArmWay` and `SeenArm` in `mods/combat`). `aFistNeverOpens`
+  and `anElbowStaysOnItsOwnSide` in `FlowTest` check combos, late clicks, held attacks, stances and blocks.
+  A new kind of weapon belongs into their list.
+- Look at the film as well, and only at where the forearm comes into the picture.
+- Seen by others, the arms don't keep to this yet.
+
+How to draw a weapon's moves is in [the README of Slop Combat](../mods/combat/README.md#drawn-animations).
 
 ## Everyone has a language of their own
 

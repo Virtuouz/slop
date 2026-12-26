@@ -5,17 +5,22 @@ import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.near;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.same;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.behavior.Summons;
 import io.github.virtuouz.slop.mobaffixes.behavior.TestExposure;
+import io.github.virtuouz.slop.mobaffixes.behavior.TestFight;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -51,7 +56,46 @@ import org.slf4j.LoggerFactory;
  * player is ever the nearest one.
  */
 public final class AggroGameTest implements FabricGameTest {
+
+    private static final Set<UUID> DOWN = Collections.synchronizedSet(new HashSet<>());
+
+    static {
+        // As a mod that brings players down says it.
+        Downed.when(player -> DOWN.contains(player.getUUID()));
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger("slop_mob_affixes_test");
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "aggro_down", timeoutTicks = 200)
+    public void turnsFromWhoeverIsDownWhileSomebodyStands(GameTestHelper helper) {
+        Fight fight = new Fight(helper, Tier.LEATHER, 2);
+        Mob mob = fight.mob;
+        ServerPlayer first = fight.players.get(0);
+        ServerPlayer second = fight.players.get(1);
+        mob.setTarget(first);
+        fight.hurt(first, 6);
+        fight.hurt(second, 1);
+        helper.runAtTickTime(
+                4,
+                () -> {
+                    same(helper, first, mob.getTarget(), "the higher damage");
+                    DOWN.add(first.getUUID());
+                });
+        helper.runAtTickTime(
+                10,
+                () -> {
+                    same(helper, second, mob.getTarget(), "who stands");
+                    same(helper, first, Aggro.fight(mob).getLast().player(), "down comes last");
+                    DOWN.add(second.getUUID());
+                });
+        helper.runAtTickTime(
+                30,
+                () -> {
+                    helper.assertTrue(mob.getTarget() != null, "nobody is spared");
+                    DOWN.clear();
+                    fight.end();
+                });
+    }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "aggro_damage")
     public void theHigherDamageWinsByEnough(GameTestHelper helper) {
@@ -292,6 +336,8 @@ public final class AggroGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "aggro_pillar", timeoutTicks = 400)
     public void aBossGivesUpOnSomeoneOnAPillar(GameTestHelper helper) {
+        // In plain health, not more of it for a group.
+        TestFight.rules(0);
         Fight fight = new Fight(helper, Tier.NETHERITE, 2);
         Mob boss = fight.mob;
         for (int y = 2; y < 8; y++) {
@@ -324,6 +370,7 @@ public final class AggroGameTest implements FabricGameTest {
                 375,
                 () -> {
                     same(helper, high, boss.getTarget(), "down again");
+                    TestFight.configRules();
                     for (int y = 2; y < 8; y++) {
                         helper.setBlock(new BlockPos(1, y, 1), Blocks.AIR);
                     }

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Creature } from '../site/model.js';
 import { readClips } from './clips.mjs';
 import { draw } from './draw.mjs';
-import { abilityNumbers, isBoss, numbersOf, numbersOfBoss, readFacts, rewards, weaponTiers, words } from './facts.mjs';
+import { abilityNumbers, isBoss, numbersOf, numbersOfBoss, readFacts, rewards, bossWeapon, words } from './facts.mjs';
 import { gearPages } from './gear.mjs';
 import { blocks, escape, inline, plain, table, unescape } from './html.mjs';
 import { stateOf, together } from './issues.mjs';
@@ -81,7 +81,7 @@ export function buildSite(options) {
   const coming = (open, told = false) => (open.length ? `<section class="part"><h2>Still coming</h2><ul class="issues">${open.map(i => issueLine(i, told)).join('')}</ul></section>` : '');
 
   /** The clip of something that only some of its kind have. The others don't say that one follows. */
-  const filmed = (id, name) => (clips.has(id) ? clipBox([id], name) : '');
+  const filmed = (id, name, secret = false) => (clips.has(id) ? clipBox([id], name, secret) : '');
 
   /** @param secret whether it is behind a veil, so that its address must not say what it shows */
   function clipBox(ids, name, secret = false) {
@@ -334,7 +334,8 @@ ${secret ? `<div class="plain"><h1>A surprise</h1>${veil(body, { teaser: 'This p
       !boss && t.other_damage_multiplier !== 1 && ['Other damage', times(t.other_damage_multiplier)],
       boss && ['Armor, toughness', `${number(t.armor)}, ${number(t.toughness)}`],
       ['Experience', `${number(t.xp_multiplier)} times the usual`],
-      ['Loot', loot.length ? loot : 'The usual, and more experience'],
+      [boss ? 'It drops' : 'Loot', loot.length ? loot : 'The usual, and more experience'],
+      boss && ['In each player’s bag', facts.bags[x.tier]],
       ['Height', height(x.creature)],
     ]);
     const at = family.forms.indexOf(x);
@@ -490,7 +491,8 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     ['New phases at', `${s.phase_health.map(p => `${number(p * 100)}%`).join(' and ')} of its health`],
     ['Weak state', `${number(s.weak_seconds)} s, in which it takes ${number(s.weak_damage_multiplier)} times the damage`],
     ['Experience', number(s.xp)],
-    ['Loot', [...b.loot.map(l => `${l.count} ${l.name}`), weaponTiers(s)].filter(Boolean)],
+    ['It drops', [...b.loot, bossWeapon(s, facts.bossConfig.weapon_drop_percent)].filter(Boolean)],
+    ['In each player’s bag', b.bag],
     b.gate && ['Comes after', gateText(b.gate)],
     ['Height', height(b.main)],
   ])}</div>

@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class SwingTimer {
     /** Faster items than this are treated as this fast, in ticks a swing. */
-    private static final double SHORTEST = 2;
+    public static final double SHORTEST = 2;
 
     private static final double EPSILON = 1.0E-6;
 

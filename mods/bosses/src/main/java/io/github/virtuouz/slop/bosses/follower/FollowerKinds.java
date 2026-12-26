@@ -49,6 +49,7 @@ public final class FollowerKinds {
                             List.of(new Vec3(2.5, 0, 0)),
                             false,
                             false,
+                            false,
                             FollowerConfig::placeholderGuard,
                             Striker::new),
                     new FollowerKind(
@@ -65,6 +66,7 @@ public final class FollowerKinds {
                             0.25,
                             Map.of("", SMALL),
                             List.of(new Vec3(-2.5, 0, 0)),
+                            false,
                             false,
                             false,
                             FollowerConfig::placeholderShade,
@@ -115,6 +117,7 @@ public final class FollowerKinds {
                 0,
                 Map.of("", Look.of("morwenna_nun").stages(hidden.toArray(Look.StageBones[]::new))),
                 List.of(place),
+                true,
                 true,
                 true,
                 numbers,

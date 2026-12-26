@@ -1,5 +1,9 @@
 # Unreleased
 
+- Tells other mods who is in a roll, on the server and in the player's own game. Needs Slop Core 0.30.0.
+- Whoever is down, with Slop Downed, neither swings, blocks nor rolls.
+- A weapon's tooltip can say how much its block stops and costs, for Slop Weapons.
+- Other mods hear when a roll is over (`CombatSignals.ROLL_END`).
 - Whoever is held, such as in a possession or in Coffin Sleep of Slop Armor, neither swings, blocks
   nor rolls.
 - A weapon may block better by what it is made of, as those of bone from Slop Weapons do. A pair takes
@@ -16,11 +20,31 @@
   swing no longer shows underneath.
 - Resource packs can draw how a kind of weapon moves, with the whole body: a stance, bending elbows,
   knees and waist, feet that don't slide, and the arm in the own view. Armor, second skin layer, cape
-  and elytra follow. No weapon uses it yet. `drawn_animations` in `config/slop_combat_client.json`
+  and elytra follow. `drawn_animations` in `config/slop_combat_client.json`
   turns it off.
+- Swords, pairs of swords and hammers have drawn animations: a light stance, a guard that lasts 5
+  seconds after a fight, and their own cuts, blows, steps and block. All other weapons move as before.
+- A hammer is really held with both hands, one apart from the other, however you stand, run, strike,
+  block or roll. Made one-handed, it is swung with one, and two of them fight as a pair.
+- In your own view a sword stands upright where the game shows it, now with the arm that holds it. It
+  tips over to strike, points outward as it passes, and comes back up. The heavier a weapon is, the
+  further it lags behind when you turn. The fist stays closed around the grip: the whole arm turns
+  with the weapon instead of letting it tip forward, and comes in from its own side. It moves only as
+  much as the weapon needs, also when you roll or block out of a swing.
+- The first blow with a weapon doesn't make the picture stop: its attacks are worked out in the
+  background as you take it into your hand.
+- With drawn animations a combo is one flowing movement. The follow-through of one strike is the
+  wind-up of the next, hips go ahead of the weapon, and the hand turns it over while it is led
+  around. If you stop, the swing runs out into the stance.
+- The side that strikes leads in every swing, and wrists and elbows only move as they can.
+- Your weapon bites for a moment when it hits something.
+- Others see you draw back for a heavy attack.
 - Each player's hits count on their own, so two players on one boss both do full damage.
-- A light attack hits within 0.1 to 0.2 seconds of letting go of the key, a heavy one 0.15 to 0.45
-  seconds after the hold: the weight is in the wind-up and the follow-through.
+- A light attack hits 0.1 to 0.15 seconds after letting go of the key, a heavy one 0.15 to 0.45
+  seconds after the hold. The weight is in the wind-up and the way back: the strike itself is fast
+  with every weapon.
+- A hammer's light attack is wound up first and hits after 0.35 seconds, 0.15 later than before. Its
+  damage per second is the same.
 - You walk slower while swinging.
 - Heavy attacks: hold the attack key for 0.3 seconds. They cost 20 stamina, and are refused without
   it. Light attacks cost nothing, and with these weapons now swing when you let go of the key.

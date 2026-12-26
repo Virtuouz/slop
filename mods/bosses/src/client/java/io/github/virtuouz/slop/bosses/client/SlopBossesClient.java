@@ -4,9 +4,12 @@ import io.github.virtuouz.slop.bosses.LargeEntities;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffects;
 import io.github.virtuouz.slop.bosses.bolt.Bolts;
+import io.github.virtuouz.slop.bosses.called.CalledMobs;
 import io.github.virtuouz.slop.bosses.client.attack.AttackEffectRenderer;
 import io.github.virtuouz.slop.bosses.client.beam.ClientBeams;
 import io.github.virtuouz.slop.bosses.client.bula.BulaPainters;
+import io.github.virtuouz.slop.bosses.client.called.CreatureRenderer;
+import io.github.virtuouz.slop.bosses.client.called.PortalRenderer;
 import io.github.virtuouz.slop.bosses.client.hole.HoleClient;
 import io.github.virtuouz.slop.bosses.client.morwenna.RingsPainter;
 import io.github.virtuouz.slop.bosses.client.possession.ClientPossession;
@@ -36,6 +39,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientSettings.load();
         BossEggLooks.register();
+        SkyShardLook.register();
         ForceFieldClient.register();
         ClientPossession.register();
         ClientScenes.register();
@@ -48,6 +52,8 @@ public final class SlopBossesClient implements ClientModInitializer {
         EntityRendererRegistry.register(Spells.ember(), EmberBallRenderer::new);
         EntityRendererRegistry.register(Spells.thread(), VeilThreadRenderer::new);
         EntityRendererRegistry.register(AttackEffects.type(), AttackEffectRenderer::new);
+        EntityRendererRegistry.register(CalledMobs.creature(), CreatureRenderer::new);
+        EntityRendererRegistry.register(CalledMobs.portal(), PortalRenderer::new);
         BulaPainters.register();
         RingsPainter.register();
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));

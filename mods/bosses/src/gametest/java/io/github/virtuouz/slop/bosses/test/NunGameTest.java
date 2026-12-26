@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.bosses.morwenna.MorwennaConfig;
 import io.github.virtuouz.slop.bosses.morwenna.NunSettings;
 import io.github.virtuouz.slop.bosses.morwenna.TeleportSettings;
 import io.github.virtuouz.slop.bosses.morwenna.VeilThread;
+import io.github.virtuouz.slop.core.api.combat.Called;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -599,6 +600,41 @@ public final class NunGameTest implements FabricGameTest {
                     scene.check(!back[0].isGone(), "Risen");
                     scene.check(back[0].followers().up() == 3, "Three");
                     inTheirPlaces(scene, back[0], back[0].yBodyRot, 0.1);
+                    scene.end();
+                });
+    }
+
+    /** They belong to the fight and not to the world, and only to the bride. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void onlyHerFirstLifeHasThem(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 493);
+        Boss boss = morwenna(scene, 600);
+        Boss[] later = new Boss[1];
+        scene.after(
+                ARRIVED,
+                () -> {
+                    scene.check(boss.followers().up() == 3, "Three");
+                    for (Follower nun : boss.followers().all()) {
+                        scene.check(Called.is(nun), "Called: " + nun.kind().name());
+                    }
+                    later[0] = Bosses.type("morwenna").create(scene.level);
+                    later[0].moveTo(boss.position());
+                    later[0].inherit(boss.heritage(1), null);
+                    boss.discard();
+                    scene.level.addFreshEntity(later[0]);
+                    scene.keep(later[0]);
+                });
+        scene.after(
+                ARRIVED + 60,
+                () -> {
+                    scene.check(later[0].life().followers(), "No file takes them away");
+                    scene.check(later[0].followers().count() == 0, "None in a later life");
+                    scene.check(
+                            scene.level
+                                    .getEntitiesOfClass(
+                                            Follower.class, new AABB(scene.floor).inflate(30))
+                                    .isEmpty(),
+                            "And none is left");
                     scene.end();
                 });
     }

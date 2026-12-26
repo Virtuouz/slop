@@ -2,16 +2,17 @@
   "still": "teleport.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/sink",
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna.animation.json#animations/rise",
     "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna.geo.json",
     "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/morwenna.png",
-    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/TeleportAttack.java"
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/TeleportAttack.java",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/follower/Followers.java"
   ],
-  "fingerprint": "31265f4ad0f661c1",
+  "fingerprint": "882b671f7d9972ce",
   "video": "teleport.mp4",
-  "asset": "morwenna-teleport-0585e155.mp4",
-  "sha256": "0585e155b77c5605f4f6a677ef416ddf6b9bed8b0424607047be540d3b06d707"
+  "asset": "morwenna-teleport-dead3e81.mp4",
+  "sha256": "dead3e816a3da6ed8a155d296bcd4c3b8802258b6d2a76dab692f923d6809399"
 }

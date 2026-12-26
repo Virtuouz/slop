@@ -9,7 +9,7 @@ Two new mods and a small addition to the core. Architecture only: models, textur
 ## 1. Goals
 
 - 🟦 Combat with movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. It must be easy to extend.
-- 🟦 Weapons with random effects whose total power is still known: a score from 0 to 1, shown as tier I to V.
+- 🟦 Weapons with random effects whose total power is still known: one number, the gear score, which only loot goes by (#330, before that a tier from I to V).
 - 🟦 Each mod works alone and gets better when all Slop mods are installed.
 - 🟦 Everything is data with IDs, plus an API.
 - 🟦 The code is our own. Nothing is taken from Epic Fight or Better Combat, neither code nor assets. Agents work from this description and don't open those projects.
@@ -37,11 +37,11 @@ Both new mods set `"slop:side": "both"`. The testbed test for vanilla players ch
 | Engine | Vanilla weapons get movesets, rolls, blocks. Wither, Warden etc. can be staggered |
 | Weapons | Items with vanilla swings. Effects that need the engine aren't rolled |
 | Engine + weapons | Own movesets per weapon type, all effects |
-| + Mob Affixes | Boss drops by tier, stagger leads to the weak state, effects that react to weak states |
+| + Mob Affixes | Boss drops by the mob's tier, stagger leads to the weak state, effects that react to weak states |
 
 ## 3. The shared interface in the core
 
-It is small on purpose, contains no gameplay, and adds nothing to synced registries (the core runs on servers with vanilla players). Attributes and items therefore never go in the core.
+It is small on purpose, contains no gameplay, and adds nothing to synced registries (the core runs on servers with vanilla players). Attributes and items therefore never go in the core. Its loot bag is a vanilla item with data on it.
 
 **`api.combat.CombatSignals`**: Fabric events. The engine fires them, the weapon mod listens.
 
@@ -71,8 +71,9 @@ Stagger.add(mob, player, points);   // does nothing without an engine
 **`api.loot.LootRequests`**: 🟦 a drop is a request, not an item.
 
 ```java
-record LootRequest(int minTier, int maxTier, Optional<ResourceLocation> type,
-                   Optional<ResourceLocation> pool, Optional<ResourceLocation> named) {}
+record LootRequest(Optional<ScoreRange> score, Optional<ResourceLocation> type,
+                   Optional<ResourceLocation> pool, Optional<ResourceLocation> named,
+                   Optional<GearSource> source) {}
 LootRequests.register(id, provider);
 List<ItemStack> stacks = LootRequests.create(request, level, player, random);
 ```
@@ -136,8 +137,10 @@ Entries are data pack registries, registered with `DynamicRegistries.registerSyn
 `material/bone.json`: 🟦 accepts items by tag
 
 ```json
-{ "items": "#c:bones", "family": "slop_core:bone", "durability": 900, "color": "#D8CDB0" }
+{ "items": "#c:bones", "family": "slop_core:bone", "level": 6, "durability": 900, "color": "#D8CDB0" }
 ```
+
+🟦 (issue #329) The `level` is the damage of a plain crafted sword of the material. A crafted weapon is exactly its material. A found one also rolls a base for damage, speed, reach, durability and block, between the numbers in `found_base/<source>.json`: 0.95 to 1.15 from chests and ordinary mobs, 1.05 to 1.25 from strong mobs, 1.2 to 1.5 from bosses, and much less for speed and reach. Nothing raises it later. [own] A new material keeps it (`Base.refitted`).
 
 🟦 Head and handle each have their own material. The families metal, bone and arcane are the core's and mean the same on armor.
 
@@ -173,9 +176,9 @@ A plain stat boost 🟦 has no trigger:
   "price": { "type": "per_unit", "points": 0.35 }, "share": [0.05, 0.10], "weight": 10 }
 ```
 
-`gem/blood_debt.json`: like an effect, but without `price` and `share`, because 🟦 gems don't count toward the tier.
+`gem/blood_debt.json`: like an effect, but without `price` and `share`, because 🟦 gems cost the weapon nothing.
 
-`rarity/rare.json`: `{ "effects": 2, "gems": 0, "weight": 15, "color": "#4F7BD9" }`
+`rarity/rare.json`: `{ "effects": 2, "gems": 0, "weight": 15, "color": "#4F7BD9", "form": 3 }`
 
 `named/gravemaker.json`: 🟦 a fixed recipe
 
@@ -190,14 +193,16 @@ A plain stat boost 🟦 has no trigger:
 
 ## 5. The score
 
-🟦 The tier is chosen first, then the item is built to match it. 🟦 Base: `damage per hit = budget / attack speed`, times a factor per type.
+🟦 (#330) There are two numbers. The **gear score** says how good a whole piece is, for loot only, and is explained in [the core's README](../core/README.md#the-gear-score). This chapter is about the older one, a **place on the power curve** from 0 to 1. It is stored on named weapons and on those from before #329, and the strength of effects goes by it. Players see neither, and no tier.
 
-**Budget** is measured in power points. One point is one damage per second of a plain sword. The curve [own] runs through vanilla's swords and 🟦 the tier II, III and V targets, in straight lines between these points:
+🟦 (changed by #329) The budget is `level x 1.6 x rolled damage`. The curve below only turns it into a score, and gives the budget of weapons that have a stored score: named ones and those from before. The gear score of a request chooses a material and a part of what the source rolls. 🟦 Base: `damage per hit = budget / attack speed`, times a factor per type.
+
+**Budget** is measured in power points. One point is one damage per second of a plain sword. The curve [own] runs through vanilla's swords and 🟦 a target of 1.5 times netherite, in straight lines between these points:
 
 | Score | 0 | 0.1 | 0.3 | 0.5 | 0.7 | 0.9 | 1 |
 |---|---|---|---|---|---|---|---|
 | Budget | 8 | 9.6 | 11.2 | 12.8 | 16 | 19.2 | 20.8 |
-| Meaning | stone | iron | diamond, middle of II | netherite, middle of III | 1.25x netherite | 1.5x netherite, middle of V | 1.6x netherite |
+| Meaning | stone | iron | diamond | netherite | 1.25x netherite | 1.5x netherite | 1.6x netherite |
 
 **Steps**
 
@@ -209,13 +214,13 @@ damage  = raw x damage_factor / (attack_speed x speed_factor)
 effect  = points / price
 ```
 
-A material's damage factor comes last and changes neither score nor budget: the score counts the whole weapon, and what the factor takes pays for what the material gives. So of two weapons with one score, the one of bone is as good, but hits less hard. Effects and enchantments keep their strength. [own]
+A material's damage factor (`trade`, not its level) comes last and changes neither score nor budget: the score counts the whole weapon, and what the factor takes pays for what the material gives. So of two weapons with one score, the one of bone is as good, but hits less hard. Effects and enchantments keep their strength. [own]
 
-So the tier is the item's *total* power: an item with strong effects hits a little less hard than a plain one of the same score. Rarity gives more ways to fight, not more power. [own, follows from "tier = total power"]
+So the score is the item's *total* power: an item with strong effects hits a little less hard than a plain one of the same score. Rarity gives more ways to fight, not more power. [own]
 
 ### Worked example
 
-Request: tier IV, any weapon. Rolled: score 0.72, hammer (speed 0.8, factor 1.1), rare (two effects), long handle.
+Score 0.72, hammer (speed 0.8, factor 1.1), rare (two effects), long handle.
 
 | Step | Calculation | Result |
 |---|---|---|
@@ -240,14 +245,13 @@ Factors [own]: the hammer's 1.1 pays for the missing off hand, the dagger's 0.9 
 
 ### Edges
 
-- Tiers include their lower end: 0.2 is tier II. Score 1 is tier V. A request for tiers IV to V rolls evenly from 0.6 up to 1.
 - All shares together are at most 0.4 (config). If a roll goes over, every rolled effect's share shrinks by the same factor. Named items may not exceed it, checked on loading.
 - An effect with a maximum (such as reach or movement speed) gives unused points back to damage.
-- `power_scale` (config, default 1) is the agreed start for "with scaling": it scales the budget of every weapon. The tier doesn't change.
+- `power_scale` (config, default 1) is the agreed start for "with scaling": it scales the budget of every weapon. The score doesn't change.
 - Attack speed is limited to 0.5 to 2.0. Vanilla ignores most of a hit that lands within 10 ticks of the last one, so a faster weapon would lose damage without the engine.
 - The opposite direction (item to score) exists as `Scores.evaluate`, for tests, vanilla weapons and other mods.
 - Damage is rounded only in the tooltip.
-- 🟦 Score, budget and tier describe a weapon **without enchantments**.
+- 🟦 Score and budget describe a weapon **without enchantments**.
 
 ### Enchantments on top
 
@@ -261,8 +265,8 @@ added damage per hit = what it adds on a sword x 1.6 x damage_factor / attack_sp
 |---|---|---|---|
 | Added per hit | 3.0 | 2.16 | 6.6 |
 
-So fast weapons don't win by it, and an enchanted tier V weapon is about 1.36 times an enchanted netherite sword instead of 1.5 times. What an enchantment adds as a part of the damage stays that part. The rule is in one place (`EnchantmentPower`), for own enchantments or a rework of enchanting later. Vanilla's and other mods' weapons keep vanilla's numbers, rolled or not.
-- Numbers that aren't finite or are below 0 are rejected on loading. A broken item becomes a tier I weapon of its type, and the log says why.
+So fast weapons don't win by it, and an enchanted weapon at 0.9 is about 1.36 times an enchanted netherite sword instead of 1.5 times. What an enchantment adds as a part of the damage stays that part. The rule is in one place (`EnchantmentPower`), for own enchantments or a rework of enchanting later. Vanilla's and other mods' weapons keep vanilla's numbers, rolled or not.
+- Numbers that aren't finite or are below 0 are rejected on loading. A broken item becomes a plain weapon of its type, and the log says why.
 
 ## 6. Item components
 
@@ -275,6 +279,7 @@ So fast weapons don't win by it, and an enchanted tier V weapon is about 1.36 ti
   "gems": [], "named": null, "version": 1 }
 ```
 
+- In place of `score`, `base` holds what the weapon rolled: `{ "damage": 1.12, "speed": 1.01, "reach": 1.0, "durability": 0.98, "block": 1.07 }`. All 1 is a crafted one.
 - `material` is the head's. `handle_material` is there only if the handle's is another, so weapons from before are saved as they were.
 
 - It holds what was rolled, never the results. Damage, speed, health and durability are written to vanilla's attribute and durability components, so other mods and vanilla see a normal weapon.
@@ -333,9 +338,9 @@ The two first gems [own] work without the engine:
 
 **Named item** [own]: *Gravemaker*, a hammer from the zombie bosses. Every fifth hit on the same enemy buries it to the knees: normal mobs are pinned for 2 s, bosses take 30% more from that hit and 20 stagger. 🟦 It can't be re-rolled.
 
-**Workbench:** 🟦 swaps blade or handle. The score, rarity and effects stay, and the numbers are recalculated. The old part breaks. The slots, screen and checks are the core's, so each gear mod has its own bench and either takes the gear of both (#298). [own]
+**Workbench:** 🟦 swaps blade or handle. The base (or stored score), rarity and effects stay, and the numbers are recalculated. The old part breaks. The slots, screen and checks are the core's, so each gear mod has its own bench and either takes the gear of both (#298). [own]
 
-**Anvil re-roll:** 🟦 keeps tier, type and parts, re-rolls rarity and effects, at a flat cost. [own] The exact score stays too. Cost: 8 amethyst shards and 10 levels. The result slot shows question marks, and the server rolls only when the item is taken, so nobody can look first. If the new rarity has fewer gem slots, the extra gems break, with a warning.
+**Anvil re-roll:** 🟦 keeps strength, type and parts, re-rolls rarity and effects, at a flat cost. [own] The base or exact score stays too. Cost: 8 amethyst shards and 10 levels. The result slot shows question marks, and the server rolls only when the item is taken, so nobody can look first. If the new rarity has fewer gem slots, the extra gems break, with a warning.
 
 ## 8. Fighting: rules and numbers
 
@@ -417,17 +422,17 @@ Mob Affixes already has `Exposure` and `MoveSet`: a boss enters its weak state a
 **Drops:** a reward entry in Mob Affixes may hold a request instead of an item:
 
 ```json
-{ "weapon": { "tiers": [4, 5], "type": "any" }, "chance": 1.0 }
+{ "weapon": { "score": [170, 265], "type": "any" }, "chance": 1.0 }
 ```
 
 | Mob tier | Default [own] |
 |---|---|
-| Nether Star | 🟦 one weapon of tier IV to V, always |
-| Netherite | one of tier III to IV, always |
-| Diamond | 15%, tier II to III |
-| Iron | 4%, tier I to II |
+| Nether Star | 🟦 one weapon with a gear score of 170 to 265: 40% from the boss, 60% in each player's loot bag |
+| Netherite | one of 145 to 210, the same way |
+| Diamond | 15%, 115 to 165 |
+| Iron | 4%, 85 to 130 |
 
-A zombie boss's weapon is Gravemaker in 10% (Netherite) or 25% (Nether Star) of cases. Without the weapon mod these entries are skipped, and today's rewards stay. Chests and other mods can use the loot function `slop_weapons:weapon` with the same fields.
+A zombie boss drops Gravemaker in 10% (Netherite) or 25% (Nether Star) of cases; it is never in a bag. Without the weapon mod these entries are skipped, and today's rewards stay. Chests and other mods can use the loot function `slop_weapons:weapon` with the same fields.
 
 ## 10. Server and player
 
@@ -458,7 +463,7 @@ A zombie boss's weapon is Gravemaker in 10% (Netherite) or 25% (Nether Star) of 
 - Hits between players follow the server's PvP setting. Players have no stagger bar.
 - Others see swings, rolls and blocks through a small message to nearby players.
 - Effects belong to the player who caused them, so kills, drops and the bosses' damage list count for the right one.
-- Loot for each player with enough damage is still an open question from before. Requests take a player, so both ways work.
+- A boss drops one set of loot, and everyone who took part gets a loot bag of their own (`api.loot.LootBags`), whatever damage they did.
 
 ## 12. Extension
 
@@ -479,7 +484,7 @@ Our own types use the same API, so it is always tested.
 
 ## 13. Testing
 
-- **Unit tests:** the curve, the example above to two digits, 10,000 random items whose `evaluate` gives back their score to 0.01, tier borders, share limit, codecs, every shipped data file.
+- **Unit tests:** the curve, the example above to two digits, 10,000 random items whose `evaluate` gives back their score to 0.01, share limit, codecs, every shipped data file.
 - **In-game tests:** each shape's edges, roll at tick 5, 6 and 7, block angle and timing, guard break, stamina, two players on one boss, full bar with and without the 25 s gap, every effect and gem, re-roll, an unknown effect ID, a broken item.
 - **Cheating tests:** hits from too far, too early, twice, through a wall and with a wrong enemy ID do no damage.
 - **Combinations:** the testbed runs everything. Each mod's own tests run it alone, which proves it stands alone.
@@ -494,5 +499,5 @@ Leave room now: `slop_weapons:weapon` works on any item (staffs, rings), gem cou
 ## 15. Decided by the owner on 2026-12-24
 
 1. **Names:** "Slop Combat" (`slop_combat`) and "Slop Weapons" (`slop_weapons`).
-2. **Effects cost damage:** yes, to start with. A legendary weapon with three effects hits up to 40% less hard than a common one of the same tier. To be judged again after playing.
-3. **"With scaling" for tier V:** start with the one setting `power_scale` for all weapons, and boss health set separately. The owner no longer remembers what else was meant, so nothing more is built for it.
+2. **Effects cost damage:** yes, to start with. A legendary weapon with three effects hits up to 40% less hard than a common one of the same score. To be judged again after playing.
+3. **"With scaling" for the best weapons:** start with the one setting `power_scale` for all weapons, and boss health set separately. The owner no longer remembers what else was meant, so nothing more is built for it.

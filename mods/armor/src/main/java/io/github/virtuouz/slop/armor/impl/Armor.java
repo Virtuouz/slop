@@ -10,9 +10,11 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import io.github.virtuouz.slop.core.api.gear.score.Price;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -39,6 +41,14 @@ public final class Armor {
 
     /** What the material of one of our own pieces changes. */
     private static final String MATERIAL = "material/";
+
+    /** The scores of raised pieces without effects, as loot asks for them. */
+    static final double RAISED = 175;
+
+    static final double BEST = 212;
+    // As the damage of vanilla's swords, so that armor and weapons of a material score the same.
+    private static final double DIAMOND = 7.0 / 6;
+    private static final double NETHERITE = 8.0 / 6;
 
     private Armor() {}
 
@@ -95,6 +105,16 @@ public final class Armor {
         return own(stack, slot, Attributes.ARMOR) + own(stack, slot, Attributes.ARMOR_TOUGHNESS);
     }
 
+    private static ItemStack iron(EquipmentSlot slot) {
+        return new ItemStack(
+                switch (slot) {
+                    case HEAD -> Items.IRON_HELMET;
+                    case CHEST -> Items.IRON_CHESTPLATE;
+                    case LEGS -> Items.IRON_LEGGINGS;
+                    default -> Items.IRON_BOOTS;
+                });
+    }
+
     private static ItemStack diamond(EquipmentSlot slot) {
         return new ItemStack(
                 switch (slot) {
@@ -113,6 +133,53 @@ public final class Armor {
                     case LEGS -> Items.NETHERITE_LEGGINGS;
                     default -> Items.NETHERITE_BOOTS;
                 });
+    }
+
+    /**
+     * What it is worth to loot as a whole, on one scale with weapons. Players never see it. Empty
+     * if it is no armor.
+     *
+     * <p>It goes by what the item itself protects, against vanilla's three, until armor rolls a
+     * base of its own (issue #332).
+     */
+    public static OptionalDouble score(ItemStack stack) {
+        Optional<EquipmentSlot> slot = slot(stack);
+        if (slot.isEmpty()) {
+            return OptionalDouble.empty();
+        }
+        ArmorRoll roll = roll(stack);
+        ShellMaterial.Trade trade = Shells.trade(stack);
+        return OptionalDouble.of(
+                GearScore.of(
+                        strength(stack, slot.get(), roll) * trade.damage(),
+                        new GearScore.Extras(
+                                1,
+                                trade.durability(),
+                                1 / Math.sqrt(trade.blockLeak() * trade.blockCost()),
+                                trade.armor()),
+                        roll.effects().size(),
+                        roll.gems().size()));
+    }
+
+    private static double strength(ItemStack stack, EquipmentSlot slot, ArmorRoll roll) {
+        // Raised pieces protect only a little more, but are as rare as the best weapons. So loot
+        // takes them for as good.
+        if (roll.tier().isPresent()) {
+            return (roll.tier().get() >= 5 ? BEST : RAISED) / GearScore.IRON;
+        }
+        double protection = protection(stack, slot);
+        double iron = protection(iron(slot), slot);
+        double diamond = protection(diamond(slot), slot);
+        double netherite = protection(netherite(slot), slot);
+        if (protection <= iron) {
+            return protection / iron;
+        }
+        if (protection <= diamond) {
+            return 1 + (protection - iron) / (diamond - iron) * (DIAMOND - 1);
+        }
+        return protection <= netherite
+                ? DIAMOND + (protection - diamond) / (netherite - diamond) * (NETHERITE - DIAMOND)
+                : NETHERITE * protection / netherite;
     }
 
     /**
@@ -152,6 +219,11 @@ public final class Armor {
         return roll(stack)
                 .rarity()
                 .flatMap(id -> Loaded.get(registries, ArmorRegistries.RARITIES, id));
+    }
+
+    /** Which drawing of our own armor it has, from 1 to 5. Its tier has no part in that. */
+    public static int form(ItemStack stack, HolderLookup.Provider registries) {
+        return Rarity.form(registries, ArmorRegistries.RARITIES, rarityOf(stack));
     }
 
     static int gemSlots(ItemStack stack, HolderLookup.Provider registries, ArmorConfig config) {
@@ -211,7 +283,7 @@ public final class Armor {
 
     /** The armor points the tier adds. */
     static double bonus(ItemStack stack, ArmorConfig config) {
-        return roll(stack).tier().map(config.tiers()::armor).orElse(0.0);
+        return roll(stack).tier().map(config.found()::armor).orElse(0.0);
     }
 
     /** The armor points its effects cost. One that can't act costs nothing. */

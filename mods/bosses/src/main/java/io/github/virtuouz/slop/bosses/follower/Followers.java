@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.bosses.follower;
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.Terrain;
+import io.github.virtuouz.slop.bosses.called.CalledMob;
+import io.github.virtuouz.slop.bosses.called.Calls;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.ArrayList;
@@ -42,6 +44,7 @@ public final class Followers {
     private static final double JUMP = 2;
 
     private final Boss boss;
+    private Calls called;
     private final List<Slot> slots = new ArrayList<>();
     private boolean mustered;
     // Further players in the fight. It only grows during one.
@@ -57,9 +60,8 @@ public final class Followers {
     private int revivePause;
     private long tickedAt = Long.MIN_VALUE / 2;
     @Nullable private FollowerConfig testConfig;
-    // Which way the places of fixed ones are turned, and how deep they have sunk with the boss. 1
-    // is
-    // out of sight.
+    // Which way the places of fixed ones are turned, and how deep they have sunk with the boss: 1
+    // is out of sight.
     private float bearing = Float.NaN;
     private float sunk;
     private float sinking;
@@ -67,15 +69,40 @@ public final class Followers {
 
     public Followers(Boss boss) {
         this.boss = boss;
+        called = new Calls(boss);
     }
 
     public Boss boss() {
         return boss;
     }
 
-    /** Whether this is the boss itself or one of its followers. */
+    /** What it has called into the fight, which has no place beside it and isn't revived. */
+    public Calls called() {
+        return called;
+    }
+
+    /**
+     * Its life ends, but not its fight: what it called goes, except for what stays in its next
+     * life. That waits for {@link #takeOver} by the next body.
+     */
+    public Calls handOver() {
+        Calls stays = called;
+        stays.nextLife();
+        stays.await();
+        called = new Calls(boss);
+        return stays;
+    }
+
+    public void takeOver(Calls stayed) {
+        stayed.belongTo(boss);
+        called = stayed;
+    }
+
+    /** Whether this is the boss itself, one of its followers or something it called. */
     public static boolean sameSide(Boss boss, @Nullable Entity entity) {
-        return entity == boss || entity instanceof Follower follower && follower.boss() == boss;
+        return entity == boss
+                || entity instanceof Follower follower && follower.boss() == boss
+                || entity instanceof CalledMob called && called.boss() == boss;
     }
 
     private FollowerConfig config() {
@@ -167,6 +194,7 @@ public final class Followers {
         }
         steer();
         slots.forEach(this::step);
+        called.tick();
     }
 
     /** Whether they may do anything: the boss goes on, and has arrived. */
@@ -182,7 +210,13 @@ public final class Followers {
             return;
         }
         mustered = true;
+        if (!boss.life().followers()) {
+            return;
+        }
         for (FollowerKind kind : FollowerKinds.of(boss.kind().name())) {
+            if (kind.firstLifeOnly() && boss.lifeNumber() > 0) {
+                continue;
+            }
             for (int number = 0; number < settings(kind).count(); number++) {
                 Slot slot = new Slot(kind, number);
                 slot.health = maxHealth(kind);
@@ -748,6 +782,7 @@ public final class Followers {
 
     /** It was defeated: they fall where they are and don't get up again. */
     public void bossDied() {
+        called.end();
         stopReviving();
         turns.clear();
         for (Slot slot : slots) {
@@ -781,8 +816,16 @@ public final class Followers {
         revivePause = 0;
     }
 
+    /** Forgets them all, and asks anew how many there are. */
+    public void dissolve() {
+        dismiss();
+        slots.clear();
+        mustered = false;
+    }
+
     /** Takes them out of the world. What is known of them stays. */
     public void dismiss() {
+        called.dismiss();
         slots.forEach(slot -> {
             note(slot);
             remove(slot);

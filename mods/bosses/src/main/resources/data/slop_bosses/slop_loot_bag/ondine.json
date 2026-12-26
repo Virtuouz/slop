@@ -1,0 +1,6 @@
+{
+  "loot_table": "slop_bosses:bags/ondine",
+  "name": { "translate": "item.slop_bosses.loot_bag.ondine", "fallback": "Spoils of Ondine" },
+  "color": "#4FC3C8",
+  "gear": { "chance": 0.6, "score": [170, 265] }
+}

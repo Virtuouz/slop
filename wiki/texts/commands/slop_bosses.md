@@ -8,6 +8,7 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses attacks`: Lists what it could do now, and what keeps the rest back.
 - `slop_bosses attacks why`: Says why it chose its last attack.
 - `slop_bosses attacks show`: Lists the numbers of an attack, each with the file it comes from.
+- `slop_bosses lives` (surprise): Has it fight in several lives, as a data file has them. For trying out with the test boss.
 - `slop_bosses play`: Has its model play an animation. With `true` it repeats.
 - `slop_bosses look`: Shows another of its models. `usual` brings back the first.
 - `slop_bosses stage`: Sets how far its model has changed.
@@ -17,6 +18,8 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses followers`: Lists its followers with their numbers.
 - `slop_bosses followers defeat`: Defeats the one with this number.
 - `slop_bosses followers revive`: Raises it again.
+- `slop_bosses called`: Lists what it has called into its fight: portals with their health, and how many creatures.
+- `slop_bosses called end`: Closes the portals and sends the creatures away.
 - `slop_bosses doom start`: Has [Celophane](/bosses/celophane/) open her black hole.
 - `slop_bosses doom stop`: Ends it.
 - `slop_bosses doom left`: Hits her left hand once.

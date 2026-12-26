@@ -270,7 +270,11 @@ public class Follower extends Monster implements Animated {
             boss.fight().join(player.getUUID(), level().getGameTime());
             boss.fight().seen(level().getGameTime());
         }
-        return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && boss != null && by instanceof ServerPlayer player) {
+            boss.fight().traded(player.getUUID(), level().getGameTime());
+        }
+        return hurt;
     }
 
     /** It never dies as the game means it: its boss keeps it, down or gone. */

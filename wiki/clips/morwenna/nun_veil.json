@@ -2,7 +2,7 @@
   "still": "nun_veil.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/morwenna_nun.animation.json#animations/cast",
     "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/morwenna_nun.geo.json",
@@ -10,8 +10,8 @@
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/NunBehavior.java",
     "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/morwenna/VeilThread.java"
   ],
-  "fingerprint": "ad7bdc60b63d8012",
+  "fingerprint": "864e99b78afd068d",
   "video": "nun_veil.mp4",
-  "asset": "morwenna-nun_veil-59477d67.mp4",
-  "sha256": "59477d67e394c0bc64e1ca284d496a106882e269b2d008340f02586394876ad6"
+  "asset": "morwenna-nun_veil-88cfa07d.mp4",
+  "sha256": "88cfa07de58ae74c7fc3c4d5620532b1eec453d9213ef2fd2de4e93b8f2b94f7"
 }

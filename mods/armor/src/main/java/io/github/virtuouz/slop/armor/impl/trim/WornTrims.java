@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.api.trim.TrimRule;
 import io.github.virtuouz.slop.armor.impl.ArmorConfig;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
@@ -111,6 +112,9 @@ public final class WornTrims {
 
     /** What acts for this player; for others than its own a player's game knows nothing. */
     public static List<Worn> of(Player player) {
+        if (Downed.is(player)) {
+            return List.of();
+        }
         if (player instanceof ServerPlayer server) {
             State state = STATES.get(server.getUUID());
             return state == null || state.player != server ? List.of() : state.worn;
@@ -120,6 +124,9 @@ public final class WornTrims {
 
     /** The trims as a piece of gear, for those that are effects. */
     public static List<GearPiece> gear(Player player) {
+        if (Downed.is(player)) {
+            return List.of();
+        }
         if (player instanceof ServerPlayer server) {
             State state = STATES.get(server.getUUID());
             return state == null || state.player != server ? List.of() : state.effects;
@@ -364,6 +371,7 @@ public final class WornTrims {
         TreeFelling.tick(player);
         OreSense.tick(player);
         FieldHarvest.tick(player);
+        ThirdHand.tick(player);
     }
 
     private static void forget(ServerPlayer player) {

@@ -57,7 +57,6 @@ public final class TooltipViewsGameTest implements FabricGameTest {
             String details = view(all, true);
             for (String part :
                     List.of(
-                            "tooltip.slop_weapons.tier",
                             "rarity.slop_weapons.legendary",
                             "effect.slop_weapons.gravemaker",
                             "gem.slop_weapons.blood_debt",
@@ -80,7 +79,7 @@ public final class TooltipViewsGameTest implements FabricGameTest {
                         part + " is no detail: " + shown + " / " + details);
             }
         });
-        frames(helper, hammer, "named/gravemaker", "tier/5", "rarity/legendary");
+        frames(helper, hammer, "named/gravemaker", "rarity/legendary");
         helper.succeed();
     }
 
@@ -142,7 +141,7 @@ public final class TooltipViewsGameTest implements FabricGameTest {
     }
 
     private static void frames(GameTestHelper helper, ItemStack stack, String... expected) {
-        List<ResourceLocation> frames = TooltipFrames.of(stack, helper.getLevel().registryAccess());
+        List<ResourceLocation> frames = TooltipFrames.of(stack);
         List<ResourceLocation> wanted =
                 List.of(expected).stream().map(TooltipViewsGameTest::id).toList();
         helper.assertTrue(frames.equals(wanted), "Wears " + frames + " instead of " + wanted);

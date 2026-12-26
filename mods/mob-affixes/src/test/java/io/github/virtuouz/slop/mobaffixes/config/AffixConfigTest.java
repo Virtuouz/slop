@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.io.IOException;
@@ -16,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
@@ -45,7 +48,7 @@ class AffixConfigTest {
 
     @Test
     void theCombatEngineHasItsOwnGroupHealth() {
-        GroupRules rules = new GroupRules(10, 150, 4, 60, 0, 30, 64, 5);
+        GroupRules rules = new GroupRules(10, 150, 4, 60, 30, 64, 5);
         assertEquals(10, rules.health(false));
         assertEquals(150, rules.health(true));
     }
@@ -105,6 +108,71 @@ class AffixConfigTest {
             var box = file.get().sizes().mobs().get("minecraft:zombie").get(Tier.NETHER_STAR);
             assertEquals(width == 4.3 ? 3 : 4, box.width());
             assertEquals(width == 4.3 ? 5 : 7.7, box.height());
+        }
+    }
+
+    /** Before version 13 a boss dropped everything itself, and a share of the damage counted. */
+    @Test
+    void anOlderFileSharesTheRewardsWithTheBags() throws IOException {
+        for (int version : new int[] {3, 11, 12}) {
+            Files.deleteIfExists(dir.resolve("test.json.old"));
+            JsonObject rewards = new JsonObject();
+            rewards.add("netherite", encode(Reward.BEFORE_BAGS.get(Tier.NETHERITE)));
+            rewards.add(
+                    "nether_star",
+                    JsonParser.parseString("[{\"item\": \"stick\", \"min\": 1, \"max\": 1}]"));
+            var file =
+                    file(
+                            "{\"config_version\": "
+                                    + version
+                                    + ", \"minibosses\": {\"group\": {\"max_extra_players\": 2,"
+                                    + " \"reward_min_damage_percent\": 10.0}}, \"rewards\": "
+                                    + rewards
+                                    + "}");
+            assertTrue(file.load());
+            AffixConfig config = file.get();
+            assertEquals(CURRENT, config.version());
+            assertEquals(2, config.minibosses().group().maxExtraPlayers());
+            assertEquals(
+                    AffixConfig.DEFAULT.rewards().get(Tier.NETHERITE),
+                    config.rewards().get(Tier.NETHERITE));
+            assertEquals(1, config.rewards().get(Tier.NETHER_STAR).size(), "the owner's own");
+            assertFalse(
+                    Files.readString(dir.resolve("test.json"))
+                            .contains("reward_min_damage_percent"));
+        }
+    }
+
+    /** Before version 14 it was off. An owner's own number stays. */
+    @Test
+    void anOlderFileGetsTheHealthForGroups() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 13, "minibosses": {"group": {
+                          "health_percent_per_extra_player": 0.0,
+                          "threshold_percent_per_extra_player": 60.0,
+                          "combat_health_percent_per_extra_player": 175.0}}}\
+                        """);
+        assertTrue(file.load());
+        GroupRules rules = file.get().minibosses().group();
+        assertEquals(GroupRules.DEFAULT.health(false), rules.health(false));
+        assertEquals(50, rules.health(false));
+        assertEquals(50, rules.thresholdPerExtraPlayer());
+        assertEquals(175, rules.health(true));
+    }
+
+    /** Since version 15 it counts for swings only. An owner's own number stays. */
+    @Test
+    void anOlderFileGetsTheHealthAgainstSwings() throws IOException {
+        String older =
+                """
+                {"config_version": 14, "tiers": {"nether_star": {"combat_health_percent": %s}}}\
+                """;
+        for (double[] change : new double[][] {{25, 55}, {40, 40}}) {
+            var file = file(older.formatted(change[0]));
+            assertTrue(file.load());
+            assertEquals(change[1], file.get().tiers().miniboss(Tier.NETHER_STAR).combatHealth());
         }
     }
 
@@ -345,11 +413,17 @@ class AffixConfigTest {
                         .getAsJsonObject()
                         .deepCopy();
         json.addProperty("config_version", 2);
+        Reward.BEFORE_BAGS.forEach((tier, rewards) ->
+                json.getAsJsonObject("rewards").add(tier.getSerializedName(), encode(rewards)));
         for (var tier : json.getAsJsonObject("rewards").entrySet()) {
             var entries = tier.getValue().getAsJsonArray();
             entries.remove(entries.size() - 1);
         }
         return json;
+    }
+
+    private static JsonElement encode(List<Reward> rewards) {
+        return Reward.CODEC.listOf().encodeStart(JsonOps.INSTANCE, rewards).getOrThrow();
     }
 
     private AffixConfig loadVersionTwo(JsonObject json) throws IOException {
@@ -381,7 +455,9 @@ class AffixConfigTest {
         assertEquals(5, rewards.size());
         assertEquals(5, ((Reward.Item) rewards.get(0)).max());
         assertEquals("mymod:relic", ((Reward.Item) rewards.get(3)).item().toString());
-        assertEquals(Reward.WEAPONS.get(Tier.NETHER_STAR), rewards.get(4));
+        // A list the owner changed gets the weapon as it was, not the one that shares with the
+        // bags.
+        assertEquals(Reward.BEFORE_BAGS.get(Tier.NETHER_STAR).getLast(), rewards.get(4));
         for (Tier tier : List.of(Tier.IRON, Tier.DIAMOND, Tier.NETHERITE)) {
             assertEquals(AffixConfig.DEFAULT.rewards().get(tier), config.rewards().get(tier));
         }
@@ -453,15 +529,57 @@ class AffixConfigTest {
         assertEquals(1, config.rewards().get(Tier.NETHER_STAR).size());
     }
 
+    /** The steps from 1 to 5 that a weapon was asked for by until version 14. */
+    @Test
+    void anOlderFileAsksForWeaponsByScore() throws IOException {
+        JsonObject json =
+                JsonParser.parseString(Files.readString(Path.of("../../../sample-config.json")))
+                        .getAsJsonObject();
+        json.addProperty("config_version", 14);
+        var steps =
+                Map.of(
+                        "iron",
+                        "[1, 2]",
+                        "diamond",
+                        "[2, 3]",
+                        "netherite",
+                        "[3, 4]",
+                        "nether_star",
+                        "[4, 5]");
+        steps.forEach((tier, asked) -> {
+            JsonArray list = json.getAsJsonObject("rewards").getAsJsonArray(tier);
+            JsonObject weapon =
+                    list.get(list.size() - 1).getAsJsonObject().getAsJsonObject("weapon");
+            weapon.remove("score");
+            weapon.add("tiers", JsonParser.parseString(asked));
+        });
+        // One the owner chose.
+        json.getAsJsonObject("rewards")
+                .add(
+                        "gold",
+                        JsonParser.parseString(
+                                "[{\"weapon\": {\"tiers\": [5, 5]}, \"chance\": 0.5}]"));
+        var file = file(json.toString());
+        assertTrue(file.load());
+        for (String tier : steps.keySet()) {
+            Tier of = Tier.valueOf(tier.toUpperCase(Locale.ROOT));
+            assertEquals(AffixConfig.DEFAULT.rewards().get(of), file.get().rewards().get(of));
+        }
+        var gold = (Reward.Weapon) file.get().rewards().get(Tier.GOLD).getFirst();
+        assertEquals(ScoreRange.old(5, 5), gold.weapon().score());
+        assertEquals(0.5, gold.chance());
+    }
+
     @Test
     void wrongWeaponEntriesAreRefused() throws IOException {
         for (String entry :
                 List.of(
-                        "{\"weapon\": {\"tiers\": [5, 4]}}",
-                        "{\"weapon\": {\"tiers\": [4]}}",
-                        "{\"weapon\": {\"tiers\": [4, 6]}}",
-                        "{\"weapon\": {\"tiers\": [4, 5], \"type\": \"Not An Id\"}}",
-                        "{\"weapon\": {\"tiers\": [4, 5]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
+                        "{\"weapon\": {\"score\": [265, 170]}}",
+                        "{\"weapon\": {\"score\": [170]}}",
+                        "{\"weapon\": {\"score\": [170, 1001]}}",
+                        "{\"weapon\": {\"tiers\": [4, 5]}}",
+                        "{\"weapon\": {\"score\": [170, 265], \"type\": \"Not An Id\"}}",
+                        "{\"weapon\": {\"score\": [170, 265]}, \"item\": \"stick\", \"min\": 1, \"max\": 1}")) {
             var file =
                     file(
                             "{\"config_version\": "

@@ -1,6 +1,7 @@
 {
   "items": "#c:gems/lapis",
   "family": "slop_core:arcane",
+  "level": 6,
   "durability": 1200,
   "color": "#3F63C8",
   "swap_cost": 4,

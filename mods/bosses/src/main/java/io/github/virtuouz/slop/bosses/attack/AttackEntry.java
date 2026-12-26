@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.attack;
 
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -21,6 +22,14 @@ import java.util.Set;
  * @param first before all others, and without waiting for the pause
  * @param alone never beside another
  * @param pause after it, or -1 for the phase's
+ * @param mustCome as {@code atLatest}, but only others count that came while it could have, too; 0
+ *     for never
+ * @param growsTo how many times its weight counts once it is nearly due. It gets there evenly
+ * @param considers what speaks for it
+ * @param off it never comes by itself, only by command
+ * @param during the attack that has to be {@link Attack#open open} for it, or empty. What that one
+ *     has of the boss is no obstacle, {@code firstAfter} counts from its opening, and this one ends
+ *     with it
  */
 public record AttackEntry(
         String name,
@@ -44,7 +53,12 @@ public record AttackEntry(
         boolean first,
         boolean alone,
         Set<String> neverWith,
-        int pause) {
+        int pause,
+        int mustCome,
+        double growsTo,
+        List<Consideration> considers,
+        boolean off,
+        String during) {
     /** The last phase, whatever its number. */
     public static final int LAST = 1000;
 
@@ -52,8 +66,17 @@ public record AttackEntry(
         return phase >= Math.min(fromPhase, last) && phase <= toPhase;
     }
 
+    boolean isGuest() {
+        return !during.isEmpty();
+    }
+
     boolean forPlayers(int players) {
         return players >= fewest && players <= most;
+    }
+
+    /** Its weight isn't always the same. */
+    boolean isWeighed() {
+        return growsTo != 1 || !considers.isEmpty();
     }
 
     boolean excludes(AttackEntry other) {

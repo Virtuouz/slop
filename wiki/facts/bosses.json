@@ -310,186 +310,10 @@
     }
   },
   "config": {
-    "doom": {
-      "pause_seconds": 60.0,
-      "height": 30.0,
-      "distance": 24.0,
-      "beam_seconds": 12.0,
-      "hits_per_hand": 5,
-      "one_hand_strength": 0.6666666666666666,
-      "warning_seconds": 3.0
-    },
-    "lightning": {
-      "volley_pause_seconds": 6.0,
-      "gap_seconds": 0.6,
-      "lead": 1.0,
-      "volley": 3,
-      "volley_phase": 1,
-      "warning_seconds": 0.8,
-      "width": 2.5,
-      "damage": 9.0,
-      "pause_seconds": 4.0
-    },
     "bula": {
       "hours_between": 25.0,
       "nearest": 72.0,
       "days_he_stays": 1.0
-    },
-    "group": {
-      "reward_min_damage_percent": 10.0,
-      "calm_seconds": 30.0,
-      "calm_heal_percent_per_second": 5.0,
-      "health_percent_per_extra_player": 50.0,
-      "combat_health_percent_per_extra_player": 75.0,
-      "max_extra_players": 4
-    },
-    "bosses": {
-      "ondine": {
-        "bar_range": 64.0,
-        "aggro_range": 32.0,
-        "calm_range": 64.0,
-        "death_seconds": 3.0,
-        "stagger_bar": 250.0,
-        "xp": 500,
-        "weapon_min_tier": 4,
-        "weapon_max_tier": 5,
-        "phase_health": [
-          0.66,
-          0.33
-        ],
-        "weak_seconds": 6.0,
-        "weak_damage_multiplier": 1.5,
-        "weak_min_gap_seconds": 25.0,
-        "health": 700.0,
-        "armor": 6.0,
-        "scale": 1.0,
-        "arrival_seconds": 2.5
-      },
-      "frater": {
-        "bar_range": 48.0,
-        "aggro_range": 32.0,
-        "calm_range": 64.0,
-        "death_seconds": 3.5,
-        "stagger_bar": 150.0,
-        "xp": 150,
-        "weapon_min_tier": 3,
-        "weapon_max_tier": 4,
-        "phase_health": [
-          0.5
-        ],
-        "weak_seconds": 6.0,
-        "weak_damage_multiplier": 1.5,
-        "weak_min_gap_seconds": 25.0,
-        "health": 300.0,
-        "armor": 4.0,
-        "scale": 1.0,
-        "arrival_seconds": 2.5
-      },
-      "bula": {
-        "bar_range": 64.0,
-        "aggro_range": 32.0,
-        "calm_range": 64.0,
-        "death_seconds": 3.4,
-        "stagger_bar": 250.0,
-        "xp": 500,
-        "weapon_min_tier": 4,
-        "weapon_max_tier": 5,
-        "phase_health": [
-          0.66,
-          0.33
-        ],
-        "weak_seconds": 8.0,
-        "weak_damage_multiplier": 1.75,
-        "weak_min_gap_seconds": 25.0,
-        "health": 2400.0,
-        "armor": 6.0,
-        "scale": 1.0,
-        "arrival_seconds": 4.2
-      },
-      "placeholder": {
-        "bar_range": 48.0,
-        "aggro_range": 32.0,
-        "calm_range": 64.0,
-        "death_seconds": 1.0,
-        "stagger_bar": 150.0,
-        "xp": 0,
-        "weapon_min_tier": 0,
-        "weapon_max_tier": 0,
-        "phase_health": [
-          0.66,
-          0.33
-        ],
-        "weak_seconds": 6.0,
-        "weak_damage_multiplier": 1.5,
-        "weak_min_gap_seconds": 25.0,
-        "health": 200.0,
-        "armor": 0.0,
-        "scale": 1.0,
-        "arrival_seconds": 2.5
-      },
-      "aveline": {
-        "bar_range": 48.0,
-        "aggro_range": 32.0,
-        "calm_range": 64.0,
-        "death_seconds": 3.0,
-        "stagger_bar": 250.0,
-        "xp": 500,
-        "weapon_min_tier": 4,
-        "weapon_max_tier": 5,
-        "phase_health": [
-          0.66,
-          0.33
-        ],
-        "weak_seconds": 6.0,
-        "weak_damage_multiplier": 1.5,
-        "weak_min_gap_seconds": 25.0,
-        "health": 600.0,
-        "armor": 8.0,
-        "scale": 1.0,
-        "arrival_seconds": 2.5
-      },
-      "morwenna": {
-        "bar_range": 48.0,
-        "aggro_range": 32.0,
-        "calm_range": 64.0,
-        "death_seconds": 3.4,
-        "stagger_bar": 250.0,
-        "xp": 500,
-        "weapon_min_tier": 4,
-        "weapon_max_tier": 5,
-        "phase_health": [
-          0.66,
-          0.33
-        ],
-        "weak_seconds": 6.0,
-        "weak_damage_multiplier": 1.5,
-        "weak_min_gap_seconds": 25.0,
-        "health": 800.0,
-        "armor": 8.0,
-        "scale": 1.0,
-        "arrival_seconds": 2.5
-      },
-      "celophane": {
-        "bar_range": 128.0,
-        "aggro_range": 64.0,
-        "calm_range": 128.0,
-        "death_seconds": 1.0,
-        "stagger_bar": 250.0,
-        "xp": 500,
-        "weapon_min_tier": 4,
-        "weapon_max_tier": 5,
-        "phase_health": [
-          0.66,
-          0.3
-        ],
-        "weak_seconds": 6.0,
-        "weak_damage_multiplier": 1.5,
-        "weak_min_gap_seconds": 25.0,
-        "health": 1500.0,
-        "armor": 10.0,
-        "scale": 1.0,
-        "arrival_seconds": 2.5
-      }
     },
     "followers": {
       "morwenna": {
@@ -544,6 +368,177 @@
         "return_seconds": 8.0,
         "count": 1,
         "health": 20.0
+      }
+    },
+    "config_version": 3,
+    "group": {
+      "max_extra_players": 4,
+      "calm_seconds": 30.0,
+      "calm_heal_percent_per_second": 5.0,
+      "health_percent_per_extra_player": 50.0,
+      "combat_health_percent_per_extra_player": 50.0
+    },
+    "weapon_drop_percent": 40.0,
+    "bosses": {
+      "ondine": {
+        "bar_range": 64.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.0,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 250.0,
+        "xp": 500,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
+        "arrival_seconds": 2.5,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "health": 700.0,
+        "armor": 6.0,
+        "scale": 1.0
+      },
+      "frater": {
+        "bar_range": 48.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.5,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 150.0,
+        "xp": 150,
+        "weapon_score": [
+          145.0,
+          210.0
+        ],
+        "arrival_seconds": 2.5,
+        "phase_health": [
+          0.5
+        ],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "health": 300.0,
+        "armor": 4.0,
+        "scale": 1.0
+      },
+      "bula": {
+        "bar_range": 64.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 250.0,
+        "xp": 500,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
+        "arrival_seconds": 4.2,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "weak_seconds": 8.0,
+        "weak_damage_multiplier": 1.75,
+        "health": 2400.0,
+        "armor": 6.0,
+        "scale": 1.0
+      },
+      "placeholder": {
+        "bar_range": 48.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 1.0,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 150.0,
+        "xp": 0,
+        "weapon_score": [
+          0.0,
+          0.0
+        ],
+        "arrival_seconds": 2.5,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "health": 200.0,
+        "armor": 0.0,
+        "scale": 1.0
+      },
+      "aveline": {
+        "bar_range": 48.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.0,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 250.0,
+        "xp": 500,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
+        "arrival_seconds": 2.5,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "health": 600.0,
+        "armor": 8.0,
+        "scale": 1.0
+      },
+      "morwenna": {
+        "bar_range": 48.0,
+        "aggro_range": 32.0,
+        "calm_range": 64.0,
+        "death_seconds": 3.4,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 250.0,
+        "xp": 500,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
+        "arrival_seconds": 2.5,
+        "phase_health": [
+          0.66,
+          0.33
+        ],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "health": 800.0,
+        "armor": 8.0,
+        "scale": 1.0
+      },
+      "celophane": {
+        "bar_range": 128.0,
+        "aggro_range": 64.0,
+        "calm_range": 128.0,
+        "death_seconds": 1.0,
+        "weak_min_gap_seconds": 25.0,
+        "stagger_bar": 250.0,
+        "xp": 500,
+        "weapon_score": [
+          170.0,
+          265.0
+        ],
+        "arrival_seconds": 2.5,
+        "phase_health": [
+          0.66,
+          0.3
+        ],
+        "weak_seconds": 6.0,
+        "weak_damage_multiplier": 1.5,
+        "health": 1500.0,
+        "armor": 10.0,
+        "scale": 1.0
       }
     }
   }

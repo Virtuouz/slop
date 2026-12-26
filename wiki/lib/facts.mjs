@@ -7,12 +7,11 @@ import { readJson } from './models.mjs';
 export const TIERS = ['leather', 'gold', 'iron', 'diamond', 'netherite', 'nether_star'];
 export const isBoss = tier => tier === 'netherite' || tier === 'nether_star';
 // Settings of bosses whose group isn't named after the boss.
-const OWNERS = { doom: 'celophane', lightning: 'celophane' };
+const OWNERS = {};
 // What `<move>_damage` means: a share of the mob's melee hit, or points of damage. Points are seldom
 // this small, so a small number has to be in one of the two lists.
 const MELEE = new Set(['cleave', 'swipe', 'veil', 'rift_step', 'slash', 'snare_leap', 'ceiling_drop', 'lunge', 'headbutt', 'grave_slam']);
 const POINTS = new Set(['silk_strand', 'rusted_halo', 'smoke_step', 'lantern_thread']);
-export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 
 export const words = id => id.replace(/^.*:/, '').split(/[_/]/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 const capital = s => s[0].toUpperCase() + s.slice(1);
@@ -67,7 +66,7 @@ export function readFacts(root, problems) {
   const own = new Map(Object.keys(bosses.bosses).map(id => [id, { id, name: name(`entity.slop_bosses.${id}`), looks: bosses.bosses[id].looks, followers: [], abilities: new Map() }]));
   for (const [id, f] of Object.entries(bosses.followers)) own.get(f.boss).followers.push({ id, name: name(`entity.slop_bosses.${id}`), looks: f.looks });
   for (const [group, settings] of Object.entries(bosses.config)) {
-    if (['group', 'bosses', 'followers', 'bula'].includes(group)) continue; // `bula` is how he wanders, no attack
+    if (['config_version', 'weapon_drop_percent', 'group', 'bosses', 'followers', 'bula'].includes(group)) continue; // `bula` is how he wanders, no attack
     const owner = own.get(OWNERS[group] || group);
     if (!owner) problems.add('wiki/lib/facts.mjs', `config/slop_bosses.json has a new group "${group}". Say in OWNERS which boss it belongs to`);
     else if (OWNERS[group]) owner.abilities.set(group, settings);
@@ -77,13 +76,14 @@ export function readFacts(root, problems) {
   for (const b of own.values()) {
     const fight = boss(`src/main/resources/data/slop_bosses/boss_fight/${b.id}.json`);
     if (!fs.existsSync(fight)) continue;
-    const { attacks, pairs = {}, boss: numbers } = readJson(fight), paired = new Set(Object.values(pairs).flatMap(p => [p.first, p.then]));
-    for (const [id, x] of Object.entries(attacks)) if (x.weight || x.first || x.at_latest_after || paired.has(id)) b.abilities.set(id, x.settings);
-    b.numbers = numbers;
+    const { attacks, pairs = {}, phases, boss: numbers } = readJson(fight), paired = new Set(Object.values(pairs).flatMap(p => [p.first, p.then]));
+    for (const [id, x] of Object.entries(attacks)) if (!x.off && (x.weight || x.first || x.at_latest_after || paired.has(id))) b.abilities.set(id, x.settings);
+    b.numbers = { ...numbers, phases };
   }
   for (const b of own.values()) {
     b.settings = bosses.config.bosses[b.id];
     b.loot = lootTable(readJson(boss(`src/main/resources/data/slop_bosses/loot_table/entities/${b.id}.json`)));
+    b.bag = bagLoot(boss('src/main/resources/data/slop_bosses'), b.id);
     const gate = boss(`src/main/resources/data/slop_bosses/slop_gate/spawn/${b.id}.json`);
     if (fs.existsSync(gate)) b.gate = { ...readJson(gate).opens_when, hint: name(`gate.slop_bosses.${b.id}`) };
   }
@@ -102,16 +102,34 @@ export function readFacts(root, problems) {
     items.set(id, { kind: 'Named weapon', name: name(`named.slop_weapons.${id}`), quote: lang[`named.slop_weapons.${id}.lore`] });
   }
 
+  // Every tier with a bag has one of its name.
+  const bags = Object.fromEntries(['netherite', 'nether_star'].map(tier => [tier, bagLoot(at('mods/mob-affixes/src/main/resources/data/slop_mob_affixes'), tier)]));
+  items.set('sky_shard', { kind: 'Key', name: name('item.slop_bosses.sky_shard') });
+
   const mods = ['core', ...fs.readdirSync(at('mods')).filter(m => fs.existsSync(at('mods', m, 'build.gradle'))).sort()];
-  return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, armor: readArmor(root, lang), mods };
+  return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, bags, armor: readArmor(root, lang), mods };
 }
 
-function lootTable(json) {
-  return json.pools.flatMap(pool => pool.entries.map(e => {
-    const count = (e.functions || []).find(f => f.function === 'minecraft:set_count')?.count ?? 1;
-    return { name: words(e.name), count: typeof count === 'number' ? `${count}` : `${count.min} to ${count.max}` };
-  }));
+/** What a loot table gives, a sentence for each thing, with its chance if it isn't certain. */
+export function lootTable(json) {
+  return json.pools.flatMap(pool => {
+    const drawn = (pool.conditions || []).find(c => c.condition === 'minecraft:random_chance')?.chance ?? 1;
+    const all = pool.entries.reduce((sum, e) => sum + (e.weight ?? 1), 0);
+    return pool.entries.filter(e => e.type !== 'minecraft:empty').map(e => {
+      const does = name => (e.functions || []).find(f => f.function === `minecraft:${name}`);
+      const count = does('set_count')?.count ?? 1, level = does('enchant_with_levels')?.levels;
+      const what = `${typeof count === 'number' ? count : `${count.min} to ${count.max}`} ${level ? `Enchanted Book, as from an enchanting table at level ${level}` : words(e.name)}`;
+      return what + often(drawn * (e.weight ?? 1) / all);
+    });
+  });
 }
+/** What a loot bag holds: its loot table, and the gear that its kind asks for. */
+function bagLoot(data, id) {
+  const { gear } = readJson(path.join(data, 'slop_loot_bag', `${id}.json`));
+  const weapon = gear && `A weapon, with Slop Weapons${often(gear.chance)}`;
+  return [...lootTable(readJson(path.join(data, 'loot_table/bags', `${id}.json`))), weapon].filter(Boolean);
+}
+const often = chance => (chance < 1 ? `, ${+(chance * 100).toFixed(2)}% of the time` : '');
 
 /**
  * The rewards of a tier as sentences.
@@ -119,17 +137,17 @@ function lootTable(json) {
  */
 export function rewards(facts, tier, title, hidden) {
   return (facts.config.rewards[tier] || []).map(r => {
-    const chance = r.chance != null && r.chance < 1 ? `, ${+(r.chance * 100).toFixed(2)}% of the time` : '';
+    const chance = often(r.chance ?? 1);
     if (r.weapon) {
-      const [a, b] = r.weapon.tiers, n = r.weapon.named;
+      const n = r.weapon.named;
       const special = n && title && n.boss === title.id && !hidden(n.id.replace(/^.*:/, '')) ? `. ${+(n.chance * 100).toFixed(2)}% of these are ${facts.lang[`named.slop_weapons.${n.id.replace(/^.*:/, '')}`]}` : '';
-      return `A weapon of tier ${ROMAN[a]} to ${ROMAN[b]}, with Slop Weapons${chance}${special}`;
+      return `A weapon, with Slop Weapons${chance}${special}`;
     }
     const count = r.min === r.max ? r.min : `${r.min} to ${r.max}`;
     return `${count} ${r.enchant_level ? `Enchanted Book, as from an enchanting table at level ${r.enchant_level}` : words(r.item)}${chance}`;
   });
 }
-export const weaponTiers = s => (s.weapon_max_tier ? `A weapon of tier ${ROMAN[s.weapon_min_tier]} to ${ROMAN[s.weapon_max_tier]}, with Slop Weapons` : null);
+export const bossWeapon = (s, percent) => (s.weapon_score[1] ? `A weapon, with Slop Weapons${often(percent / 100)}` : null);
 
 /**
  * Finds a number for a text: `damage` under `cleave` is `cleave_damage`. Distances and warnings of

@@ -46,13 +46,15 @@ public final class WikiFactsGameTest implements FabricGameTest {
         for (ConfigFile<?> file : ConfigFile.all()) {
             files.put(file.modId(), file.defaults());
         }
-        // These two stand alone, without the core's settings files.
+        // These stand alone, without the core's settings files.
         Path folder = Files.createTempDirectory("slop-wiki");
         Path poi = folder.resolve("slop_poi.json");
+        Path biomes = folder.resolve("slop_biomes.json");
         Path tooltips = folder.resolve("slop_tooltips.json");
         io.github.virtuouz.slop.poi.impl.Settings.load(poi);
+        io.github.virtuouz.slop.biomes.Settings.load(biomes);
         io.github.virtuouz.slop.tooltips.impl.Settings.load(tooltips);
-        for (Path file : List.of(poi, tooltips)) {
+        for (Path file : List.of(poi, biomes, tooltips)) {
             String name = file.getFileName().toString().replace(".json", "");
             files.put(name, JsonParser.parseString(Files.readString(file)));
             Files.delete(file);

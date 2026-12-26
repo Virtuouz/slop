@@ -1,0 +1,13 @@
+{
+  "sigil": "slop_magic:tide",
+  "kind": "buff",
+  "color": "#B79CFF",
+  "cooldown": 30,
+  "action": {
+    "type": "boost",
+    "effects": [
+      { "effect": "minecraft:absorption", "level": 2, "seconds": 20 },
+      { "effect": "minecraft:resistance", "level": 1, "seconds": 12 }
+    ]
+  }
+}

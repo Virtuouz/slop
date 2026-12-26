@@ -13,6 +13,7 @@
       "io.github.virtuouz.slop.core.test.SlopCommandGameTest",
       "io.github.virtuouz.slop.core.test.FactGameTest",
       "io.github.virtuouz.slop.core.test.GateGameTest",
+      "io.github.virtuouz.slop.core.test.DownedGameTest",
       "io.github.virtuouz.slop.core.test.DragonMemoryGameTest",
       "io.github.virtuouz.slop.core.test.SharedInterfaceGameTest",
       "io.github.virtuouz.slop.core.test.PerfGameTest",
@@ -23,7 +24,10 @@
       "io.github.virtuouz.slop.core.test.FreeEffectGameTest",
       "io.github.virtuouz.slop.core.test.JumpsGameTest",
       "io.github.virtuouz.slop.core.test.MayMoveGameTest",
-      "io.github.virtuouz.slop.core.test.BenchGameTest"
+      "io.github.virtuouz.slop.core.test.BenchGameTest",
+      "io.github.virtuouz.slop.core.test.LootBagGameTest",
+      "io.github.virtuouz.slop.core.test.RollStrikesGameTest",
+      "io.github.virtuouz.slop.core.test.HitPausesGameTest"
     ]
   },
   "mixins": ["slop_core_test.mixins.json"]

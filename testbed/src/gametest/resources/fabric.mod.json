@@ -13,6 +13,7 @@
       "io.github.virtuouz.slop.testbed.SwingBodyGameTest",
       "io.github.virtuouz.slop.testbed.WeaponRewardGameTest",
       "io.github.virtuouz.slop.testbed.RollBossGameTest",
+      "io.github.virtuouz.slop.testbed.BossTrimRollGameTest",
       "io.github.virtuouz.slop.testbed.BalanceGameTest",
       "io.github.virtuouz.slop.testbed.StaggerBossGameTest",
       "io.github.virtuouz.slop.testbed.DualWieldBothGameTest",
@@ -22,9 +23,14 @@
       "io.github.virtuouz.slop.core.api.config.WikiFactsGameTest",
       "io.github.virtuouz.slop.testbed.WorldOrderGameTest",
       "io.github.virtuouz.slop.testbed.ArmorTogetherGameTest",
+      "io.github.virtuouz.slop.testbed.DownedTogetherGameTest",
       "io.github.virtuouz.slop.testbed.ArmorWeightGameTest",
       "io.github.virtuouz.slop.testbed.MaterialBlockGameTest",
       "io.github.virtuouz.slop.testbed.BenchesTogetherGameTest",
-      "io.github.virtuouz.slop.testbed.WeightFightGameTest"]
+      "io.github.virtuouz.slop.testbed.WeightFightGameTest",
+      "io.github.virtuouz.slop.testbed.MagicRollGameTest",
+      "io.github.virtuouz.slop.testbed.CalledTogetherGameTest",
+      "io.github.virtuouz.slop.testbed.NoGearTierGameTest",
+      "io.github.virtuouz.slop.testbed.SavedGearGameTest"]
   }
 }

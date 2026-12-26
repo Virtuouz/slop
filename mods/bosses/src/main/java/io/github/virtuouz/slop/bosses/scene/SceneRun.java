@@ -287,6 +287,7 @@ public final class SceneRun {
         watchers.forEach(player -> SceneMessages.send(player, message));
         watchers.clear();
         storage.setDirty();
+        Scenes.ENDED.invoker().ended(level, this, reason);
     }
 
     CompoundTag save() {

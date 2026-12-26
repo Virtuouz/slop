@@ -1,0 +1,6 @@
+{
+  "loot_table": "slop_bosses:bags/frater",
+  "name": { "translate": "item.slop_bosses.loot_bag.frater", "fallback": "Spoils of Frater 474" },
+  "color": "#C8323C",
+  "gear": { "chance": 0.6, "score": [145, 210] }
+}

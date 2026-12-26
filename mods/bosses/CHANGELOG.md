@@ -4,7 +4,29 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- `weapon_score` in the settings says how good a boss's weapon is, in place of `weapon_min_tier` and
+  `weapon_max_tier`. Your file is moved over (version 3). Needs Slop Core 0.34.0.
+- For what is to come: a boss can have several lives and change its form in the middle of a fight, all of it in
+  data files (`boss_lives`). No boss does yet but the placeholder, with `/slop_bosses lives
+  slop_bosses:trial`. Needs Slop Core 0.31.0, and players need the same version as the server.
+- With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
+  until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
+  possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
+- Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
+  material. Needs Slop Core 0.30.0.
+- An armor trim for each of the six bosses, with a smithing template that can be copied for six diamonds and a
+  netherite ingot. One in four of a boss's loot bags holds its template. With Slop Armor each does something.
+- Bosses can call creatures into their fight: in waves, out of a portal that players can destroy or out of
+  the ground. What comes, how it moves and what it does are data files. The placeholder boss shows it;
+  no other boss does it yet. Each further player adds 50% to a wave and to a portal's health. New commands `/slop_bosses called` and `called end`. Needs Slop Core 0.29.0.
 - A creative tab with a spawn egg for each boss.
+- A boss drops one set of loot, for whoever takes it, and everyone who took part gets a loot bag of their
+  own. What is in it is luck. This replaces the set of drops for everyone with 10% of the damage
+  (`reward_min_damage_percent`), which is taken out of older configs. New setting `weapon_drop_percent`.
+  Needs Slop Core 0.28.0.
+- On every boss the blows of several players all count. Before, one player's hit blocked everybody's
+  for half a second. Each further player adds 50% health to a boss, to Bula and with Slop Combat too.
+  Config version 2: a file that still has 75 there with Slop Combat gets 50.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as
   Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.
@@ -13,11 +35,19 @@ Frater 474 and Bula have their models.
   Dragon. A player who is near learns why. Data packs can change it.
 - `/slop_bosses spawn <boss>` summons one: Aveline, Morwenna, Celophane, Ondine, Frater 474 or Bula.
 - What they share: an arrival in which they can't be hurt, phases, a weak state, a boss bar, more
-  health for a group, a set of drops for everyone who did enough damage, no despawning, and the way
+  health for a group, no despawning, and the way
   back to their place when nobody is left. A fight goes on after a restart.
 - Frater 474 has his look, with his two shadow brothers. His attacks are still to come.
 - Celophane casts quick lightning: a ring warns while her hand rises from below, then a bolt strikes. Later
   she conducts rows of them with both hands. No fire, no block damage.
+- Celophane moves with the same calm grace in everything she does: how she changes phase, raises her hands for
+  Doom, loses them and falls, opens her face for the beam, and turns from a hit. No move of hers breaks off
+  into the next any more.
+- Celophane's fight is a data file now, as Morwenna's: `data/slop_bosses/boss_fight/celophane.json`. She plays
+  as before, and what owners changed under `doom` and `lightning` in `config/slop_bosses.json` still counts.
+  New choices, off as she comes: blades count against her hands, and Doom kills after a time.
+- For makers of fights: attacks that come during another, parts of the body as targets with hits of their own,
+  and `off` to switch an attack off.
 - Bula has his model, twenty blocks tall. He hovers and wanders, comes down to the ground in his
   weak state, and has the animations for his staff, throw, binding and possession, which the fight
   will use.
@@ -31,6 +61,11 @@ Frater 474 and Bula have their models.
   which attacks it has, when each comes and how hard it hits. Data packs can change parts of it, and
   so can a server's owner in `config/slop_bosses/fights/<boss>.json`. Operators are told in the game
   about a file with a mistake.
+- A boss's file can say what speaks for an attack: how near and how close together players are, their health, who
+  heals, shoots, hides or is down, lost followers, the space around it. The best move is then likely, never
+  certain, and one that waits gets likelier until it must come. Attacks and scenes can belong to a share of
+  the boss's health, once or again and again, and phases can start anywhere. `/slop_bosses attacks why` tells the
+  reasons. No boss of ours uses it yet, so all fights are as before.
 - Morwenna is on that engine too, and fights as before. Her numbers moved from `config/slop_bosses.json` to
   her own file; what an owner had changed there still counts.
 - `/slop_bosses move <attack>` starts an attack, and `/slop_bosses attacks` says what a boss could do
@@ -60,6 +95,11 @@ Frater 474 and Bula have their models.
   hole and opens, and a beam 64 blocks wide falls out of it over most of the End's main island. It
   clears what players built there, chests included. The shadows of the obsidian towers and the
   island's rim are safe. Then she comes down. `config/slop_bosses_arrival.json` switches it off.
+- A shard of the sky calls Celophane back: used twice on the End's exit portal, after a warning to
+  everyone on the island. One lies there after her first visit, also in worlds whose dragon died long
+  ago, she leaves one when she is defeated, and the one that was used comes back after a lost fight. After a
+  won one she rests for a day of the game: `celophane_pause_days` in `config/slop_bosses_arrival.json`.
+- When nobody who fought her is left, Celophane goes back behind the sky if she came by herself or was called.
 - Scenes, for entrances: `/slop_bosses scene` and data pack files.
 - A sky that breaks like glass, as a scene step, from code and with `/slop_bosses sky`. The clouds
   fade away while it is broken. The scene `slop_bosses:sky_break` shows it.

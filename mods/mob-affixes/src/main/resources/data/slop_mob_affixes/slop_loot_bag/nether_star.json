@@ -1,0 +1,6 @@
+{
+  "loot_table": "slop_mob_affixes:bags/nether_star",
+  "name": { "translate": "item.slop_mob_affixes.loot_bag.nether_star", "fallback": "Nether Star Spoils" },
+  "color": "#E8E4C8",
+  "gear": { "chance": 0.6, "score": [170, 265] }
+}
