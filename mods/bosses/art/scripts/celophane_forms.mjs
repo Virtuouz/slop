@@ -136,6 +136,13 @@ function figure(m,core,rim,slim=0,legs=true){const q=P=>P.map(([y,w,d,...r])=>[y
  if(!legs)return;
  m.limb('body',l([[-4.6,108,0,12.6],[-6.4,90,-1,11],[-6.4,70,-3,7.8]]),4,core,rim);m.limb('body',l([[-6.4,70,-3,7.8],[-5.8,57,0,8],[-4.6,42,3,5],[-3.8,28,4,3.4]]),4,core,rim);m.limb('body',l([[-3.8,28,4,3.8],[-3.6,20,1.6,3.8],[-3.4,11,.6,1.4]]),2,core,rim);
  m.limb('body',l([[6,108,0,12.6],[11.5,95,-9,11],[16,82,-20,7.8]]),4,core,rim);m.limb('body',l([[16,82,-20,7.8],[13,71,-14,8],[8,57,-7,5],[4.6,45,-2,3.4]]),4,core,rim);m.limb('body',l([[4.6,45,-2,3.8],[2.4,37,-4,3.8],[.6,29,-6,1.4]]),2,core,rim)}
+/** The same woman with the hips of the third form: a waist, hips, and thighs that start from their full width. One knee is raised. */
+function woman(m,core,rim){
+ m.layers('body',[[88.5,2,6,-.6,0],[91.5,10,11,-.2,.3],[95,23,17,.2,.9],[99,30.4,20.2,.4,1.4],[104,33,21,.5,1.6],[110,29.6,18.2,.7,1.3],[117,22.4,14,.7,.3],[125.5,14.8,10,.3,-.7],[133,14.2,9.7,-.2,-1.1],[140,17,11.2,-.4,-1],[147,20.2,12,-.4,-.6],[153,22,10,0,0],[158,13,8,0,.4],[160.5,7,6.5,0,.2]],15,core,rim);
+ m.limb('body',[[0,159,0,6],[0,166,-.4,5.4],[0,173,-1,5.8]],2,core,rim);
+ for(const s of[-1,1])m.limb('body',[[s*4,157,0,7.4],[s*12,155.4,0,8],[s*19,152,0,7]],2,core,rim);
+ m.limb('body',[[-8.4,101,1,15.4],[-8.4,86,-.8,12.8],[-7.2,70,-2.6,8.8]],4,core,rim);m.limb('body',[[-7.2,70,-2.6,9.2],[-6.4,57,.4,8.8],[-4.8,42,3,5.4],[-3.8,28,4,3.6]],4,core,rim);m.limb('body',[[-3.8,28,4,3.8],[-3.6,20,1.6,3.8],[-3.4,11,.6,1.4]],2,core,rim);
+ m.limb('body',[[8.6,102,.6,16.2],[14,93,-11,13.4],[17.6,83,-23.5,8.8]],4,core,rim);m.limb('body',[[17.6,83,-23.5,8.8],[14.4,71,-16.5,8.8],[8.6,57,-9,5.4],[5,45,-3.6,3.6]],4,core,rim);m.limb('body',[[5,45,-3.6,3.8],[2.8,37,-5.4,3.8],[1,29,-7.4,1.4]],2,core,rim)}
 const arm=(m,U,L,core,rim)=>{m.limb('body',U,3,core,rim);m.limb('body',L,3,core,rim)};
 /** The city that was her crown, broken loose: its towers hang round the head, farther out than they stood. */
 const tower=(f,W,H)=>(x,y)=>{if(f=='up'||f=='down')return[...mix(GOLD,SUN,.3),.9];const e=Math.min(x,W-x);if(e<.42)return[...mix(GOLD,SUN,.35),.95];if(y<.6||H-y<.6)return[...SUN,1];
@@ -149,17 +156,17 @@ function wound(m,P,w=.9){for(let i=0;i+1<P.length;i++)m.bar('body',P[i],P[i+1],w
 // ==== the second form ====
 /** A, the veil: the gown has come off her as light, and under it is the night itself. Face, hands and a few towers are left of the woman. */
 export function veiled(pose={}){const m=new Form('celophane_2a'),core=night({lift:.08}),rim=night({rim:true});if(pose.plain)m.strand=()=>{};m.bone('crown','body',[0,0,0]);m.bone('rings','root',[0,0,0]);
- figure(m,core,rim);
+ woman(m,core,rim);
  // one hand gives the beat, the other is held open
  arm(m,[[15,155,0,7.6],[27,146,-3,6.8],[37,139,-7,5.8]],[[37,139,-7,6],[43,150,-13,5.4],[47,162,-19,3.8]],core,rim);
  arm(m,[[-15,155,0,7.6],[-27,143,1,6.8],[-37,131,0,5.8]],[[-37,131,0,6],[-47,124,-7,5.4],[-57,119,-14,3.8]],core,rim);
  wound(m,[[1.5,168,-4.2],[.6,163,-4],[1.6,158,-4.9],[.2,152,-5.8],[1,147,-6.2]]);m.star('body',[.6,144,-6.6],11);
  wound(m,[[.4,139,-6],[1.4,133,-5.6],[.2,128,-4.9]],.7);
  // a girdle, broken open, and what is left of the gown
- m.ring('body',[.8,113,0],10.5,7,1.2,goldOld,[4,20,6],{to:.8,rz:8});
+ m.ring('body',[.7,111,1.2],15.4,9,1.2,goldOld,[4,20,6],{to:.8,rz:10.4});
  const V=veil();let k=1;const w=t=>6+t*13;
- for(const[a,o,y]of[[-100,46,34],[-140,52,20],[-172,44,8],[156,56,16],[118,48,30]]){const A=a/DEG,x=-Math.sin(A),z=-Math.cos(A);m.strand('body',[[x*8,113,z*6],[x*13,94,z*12+2],[x*24,66,z*24+4],[x*o*.8,42,z*o*.75+8],[x*o*1.25,y,z*o*1.1+16]],w,a*-.35,4,V,k++*2.3,6)}
- m.strand('body',[[-1,112,-6.5],[-1.5,96,-9.5],[.5,78,-10.5],[-3,60,-9],[-9,44,-5]],t=>7+t*3,0,4,veil(.8),17.1,5);
+ for(const[a,o,y]of[[-100,46,34],[-140,52,20],[-172,44,8],[156,56,16],[118,48,30]]){const A=a/DEG,x=-Math.sin(A),z=-Math.cos(A);m.strand('body',[[x*14.5,108,z*9.5+1.5],[x*17.5,93,z*13.5+2.5],[x*24,66,z*24+4],[x*o*.8,42,z*o*.75+8],[x*o*1.25,y,z*o*1.1+16]],w,a*-.35,4,V,k++*2.3,6)}
+ m.strand('body',[[-1,110,-8.6],[-1.5,96,-11.4],[-.5,78,-10.5],[-3,60,-9],[-9,44,-5]],t=>7+t*3,0,4,veil(.8),17.1,5);
  // from the arms
  m.strand('body',[[-36,132,2],[-45,112,8],[-52,92,18],[-66,76,24]],t=>6+t*7,20,3,V,23);m.strand('body',[[37,139,-4],[46,122,4],[52,104,16],[66,92,26]],t=>6+t*7,-20,3,V,29);
  const T=hair();for(const s of[-1,1]){const j=s<0?0:1;
