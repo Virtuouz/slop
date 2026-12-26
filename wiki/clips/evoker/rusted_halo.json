@@ -1,0 +1,16 @@
+{
+  "still": "rusted_halo.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_iron.animation.json#animations/rusted_halo",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EvokerAbilities.java#RustedHalo"
+  ],
+  "fingerprint": "f3fe26a9c2e5bef8",
+  "video": "rusted_halo.mp4",
+  "asset": "evoker-rusted_halo-96ed783a.mp4",
+  "sha256": "96ed783a6e112604842247d6463c5e4ff8451a1d388b15ff725744d764aad4b3"
+}

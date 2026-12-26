@@ -1,0 +1,16 @@
+{
+  "still": "snare_leap.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_iron.animation.json#animations/snare_leap",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SpiderAbilities.java#SnareLeap"
+  ],
+  "fingerprint": "f2ab6e52dae76c95",
+  "video": "snare_leap.mp4",
+  "asset": "spider-snare_leap-aa7ca1e6.mp4",
+  "sha256": "aa7ca1e63f3c23e1d66d7a6be92f52ea5166552c2e2d86f5797771b2038e2f9c"
+}

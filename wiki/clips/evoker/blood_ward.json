@@ -1,0 +1,16 @@
+{
+  "still": "blood_ward.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_diamond.animation.json#animations/blood_ward",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/EvokerAbilities.java#BloodWard"
+  ],
+  "fingerprint": "c4fb12cf5f4afdd5",
+  "video": "blood_ward.mp4",
+  "asset": "evoker-blood_ward-6d75f8c4.mp4",
+  "sha256": "6d75f8c43bc41e7ec0daf6258afdc6d59064e367c0133b0ac1214d896122456a"
+}

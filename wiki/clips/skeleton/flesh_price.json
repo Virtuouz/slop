@@ -1,0 +1,15 @@
+{
+  "still": "flesh_price.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SkeletonAbilities.java#FleshPrice"
+  ],
+  "fingerprint": "f1807f87c1b181f0",
+  "video": "flesh_price.mp4",
+  "asset": "skeleton-flesh_price-13f1680e.mp4",
+  "sha256": "13f1680eb915eeeeca46315844dd675b44b7acc3b60b36a00c34ba8c8b93b232"
+}
