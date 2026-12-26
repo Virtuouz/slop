@@ -54,6 +54,7 @@ public final class SlopArmorClient implements ClientModInitializer {
                 TrimsMessage.TYPE,
                 (message, context) ->
                         WornTrims.receive(message, context.player().registryAccess()));
+        TrimKeys.register();
         ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> WornTrims.receive(null, null));
         if (FabricLoader.getInstance().isModLoaded("slop_tooltips")) {

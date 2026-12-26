@@ -13,6 +13,7 @@
     "NameColorMixin",
     "PlayerAttackMixin",
     "PlayerDamageMixin",
+    "PlayerJumpMixin",
     "AnvilRerollMixin",
     "AnvilQuickMoveMixin",
     "AbstractContainerMenuMixin",

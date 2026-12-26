@@ -319,6 +319,11 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     walk_while_using: ['Your speed is', r => r.speed.map(percent)],
     shorten_harmful: ['Shorter by', r => r.part.map(percent)],
     share_potions: ['Longer by', r => r.more.map(percent)],
+    leap: ['You fly up', r => r.height.map(blocksOf)],
+    pass_walls: ['Through walls of', r => r.blocks.map(blocksOf)],
+    beat_wings: ['Rests', r => r.rest.map(seconds)],
+    long_run: ['Faster by', r => r.faster.map(percent)],
+    water_born: ['Faster by', r => r.faster.map(percent)],
     night_eyes: ['Of Night Vision', r => r.sight.map(percent)],
     piglin_friend: ['Pays double', r => r.double_every.map((n, i) => [everyNth(n), r.triple_every[i] ? `${everyNth(r.triple_every[i])} triple` : ''].filter(Boolean).join(', '))],
   };

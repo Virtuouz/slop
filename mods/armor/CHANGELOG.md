@@ -4,6 +4,8 @@
   Swallowed Arrow, Gallows Thread and Shared Vein. Each is a stone with its own cut and color. They
   are found in chests, and everyone sees them on your armor. `/sloparmor gem` sets one without a
   bench.
+- Five more trims do something, and they move you: Flow leaps, Vex slips through walls, Spire beats your
+  elytra, Dune runs and Tide swims.
 - Two named sets, Dead King's Embrace (heavy) and The Absent (light), with a look for each of the five
   tiers and bonuses for two and four pieces.
 - Eight linings, and swapping them at a workbench.

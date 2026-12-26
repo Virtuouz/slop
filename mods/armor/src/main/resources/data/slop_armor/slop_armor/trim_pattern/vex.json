@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:vex",
+  "rule": {"type": "slop_armor:pass_walls", "blocks": [1, 2, 3, 4, 5], "rest": [30, 22, 15, 10, 8]}
+}

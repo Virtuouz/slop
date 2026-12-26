@@ -70,7 +70,9 @@ import net.minecraft.world.phys.Vec3;
 /** What trims do: each pattern, how pieces count together, and when materials help. */
 public final class TrimGameTest implements FabricGameTest {
     private static final List<String> BUILT =
-            List.of("shaper", "coast", "sentry", "ward", "host", "eye", "snout");
+            List.of(
+                    "shaper", "coast", "sentry", "ward", "host", "eye", "snout", "flow", "vex",
+                    "spire", "dune", "tide");
     // Does nothing for the pattern, so that only the pieces count.
     private static final String PLAIN = "slop_armor_test:plain";
     private static final Vec3 AT = new Vec3(4, 2, 4);
@@ -759,7 +761,7 @@ public final class TrimGameTest implements FabricGameTest {
             helper.assertTrue(armor.contains(key), "No " + key + " in " + armor);
         }
         helper.assertTrue(
-                TrimTooltip.trim(trim(helper, "flow", "copper"), registries).isEmpty(),
+                TrimTooltip.trim(trim(helper, "bolt", "copper"), registries).isEmpty(),
                 "A pattern without a file promises something");
         helper.assertTrue(
                 TrimTooltip.template(

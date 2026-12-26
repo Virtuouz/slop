@@ -340,6 +340,23 @@ MayMove.rule(MY_ID, request -> inMyArena(request.player()) ? Optional.of(WHY) : 
 refuse others. A rule that fails counts as a no. Whoever is `Held` is never moved. Walking, rolling,
 ender pearls and chorus fruit don't ask. With Slop Bosses, nobody in the fight of a boss may be moved.
 
+### One jump, one use
+
+Several things may want to make more of a jump: a leap, a step through a rift. They don't listen for
+jumps themselves but register here while their mod starts:
+
+```java
+Jumps.use(MY_ID, 100, player -> ready(player) ? () -> leap(player) : null);
+```
+
+For every jump from the ground they are asked in the order of the number, lower ones first, and the first
+that answers with something has the jump. The others don't hear of it and spend nothing. What a player has
+to prepare goes first: Slop Armor's Flow has 0, and what any jump while sneaking sets off should have 100.
+Whoever isn't worn, rests, or is refused by `MayMove` answers `null` and leaves the jump to the next.
+
+The answer runs at the end of the tick. Before that the game still checks the player's movement and would
+put them back.
+
 ### Benches
 
 At a bench players change their gear: a new blade, another gem. The core has the slots, the screen,

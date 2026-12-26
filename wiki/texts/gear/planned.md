@@ -10,4 +10,4 @@ So far only weapons for close combat roll. Bows, crossbows and tridents are to f
 page: armor
 issues: 208
 
-The other patterns are to do something too: leaping high, slipping through walls, felling whole trees, finding places. So far they only look good.
+The other patterns are to do something too: felling whole trees, showing ore, harvesting fields, finding places. So far they only look good.
