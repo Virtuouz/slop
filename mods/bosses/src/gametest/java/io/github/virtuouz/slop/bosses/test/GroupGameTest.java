@@ -111,11 +111,11 @@ public final class GroupGameTest implements FabricGameTest {
                     scene.hit(boss, first, 20);
                     scene.near(boss.toughness(), 1, 0, "Alone");
                     scene.hit(boss, second, 20);
-                    scene.near(boss.toughness(), 2, 1.0E-6, "As much health again");
+                    scene.near(boss.toughness(), 1.5, 1.0E-6, "Half as much health more");
                     scene.hit(boss, first, 30);
-                    scene.near(boss.getHealth(), 145, 0.01, "Each point counts for more");
+                    scene.near(boss.getHealth(), 140, 0.01, "Each point counts for more");
                     scene.leave(second);
-                    scene.near(boss.toughness(), 2, 1.0E-6, "It doesn't shrink in a fight");
+                    scene.near(boss.toughness(), 1.5, 1.0E-6, "It doesn't shrink in a fight");
                     scene.end();
                 });
     }

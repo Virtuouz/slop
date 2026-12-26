@@ -149,11 +149,14 @@ class AffixConfigTest {
                         """
                         {"config_version": 13, "minibosses": {"group": {
                           "health_percent_per_extra_player": 0.0,
+                          "threshold_percent_per_extra_player": 60.0,
                           "combat_health_percent_per_extra_player": 175.0}}}\
                         """);
         assertTrue(file.load());
         GroupRules rules = file.get().minibosses().group();
         assertEquals(GroupRules.DEFAULT.health(false), rules.health(false));
+        assertEquals(50, rules.health(false));
+        assertEquals(50, rules.thresholdPerExtraPlayer());
         assertEquals(175, rules.health(true));
     }
 

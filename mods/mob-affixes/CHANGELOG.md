@@ -10,8 +10,9 @@
 - What mobs drop knows whom it is from: minibosses count as bosses and Diamond mobs as strong mobs,
   so with Slop Weapons their weapons are better for what they are made of. Needs Slop Core 0.30.0.
 - On Netherite and Nether Star bosses the blows of several players all count. Before, one player's hit
-  blocked everybody's for half a second. A boss's health now counts for more in a group: 100% for each further player.
-  Config files that still had 0 there get the new numbers. Ordinary mobs are as they were.
+  blocked everybody's for half a second. A boss's health now counts for more in a group: 50% for each further player.
+  The damage that tears a cocoon or cracks a crown grows by 50% too, instead of 60%. Config version 14:
+  files that still have the old numbers get the new ones. Ordinary mobs are as they were.
 - A creative tab with spawn eggs for the seven mobs at every tier from Leather to Nether Star.
   Players without the mod can still join. The middle button on a tiered mob picks its egg.
 - Attacks and keywords send far fewer particle packets. What warns of an attack is now seen from up

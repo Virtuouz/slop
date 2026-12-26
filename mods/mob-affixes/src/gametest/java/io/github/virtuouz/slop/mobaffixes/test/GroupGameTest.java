@@ -271,10 +271,10 @@ public final class GroupGameTest implements FabricGameTest {
         Mob cracked = left.boss(Keywords.BONE_SOVEREIGN, EntityType.SKELETON, 0, 0);
         three.engage(whole);
         left.engage(cracked);
-        near(helper, 2.2, TestFight.threshold(whole), "three");
+        near(helper, 2, TestFight.threshold(whole), "three");
         // One leaves before it starts, another after: it goes by those there at its start.
         left.remove(left.players.get(2), Party.Gone.LEAVES);
-        near(helper, 1.6, TestFight.threshold(cracked), "two");
+        near(helper, 1.5, TestFight.threshold(cracked), "two");
         helper.runAtTickTime(
                 2,
                 () -> {
@@ -285,8 +285,8 @@ public final class GroupGameTest implements FabricGameTest {
                 40,
                 () -> {
                     left.remove(left.players.get(1), Party.Gone.DIES);
-                    // 5% of 900 is 45, or 99 for three and 72 for two.
-                    three.take(whole, three.players.get(0), 90);
+                    // 5% of 900 is 45, or 90 for three and 67.5 for two.
+                    three.take(whole, three.players.get(0), 85);
                     left.take(cracked, left.players.get(0), 60);
                     helper.runAtTickTime(41, () -> {});
                 });
@@ -294,7 +294,7 @@ public final class GroupGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 235,
                 () -> {
-                    helper.assertFalse(Behaviors.isExposed(whole), "90 didn't crack it for three");
+                    helper.assertFalse(Behaviors.isExposed(whole), "85 didn't crack it for three");
                     helper.assertTrue(Behaviors.isExposed(cracked), "75 did for two");
                     three.end();
                     TestFight.configRules();
@@ -322,7 +322,7 @@ public final class GroupGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 40,
                 () -> {
-                    // 4% of 900 is 36, or 79 for three and 58 for two.
+                    // 4% of 900 is 36, or 72 for three and 54 for two.
                     three.take(boss, three.players.get(1), 45);
                     helper.assertFalse(torn(boss), "one player's worth");
                     leaver.remove(leaver.players.get(1), Party.Gone.CHANGES_WORLD);
@@ -702,7 +702,7 @@ public final class GroupGameTest implements FabricGameTest {
         near(helper, loses, lost(on, boss), "alone, as ever");
         on.engage(boss);
         near(helper, loses / 2, lost(on, boss), "twice the health for three");
-        near(helper, 1.1, TestFight.threshold(boss), "thresholds in damage still grow by 60%");
+        near(helper, 1, TestFight.threshold(boss), "as large a share of its health as alone");
         boss.setHealth(100);
         TestFight.flatHeal(boss, 10);
         near(helper, 105, boss.getHealth(), "a heal is worth no more either");

@@ -395,8 +395,8 @@
       "max_extra_players": 4,
       "calm_seconds": 30.0,
       "calm_heal_percent_per_second": 5.0,
-      "health_percent_per_extra_player": 100.0,
-      "combat_health_percent_per_extra_player": 100.0
+      "health_percent_per_extra_player": 50.0,
+      "combat_health_percent_per_extra_player": 50.0
     },
     "weapon_drop_percent": 40.0,
     "bosses": {

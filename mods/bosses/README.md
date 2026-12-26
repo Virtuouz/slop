@@ -196,7 +196,7 @@ caster.
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
 - After a hit there is the game's pause of half a second, but each player has it for themselves, so
   nobody's blow blocks another's. A player's weapons, shots and pets share one.
-- Each further player who has hurt it adds 100% health, up to four.
+- Each further player who has hurt it adds 50% health, up to four.
 - It drops one set of loot for whoever takes it. Everyone who took part, which is who hurt it or its
   followers or was hurt by them, also gets a [loot bag](../../core/README.md#loot-bags) of their own.
 - It never despawns. When nobody is left for 30 seconds it heals and goes back to its place.
@@ -260,7 +260,7 @@ each one for its attack.
   him](POSSESSION.md).
 
 Between two attacks he sinks to 2.5 blocks, where a sword reaches his cloud. His health grows by
-100 % for each player after the first, whatever `group` says for the other bosses. These numbers are
+50 % for each player after the first, whatever `group` says for the other bosses. These numbers are
 under `boss` in his file.
 
 While he hovers, arrows, tridents, potions and spells glance off his crust, with sparks and a dull

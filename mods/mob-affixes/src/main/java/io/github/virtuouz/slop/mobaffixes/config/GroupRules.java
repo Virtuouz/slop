@@ -9,10 +9,11 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * hurt it and are still there.
  *
  * @param healthPerExtraPlayer percent more health for each, or 0 for none. No player loses blows to
- *     another, so four do about four times the damage of one
+ *     another, so a group still kills faster than one player
  * @param combatHealthPerExtraPlayer the same with Slop Combat installed, instead of the one above
  * @param maxExtraPlayers no more than these count, for health, thresholds and followers
- * @param thresholdPerExtraPlayer percent that damage needed for something grows by for each
+ * @param thresholdPerExtraPlayer percent that damage needed for something grows by for each. As much
+ *     as its health, so that it stays the same share of it
  * @param calmSeconds after this long with nobody left it calms down, or 0 for never
  * @param calmRange how far away still counts as there
  * @param calmHealPercent of its health that a calm boss gets back each second
@@ -26,7 +27,7 @@ public record GroupRules(
         double calmRange,
         double calmHealPercent) {
 
-    static final GroupRules DEFAULT = new GroupRules(100, 100, 4, 60, 30, 64, 5);
+    static final GroupRules DEFAULT = new GroupRules(50, 50, 4, 50, 30, 64, 5);
 
     static final Codec<GroupRules> CODEC =
             RecordCodecBuilder.create(i ->
