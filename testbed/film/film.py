@@ -93,7 +93,8 @@ def script(jobs, places, rate, views):
         for view in views:
             far, at = tall * place.get("back", 1.2) + 1, f"0.5 {GROUND + tall * 0.55} 0.5"
             step({"front": f"view 0.5 {GROUND + tall * 0.5} {0.5 + far} {at}",
-                  "side": f"view {0.5 - far} {GROUND + tall * 0.5} 0.5 {at}", "player": "view own"}[view], 10)
+                  "side": f"view {0.5 - far} {GROUND + tall * 0.5} 0.5 {at}", "player": "view own",
+                  "beside": f"view {0.5 - far * 0.6} {GROUND + tall * 0.12} {0.5 + far * 0.8} {at}"}[view], 10)
             step(f"tick rate {rate}", 3)
             begin = tick
             steps.append(f"{begin} film {name.replace(':', '_')}/{view} {move['ticks']}")
@@ -202,7 +203,7 @@ def main():
     parse = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parse.add_argument("moves", nargs="+")
     parse.add_argument("--old", help="a commit to film the same in, such as origin/main")
-    parse.add_argument("--views", default=",".join(VIEWS))
+    parse.add_argument("--views", default=",".join(VIEWS), help="of front, side, player and beside, which is a little from the side")
     parse.add_argument("--rate", type=int, default=5, help="ticks a second while filming; lower if frames are doubled")
     parse.add_argument("--out", type=Path, default=ROOT / "testbed/build/film")
     options = parse.parse_args()
