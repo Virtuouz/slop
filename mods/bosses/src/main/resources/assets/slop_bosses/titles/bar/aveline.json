@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "slop_bosses:aveline"
+  ],
+  "names": [
+    "entity.slop_bosses.aveline"
+  ],
+  "style": "slop_bosses:aveline",
+  "weak_color": "white"
+}

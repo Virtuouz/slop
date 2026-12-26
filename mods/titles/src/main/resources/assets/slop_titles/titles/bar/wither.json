@@ -1,0 +1,12 @@
+{
+  "entities": [
+    "minecraft:wither"
+  ],
+  "names": [
+    "entity.minecraft.wither"
+  ],
+  "style": "slop_titles:iron/wither",
+  "notches": [
+    0.5
+  ]
+}

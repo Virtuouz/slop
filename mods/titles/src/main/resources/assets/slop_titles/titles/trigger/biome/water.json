@@ -1,0 +1,18 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "#minecraft:is_ocean",
+    "#minecraft:is_river",
+    "#minecraft:is_beach"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/water_card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/water_plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

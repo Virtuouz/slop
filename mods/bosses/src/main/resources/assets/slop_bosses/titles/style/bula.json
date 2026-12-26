@@ -1,0 +1,159 @@
+{
+  "card": {
+    "pieces": [
+      {
+        "texture": "slop_bosses:textures/titles/bula_crest.png",
+        "width": 123,
+        "height": 99,
+        "x": -61,
+        "y": -84,
+        "intro_frames": 5,
+        "frames": 12,
+        "frame_ticks": 4
+      },
+      {
+        "texture": "slop_bosses:textures/titles/bula_band.png",
+        "width": 359,
+        "height": 57,
+        "x": -179,
+        "y": -13,
+        "intro_frames": 5,
+        "frame_ticks": 3
+      }
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ],
+    "max_name": 268,
+    "top": 66,
+    "max_height": 0.24,
+    "seconds": 5.5,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_28",
+        "slop_titles:roman_20",
+        "slop_titles:roman_15"
+      ],
+      "ink": [
+        "#ffffff",
+        "#f0e4c0",
+        "#c4a868",
+        "#6c5430"
+      ],
+      "cold": [
+        "#dcfff4",
+        "#3cc8b0",
+        "#1c847c",
+        "#0e4c48"
+      ],
+      "rim": "#050404"
+    },
+    "light": [
+      22,
+      16
+    ],
+    "appear": [
+      14,
+      8
+    ],
+    "line": {
+      "ink": "#d8f4ec",
+      "rim": "#050404",
+      "gap": 5
+    },
+    "enter": {
+      "how": "fade",
+      "ticks": 5
+    },
+    "leave": {
+      "how": "to_bar",
+      "ticks": 16
+    },
+    "sounds": {}
+  },
+  "bar": {
+    "width": 262,
+    "height": 8,
+    "top": 19,
+    "bottom": 12,
+    "name": {
+      "fonts": [
+        "slop_titles:roman_11"
+      ],
+      "ink": [
+        "#ffffff",
+        "#f0e4c0",
+        "#c4a868",
+        "#6c5430"
+      ],
+      "rim": "#050404"
+    },
+    "name_y": -18,
+    "max_name": 230,
+    "edge": "#ffffff",
+    "fill": {
+      "texture": "slop_bosses:textures/titles/bula_fill.png",
+      "width": 262
+    },
+    "back": {
+      "texture": "slop_bosses:textures/titles/bula_beam.png",
+      "width": 279,
+      "height": 14,
+      "x": -5,
+      "y": -3
+    },
+    "front": {
+      "texture": "slop_bosses:textures/titles/bula_head.png",
+      "width": 33,
+      "height": 33,
+      "x": -20,
+      "y": -12,
+      "frames": 12,
+      "frame_ticks": 4
+    },
+    "notch": {
+      "texture": "slop_bosses:textures/titles/bula_notch.png",
+      "width": 13,
+      "height": 17,
+      "y": -4
+    },
+    "second": {
+      "x": 17,
+      "y": 15,
+      "width": 148,
+      "height": 2,
+      "ink": [
+        "#f4ead0",
+        "#a88844"
+      ],
+      "full": [
+        "#ffffff",
+        "#a88844"
+      ],
+      "back": {
+        "texture": "slop_bosses:textures/titles/bula_second.png",
+        "width": 152,
+        "height": 6,
+        "x": 15,
+        "y": 13
+      }
+    },
+    "weak": {
+      "front": {
+        "texture": "slop_bosses:textures/titles/bula_head_weak.png",
+        "width": 245,
+        "height": 33,
+        "x": -20,
+        "y": -12
+      },
+      "ink": [
+        "#ffffff",
+        "#ffffff",
+        "#f0e4c0",
+        "#c4a868"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.titles.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ServerBossEventMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

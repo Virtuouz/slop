@@ -1,0 +1,16 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "*"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

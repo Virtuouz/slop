@@ -1,0 +1,9 @@
+{
+  "entities": [
+    "minecraft:ender_dragon"
+  ],
+  "names": [
+    "entity.minecraft.ender_dragon"
+  ],
+  "style": "slop_titles:iron/dragon"
+}

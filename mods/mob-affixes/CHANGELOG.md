@@ -1,5 +1,6 @@
 # Unreleased
 
+- With Slop Titles the bars of elites are small iron ones, with a look of their own for Nether Star.
 - Rewards ask for a weapon by `score` in place of `tiers`. Your file is moved over (version 15), and what
   bosses give is about as good as before. Needs Slop Core 0.34.0.
 - With Slop Combat, arrows and other projectiles do their full damage to Netherite and Nether Star bosses, as

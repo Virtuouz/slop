@@ -1,5 +1,6 @@
 # Unreleased
 
+- With Slop Titles the stagger bar of a boss lies inside its styled boss bar.
 - An attack can carry the player over the ground, as part of the swing, and the movement keys can
   direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look. It
   can be a dash, in which the legs don't walk. A direction held at the click still counts if the keys

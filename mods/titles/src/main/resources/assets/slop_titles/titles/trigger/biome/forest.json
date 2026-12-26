@@ -1,0 +1,22 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "#minecraft:is_forest",
+    "#minecraft:is_jungle",
+    "#minecraft:is_taiga",
+    "#c:is_swamp",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:lush_caves"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/forest_card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/forest_plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

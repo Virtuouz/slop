@@ -9,6 +9,7 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Armor](mods/armor/README.md): the same for any armor (in preparation)
 - [Slop Magic](mods/magic/README.md): spells cast by tracing a sigil with the mouse (a prototype)
 - [Slop Tooltips](mods/tooltips/README.md): tooltips that wrap, scroll and show details on Shift
+- [Slop Titles](mods/titles/README.md): title cards for biomes, places and bosses, and boss bars in the same style
 - [Slop Downed](mods/downed/README.md): fall and bleed out instead of dying at once, until a friend helps you up
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Biomes](mods/biomes/README.md): biomes put together from files, and where they are (in preparation)

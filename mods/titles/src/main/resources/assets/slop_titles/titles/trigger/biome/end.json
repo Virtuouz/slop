@@ -1,0 +1,16 @@
+{
+  "on": "slop_titles:biome",
+  "of": [
+    "#minecraft:is_end"
+  ],
+  "stay_seconds": 3,
+  "first": {
+    "style": "slop_titles:iron/end_card",
+    "importance": 40
+  },
+  "card": {
+    "style": "slop_titles:iron/end_plate",
+    "importance": 20
+  },
+  "again_after_seconds": 300
+}

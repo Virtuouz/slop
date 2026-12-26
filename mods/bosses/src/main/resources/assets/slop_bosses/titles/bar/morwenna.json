@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "slop_bosses:morwenna"
+  ],
+  "names": [
+    "entity.slop_bosses.morwenna"
+  ],
+  "style": "slop_bosses:morwenna",
+  "weak_color": "white"
+}
