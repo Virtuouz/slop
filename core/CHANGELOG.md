@@ -1,24 +1,25 @@
 # Unreleased
 
-- `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine. This is 0.29.0.
+- New in 0.30.0:
+  - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
+  - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
+    `GearSource.strongMobs`), and `GearSource.of` says as what a mob's loot counts. A `LootRequest` and the
+    loot functions carry the source. They roll as often as other mobs' items.
+  - `Range` (`api.gear.score`): something rolled between two numbers.
+  - `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
+  - `RollStrikes` (`api.combat`): one place for everything that carries a player into the blow after a roll, so that
+    two of them are one step, the longer one.
+  - `CombatSignals.ROLL_END`: a roll is over.
+  - `HitPauses` (`api.combat`): each player's own pause after a hit on one entity, so that in a group
+    nobody's blow blocks another's. A player's weapons, shots and pets share one. For bosses.
+  - `Rarity` has a `form` from 1 to 5, which drawing gear of this rarity shows. Without it in the file it
+    is one more than effects and gem slots together. `Rarity.form` looks it up for a piece.
 - Loot bags (`LootBags.give`, `api.loot`): a mod hands a player a bag that they open by hand. Kinds are
   data files (`slop_loot_bag`), the content is drawn at the opening, and bags for the dead and the absent
   are saved with the world. A kind may ask for gear, which gives nothing where no mod has any. This is 0.28.0.
 - `Downed` (`api.combat`): whether a player lies on the ground, bleeding out. Mods say so and ask, and
   can choose those who stand first. Whoever is down is held, and their gems, effects and jumps do nothing.
-- `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and
-  `GearSource.strongMobs`), and `GearSource.of` says as what a mob's loot counts. A `LootRequest` and the
-  loot functions carry the source. They roll as often as other mobs' items.
-- `Range` (`api.gear.score`): something rolled between two numbers.
-- `WeaponGuard.block`: how much of a hit a block with a weapon stops and what it costs, as the engine says.
-- `RollStrikes` (`api.combat`): one place for everything that carries a player into the blow after a roll, so that
-  two of them are one step, the longer one.
-- `CombatSignals.ROLL_END`: a roll is over.
-- `HitPauses` (`api.combat`): each player's own pause after a hit on one entity, so that in a group
-  nobody's blow blocks another's. A player's weapons, shots and pets share one. For bosses.
 - `StructureSearch` (`api.world`): the nearest structure, without stopping the server.
-- `Rarity` has a `form` from 1 to 5, which drawing gear of this rarity shows. Without it in the file it
-  is one more than effects and gem slots together. `Rarity.form` looks it up for a piece.
 - For gems: `attacked` (every attack, also a miss or a shot), `friendDamaged` (a friend of the owner
   is about to lose health) and `sneakSkill` (the skill key only while sneaking, and then for that gem
   alone). Combat engines tell of each swing with `CombatSignals.SWING`.

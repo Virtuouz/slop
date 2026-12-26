@@ -9,6 +9,7 @@
 - The trims of Slop Bosses do something: black fire behind your roll (Morwenna), a pull where your ender pearl
   lands (Celophane), a step into the blow after a roll (Aveline), clouds from splash potions (Ondine), a third
   hand that refills yours (Frater 474), and a pale horse (Bula). The first and the third need Slop Combat.
+  Needs Slop Core 0.30.0.
 - Trims lay the right way round on the helmets of named sets and assembled armor; the crown was back to front.
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
   packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have

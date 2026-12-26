@@ -11,7 +11,7 @@
   that a part would change, with what it was.
 - New items: Wither Bone from wither skeletons, and Boss Bone from the Wither and other bosses.
 - Data packs set a material's `level` and the ranges in `found_base`. The loot function takes a
-  `source`. Needs Slop Core 0.23.0.
+  `source`. Needs Slop Core 0.30.0.
 - The rarity decides how a weapon looks, no longer the tier: Common is plain, Legendary grand, and
   metal and arcane weapons have five forms now as well. A new roll at the anvil changes the look too.
   Only the look of your weapons changes. How large they are held still follows the tier.

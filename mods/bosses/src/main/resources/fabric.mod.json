@@ -25,7 +25,7 @@
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.28.0"
+    "slop_core": ">=0.30.0"
   },
   "suggests": {
     "geckolib": ">=4.9.6 <5"

@@ -8,7 +8,7 @@ Frater 474 and Bula have their models.
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
 - Weapons from these bosses are rolled as a boss's: better than anything crafted of the same
-  material. Needs Slop Core 0.23.0.
+  material. Needs Slop Core 0.30.0.
 - An armor trim for each of the six bosses, with a smithing template that can be copied for six diamonds and a
   netherite ingot. With Slop Armor each does something.
 - A creative tab with a spawn egg for each boss.
@@ -17,7 +17,7 @@ Frater 474 and Bula have their models.
   (`reward_min_damage_percent`), which is taken out of older configs. New setting `weapon_drop_percent`.
   Needs Slop Core 0.28.0.
 - On every boss the blows of several players all count. Before, one player's hit blocked everybody's
-  for half a second. Needs Slop Core 0.23.0.
+  for half a second.
 - Other Slop mods know who is possessed, so nothing they wear acts for them.
 - Nothing throws players about or takes them through walls while they are in a boss's fight, such as
   Slop Armor's trims. Rolls, ender pearls and chorus fruit work as before.
