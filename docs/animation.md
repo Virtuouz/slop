@@ -77,6 +77,21 @@ These are for finding what is wrong, not proof that something is right. Look at 
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so
   change both.
 
+## Players: a fist never opens
+
+Players' weapons keep rule 8, and one more. A player's hand is a closed block. It can't open its fingers
+to let a weapon tip forward, and a weapon that does it anyway looks loose.
+
+- **In the player's own view a weapon tilts by at most 28° either way from standing square to the
+  forearm.** Whatever it needs beyond that comes from the arm: forearm, elbow and shoulder turn with the
+  weapon, and in the strike the arm reaches.
+- **With two hands on a shaft it counts for each fist.**
+- The code sees to it for every drawn weapon (`Forearm` in `mods/combat`), and `aFistNeverOpens` in
+  `FlowTest` checks combos, held attacks, stances and blocks. A new kind of weapon belongs into its list.
+- Seen by others, the arms don't keep to this yet.
+
+How to draw a weapon's moves is in [the README of Slop Combat](../mods/combat/README.md#drawn-animations).
+
 ## Everyone has a language of their own
 
 The dance taught us how a movement is made. It did not teach us what others should do. The first lightning
