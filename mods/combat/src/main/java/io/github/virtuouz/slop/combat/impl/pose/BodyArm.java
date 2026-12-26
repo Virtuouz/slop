@@ -19,7 +19,7 @@ record BodyArm(int x, boolean shaft, boolean both) implements Forearm.Holder {
     // How long a weapon is that both hands hold, from its grip to its tip, about.
     private static final float LONG = 21;
     // How much it counts that the wrist can hold the striking side where it is.
-    private static final double WRIST = 3;
+    private static final double WRIST = 6;
     // How much it counts that the elbow stays out of the chest.
     private static final double CHEST = 4;
     // How far an arm folds and stretches with ease, as the cosine between its two parts.
@@ -28,7 +28,7 @@ record BodyArm(int x, boolean shaft, boolean both) implements Forearm.Holder {
     // How much it counts that it does.
     private static final double EASE = 6;
     // And how much more on a shaft.
-    private static final double SHAFT = 4;
+    private static final double SHAFT = 10;
 
     @Override
     public Channel arm() {
