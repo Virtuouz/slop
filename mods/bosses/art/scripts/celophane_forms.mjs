@@ -61,11 +61,18 @@ class Form extends Cel{
   for(const[n,paint,s]of[['left',left,-1],['right',right,1]]){this.copy('face_'+n,'face_'+n,'head',{paint,skip:c=>drop(n,c),still:{p:mul(apart,s*SIZE),r:[0,s*swing,0]}});this.copy('eye_'+n,'eye_'+n,'face_'+n,{paint})}
   this.copy('nose','nose','face_left',{paint:left});if(line)this.copy('crack_line','crack_line','head',{paint:line})}
  /** One of her hands. at: the wrist, f: where the fingers point, p: where the palm looks, curl: of index to little and thumb, 0 open, 1 shut. */
- hand(n,{at,f,p,curl=[0,0,0,0,0],k=1,spread=1,paint,name='hand_'+n,parent='body'}){const A=ARM[n],piv=M.bones.find(b=>b.name=='hand_'+n).pivot,tag=b=>name+'_'+b;
+ hand(n,{at,f,p,curl=[0,0,0,0,0],k=1,spread=1,paint,name='hand_'+n,parent='body',back}){const A=ARM[n],piv=M.bones.find(b=>b.name=='hand_'+n).pivot,tag=b=>name+'_'+b;
   this.bone(name,parent,piv,angles(frame(f,p)));this.still[name]={p:sub(mul(at,SIZE),piv),s:k};
   for(const b of['hand_'+n+'_skin','knuckles_'+n+'_fine'])this.copy(b,tag(b),name,{paint});
   A.fingers.forEach((F,i)=>F.names.forEach((b,j)=>{const thumb=F.names.length==2,c=curl[i],shut=thumb?[[18,0,A.s*14],[36,0,-A.s*20]][j]:[[82,0,0],[95,0,0],[68,0,0]][j],to=lerp(mul(F.flat[j],spread),shut,c);
-   this.copy(b,tag(b),j?tag(F.names[j-1]):name,{paint}).rotation=[...F.rest[j]];this.still[tag(b)]={r:sub(to,F.rest[j])}}))}
+   this.copy(b,tag(b),j?tag(F.names[j-1]):name,{paint}).rotation=[...F.rest[j]];this.still[tag(b)]={r:sub(to,F.rest[j])}}));
+  if(back)this.back(tag('back'),name,piv,A.s,back)}
+ /** The back of a shut hand: a rounded swell, four knuckles in an arch, tendons that run to them as seams of light. In pixels, on her own hand. */
+ back(b,parent,piv,s,{skin,bone,seam}){this.bone(b,parent,[...piv]);const X=x=>s*(x-45)+piv[0],Y=y=>y-299.29+piv[1],
+   c=(x,y,z,w,h,d,mat,rot=[0,0,0])=>this.box(b,[X(x)-w/2,Y(y)-h/2,z-d/2],[w,h,d],mat,{rot,d:3});
+  c(45,288,3.6,15,19,3,skin);c(45.4,288.5,5,10,16,2,skin);c(45,287,.4,20.4,13,4,skin);c(45,296,.6,13.6,8,7.4,skin);
+  for(const[i,x]of[51.9,47.3,42.7,38.1].entries()){const h=[3,4.3,3.4,1.4][i];c(x,[279.6,278.8,279.4,280.6][i],h,3.7,5.4,5.4,bone,[45,0,0]);
+   const a=[X(45+(x-45)*.32),Y(297),6.4],z=[X(x),Y(282),h+3.4],v=sub(z,a),l=Math.hypot(...v);this.box(b,[(a[0]+z[0])/2-.6,(a[1]+z[1])/2-l/2,(a[2]+z[2])/2-.6],[1.2,l,1.2],seam,{d:3,rot:[Math.asin(v[2]/l)*DEG+180,0,Math.atan2(v[0],-v[1])*DEG]})}}
  count(){return this.bones.reduce((n,b)=>n+b.cubes.length,0)}
 }
 
@@ -98,6 +105,14 @@ const toned=fn=>mat=>(f,W,H,r,c)=>{const q=mat(f,W,H,r,c);return(x,y)=>{const v=
 const nightHand=mat=>(f,W,H,r,c)=>{const q=mat(f,W,H,r,c),e=night({lift:.12,size:4})(f,W,H,r,c);return(x,y)=>{const v=q(x,y),u=x/W;if(W<2.4)return[...mix(ramp(NEB,.42+lum(v)/205*.42),e(x,y),.3),1];return u<.1||u>.9||y<.4?[...mix(PALE,LILAC,.5),1]:e(x,y)}};
 const lightHand=toned((v,x,y,H,f)=>[...mix([150,116,226],WHITE,lum(v)/205),1]);
 
+/** Shut hands of light and of night: the grooves between the fingers stay dark, so that a fist reads as fingers, not as a block. */
+const groove=(lo,mid,hi,edge)=>mat=>(f,W,H,r,c)=>{const q=mat(f,W,H,r,c);return(x,y)=>{const v=q(x,y);if(v[3]<0)return v;const u=Math.min(x,W-x),e=c.name=='finger'||c.name=='thumb',k=lum(v)/205;if(e&&u<.32)return[...lo,.8];if(e&&y<.45)return[...edge,1];return[...mix(mid,hi,Math.max(0,Math.min(1,(k-.45)*1.9))),1]}};
+const plain=(a,b)=>(f,W,H)=>(x,y)=>[...mix(a,b,Math.min(1,Math.min(x,W-x,y,H-y)/Math.min(W,H)*2.4)),1];
+const thread=(a,b)=>(f,W)=>(x,y)=>[...(Math.abs(x/W-.5)<.32?a:b),1];
+export const FIST={today:{skin:plain([150,132,184],[190,172,222]),bone:plain([176,158,210],[222,208,246]),seam:thread([206,190,236],[176,158,210])},
+ night:{skin:plain([46,28,98],[78,50,152]),bone:plain([96,64,178],[178,146,246]),seam:thread(WHITE,SUN)},light:{skin:plain([186,160,240],[236,224,255]),bone:plain([214,194,252],[255,250,255]),seam:thread([255,250,255],SUN)}};
+const fistLight=groove([92,62,170],[170,138,238],[250,244,255],[255,250,255]),fistNight=groove([16,10,40],[58,36,124],[132,98,220],[206,186,250]);
+
 // ---- hair, veils, rays
 const HAIR2=[[0,[228,218,250]],[.22,[180,156,238]],[.45,[104,76,182]],[.7,[46,30,104]],[1,[20,13,50]]];
 const hair=(S=HAIR2,thin=.62)=>(s0,s1,seed)=>(f,W,H)=>{if(f!='north'&&f!='south')return()=>CLEAR;return(x0,y)=>{const x=f=='south'?W-x0:x0,t=s0+(s1-s0)*y/H,half=W/2*(t<thin?1-t*.15:Math.max(.12,.91-(t-thin)*2)),wave=Math.sin(t*9+seed)*1.1,d=x-W/2-wave*(t>.12);
@@ -115,30 +130,33 @@ const ray=(a=WHITE,b=LILAC,point=1)=>(s0,s1,seed)=>(f,W,H)=>{if(f!='north'&&f!='
 export const KIT={night,light,gold,flatStar,veil,ray,hair,negative,lit,radiant,seam,toned,nightHand,lightHand,placed,h3,NEB,Form};
 /** Neck, shoulders and trunk, one leg that hangs and one with its knee a little raised. slim: how much is taken off all round. */
 function figure(m,core,rim,slim=0,legs=true){const q=P=>P.map(([y,w,d,...r])=>[y,w-slim,d-slim*.7,...r]),l=P=>P.map(([x,y,z,w])=>[x,y,z,w-slim*.6]);
- m.layers('body',q([[103,16,11,1.2,0],[109,20.5,12.5,1.2,0],[116,18.5,11,.8,0],[122,14,9,.4,-.2],[127,11.4,8,0,-.4],[135,14,9.2,-.4,-.6],[145,19.5,10.8,-.4,-.4],[153,22,10,0,0],[158,13,8,0,.4],[160.5,7,6.5,0,.2]]),14,core,rim);
+ m.layers('body',q([[103,16,11,1.2,0],[109,20.5,12.5,1.2,0],[116,18.5,11,.8,0],[122,14,9,.4,-.2],[127,11.4,8,0,-.4],[135,14,9.2,-.4,-.6],[145,19.5,10.8,-.4,-.4],[153,22,10,0,0],[158,13,8,0,.4],[160.5,7,6.5,0,.2]]),11,core,rim);
  m.limb('body',l([[0,159,0,6],[0,166,-.4,5.4],[0,173,-1,5.8]]),2,core,rim);
- for(const s of[-1,1])m.limb('body',l([[s*4,157,0,7.4],[s*14,155,0,8],[s*19,152,0,7]]),2,core,rim);
+ for(const s of[-1,1])m.limb('body',l([[s*4,157,0,7.4],[s*12,155.4,0,8],[s*19,152,0,7]]),2,core,rim);
  if(!legs)return;
  m.limb('body',l([[-4.6,108,0,12.6],[-6.4,90,-1,11],[-6.4,70,-3,7.8]]),4,core,rim);m.limb('body',l([[-6.4,70,-3,7.8],[-5.8,57,0,8],[-4.6,42,3,5],[-3.8,28,4,3.4]]),4,core,rim);m.limb('body',l([[-3.8,28,4,3.8],[-3.6,20,1.6,3.8],[-3.4,11,.6,1.4]]),2,core,rim);
  m.limb('body',l([[6,108,0,12.6],[11.5,95,-9,11],[16,82,-20,7.8]]),4,core,rim);m.limb('body',l([[16,82,-20,7.8],[13,71,-14,8],[8,57,-7,5],[4.6,45,-2,3.4]]),4,core,rim);m.limb('body',l([[4.6,45,-2,3.8],[2.4,37,-4,3.8],[.6,29,-6,1.4]]),2,core,rim)}
 const arm=(m,U,L,core,rim)=>{m.limb('body',U,3,core,rim);m.limb('body',L,3,core,rim)};
 /** The city that was her crown, broken loose: its towers hang round the head, farther out than they stood. */
-function shards(m,mid,r,list){for(const[a,h,w,out,tip]of list){const A=a/DEG,d=[Math.sin(A),Math.cos(A),0],p=add(mid,add(mul(d,r+out),[0,0,out*.4+3])),lean=-a+tip,L=lean/DEG,u=[-Math.sin(L),Math.cos(L),0],rot=[0,0,lean];
-  m.c('crown',p,[w,h,w],wallOld,{rot});m.c('crown',add(p,mul(u,h/2+h*.22)),[w*.7,h*.45,w*.7],night({lift:.1,rim:false}),{rot});m.c('crown',add(p,mul(u,h*.95)),[.67,h*.5,.67],goldOld,{rot});}}
+const tower=(f,W,H)=>(x,y)=>{if(f=='up'||f=='down')return[...mix(GOLD,SUN,.3),.9];const e=Math.min(x,W-x);if(e<.42)return[...mix(GOLD,SUN,.35),.95];if(y<.6||H-y<.6)return[...SUN,1];
+ const u=(x/W*3)%1,v=(y/1.7)%1,on=h2(FL(x/W*3)+f.length,FL(y/1.7))>.42;return u>.28&&u<.76&&v>.3&&v<.8?on?[...SUN,1]:[...LILAC,.7]:[...mix(DEEP,VIOLET,.55+.25*Math.sin(y*.9)),.5]};
+const spike=(f,W,H)=>(x,y)=>{const e=Math.min(x,W-x);return e<.4?[...mix(GOLD,SUN,.4),.95]:[...mix(VIOLET,LILAC,.4),.7]};
+function shards(m,mid,r,list,wall=wallOld,cap=night({lift:.1})){for(const[a,h,w,out,tip]of list){const A=a/DEG,d=[Math.sin(A),Math.cos(A),0],p=add(mid,add(mul(d,r+out),[0,0,out*.4+3])),lean=-a+tip,L=lean/DEG,u=[-Math.sin(L),Math.cos(L),0],rot=[0,0,lean];
+  m.c('crown',p,[w,h,w],wall,{rot});m.c('crown',add(p,mul(u,h/2+h*.22)),[w*.7,h*.45,w*.7],cap,{rot});m.c('crown',add(p,mul(u,h*.95)),[.67,h*.5,.67],goldOld,{rot});}}
 /** The crack goes on from her face down to the star at her heart. */
 function wound(m,P,w=.9){for(let i=0;i+1<P.length;i++)m.bar('body',P[i],P[i+1],w,(f,W,H,r,c)=>(x,y)=>[...(Math.abs(x/W-.5)<.3?WHITE:SUN),1],{dz:.8,over:.4})}
 
 // ==== the second form ====
 /** A, the veil: the gown has come off her as light, and under it is the night itself. Face, hands and a few towers are left of the woman. */
-export function veiled(){const m=new Form('celophane_2a'),core=night({lift:.08}),rim=night({rim:true});m.bone('crown','body',[0,0,0]);m.bone('rings','root',[0,0,0]);
+export function veiled(pose={}){const m=new Form('celophane_2a'),core=night({lift:.08}),rim=night({rim:true});if(pose.plain)m.strand=()=>{};m.bone('crown','body',[0,0,0]);m.bone('rings','root',[0,0,0]);
  figure(m,core,rim);
  // one hand gives the beat, the other is held open
  arm(m,[[15,155,0,7.6],[27,146,-3,6.8],[37,139,-7,5.8]],[[37,139,-7,6],[43,150,-13,5.4],[47,162,-19,3.8]],core,rim);
  arm(m,[[-15,155,0,7.6],[-27,143,1,6.8],[-37,131,0,5.8]],[[-37,131,0,6],[-47,124,-7,5.4],[-57,119,-14,3.8]],core,rim);
- wound(m,[[1.5,168,-4.2],[.6,163,-4],[1.6,158,-4.9],[.2,152,-5.8],[1,147,-6.2]]);m.star('body',[.6,144,-6.6],11);m.star('body',[.6,144,-6.6],7,[0,0,45]);
+ wound(m,[[1.5,168,-4.2],[.6,163,-4],[1.6,158,-4.9],[.2,152,-5.8],[1,147,-6.2]]);m.star('body',[.6,144,-6.6],11);
  wound(m,[[.4,139,-6],[1.4,133,-5.6],[.2,128,-4.9]],.7);
  // a girdle, broken open, and what is left of the gown
- m.ring('body',[.8,113,0],10.5,9,1.2,goldOld,[4,20,6],{to:.8,rz:8});
+ m.ring('body',[.8,113,0],10.5,7,1.2,goldOld,[4,20,6],{to:.8,rz:8});
  const V=veil();let k=1;const w=t=>6+t*13;
  for(const[a,o,y]of[[-100,46,34],[-140,52,20],[-172,44,8],[156,56,16],[118,48,30]]){const A=a/DEG,x=-Math.sin(A),z=-Math.cos(A);m.strand('body',[[x*8,113,z*6],[x*13,94,z*12+2],[x*24,66,z*24+4],[x*o*.8,42,z*o*.75+8],[x*o*1.25,y,z*o*1.1+16]],w,a*-.35,4,V,k++*2.3,6)}
  m.strand('body',[[-1,112,-6.5],[-1.5,96,-9.5],[.5,78,-10.5],[-3,60,-9],[-9,44,-5]],t=>7+t*3,0,4,veil(.8),17.1,5);
@@ -149,10 +167,10 @@ export function veiled(){const m=new Form('celophane_2a'),core=night({lift:.08})
   m.strand('body',[[s*8,186,3],[s*14,172,8],[s*25,158-j*3,13],[s*40,152,17],[s*56,160-j*8,18]],t=>9-t*2,s*-15,4,T,k++*1.7);
   m.strand('body',[[s*8,182,6],[s*12,164,13],[s*20,142,20],[s*34,124+j*6,24],[s*46,122+j*6,28]],t=>10-t*2,s*20,4,T,k++*1.7);
   m.strand('body',[[s*5,184,9],[s*8,162,18],[s*13,136,28],[s*20,112+j*6,40],[s*22,98,56]],t=>11-t*2,s*55,4,T,k++*1.7);
-  m.strand('body',[[s*8.5,178,-5],[s*10.5,164,-7],[s*11.5,150,-9],[s*9,136,-11]],t=>4,s*12,3,T,k++*1.7)}
- m.strand('body',[[0,190,9],[1,166,19],[-3,138,28],[2,112,40],[-6,92,58]],t=>15-t*3,0,4,T,31);
- shards(m,[0,178,2],23,[[-4,12,4,3,4],[-31,10,3.4,5,-10],[27,10,3.6,4,14],[-58,7,3,8,-24],[55,7,3,7,18],[-82,5,2.4,12,-50],[80,5,2.4,11,44]]);
- const R=[['rings',[0,166,26],66,23,[96,0,-14]],['rings',[0,112,4],58,20,[14,0,-16]],['rings',[0,52,8],34,13,[-10,0,12]]];
+  m.strand('body',[[s*8.5,178,-5],[s*10.5,164,-7],[s*11.5,150,-9],[s*9,136,-11]],t=>4,s*12,2,T,k++*1.7)}
+ m.strand('body',[[0,190,9],[1,166,19],[-3,138,28],[2,112,40],[-6,92,58]],t=>15-t*3,0,3,T,31);
+ shards(m,[0,178,2],23,[[-4,12,4,3,4],[-31,10,3.4,5,-10],[27,10,3.6,4,14],[-58,7,3,8,-24],[55,7,3,7,18],[-82,5,2.4,12,-50],[80,5,2.4,11,44]],tower,spike);
+ const R=[['rings',[0,166,26],66,18,[96,0,-14]],['rings',[0,112,4],58,15,[14,0,-16]],['rings',[0,52,8],34,10,[-10,0,12]]];
  for(const[b,p,r,n,t]of R){const P=m.ring(b,p,r,n,1.1,goldOld,t);for(const a of[.7,2.9])m.star(b,P(a+r),9)}
  m.finish();m.head({left:lit(),right:negative({glowCrack:1.6}),line:seam,apart:[.35,0,0],swing:3,mid:[0,0,0],turn:[-5,-5,6]});
  m.hand('right',{at:[47,162,-19],f:[.12,.93,-.35],p:[-.5,-.2,-.85],curl:[.06,.34,.52,.6,.35]});m.hand('left',{at:[-57,119,-14],f:[-.8,.16,-.58],p:[.1,.95,-.2],curl:[.1,.16,.24,.3,.1]});
@@ -227,8 +245,8 @@ export function orrery(pose={}){const m=new Form('celophane_3a',7),core=night({l
  return m.pack()}
 
 /** The disc of stars: arms of light round a bright middle, seen from above and below. */
-const spiral=(R,arms=2,wind=3.1)=>(f,W,H)=>{if(f!='up'&&f!='down')return()=>CLEAR;return(x,y)=>{const a=f=='down'?W/2-x:x-W/2,b=y-H/2,r=Math.hypot(a,b)/R;if(r>1||r<.05)return CLEAR;const th=Math.atan2(b,a)*(f=='down'?-1:1),q=Math.cos(arms*(th*(f=='down'?-1:1)-Math.log(r+.04)*wind)),n=fbm(a/6+40,b/6,8),s=h2(FL(a*.8),FL(b*.8)+77),e=Math.pow((q+1)/2,1.6)*(1.25-r)+(.36-r)*1.8*(r<.36)+(n-.5)*.7+.1;
- if(s>.976&&r<.98)return[...(s>.992?SUN:COLD),1];if(e<.36+h2(FL(a*1.5),FL(b*1.5))*.14)return CLEAR;const t=.44+e*.56;return[...(e>.86&&r<.34?mix(SUN,WHITE,n):ramp(NEB,FL(t*9)/9)),1]}};
+const spiral=(R,arms=2,wind=3.1,hole=.05)=>(f,W,H)=>{if(f!='up'&&f!='down')return()=>CLEAR;return(x,y)=>{const a=f=='down'?W/2-x:x-W/2,b=y-H/2,r=Math.hypot(a,b)/R;if(r>1||r<hole)return CLEAR;const th=Math.atan2(b,a)*(f=='down'?-1:1),q=Math.cos(arms*(th*(f=='down'?-1:1)-Math.log(r+.04)*wind)),n=fbm(a/6+40,b/6,8),s=h2(FL(a*.8),FL(b*.8)+77),e=Math.pow((q+1)/2,1.6)*(1.25-r)+(.36-r)*1.8*(r<.36)+(n-.5)*.7+.1;
+ if(s>.976&&r<.98)return[...(s>.992?SUN:COLD),1];if(e<.36+h2(FL(a*1.5),FL(b*1.5))*.14)return CLEAR;const t=.44+e*.56;return[...((e>.86&&r<.34)||(hole>.1&&r<hole+.16&&e>.42)?mix(SUN,WHITE,n):ramp(NEB,FL(t*9)/9)),1]}};
 /** B, the galaxy: she is the light in the middle of one. The gown is a disc of stars, and her hands have multiplied and left her. */
 export function galaxy(pose={}){const m=new Form('celophane_3b',9),core=blaze({reach:80,low:.55}),rim=blaze({reach:80,low:.55,rim:true}),R=pose.disc||64,TILT=pose.tilt||[17,0,-13];m.bone('rings','body',[0,0,0]);m.bone('disc','body',[1,93,0],TILT);m.bone('rays','body',[0,0,0]);
  m.layers('body',[[4,.8,.8,1.6,3],[22,3,3,1.2,2],[44,6,6,.6,.4],[64,10,9,.4,-1],[82,16,12.4,.6,-1.4],[98,22.6,14,1,-.6],[108,24,13.6,1,0],[118,16.4,10.4,.5,-.2],[126.5,10.4,7.8,0,-.4],[136,14,9.4,-.4,-.6],[146,20.6,11,-.4,-.4],[153,23,10,0,0],[158,10,7,0,.2],[164,5,5,0,0],[172,5.4,5.4,0,-.6]],22,core,rim);
@@ -247,10 +265,42 @@ export function galaxy(pose={}){const m=new Form('celophane_3b',9),core=blaze({r
  for(const[i,h]of(pose.free||[{n:'right',at:[74,184,-10],f:[.1,.97,-.2],p:[-.3,0,-.95],curl:[0,.95,1,1,.8]},{n:'left',at:[-74,184,-10],f:[-.3,.93,-.2],p:[.2,0,-.98],curl:[0,.03,.05,.08,0]},{n:'right',at:[54,222,4],f:[.35,.9,-.3],p:[-.4,-.1,-.9],curl:[1,1,1,1,1]},{n:'left',at:[-54,222,4],f:[-.35,.85,-.4],p:[.3,-.3,-.9],curl:[.3,.4,.5,.55,.5]}]).entries())m.hand(h.n,{k:1.6,paint:lightHand,...h,name:'free'+i});
  return m.pack()}
 
+/** Her body in the third form: clouds of stars, darker in the middle of a face and brighter toward its edges, and seams of light that wind round her along her lines. */
+const nebula=({rim=false}={})=>placed((p,f,x,y,W)=>{const[X,Y,Z]=p,n=fbm(X/13+4,Y/15,Z/13),a=Math.atan2(Z,X);
+ for(const[k,o,w]of[[.052,.4,.05],[.052,2.6,.035],[-.034,1.2,.032]]){const d=Math.abs(Math.sin((a+Y*k+o+Math.sin(Y*.06+o)*.5)/2)),wide=w*(Y<100?1.25:1);if(d<wide&&Y<166&&h3(FL(X*.7),FL(Y*.45),FL(Z*.7))>.12)return[...mix(WHITE,o==2.6?SUN:PALE,d/wide),1]}
+ if(rim)return[...ramp(NEB,.72+n*.3),1];const s=h3(FL(X*1.3),FL(Y*1.3),FL(Z*1.3));if(s>.968&&dotAt(x,y))return[...(s>.988?SUN:COLD),1];
+ let t=.45+(n-.5)*2.2+Math.pow(Math.abs(x/W-.5)*2,3)*.16;t=Math.max(.12,FL(t*10)/10);const c=ramp(NEB,Math.min(.92,t));return[...(t>.72?mix(c,[255,196,214],(t-.72)*.9):c),Math.max(.42,Math.min(1,t+.1))]});
+/** The third form as chosen: the face, the rays and the rings of the orrery on the galaxy's flowing body. free: the four hands that have left her. */
+export function third(pose={}){const m=new Form('celophane_3',11),core=nebula(),rim=nebula({rim:true}),TILT=pose.tilt||[17,0,-12],Rd=pose.disc||62;m.bone('rings','body',[0,0,0]);m.bone('disc','body',[0,95,0],TILT);if(pose.plain)m.strand=()=>{};m.bone('rays','body',[0,0,0]);
+ // the end of her hangs and bends back, in lengths that follow the bend
+ m.limb('body',[[7,3,18,.8],[4.6,16,13,3.2],[2,31,7.4,6.6],[0,46,2.6,10.8],[-.8,60,-.6,15.4]],8,core,rim);
+ const S=spline([[58,14.8,14.6,-.8,-.4],[68,18.8,17.6,-1,-1.6],[78,24,20.2,-1,-1.8],[88,29.6,22,-.5,-.6],[96,32.8,22.6,0,1],[103,33,21.4,.5,2],[110,29.4,18.4,.8,1.5],[117,22.4,14,.8,.3],[126,15,10.2,.3,-.8],[133,14.4,10,-.2,-1.2],[140,17,11.6,-.4,-1.2],[147,20.4,12.8,-.4,-.9],[153,22.5,10.6,0,0],[158,13,8,0,.2],[163,6.2,6.2,0,0],[172,5.6,5.6,0,-.6]],23);
+ for(let i=0;i<23;i++){const q=lerp(S[i],S[i+1],.5),h=S[i+1][0]-S[i][0]+.4,at=[q[3],q[0],q[4]];m.round('body',at,[q[1],h,q[2]],[0,0,0],core,rim);if(q[0]<118)m.c('body',at,[q[1]*.87,h-.1,q[2]*.87],rim)}
+ // bands of light laid over the hips, where the disc meets her, and what trails from them
+ for(const[y,rx,rz,t,z]of[[109,16,10.6,[3,0,-8],1.6],[101,17.4,11.8,[3,0,9],1.6]])m.ring('body',[.4,y,z],rx,12,1.5,light(WHITE,PALE),t,{rz,dz:1});
+ {const V=veil(.7);let k=3;for(const[x,o,e]of[[-13,-30,20],[4,8,8],[15,34,28]])m.strand('body',[[x,102,11],[x*1.25,84,19],[(x+o)*.62,62,27],[o,e+14,40]],t=>7+t*8,x*-1.4,3,V,k++*3.1,5)}
+ for(const[r,y]of[[Rd,95],[Rd*.62,97.6]])m.box('disc',[-r,y,-r],[2*r,0,2*r],spiral(r,2,r>Rd*.7?2.4:1.7,r>Rd*.7?.33:.5),{d:1.5*84/Rd});
+ if(!pose.bare)for(const[p,r,n,t]of[[[1,99,0],74,24,[-9,0,17]],[[3,48,4],36,13,[-14,0,-15]]]){const P=m.ring('rings',p,r,n,1.3,goldOld,t);for(const a of[.6,3.1])m.star('rings',P(a+r),10)}
+ const soft=[.08,.14,.2,.26,.1],A=pose.arms||{right:{U:[[18,153,0,7],[29,143,-2,6.4],[40,137,-6,5.4]],L:[[40,137,-6,5.6],[47,149,-13,5.6],[52,163,-20,4]],f:[.14,.94,-.3],p:[-.45,-.15,-.88],curl:[.02,.4,.55,.62,.35]},left:{U:[[-18,153,0,7],[-29,142,0,6.4],[-40,132,-2,5.4]],L:[[-40,132,-2,5.6],[-51,128,-10,5.4],[-62,129,-18,4]],f:[-.7,.22,-.66],p:[.15,.95,-.1],curl:soft}};
+ for(const s of[-1,1])m.limb('body',[[s*4,157,0,6.6],[s*12,155.2,0,7.8],[s*18.5,152,0,7]],2,core,rim);
+ for(const n of['right','left'])if(A[n]){for(const k of['U','L'])m.limb('body',A[n][k],A[n].n||3,core,rim)}
+ wound(m,[[.6,169,-4],[-.2,163,-4.2],[1.2,157,-5],[.2,151,-6.4]],1.3);m.star('body',[.4,147,-8],15);wound(m,[[.6,141,-7.6],[-.4,134,-7],[1,127,-6.6],[.2,120,-7.6]],.9);
+ // rays of unlike length that all lean one way, as if they turned; the tips of the long ones have broken off
+ const J=ray(WHITE,LILAC),J2=(s0,s1,sd)=>(f,W,H)=>f!='north'&&f!='south'?()=>CLEAR:(x,y)=>{const v=y/H,d=Math.abs(x-W/2)/(W/2);return d>(v<.3?v/.3:(1-v)/.7)?CLEAR:[...mix(WHITE,LILAC,v*.8),1]},head=[0,181,4];let k=1;
+ for(const[a,l,z,off]of[[-6,58,10,1],[17,86,12,1],[37,44,12],[59,70,14,1],[80,36,18],[104,56,24,1],[131,38,30],[158,48,38],[-160,40,38],[-134,60,32,1],[-108,34,24],[-84,72,18,1],[-60,46,14],[-34,78,12,1]]){const at=(t,b)=>{const q=(a+b)/DEG;return add(head,[Math.sin(q)*l*t,Math.cos(q)*l*t,z*t*t])};
+  m.strand('rays',[at(.12,0),at(.5,3),at(off?.82:1,off?10:14)],t=>7.4-t*2,Math.abs(a)>90?0:-a*.2,2,J,k++,0);if(off){const p=at(.87,12),q=at(1.08,19);m.ribbon('rays',p,q,across(sub(q,p),a*-.2),3.4,J2(0,.3,k),'strand')}}
+ {const p=m.ring('rings',[0,181,22],40,20,1.2,goldOld,[93,0,0]);for(let i=0;i<4;i++)m.star('rings',p([.5,1.7,3.3,5.1][i]),i%2?7:11);m.ring('rings',[0,181,26],62,24,1.3,goldOld,[97,0,-10])}
+ m.finish();m.head({left:negative({glowCrack:2.2,base:.06}),right:negative({glowCrack:2.2,base:.06}),apart:[2.1,0,0],swing:13,turn:pose.turn||[-6,0,0],k:1.12,drop:(n,c)=>n=='skull'&&c.name!='face'});
+ const fist=h=>Math.min(...h.curl)>.95?{paint:fistLight,back:FIST.light}:{paint:lightHand};
+ for(const n of['right','left'])if(A[n])m.hand(n,{at:A[n].L.at(-1).slice(0,3),k:1.3,...fist(A[n]),...A[n]});
+ for(const[i,h]of(pose.free||[]).entries())m.hand(h.n,{k:1.6,...fist(h),...h,name:'free'+i});
+ return m.pack()}
+export const FREE=[{n:'right',at:[84,190,-10],f:[.3,.93,-.2],p:[-.2,0,-.98],curl:[.3,.4,.5,.55,.5]},{n:'left',at:[-80,180,-10],f:[-.3,.93,-.2],p:[.2,0,-.98],curl:[0,.03,.05,.08,0]},{n:'right',at:[62,232,4],f:[.35,.9,-.3],p:[.4,.1,.9],curl:[1,1,1,1,1]},{n:'left',at:[-60,228,4],f:[-.35,.85,-.4],p:[.3,-.3,-.9],curl:[.05,.4,.55,.6,.4]}];
+
 /** A forearm that ends in her fist or open hand. The wrist is at the origin, the arm comes from -dir. look: today, night, light. */
-export function fist(look='today',{dir=[0,-.72,-.69],palm=[0,-.69,.72],shut=1,len=46}={}){const m=new Form('fist_'+look+shut,4),d=unit(dir),paint={night:nightHand,light:lightHand}[look],w=look=='light'?1.25:1;
+export function fist(look='today',{dir=[0,-.72,-.69],palm=[0,-.69,.72],shut=1,len=46}={}){const m=new Form('fist_'+look+shut,4),d=unit(dir),paint={night:shut?fistNight:nightHand,light:shut?fistLight:lightHand}[look],w=look=='light'?1.25:1;
  const skin=toned(v=>v)(mats('fore')),core={today:skin,night:night({lift:.16}),light:blaze({mid:[0,0,0],reach:60})}[look],rim={today:skin,night:night({rim:true}),light:blaze({mid:[0,0,0],reach:60,rim:true})}[look],at=t=>mul(d,-t);
  m.limb('body',[[...at(len),5.6*w],[...at(len*.6),6.2*w],[...at(len*.2),4.8*w],[...at(-1),3.9*w]],6,core,rim);
  if(look!='light')m.limb('body',[[...at(5),5.4],[...at(8),5.4]],1,goldOld,goldOld);else for(const t of[6,12])m.star('body',add(at(t),[0,3.4,-1]),6);
- m.finish();m.hand('right',{at:[0,0,0],f:d,p:palm,curl:Array(5).fill(shut),k:1.15*w,paint});return m.pack()}
+ m.finish();m.hand('right',{at:[0,0,0],f:d,p:palm,curl:Array(5).fill(shut),k:1.15*w,paint,back:shut?FIST[look]:undefined});return m.pack()}
 export{shards,wound,goldOld,ARM,M,figure,arm,spiral};
