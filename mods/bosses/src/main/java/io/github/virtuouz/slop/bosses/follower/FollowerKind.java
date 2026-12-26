@@ -21,6 +21,10 @@ import net.minecraft.world.phys.Vec3;
  * @param speed its walking speed, as the game's attribute
  * @param places where it is put beside its boss, one for each of its number, as right, up and ahead
  *     of the boss
+ * @param fixed it never leaves that place: it turns with its boss and goes along wherever it goes,
+ *     also as remains
+ * @param bar players see its health over its head
+ * @param firstLifeOnly a later life of its boss is without it, whatever the file of the lives says
  * @param numbers its part of the config
  * @param behavior a new one for each follower in the world
  */
@@ -38,6 +42,9 @@ public record FollowerKind(
         double speed,
         Map<String, Look> looks,
         List<Vec3> places,
+        boolean fixed,
+        boolean bar,
+        boolean firstLifeOnly,
         Function<FollowerConfig, FollowerSettings> numbers,
         Supplier<FollowerBehavior> behavior) {
 
