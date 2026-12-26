@@ -179,6 +179,9 @@ public final class ThirdPerson {
                         body.holding() == Holding.PAIR ? length(player, other, side > 0) : 0);
         skeleton = all;
         float how = (float) body.amount();
+        // Seen from outside the head goes around with the body, by the shortest way.
+        float spin = side * (float) Math.toRadians(pose[Channel.SPIN.at()]);
+        model.head.yRot += wrap(spin) * how;
         model.head.x += (all.neck().x - model.head.x) * how;
         model.head.y += (all.neck().y - model.head.y) * how;
         model.head.z += (all.neck().z - model.head.z) * how;

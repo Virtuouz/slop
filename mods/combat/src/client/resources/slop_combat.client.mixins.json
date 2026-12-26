@@ -12,7 +12,8 @@
     "RollCameraMixin",
     "RollInputMixin",
     "RollInterruptMixin",
-    "RollMovementMixin"
+    "RollMovementMixin",
+    "StepMovementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

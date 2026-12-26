@@ -59,7 +59,11 @@ public final class CombatData {
                                 + ": the light combo isn't balanced. Its damage divided by"
                                 + " its duration is "
                                 + loaded.value().get().comboDamagePerTime()
-                                + ", not 0.98 to 1.02");
+                                + ", not 0.98 to 1.02"
+                                + (loaded.value().get().light().stream()
+                                                .anyMatch(a -> a.choices().isPresent())
+                                        ? ", with the choices that make it so"
+                                        : ""));
             }
         });
         all(registries, WEAPONS)
