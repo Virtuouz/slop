@@ -1,0 +1,16 @@
+{
+  "still": "lesser_fissure.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_diamond.animation.json#animations/lesser_fissure",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CreeperAbilities.java#LesserFissure"
+  ],
+  "fingerprint": "b89361f5e5bf4e8f",
+  "video": "lesser_fissure.mp4",
+  "asset": "creeper-lesser_fissure-4ee0e074.mp4",
+  "sha256": "4ee0e074cbc9782c10ec11e8b546c763f932a61fbc07745783a29e269b6eb279"
+}

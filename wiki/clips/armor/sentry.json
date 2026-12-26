@@ -1,0 +1,14 @@
+{
+  "still": "sentry.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/sentry.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/UseWalk.java"
+  ],
+  "fingerprint": "3d4ae68f0aa66aab",
+  "video": "sentry.mp4",
+  "asset": "armor-sentry-066c9f4f.mp4",
+  "sha256": "066c9f4ffffc57240719a9b960558a717665736c56bcc45f14038dbd0fbe804c"
+}

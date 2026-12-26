@@ -1,0 +1,16 @@
+{
+  "still": "ceiling_drop.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_diamond.animation.json#animations/ceiling_drop",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_diamond.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_diamond.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/SpiderAbilities.java#CeilingDrop"
+  ],
+  "fingerprint": "13f852b64c7602a0",
+  "video": "ceiling_drop.mp4",
+  "asset": "spider-ceiling_drop-36f430bf.mp4",
+  "sha256": "36f430bfb28e0e0b0aefb9e7ad5d4651516f8237073b04d2a360bdd5b82a1b50"
+}

@@ -1,0 +1,14 @@
+{
+  "still": "bone_set_four.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/shell/bone_set.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/shell/Families.java"
+  ],
+  "fingerprint": "a15e585427b62347",
+  "video": "bone_set_four.mp4",
+  "asset": "armor-bone_set_four-c63ad0df.mp4",
+  "sha256": "c63ad0df9a1ad476e2f89d633bb6244a9e375612a644d12c5908b76fbb43f1e3"
+}

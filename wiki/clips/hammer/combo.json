@@ -1,0 +1,11 @@
+{
+  "still": "combo.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/hammer.json",
+    "mods/combat/src/client/java/io/github/virtuouz/slop/combat/client/pose/ThirdPerson.java"
+  ],
+  "fingerprint": "00504ea7af725e80"
+}
