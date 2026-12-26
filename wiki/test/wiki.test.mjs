@@ -119,7 +119,7 @@ test('nothing gives a surprise away', () => {
   const veils = [...site.read('surprises/index.html').matchAll(/data-veil="([^"]*)"/g)].map(m => Buffer.from(m[1], 'base64').toString());
   assert.ok(veils.some(v => v.includes(words[0])));
   const page = fs.readdirSync(path.join(site.out, 'surprise')).map(d => site.read(`surprise/${d}/index.html`));
-  assert.equal(page.length, 3);
+  assert.equal(page.length, 4);
   for (const p of page) {
     assert.match(p, /<title>A surprise · Slop wiki<\/title>/);
     assert.match(p, /property="og:title" content="A surprise"/);

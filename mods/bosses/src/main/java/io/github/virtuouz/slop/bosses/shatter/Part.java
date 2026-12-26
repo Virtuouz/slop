@@ -592,8 +592,7 @@ final class Part {
     private void breaking(long deadline) {
         ticks++;
         // The wave waits for the work, so that what players are shown is where it really is.
-        if (cursor >= tiles.size()
-                || tiles.get(cursor).away() > since * shape.breakSpeed() / 20) {
+        if (cursor >= tiles.size() || tiles.get(cursor).away() > since * shape.breakSpeed() / 20) {
             since++;
         }
         if (ticks % TELL_AGAIN == 0) {
@@ -895,7 +894,7 @@ final class Part {
                     Land.Section in = land.section(x, y, z);
                     if (in == null) {
                         y &= ~15;
-                    } else if (!in.get(Land.cell(x, y, z)).isAir()) {
+                    } else if (tile.has(x, y, z) && !in.get(Land.cell(x, y, z)).isAir()) {
                         pieces.add(new Piece(new BlockPos(x, y, z), in.get(Land.cell(x, y, z))));
                         break;
                     }
