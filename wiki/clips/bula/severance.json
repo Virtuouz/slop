@@ -1,0 +1,17 @@
+{
+  "still": "severance.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/severance",
+    "mods/bosses/src/main/resources/assets/slop_bosses/animations/entity/bula.animation.json#animations/severance_catch",
+    "mods/bosses/src/main/resources/assets/slop_bosses/geo/entity/bula_worn.geo.json",
+    "mods/bosses/src/main/resources/assets/slop_bosses/textures/entity/bula_worn.png",
+    "mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/bula/SeveranceAttack.java"
+  ],
+  "fingerprint": "e9144f1f44d650b5",
+  "video": "severance.mp4",
+  "asset": "845dc97270ae8a88.mp4",
+  "sha256": "845dc97270ae8a88f8e69d65323896f8c1a95045e791224b286bfbca47f5ae4b"
+}

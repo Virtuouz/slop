@@ -1,0 +1,15 @@
+{
+  "still": "molten.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#HitKeywords"
+  ],
+  "fingerprint": "70387d9625c9a8e5",
+  "video": "molten.mp4",
+  "asset": "keywords-molten-0f2a9b67.mp4",
+  "sha256": "0f2a9b673d4bbd9c0911f6c3e92db96c8064605efe7de54509ec3f8f1b4aea02"
+}

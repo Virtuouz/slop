@@ -1,0 +1,15 @@
+{
+  "still": "stormcaller.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/MinibossEndingKeywords.java#Stormcaller"
+  ],
+  "fingerprint": "8c8df24cb1ca9053",
+  "video": "stormcaller.mp4",
+  "asset": "keywords-stormcaller-a26f92c7.mp4",
+  "sha256": "a26f92c7baade85f968e93757851f9c4157cd0488392fe1ec6c98345fcce19b5"
+}

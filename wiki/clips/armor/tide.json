@@ -1,0 +1,14 @@
+{
+  "still": "tide.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/tide.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/WaterBorn.java"
+  ],
+  "fingerprint": "986b7a7ed3b57d69",
+  "video": "tide.mp4",
+  "asset": "armor-tide-89981e61.mp4",
+  "sha256": "89981e61be99463780b01e644909ae6519092740ecfe2160d34534464b5bb1e4"
+}

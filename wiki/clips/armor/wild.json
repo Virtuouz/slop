@@ -1,0 +1,14 @@
+{
+  "still": "wild.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/wild.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/TreeFelling.java"
+  ],
+  "fingerprint": "9ce80b3277de2499",
+  "video": "wild.mp4",
+  "asset": "armor-wild-80ea662e.mp4",
+  "sha256": "80ea662e5387b084b827a3ac2bc5cc6a81703bfa31566adf65916725ed9acb75"
+}

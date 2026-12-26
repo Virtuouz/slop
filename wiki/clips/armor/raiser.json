@@ -1,0 +1,14 @@
+{
+  "still": "raiser.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/raiser.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/FieldHarvest.java"
+  ],
+  "fingerprint": "c9419138bc39b15b",
+  "video": "raiser.mp4",
+  "asset": "armor-raiser-617d9c2a.mp4",
+  "sha256": "617d9c2ab4345352bea1ce7834504fde774f6e8e43dced914641f7d393b00b2b"
+}

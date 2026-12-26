@@ -242,7 +242,7 @@ final class Locate {
      * structure, chosen as {@code ChunkGenerator.createStructures} chooses.
      */
     @Nullable
-    private static Holder<Structure> generated(Input in, Spread spread, ChunkPos chunk) {
+    static Holder<Structure> generated(Input in, Spread spread, ChunkPos chunk) {
         List<StructureSet.StructureSelectionEntry> left = new ArrayList<>(spread.entries());
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
         random.setLargeFeatureSeed(in.seed(), chunk.x, chunk.z);
