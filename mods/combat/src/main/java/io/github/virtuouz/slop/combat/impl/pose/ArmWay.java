@@ -91,15 +91,15 @@ final class ArmWay {
     static ArmWay between(
             SeenArm seen, double[][] was, double little, double[][] poses, double[][] next) {
         Vector3f before = Weapon.get(was[0], seen.arm());
-        Vector3f pace = Weapon.get(was[1], seen.arm()).sub(before).mul((float) (KEEPS * STEP / little));
+        Vector3f pace =
+                Weapon.get(was[1], seen.arm()).sub(before).mul((float) (KEEPS * STEP / little));
         Vector3f after = new Vector3f(before).add(pace).normalize();
         int last = poses.length - 2;
         return new ArmWay(
                 0,
                 poses.length,
                 before,
-                step ->
-                        new Moment(Weapon.get(poses[step], seen.weapon()), seen.bad(poses[step])),
+                step -> new Moment(Weapon.get(poses[step], seen.weapon()), seen.bad(poses[step])),
                 step -> {
                     if (step == 0) {
                         return before;

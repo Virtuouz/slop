@@ -11,8 +11,8 @@ import org.joml.Vector3f;
  * to let a weapon tip forward, so the weapon stays across the forearm, give or take what a wrist
  * does. Where a movement needs it to point elsewhere, the whole arm turns with it.
  *
- * <p>Where the elbow then goes is chosen for the whole movement at once, see {@link ArmWay}, so that
- * the arm doesn't whirl around.
+ * <p>Where the elbow then goes is chosen for the whole movement at once, see {@link ArmWay}, so
+ * that the arm doesn't whirl around.
  */
 final class Forearm {
     /** So far a weapon tilts in the fist from standing square to the forearm, in degrees. */

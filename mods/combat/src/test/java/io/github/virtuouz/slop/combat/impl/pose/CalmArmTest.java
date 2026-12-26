@@ -165,7 +165,11 @@ class CalmArmTest {
             }
         }
         for (int i = 2; i < views.size(); i++) {
-            String when = kind.name + ", " + what + ", at %.1f: ".formatted(Math.max(1, from) + i * FRAME);
+            String when =
+                    kind.name
+                            + ", "
+                            + what
+                            + ", at %.1f: ".formatted(Math.max(1, from) + i * FRAME);
             OwnView a = views.get(i - 2);
             OwnView b = views.get(i - 1);
             OwnView c = views.get(i);
@@ -238,7 +242,12 @@ class CalmArmTest {
         for (Kind kind : kinds()) {
             for (int end = 10; end < 14 + 2 * kind.combo[0].length(); end++) {
                 Doing roll = (tick, body) -> body.stop(tick);
-                calm(kind, "a roll at " + end, end + 30, until(end, combo(kind, 2, 0), roll), BROKEN);
+                calm(
+                        kind,
+                        "a roll at " + end,
+                        end + 30,
+                        until(end, combo(kind, 2, 0), roll),
+                        BROKEN);
             }
             if (kind.name.equals("glaive")) {
                 // Its long shaft sweeps through where the arm is as the block goes up, faster than
@@ -250,7 +259,12 @@ class CalmArmTest {
                 int over = (int) Math.ceil(10 + 2 * kind.combo[0].length());
                 int at = end < 10 ? end : over + end - 10;
                 Doing block = (tick, body) -> body.block(tick, tick < at + 10);
-                calm(kind, "a block at " + at, at + 30, until(at, combo(kind, 2, 0), block), BROKEN);
+                calm(
+                        kind,
+                        "a block at " + at,
+                        at + 30,
+                        until(at, combo(kind, 2, 0), block),
+                        BROKEN);
             }
         }
     }
