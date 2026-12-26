@@ -1,0 +1,152 @@
+package io.github.virtuouz.slop.combat.impl;
+
+import io.github.virtuouz.slop.combat.api.Step;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
+import java.util.Optional;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** What holds for an attack's step on the server and in the player's game alike. */
+public final class Steps {
+    /** The room left to whoever is in the way. */
+    private static final double GAP = 0.1;
+
+    // How finely a movement is cut short at an edge, as the game does it for sneaking.
+    private static final double FINE = 0.05;
+
+    /** What walking and jumping may add, in blocks a tick at the usual speed. */
+    private static final double WALKING = 0.3;
+
+    private static final double USUAL_SPEED = 0.1;
+    private static final double LENIENCE = 1;
+
+    private Steps() {}
+
+    /** Whether a step may carry the player now. The ground under them is asked for apart. */
+    public static boolean may(Player player) {
+        return player.isAlive()
+                && !player.isSpectator()
+                && !player.isSleeping()
+                && !player.isPassenger()
+                && !player.isFallFlying()
+                && !player.isAutoSpinAttack()
+                && !player.isSwimming()
+                && !player.onClimbable()
+                && !player.getAbilities().flying;
+    }
+
+    /**
+     * Cuts a movement short where the ground ends.
+     *
+     * @param lowest ground below this height counts as none
+     */
+    public static Vec3 stayUp(Entity entity, Vec3 move, double lowest) {
+        // Who is over the edge already isn't held in the air.
+        if (stands(entity, move.x, move.z, lowest) || !stands(entity, 0, 0, lowest)) {
+            return move;
+        }
+        double x = move.x;
+        double z = move.z;
+        while (x != 0 && !stands(entity, x, 0, lowest)) {
+            x = less(x);
+        }
+        while (z != 0 && !stands(entity, 0, z, lowest)) {
+            z = less(z);
+        }
+        while (x != 0 && z != 0 && !stands(entity, x, z, lowest)) {
+            x = less(x);
+            z = less(z);
+        }
+        return new Vec3(x, move.y, z);
+    }
+
+    private static double less(double move) {
+        return Math.abs(move) <= FINE ? 0 : move - Math.signum(move) * FINE;
+    }
+
+    private static boolean stands(Entity entity, double x, double z, double lowest) {
+        AABB box = entity.getBoundingBox();
+        double top = Math.max(box.minY, lowest + FINE);
+        return !entity.level()
+                .noCollision(
+                        entity,
+                        new AABB(
+                                box.minX + x,
+                                lowest,
+                                box.minZ + z,
+                                box.maxX + x,
+                                top,
+                                box.maxZ + z));
+    }
+
+    /** Cuts a movement short in front of whoever stands in the way. */
+    public static Vec3 stopBeforeOthers(Player player, Vec3 move) {
+        double length = move.horizontalDistance();
+        if (length < 1.0E-6) {
+            return move;
+        }
+        AABB own = player.getBoundingBox();
+        Vec3 from = player.position();
+        Vec3 flat = new Vec3(move.x, 0, move.z);
+        double part = 1;
+        for (Entity other :
+                player.level()
+                        .getEntities(
+                                player,
+                                own.expandTowards(flat).inflate(GAP, 0, GAP),
+                                entity -> inTheWay(player, entity))) {
+            AABB box = other.getBoundingBox();
+            // Where the player's middle can't go, seen from above.
+            AABB taken =
+                    new AABB(box.minX, from.y - 1, box.minZ, box.maxX, from.y + 1, box.maxZ)
+                            .inflate(own.getXsize() / 2 + GAP, 0, own.getZsize() / 2 + GAP);
+            if (taken.contains(from)) {
+                // Past somebody or away from them is free.
+                Vec3 there = box.getCenter().subtract(from).multiply(1, 0, 1).normalize();
+                if (there.dot(flat) > 0.3 * length) {
+                    return new Vec3(0, move.y, 0);
+                }
+                continue;
+            }
+            Optional<Vec3> met = taken.clip(from, from.add(flat));
+            if (met.isPresent()) {
+                part = Math.min(part, met.get().distanceTo(from) / length);
+            }
+        }
+        return new Vec3(move.x * part, move.y, move.z * part);
+    }
+
+    private static boolean inTheWay(Player player, Entity other) {
+        if (other instanceof EnderDragonPart || EnemyHitboxes.is(other)) {
+            return true;
+        }
+        return (other instanceof Mob || other instanceof Player)
+                && other.isAlive()
+                && !other.isSpectator()
+                && !player.isPassengerOfSameVehicle(other)
+                && !(other instanceof OwnableEntity pet
+                        && player.getUUID().equals(pet.getOwnerUUID()));
+    }
+
+    /**
+     * Whether someone can be here who took this step, give or take what they walked meanwhile. Up
+     * and down don't count.
+     *
+     * @param from where they were as the swing began
+     * @param way where the step goes, one block long
+     * @param ticks how long ago that was, with the time messages take
+     * @param speed their movement speed
+     */
+    public static boolean fits(
+            Step step, Vec3 from, Vec3 way, Vec3 at, double ticks, double speed) {
+        Vec3 moved = at.subtract(from).multiply(1, 0, 1);
+        double along = Math.clamp(moved.dot(way), 0, step.distance());
+        double walked = WALKING * ticks * Math.max(1, speed / USUAL_SPEED) + LENIENCE;
+        return moved.subtract(way.scale(along)).length() <= walked;
+    }
+}
