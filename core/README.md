@@ -392,6 +392,10 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
+  crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
+  highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,
+  and only in players' games.
   `Downed.neverInsteadOf` keeps a death a death, and `Downed.when` is for a mod that brings players down.
 - `WithoutSwing.is(source)` (`api.combat`) says that no swing dealt this damage. A combat engine makes swings
   stronger, so a boss that is tougher against them leaves the rest alone: arrows, tridents, fireballs and
