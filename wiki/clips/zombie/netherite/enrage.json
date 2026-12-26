@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Beating"
   ],
-  "fingerprint": "940c77f5e01fc47f"
+  "fingerprint": "940c77f5e01fc47f",
+  "video": "enrage.mp4",
+  "asset": "zombie-netherite-enrage-f3cfbd1a.mp4",
+  "sha256": "f3cfbd1a819b21588393c911c5118d86fc0ec588f540bcbbca55a4b3caf02f81"
 }

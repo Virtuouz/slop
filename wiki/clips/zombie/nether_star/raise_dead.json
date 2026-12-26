@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#RaiseDead"
   ],
-  "fingerprint": "970c402796b83061"
+  "fingerprint": "970c402796b83061",
+  "video": "raise_dead.mp4",
+  "asset": "zombie-nether_star-raise_dead-253c8df7.mp4",
+  "sha256": "253c8df7207f9da93ccdbed9c89a104f3966defa9cb9c0d2d80a549cf2b892b3"
 }

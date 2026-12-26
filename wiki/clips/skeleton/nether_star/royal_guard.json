@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#RoyalGuard"
   ],
-  "fingerprint": "6bed1799e809ece8"
+  "fingerprint": "6bed1799e809ece8",
+  "video": "royal_guard.mp4",
+  "asset": "skeleton-nether_star-royal_guard-42bbeba4.mp4",
+  "sha256": "42bbeba42e5b6f6a067eb24228fbf84fcad04897dee96b1e14ccff8f7962a897"
 }

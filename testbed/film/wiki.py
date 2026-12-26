@@ -105,7 +105,7 @@ def camera(entry):
     """The `view` step of the film tool. It stands beside the way from the creature to its target."""
     tall, away = entry["height"], entry["away"]
     set_ = entry.get("camera", {})
-    turn, lift = math.radians(set_.get("turn", 60)), math.radians(set_.get("lift", 12))
+    turn, lift = math.radians(set_.get("turn", 60)), math.radians(set_.get("lift", 9))
     far = set_.get("far", max(tall * 1.05 + 1.3, away * 0.6 + 1.5))
     at = set_.get("at", [0, tall * 0.42, away * 0.42])
     eye = [at[0] + far * math.sin(turn) * math.cos(lift), at[1] + far * math.sin(lift), at[2] + far * math.cos(turn) * math.cos(lift)]

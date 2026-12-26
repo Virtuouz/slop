@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#ChainDrag"
   ],
-  "fingerprint": "be4b18c7e9320025"
+  "fingerprint": "be4b18c7e9320025",
+  "video": "chain_drag.mp4",
+  "asset": "zombie-netherite-chain_drag-9d70390f.mp4",
+  "sha256": "9d70390fb79d0f84505cf9d0ade534a532746d9a17693fee983ef481501c636b"
 }

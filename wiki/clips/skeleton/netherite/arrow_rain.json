@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#ArrowRain"
   ],
-  "fingerprint": "f9527b569826b199"
+  "fingerprint": "f9527b569826b199",
+  "video": "arrow_rain.mp4",
+  "asset": "skeleton-netherite-arrow_rain-09e58eaf.mp4",
+  "sha256": "09e58eafdf10971f27040d4a07b244aa38908492454ee5aef170a7bd1aad97cb"
 }

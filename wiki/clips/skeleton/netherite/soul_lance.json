@@ -9,5 +9,8 @@
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#SoulLance"
   ],
-  "fingerprint": "a177561b16d2e64a"
+  "fingerprint": "a177561b16d2e64a",
+  "video": "soul_lance.mp4",
+  "asset": "skeleton-netherite-soul_lance-446fe79e.mp4",
+  "sha256": "446fe79e23a21bff2782be1cbb1b63cacbe01b8f83a5ab5d1ddf1d930b530a1f"
 }
