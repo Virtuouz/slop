@@ -11,6 +11,8 @@ Up to tier III the tier only says which armor it is. Tiers IV and V are netherit
 ## rarity
 Rarity says how many effects a piece has and how many gem slots. The slots are for [gems made for armor](/gear/gems/).
 
+On [named sets](/gear/sets/) it also decides how a piece looks, from plain to grand, each piece for itself. That is only for the eye. All other armor keeps its look.
+
 ## effects
 They change how you move and fight, and none of them keeps you alive by itself. Each costs a little protection. The same effect on a second piece counts half.
 

@@ -2,6 +2,10 @@
 
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
+- The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your
+  pieces changes. Boots, leggings and hood differ more from form to form.
+- Rarities have a `form` from 1 to 5. In resource packs `<look>_<number>` now means the form.
+- `/sloparmor wear` and `/sloparmor assemble` take a rarity instead of a tier, and `/sloparmor give <tiers> [type] [rarity]`.
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
   packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have
   looks of their own; operators can try them with `/sloparmor assemble`. Named sets stay as they were.

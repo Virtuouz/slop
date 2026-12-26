@@ -287,6 +287,14 @@ public final class WeaponRollGameTest implements FabricGameTest {
             helper.assertTrue(Tiers.of(Weapons.score(given, player.registryAccess())) >= 4, "Tier");
             run(helper, player, 2, "slopweapons give 1");
             helper.assertTrue(!player.getInventory().getItem(1).isEmpty(), "Any type");
+            run(helper, player, 2, "slopweapons give 1 slop_weapons:hammer slop_weapons:fabled");
+            helper.assertTrue(player.getInventory().getItem(2).isEmpty(), "Unknown rarity");
+            run(helper, player, 2, "slopweapons give 1 slop_weapons:hammer slop_weapons:legendary");
+            ItemStack legendary = player.getInventory().getItem(2);
+            helper.assertTrue(
+                    Weapons.form(legendary, player.registryAccess()) == 5
+                            && Weapons.data(legendary).effects().size() == 3,
+                    "Not legendary: " + Weapons.data(legendary));
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }

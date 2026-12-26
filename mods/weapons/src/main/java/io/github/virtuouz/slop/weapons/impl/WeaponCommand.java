@@ -26,14 +26,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code /slopweapons give <tiers> [type]} gives the operator who runs it a rolled weapon, {@code
- * /slopweapons named <id>} a named one. {@code /slopweapons size <size>} sets the size the weapon
- * in their main hand is held at. {@code /slopweapons kinds} says which heads and handles make which
- * kind, and which make none.
+ * {@code /slopweapons give <tiers> [type] [rarity]} gives the operator who runs it a rolled weapon,
+ * {@code /slopweapons named <id>} a named one. {@code /slopweapons size <size>} sets the size the
+ * weapon in their main hand is held at. {@code /slopweapons kinds} says which heads and handles
+ * make which kind, and which make none.
  */
 public final class WeaponCommand {
     private static final String TIERS = "tiers";
     private static final String TYPE = "type";
+    private static final String RARITY = "rarity";
     private static final String NAMED = "id";
     private static final String SIZE = "size";
     private static final String DEFAULT_SIZE = "default";
@@ -60,7 +61,7 @@ public final class WeaponCommand {
                         SharedSuggestionProvider.suggest(
                                 new String[] {"1", "2", "3", "4", "5", "1-2", "3-4", "4-5", "1-5"},
                                 builder))
-                .executes(context -> give(context, Optional.empty()))
+                .executes(context -> give(context, Optional.empty(), Optional.empty()))
                 .then(
                         Commands.argument(TYPE, ResourceLocationArgument.id())
                                 .suggests((context, builder) ->
@@ -76,7 +77,26 @@ public final class WeaponCommand {
                                                 context,
                                                 Optional.of(
                                                         ResourceLocationArgument.getId(
-                                                                context, TYPE)))));
+                                                                context, TYPE)),
+                                                Optional.empty()))
+                                .then(rarity()));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> rarity() {
+        return Commands.argument(RARITY, ResourceLocationArgument.id())
+                .suggests((context, builder) ->
+                        SharedSuggestionProvider.suggestResource(
+                                context.getSource()
+                                        .registryAccess()
+                                        .lookupOrThrow(WeaponRegistries.RARITIES)
+                                        .listElementIds()
+                                        .map(ResourceKey::location),
+                                builder))
+                .executes(context ->
+                        give(
+                                context,
+                                Optional.of(ResourceLocationArgument.getId(context, TYPE)),
+                                Optional.of(ResourceLocationArgument.getId(context, RARITY))));
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> named() {
@@ -192,7 +212,9 @@ public final class WeaponCommand {
     }
 
     private static int give(
-            CommandContext<CommandSourceStack> context, Optional<ResourceLocation> type)
+            CommandContext<CommandSourceStack> context,
+            Optional<ResourceLocation> type,
+            Optional<ResourceLocation> rarity)
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
@@ -215,6 +237,20 @@ public final class WeaponCommand {
             source.sendFailure(Component.translatable("commands.slop_weapons.give.nothing"));
             return 0;
         }
+        if (rarity.isPresent()) {
+            Optional<WeaponData> rolled =
+                    WeaponRoller.reroll(
+                            weapon.get(),
+                            source.registryAccess(),
+                            player.getRandom(),
+                            rarity.get());
+            if (rolled.isEmpty()) {
+                source.sendFailure(Component.translatable("commands.slop_weapons.rarity"));
+                return 0;
+            }
+            Weapons.write(weapon.get(), rolled.get());
+            Weapons.refresh(weapon.get(), source.registryAccess());
+        }
         WeaponData data = Weapons.data(weapon.get());
         Component name = weapon.get().getDisplayName();
         if (!player.getInventory().add(weapon.get())) {
@@ -225,13 +261,13 @@ public final class WeaponCommand {
         source.sendSuccess(
                 () ->
                         data.rarity()
-                                .map(rarity ->
+                                .map(rolled ->
                                         Component.translatable(
                                                 "commands.slop_weapons.give.rare",
                                                 player.getDisplayName(),
                                                 name,
                                                 tier,
-                                                WeaponItem.name("rarity", rarity, true)))
+                                                WeaponItem.name("rarity", rolled, true)))
                                 .orElseGet(() ->
                                         Component.translatable(
                                                 "commands.slop_weapons.give",

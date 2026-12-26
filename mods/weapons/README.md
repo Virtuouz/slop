@@ -151,8 +151,18 @@ loot tables and boss rewards as an enchanting table of that level would.
 ## Looks
 
 The weapons were never made, they grew: a spine, a jaw, a fang, a talon, a ram skull, a rib cage.
-Each blade and handle has its own shape, the material gives the color, and they grow with the tier:
-thorns at II, an eye that opens at III, veins at IV, a second eye and feelers at V.
+Each blade and handle has its own shape, and the material gives the color.
+
+**The rarity gives the form**, one of five from plain (Common) to grand (Legendary), and head and
+handle share it. Bone grows: thorns, an eye that opens, veins, a second eye and feelers. Metal gets
+broader guards, hooks and dark fittings, and a little gold at Legendary. Arcane weapons break
+into more pieces and show more light. It is only for the eye and changes no number.
+
+- A new roll at the anvil changes the form with the rarity. Its preview shows the plainest one.
+- A weapon without a rarity has the plainest form. Named weapons keep a look of their own on top, and
+  the weapons of vanilla and other mods always look as they did.
+- The number is `form` in the [rarity's file](#own-rarities), 1 to 5. Left out, it is one more than the rarity's effects
+  and gem slots together, at most 5.
 
 A data pack's new blade or handle shows as a plain blank until a resource pack draws it, and a new
 material takes the `color` in its data. How to change or add looks is in [art](art/README.md).
@@ -188,8 +198,9 @@ isn't there counts as normal, and the log says so once.
 
 ## Rolled weapons
 
-`/slopweapons give <tiers> [type]` (operators) gives you a new weapon. `<tiers>` is one tier such as
-`4` or a range such as `4-5`, and `[type]` a weapon type such as `slop_weapons:hammer`.
+`/slopweapons give <tiers> [type] [rarity]` (operators) gives you a new weapon. `<tiers>` is one tier such as
+`4` or a range such as `4-5`, `[type]` a weapon type such as `slop_weapons:hammer`, and
+`[rarity]` one such as `slop_weapons:epic`, which also decides the look.
 
 First the type is picked, then rarity, a blade and a handle that fit it, all by the `weight` in their
 data. Then comes a material that can reach the asked tiers with what the source rolls, by its
@@ -457,6 +468,12 @@ head.
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `head_class`, `handle_length`, `part`,
 `material`, `material_family`, `found_base`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
 with a mistake is skipped and the log names it.
+
+### Own rarities
+
+`data/<pack>/slop_weapons/rarity/<name>.json`: `{ "effects": 2, "gems": 1, "weight": 8,
+"color": "#9B59D0", "form": 4 }`. `weight` is how often it comes up, and `form` how grand its weapons
+[look](#looks), from 1 to 5; it may be left out.
 
 ### A new kind of weapon
 

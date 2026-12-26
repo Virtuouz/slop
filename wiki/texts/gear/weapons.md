@@ -9,10 +9,12 @@ You can swap the blade and the handle, set gems and see the result first at a [w
 ## tiers
 The tier is the whole power of a weapon, effects included. Tier II is about as strong as diamond and tier III as netherite. Tier V is about half as strong again as netherite.
 
-You can see it on weapons of bone, which grow with each tier, and the highest ones of all materials are held larger. That is only for the look. The page of each kind shows all five.
+The highest ones are held larger. That is only for the look.
 
 ## rarity
 Rarity is not strength. It says how many effects a weapon has and how many gems it can hold.
+
+It also decides how a weapon looks. A common one is plain, and with each rarity head and handle become grander, up to a legendary one that nobody mistakes. That is only for the eye. A new roll at the anvil can make it grander or plainer, and you don't see which before you take it. Named weapons have a look of their own, and the game's own weapons and those of other mods always keep theirs. The page of each kind shows all of them.
 
 ## effects
 Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one of the same tier. They work while the weapon is in your main hand.

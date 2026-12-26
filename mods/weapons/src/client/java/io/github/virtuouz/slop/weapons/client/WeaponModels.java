@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.Sizes;
@@ -64,8 +65,11 @@ public final class WeaponModels {
     private record Stuff(
             Optional<ResourceLocation> material, Integer color, Integer light, String family) {}
 
+    /**
+     * @param tier how large it is held, unless it has a size. The form has no part in that
+     */
     private record Key(
-            WeaponLook.Request request, Stuff blade, Stuff handle, OptionalDouble size) {}
+            WeaponLook.Request request, Stuff blade, Stuff handle, int tier, OptionalDouble size) {}
 
     private WeaponModels() {}
 
@@ -100,11 +104,15 @@ public final class WeaponModels {
                         data.blade(),
                         data.handle(),
                         data.named(),
-                        // Without a world there are no materials, and no level to go by.
-                        Tiers.of(
-                                level == null
-                                        ? data.score().orElse(0.0)
-                                        : Weapons.score(stack, level.registryAccess())));
+                        level == null
+                                ? Rarity.PLAINEST
+                                : Weapons.form(stack, level.registryAccess()));
+        // Without a world there are no materials, and no level to go by.
+        int tier =
+                Tiers.of(
+                        level == null
+                                ? data.score().orElse(0.0)
+                                : Weapons.score(stack, level.registryAccess()));
         Stuff blade = stuff(level, data.material());
         Stuff handle = stuff(level, data.material(Part.Slot.HANDLE));
         OptionalDouble size =
@@ -112,7 +120,7 @@ public final class WeaponModels {
                         ? OptionalDouble.empty()
                         : Sizes.factor(stack, level.registryAccess());
         return MODELS.computeIfAbsent(
-                new Key(request, blade, handle, size), key -> build(key, base));
+                new Key(request, blade, handle, tier, size), key -> build(key, base));
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
@@ -136,7 +144,7 @@ public final class WeaponModels {
                         files, key.request(), made(files, key.blade()), made(files, key.handle()));
         return WeaponModel.of(
                 look,
-                key.request().tier(),
+                key.tier(),
                 key.size(),
                 base,
                 Minecraft.getInstance()

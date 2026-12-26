@@ -64,7 +64,7 @@ test('every kind of weapon has a page with one 3D view', () => {
 test('a weapon put together here is the one in the item texture', () => {
   for (const { id, kit, blades, handles, data } of gear.types.values()) {
     const file = path.join(root, `mods/weapons/src/main/resources/assets/slop_weapons/textures/item/${data.item.split(':')[1]}.png`), real = readPng(fs.readFileSync(file), file);
-    const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', tier: 1 });
+    const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', tier: 1, form: 1 });
     assert.equal(real.width, size[0] ?? size);
     let shape = 0, all = 0;
     for (let i = 3; i < colors.length; i += 4) if (colors[i] || real.data[i]) { all++; if (!!colors[i] !== real.data[i] >= 128) shape++; }
@@ -72,9 +72,20 @@ test('a weapon put together here is the one in the item texture', () => {
   }
 });
 
+test('each rarity shows its own form, and a pack may say which', () => {
+  assert.deepEqual([...gear.rarities.values()].map(r => [r.id, r.form]), [['common', 1], ['uncommon', 2], ['rare', 3], ['epic', 4], ['legendary', 5]]);
+  const { kit, blades, handles } = gear.types.get('sword');
+  for (const material of ['iron', 'bone', 'lapis']) {
+    const seen = [1, 2, 3, 4, 5].map(form => String(compose(kit, { blade: blades[0], handle: handles[0], material, form }).colors));
+    assert.equal(new Set(seen).size, 5, material);
+  }
+  const s = build({ data: at => change(at, `${DATA}/slop_weapons/rarity/common.json`, r => { r.form = 5; }) });
+  assert.match(s.read('gear/weapons/sword/index.html'), /<option value="5"[^>]*>[^<]*Common/);
+});
+
 test('every choice in the 3D view can be put together', () => {
   for (const { kit, blades, handles } of gear.types.values()) {
-    for (const blade of blades) for (const handle of handles) for (const material of gear.materials.keys()) for (const tier of [1, 5]) assert.ok(forge(kit, { blade, handle, material, tier }).model);
+    for (const blade of blades) for (const handle of handles) for (const material of gear.materials.keys()) for (const form of [1, 5]) assert.ok(forge(kit, { blade, handle, material, tier: 1, form }).model);
   }
 });
 

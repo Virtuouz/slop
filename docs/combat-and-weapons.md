@@ -177,7 +177,7 @@ A plain stat boost 🟦 has no trigger:
 
 `gem/blood_debt.json`: like an effect, but without `price` and `share`, because 🟦 gems don't count toward the tier.
 
-`rarity/rare.json`: `{ "effects": 2, "gems": 0, "weight": 15, "color": "#4F7BD9" }`
+`rarity/rare.json`: `{ "effects": 2, "gems": 0, "weight": 15, "color": "#4F7BD9", "form": 3 }`
 
 `named/gravemaker.json`: 🟦 a fixed recipe
 
