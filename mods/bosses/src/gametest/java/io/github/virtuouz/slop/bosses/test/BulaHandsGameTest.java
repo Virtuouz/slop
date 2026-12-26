@@ -38,6 +38,7 @@ public final class BulaHandsGameTest implements FabricGameTest {
     private static final double DUST = 14;
     private static final double SWEEP = 30;
     private static final int GLOW_TICKS = 12;
+    private static final long SEED = 231;
 
     private static ServerPlayer sturdy(Scene scene, double x, double z) {
         ServerPlayer player = scene.player(x, z);
@@ -52,6 +53,8 @@ public final class BulaHandsGameTest implements FabricGameTest {
 
     private static Boss cast(Scene scene, String attack) {
         Boss boss = scene.still("bula", 0, -14);
+        // Where flowers grow and stars fall is up to chance: always the same places.
+        boss.getRandom().setSeed(SEED);
         scene.after(READY, () -> begin(scene, boss, attack));
         return boss;
     }
@@ -499,6 +502,8 @@ public final class BulaHandsGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 468);
         ServerPlayer near = sturdy(scene, 0, 0);
         Boss boss = scene.boss("bula", 0, -10);
+        // He chooses his attacks by chance: always the same ones.
+        boss.getRandom().setSeed(SEED);
         double ground = scene.spot(0, 0).y;
         double[] lowest = {100};
         double[] highest = {0};
@@ -679,6 +684,8 @@ public final class BulaHandsGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 461);
         ServerPlayer player = sturdy(scene, 0, 6);
         Boss boss = scene.boss("bula", 0, -14);
+        // He chooses his attacks by chance: always the same ones.
+        boss.getRandom().setSeed(SEED);
         // Only the change itself is looked at.
         scene.after(
                 READY,
