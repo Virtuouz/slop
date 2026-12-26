@@ -1,0 +1,8 @@
+{
+  "asset_id": "slop_bosses:bula",
+  "template_item": "slop_bosses:bula_armor_trim_smithing_template",
+  "description": {
+    "translate": "trim_pattern.slop_bosses.bula"
+  },
+  "decal": false
+}

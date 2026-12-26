@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DTD",
+    "DND",
+    "D D"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "T": {
+      "item": "slop_bosses:bula_armor_trim_smithing_template"
+    }
+  },
+  "result": {
+    "id": "slop_bosses:bula_armor_trim_smithing_template",
+    "count": 2
+  }
+}

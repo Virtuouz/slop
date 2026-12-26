@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.follower.FollowerKind;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
 import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -32,19 +33,26 @@ import net.minecraft.world.phys.Vec3;
 /** What bosses call, next to the mods that only know it through the core. */
 public final class CalledTogetherGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
-    public void whatBelongsToAFightNeverGetsAffixes(GameTestHelper helper) {
+    public void whatBelongsToAFightIsNeitherEliteNorStrong(GameTestHelper helper) {
         List<EntityType<?>> types = new ArrayList<>();
         types.add(CalledMobs.creature());
         types.add(CalledMobs.portal());
         for (FollowerKind kind : FollowerKinds.kinds()) {
             types.add(FollowerKinds.type(kind.name()));
         }
+        // Even where a mod takes it for one.
+        String mark = "called_together_strong";
+        GearSource.strongMobs(mob -> mob.getTags().contains(mark));
         for (EntityType<?> type : types) {
             Mob mob = (Mob) type.create(helper.getLevel());
             helper.assertFalse(AffixedMobs.isEligible(mob), type + " may become an elite");
+            mob.addTag(mark);
+            helper.assertTrue(GearSource.of(mob) == GearSource.MOB, type + " is a strong mob");
         }
-        helper.assertTrue(
-                AffixedMobs.isEligible(EntityType.ZOMBIE.create(helper.getLevel())), "No zombie");
+        Mob zombie = EntityType.ZOMBIE.create(helper.getLevel());
+        helper.assertTrue(AffixedMobs.isEligible(zombie), "No zombie");
+        zombie.addTag(mark);
+        helper.assertTrue(GearSource.of(zombie) == GearSource.STRONG_MOB, "No strong zombie");
         helper.succeed();
     }
 

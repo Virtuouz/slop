@@ -1,0 +1,8 @@
+{
+  "items": "#c:ingots/copper",
+  "family": "slop_core:metal",
+  "level": 5.5,
+  "durability": 900,
+  "color": "#C8704A",
+  "swap_cost": 4
+}

@@ -32,7 +32,7 @@
         "waves": {
           "count": 0,
           "seconds": 5,
-          "per_player": 60,
+          "per_player": 50,
           "per_wave": 25,
           "at_once": 14,
           "at_once_per_player": 6
@@ -67,7 +67,7 @@
         "waves": {
           "count": 2,
           "seconds": 4,
-          "per_player": 100,
+          "per_player": 50,
           "per_wave": 0,
           "at_once": 8,
           "at_once_per_player": 4
@@ -102,7 +102,7 @@
         "waves": {
           "count": 1,
           "seconds": 5,
-          "per_player": 60,
+          "per_player": 50,
           "per_wave": 0,
           "at_once": 8,
           "at_once_per_player": 4

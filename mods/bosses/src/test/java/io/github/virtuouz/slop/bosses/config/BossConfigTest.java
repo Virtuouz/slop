@@ -37,4 +37,27 @@ class BossConfigTest {
         assertTrue(file.load());
         assertEquals(upgraded, Files.readString(path));
     }
+
+    /** Only a number that is still the old default changes. */
+    @Test
+    void anOlderFileGetsTheHealthForGroups() throws IOException {
+        for (int combat : new int[] {75, 90}) {
+            Path path = dir.resolve("group" + combat + ".json");
+            Files.writeString(
+                    path,
+                    """
+                    {"config_version": 1, "group": {
+                      "health_percent_per_extra_player": 60.0,
+                      "combat_health_percent_per_extra_player": %d.0}}\
+                    """
+                            .formatted(combat));
+            ConfigFile<BossConfig> file =
+                    new ConfigFile<>(
+                            "test", path, BossConfig.CODEC, BossConfig.DEFAULT, BossConfig.UPGRADE);
+            assertTrue(file.load());
+            assertEquals(BossConfig.UPGRADE.version(), file.get().version());
+            assertEquals(60, file.get().group().health(false));
+            assertEquals(combat == 75 ? 50 : 90, file.get().group().health(true));
+        }
+    }
 }

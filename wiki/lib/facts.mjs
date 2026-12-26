@@ -105,6 +105,8 @@ export function readFacts(root, problems) {
 
   // Every tier with a bag has one of its name.
   const bags = Object.fromEntries(['netherite', 'nether_star'].map(tier => [tier, bagLoot(at('mods/mob-affixes/src/main/resources/data/slop_mob_affixes'), tier)]));
+  items.set('sky_shard', { kind: 'Key', name: name('item.slop_bosses.sky_shard') });
+
   const mods = ['core', ...fs.readdirSync(at('mods')).filter(m => fs.existsSync(at('mods', m, 'build.gradle'))).sort()];
   return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, bags, armor: readArmor(root, lang), mods };
 }

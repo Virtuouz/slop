@@ -19,7 +19,9 @@
     "PlayerMixin",
     "PotionItemMixin",
     "SculkShriekerBlockEntityMixin",
+    "ServerPlayerMixin",
     "ThrownEnderpearlMixin",
+    "ThrownPotionMixin",
     "WardenMixin"
   ],
   "injectors": {

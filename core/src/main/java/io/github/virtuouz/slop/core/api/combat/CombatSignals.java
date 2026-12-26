@@ -55,6 +55,17 @@ public final class CombatSignals {
                                 }
                             });
 
+    /** The last roll is over, or was broken off by death or another world. Once for each roll. */
+    public static final Event<RollEnd> ROLL_END =
+            EventFactory.createArrayBacked(
+                    RollEnd.class,
+                    listeners ->
+                            player -> {
+                                for (RollEnd listener : listeners) {
+                                    Guard.run(listener, () -> listener.onRollEnd(player));
+                                }
+                            });
+
     private CombatSignals() {}
 
     /** True when the combat engine is installed. Without it nothing fires these events. */
@@ -102,5 +113,10 @@ public final class CombatSignals {
     @FunctionalInterface
     public interface Roll {
         void onRoll(ServerPlayer player, Vec3 start, Vec3 direction);
+    }
+
+    @FunctionalInterface
+    public interface RollEnd {
+        void onRollEnd(ServerPlayer player);
     }
 }

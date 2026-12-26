@@ -77,6 +77,7 @@ test('settings of a hidden boss are hidden', () => {
     const file = path.join(texts, 'bosses/ondine.md');
     fs.writeFileSync(file, `spoiler:\n${fs.readFileSync(file, 'utf8')}`);
     edit('pages/order.md', '[Aveline](/bosses/aveline/) and [Ondine](/bosses/ondine/) wait', '[Aveline](/bosses/aveline/) waits');
+    edit('gear/trims.md', '[Ondine](/bosses/ondine/)', 'Ondine');
   }, issues.filter(i => !i.title.includes('Ondine')));
   assert.doesNotMatch(hidden('settings/bosses/index.html').replace(/data-veil="[^"]*"/g, ''), /ondine/i);
 });

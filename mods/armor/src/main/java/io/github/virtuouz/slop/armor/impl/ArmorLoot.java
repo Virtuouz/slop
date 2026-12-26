@@ -80,7 +80,8 @@ public final class ArmorLoot {
                         TOP_TIER,
                         Optional.empty(),
                         Optional.empty(),
-                        Optional.empty()),
+                        Optional.empty(),
+                        request.source()),
                 registries,
                 random);
     }

@@ -14,8 +14,8 @@ import { checkFields, checkSections, fill, number, readFolder } from './texts.mj
 
 const bare = id => id.replace(/^#?.*:/, '');
 const percent = share => `${number(share * 100)}%`;
-/** Which tier is shown before anyone chooses. */
-const FIRST_TIER = 3;
+/** Which tier the pictures are as large as, and which form is shown before anyone chooses. */
+const FIRST_TIER = 3, FIRST_FORM = 3;
 const PAGES = { gear: 'gear/', weapons: 'gear/weapons/', gems: 'gear/gems/', armor: 'gear/armor/', sets: 'gear/sets/', finding: 'gear/finding/' };
 const SOURCES = { chest: 'Chests, vaults, archaeology', fishing: 'Fishing', trade: 'Trading', crafted: 'Crafting', mob: 'A mob that came with it', boss: 'A boss' };
 
@@ -51,7 +51,7 @@ export function gearPages(site) {
     if (titled && !(t.head.title && t.intro)) problems.add(file, 'needs a line "title: …" at the top and a text');
     if (wanted) {
       checkSections(t, wanted, problems);
-      for (const s of t.sections.values()) checkFields(s.fields, [], `${file}, "${s.id}"`, problems);
+      for (const s of t.sections.values()) checkFields(s.fields, id === 'trims' ? ['spoiler'] : [], `${file}, "${s.id}"`, problems);
     }
     return t;
   }
@@ -61,7 +61,7 @@ export function gearPages(site) {
   const listed = (map, what) => new Map([...map.values()].map(x => [x.id, `the ${what} ${words(x.id)}`]));
   const trimTexts = text('trims', listed(gear.trims, 'trim pattern')), trimMaterialTexts = text('trim_materials', listed(gear.trimMaterials, 'trim material'));
   const gemTexts = text('gems', names(gear.gems, 'gem'));
-  const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
+  const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['found', 'what found weapons roll'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
   const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
   const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'armor of the highest tiers'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
   const setsPage = text('sets', setTexts(facts.armor));
@@ -137,7 +137,7 @@ export function gearPages(site) {
 
   function partEntry(p, type, kit, slot) {
     const d = p.data, speed = (d.speed_factor ?? 1) - 1;
-    const alone = shot(`weapon-${type.id}-${p.id}`, kit, { [slot]: p.id, material: firstMaterial, tier: 1 });
+    const alone = shot(`weapon-${type.id}-${p.id}`, kit, { [slot]: p.id, material: firstMaterial, tier: 1, form: 1 });
     return entry({
       id: p.id, name: p.name, text: html(partTexts, p.id, inside(d)), image: picture(alone.file), button: show(slot, p.id),
       chips: [
@@ -166,10 +166,13 @@ export function gearPages(site) {
   // What the pictures are made of. With many looks, the text says which stands for all.
   const firstMaterial = weaponPage.head.material;
   if (weaponPage.file && !gear.materials.has(firstMaterial)) problems.add(weaponPage.file, `needs "material:" with the one that the pictures show. Known: ${[...gear.materials.keys()].join(', ')}`);
-  const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, tier: FIRST_TIER } }));
+  const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, tier: FIRST_TIER, form: FIRST_FORM } }));
   for (const id of perType.keys()) if (!gear.types.has(id)) problems.add(`wiki/texts/weapons/${id}.md`, `there is no weapon type "${id}". Known: ${[...gear.types.keys()].join(', ')}`);
+  // One look for each family of materials, and for each form the rarities that have it.
+  const looks = [...new Map([...gear.materials.values()].sort((a, b) => (a.data.weight ?? 10) - (b.data.weight ?? 10) || (b.id === firstMaterial ? -1 : 0)).map(m => [bare(m.data.family || 'metal'), m])).values()];
+  const forms = [...new Set([...gear.rarities.values()].map(r => r.form))].map(form => [form, [...gear.rarities.values()].filter(r => r.form === form).map(r => r.name).join(', ')]);
   /** How a named weapon is put together. */
-  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', tier: tierOf(n.data.score[0]) });
+  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', tier: tierOf(n.data.score[0]), form: gear.rarities.get(bare(n.data.rarity))?.form ?? 1 });
   const tierOf = score => Math.min(5, Math.floor(score * 5 + 1e-9) + 1);
 
   // Mistakes in the data or a missing file would only cause more messages below.
@@ -193,14 +196,17 @@ export function gearPages(site) {
       select('Blade', 'blade', type.blades.map(of), first.blade), select('Handle', 'handle', type.handles.map(of), first.handle),
       select('Material', 'material', [...gear.materials.values()].map(m => [m.id, m.name]), first.material),
       select('Handle of', 'handleMaterial', [['', 'The same'], ...[...gear.materials.values()].map(m => [m.id, m.name])], ''),
-      select('Tier', 'tier', [1, 2, 3, 4, 5].map(n => [n, ROMAN[n]]), first.tier),
+      select('Rarity', 'form', forms.map(([form, names]) => [form, names]), first.form),
       open.length ? select('Named', 'named', [['', 'None'], ...open.map(n => [n.id, n.name])], '') : '',
       '<label class="check"><input type="checkbox" data-set="turn"> Turn slowly</label>', '<label class="check"><input type="checkbox" data-set="person"> Player for scale</label>', '<label class="check"><input type="checkbox" data-set="night"> Night</label>',
     ].join('\n  ');
     const data = { models: [{ name: type.name, file: link(file), choice: first, named: Object.fromEntries(open.map(n => [n.id, recipe(n)])) }] };
     const line = `${type.data.two_handed ? 'Two-handed' : 'One-handed'}, ${number(type.data.attack_speed)} attacks a second`;
     const moves = type.moves;
-    const lineup = [1, 2, 3, 4, 5].map(tier => ({ tier, ...shot(`weapon-${type.id}-tier-${tier}`, kit, { ...first, tier }, { upright: true, lineup: LINEUP }) }));
+    const lineups = looks.map(m => ({
+      family: words(bare(m.data.family || 'metal')),
+      all: forms.map(([form, names]) => ({ names, ...shot(`weapon-${type.id}-${m.id}-form-${form}`, kit, { ...first, material: m.id, form }, { upright: true, lineup: LINEUP }) })),
+    }));
     const namedOnes = type.named.map(n => {
       const s = site.itemTexts?.sections.get(n.id), made = recipe(n);
       if (!s) return '';
@@ -227,8 +233,8 @@ ${moves ? section('How it fights', `<p>With <a href="${link('mods/combat/')}">Sl
     ability({ id: 'combo', name: 'The combo', text: part(t, 'combo') + attacks(moves.light, type, false), clip: [`${type.id}/combo`] }),
     moves.heavy ? ability({ id: 'heavy', name: 'Heavy attack', text: part(t, 'heavy') + attacks([moves.heavy], type, true), chips: moves.heavy.stagger ? [['Stagger', number(moves.heavy.stagger)]] : [], clip: [`${type.id}/heavy`] }) : '',
   ].join('')}`) : ''}
-<section class="part sizes" id="tiers"><h2>As its tier rises</h2><p>All as large as in a player’s hand. The size is only for the eye: reach and damage don’t come from it.</p>
-<div class="scroll" tabindex="0" role="group" aria-label="The tiers compared"><div class="lineup low"><div class="one"><svg width="${LINEUP * 0.9}" height="${LINEUP * 1.8}" viewBox="0 0 16 32" aria-hidden="true"><path fill="#f1e9e2" d="M4 0h8v8H4zM0 8h16v12h-4v12H4V20H0z"/></svg><span>Player</span></div>${lineup.map(l => `<div class="one"><img src="${link(l.file)}" alt="" loading="lazy" style="width:${Math.round(l.wide * LINEUP)}px;height:${Math.round(l.tall * LINEUP)}px"><span>Tier ${ROMAN[l.tier]}</span></div>`).join('')}</div></div></section>
+<section class="part sizes" id="forms"><h2>As its rarity rises</h2><p>The rarer, the grander, whatever it is made of. It is only for the eye.</p>
+${lineups.map(({ family, all }) => `<h3 class="group">${escape(family)}</h3><div class="scroll" tabindex="0" role="group" aria-label="The rarities compared: ${escape(family)}"><div class="lineup low"><div class="one"><svg width="${LINEUP * 0.9}" height="${LINEUP * 1.8}" viewBox="0 0 16 32" aria-hidden="true"><path fill="#f1e9e2" d="M4 0h8v8H4zM0 8h16v12h-4v12H4V20H0z"/></svg><span>Player</span></div>${all.map(l => `<div class="one"><img src="${link(l.file)}" alt="" loading="lazy" style="width:${Math.round(l.wide * LINEUP)}px;height:${Math.round(l.tall * LINEUP)}px"><span>${escape(l.names)}</span></div>`).join('')}</div></div>`).join('')}</section>
 ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
     });
   }
@@ -263,8 +269,9 @@ ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
 ${section('Tiers', html(weaponPage, 'tiers') + table(['Damage per hit', ...[1, 2, 3, 4, 5].map(n => `Tier ${ROMAN[n]}`)], types.map(t => [`<a href="${link(t.to)}">${escape(t.name)}</a>`, ...t.damage.map(d => range(d))])), 'tiers')}
 ${section('Rarity', html(weaponPage, 'rarity') + rarityTable(gear.rarities, others.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(weaponPage, 'effects') + entries(weaponEffects), 'effects')}
-${section('Materials', html(weaponPage, 'materials', ofMaterials) + table(['Material', 'Family', 'Damage', 'Blocks let through', 'Blocks cost', 'Armor while held', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), ...['damage', 'block_leak', 'block_cost'].map(f => percent(m.trade[f] ?? 1)), m.trade.armor ? `+${number(m.trade.armor)}` : '0', Math.round(m.data.durability * (m.trade.durability ?? 1)), escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
+${section('Materials', html(weaponPage, 'materials', ofMaterials) + table(['Material', 'Family', 'Damage of a plain sword', 'Blocks let through', 'Blocks cost', 'Armor while held', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), number((m.data.level ?? 6) * (m.trade.damage ?? 1)), ...['block_leak', 'block_cost'].map(f => percent(m.trade[f] ?? 1)), m.trade.armor ? `+${number(m.trade.armor)}` : '0', Math.round(m.data.durability * (m.trade.durability ?? 1)), escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
 ${openNamed.length ? section('Named weapons', `${html(weaponPage, 'named')}<div class="cards">${openNamed.join('')}</div>`, 'named') : ''}
+${section('Found weapons', html(weaponPage, 'found'), 'found')}
 ${section('The game’s own weapons, and other mods’', html(weaponPage, 'others'), 'others')}
 ${planned('weapons')}`,
   });
@@ -330,6 +337,12 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     harvest_field: ['Harvests', r => r.width.map(n => `${number(n)} × ${number(n)} blocks`)],
     sense_movement: ['Senses within', r => r.blocks.map(blocksOf)],
     find_places: ['Finds within', r => r.blocks.map(blocksOf)],
+    black_fire: ['Fire burns', r => r.seconds.map(seconds)],
+    draw_together: ['Draws from', r => r.blocks.map(blocksOf)],
+    step_in: ['Carries you', r => r.blocks.map(blocksOf)],
+    leave_cloud: ['Cloud stays', r => r.seconds.map(seconds)],
+    refill_hand: ['Also refills', r => [1, 2, 3, 4, 5].map(n => ({ [r.off_hand]: 'Off hand', [r.tools]: 'Broken tools', [r.boxes]: 'From shulker boxes', [r.bundles]: 'From bundles' })[n] || 'Main hand')],
+    call_horse: ['Horse stays', r => r.seconds.map(n => (n ? seconds(n) : 'While ridden'))],
     night_eyes: ['Of Night Vision', r => r.sight.map(percent)],
     piglin_friend: ['Pays double', r => r.double_every.map((n, i) => [everyNth(n), r.triple_every[i] ? `${everyNth(r.triple_every[i])} triple` : ''].filter(Boolean).join(', '))],
   };
@@ -339,12 +352,16 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     if (!steps) problems.add('wiki/lib/gear.mjs', `STEPS says nothing about the trim rule "${t.data.rule.type}"`);
     return steps ? [steps[0], ...steps[1](t.data.rule)] : [];
   };
+  // A surprise, such as the trim of a hidden boss, is in no table and no search result, only behind its veil, with its numbers.
+  const trimName = t => trimTexts.sections.get(t.id)?.name || words(t.id), veiled = t => trimTexts.sections.get(t.id)?.fields.spoiler ?? (site.bosses.some(b => b.secret && b.id === t.id) ? '' : undefined);
+  const trimHead = ['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], trimRow = t => [escape(trimName(t)), ...trimSteps(t).map(escape)];
   const patterns = [...gear.trims.values()].map(t => {
     const body = part(trimTexts, t.id, inside(t.data.rule || t.data));
-    found(`${words(t.id)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
-    return entry({ id: `trim-${t.id}`, name: words(t.id), text: blocks(body, link) + filmed(`armor/${t.id}`, `${words(t.id)} trim`) });
+    if (veiled(t) != null) return site.veil(`<h3>${escape(trimName(t))}</h3>${blocks(body, link)}${filmed(`armor/${t.id}`, `${trimName(t)} trim`, true)}${table(trimHead, [trimRow(t)])}`, { teaser: veiled(t) || undefined, kind: 'entry' });
+    found(`${trimName(t)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
+    return entry({ id: `trim-${t.id}`, name: trimName(t), text: blocks(body, link) + filmed(`armor/${t.id}`, `${trimName(t)} trim`) });
   });
-  const trimTable = table(['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], [...gear.trims.values()].map(t => [words(t.id), ...trimSteps(t).map(escape)]));
+  const trimTable = table(trimHead, [...gear.trims.values()].filter(t => veiled(t) == null).map(trimRow));
   const trimMaterials = table(['Material', 'Counts as one piece more'], [...gear.trimMaterials.values()].map(m => [words(m.id), html(trimMaterialTexts, m.id, inside(m.data)).replace(/^<p>|<\/p>\s*$/g, '')]));
 
   page({
@@ -378,7 +395,7 @@ ${section('A new roll at the anvil', html(findPage, 'anvil') + table(['', 'Takes
 ${planned('finding')}`,
   });
 
-  setPages(site, setsPage);
+  setPages(site, setsPage, [...gear.armorRarities.values()]);
 
   // All of it
 

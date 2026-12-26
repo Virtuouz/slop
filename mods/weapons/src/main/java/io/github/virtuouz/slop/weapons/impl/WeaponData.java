@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import java.util.List;
 import java.util.Optional;
@@ -13,12 +14,16 @@ import net.minecraft.resources.ResourceLocation;
  * What was rolled, never the results. IDs, not references, so an item stays when a data pack drops
  * what it names.
  *
+ * @param score of a weapon from before materials had levels, and of a named one. It alone says how
+ *     strong such a weapon is, whatever it is made of
+ * @param base what a weapon rolled on top of its materials' level; with it the score doesn't count
  * @param material the blade's
  * @param handleMaterial the handle's, only if it is another: a weapon of one material is saved as
  *     it was before parts had their own
  */
 public record WeaponData(
-        double score,
+        Optional<Double> score,
+        Optional<Base> base,
         Optional<ResourceLocation> rarity,
         Optional<ResourceLocation> material,
         Optional<ResourceLocation> handleMaterial,
@@ -36,7 +41,33 @@ public record WeaponData(
         }
     }
 
-    /** Both parts of one material. */
+    /** A weapon that goes by its score. */
+    public WeaponData(
+            double score,
+            Optional<ResourceLocation> rarity,
+            Optional<ResourceLocation> material,
+            Optional<ResourceLocation> handleMaterial,
+            Optional<ResourceLocation> blade,
+            Optional<ResourceLocation> handle,
+            List<RolledEffect> effects,
+            List<ResourceLocation> gems,
+            Optional<ResourceLocation> named,
+            int version) {
+        this(
+                Optional.of(score),
+                Optional.empty(),
+                rarity,
+                material,
+                handleMaterial,
+                blade,
+                handle,
+                effects,
+                gems,
+                named,
+                version);
+    }
+
+    /** The same with both parts of one material. */
     public WeaponData(
             double score,
             Optional<ResourceLocation> rarity,
@@ -48,10 +79,27 @@ public record WeaponData(
             Optional<ResourceLocation> named,
             int version) {
         this(
-                score,
+                Optional.of(score),
+                Optional.empty(),
                 rarity,
                 material,
                 Optional.empty(),
+                blade,
+                handle,
+                effects,
+                gems,
+                named,
+                version);
+    }
+
+    /** The same weapon as strong as its materials make it. */
+    public WeaponData withBase(Base base) {
+        return new WeaponData(
+                Optional.empty(),
+                Optional.of(base),
+                rarity,
+                material,
+                handleMaterial,
                 blade,
                 handle,
                 effects,
@@ -88,6 +136,7 @@ public record WeaponData(
         boolean head = slot == Part.Slot.BLADE;
         return new WeaponData(
                 score,
+                base.map(Base::refitted),
                 rarity,
                 head ? of : material,
                 head ? material(Part.Slot.HANDLE) : of,
@@ -111,6 +160,7 @@ public record WeaponData(
             List<ResourceLocation> gems) {
         return new WeaponData(
                 score,
+                base,
                 rarity,
                 material,
                 handleMaterial,
@@ -123,39 +173,48 @@ public record WeaponData(
     }
 
     static final Codec<WeaponData> CODEC =
-            RecordCodecBuilder.create(i ->
-                    i.group(
-                                    number("score").fieldOf("score").forGetter(WeaponData::score),
-                                    ResourceLocation.CODEC
-                                            .optionalFieldOf("rarity")
-                                            .forGetter(WeaponData::rarity),
-                                    ResourceLocation.CODEC
-                                            .optionalFieldOf("material")
-                                            .forGetter(WeaponData::material),
-                                    ResourceLocation.CODEC
-                                            .optionalFieldOf("handle_material")
-                                            .forGetter(WeaponData::handleMaterial),
-                                    ResourceLocation.CODEC
-                                            .optionalFieldOf("blade")
-                                            .forGetter(WeaponData::blade),
-                                    ResourceLocation.CODEC
-                                            .optionalFieldOf("handle")
-                                            .forGetter(WeaponData::handle),
-                                    RolledEffect.CODEC
-                                            .listOf()
-                                            .optionalFieldOf("effects", List.of())
-                                            .forGetter(WeaponData::effects),
-                                    ResourceLocation.CODEC
-                                            .listOf()
-                                            .optionalFieldOf("gems", List.of())
-                                            .forGetter(WeaponData::gems),
-                                    ResourceLocation.CODEC
-                                            .optionalFieldOf("named")
-                                            .forGetter(WeaponData::named),
-                                    Codec.intRange(VERSION, VERSION)
-                                            .optionalFieldOf("version", VERSION)
-                                            .forGetter(WeaponData::version))
-                            .apply(i, WeaponData::new));
+            RecordCodecBuilder.<WeaponData>create(i ->
+                            i.group(
+                                            number("score")
+                                                    .optionalFieldOf("score")
+                                                    .forGetter(WeaponData::score),
+                                            Base.CODEC
+                                                    .optionalFieldOf("base")
+                                                    .forGetter(WeaponData::base),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("rarity")
+                                                    .forGetter(WeaponData::rarity),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("material")
+                                                    .forGetter(WeaponData::material),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("handle_material")
+                                                    .forGetter(WeaponData::handleMaterial),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("blade")
+                                                    .forGetter(WeaponData::blade),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("handle")
+                                                    .forGetter(WeaponData::handle),
+                                            RolledEffect.CODEC
+                                                    .listOf()
+                                                    .optionalFieldOf("effects", List.of())
+                                                    .forGetter(WeaponData::effects),
+                                            ResourceLocation.CODEC
+                                                    .listOf()
+                                                    .optionalFieldOf("gems", List.of())
+                                                    .forGetter(WeaponData::gems),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("named")
+                                                    .forGetter(WeaponData::named),
+                                            Codec.intRange(VERSION, VERSION)
+                                                    .optionalFieldOf("version", VERSION)
+                                                    .forGetter(WeaponData::version))
+                                    .apply(i, WeaponData::new))
+                    .validate(data ->
+                            data.score.isPresent() || data.base.isPresent()
+                                    ? DataResult.success(data)
+                                    : DataResult.error(() -> "score: missing"));
 
     private static Codec<Double> number(String name) {
         return Codec.DOUBLE.validate(value ->

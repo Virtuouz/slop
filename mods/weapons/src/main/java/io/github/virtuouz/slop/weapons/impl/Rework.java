@@ -15,12 +15,10 @@ import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -185,44 +183,51 @@ public final class Rework {
     }
 
     /**
-     * What another material changes, or nothing if it stays the same one.
+     * Each number of the weapon that this part changes, with what it was. Nothing if it can't be
+     * made.
      *
      * @param of what the part would be made of
      */
-    static List<Component> materialChanges(
+    static List<Component> changes(
             BenchView view, Part.Slot slot, ResourceLocation part, Optional<ResourceLocation> of) {
         HolderLookup.Provider registries = view.registries();
-        WeaponData before = Weapons.data(view.item());
-        Optional<ResourceLocation> old = before.material(slot);
-        if (of.isEmpty() || old.isEmpty() || of.equals(old)) {
+        Optional<Kinds.Kind> kind = becomes(registries, view.item(), slot, part);
+        if (of.isEmpty() || kind.isEmpty()) {
             return List.of();
         }
-        WeaponData after = before.withPart(slot, part, of);
-        boolean engine = settings(view).engine();
-        boolean spells = LesserSpells.exist();
-        List<Component> lines = new ArrayList<>();
-        lines.add(
-                line(
-                        "instead",
-                        WeaponItem.name("material", of.get(), true),
-                        WeaponItem.name("material", old.get(), true)));
-        lines.addAll(
-                Trades.changes(
-                        Trades.of(registries, before, engine, spells),
-                        Trades.of(registries, after, engine, spells)));
-        ItemStack changed = view.item().copy();
-        changed.set(WeaponComponent.TYPE, WeaponComponent.of(after));
-        OptionalInt was = Weapons.durability(registries, view.item());
-        OptionalInt will = Weapons.durability(registries, changed);
-        if (was.isPresent() && will.isPresent() && was.getAsInt() != will.getAsInt()) {
-            lines.add(
-                    line("durability", will.getAsInt(), was.getAsInt())
-                            .withStyle(
-                                    will.getAsInt() > was.getAsInt()
-                                            ? ChatFormatting.DARK_GREEN
-                                            : ChatFormatting.RED));
+        // As if they were new, so that wear doesn't count.
+        ItemStack before = view.item().copy();
+        before.setDamageValue(0);
+        ItemStack after = with(before, kind.get().item(), slot, part, of);
+        Weapons.refresh(before, registries, settings(view));
+        Weapons.refresh(after, registries, settings(view));
+        List<Component> lines =
+                new ArrayList<>(
+                        Numbers.of(after, registries).since(Numbers.of(before, registries)));
+        Optional<ResourceLocation> old = Weapons.data(before).material(slot);
+        if (!lines.isEmpty() && old.isPresent() && !of.equals(old)) {
+            lines.addFirst(
+                    line(
+                            "instead",
+                            WeaponItem.name("material", of.get(), true),
+                            WeaponItem.name("material", old.get(), true)));
         }
-        return lines.size() > 1 ? lines : List.of();
+        return lines;
+    }
+
+    /** A copy with this part, whose numbers aren't worked out yet. */
+    private static ItemStack with(
+            ItemStack weapon,
+            Item item,
+            Part.Slot slot,
+            ResourceLocation part,
+            Optional<ResourceLocation> of) {
+        // Everything on the item comes along, also what other mods put there.
+        ItemStack result = weapon.is(item) ? weapon.copy() : weapon.transmuteCopy(item);
+        result.set(
+                WeaponComponent.TYPE,
+                WeaponComponent.of(Weapons.data(weapon).withPart(slot, part, of)));
+        return result;
     }
 
     /**
@@ -277,11 +282,7 @@ public final class Rework {
         }
 
         Item item = becomes(registries, weapon, slot, id).orElseThrow().item();
-        // Everything on the item comes along, also what other mods put there.
-        ItemStack result = weapon.is(item) ? weapon.copy() : weapon.transmuteCopy(item);
-        result.set(
-                WeaponComponent.TYPE,
-                WeaponComponent.of(Weapons.data(weapon).withPart(slot, id, of)));
+        ItemStack result = with(weapon, item, slot, id, of);
         int durability = Weapons.durability(registries, result).orElseThrow();
         // Wear is kept. A swap never breaks a weapon, nor does it repair one a little.
         if (durability < weapon.getMaxDamage() && weapon.getDamageValue() >= durability) {
@@ -308,7 +309,7 @@ public final class Rework {
         if (says.isEmpty()) {
             says.add(line("ready.nothing"));
         }
-        says.addAll(materialChanges(view, slot, id, of));
+        says.addAll(changes(view, slot, id, of));
         List<Component> warnings = unfit(registries, weapon, result, settings);
         says.addAll(warnings);
         return new BenchOffer.Change(

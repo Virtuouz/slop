@@ -35,6 +35,7 @@ public final class WeaponItems {
         register(id("sword"), SWORD);
         register(id("dagger"), DAGGER);
         register(id("hammer"), HAMMER);
+        Bones.register();
         PackItems.register();
         Workbench.register();
         TwoHanded.register();

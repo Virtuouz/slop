@@ -86,7 +86,8 @@ public final class WeaponItemGameTest implements FabricGameTest {
                                     + "material:\"slop_weapons:bone\"}]");
                     ItemStack given = player.getInventory().getItem(0);
                     Weapons.refresh(given, player.registryAccess());
-                    helper.assertTrue(Weapons.data(given).score() == 0.5, "Score of /give");
+                    helper.assertTrue(
+                            Weapons.data(given).score().equals(Optional.of(0.5)), "Score of /give");
                     helper.assertTrue(given.getMaxDamage() == 900, "Bone's durability");
                 });
     }

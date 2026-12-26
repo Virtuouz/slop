@@ -12,7 +12,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
  * @param healthPercentPerExtraPlayer more health for each player after the first
  */
 public record BulaNumbers(double shotWorth, double restHeight, double healthPercentPerExtraPlayer) {
-    private static final BulaNumbers USUAL = new BulaNumbers(0.5, 2.5, 100);
+    private static final BulaNumbers USUAL = new BulaNumbers(0.5, 2.5, 50);
 
     static final Codec<BulaNumbers> CODEC =
             RecordCodecBuilder.create(i ->

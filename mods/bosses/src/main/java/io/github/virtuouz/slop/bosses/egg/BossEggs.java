@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.bosses.egg;
 
+import io.github.virtuouz.slop.bosses.BossTrims;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import java.util.Collection;
@@ -19,7 +21,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** The spawn eggs of the bosses that have one, and their creative tab. */
+/** The spawn eggs of the bosses that have one, and the creative tab of all that is theirs. */
 public final class BossEggs {
     private static final Map<EntityType<?>, BossEggItem> EGGS = new LinkedHashMap<>();
 
@@ -51,7 +53,11 @@ public final class BossEggs {
                 FabricItemGroup.builder()
                         .title(Component.translatable("itemGroup." + SlopBosses.MOD_ID))
                         .icon(() -> new ItemStack(EGGS.values().iterator().next()))
-                        .displayItems((parameters, output) -> EGGS.values().forEach(output::accept))
+                        .displayItems((parameters, output) -> {
+                            EGGS.values().forEach(output::accept);
+                            BossTrims.all().forEach(output::accept);
+                            output.accept(SkyShard.item());
+                        })
                         .build());
     }
 

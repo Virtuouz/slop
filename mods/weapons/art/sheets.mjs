@@ -20,8 +20,8 @@ const read = (file) => {
 };
 const colors = { iron: ['metal', '#B4B6C0', '#683A28'], bone: ['bone', '#E6D8B4'], lapis: ['arcane', '#3F63C8'] };
 
-/** @param of {kind, head, handle, tier, blade, haft}, the last two being materials */
-export function compose({ kind, head, handle, tier, blade, haft = blade }, icon = false) {
+/** @param of {kind, head, handle, form, blade, haft}, the last two being materials */
+export function compose({ kind, head, handle, form, blade, haft = blade }, icon = false) {
     const size = icon ? 16 : 32, end = icon ? '_icon.png' : '.png', out = new Uint8ClampedArray(size * size * 4);
     const find = (name, family) => [`${kind}/${family}`, kind].find((dir) => read(`${dir}/${name}.png`));
     const top = find(head, colors[blade][0]), low = find(handle, colors[haft][0]);
@@ -31,17 +31,17 @@ export function compose({ kind, head, handle, tier, blade, haft = blade }, icon 
         if (!image) return;
         const part = new Uint8ClampedArray(size * size * 4);
         for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-            const from = ((row * size + y) * image.width + column * size + x) * 4, tx = x + x0, ty = y + y0;
+            const from = ((row * size + y) * image.width + (image.width > size ? column * size : 0) + x) * 4, tx = x + x0, ty = y + y0;
             if (image.data[from + 3] > 127 && tx >= 0 && ty >= 0 && tx < size && ty < size) part.set(image.data.subarray(from, from + 4), (ty * size + tx) * 4);
         }
         tinted(part, ...color).forEach((v, i, all) => { if (all[i | 3]) out[i] = v; });
     };
-    lay(`${top}/growth/${head}${end}`, colors[blade].slice(1), tier - 1, 0, dx, dy);
-    lay(`${low}/growth/${handle}${end}`, colors[haft].slice(1), tier - 1, 0, 0, 0);
-    lay(`${low}/${handle}${end}`, colors[haft].slice(1), 0, 0, 0, 0);
-    lay(`${low}/growth/${handle}${end}`, colors[haft].slice(1), tier - 1, 1, 0, 0);
-    lay(`${top}/${head}${end}`, colors[blade].slice(1), 0, 0, dx, dy);
-    lay(`${top}/growth/${head}${end}`, colors[blade].slice(1), tier - 1, 1, dx, dy);
+    lay(`${top}/growth/${head}${end}`, colors[blade].slice(1), form - 1, 0, dx, dy);
+    lay(`${low}/growth/${handle}${end}`, colors[haft].slice(1), form - 1, 0, 0, 0);
+    lay(`${low}/${handle}${end}`, colors[haft].slice(1), form - 1, 0, 0, 0);
+    lay(`${low}/growth/${handle}${end}`, colors[haft].slice(1), form - 1, 1, 0, 0);
+    lay(`${top}/${head}${end}`, colors[blade].slice(1), form - 1, 0, dx, dy);
+    lay(`${top}/growth/${head}${end}`, colors[blade].slice(1), form - 1, 1, dx, dy);
     return out;
 }
 
@@ -57,7 +57,7 @@ function card(c, of, x, y, s) {
     c.rect(right, y + 110, 18, 18, slot);
     c.image(small, 16, 16, right + 1, y + 111, 1);
 }
-const every = Object.entries(kinds).flatMap(([kind, k]) => heads[k.head].flatMap((head) => hafts[k.handle].map((handle) => ({ kind, head, handle, tier: 1 }))));
+const every = Object.entries(kinds).flatMap(([kind, k]) => heads[k.head].flatMap((head) => hafts[k.handle].map((handle) => ({ kind, head, handle, form: 1 }))));
 const S = 6, W = 32 * S + 72, H = 32 * S + 34, LEFT = 190;
 
 /** Every kind in a row, with each of its heads on each of its handles. */
@@ -96,20 +96,43 @@ function mixed() {
     return c.png();
 }
 
+/** The five forms of some weapons side by side, by the rarity that picks them. */
+function forms(title, rows) {
+    const c = canvas(LEFT + 5 * W, 80 + rows.length * H, ground);
+    c.text(title, 16, 14, 4, ink);
+    ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'].forEach((rarity, i) => c.text(rarity, LEFT + i * W, 56, 2, ink));
+    rows.forEach((of, row) => {
+        const y = 80 + row * H, made = { iron: 'metal', bone: 'bone', lapis: 'arcane' };
+        c.text(words(of.kind), 16, y + 70, 3, ink);
+        c.text(words(of.head), 16, y + 98, 1, ink);
+        c.text(of.haft ? `${made[of.blade]} on ${made[of.haft]}` : made[of.blade], 16, y + 114, 1, ink);
+        for (let i = 0; i < 5; i++) card(c, { ...of, form: i + 1 }, LEFT + i * W, y, S);
+    });
+    return c.png();
+}
+const plain = (kind, blade, haft, n = 0) => ({ kind, head: heads[kinds[kind].head][n], handle: hafts[kinds[kind].handle][0], blade, haft });
+
 if (process.argv[1] === url.fileURLToPath(import.meta.url) && process.argv[2]) {
     fs.mkdirSync(process.argv[2], { recursive: true });
     const save = (name, png) => fs.writeFileSync(path.join(process.argv[2], name), png);
     save('all_metal.png', family('iron', 'Metal'));
     save('all_arcane.png', family('lapis', 'Arcane'));
     save('all_mixed.png', mixed());
-    for (const of of every) {
-        const px = compose({ ...of, blade: 'lapis' }, true);
+    save('forms.png', forms('Five forms', [
+        plain('sword', 'iron'), plain('hammer', 'iron'), plain('sword', 'lapis'), plain('hammer', 'lapis'), plain('sword', 'bone'), plain('hammer', 'bone'),
+        plain('sword', 'iron', 'lapis'), plain('hammer', 'bone', 'iron'),
+    ]));
+    for (const material of ['iron', 'lapis']) {
+        save(`forms_${colors[material][0]}.png`, forms(colors[material][0], Object.keys(kinds).flatMap((kind) => [0, 1].map((n) => plain(kind, material, undefined, n)))));
+    }
+    for (const of of every) for (let form = 1; form <= 5; form++) {
+        const px = compose({ ...of, blade: 'lapis', form }, true);
         let all = 0, light = 0;
         for (let i = 0; i < px.length; i += 4) {
             if (!px[i + 3]) continue;
             all++;
             if (px[i] - px[i + 1] > 8 && px[i + 2] - px[i + 1] > 16) light++;
         }
-        console.log(of.kind.padEnd(11), of.head.padEnd(15), of.handle.padEnd(12), `${Math.round((light / all) * 100)}%`);
+        console.log(of.kind.padEnd(11), of.head.padEnd(15), of.handle.padEnd(12), form, `${Math.round((light / all) * 100)}%`);
     }
 }

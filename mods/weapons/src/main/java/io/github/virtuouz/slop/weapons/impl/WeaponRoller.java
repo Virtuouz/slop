@@ -12,18 +12,24 @@ import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.EffectChoice;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.Entry;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.gear.score.Range;
 import io.github.virtuouz.slop.core.api.gear.score.TierRange;
 import io.github.virtuouz.slop.core.api.gear.score.Tiers;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
+import io.github.virtuouz.slop.weapons.impl.data.FoundBase;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -38,8 +44,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Makes a weapon from a request: the score first, then type, rarity, parts, material and effects.
- * The same random source and data give the same weapon.
+ * Makes a weapon from a request: type, rarity, parts and effects, then materials that can reach the
+ * power asked for, and last what it rolls on top of their level. The same random source and data
+ * give the same weapon.
  */
 public final class WeaponRoller {
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
@@ -131,7 +138,6 @@ public final class WeaponRoller {
             warn("No weapon of tiers " + request.minTier() + " to " + request.maxTier());
             return Optional.empty();
         }
-        double score = Tiers.score(request.minTier(), request.maxTier(), random.nextDouble());
 
         Optional<Entry<WeaponType>> type = type(request.type(), registries, random);
         if (type.isEmpty()) {
@@ -162,13 +168,11 @@ public final class WeaponRoller {
                 part(registries, type.get(), Part.Slot.HANDLE, maxShare - share(blade), random);
         double room = maxShare - share(blade) - share(handle);
 
-        Entry<Material> material = pick(materials, e -> e.value().weight(), random).orElseThrow();
-
-        WeaponData pure =
+        WeaponData bare =
                 new WeaponData(
-                        score,
+                        0,
                         rarity.map(Entry::id),
-                        Optional.of(material.id()),
+                        Optional.empty(),
                         blade.map(Entry::id),
                         handle.map(Entry::id),
                         rarity.map(found ->
@@ -181,29 +185,156 @@ public final class WeaponRoller {
                         List.of(),
                         Optional.empty(),
                         WeaponData.VERSION);
-        WeaponData data = mixed(pure, materials, random);
+        WeaponData data = made(bare, materials, request, registries, random);
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
         stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
         Weapons.refresh(stack, registries);
         return Optional.of(stack);
     }
 
-    /** Now and then the handle is of another material than the blade. */
-    private static WeaponData mixed(
-            WeaponData pure, List<Entry<Material>> materials, RandomSource random) {
-        if (pure.handle().isEmpty()
-                || random.nextDouble() >= WeaponConfig.file().get().mixedMaterials()) {
-            return pure;
+    /**
+     * The weapon with its materials and what it rolled. A material comes up as often as its weight
+     * says, and less often if only a part of what the source rolls on it is asked for. If none
+     * fits, the one that comes closest is taken: what a source can roll is never left for a
+     * request.
+     */
+    private static WeaponData made(
+            WeaponData bare,
+            List<Entry<Material>> materials,
+            LootRequest request,
+            HolderLookup.Provider registries,
+            RandomSource random) {
+        PowerCurve curve = WeaponRegistries.curve(registries);
+        Range power =
+                new Range(
+                        curve.budget(Tiers.score(request.minTier(), request.minTier(), 0)),
+                        curve.budget(Tiers.score(request.maxTier(), request.maxTier(), 1)));
+        List<WeaponData> pure =
+                materials.stream().map(material -> of(bare, material.id(), material.id())).toList();
+        FoundBase found =
+                WeaponRegistries.found(
+                        registries,
+                        request.source().orElseGet(() -> source(registries, pure, power)));
+
+        int[] weights = materials.stream().mapToInt(e -> e.value().weight()).toArray();
+        WeaponData made =
+                fitting(registries, pure, weights, power, found, random)
+                        .orElseGet(() -> closest(registries, pure, power, found));
+        // Now and then the handle is of another material than the blade.
+        if (made.handle().isPresent()
+                && random.nextDouble() < WeaponConfig.file().get().mixedMaterials()) {
+            ResourceLocation blade = made.material().orElseThrow();
+            List<Entry<Material>> others =
+                    materials.stream().filter(entry -> !entry.id().equals(blade)).toList();
+            made =
+                    fitting(
+                                    registries,
+                                    others.stream().map(o -> of(bare, blade, o.id())).toList(),
+                                    others.stream().mapToInt(e -> e.value().weight()).toArray(),
+                                    power,
+                                    found,
+                                    random)
+                            .orElse(made);
         }
-        List<Entry<Material>> others =
-                materials.stream()
-                        .filter(entry -> !pure.material().equals(Optional.of(entry.id())))
-                        .toList();
-        return pick(others, e -> e.value().weight(), random)
-                .map(other ->
-                        pure.withPart(
-                                Part.Slot.HANDLE, pure.handle().get(), Optional.of(other.id())))
-                .orElse(pure);
+        Range asked = Strength.asked(registries, made, power);
+        Range damage =
+                new Range(
+                        found.damage().clamp(asked.min() * ROUNDED_IN),
+                        found.damage().clamp(asked.max()));
+        return made.withBase(found.roll(damage, random));
+    }
+
+    // So that the least that is asked for isn't a rounding error too little.
+    private static final double ROUNDED_IN = 1 + 1e-9;
+
+    private static WeaponData of(WeaponData bare, ResourceLocation blade, ResourceLocation handle) {
+        return new WeaponData(
+                0,
+                bare.rarity(),
+                Optional.of(blade),
+                Optional.of(handle),
+                bare.blade(),
+                bare.handle(),
+                bare.effects(),
+                bare.gems(),
+                bare.named(),
+                bare.version());
+    }
+
+    /** One of these that can have the asked power, or empty if none can. */
+    private static Optional<WeaponData> fitting(
+            HolderLookup.Provider registries,
+            List<WeaponData> choices,
+            int[] weights,
+            Range power,
+            FoundBase found,
+            RandomSource random) {
+        double[] chances = new double[weights.length];
+        double sum = 0;
+        for (int i = 0; i < weights.length; i++) {
+            chances[i] =
+                    weights[i]
+                            * found.damage()
+                                    .sharedWith(Strength.asked(registries, choices.get(i), power));
+            sum += chances[i];
+        }
+        if (sum <= 0) {
+            return Optional.empty();
+        }
+        double roll = random.nextDouble() * sum;
+        int last = 0;
+        for (int i = 0; i < chances.length; i++) {
+            if (chances[i] > 0) {
+                last = i;
+                roll -= chances[i];
+                if (roll < 0) {
+                    break;
+                }
+            }
+        }
+        return Optional.of(choices.get(last));
+    }
+
+    /** The one whose best or worst find is the least away from what is asked for. */
+    private static WeaponData closest(
+            HolderLookup.Provider registries,
+            List<WeaponData> choices,
+            Range power,
+            FoundBase found) {
+        return choices.stream()
+                .min(
+                        Comparator.comparingDouble(choice -> {
+                            double crafted = Strength.crafted(registries, choice);
+                            double least = found.damage().min() * crafted;
+                            double most = found.damage().max() * crafted;
+                            return Math.max(power.min() - most, least - power.max());
+                        }))
+                .orElseThrow();
+    }
+
+    /**
+     * For a request that doesn't say where the weapon is from, such as a command: the lowest of the
+     * three kinds of sources whose finds fit best.
+     */
+    private static GearSource source(
+            HolderLookup.Provider registries, List<WeaponData> choices, Range power) {
+        GearSource best = GearSource.CHEST;
+        double fits = -1;
+        for (GearSource source :
+                List.of(GearSource.CHEST, GearSource.STRONG_MOB, GearSource.BOSS)) {
+            Range damage = WeaponRegistries.found(registries, source).damage();
+            double most =
+                    choices.stream()
+                            .mapToDouble(choice ->
+                                    damage.sharedWith(Strength.asked(registries, choice, power)))
+                            .max()
+                            .orElse(0);
+            if (most > fits + 1e-9) {
+                best = source;
+                fits = most;
+            }
+        }
+        return best;
     }
 
     /**
@@ -212,13 +343,37 @@ public final class WeaponRoller {
      */
     static Optional<WeaponData> reroll(
             ItemStack stack, HolderLookup.Provider registries, RandomSource random) {
+        return rerollAs(
+                stack,
+                registries,
+                random,
+                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random));
+    }
+
+    /** The same with this rarity, or empty if there is none with this ID. */
+    static Optional<WeaponData> reroll(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            ResourceLocation rarity) {
+        return rerollAs(
+                stack,
+                registries,
+                random,
+                WeaponRegistries.get(registries, WeaponRegistries.RARITIES, rarity)
+                        .map(found -> new Entry<>(rarity, found)));
+    }
+
+    private static Optional<WeaponData> rerollAs(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            Optional<Entry<Rarity>> rarity) {
         WeaponData data = Weapons.data(stack);
         Optional<ResourceLocation> type =
                 stack.getItem() instanceof WeaponItem
                         ? Kinds.of(registries).of(stack.getItem()).map(Kinds.Kind::id)
                         : Optional.of(OtherKinds.kind(registries, stack));
-        Optional<Entry<Rarity>> rarity =
-                pick(all(registries, WeaponRegistries.RARITIES), e -> e.value().weight(), random);
         if (type.isEmpty() || rarity.isEmpty()) {
             return Optional.empty();
         }
@@ -245,8 +400,9 @@ public final class WeaponRoller {
     }
 
     /**
-     * Gives another weapon its first roll.
+     * Gives another weapon its first roll, and what it is found with.
      *
+     * @param source where it is from
      * @param best the name of the best rarity it may get, of this mod's; with it no rarity rolls
      *     that has more effects or gem slots
      */
@@ -254,6 +410,7 @@ public final class WeaponRoller {
             ItemStack stack,
             HolderLookup.Provider registries,
             RandomSource random,
+            GearSource source,
             Optional<String> best) {
         List<Entry<Rarity>> rarities =
                 GearRolls.rarities(
@@ -271,7 +428,12 @@ public final class WeaponRoller {
                         rarity.get().value().effects(),
                         WeaponConfig.file().get().maxShare(),
                         random);
-        new OtherRoll(rarity.map(Entry::id), effects, List.of()).write(stack);
+        Base base = WeaponRegistries.found(registries, source).roll(random);
+        new OtherRoll(rarity.map(Entry::id), effects, List.of(), Optional.of(base)).write(stack);
+        // A worn one from a chest mustn't be used up by lasting less.
+        if (stack.isDamaged()) {
+            stack.setDamageValue(Math.min(stack.getDamageValue(), stack.getMaxDamage() - 1));
+        }
     }
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */

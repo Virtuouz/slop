@@ -1,5 +1,5 @@
 // "Still Alive": the weapons were never made. They grew from something that isn't
-// quite dead: spine, jaw, fang, talon, ram skull, rib cage, and an eye that opens with the tiers.
+// quite dead: spine, jaw, fang, talon, ram skull, rib cage, and an eye that opens with the form.
 // Built as 3D models, so bone is round, the jaw thick and the eye stands out: the number after a
 // shape's points is its thickness in pixels.
 import { circ, curve, edge, line, oval, poly, ray } from './pix.mjs';
@@ -108,7 +108,7 @@ export const missing = {
         : [line('sinew', [[-10, 0, 3.2], [0, 0, 3.2]], 3), line('m', [[0, -4, 2], [0, 4, 2]], 3)],
 };
 
-// The eye where blade meets handle. It is shut until tier III. Its slit stands upright on screen.
+// The eye where blade meets handle. It is shut until form III. Its slit stands upright on screen.
 const eye = (u, v, r, open) => open
     ? [
         oval('flesh', u, v, r + 1.4, r + 1.4, 6),
@@ -122,11 +122,11 @@ const eye = (u, v, r, open) => open
 // Tiers: it wakes up. I asleep with a shut lid, II thorns come through, III the eye opens, IV roots
 // of vein climb the blade, V a second eye, a full crown of thorns and feelers that trail behind.
 const reach = { sword: 27, dagger: 17, hammer: 7 };
-export function grow({ type, tier, at, blade }) {
+export function grow({ type, form, at, blade }) {
     const under = [], over = [];
     const hammer = type === 'hammer';
     const base = hammer ? at - 6.5 : at + 0.5;
-    const count = [0, 2, 3, 3, 4][tier - 1];
+    const count = [0, 2, 3, 3, 4][form - 1];
     for (let i = 0; i < count; i++) {
         const t = count < 2 ? 0 : i / (count - 1);
         let p;
@@ -138,23 +138,23 @@ export function grow({ type, tier, at, blade }) {
         }
         if (!p) continue;
         // Thorns stand upright on the screen, whatever the edge does, so they stay clean in pixels.
-        const len = 3 + tier * 0.7;
+        const len = 3 + form * 0.7;
         const { u, v } = p;
         under.push(poly('tooth', [[u - 2.2, v - 0.6], [u + 1.4, v - 1.8], [u + len * 0.75 + 0.6, v + len * 0.75], [u + len * 0.75 - 0.9, v + len * 0.75 + 0.9]], 2));
     }
-    if (tier >= 4) {
-        const far = reach[type] * (tier >= 5 ? 0.9 : 0.55);
+    if (form >= 4) {
+        const far = reach[type] * (form >= 5 ? 0.9 : 0.55);
         const from = hammer ? at - 6 : at;
         over.push(line('vein', curve([from, 0], [from + far * 0.3, 3], [from + far * 0.55, -1], 1.3, 1), 4));
         over.push(line('vein', curve([from + far * 0.55, -1], [from + far * 0.8, -3.5], [from + far, 0], 1, 0.6), 4));
     }
-    if (tier >= 5) {
+    if (form >= 5) {
         under.push(line('flesh', curve([base, -2], [base - 8, -12], [base - 17, -7], 3, 0.8), 2));
         under.push(line('flesh', curve([base - 1, 2], [base - 10, 10], [base - 16, 6], 2.6, 0.8), 2));
         const u = hammer ? at + 1 : at + reach[type] * 0.5;
         over.push(...eye(u, 0.3, 1.6, true));
     }
-    over.push(...eye(base, 0, [1.5, 1.6, 2, 2.3, 2.8][tier - 1], tier >= 3));
+    over.push(...eye(base, 0, [1.5, 1.6, 2, 2.3, 2.8][form - 1], form >= 3));
     return { under, over };
 }
 

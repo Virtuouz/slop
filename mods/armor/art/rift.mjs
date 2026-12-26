@@ -5,11 +5,11 @@
 import { wearer } from './suit.mjs';
 import { rift as R } from './looks.mjs';
 
-export function rift(tier, slim) {
-    const m = wearer(slim), t2 = tier >= 2, t3 = tier >= 3, t4 = tier >= 4, t5 = tier >= 5, under = t5 ? R.sky : R.wrap, ends = t4 ? R.sky : R.wrap;
+export function rift(form, slim) {
+    const m = wearer(slim), t2 = form >= 2, t3 = form >= 3, t4 = form >= 4, t5 = form >= 5, under = t5 ? R.sky : R.wrap, ends = t4 ? R.sky : R.wrap;
     // How far the glass stands off the body.
-    const off = [0.2, 0.35, 0.6, 0.85, 1.1][tier - 1];
-    m.id = 'rift_' + tier;
+    const off = [0.2, 0.35, 0.6, 0.85, 1.1][form - 1];
+    m.id = 'rift_' + form;
     helmet(); chest();
     for (const [n, s] of [['r', 1], ['l', -1]]) { arm(n, s); leg(n, s); }
     return m.pack();
@@ -43,8 +43,10 @@ export function rift(tier, slim) {
             m.box(h, [3.5 * s, 31.4, -4.5], [2, 1.6, 0.9], R.hood);
         }
         m.box(h, [0, 33.6, 1.2], [6.6, 1.4, 6.6], R.hood).box(h, [0, 34.8, 2.4], [4, 1.6, 4.4], R.hood).box(h, [0, 35.8, 3.8], [2, 1.6, 3], R.hood);
-        // Tall blades beside the hood: they make its outline at every tier.
+        // Tall blades beside the hood: they make its outline at every form.
         if (!t5) for (const s of [1, -1]) shard(h, [5.2 * s, t2 ? 33 : 32.6, 0.4], [0.9, t3 ? 10 : t2 ? 9 : 8, 3.4], { dir: 1, axis: 1, cut: 1, rot: [0, 0, -7 * s] });
+        // At IV splinters rise from the hood as well.
+        if (t4 && !t5) for (const [x, len] of [[2.6, 7], [-2.2, 9], [0.4, 5.5]]) splinter(h, [x, 33.6, 4], [x * 0.09, 1, 0.3], len, 1.2);
         if (!t3) {
             // A band of glass across the brow, and one great shard that stands up from it.
             m.box(h, [0, 32, -5], [8.8, 1.4, 0.8], R.glass(0), { trim: 1 });
@@ -133,6 +135,11 @@ export function rift(tier, slim) {
         m.back = 0;
         m.piece = 'leggings';
         m.box(c, [0, 12.9, 0], [9, 1.4, 5], R.shroud(0));
+        // A clasp of glass with light in its crack.
+        if (t2) {
+            for (const s of [1, -1]) shard(c, [1.7 * s, 12.6, -2.9], [2.6, 3, 0.7], { dir: -1, cut: s > 0 ? 1 : 0, rot: [0, 0, 12 * s] });
+            m.box(c, [0, 12.7, -3], [0.6, 2.8, 0.5], R.rim());
+        }
         // The shroud: strips, not a cape. They hang from the hips behind and leave the legs free in front.
         m.back = 1;
         const L = t5 ? 11.5 : t4 ? 10 : t3 ? 9 : t2 ? 7 : 6;
@@ -153,7 +160,7 @@ export function rift(tier, slim) {
         }
         // The right shoulder stands high; the left one is broken off.
         if (s > 0) {
-            shard(u, [O(e + 0.9), 26.2, 0.4], [0.9, [7, 8.5, 10, 12, 14][tier - 1], 3.2], { dir: 0, axis: 1, rot: [0, 0, -7] });
+            shard(u, [O(e + 0.9), 26.2, 0.4], [0.9, [7, 8.5, 10, 12, 14][form - 1], 3.2], { dir: 0, axis: 1, rot: [0, 0, -7] });
             if (t4) shard(u, [O(e + 1.8), 23, -0.6], [0.8, 8.4, 2.2], { dir: 0, axis: 1, rot: [0, 0, -11] });
         } else if (t4) for (const [dx, y, z, a] of [[2.6, 25.6, -1, 30], [3.6, 23.2, 1.2, -20], [1.8, 27.6, 1.6, 12]]) shard(u, [O(dx), y, z], [1.2, 2.4, 0.8], { dir: 0, rot: [a, 0, a] });
         if (s > 0 || t2) {
@@ -168,13 +175,21 @@ export function rift(tier, slim) {
         m.piece = 'leggings';
         m.trouser(n, s, under, ends);
         shard(u, [X(0.3), 9.5, z], [2.8, 4.8, 0.8], { dir: -1, cut });
-        if (t3) shard(u, [X(2.35 + off * 0.45), 9.4, 0], [0.7, t5 ? 7 : 5.6, 3.4], { dir: 0, axis: 1, rot: [0, 0, 4 * s] });
+        if (t2) shard(u, [X(2.35 + off * 0.45), 9.4, 0], [0.7, t5 ? 7 : t3 ? 5.6 : 4.8, t3 ? 3.4 : 2.6], { dir: t3 ? 0 : -1, axis: 1, rot: [0, 0, 4 * s] });
+        // From III on two of them stand out at the hip like broken wings.
+        if (t3) shard(u, [X(3.1 + off * 0.45), 11, 0.6], [0.7, t5 ? 6.4 : t4 ? 5.6 : 4.6, 2.2], { dir: 1, axis: 1, cut, rot: [0, 0, -16 * s] });
         m.piece = 'boots';
         // Knee and shin are one long shard on the shin; it ends high enough for a bent knee.
         shard(f, [X(0.1), t3 ? 4.6 : 3.8, z - 0.1], [2.8, t3 ? (t5 ? 7 : 6.2) : 4.6, 0.9], { dir: t3 ? 0 : -1, cut });
-        if (t3) shard(f, [X(2.4 + off * 0.5), 3.4, 0.4], [0.8, 5.4, 3], { dir: 0, axis: 1 });
+        if (t2) shard(f, [X(2.4 + off * 0.5), t3 ? 3.4 : 2.8, 0.4], [0.8, t3 ? 5.4 : 4.4, t3 ? 3 : 2.4], { dir: t3 ? 0 : 1, axis: 1 });
+        // A splinter at each heel.
+        if (t4) splinter(f, [X(1.6), 1.6, 2.9], [0.25 * s, 1, 0.6], t5 ? 6 : 4.6, 1.1);
         m.shoe(n, s, t4 ? R.sky : R.shroud(0));
         shard(f, [X(0), 1.1, -3.4 - off * 0.3], [3, 2, 0.8], { dir: 1, cut });
-        if (t5) for (const x of [-1.2, 0.1, 1.4]) m.bar(f, [X(x), 0.6, -3], [X(x * 1.1), 0.4, -5.4], 0.8, R.glass(0));
+        // A cuff of glass at the ankle, then shards beside the knee, then light in the toes.
+        if (t2) m.box(f, [X(0.15), 2.7, -3.2 - off * 0.3], [5.2, 1.1, 0.7], R.glass(cut), { trim: 1 }).box(f, [X(0.15), 2, -3.45 - off * 0.3], [4.4, 0.6, 0.5], R.rim());
+        if (t3) for (const o of [-1.7, 2]) shard(f, [X(o), 5.4, z + 0.1], [1.3, 3.4, 0.8], { dir: 1, cut: o > 0 ? 1 : 0, rot: [0, 0, (o > 0 ? -14 : 10) * s] });
+        if (t4 && !t5) for (const x of [-1, 1.2]) splinter(f, [X(x), 0.6, -3.4], [0.1 * s, 0.1, -1], 2.4, 0.9);
+        if (t5) for (const x of [-1.2, 0.1, 1.4]) splinter(f, [X(x), 0.6, -3], [0.1 * x * s, 0.12, -1], 4.4, 1.1);
     }
 }

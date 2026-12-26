@@ -16,7 +16,8 @@ public final class GearLoot {
     /**
      * Registers a loot function of this ID for loot tables: {@code tiers} as {@code [lowest,
      * highest]}, and optionally {@code type} (an ID, or {@code any}) and {@code named}. It replaces
-     * the entry's item with what the roller makes, or with nothing.
+     * the entry's item with what the roller makes, or with nothing. {@code source} says as what the
+     * item counts, such as {@code boss}; without it that is a killed mob, or a chest.
      */
     public static void register(ResourceLocation id, Roller roller) {
         GearLootFunction.register(id, roller, Optional.empty());

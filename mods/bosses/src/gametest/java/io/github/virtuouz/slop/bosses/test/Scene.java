@@ -128,6 +128,8 @@ final class Scene {
 
     /** Every line that the chat has shown them. */
     List<String> heard(ServerPlayer player) {
+        // The server holds everything back until the end of its tick.
+        channels.get(player).flushOutbound();
         return channels.get(player).outboundMessages().stream()
                 .filter(ClientboundSystemChatPacket.class::isInstance)
                 .map(packet -> ((ClientboundSystemChatPacket) packet).content().getString())

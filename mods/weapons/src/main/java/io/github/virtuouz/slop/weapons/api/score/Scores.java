@@ -36,8 +36,23 @@ public final class Scores {
         if (!(score >= 0 && score <= 1)) {
             throw new IllegalArgumentException("score: must be from 0 to 1, but is " + score);
         }
+        return ofPower(settings, settings.curve().budget(score), base, partShares, effects);
+    }
+
+    /**
+     * The same for a weapon whose power is known, such as by its material.
+     *
+     * @param power in points, before the server's {@code power_scale}
+     */
+    public static WeaponStats ofPower(
+            ScoreSettings settings,
+            double power,
+            WeaponBase base,
+            List<Double> partShares,
+            List<EffectShare> effects) {
+        Checks.positive("power", power);
         double shrink = shrink(settings, partShares, effects);
-        double budget = settings.budget(score);
+        double budget = power * settings.powerScale();
         double hitsPerSecond = base.hitsPerSecond();
 
         double left = budget;
@@ -60,18 +75,18 @@ public final class Scores {
     }
 
     /**
-     * Like {@link #build}, but a broken weapon becomes a plain tier I weapon of its type and {@code
-     * log} hears why.
+     * Like {@link #ofPower}, but a broken weapon becomes a plain tier I weapon of its type and
+     * {@code log} hears why.
      */
     public static WeaponStats buildOrPlain(
             ScoreSettings settings,
-            double score,
+            double power,
             WeaponBase base,
             List<Double> partShares,
             List<EffectShare> effects,
             Consumer<String> log) {
         try {
-            return build(settings, score, base, partShares, effects);
+            return ofPower(settings, power, base, partShares, effects);
         } catch (IllegalArgumentException e) {
             log.accept(e.getMessage());
             return build(settings, 0, base, List.of(), List.of());

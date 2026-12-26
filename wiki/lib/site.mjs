@@ -81,7 +81,7 @@ export function buildSite(options) {
   const coming = (open, told = false) => (open.length ? `<section class="part"><h2>Still coming</h2><ul class="issues">${open.map(i => issueLine(i, told)).join('')}</ul></section>` : '');
 
   /** The clip of something that only some of its kind have. The others don't say that one follows. */
-  const filmed = (id, name) => (clips.has(id) ? clipBox([id], name) : '');
+  const filmed = (id, name, secret = false) => (clips.has(id) ? clipBox([id], name, secret) : '');
 
   /** @param secret whether it is behind a veil, so that its address must not say what it shows */
   function clipBox(ids, name, secret = false) {

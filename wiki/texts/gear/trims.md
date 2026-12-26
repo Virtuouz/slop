@@ -53,3 +53,22 @@ Whatever moves nearby shows through walls, for your eyes only. Who stands still 
 
 ## wayfinder
 Your compass points to the nearest structure you haven't been to. While it searches, or if there is nothing near, the needle spins. With four pieces it tells you what it has found. What you have been to is remembered with or without the trim. Mineshafts, ruined portals, buried treasure and nether fossils don't count. Sneak, and it shows the way to spawn as always.
+
+## morwenna
+A trim of [Morwenna](/bosses/morwenna/). Roll, and a line of black fire stays behind you. Ordinary mobs don't cross it, bosses and arrows do. It hurts nobody. With four pieces the fire closes into a ring around you as the roll ends, once every {rest} s. It needs the rolls of Slop Combat.
+
+## celophane
+A trim of [Celophane](/bosses/celophane/). Throw an ender pearl, and where it lands the enemies around are drawn together, for {seconds.0} s with one piece and {seconds.3} s with four. You land among them. Bosses and other players don't move.
+
+## aveline
+A trim of [Aveline](/bosses/aveline/). Strike right after a roll while you look at somebody a few steps away, and you are in front of them before the blow lands. It is a run, so walls stop you, and you can be hit on the way. It needs the rolls of Slop Combat.
+
+## ondine
+A trim of [Ondine](/bosses/ondine/). Splash potions you throw leave a cloud besides their splash, as lingering potions do. Good ones serve whoever comes late, bad ones close a doorway.
+
+## frater: Frater 474
+A trim of [Frater 474](/bosses/frater/). When you use up the last of a stack, a third hand passes you the next one from your inventory. Each further piece adds something: your off hand, tools that broke, shulker boxes you carry. It never passes you a totem.
+
+## bula: Pale Horse
+spoiler: A trim of someone who wanders
+Sneak and hold use for a moment with an empty hand, and a pale horse comes for you alone. With up to three pieces it leaves when its time is over, with four when you get off, and then it gallops over water too. It rests for {rest.0} s with one piece and {rest.3} s with four, and stays away from the fights of bosses.

@@ -7,19 +7,45 @@ Mob Affixes drop these three yet; vanilla's and other mods' weapons roll too.**
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and the Slop core is included.
 
-## The score
+## How strong a weapon is
 
-The total power of a weapon is a score from 0 to 1, shown as tiers I to V in equal fifths. Tier II
-is about diamond, III about netherite and V about 1.5 times netherite. Effects and some parts are
+**What it is made of sets its level.** A plain crafted sword of iron does 6 damage, of diamond 7 and of
+netherite 8, as vanilla's do. The head's level counts for two thirds and the handle's for one, so a
+cheap part never has the level of a dear one: a netherite blade on a copper handle does 7.17.
+
+**A found weapon rolls its base,** once, for damage, speed, reach, durability and block, each on its
+own. A crafted one is exactly its material, which is 1 here:
+
+| Found | Damage, durability, block | Speed | Reach |
+|---|---|---|---|
+| In chests, by fishing, traded, on ordinary mobs | 0.95 to 1.15 | 0.98 to 1.03 | 0.98 to 1.03 |
+| On strong mobs | 1.05 to 1.25 | 1 to 1.05 | 1 to 1.04 |
+| On bosses | 1.2 to 1.5 | 1.02 to 1.08 | 1.02 to 1.06 |
+
+- Speed and reach stay close to 1, because they change how a weapon feels. A faster weapon keeps the
+  damage of a hit. Where a weapon is as fast as one can be (2 attacks a second, a dagger), the rest
+  goes into its damage.
+- Strong mobs are those in the core's entity tag `slop_core:strong_mobs`, such as wither skeletons and
+  piglin brutes, and those of Mob Affixes from Diamond on. Its minibosses are bosses.
+- Nothing raises a base: not the workbench, not the anvil, not combining two. Another material
+  keeps it, so what was 1.15 times iron becomes 1.15 times netherite.
+- The tooltip shows what comes out, not what was rolled.
+- The numbers are data: `level` in a material, and `found_base/<source>.json`.
+
+The total power of a weapon is also a score from 0 to 1, shown as tiers I to V in equal fifths. Tier
+II is about diamond, III about netherite and V about 1.5 times netherite. Effects and some parts are
 paid for out of the damage, at most 40% of it. Score and tier describe the weapon without
-enchantments.
+enchantments. Weapons from before materials had levels, and named ones, have their score stored
+and are as strong as it says, whatever they are made of.
 
 ## The weapons
 
-Sword, dagger and hammer are in the Combat tab. A weapon given without anything else is tier I:
+Sword, dagger and hammer are in the Combat tab. A weapon given without anything else is tier I, one with a
+`base` is as strong as its materials, and one with a `score` as strong as that:
 
 ```
 /give @s slop_weapons:hammer
+/give @s slop_weapons:sword[slop_weapons:weapon={base:{damage:1.1,reach:1.02},material:"slop_weapons:diamond",blade:"slop_weapons:straight_blade",handle:"slop_weapons:short_grip"}]
 /give @s slop_weapons:hammer[slop_weapons:weapon={score:0.72,rarity:"slop_weapons:rare",material:"slop_weapons:bone",blade:"slop_weapons:maul_head",handle:"slop_weapons:long_handle"}]
 ```
 
@@ -46,11 +72,22 @@ head's and one third of the handle's.
 The family decides the look: metal is forged, bone has grown, and an arcane weapon is in pieces that
 glowing light holds together.
 
-| Material | Family | Durability | Found |
-|---|---|---|---|
-| Iron | metal | 1200 | yes |
-| Bone | bone | 900 | yes |
-| Lapis Lazuli | arcane | 1200 | not yet; the workbench makes parts of it |
+| Material | Family | Level | Durability | A part takes | Found |
+|---|---|---|---|---|---|
+| Copper | metal | 5.5 | 900 | 4 | yes |
+| Iron | metal | 6 | 1200 | 4 | yes |
+| Diamond | metal | 7 | 1561 | 2 | yes |
+| Netherite | metal | 8 | 2031 | 1 | yes |
+| Bone | bone | 6 | 900 | 4 | yes |
+| Wither Bone | bone | 7 | 1200 | 2 | yes |
+| Boss Bone | bone | 8 | 1550 | 1 | yes |
+| Lapis Lazuli | arcane | 6 | 1200 | 4 | not yet; the workbench makes parts of it |
+| Amethyst | arcane | 7 | 1561 | 4 | not yet, the same |
+| Echo Shard | arcane | 8 | 2031 | 1 | not yet, the same |
+
+The level is the damage of a plain sword of it, before what its family takes. Wither skeletons that
+a player kills drop a Wither Bone one time in three. The Wither and the bosses of other Slop mods
+drop one or two Boss Bones.
 
 **What it is made of has an advantage and a price,** by family:
 
@@ -63,13 +100,14 @@ glowing light holds together.
 - The head counts for two thirds and the handle for one. An iron blade on a bone handle does 3% less
   damage, and its blocks let 7% less through.
 - Without Slop Combat there are no such blocks. Bone then gives 4 armor and 10% knockback resistance.
-- The score stays the same: it is the whole power of a weapon, with what its material gives. Of two
-  weapons with one score, the one of bone does less damage and protects better. Effects and
-  enchantments are as strong on any material.
+- It comes on top of the level and the base, and neither changes it. Of two weapons of one level,
+  the one of bone does less damage and protects better. Effects and enchantments are as strong on
+  both.
 - Armor counts in the main hand only. A pair blocks with the average of both weapons, so two of bone
   are like one. Slop Combat limits what everything together can do for a block (`max_reduction` and
   `min_cost_factor` in its settings).
-- The tooltip says both sides, and the workbench says what another material would change.
+- The tooltip has the numbers that come out. The workbench lists each number that a part or another
+  material changes, with what it was, such as `Damage 7.73, was 7.2`.
 - Vanilla's and other mods' weapons count as metal.
 
 A weapon's parts are of one material, except for one found weapon in ten (`mixed_materials` in the
@@ -113,8 +151,18 @@ loot tables and boss rewards as an enchanting table of that level would.
 ## Looks
 
 The weapons were never made, they grew: a spine, a jaw, a fang, a talon, a ram skull, a rib cage.
-Each blade and handle has its own shape, the material gives the color, and they grow with the tier:
-thorns at II, an eye that opens at III, veins at IV, a second eye and feelers at V.
+Each blade and handle has its own shape, and the material gives the color.
+
+**The rarity gives the form**, one of five from plain (Common) to grand (Legendary), and head and
+handle share it. Bone grows: thorns, an eye that opens, veins, a second eye and feelers. Metal gets
+broader guards, hooks and dark fittings, and a little gold at Legendary. Arcane weapons break
+into more pieces and show more light. It is only for the eye and changes no number.
+
+- A new roll at the anvil changes the form with the rarity. Its preview shows the plainest one.
+- A weapon without a rarity has the plainest form. Named weapons keep a look of their own on top, and
+  the weapons of vanilla and other mods always look as they did.
+- The number is `form` in the [rarity's file](#own-rarities), 1 to 5. Left out, it is one more than the rarity's effects
+  and gem slots together, at most 5.
 
 A data pack's new blade or handle shows as a plain blank until a resource pack draws it, and a new
 material takes the `color` in its data. How to change or add looks is in [art](art/README.md).
@@ -150,16 +198,19 @@ isn't there counts as normal, and the log says so once.
 
 ## Rolled weapons
 
-`/slopweapons give <tiers> [type]` (operators) gives you a new weapon. `<tiers>` is one tier such as
-`4` or a range such as `4-5`, and `[type]` a weapon type such as `slop_weapons:hammer`.
+`/slopweapons give <tiers> [type] [rarity]` (operators) gives you a new weapon. `<tiers>` is one tier such as
+`4` or a range such as `4-5`, `[type]` a weapon type such as `slop_weapons:hammer`, and
+`[rarity]` one such as `slop_weapons:epic`, which also decides the look.
 
-The score is spread evenly over the asked tiers. First the type is picked, then rarity, a blade and a
-handle that fit it, and a material, all by the `weight` in their data. A material needs something to
-repair it with. Now and then the handle gets another material.
+First the type is picked, then rarity, a blade and a handle that fit it, all by the `weight` in their
+data. Then comes a material that can reach the asked tiers with what the source rolls, by its
+`weight` too, and last the base. If none can, the closest is taken, so a mob never carries what only
+a boss has. A material needs something to repair it with. Now and then the handle gets another one.
 Rarities come up as Common 45%, Uncommon 30%, Rare 15%, Epic 8% and Legendary 2%.
 
 Loot tables use the function `slop_weapons:weapon`, which replaces the entry's item. `type` may be
-left out or `"any"`:
+left out or `"any"`. `source` is `chest`, `fishing`, `trade`, `mob`, `strong_mob` or `boss`; without it
+the killed mob says so, and everything else is a chest:
 
 ```json
 { "type": "minecraft:item", "name": "slop_weapons:sword",
@@ -207,8 +258,8 @@ planks under them, two planks as legs). An axe mines it quickest.
 
 Put a weapon in the upper slot and a material in the lower one, choose Blade or Handle, pick a
 part and press Swap. The new part is made of that material and takes 4 of it; the old part breaks. The
-same part of another material is a swap too. Score, rarity, effects, gems, enchantments, name and wear
-stay; damage, speed, reach, durability and the effects' numbers are worked out again.
+same part of another material is a swap too. Rarity, effects, gems, enchantments, name, wear and what the
+weapon rolled as its base (or its stored score) stay; damage, speed, reach, durability and the effects' numbers are worked out again.
 
 If blade and handle now belong to another kind, the weapon becomes one; the screen says so before.
 What isn't meant for the new kind stays on it: effects fall asleep and cost no damage until
@@ -225,8 +276,9 @@ takes weapons. What an item keeps is written in the [core's README](../../core/R
 
 ## Vanilla's and other mods' weapons
 
-Their melee weapons roll a rarity, effects and gem slots too. They keep their look, damage, speed,
-durability, enchantments and abilities; the roll only adds.
+Their melee weapons roll a rarity, effects, gem slots and a base too, by the same table as ours. They
+keep their look, enchantments and abilities. A crafted one, and one that is first rolled at the
+anvil, keeps its exact damage, speed, reach and durability.
 
 **Which:** anything that doesn't stack and hits harder than a bare hand, such as swords, axes and the
 mace. Pickaxes, shovels and hoes don't roll, and bows, crossbows and tridents don't yet.
@@ -239,7 +291,7 @@ mace. Pickaxes, shovels and hoes don't roll, and bows, crossbows and tridents do
 | Fishing | 25% |
 | A trade, as you take it | 25% |
 | Crafting or a crafter, as it is made or taken; Rare at most | 25% |
-| A mob that came with it | 10% |
+| A mob that came with it, strong or not | 10% |
 | A boss | 100% |
 
 A weapon that comes up empty stays exactly as vanilla makes it. Weapons you already have, ones from
@@ -248,7 +300,7 @@ grid or a trade says that the weapon may roll. The anvil rolls any of them, the 
 the price of a re-roll and with every rarity.
 
 - **Tier** follows the weapon's damage and speed: about II for diamond and III for netherite. A
-  smithing upgrade keeps the roll and raises the tier.
+  smithing upgrade keeps the roll and the base, and raises the tier.
 - **Effects** work at half the strength of ours, because the damage isn't reduced for them.
   Featherweight is either on or off, so it can't work at half: it works fully and rolls half as
   often instead (its `weight` times `effect_power`). The gem works fully.
@@ -271,6 +323,10 @@ With [Slop Tooltips](../tooltips/README.md) installed, a weapon's tooltip shows 
 rarity, damage and speed, and the names of its effects and gems. Holding Shift adds what they do
 with their numbers, its parts, material and lore. Without it everything shows at once, as vanilla
 draws it, with long lines wrapped to fit the screen.
+
+The details have the weapon's reach in blocks, how much its block stops of 10 damage and what stamina
+that costs (with Slop Combat), and its durability, as bare numbers. Other mods' weapons have them only
+if they rolled a base.
 
 Rolled weapons, vanilla's and other mods' too, get a frame for their rarity, and tier V and the
 named weapons one that moves (`animate` in Slop Tooltips' settings stops it). The frames are
@@ -344,7 +400,7 @@ Other mods add triggers, conditions, actions and prices through
 ## Re-roll at an anvil
 
 Put a weapon on the left and 8 amethyst shards on the right. For 10 levels you get the same weapon
-with a new rarity and new effects. Tier, exact score, type, parts, material, name and wear stay.
+with a new rarity and new effects. Base or stored score, type, parts, material, name and wear stay.
 
 - The result slot shows `???`: nothing is rolled until you take the weapon, so there is no looking
   first. Each roll is as likely as for a new weapon, so you may get the same or a worse one.
@@ -410,8 +466,14 @@ that already exist are updated when they are next in a player's inventory.
 head.
 
 Data packs change `data/<pack>/slop_weapons/` `weapon_type`, `head_class`, `handle_length`, `part`,
-`material`, `material_family`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
+`material`, `material_family`, `found_base`, `rarity`, `effect`, `gem`, `named`, `size` and `power_curve`, read when the world starts. A file
 with a mistake is skipped and the log names it.
+
+### Own rarities
+
+`data/<pack>/slop_weapons/rarity/<name>.json`: `{ "effects": 2, "gems": 1, "weight": 8,
+"color": "#9B59D0", "form": 4 }`. `weight` is how often it comes up, and `form` how grand its weapons
+[look](#looks), from 1 to 5; it may be left out.
 
 ### A new kind of weapon
 
@@ -428,11 +490,15 @@ It takes no code. A glaive with a head of its own on our long handles:
   hands unless they say `two_handed` themselves.
 - **Parts:** a blade has a `class`, a handle a `length`. `speed_factor` (1), `reach` (0), `share` (0) and
   `weight` (10) may be added.
-- **Materials:** `{ "items": "#c:ingots/copper", "family": "slop_core:metal", "durability": 600,
-  "color": "#D07A4E", "swap_cost": 4, "weight": 10 }`. The families `slop_core:metal` (the default),
-  `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `swap_cost` is
+- **Materials:** `{ "items": "#c:ingots/copper", "family": "slop_core:metal", "level": 5.5,
+  "durability": 600, "color": "#D07A4E", "swap_cost": 4, "weight": 10 }`. The families `slop_core:metal` (the default),
+  `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `level` is the damage of a plain
+  sword of it (default 6, as iron). `swap_cost` is
   what a part takes at the workbench, and with weight 0 the material is never found. `light`
   (`"#40D080"`) is the color of the magic in an arcane weapon, purple without it.
+- **What finds roll** is `found_base/<source>.json`, such as `{ "damage": [0.95, 1.15],
+  "speed": [0.98, 1.03], "reach": [0.98, 1.03], "durability": [0.95, 1.15], "block": [0.95, 1.15] }`.
+  What is left out is always 1.
 - **What a material gives and takes** is its family's file,
   `data/<namespace of the family>/slop_weapons/material_family/<name>.json`, such as
   `data/slop_core/slop_weapons/material_family/bone.json`:

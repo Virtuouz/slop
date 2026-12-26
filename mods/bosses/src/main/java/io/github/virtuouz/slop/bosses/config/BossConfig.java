@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.config;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -142,13 +143,24 @@ public record BossConfig(
         }
     }
 
-    /** Version 1 has bags for everyone in place of a set of drops for a share of the damage. */
+    /**
+     * Version 1 has bags for everyone in place of a set of drops for a share of the damage. Version
+     * 2 adds less health for each further player with Slop Combat, where the file has the old
+     * default.
+     */
     static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(1, Set.of(), 0, BossConfig::change);
+            new ConfigFile.Upgrade(2, Set.of(), 0, BossConfig::change);
 
     private static void change(JsonObject file) {
         if (file.get("group") instanceof JsonObject group) {
             group.remove("reward_min_damage_percent");
+            // Without Slop Combat the default is what it always was.
+            String combat = "combat_health_percent_per_extra_player";
+            if (group.get(combat) instanceof JsonPrimitive health
+                    && health.isNumber()
+                    && health.getAsDouble() == 75) {
+                group.remove(combat);
+            }
         }
     }
 

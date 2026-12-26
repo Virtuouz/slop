@@ -41,6 +41,10 @@ public final class OtherTooltip {
         boolean preview = stack.has(WeaponComponent.PREVIEW);
         GearTooltip.tier(
                 lines, Tiers.of(Weapons.score(stack, registries)), data.rarity(), rarity, preview);
+        // Without a base they are vanilla's, which has never said them.
+        if (data.base().isPresent()) {
+            Numbers.of(stack, registries).describe(lines);
+        }
         Weapons.shownEffects(stack, registries)
                 .forEach(effect -> GearTooltip.effect(lines, effect));
         if (preview) {

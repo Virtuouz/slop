@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.EffectChoice;
 import io.github.virtuouz.slop.core.api.gear.GearRolls.Entry;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.score.TierRange;
@@ -65,14 +66,24 @@ public final class ArmorRoller {
             HolderLookup.Provider registries,
             RandomSource random,
             Optional<String> best) {
-        ArmorRoll before = Armor.roll(stack);
-        Optional<EquipmentSlot> slot = Armor.slot(stack);
-        Optional<Entry<Rarity>> rarity =
+        return rolledAs(
+                stack,
+                registries,
+                random,
                 GearRolls.pick(
                         GearRolls.rarities(
                                 registries, ArmorRegistries.RARITIES, best.map(SlopArmor::id)),
                         e -> e.value().weight(),
-                        random);
+                        random));
+    }
+
+    private static Optional<ArmorRoll> rolledAs(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            Optional<Entry<Rarity>> rarity) {
+        ArmorRoll before = Armor.roll(stack);
+        Optional<EquipmentSlot> slot = Armor.slot(stack);
         if (slot.isEmpty() || rarity.isEmpty()) {
             return Optional.empty();
         }
@@ -98,6 +109,23 @@ public final class ArmorRoller {
             RandomSource random,
             Optional<String> best) {
         rolled(stack, registries, random, best).ifPresent(roll -> roll.write(stack));
+    }
+
+    /** The same with this rarity. False if there is none with this ID. */
+    static boolean roll(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            ResourceLocation rarity) {
+        Optional<ArmorRoll> roll =
+                rolledAs(
+                        stack,
+                        registries,
+                        random,
+                        Loaded.get(registries, ArmorRegistries.RARITIES, rarity)
+                                .map(found -> new Entry<>(rarity, found)));
+        roll.ifPresent(made -> made.write(stack));
+        return roll.isPresent();
     }
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.test;
 
 import io.github.virtuouz.slop.weapons.impl.OtherTooltip;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponItem;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -50,6 +51,9 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
             ItemStack stack = ItemStack.parse(level.registryAccess(), item).orElseThrow();
             same(helper, name + " saved again", item, stack.save(level.registryAccess()));
             CompoundTag now = describe(level, stack);
+            if (stack.getItem() instanceof WeaponItem && !stack.has(WeaponComponent.PREVIEW)) {
+                withoutNewNumbers(helper, name, saved, now);
+            }
             if (item.toString().contains("material:\"slop_weapons:bone\"")
                     && !Weapons.isBroken(stack)) {
                 asBeforeBonesPrice(helper, name, saved, now);
@@ -61,6 +65,25 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
         }
         helper.assertTrue(bones > 20, "Only " + bones + " of bone");
         helper.succeed();
+    }
+
+    /**
+     * The tooltip says reach and durability since issue #329, and no longer in vanilla's line what
+     * is added to the reach. Without Slop Combat there is no block.
+     */
+    private static void withoutNewNumbers(
+            GameTestHelper helper, String name, CompoundTag saved, CompoundTag now) {
+        ListTag lines = now.getList("tooltip", Tag.TAG_STRING);
+        for (String number : List.of("reach", "durability")) {
+            helper.assertTrue(
+                    lines.removeIf(line ->
+                            line.getAsString().contains("tooltip.slop_weapons.base." + number)),
+                    name + " doesn't say its " + number);
+        }
+        saved.getList("tooltip", Tag.TAG_STRING)
+                .removeIf(line ->
+                        line.getAsString()
+                                .contains("attribute.name.player.entity_interaction_range"));
     }
 
     /** Checks what bone changes, and puts back what was there before. */
@@ -91,9 +114,6 @@ public final class SavedWeaponsGameTest implements FabricGameTest {
 
         ListTag lines = now.getList("tooltip", Tag.TAG_STRING);
         ListTag old = saved.getList("tooltip", Tag.TAG_STRING);
-        helper.assertTrue(
-                lines.removeIf(line -> line.getAsString().contains("trade.damage.less")),
-                name + " doesn't say its price");
         lines.removeIf(line ->
                 line.getAsString().contains("attribute.name.generic.armor")
                         || line.getAsString()

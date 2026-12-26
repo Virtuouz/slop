@@ -1,0 +1,4 @@
+{
+  "pattern": "slop_bosses:morwenna",
+  "rule": {"type": "slop_armor:black_fire", "seconds": [2, 3, 4.5, 6, 8], "ring": 4, "radius": 2.5, "rest": 12}
+}

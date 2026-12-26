@@ -2,7 +2,7 @@
   "boss": {
     "shot_worth": 0.5,
     "rest_height": 2.5,
-    "health_percent_per_extra_player": 100
+    "health_percent_per_extra_player": 50
   },
   "first_pause_seconds": 2,
   "phases": {

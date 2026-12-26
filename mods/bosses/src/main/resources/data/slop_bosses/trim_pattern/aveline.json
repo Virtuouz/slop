@@ -1,0 +1,8 @@
+{
+  "asset_id": "slop_bosses:aveline",
+  "template_item": "slop_bosses:aveline_armor_trim_smithing_template",
+  "description": {
+    "translate": "trim_pattern.slop_bosses.aveline"
+  },
+  "decal": false
+}

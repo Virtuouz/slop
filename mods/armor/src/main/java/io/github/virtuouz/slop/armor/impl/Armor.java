@@ -154,6 +154,11 @@ public final class Armor {
                 .flatMap(id -> Loaded.get(registries, ArmorRegistries.RARITIES, id));
     }
 
+    /** Which drawing of our own armor it has, from 1 to 5. Its tier has no part in that. */
+    public static int form(ItemStack stack, HolderLookup.Provider registries) {
+        return Rarity.form(registries, ArmorRegistries.RARITIES, rarityOf(stack));
+    }
+
     static int gemSlots(ItemStack stack, HolderLookup.Provider registries, ArmorConfig config) {
         return Math.min(
                 rarity(stack, registries).map(Rarity::gems).orElse(0), config.gemsPerPiece());

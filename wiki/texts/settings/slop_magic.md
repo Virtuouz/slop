@@ -1,0 +1,23 @@
+title: Slop Magic
+for: server
+
+How strictly a traced sigil is judged, and what spells are worth. `/slop reload` reads it again.
+
+- `judging.tolerance`: Multiplies all distances below. 2 forgives twice as much.
+- `judging.rough_distance`: How far off a trace may be on average to pass at all, where 1 is half the sigil's width.
+- `judging.clean_distance`: The same for a clean trace.
+- `judging.flawless_distance`: The same for a flawless trace.
+- `judging.worst_factor`: How many times as far a trace may be off where it fits worst.
+- `judging.flawless_seconds_per_length`: The most time a flawless trace takes. The sigils are 3.7, 5.3 and 7.3 long.
+- `trace_seconds`: How long a sigil may take before it is judged as it is.
+- `wait_seconds`: How long a finished spell waits in the hand.
+- `fizzle_seconds`: The cooldown of a failed or lost spell.
+- `cooldown_factor`: Multiplies all cooldowns.
+- `walk_speed`: Speed while tracing, where 1 is normal.
+- `rough_strength`: What a rough trace is worth, where 1 is the spell's normal strength.
+- `clean_strength`: The same for a clean trace.
+- `flawless_strength`: The same for a flawless trace.
+- `bolt.damage`: The damage of the wand's own bolt.
+- `bolt.seconds`: The time between two bolts.
+- `bolt.speed`: How fast a bolt flies, in blocks per second.
+- `bolt.range`: How far a bolt flies, in blocks.

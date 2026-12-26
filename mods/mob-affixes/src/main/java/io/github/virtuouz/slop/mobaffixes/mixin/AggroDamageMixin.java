@@ -18,6 +18,15 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LivingEntity.class)
 abstract class AggroDamageMixin {
+    /** Around everything else in it, as some of that asks how long the pause still is. */
+    @WrapMethod(method = "hurt")
+    private boolean slop_mob_affixes$pauseForEach(
+            DamageSource source, float amount, Operation<Boolean> original) {
+        return (Object) this instanceof Mob mob
+                ? Fight.hit(mob, source, () -> original.call(source, amount))
+                : original.call(source, amount);
+    }
+
     /** Fabric's event gives damage before armor. This is the health that was really lost. */
     @WrapMethod(method = "actuallyHurt")
     private void slop_mob_affixes$measureDamage(

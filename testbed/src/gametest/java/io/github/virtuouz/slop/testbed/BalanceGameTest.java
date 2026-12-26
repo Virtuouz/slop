@@ -3,12 +3,15 @@ package io.github.virtuouz.slop.testbed;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
@@ -37,6 +40,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -72,6 +76,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -88,10 +93,11 @@ import org.slf4j.LoggerFactory;
  * {@code balance.players} as comma separated lists; {@code balance.gear=diamond} (nothing
  * enchanted), {@code balance.weapon=bow}, {@code plain} (a netherite sword without enchantments),
  * {@code sharpness} (one with Sharpness V, also through Slop Combat) or {@code tier_five} (a plain
- * sword of ours from the middle of tier V with Sharpness V), and {@code balance.group=2}. Against
- * the witch, a player who plays well gets out of reach when the lantern latches on. Config changes
- * to try go in {@code testbed/build/run/gameTest/config}. The player is kept alive, and stands on a
- * flat walled floor next to the boss, which has its title keyword only.
+ * sword of ours from the middle of tier V with Sharpness V), {@code balance.group} (1), how many
+ * players fight together, as a list, and {@code balance.at_once} (36) fights. Against the witch, a
+ * player who plays well gets out of reach when the lantern latches on. Config changes to try go in
+ * {@code testbed/build/run/gameTest/config}. The player is kept alive, and stands on a flat walled
+ * floor next to the boss, which has its title keyword only.
  */
 public final class BalanceGameTest implements FabricGameTest {
     private static final Logger LOG = LoggerFactory.getLogger("slop_balance");
@@ -99,13 +105,14 @@ public final class BalanceGameTest implements FabricGameTest {
     // Fights run side by side, each on its own floor.
     private static final Path CONFIG_FILE =
             FabricLoader.getInstance().getConfigDir().resolve("slop_mob_affixes.json");
-    private static final int AT_ONCE = 36;
-    // Unenchanted diamond instead of the netherite, a bow instead of the sword, and two players.
+    private static final Path BOSS_CONFIG_FILE =
+            FabricLoader.getInstance().getConfigDir().resolve("slop_bosses.json");
+    private static final int AT_ONCE = Integer.getInteger("slop.balance.at_once", 36);
+    // Unenchanted diamond instead of the netherite, and a bow instead of the sword.
     private static final boolean DIAMOND =
             System.getProperty("slop.balance.gear", "netherite").equals("diamond");
     private static final String WEAPON = System.getProperty("slop.balance.weapon", "");
     private static final boolean BOW = WEAPON.equals("bow");
-    private static final boolean PAIR = System.getProperty("slop.balance.group", "1").equals("2");
     // A full draw, and the time to aim again.
     private static final int SHOT = 25;
     private static final int APART = 128;
@@ -163,7 +170,19 @@ public final class BalanceGameTest implements FabricGameTest {
         }
     }
 
-    private record Boss(String name, Keyword title, EntityType<? extends Mob> type) {}
+    /**
+     * @param title null for one of Slop Bosses, which is of the one tier it is listed for
+     * @param type null for one of those too, as they may not be registered yet
+     */
+    private record Boss(
+            String name,
+            @Nullable Keyword title,
+            @Nullable EntityType<? extends Mob> type,
+            Tier only) {
+        Boss(String name, Keyword title, EntityType<? extends Mob> type) {
+            this(name, title, type, Tier.NONE);
+        }
+    }
 
     private static final List<Boss> BOSSES =
             List.of(
@@ -173,9 +192,11 @@ public final class BalanceGameTest implements FabricGameTest {
                     new Boss("spider", Keywords.SILK_TYRANT, EntityType.SPIDER),
                     new Boss("enderman", Keywords.VOID_HERALD, EntityType.ENDERMAN),
                     new Boss("witch", Keywords.HEXMOTHER, EntityType.WITCH),
-                    new Boss("evoker", Keywords.ARCHSUMMONER, EntityType.EVOKER));
+                    new Boss("evoker", Keywords.ARCHSUMMONER, EntityType.EVOKER),
+                    new Boss("frater", null, null, Tier.NETHERITE),
+                    new Boss("morwenna", null, null, Tier.NETHER_STAR));
 
-    private record Cell(Tier tier, Boss boss, Style style) {}
+    private record Cell(Tier tier, Boss boss, Style style, int group) {}
 
     private record Job(Cell cell, int run) {}
 
@@ -194,7 +215,7 @@ public final class BalanceGameTest implements FabricGameTest {
         int place;
         Mob boss;
         ServerPlayer player;
-        Fight partner;
+        final List<Fight> partners = new ArrayList<>();
         EmbeddedChannel channel;
         Vec3 middle;
         Random random;
@@ -220,6 +241,7 @@ public final class BalanceGameTest implements FabricGameTest {
 
     // The config as it was, while a vanilla measurement has it changed.
     private static String kept;
+    private static String keptBosses;
 
     /**
      * Slop Combat is installed here even for a vanilla measurement, so the settings that only hold
@@ -244,13 +266,24 @@ public final class BalanceGameTest implements FabricGameTest {
         for (String time : List.of("vulnerable_seconds", "unburdened_max_seconds")) {
             zombie.add("combat_" + time, zombie.get(time));
         }
+        sameWithCombat(config.getAsJsonObject("minibosses").getAsJsonObject("group"));
         load(config.toString());
+        keptBosses = read(BOSS_CONFIG_FILE);
+        JsonObject bosses = JsonParser.parseString(keptBosses).getAsJsonObject();
+        sameWithCombat(bosses.getAsJsonObject("group"));
+        loadBosses(bosses.toString());
+    }
+
+    private static void sameWithCombat(JsonObject group) {
+        String key = "health_percent_per_extra_player";
+        group.add("combat_" + key, group.get(key));
     }
 
     @AfterBatch(batch = "balance")
     public void combatSettingsAgain(ServerLevel level) {
         if (kept != null) {
             load(kept);
+            loadBosses(keptBosses);
         }
     }
 
@@ -263,12 +296,26 @@ public final class BalanceGameTest implements FabricGameTest {
     }
 
     private static void load(String config) {
+        load(CONFIG_FILE, config, SlopMobAffixes.CONFIG::load);
+    }
+
+    private static void loadBosses(String config) {
+        load(
+                BOSS_CONFIG_FILE,
+                config,
+                () ->
+                        ConfigFile.all().stream()
+                                .filter(file -> file.modId().equals(SlopBosses.MOD_ID))
+                                .allMatch(ConfigFile::load));
+    }
+
+    private static void load(Path file, String config, BooleanSupplier load) {
         try {
-            Files.writeString(CONFIG_FILE, config);
+            Files.writeString(file, config);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        if (!SlopMobAffixes.CONFIG.load()) {
+        if (!load.getAsBoolean()) {
             throw new IllegalStateException("The config was refused");
         }
     }
@@ -311,7 +358,11 @@ public final class BalanceGameTest implements FabricGameTest {
                             ++done[0],
                             total,
                             fight.job.cell.tier,
-                            fight.job.cell.boss.name + " " + fight.job.cell.style,
+                            fight.job.cell.boss.name
+                                    + " "
+                                    + fight.job.cell.style
+                                    + " x"
+                                    + fight.job.cell.group,
                             fight.job.run,
                             result);
                     end(level, fight);
@@ -331,6 +382,7 @@ public final class BalanceGameTest implements FabricGameTest {
         List<String> tiers = option("tiers", "netherite,nether_star");
         List<String> bosses =
                 option("bosses", "creeper,zombie,skeleton,spider,enderman,witch,evoker");
+        List<String> groups = option("group", "1");
         List<String> styles = option("players", "perfect,well,ignores,well_with_milk");
         List<Job> jobs = new ArrayList<>();
         for (Tier tier : new Tier[] {Tier.NETHERITE, Tier.NETHER_STAR}) {
@@ -338,13 +390,17 @@ public final class BalanceGameTest implements FabricGameTest {
                 for (Style style : Style.values()) {
                     boolean wanted =
                             tiers.contains(tier.name().toLowerCase(java.util.Locale.ROOT))
+                                    && (boss.only == Tier.NONE || boss.only == tier)
                                     && bosses.contains(boss.name)
                                     && styles.contains(
                                             style.name().toLowerCase(java.util.Locale.ROOT))
                                     // Only the witch's curses can be drunk away.
                                     && (style != Style.WELL_WITH_MILK || boss.name.equals("witch"));
-                    for (int run = 0; wanted && run < runs; run++) {
-                        jobs.add(new Job(new Cell(tier, boss, style), run));
+                    for (String group : groups) {
+                        Cell cell = new Cell(tier, boss, style, Integer.parseInt(group));
+                        for (int run = 0; wanted && run < runs; run++) {
+                            jobs.add(new Job(cell, run));
+                        }
                     }
                 }
             }
@@ -365,10 +421,13 @@ public final class BalanceGameTest implements FabricGameTest {
         fight.random = new Random(1000 * job.run + job.cell.boss.name.hashCode());
         player(level, fight, fight.middle.add(0, 0, 3));
         equip(level, fight.player);
-        Mob boss = job.cell.boss.type.create(level);
+        var type = job.cell.boss.type;
+        Mob boss = (type == null ? Bosses.type(job.cell.boss.name) : type).create(level);
         boss.moveTo(fight.middle);
         boss.setPersistenceRequired();
-        AffixedMobs.assign(boss, job.cell.tier, List.of(job.cell.boss.title), false);
+        if (job.cell.boss.title != null) {
+            AffixedMobs.assign(boss, job.cell.tier, List.of(job.cell.boss.title), false);
+        }
         level.addFreshEntity(boss);
         fight.boss = boss;
         BLOCKERS.put(fight.player.getUUID(), fight);
@@ -376,16 +435,17 @@ public final class BalanceGameTest implements FabricGameTest {
         fight.began = tick + START;
         fight.ready = fight.began;
         fight.last = fight.middle;
-        if (PAIR) {
+        for (int i = 1; i < job.cell.group; i++) {
             Fight partner = new Fight();
             partner.job = job;
             partner.boss = boss;
             partner.middle = fight.middle;
             partner.random = new Random(fight.random.nextLong());
-            player(level, partner, fight.middle.add(1, 0, 3));
+            player(level, partner, fight.middle.add(i, 0, 3));
             equip(level, partner.player);
-            partner.ready = fight.began + SWING / 2;
-            fight.partner = partner;
+            partner.ready = fight.began + SWING * i / job.cell.group;
+            BLOCKERS.put(partner.player.getUUID(), partner);
+            fight.partners.add(partner);
         }
         return fight;
     }
@@ -397,8 +457,7 @@ public final class BalanceGameTest implements FabricGameTest {
         player.doTick();
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(20);
-        Fight partner = fight.partner;
-        if (partner != null) {
+        for (Fight partner : fight.partners) {
             partner.player.doTick();
             partner.player.setHealth(partner.player.getMaxHealth());
             partner.player.getFoodData().setFoodLevel(20);
@@ -416,13 +475,23 @@ public final class BalanceGameTest implements FabricGameTest {
             boss.moveTo(fight.middle);
             fight.last = fight.middle;
         }
+        if (tick + 1 >= fight.began
+                && boss instanceof io.github.virtuouz.slop.bosses.entity.Boss own
+                && own.isArriving()) {
+            fight.began++;
+            fight.ready++;
+            fight.partners.forEach(partner -> partner.ready++);
+        }
         if (tick < fight.began) {
             // The boss waits for its opponent to be ready.
             boss.setHealth(boss.getMaxHealth());
             fight.health = boss.getHealth();
             return null;
         }
-        boolean exposed = Behaviors.isExposed(boss);
+        boolean exposed =
+                boss instanceof io.github.virtuouz.slop.bosses.entity.Boss own
+                        ? own.isWeak()
+                        : Behaviors.isExposed(boss);
         if (exposed) {
             fight.exposedTicks++;
             if (!fight.wasExposed) {
@@ -444,8 +513,10 @@ public final class BalanceGameTest implements FabricGameTest {
         if (boss.isAlive()) {
             act(level, fight, tick, exposed);
         }
-        if (partner != null && boss.isAlive()) {
-            act(level, partner, tick, exposed);
+        for (Fight partner : fight.partners) {
+            if (boss.isAlive()) {
+                act(level, partner, tick, exposed);
+            }
         }
         float lost = before - Math.max(0, boss.getHealth());
         // What lingers, such as bleeding, took it since the last tick.
@@ -597,28 +668,31 @@ public final class BalanceGameTest implements FabricGameTest {
         fight.boss.discard();
         BLOCKERS.remove(fight.player.getUUID());
         level.getServer().getPlayerList().remove(fight.player);
-        if (fight.partner != null) {
-            level.getServer().getPlayerList().remove(fight.partner.player);
+        for (Fight partner : fight.partners) {
+            BLOCKERS.remove(partner.player.getUUID());
+            level.getServer().getPlayerList().remove(partner.player);
         }
     }
 
     private static void report(Map<Cell, List<Result>> results) {
         LOG.info(
-                "table | tier | boss | player | fight s | ignored x | exposed % | starts"
+                "table | tier | boss | player | group | fight s | ignored x | exposed % | starts"
                         + " | damage in state % | healed | walked/min | bar fills | not won");
         results.keySet().stream()
                 .sorted((a, b) -> {
                     int by = a.tier.compareTo(b.tier);
                     by = by != 0 ? by : BOSSES.indexOf(a.boss) - BOSSES.indexOf(b.boss);
-                    return by != 0 ? by : a.style.compareTo(b.style);
+                    by = by != 0 ? by : a.style.compareTo(b.style);
+                    return by != 0 ? by : Integer.compare(a.group, b.group);
                 })
                 .forEach(cell -> {
                     List<Result> runs = results.get(cell);
                     LOG.info(
-                            "table | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {}",
+                            "table | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {}",
                             cell.tier,
                             cell.boss.name,
                             cell.style,
+                            cell.group,
                             spread(runs, Result::seconds),
                             cell.style == Style.IGNORES ? ratio(results, cell) : "",
                             spread(runs, r -> r.exposed * 100),
@@ -633,7 +707,7 @@ public final class BalanceGameTest implements FabricGameTest {
 
     /** How much longer the fight takes than for one who plays the state. */
     private static String ratio(Map<Cell, List<Result>> results, Cell cell) {
-        List<Result> well = results.get(new Cell(cell.tier, cell.boss, Style.WELL));
+        List<Result> well = results.get(new Cell(cell.tier, cell.boss, Style.WELL, cell.group));
         return well == null
                 ? ""
                 : String.format(

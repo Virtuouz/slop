@@ -26,6 +26,12 @@ public final class TrimSetup {
         FieldHarvest.register();
         SculkKin.register();
         Wayfinder.register();
+        BlackFire.register();
+        LittleDoom.register();
+        StepIn.register();
+        TrimRules.register(LeftCloud.ID, LeftCloud.CODEC);
+        TrimRules.register(ThirdHand.ID, ThirdHand.CODEC);
+        CallHorse.register();
         KeyMessage.register();
         WornTrims.register();
     }

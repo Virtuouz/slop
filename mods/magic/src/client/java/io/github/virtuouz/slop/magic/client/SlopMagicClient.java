@@ -1,0 +1,39 @@
+package io.github.virtuouz.slop.magic.client;
+
+import io.github.virtuouz.slop.core.client.SettingsReceiver;
+import io.github.virtuouz.slop.magic.impl.JoinCheck;
+import io.github.virtuouz.slop.magic.impl.MagicItems;
+import io.github.virtuouz.slop.magic.impl.Messages;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+public final class SlopMagicClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        ClientSettings.load();
+        // A receiver is what tells the server that this game has the mod.
+        ClientConfigurationNetworking.registerGlobalReceiver(
+                JoinCheck.TYPE, (payload, context) -> {});
+        SettingsReceiver.register(Messages.settings());
+        Tracer tracer = Tracer.register();
+        MagicHud.register(tracer);
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
+            if (stack.is(MagicItems.WAND)) {
+                var options = Minecraft.getInstance().options;
+                lines.add(line("shoot", options.keyAttack.getTranslatedKeyMessage()));
+                lines.add(line("cast", options.keyUse.getTranslatedKeyMessage()));
+                lines.add(line("release", options.keyAttack.getTranslatedKeyMessage()));
+                lines.add(line("cycle", tracer.nextKey().getTranslatedKeyMessage()));
+            }
+        });
+    }
+
+    private static Component line(String name, Component key) {
+        return Component.translatable("item.slop_magic.wand." + name, key)
+                .withStyle(ChatFormatting.GRAY);
+    }
+}

@@ -47,7 +47,8 @@ final class TrimMap {
             float v = box.v + box.d + y;
             if (top) {
                 u = box.d + x;
-                v = box.v + z;
+                // The picture's upper edge is the back of the head.
+                v = box.v + box.d - z;
             } else if (side) {
                 // The wearer's right side comes first in the picture, from back to front.
                 u = nx < 0 != mirrored ? box.d - z : box.d + box.w + z;

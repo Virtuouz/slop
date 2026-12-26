@@ -10,7 +10,7 @@ The numbers of [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/)
 - `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
 - `weapon_drop_percent`: How often a boss drops its weapon, in percent, with Slop Weapons. What is in the players' bags is in data files instead.
 - `group.health_percent_per_extra_player`: How much more health a boss has for each further player, in percent.
-- `group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above. With it a group's hits don't get lost, so it kills faster.
+- `group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above.
 - `group.max_extra_players`: No more than these are counted.
 - `group.calm_seconds`: How long nobody has to be left until the boss gives up and goes back.
 - `group.calm_heal_percent_per_second`: How much of its health it then gets back each second.

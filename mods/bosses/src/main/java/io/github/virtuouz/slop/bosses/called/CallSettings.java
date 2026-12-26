@@ -115,7 +115,7 @@ public record CallSettings(
             double perWave,
             int atOnce,
             int atOncePerPlayer) {
-        static final Waves USUAL = new Waves(0, 6, 60, 0, 8, 4);
+        static final Waves USUAL = new Waves(0, 6, 50, 0, 8, 4);
         static final Codec<Waves> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(

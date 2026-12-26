@@ -1,0 +1,14 @@
+{
+  "still": "frater.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-26",
+  "from": [
+    "mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/frater.json",
+    "mods/armor/src/main/java/io/github/virtuouz/slop/armor/impl/trim/ThirdHand.java"
+  ],
+  "fingerprint": "c0e97462ec2cc61b",
+  "video": "frater.mp4",
+  "asset": "armor-frater-2891cb07.mp4",
+  "sha256": "2891cb07f7757e3f1ec7e330518bacdb131c750987e56d00826784411c3a09b1"
+}

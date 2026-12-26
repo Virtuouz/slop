@@ -2,10 +2,13 @@ package io.github.virtuouz.slop.bosses.celophane;
 
 import java.util.Locale;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import org.jetbrains.annotations.Nullable;
 
 /** What the End remembers of her coming. */
 final class ArrivalSaved extends SavedData {
@@ -23,6 +26,19 @@ final class ArrivalSaved extends SavedData {
 
     // Something of the players' called her, and not the first dragon's death.
     boolean called;
+    // The scene that something of the players' asked for, or null for the usual one.
+    @Nullable ResourceLocation scene;
+    // A shard was used up for the visit that is going on.
+    boolean spent;
+    // She herself and where she stands, from the end of her scene until she has died or left.
+    @Nullable UUID her;
+    @Nullable BlockPos herPlace;
+    // When she was last defeated, in game time, or -1.
+    long wonAt = -1;
+    // The world has had the shard that every world gets.
+    boolean given;
+    // So many shards are still to be laid down by the exit portal.
+    int owed;
 
     static ArrivalSaved get(ServerLevel end) {
         return end.getDataStorage()
@@ -47,6 +63,18 @@ final class ArrivalSaved extends SavedData {
         saved.clearing = tag.getBoolean("clearing");
         saved.seen = tag.getBoolean("seen");
         saved.called = tag.getBoolean("called");
+        saved.scene = ResourceLocation.tryParse(tag.getString("scene"));
+        if (tag.getString("scene").isEmpty()) {
+            saved.scene = null;
+        }
+        saved.spent = tag.getBoolean("spent");
+        if (tag.hasUUID("her")) {
+            saved.her = tag.getUUID("her");
+            saved.herPlace = BlockPos.of(tag.getLong("her_place"));
+        }
+        saved.wonAt = tag.contains("won_at") ? tag.getLong("won_at") : -1;
+        saved.given = tag.getBoolean("given");
+        saved.owed = tag.getInt("owed");
         return saved;
     }
 
@@ -66,6 +94,17 @@ final class ArrivalSaved extends SavedData {
         tag.putBoolean("clearing", clearing);
         tag.putBoolean("seen", seen);
         tag.putBoolean("called", called);
+        if (scene != null) {
+            tag.putString("scene", scene.toString());
+        }
+        tag.putBoolean("spent", spent);
+        if (her != null && herPlace != null) {
+            tag.putUUID("her", her);
+            tag.putLong("her_place", herPlace.asLong());
+        }
+        tag.putLong("won_at", wonAt);
+        tag.putBoolean("given", given);
+        tag.putInt("owed", owed);
         return tag;
     }
 }
