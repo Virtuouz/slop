@@ -1,11 +1,16 @@
 package io.github.virtuouz.slop.bosses.called;
 
+import io.github.virtuouz.slop.bosses.follower.Followers;
+import io.github.virtuouz.slop.bosses.mixin.ProjectileHits;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -50,6 +55,29 @@ public final class CalledPortal extends CalledMob {
         // Nothing of a mob's: it only opens.
         if (stage() == COMES && stageOver() && isActing()) {
             setStage(READY, 0);
+        }
+        if (isThere()) {
+            hitByShotsFromWithin();
+        }
+    }
+
+    /**
+     * Nothing keeps players from standing in it, and the game finds what an arrow hits by where the
+     * arrow enters a box. One that starts inside would never hit.
+     */
+    private void hitByShotsFromWithin() {
+        // As much wider as the game takes everything for arrows.
+        AABB box = getBoundingBox().inflate(0.3);
+        // Entities tick in the order in which they came, so a new arrow hasn't moved yet.
+        for (AbstractArrow shot :
+                level().getEntitiesOfClass(
+                                AbstractArrow.class,
+                                box,
+                                one -> one.tickCount == 0 && box.contains(one.position()))) {
+            ProjectileHits hits = (ProjectileHits) shot;
+            if (hits.slop_bosses$canHit(this) && !Followers.sameSide(boss(), shot.getOwner())) {
+                hits.slop_bosses$hit(new EntityHitResult(this, shot.position()));
+            }
         }
     }
 

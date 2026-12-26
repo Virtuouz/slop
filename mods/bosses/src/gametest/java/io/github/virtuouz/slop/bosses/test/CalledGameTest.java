@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.core.api.combat.Called;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CalledGameTest implements FabricGameTest {
     private static final int READY = Scene.ARRIVED + 10;
 
+    private static final float HOPPER_HEALTH = 8;
     private static final String CREEP = "'creatures': {'slop_bosses:placeholder_creep': ";
     private static final String QUICK = "'cast_seconds': 0, 'warn_seconds': 0.5, ";
 
@@ -51,6 +53,8 @@ public final class CalledGameTest implements FabricGameTest {
     }
 
     private static void call(Scene scene, Boss boss) {
+        // Places are drawn by chance, but by the same in every run.
+        boss.getRandom().setSeed(398);
         String problem = boss.attacks().cast("call");
         scene.check(problem == null, "It doesn't call: " + problem);
     }
@@ -75,11 +79,36 @@ public final class CalledGameTest implements FabricGameTest {
         return one.hurt(scene.level.damageSources().playerAttack(by), amount);
     }
 
+    /** From then on, what hurts them, by the names of the damage. */
+    private static List<String> wounds(ServerPlayer player) {
+        List<String> wounds = new ArrayList<>();
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+            if (entity == player) {
+                wounds.add(source.getMsgId());
+            }
+        });
+        return wounds;
+    }
+
+    /**
+     * As soon as it is so, and a failure if it isn't in time. How long a way takes is no matter.
+     */
+    private static void when(
+            Scene scene, int ticks, String what, BooleanSupplier is, Runnable then) {
+        if (is.getAsBoolean()) {
+            then.run();
+            return;
+        }
+        scene.check(ticks > 0, what);
+        scene.helper.runAfterDelay(1, () -> when(scene, ticks - 1, what, is, then));
+    }
+
     /** Ignored, it overruns them. Destroyed, all of it ends. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 500)
     public void aPortalOutlivesItsAttackUntilItIsDestroyed(GameTestHelper helper) {
         Scene scene = new Scene(helper, 900);
         ServerPlayer player = sturdy(scene, 0, 10);
+        List<String> wounds = wounds(player);
         Boss boss =
                 boss(
                         scene,
@@ -110,37 +139,13 @@ public final class CalledGameTest implements FabricGameTest {
                 READY + 240,
                 () -> {
                     scene.near(called(boss).creatures().size(), 5, 0, "Creatures");
-                    // Several blows by now.
-                    scene.check(player.getHealth() <= 1000 - 5 * 4, "They leave the player alone");
+                    long blows = wounds.stream().filter("slop_bosses.called_hit"::equals).count();
+                    scene.check(blows >= 5, "They leave the player alone: " + wounds);
                     CalledPortal portal = called(boss).portals().getFirst();
                     scene.check(strike(scene, portal, player, 5), "A blow doesn't hurt it");
                     scene.near(portal.getHealth(), 15, 0.01, "Its health");
-                    portal.invulnerableTime = 0;
-                    Vec3 before = portal.position();
-                    // From the player's side, as the boss may stand behind it, and with nobody in
-                    // the way. Who comes out just now can't be hit yet.
-                    called(boss).creatures().forEach(CalledCreature::discard);
-                    Vec3 way = Vec3.directionFromRotation(0, portal.getYRot()).reverse();
-                    Vec3 from = portal.getBoundingBox().getCenter().subtract(way.scale(3));
-                    Arrow arrow =
-                            new Arrow(
-                                    scene.level,
-                                    from.x,
-                                    from.y,
-                                    from.z,
-                                    new ItemStack(Items.ARROW),
-                                    null);
-                    arrow.setOwner(player);
-                    arrow.shoot(way.x, 0, way.z, 1.5F, 0);
-                    scene.level.addFreshEntity(arrow);
-                    helper.runAfterDelay(
-                            10,
-                            () -> {
-                                scene.check(portal.getHealth() < 14, "An arrow doesn't hurt it");
-                                scene.check(portal.position().equals(before), "It was moved");
-                                strike(scene, portal, player, 100);
-                                scene.check(called(boss).portals().isEmpty(), "It stands");
-                            });
+                    strike(scene, portal, player, 100);
+                    scene.check(called(boss).portals().isEmpty(), "It stands");
                 });
         scene.after(
                 READY + 300,
@@ -148,6 +153,77 @@ public final class CalledGameTest implements FabricGameTest {
                     scene.check(all(scene).isEmpty(), "Something is left: " + all(scene));
                     scene.end();
                 });
+    }
+
+    /** Also for whoever stands in it, as nothing keeps them out. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
+    public void arrowsHurtAPortalFromAllSidesAndFromWithin(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 909);
+        ServerPlayer player = sturdy(scene, 0, 14);
+        Boss boss =
+                boss(
+                        scene,
+                        QUICK
+                                + CREEP
+                                + "1}, 'nearest': 8, 'farthest': 9, 'portal': {'health': 1000},"
+                                + " 'waves': {'seconds': 600}");
+        scene.after(READY, () -> call(scene, boss));
+        for (int i = 0; i < 12; i++) {
+            Vec3 way = Vec3.directionFromRotation(0, i * 30);
+            // From its middle, from just inside its edge and from outside.
+            double off = i % 3 == 0 ? 0 : i % 3 == 1 ? 0.9 : 2.4;
+            scene.after(READY + 40 + i * 4, () -> shoot(scene, boss, player, way, off));
+        }
+        scene.after(READY + 100, scene::end);
+    }
+
+    /** One tick later the arrow has struck. Nothing can get in between before that. */
+    private static void shoot(Scene scene, Boss boss, ServerPlayer by, Vec3 way, double off) {
+        CalledPortal portal = called(boss).portals().getFirst();
+        called(boss).creatures().forEach(CalledCreature::discard);
+        // The followers go where they like, so they stand beside the boss for this.
+        boss.followers().all().forEach(one -> one.setPos(boss.position()));
+        Vec3 middle = portal.getBoundingBox().getCenter();
+        Vec3 from = middle.subtract(way.scale(off));
+        Arrow arrow =
+                new Arrow(scene.level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
+        arrow.setOwner(by);
+        arrow.shoot(way.x, 0, way.z, 3, 0);
+        portal.invulnerableTime = 0;
+        float before = portal.getHealth();
+        Vec3 stood = portal.position();
+        scene.level.addFreshEntity(arrow);
+        scene.helper.runAfterDelay(
+                2,
+                () -> {
+                    scene.check(
+                            before - portal.getHealth() >= 5 && arrow.isRemoved(),
+                            "An arrow doesn't hurt it. Shot from "
+                                    + from.subtract(middle)
+                                    + ", it is at "
+                                    + arrow.position().subtract(middle)
+                                    + (arrow.isRemoved() ? " and struck something" : "")
+                                    + ", as seen from the portal's middle. Portal: stage "
+                                    + portal.stage()
+                                    + ", can't be hurt for "
+                                    + portal.invulnerableTime
+                                    + ", health "
+                                    + portal.getHealth()
+                                    + " after "
+                                    + before
+                                    + ". Around it: "
+                                    + around(scene, arrow, middle));
+                    scene.check(portal.position().equals(stood), "It was moved");
+                });
+    }
+
+    private static List<String> around(Scene scene, Arrow arrow, Vec3 middle) {
+        return scene.level.getEntities(arrow, AABB.ofSize(middle, 16, 8, 16)).stream()
+                .map(one ->
+                        one.getType().toShortString()
+                                + " "
+                                + one.getBoundingBox().move(middle.reverse()))
+                .toList();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 400)
@@ -188,6 +264,7 @@ public final class CalledGameTest implements FabricGameTest {
         Scene scene = new Scene(helper, 902);
         // Beside the boss, so that they burst there.
         ServerPlayer player = sturdy(scene, 2.5, 0);
+        List<String> wounds = wounds(player);
         Boss boss =
                 boss(
                         scene,
@@ -216,12 +293,31 @@ public final class CalledGameTest implements FabricGameTest {
                     scene.check(one.isAlliedTo(boss) && one.isAlliedTo(four.get(1)), "No allies");
                 });
         scene.after(
-                READY + 200,
+                READY + 15,
                 () -> {
-                    scene.near(called(boss).creatures().size(), 2, 0, "Those that don't burst");
-                    scene.check(player.getHealth() <= 1000 - 8, "The burst missed the player");
-                    scene.near(boss.getHealth(), health[0], 0.01, "The boss's health");
-                    scene.end();
+                    List<CalledCreature> bursting = new ArrayList<>(called(boss).creatures());
+                    List<CalledCreature> others = new ArrayList<>(bursting);
+                    bursting.removeIf(one -> one.getMaxHealth() != HOPPER_HEALTH);
+                    others.removeAll(bursting);
+                    scene.near(bursting.size(), 2, 0, "Those that burst");
+                    when(
+                            scene,
+                            300,
+                            "They don't burst",
+                            () -> bursting.stream().allMatch(CalledMob::isGoing),
+                            () -> {
+                                scene.check(
+                                        wounds.contains("slop_bosses.called_burst"),
+                                        "The burst missed the player: " + wounds);
+                                for (CalledCreature other : others) {
+                                    scene.check(
+                                            !other.isGoing()
+                                                    && other.getHealth() == other.getMaxHealth(),
+                                            "A burst hurt one of its side");
+                                }
+                                scene.near(boss.getHealth(), health[0], 0.01, "The boss");
+                                scene.end();
+                            });
                 });
     }
 
@@ -308,6 +404,7 @@ public final class CalledGameTest implements FabricGameTest {
     public void leechesHoldOnUntilTheyAreShakenOff(GameTestHelper helper) {
         Scene scene = new Scene(helper, 905);
         ServerPlayer player = sturdy(scene, 0, 10);
+        List<String> wounds = wounds(player);
         Boss boss =
                 boss(
                         scene,
@@ -316,23 +413,36 @@ public final class CalledGameTest implements FabricGameTest {
                                 + " 'creatures': {'slop_bosses:placeholder_leech': 5},"
                                 + " 'waves': {'count': 1}");
         scene.after(READY, () -> call(scene, boss));
+        for (int i = 15; i < 300; i++) {
+            scene.after(READY + i, () -> scene.check(holding(boss) <= 3, "More hold on than may"));
+        }
         scene.after(
-                READY + 90,
-                () -> {
-                    scene.near(holding(boss), 3, 0, "As many hold on as may");
-                    var slow = player.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
-                    scene.check(slow != null && slow.getAmplifier() == 2, "Slowed by three");
-                    // These players' effects don't run out, as no game is connected.
-                    scene.check(slow != null && slow.getDuration() <= 10, "Slow for too long");
-                    scene.check(player.getHealth() < 1000, "They don't wound");
-                    scene.move(player, scene.spot(0, -18));
-                });
-        scene.after(
-                READY + 92,
-                () -> {
-                    scene.near(holding(boss), 0, 0, "Still hold on");
-                    scene.end();
-                });
+                READY + 15,
+                () ->
+                        when(
+                                scene,
+                                250,
+                                "They don't hold on, slow and wound",
+                                () ->
+                                        holding(boss) == 3
+                                                && isSlowed(player)
+                                                && wounds.contains("slop_bosses.called_latch"),
+                                () -> {
+                                    scene.move(player, scene.spot(0, -18));
+                                    helper.runAfterDelay(
+                                            2,
+                                            () -> {
+                                                scene.near(holding(boss), 0, 0, "Still hold on");
+                                                scene.end();
+                                            });
+                                }));
+    }
+
+    /** By three, and not for long. */
+    private static boolean isSlowed(ServerPlayer player) {
+        var slow = player.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        // The effects of these players don't run out by themselves, as no game is connected.
+        return slow != null && slow.getAmplifier() == 2 && slow.getDuration() <= 10;
     }
 
     private static long holding(Boss boss) {
@@ -441,19 +551,29 @@ public final class CalledGameTest implements FabricGameTest {
                                 + "'slop_bosses:placeholder_creep': 1,"
                                 + " 'slop_bosses:placeholder_hopper': 1,"
                                 + " 'slop_bosses:placeholder_leech': 1}, 'waves': {'count': 1}");
-        scene.after(READY, () -> call(scene, boss));
-        List<CalledCreature> three = new ArrayList<>();
-        scene.after(READY + 15, () -> three.addAll(called(boss).creatures()));
         scene.after(
-                READY + 400,
+                READY,
                 () -> {
-                    for (CalledCreature one : three) {
-                        // The hopper has burst, and is where it did that.
-                        scene.check(
-                                one.distanceTo(player) < 5,
-                                one.getName().getString() + " is " + one.distanceTo(player));
-                    }
-                    scene.end();
+                    // Behind the wall the boss wouldn't notice them.
+                    scene.hit(boss, player, 1);
+                    call(scene, boss);
+                });
+        List<CalledCreature> three = new ArrayList<>();
+        scene.after(
+                READY + 15,
+                () -> {
+                    three.addAll(called(boss).creatures());
+                    scene.near(three.size(), 3, 0, "Creatures");
+                    List<CalledCreature> onTheWay = new ArrayList<>(three);
+                    when(
+                            scene,
+                            500,
+                            "Not all get to the player",
+                            () -> {
+                                onTheWay.removeIf(one -> one.distanceTo(player) < 3);
+                                return onTheWay.isEmpty();
+                            },
+                            scene::end);
                 });
     }
 }
