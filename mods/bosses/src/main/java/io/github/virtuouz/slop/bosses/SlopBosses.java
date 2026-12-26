@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.beam.GreatBeams;
 import io.github.virtuouz.slop.bosses.bolt.Bolts;
 import io.github.virtuouz.slop.bosses.bula.BulaAttacks;
 import io.github.virtuouz.slop.bosses.bula.BulaWanders;
+import io.github.virtuouz.slop.bosses.calling.Callings;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneArrival;
 import io.github.virtuouz.slop.bosses.celophane.DoomFight;
 import io.github.virtuouz.slop.bosses.command.BossCommand;
@@ -77,6 +78,7 @@ public final class SlopBosses implements ModInitializer {
         Bolts.register();
         DoomFight.register();
         SkyBreaks.register();
+        Callings.register();
         CelophaneArrival.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));

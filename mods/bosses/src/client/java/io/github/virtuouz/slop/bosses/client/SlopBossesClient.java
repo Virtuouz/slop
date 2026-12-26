@@ -35,6 +35,7 @@ public final class SlopBossesClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientSettings.load();
         BossEggLooks.register();
+        SkyShardLook.register();
         ForceFieldClient.register();
         ClientPossession.register();
         ClientScenes.register();

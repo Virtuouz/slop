@@ -69,6 +69,8 @@ public class DoomFight extends BossBehavior {
 
     private static final int RETRY = 100;
 
+    private static final int LEAVE_TICKS = 80;
+
     /** A beam keeps this far from whoever is in the grasp, beyond its own radius. */
     private static final double SPARED = 1;
 
@@ -78,6 +80,8 @@ public class DoomFight extends BossBehavior {
     private final int[] hits = new int[2];
     private final boolean[] down = new boolean[2];
     private final Set<Shot> shots = new HashSet<>();
+    // Ticks until she is gone behind the sky, or 0 if she isn't leaving.
+    private int leaving;
     private int wait;
     private int warning;
     private int beamWait;
@@ -241,6 +245,10 @@ public class DoomFight extends BossBehavior {
 
     @Override
     public void tick(Boss boss) {
+        if (leaving > 0) {
+            leave(boss);
+            return;
+        }
         switch (state) {
             case IDLE -> idle(boss);
             case WARNING -> {
@@ -262,6 +270,31 @@ public class DoomFight extends BossBehavior {
                 beam(boss);
                 face(boss, beamAt != null ? beamAt : spot == null ? null : spot.ground());
             }
+        }
+    }
+
+    /** She rises, slowly at first, and is gone. */
+    private void leave(Boss boss) {
+        double share = 1 - leaving / (double) LEAVE_TICKS;
+        boss.setPos(boss.getX(), boss.getY() + 2.5 * share * share, boss.getZ());
+        ServerLevel level = (ServerLevel) boss.level();
+        for (ServerPlayer player : level.players()) {
+            level.sendParticles(
+                    player,
+                    ParticleTypes.END_ROD,
+                    true,
+                    boss.getX(),
+                    boss.getY() + 18,
+                    boss.getZ(),
+                    12,
+                    3,
+                    9,
+                    3,
+                    0.02);
+        }
+        if (--leaving == 0) {
+            sound(boss, boss.position(), SoundEvents.GLASS_BREAK, 0.5F);
+            boss.discard();
         }
     }
 
@@ -641,6 +674,7 @@ public class DoomFight extends BossBehavior {
     @Override
     public void died(Boss boss) {
         cancel(boss);
+        SkyShard.died(boss);
     }
 
     @Override
@@ -649,6 +683,12 @@ public class DoomFight extends BossBehavior {
         state = State.IDLE;
         shots.clear();
         wait = 0;
+        // The fight is lost. The shard brings her back; one that an operator summoned stays.
+        if (leaving == 0 && SkyShard.isVisitor(boss)) {
+            leaving = LEAVE_TICKS;
+            boss.awaitArrival();
+            sound(boss, boss.position(), SoundEvents.BEACON_DEACTIVATE, 0.5F);
+        }
     }
 
     @Override
@@ -667,6 +707,7 @@ public class DoomFight extends BossBehavior {
         CompoundTag own = new CompoundTag();
         own.putBoolean("casting", state != State.IDLE);
         own.putInt("wait", wait);
+        own.putInt("leaving", leaving);
         own.putInt("hits_left", hits[DoomHands.LEFT]);
         own.putInt("hits_right", hits[DoomHands.RIGHT]);
         own.putBoolean("down_left", down[DoomHands.LEFT]);
@@ -685,6 +726,7 @@ public class DoomFight extends BossBehavior {
     public void load(CompoundTag tag) {
         CompoundTag own = tag.getCompound("doom");
         wait = own.getInt("wait");
+        leaving = own.getInt("leaving");
         hits[DoomHands.LEFT] = own.getInt("hits_left");
         hits[DoomHands.RIGHT] = own.getInt("hits_right");
         down[DoomHands.LEFT] = own.getBoolean("down_left");

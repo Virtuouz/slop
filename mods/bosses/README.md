@@ -50,15 +50,16 @@ is safe. So is the ground beyond the border, toward the northern and southern ri
 one of them can be reached on foot in the time of the warning. A wall of obsidian of your own shelters
 too, and goes when the beam is over.
 
-- A world whose dragon had already died when the mod was installed never gets this visit, and no
-  later dragon brings it.
+- A world whose dragon had already died when the mod was installed never gets this visit by itself,
+  and no later dragon brings it. A [shard of the sky](#calling-her-back) lies there instead.
 - All of the island is cleared, also what stands where nobody is: its chunks are loaded while her
   scene plays.
 - While nobody is on the island, the scene waits. It goes on after a restart; a beam charges anew.
   A beam that struck down everyone there has had its turn: whoever comes back finds her coming down.
 - A dragon that is being summoned or lives holds her beam back. She watches it from behind the hole.
 - To switch it off: `celophane_after_first_dragon` in `config/slop_bosses_arrival.json`. A first
-  dragon that dies while it is off stays without a visit. It doesn't hold back what calls her later.
+  dragon that dies while it is off stays without a visit. It doesn't hold back the shard, which then
+  lies on the island for whoever wants her to come.
 - What the reset removes follows [its settings](#arena-reset); with `mode` `off` she comes and
   clears nothing.
 - `/slop_bosses scene stop` calls it off for good, before the beam or after.
@@ -68,6 +69,34 @@ as slow as the first, but she comes down before she strikes, and fires from her 
 20 blocks (`slop_bosses:celophane`; the one out of the sky is `slop_bosses:celophane_sky`). The towers
 shelter from that one too, on the side away from her. Played by command the scenes clear nothing, and
 leave a Celophane behind. For developers: `CelophaneArrival.call(end)` summons her again.
+
+### Calling her back
+
+A **shard of the sky** (`slop_bosses:sky_shard`) is the only way to call her again. Use it on the
+bedrock of the exit portal. Everyone on the island is then warned what will be lost and that her light
+kills. Use it a second time within 10 seconds, and it flies back to the sky, which breaks. Holding the
+button down is one use. After a restart it asks anew.
+
+- **Where it comes from.** One lies south of the exit portal after her first visit, and she leaves one
+  when she is defeated, whatever the size of the group. In a world whose dragon had died before the
+  mod was there, one lies there as soon as someone comes to the island. She then comes as she does the
+  first time, with the beam out of the sky.
+- **After a lost fight.** When nobody who fought her is left for as long as `calm_seconds` in
+  `config/slop_bosses.json`, she rises and is gone, and the shard that called her lies by the portal
+  again. So does it if an operator stops her scene.
+- **It is refused,** with the reason, anywhere else, while a dragon lives or is being summoned, while
+  she is coming or there, while the island is being cleared, and for a day of the game (20 minutes)
+  after she was defeated: `celophane_pause_days` in `config/slop_bosses_arrival.json`. A lost fight
+  needs no pause.
+- **It can't get lost.** It doesn't burn, blow up or despawn, can't be put into shulker boxes or
+  bundles, and one that falls out of the world lies by the exit portal again. An operator can `/give`
+  another.
+
+What calls whom is a file, `data/<namespace>/slop_calling/<name>.json`, here
+[`celophane.json`](src/main/resources/data/slop_bosses/slop_calling/celophane.json): the boss, the
+item, the blocks that answer to it, where it lies when it comes back, the scene, another for the first
+visit, the seconds to confirm, and how far off players are warned. A further boss needs an item of the
+class `CallingItem` and a `Callee`, which says what stands in the way and what will be lost.
 
 ## Spawn eggs
 

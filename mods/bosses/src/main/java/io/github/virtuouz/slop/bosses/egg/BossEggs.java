@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.egg;
 
 import io.github.virtuouz.slop.bosses.BossTrims;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.entity.BossKind;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import java.util.Collection;
@@ -55,6 +56,7 @@ public final class BossEggs {
                         .displayItems((parameters, output) -> {
                             EGGS.values().forEach(output::accept);
                             BossTrims.all().forEach(output::accept);
+                            output.accept(SkyShard.item());
                         })
                         .build());
     }
