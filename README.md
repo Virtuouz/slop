@@ -41,6 +41,7 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 | Command | What it does |
 |---|---|
 | `./gradlew build` | Format check, compile, unit tests, in-game tests, jars |
+| `./gradlew :mods:<name>:runGameTest --rerun` | One mod's in-game tests, even if nothing changed. Without `--rerun`, and in `build`, tests that passed are skipped until something they use changes |
 | `./gradlew jars` | Builds all mods, without tests, and puts their jars into `dist/` |
 | `./gradlew spotlessApply` | Fixes formatting |
 | `./gradlew :testbed:runClient` | The game with all mods, Mod Menu and Cloth Config |
