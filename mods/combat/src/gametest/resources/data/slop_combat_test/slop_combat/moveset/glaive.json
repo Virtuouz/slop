@@ -1,0 +1,26 @@
+{
+  "two_handed": true,
+  "light": [
+    {
+      "shape": { "type": "arc", "reach": 3.4, "angle": 140 },
+      "hit_at": 0.3,
+      "hit_ticks": 6,
+      "duration": 1.2,
+      "damage": 1.2
+    },
+    {
+      "shape": { "type": "arc", "reach": 3.4, "angle": 120 },
+      "hit_at": 0.3,
+      "hit_ticks": 6,
+      "duration": 1.2,
+      "damage": 1.2
+    }
+  ],
+  "heavy": {
+    "shape": { "type": "line", "length": 4.6, "width": 0.8 },
+    "hit_at": 0.45,
+    "hit_ticks": 7,
+    "duration": 1.5,
+    "damage": 1.7
+  }
+}
