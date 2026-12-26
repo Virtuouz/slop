@@ -25,7 +25,9 @@
 - In your own view a sword stands upright where the game shows it, now with the arm that holds it. It
   tips over to strike, points outward as it passes, and comes back up. The heavier a weapon is, the
   further it lags behind when you turn. The fist stays closed around the grip: the whole arm turns
-  with the weapon instead of letting it tip forward.
+  with the weapon instead of letting it tip forward, and comes in from its own side.
+- The first blow with a weapon doesn't make the picture stop: its attacks are worked out in the
+  background as you take it into your hand.
 - With drawn animations a combo is one flowing movement. The follow-through of one strike is the
   wind-up of the next, hips go ahead of the weapon, and the hand turns it over while it is led
   around. If you stop, the swing runs out into the stance.

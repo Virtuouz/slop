@@ -28,7 +28,9 @@ record SeenArm(int x, boolean shaft) {
     private static final double BELOW = 0.1;
     // Where a fist is so far below the eyes that not even its upper side shows.
     private static final double UNSEEN = 0.85;
-    // How far an elbow may rise from there.
+    // How much further down nothing of a level arm shows either.
+    private static final double DEEP = 0.2;
+    // How far an elbow may rise from there, or go away from the eyes.
     private static final double HIDDEN = 0.06;
     // How much it counts that the elbow stays on its own side.
     private static final double SIDE = 60;
@@ -79,15 +81,19 @@ record SeenArm(int x, boolean shaft) {
 
     /**
      * How far an elbow is where no elbow of that arm can be, or where it seems to be somebody
-     * else's: beyond the breastbone, further away than the fist, as high as it, or so that the arm comes into the
-     * picture from the wrong side or from too far up. 0 if it is fine.
+     * else's: beyond the breastbone, further away than the fist, as high as it, or so that the arm
+     * comes into the picture from the wrong side or from too far up. 0 if it is fine.
      *
      * @param x 1 for a right arm, -1 for a left one
      */
     static double strays(int x, Vector3f hand, Vector3f arm) {
-        // Below the picture nobody sees the arm, if it doesn't rise from there.
+        // Below the picture nobody sees the arm, if it neither rises from there nor goes away from
+        // the eyes, which brings its end into the picture.
         if (-hand.y > UNSEEN * hand.z) {
-            return Math.max(0, -FOREARM * arm.y - HIDDEN);
+            // Just below, the sleeve still shows if the arm lies level.
+            double deep = Math.clamp((-hand.y / hand.z - UNSEEN) / DEEP, 0, 1);
+            double low = BELOW - (BELOW + HIDDEN) * deep;
+            return Math.max(0, low - FOREARM * arm.y) + Math.max(0, -FOREARM * arm.z - HIDDEN);
         }
         double across = BREASTBONE - x * (hand.x - FOREARM * arm.x);
         // At the picture's lower edge nobody sees where the arm goes from there.

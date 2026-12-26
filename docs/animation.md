@@ -77,17 +77,24 @@ These are for finding what is wrong, not proof that something is right. Look at 
 - The server decides when a move strikes. Where that happens in a clip is written in both places, so
   change both.
 
-## Players: a fist never opens
+## Players: a fist never opens, an elbow stays home
 
-Players' weapons keep rule 8, and one more. A player's hand is a closed block. It can't open its fingers
+Players' weapons keep rule 8, and two more. A player's hand is a closed block. It can't open its fingers
 to let a weapon tip forward, and a weapon that does it anyway looks loose.
 
 - **In the player's own view a weapon tilts by at most 28° either way from standing square to the
   forearm.** Whatever it needs beyond that comes from the arm: forearm, elbow and shoulder turn with the
   weapon, and in the strike the arm reaches.
 - **With two hands on a shaft it counts for each fist.**
-- The code sees to it for every drawn weapon (`Forearm` in `mods/combat`), and `aFistNeverOpens` in
-  `FlowTest` checks combos, held attacks, stances and blocks. A new kind of weapon belongs into its list.
+- **An elbow stays on its own side.** A right arm comes into the picture from the lower right or from
+  below, or it looks like somebody else's. Its elbow is no further across than the breastbone, lower than
+  the fist, and not in front of it.
+- **Where the two collide, the drawing gives**, not the rules: the hand stays nearer to the middle, a raised
+  weapon leans back over the shoulder, a cut from the far side comes in flat. The moment of contact stays.
+- The code plans every drawn weapon's arms so (`Forearm` and `SeenArm` in `mods/combat`). `aFistNeverOpens`
+  and `anElbowStaysOnItsOwnSide` in `FlowTest` check combos, late clicks, held attacks, stances and blocks.
+  A new kind of weapon belongs into their list.
+- Look at the film as well, and only at where the forearm comes into the picture.
 - Seen by others, the arms don't keep to this yet.
 
 How to draw a weapon's moves is in [the README of Slop Combat](../mods/combat/README.md#drawn-animations).

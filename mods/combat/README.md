@@ -228,10 +228,19 @@ after.
 
 In your own view **a fist never opens**: a weapon tilts in it by at most 28 degrees either way from
 standing square to the forearm. If `view_blade` points further, the whole arm turns with it and the
-hand stays where `view_hand` has it. So draw where hand and weapon go; the elbow finds its place by
-itself, out of sight and away from the eyes. With both hands on a shaft this counts for each fist.
-Tests hold every drawn weapon to this. Seen by others, an arm can still be nearly in line with its
-weapon in a blow.
+hand stays where `view_hand` has it. With both hands on a shaft this counts for each fist.
+
+And **an elbow stays on its own side**: no further across than the breastbone, below its fist, and
+not in front of it. So a right arm comes into the picture from the lower right or from below. The
+elbow finds its place by itself. But where hand and weapon are drawn so that no arm can keep both
+rules, tests fail, and the drawing has to give. What helps: keep the hand within about 0.25 blocks of
+the middle when it is across the body, and let a weapon that is up on the far side lean back over the
+shoulder instead of standing upright or pointing forward. Cuts from the far side come in flat.
+Where an arm has to pass from behind its fist to below it, as when a hammer starts to strike, let the
+hands dip out of the picture for that moment.
+
+Tests hold every drawn weapon to both rules. Seen by others, an arm can still be nearly in line with
+its weapon in a blow.
 
 Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What
 is hit stops the weapon for a moment in the attacker's own game.
