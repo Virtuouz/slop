@@ -68,6 +68,12 @@ public record Limb(Vector3f at, Quaternionf turn, Bend bend) {
                 (float) Math.atan2(m.m12, m.m22), side, (float) Math.atan2(m.m01, m.m00));
     }
 
+    /** The same limb of a body that has turned about itself by an angle. */
+    Limb around(float angle) {
+        return new Limb(
+                new Vector3f(at).rotateY(angle), new Quaternionf(turn).rotateLocalY(angle), bend);
+    }
+
     /** Where a point of the straight limb is. */
     public Vector3f point(Vector3f p) {
         return turn.transform(bend.move(p)).add(at);

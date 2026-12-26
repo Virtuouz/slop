@@ -29,6 +29,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientSwings swings = ClientSwings.register(bar);
         ClientBlocks.follow(swings);
         ClientRolls.register(bar, swings);
+        StackPips.register();
         ClientStagger.register();
     }
 }

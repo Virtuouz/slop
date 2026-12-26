@@ -1,0 +1,51 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block",
+    "below": [
+      {
+        "minecraft:dirt": 2
+      },
+      {
+        "minecraft:clay": 1
+      },
+      {
+        "minecraft:dirt": 3
+      }
+    ],
+    "rock": {
+      "minecraft:tuff": 5,
+      "minecraft:calcite": 2
+    },
+    "cliff": {
+      "minecraft:tuff": 5,
+      "minecraft:calcite": 2
+    },
+    "under_water": "minecraft:mud",
+    "shore": {
+      "minecraft:moss_block": 1,
+      "minecraft:mud": 3
+    },
+    "patches": {
+      "minecraft:water": {
+        "share": 0.3,
+        "size": 15
+      },
+      "minecraft:sand": {
+        "share": 0.25,
+        "size": 12,
+        "depth": 3
+      },
+      "minecraft:coarse_dirt": {
+        "share": 0.2,
+        "size": 1
+      }
+    },
+    "above": {
+      "100": {
+        "top": "minecraft:podzol",
+        "patches": {}
+      }
+    }
+  },
+  "growth": "slop_biomes:overworld"
+}

@@ -6,7 +6,7 @@ accessible class net/minecraft/resources/RegistryDataLoader$Loader
 # Holders have no values yet at that step, but the registry already knows them.
 accessible field net/minecraft/core/MappedRegistry byValue Ljava/util/Map;
 
-# The ground. See GroundRule.
+# The ground. See GroundLayer.
 accessible class net/minecraft/world/level/levelgen/SurfaceRules$Context
 accessible class net/minecraft/world/level/levelgen/SurfaceRules$SurfaceRule
 accessible method net/minecraft/world/level/levelgen/SurfaceRules$Context getMinSurfaceLevel ()I
@@ -15,6 +15,10 @@ accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context chunk L
 accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context biome Ljava/util/function/Supplier;
 accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context waterHeight I
 accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context stoneDepthAbove I
+accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context stoneDepthBelow I
+accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context surfaceDepth I
+accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context lastUpdateY J
+accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context biomeGetter Ljava/util/function/Function;
 
 # What grows is numbered again once a level has our biomes. See Layers.
 accessible field net/minecraft/world/level/chunk/ChunkGenerator featuresPerStep Ljava/util/function/Supplier;

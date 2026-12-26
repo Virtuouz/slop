@@ -5,7 +5,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -35,6 +37,19 @@ public final class Fields {
         return text.matches("#[0-9a-fA-F]{6}")
                 ? DataResult.success(Integer.parseInt(text.substring(1), 16))
                 : DataResult.error(() -> "not a color, such as #a1b2c3: " + text);
+    }
+
+    /** One of these, by its name in small letters. */
+    static <E extends Enum<E>> Codec<E> oneOf(E[] values) {
+        List<String> names =
+                Arrays.stream(values).map(value -> value.name().toLowerCase(Locale.ROOT)).toList();
+        return Codec.STRING.comapFlatMap(
+                name ->
+                        names.contains(name)
+                                ? DataResult.success(values[names.indexOf(name)])
+                                : DataResult.error(() ->
+                                        "not one of " + String.join(", ", names) + ": " + name),
+                value -> names.get(value.ordinal()));
     }
 
     static <A> MapCodec<Optional<A>> optional(Codec<A> codec, String name) {
