@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
+import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.shatter.mixin.EntityManagerAccessor;
 import io.github.virtuouz.slop.bosses.shatter.mixin.EntityStorageAccessor;
 import io.github.virtuouz.slop.bosses.shatter.mixin.ServerLevelAccessor;
@@ -32,6 +33,18 @@ final class SavedToDisk {
                         : storage.synchronize(true);
         return CompletableFuture.runAsync(chunks::flushWorker, Util.ioPool())
                 .thenCombine(entities, (a, b) -> null);
+    }
+
+    /** Waits until all entities that were saved so far are on the disk. */
+    static void waitForEntities(ServerLevel level) {
+        SimpleRegionStorage storage = entities(level);
+        if (storage != null) {
+            try {
+                storage.synchronize(true).join();
+            } catch (RuntimeException e) {
+                SlopBosses.LOGGER.error("Can't save entities of {}", level.dimension(), e);
+            }
+        }
     }
 
     /**

@@ -37,6 +37,7 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -1366,6 +1367,133 @@ public final class IslandBreakGameTest implements FabricGameTest {
                 .stream()
                 .map(tag -> ((CompoundTag) tag).getUUID("UUID"))
                 .collect(Collectors.toSet());
+    }
+
+    /**
+     * What came back is ridden away, and its new place isn't saved: once the server is killed then,
+     * and once it is stopped after somebody has broken their boat there.
+     */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "break_riders", timeoutTicks = LONG)
+    public void whatIsRiddenAwayIsThereOnce(GameTestHelper helper) {
+        Island island = new Island(helper, 404);
+        ServerLevel end = island.end;
+        Path files = island.files().resolve("slop_bosses.end_west");
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        Map<String, byte[]> killed = new HashMap<>();
+        ChestBoat[] boats = new ChestBoat[2];
+        ServerPlayer[] players = new ServerPlayer[2];
+        BlockPos[] gold = new BlockPos[1];
+        island.first(
+                        () -> {
+                            for (int i = 0; i < 2; i++) {
+                                boats[i] =
+                                        island.put(
+                                                EntityType.CHEST_BOAT, island.surface(-70, 10 * i));
+                                boats[i].setItem(0, new ItemStack(Items.GOLD_INGOT, 5));
+                            }
+                            island.put(EntityType.ARMOR_STAND, island.surface(-50, 0));
+                            gold[0] = island.surface(-105, 30).below();
+                            Arena.set(end, gold[0], Blocks.GOLD_BLOCK.defaultBlockState());
+                            before.putAll(island.blocks());
+                            island.save();
+                            island.breakOff(WEST, false);
+                        })
+                .when(
+                        () -> island.stage(WEST).equals("breaking"),
+                        () -> {
+                            // Mined, built over, and then somebody puts back what they had mined.
+                            mine(end, gold[0]);
+                            Arena.set(end, gold[0], Blocks.DIRT.defaultBlockState());
+                            loadedAgain(end, gold[0]);
+                            Arena.set(end, gold[0], Blocks.GOLD_BLOCK.defaultBlockState());
+                            loadedAgain(end, gold[0]);
+                            mine(end, gold[0]);
+                            before.remove(gold[0]);
+                        })
+                .when(() -> island.broken(WEST), () -> IslandBreaks.restore(end))
+                .when(
+                        island::whole,
+                        () -> {
+                            island.same(before, "Back");
+                            island.check(end.getBlockState(gold[0]).isAir(), "They have it");
+                            BlockPos middle = island.surface(8, -10);
+                            for (int i = 0; i < 2; i++) {
+                                boats[i] = (ChestBoat) end.getEntity(boats[i].getUUID());
+                                players[i] = island.player(-70, middle.getY(), 10 * i);
+                            }
+                            // Saved with the first player, as every few minutes.
+                            island.check(players[0].startRiding(boats[0], true), "Rides");
+                            end.getServer().getPlayerList().saveAll();
+                            // Another stands on something that isn't of the island.
+                            Pig pig = island.put(EntityType.PIG, island.surface(8, 0));
+                            pig.setNoAi(true);
+                            island.check(
+                                    island.all(ArmorStand.class).getFirst().startRiding(pig, true),
+                                    "Rides");
+                            island.check(players[1].startRiding(boats[1], true), "Rides");
+                            for (ChestBoat boat : boats) {
+                                boat.moveTo(8, middle.getY(), -10);
+                            }
+                            end.save(null, true, false);
+                            // The server is killed now. That is looked at later.
+                            for (String name : List.of("land.dat", "things.dat", "changes.dat")) {
+                                killed.put(name, read(files.resolve(name)));
+                            }
+
+                            // Or it goes on, and is stopped right after this.
+                            players[1].stopRiding();
+                            boats[1].discard();
+                            IslandBreaks.reload(end);
+                            island.check(
+                                    IslandBreaks.status(end).isEmpty(),
+                                    "Gone for good: " + IslandBreaks.status(end));
+                            island.scene.leave(players[0]);
+                            island.scene.leave(players[1]);
+                            island.restart(() -> {
+                                try {
+                                    Files.createDirectories(files);
+                                    for (var file : killed.entrySet()) {
+                                        Files.write(files.resolve(file.getKey()), file.getValue());
+                                    }
+                                } catch (IOException e) {
+                                    throw new UncheckedIOException(e);
+                                }
+                            });
+                        })
+                .after(2, () -> IslandBreaks.restore(end))
+                .when(
+                        island::whole,
+                        () -> {
+                            List<ChestBoat> found = island.all(ChestBoat.class);
+                            island.check(
+                                    found.size() == 1
+                                            && found.getFirst()
+                                                    .getUUID()
+                                                    .equals(boats[1].getUUID()),
+                                    "Only the one that nobody was saved with: " + found);
+                            List<ArmorStand> stands = island.all(ArmorStand.class);
+                            island.check(
+                                    stands.size() == 1 && stands.getFirst().isPassenger(),
+                                    "Still where it rode: " + stands);
+                            found.getFirst().clearItemStacks();
+                            found.getFirst().discard();
+                            stands.getFirst().discard();
+                            island.all(Pig.class).forEach(Entity::discard);
+                            Arena.set(end, gold[0], Blocks.END_STONE.defaultBlockState());
+                            island.finish();
+                        });
+    }
+
+    private static void loadedAgain(ServerLevel end, BlockPos at) {
+        ServerChunkEvents.CHUNK_LOAD.invoker().onChunkLoad(end, end.getChunkAt(at));
+    }
+
+    private static byte[] read(Path file) {
+        try {
+            return Files.readAllBytes(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** It breaks again before the game has saved that it was whole, and that is called off. */

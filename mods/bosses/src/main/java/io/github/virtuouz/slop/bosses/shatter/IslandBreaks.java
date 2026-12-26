@@ -377,6 +377,11 @@ public final class IslandBreaks {
         return ready;
     }
 
+    /** Not for others to call: a player is about to be saved, with what they ride. */
+    public static void beforeSave(ServerPlayer player) {
+        parts(player.serverLevel()).forEach(part -> part.beforeSave(player));
+    }
+
     /**
      * Blocks whose mod is gone, for which some of a part waits.
      *

@@ -166,7 +166,11 @@ final class Part {
     private final Map<BlockPos, Change> changes = new HashMap<>();
     private final Set<UUID> gone = new HashSet<>();
     private final Map<UUID, ChunkPos> seen = new HashMap<>();
+    // Saved with the player who rides it, and not in any chunk.
+    private final Set<UUID> carried = new HashSet<>();
     private boolean unwritten;
+    // Nothing that is saved later may bring the disk to it.
+    private boolean urgent;
     // Names of blocks that somebody has said not to wait for.
     private final Set<String> givenUp = new HashSet<>();
     private final Set<Note> notes = new HashSet<>();
@@ -410,6 +414,7 @@ final class Part {
         } finally {
             working = false;
         }
+        hurry();
         if (ticks > before) {
             long took = ArenaReset.nanos() - start;
             total += took;
@@ -672,6 +677,9 @@ final class Part {
         if (noting != null || !unwritten || level.getGameTime() < notBefore) {
             return;
         }
+        if (earlier != null) {
+            earlier.noted();
+        }
         CompoundTag tag = changes();
         beingWritten.addAll(notes);
         notes.clear();
@@ -689,12 +697,37 @@ final class Part {
                         Util.ioPool());
     }
 
+    /** Tries again each tick, if it didn't work before. */
+    private void hurry() {
+        if (stage == Stage.WARNING) {
+            boolean failed = writing != null && writing.isCompletedExceptionally();
+            if (earlier != null && (writing == null || failed)) {
+                earlier.hurry();
+                return;
+            }
+            if (writing == null || !writing.isDone()) {
+                return;
+            }
+        }
+        if (stage != Stage.GONE && urgent) {
+            if (noting != null && noting.isDone()) {
+                noted();
+            }
+            startWriting();
+            urgent = unwritten || noting != null;
+        }
+    }
+
     /** Here and now. False if it can't be written. */
     private boolean writeChanges() {
         long start = System.nanoTime();
         noted();
         if (!unwritten) {
             return true;
+        }
+        if (earlier != null) {
+            // Its last change may still be on the way to the same file.
+            earlier.noted();
         }
         try {
             vault.write(Vault.CHANGES, changes());
@@ -713,6 +746,7 @@ final class Part {
     private CompoundTag changes() {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("run", run);
+        tag.putBoolean("struck", stage != Stage.WARNING);
         ListTag names = new ListTag();
         givenUp.forEach(name -> names.add(StringTag.valueOf(name)));
         tag.put("given_up", names);
@@ -737,11 +771,18 @@ final class Part {
             moved.add(saved);
         });
         tag.put("seen", moved);
+        ListTag ridden = new ListTag();
+        carried.forEach(entity -> ridden.add(NbtUtils.createUUID(entity)));
+        tag.put("carried", ridden);
         Upgrade.stamp(tag);
         return tag;
     }
 
-    private void readChanges(CompoundTag first) throws IOException {
+    /**
+     * @param struck whether the blow has fallen. What is known of entities from before it is about
+     *     those that it took, and not about those that came back
+     */
+    private void readChanges(CompoundTag first, boolean struck) throws IOException {
         CompoundTag tag = vault.holds(Vault.CHANGES) ? vault.read(Vault.CHANGES) : first;
         if (!tag.getUUID("run").equals(run)) {
             // Of an earlier break.
@@ -762,13 +803,18 @@ final class Part {
             land.change(pos, then, placed);
             changes.put(pos, new Change(NbtUtils.readBlockState(known, was), then, placed));
         }
-        for (Tag entry : tag.getList("gone", Tag.TAG_INT_ARRAY)) {
-            gone.add(NbtUtils.loadUUID(entry));
-        }
-        things.entities().keySet().removeAll(gone);
-        for (Tag entry : tag.getList("seen", Tag.TAG_COMPOUND)) {
-            CompoundTag saved = (CompoundTag) entry;
-            seen.put(saved.getUUID("entity"), new ChunkPos(saved.getLong("chunk")));
+        if (!struck || tag.getBoolean("struck")) {
+            for (Tag entry : tag.getList("gone", Tag.TAG_INT_ARRAY)) {
+                gone.add(NbtUtils.loadUUID(entry));
+            }
+            things.entities().keySet().removeAll(gone);
+            for (Tag entry : tag.getList("seen", Tag.TAG_COMPOUND)) {
+                CompoundTag saved = (CompoundTag) entry;
+                seen.put(saved.getUUID("entity"), new ChunkPos(saved.getLong("chunk")));
+            }
+            for (Tag entry : tag.getList("carried", Tag.TAG_INT_ARRAY)) {
+                carried.add(NbtUtils.loadUUID(entry));
+            }
         }
         for (Tag name : tag.getList("given_up", Tag.TAG_STRING)) {
             givenUp.add(name.getAsString());
@@ -835,7 +881,7 @@ final class Part {
             throw new IllegalStateException("the two files don't belong together");
         }
         part.things = Things.load(held, known, Upgrade.version(held), part.land);
-        part.readChanges(tag.getCompound("changes"));
+        part.readChanges(tag.getCompound("changes"), held.getBoolean("struck"));
         part.chunk = part.chunks.all().size();
         part.stage = Stage.BROKEN;
         if (!held.getBoolean("struck") && !held.getBoolean("again")) {
@@ -910,7 +956,7 @@ final class Part {
     /** The disk had one that is on the list too: only the one on the list counts. */
     void entityLoaded(Entity entity) {
         CompoundTag held = isListed(entity);
-        if (held != null && lacks(Things.chunk(held))) {
+        if (held != null && lacks(Things.chunk(held)) && !isBack(entity.getUUID())) {
             stale.add(entity);
         } else if (!dry
                 && stage != Stage.WARNING
@@ -919,6 +965,11 @@ final class Part {
             // It was rescued, and the disk didn't know that yet.
             strays.add(new Stray((LivingEntity) entity, entity.position()));
         }
+    }
+
+    /** Whether the disk has it since it came back, even if its old chunk was saved before that. */
+    private boolean isBack(UUID entity) {
+        return seen.containsKey(entity) || carried.contains(entity);
     }
 
     private boolean isMissing(BlockPos pos) {
@@ -939,7 +990,11 @@ final class Part {
             ChunkPos from = where(entity.getUUID());
             things.entities().remove(entity.getUUID());
             gone.add(entity.getUUID());
+            carried.remove(entity.getUUID());
             note(from, true);
+            note(entity.chunkPosition(), true);
+            // Neither of them may be saved again before the server stops.
+            urgent = true;
         }
     }
 
@@ -975,11 +1030,24 @@ final class Part {
         if (stage == Stage.GONE) {
             return true;
         }
-        for (Entity entity : entities) {
-            CompoundTag held = isListed(entity);
-            if (held != null && !at.equals(where(entity.getUUID())) && !lacks(Things.chunk(held))) {
-                seen.put(entity.getUUID(), at);
-                note(at, true);
+        boolean found = false;
+        for (Entity root : entities) {
+            for (Entity entity : root.getSelfAndPassengers().toList()) {
+                if (hasReturned(entity)
+                        && (carried.remove(entity.getUUID())
+                                | !at.equals(seen.put(entity.getUUID(), at)))) {
+                    note(at, true);
+                    found = true;
+                }
+            }
+        }
+        if (found) {
+            // The others are saved right after this, so they don't each need a file.
+            for (UUID name : things.entities().keySet()) {
+                Entity entity = level.getEntity(name);
+                if (entity != null && !isBack(name) && hasReturned(entity)) {
+                    seen.put(name, entity.chunkPosition());
+                }
             }
         }
         if (earlier != null && !hasFiles()) {
@@ -987,6 +1055,29 @@ final class Part {
         }
         Note asked = new Note(at, true);
         return !notes.contains(asked) && !beingWritten.contains(asked) || writeChanges();
+    }
+
+    private boolean hasReturned(Entity entity) {
+        CompoundTag held = isListed(entity);
+        return held != null && !lacks(Things.chunk(held));
+    }
+
+    /** What a player rides alone is saved with them. */
+    void beforeSave(ServerPlayer player) {
+        Entity root = player.getRootVehicle();
+        if (stage == Stage.GONE || root == player || !root.hasExactlyOnePlayerPassenger()) {
+            return;
+        }
+        boolean found = false;
+        for (Entity entity : root.getSelfAndPassengers().toList()) {
+            found |= hasReturned(entity) && carried.add(entity.getUUID());
+        }
+        unwritten |= found;
+        if (earlier != null && !hasFiles()) {
+            earlier.beforeSave(player);
+        } else if (found && !writeChanges()) {
+            urgent = true;
+        }
     }
 
     /** Whether the files are this part's own, and no longer those of the time before. */
@@ -1001,7 +1092,7 @@ final class Part {
     }
 
     private boolean exists(UUID entity) {
-        if (level.getEntity(entity) != null) {
+        if (level.getEntity(entity) != null || carried.contains(entity)) {
             return true;
         }
         try {
@@ -1079,7 +1170,14 @@ final class Part {
             return;
         }
         things = now;
-        earlier = null;
+        // That was about those that are taken now.
+        seen.clear();
+        carried.clear();
+        gone.clear();
+        if (earlier != null) {
+            earlier.noted();
+            earlier = null;
+        }
         for (ChunkPos at : chunks.all()) {
             rescue(chunkBox(at));
         }
@@ -1141,7 +1239,8 @@ final class Part {
 
     /**
      * Entities are saved chunk by chunk. If the ones they came from were saved first, a crash would
-     * lose them, so this saves where they are now and then where they were.
+     * lose them, so this saves where they are now, waits for the disk, and then where they were.
+     * Without the wait a chunk that is still to be written could go first.
      */
     private void saveRescued(Set<UUID> which) {
         if (which.isEmpty()) {
@@ -1154,8 +1253,11 @@ final class Part {
                 order.add(entity.chunkPosition());
             }
         }
-        order.addAll(cameFrom);
         order.forEach(at -> SavedToDisk.save(level, at));
+        SavedToDisk.waitForEntities(level);
+        cameFrom.stream()
+                .filter(at -> !order.contains(at))
+                .forEach(at -> SavedToDisk.save(level, at));
         justRescued.clear();
     }
 
@@ -1720,7 +1822,7 @@ final class Part {
 
     private void putBack(CompoundTag held, boolean lacked) {
         UUID name = held.getUUID("UUID");
-        if (lacked) {
+        if (lacked && !isBack(name)) {
             // Whatever the world or the disk still has of it is from before the blow.
             Entity old = level.getEntity(name);
             if (old != null) {
@@ -1810,7 +1912,11 @@ final class Part {
         Map<UUID, ChunkPos> expected = new HashMap<>();
         for (UUID name : things.entities().keySet()) {
             Entity entity = level.getEntity(name);
-            expected.put(name, entity == null ? where(name) : entity.chunkPosition());
+            boolean ridden =
+                    entity == null || entity.getRootVehicle().hasExactlyOnePlayerPassenger();
+            if (!carried.contains(name) || !ridden) {
+                expected.put(name, entity == null ? where(name) : entity.chunkPosition());
+            }
         }
         checking =
                 SavedToDisk.flush(level)
@@ -1846,6 +1952,12 @@ final class Part {
     /** Its files stay. The next start finds out whether they are still needed. */
     void stopped() {
         settle();
+        if (stage == Stage.WARNING && earlier != null && !hasFiles()) {
+            earlier.writeChanges();
+        } else if (stage != Stage.GONE && (stage != Stage.WARNING || earlier != null)) {
+            // Not all that it knows had to be on the disk before a chunk was saved.
+            writeChanges();
+        }
     }
 
     /** Waits for whatever is being written or deleted. */
@@ -1861,6 +1973,9 @@ final class Part {
     /** The warning was for nothing: it stays as it is. */
     private void callOff() {
         if (again && !dry) {
+            if (earlier != null) {
+                earlier.noted();
+            }
             over();
             chunks.release();
             landing.release();
@@ -1888,6 +2003,9 @@ final class Part {
         gone.addAll(before.gone);
         seen.clear();
         seen.putAll(before.seen);
+        carried.clear();
+        carried.addAll(before.carried);
+        urgent = before.urgent;
         notes.clear();
         notes.addAll(before.notes);
         unwritten = before.unwritten;
@@ -1942,11 +2060,8 @@ final class Part {
 
     /** For tests: as if the server had stopped at this moment. */
     void forget() {
-        settle();
         stopping();
-        if (stage != Stage.WARNING) {
-            writeChanges();
-        }
+        stopped();
         over();
         chunks.release();
         landing.release();

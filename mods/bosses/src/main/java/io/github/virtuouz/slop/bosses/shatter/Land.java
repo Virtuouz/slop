@@ -83,8 +83,12 @@ final class Land {
         }
     }
 
-    /** Something else, or air, is to come back there instead. */
+    /** This, or air, stands there now and is to come back instead. */
     void change(BlockPos pos, BlockState state, boolean byPlayer) {
+        Section changed = section(pos.getX(), pos.getY(), pos.getZ());
+        if (changed != null) {
+            changed.take(cell(pos.getX(), pos.getY(), pos.getZ()), false);
+        }
         if (!get(pos).isAir()) {
             blocks--;
         }

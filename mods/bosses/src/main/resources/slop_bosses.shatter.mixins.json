@@ -7,6 +7,7 @@
     "EntityManagerAccessor",
     "EntityStorageAccessor",
     "EntityStorageMixin",
+    "PlayerListMixin",
     "ServerLevelAccessor",
     "ServerLevelMixin"
   ],
