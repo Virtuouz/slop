@@ -96,8 +96,8 @@ export function model({ size, colors, depths }, upright) {
   return { t: [size, size], b: [{ p: -1, o: [0, 0, 0], ...(upright ? { r: [0, 0, -45] } : {}), c: boxes }], a: {} };
 }
 
-/** Everything the 3D view and the small pictures need for one choice. Its `tier` is how large it is held. */
+/** Everything the 3D view and the small pictures need for one choice. */
 export function forge(kit, choice, upright = true) {
   const picture = compose(kit, choice);
-  return { model: model(picture, upright), look: { scale: kit.held[choice.tier - 1] }, picture };
+  return { model: model(picture, upright), look: { scale: kit.named[choice.named]?.held ?? kit.held }, picture };
 }

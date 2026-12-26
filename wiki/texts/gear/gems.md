@@ -1,7 +1,7 @@
 title: Gems
 state: work
 
-A gem changes how you fight and doesn't count toward the tier. Epic gear holds one and legendary gear two.
+A gem changes how you fight and costs the piece nothing. Epic gear holds one and legendary gear two.
 
 You set it at a [workbench](/mods/weapons/). A gem that is replaced breaks, so think twice. Nothing can hold the same gem twice, and at most {weapons.active_gems} work for you at a time on your weapons, and two on your armor. Any others sleep, and the tooltip says why.
 

@@ -1,21 +1,31 @@
 # Unreleased
 
 - Fire moves. The lamp on the armor workbench has a real flame that flickers and shines at night, the embers in
-  the bones of Dead King's Embrace breathe, and so does the one in Old Grudge, in the slot and on armor. Needs Slop Core 0.33.0.
+  the bones of Dead King's Embrace breathe, and so does the one in Old Grudge, in the slot and on
+  armor. Needs Slop Core 0.35.0.
+- The light in legendary arcane armor really swells and fades now, worn and as an item in step.
+- Armor has no tier anymore. Pieces that protect better than netherite are still found, and the tooltip says by
+  how much. Armor you have protects as before.
+- `/sloparmor give` takes a source such as `boss` or a score such as `150-200`, and `/sloparmor score` says what a
+  piece has. The loot function takes `score`; `tiers` is still read. In the settings `tiers` is called `found`
+  now; your file is moved over. The creative tab has each set once, as strong as netherite. Needs Slop Core 0.34.0.
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
 - The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your
   pieces changes. Boots, leggings and hood differ more from form to form.
 - Rarities have a `form` from 1 to 5. In resource packs `<look>_<number>` now means the form.
-- `/sloparmor wear` and `/sloparmor assemble` take a rarity instead of a tier, and `/sloparmor give <tiers> [type] [rarity]`.
+- `/sloparmor wear` and `/sloparmor assemble` take a rarity instead of a tier, and so does `/sloparmor give`.
 - The trims of Slop Bosses do something: black fire behind your roll (Morwenna), a pull where your ender pearl
   lands (Celophane), a step into the blow after a roll (Aveline), clouds from splash potions (Ondine), a third
   hand that refills yours (Frater 474), and a pale horse (Bula). The first and the third need Slop Combat.
   Needs Slop Core 0.30.0.
 - Trims lay the right way round on the helmets of named sets and assembled armor; the crown was back to front.
 - Armor put together from a cut (wrap, mail, plate), a material (metal, bone, arcane) and a lining. Data
-  packs can add all three. `free_pieces` keeps such pieces out of loot and off the workbench until they have
-  looks of their own; operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+  packs can add all three. Operators can try them with `/sloparmor assemble`. Named sets stay as they were.
+- Wrap, mail and plate look different in metal, bone and arcane, and grander with rarity. Loot and benches
+  now give such pieces: `free_pieces` is on by default. It is turned on in an existing
+  `config/slop_armor.json` too, once; the old file stays next to it as `slop_armor.json.old`.
+- Shell models may say where their gems sit (`gems`) and whether their light pulses (`pulses`).
 - The tooltip of a piece you wear sums up everything you wear.
 - Tooltips of armor name the rarity and no longer the tier.
 - The last six trims do something: Wild fells trees, Rib smelts and cooks, Bolt shows ore, Raiser
@@ -39,9 +49,9 @@
   and chainmail are light, iron is heavy, everything else is medium and plays as before.
 - Vanilla's and other mods' armor rolls a rarity, effects and gem slots: found, traded, crafted,
   dropped by mobs, or at the anvil. Nothing else about it changes.
-- Tiers I to V. Tier III is netherite; IV and V add 0.5 and 1 armor point to a piece and come only
+- Found netherite may have 0.5 or 1 armor point more on a piece. It comes only
   from the strongest bosses and the deepest chests. The tooltip says what that is worth.
 - Eight effects: Nape Eyes, Held Breath, Rib Burst, Rooted, Long Shanks, Fresh Blood, Gravefall and
   Cold Trail.
-- `/sloparmor give <tiers> [type]`, the loot function `slop_armor:armor` and
+- `/sloparmor give`, the loot function `slop_armor:armor` and
   `config/slop_armor.json`.

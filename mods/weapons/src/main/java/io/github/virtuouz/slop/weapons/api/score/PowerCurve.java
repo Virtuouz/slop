@@ -11,7 +11,7 @@ import java.util.List;
 public record PowerCurve(List<Point> points) {
     public record Point(double score, double budget) {}
 
-    /** Runs through vanilla's swords and the targets of tiers II, III and V. */
+    /** Runs through vanilla's swords and a target of 1.5 times netherite. */
     public static final PowerCurve DEFAULT =
             new PowerCurve(
                     List.of(

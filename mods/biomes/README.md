@@ -3,22 +3,27 @@
 Biomes put together from files, for Minecraft 1.21.1 with Fabric. It is server side: players don't
 need it. It needs Fabric API and nothing else, no Slop core and none of the other Slop mods.
 
-**The mod doesn't place biomes in ordinary worlds yet** (that is #379), so nothing new appears in a
-world. It turns the files of data packs into biomes of the game, which commands, tags and other mods
-know like any other. [Trying it out](#trying-it-out) says how to see them.
+It turns the files of data packs into biomes of the game, which commands, tags and other mods know
+like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
+dimensions. **It has no biomes of its own yet**, only two examples, which are switched off.
+[Trying it out](#trying-it-out) says how to see them.
 
 ## Settings
 
-`config/slop_biomes.json`, read when the server starts and on `/reload`.
+`config/slop_biomes.json`, read when the server starts. A running world never changes its map, so
+`/reload` doesn't read it.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | `true` | New land gets our biomes at all |
 | `common` | `1` | How common they are, 0 to 10, as a factor on what each file says |
 | `left_out` | `[]` | Ids of biomes that new land never gets |
+| `at_most` | `0.4` | How much of each kind of land may be ours, all biomes together. The rest stays the game's |
+| `rare_at_most` | `0.05` | How much of the land rare biomes may have. It is part of `at_most` and kept free for them |
+| `dimensions` | `{}` | Other limits for single dimensions: `"minecraft:the_nether": { "at_most": 0.3, "rare_at_most": 0.05 }` |
 
-They only decide what new land gets, so until #379 they change nothing. A biome that is switched off
-stays known to the game, and land that has it keeps it.
+They only decide what new land gets. A biome that is switched off stays known to the game, and land
+that has it keeps it.
 
 ## A biome
 
@@ -32,6 +37,9 @@ stays known to the game, and land that has it keeps it.
   "life": {
     "base": "slop_biomes:overworld_night",
     "mobs": { "minecraft:creeper": null, "minecraft:skeleton": { "weight": 200 } }
+  },
+  "location": {
+    "minecraft:overworld": { "instead_of": { "#minecraft:is_forest": true }, "share": 0.1 }
   }
 }
 ```
@@ -43,7 +51,7 @@ stays known to the game, and land that has it keeps it.
 | `mood` | Weather, colors, particles, sounds | As in plains |
 | `life` | Which mobs appear | None |
 | `places` | Which places stand there. **Read, but without effect** until #385 | |
-| `location` | Where in the world it is. **Read, but without effect** until #379 | |
+| `location` | Where in the world it is | Nowhere, but commands and dimensions can use it |
 
 ### Sharing parts
 
@@ -128,6 +136,62 @@ Everything here is the game's own and reaches players without the mod.
 The weight counts among mobs of the same kind: monsters, animals, bats, fish. `cost` is optional and
 keeps a mob rare, as ghasts are in soul sand valleys. Weight 0 or `null` takes a mob out.
 
+### `location`
+
+One entry for each dimension that the biome is in, by the dimension's id. An ordinary biome asks for a
+share of the land, a rare one for a place in every so many blocks:
+
+```json
+{
+  "minecraft:overworld": {
+    "instead_of": { "minecraft:forest": true, "#minecraft:is_taiga": true },
+    "share": 0.1
+  },
+  "minecraft:the_nether": {
+    "instead_of": { "#minecraft:is_nether": true },
+    "every": 2500,
+    "size": "large",
+    "from_middle": { "min": 400 }
+  }
+}
+```
+
+| Field | Default | |
+|---|---|---|
+| `instead_of` | needed | The biomes it may take the place of, by id or tag. `false` makes an exception |
+| `share` | | For an ordinary biome: how much of that land it gets, 0 to 1. **Not of the whole world**; `/slop_biomes map` shows both |
+| `every` | | For a rare biome, instead of `share`: one place in each square of so many blocks, 1000 to 100000 |
+| `size` | `medium` | `small`, `medium` or `large`: areas about 250, 500 or 1000 blocks across, before the game's own borders cut them |
+| `from_middle` | | `min` and `max` distance of an area's middle from 0, 0, in blocks |
+| `temperature`, `moisture` | | `min` and `max` of the game's own noise, about -1 to 1. In the Overworld cold is below -0.45 and hot above 0.55 |
+| `height` | | `min` and `max` height. Above and below it the game's biome stays. Made for caves; in the Nether it would put a ceiling of the game over a floor of yours |
+
+**Rivers, oceans, beaches, caves and mushroom fields stay**, even if a tag such as `is_overworld`
+contains them. A biome gets them by naming them alone: `minecraft:lush_caves` or
+`#minecraft:is_river`. The list is the tag `slop_biomes:stays`. `minecraft:the_end` always stays, and
+in the End everything within 1100 blocks of the middle.
+
+**In the End** each island has highlands inside, midlands around them and barrens at the rim. Name all
+three, or `minecraft:small_end_islands` alone. `/slop_biomes check` warns about the rest: with only the
+highlands, two thirds of a land were specks under 100 blocks across. The small islands also stand for
+the space between the large ones. A biome that names them too, or simply `#minecraft:is_end`, is one
+land with one sky; without them it is many islands with the game's sky between.
+
+**How to choose `every`.** With 5000 and `from_middle` 1500, the nearest place was 1100 to 6700 blocks
+from the middle of the world in 100 worlds, mostly about 2300. The border can be nearer than
+`from_middle`, which counts to the middle of the area. In a square that has little of the land the
+biome needs, such as an ocean, there is no place, so name many biomes in `instead_of`. In the Nether
+take half as much or less: one block there is eight in the Overworld, so 2500 blocks in the Nether are
+a journey of 20000 above.
+
+**Many rare biomes** share `rare_at_most`. A medium one every 5000 blocks takes up to 0.8 % of the
+Overworld, oceans included, and three or four of them fill the usual 5 % of the land. A large one takes
+four times as much. If they ask for more, some places stay the game's and the others don't move. The
+log says how many. The way to the nearest one then grows with the root of the excess: with twice as
+many about 1.4 times, with four times as many twice, and a square may have none. Raise `rare_at_most`
+or `every`. The same happens to a rare biome that may only take a scarce kind of land, as no kind loses
+more than a fifth to rare ones.
+
 ### Tags
 
 Structures and some mobs look for a biome's tags. They are ordinary tag files, such as
@@ -137,6 +201,11 @@ for the whole game when the biome is gone:
 ```json
 { "values": [{ "id": "slop_biomes_example:grey_wood", "required": false }] }
 ```
+
+A structure whose tag doesn't have the biome never begins in it. For the Overworld think of
+`is_overworld` (strongholds), `has_structure/mineshaft`, `has_structure/trial_chambers`,
+`has_structure/ruined_portal_standard`, and of `has_structure/village_plains` and its like, if villages
+should begin there. A village that begins beside your land is never cut: it stands in it as well.
 
 ## Mistakes
 
@@ -153,13 +222,27 @@ taking a mod out shouldn't take biomes with it.
 Files are read when the world starts. `/slop_biomes check` (operators) reads them again and lists what
 is wrong; after `/reload` it sees changed files. The world only takes them over with the next start.
 
+## The map
+
+`/slop_biomes map` (operators) draws the dimension you are in as a picture, 8192 blocks around you, and
+`/slop_biomes map 65536` any other size from 1024 to 131072. The file is in the folder `slop_biomes`
+beside the world's. The game's biomes are dull and ours bright, and the chat lists ours with their
+color, their share of the map and of their land, and how far the nearest is. For another dimension:
+`/execute in minecraft:the_nether run slop_biomes map`. No land is made for it.
+
+It shows what the seed says. Land that was made before a biome was added is different.
+
 ## Trying it out
 
 The mod has a data pack "Slop Biomes: example" with two biomes, `slop_biomes_example:grey_wood` and
 `slop_biomes_example:grey_moor`. It is switched off. Its files are
 [here](src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes), to copy from.
 
-**A world of one biome.** This shows everything.
+**An ordinary world.** With the pack selected under More > Data Packs, a tenth of the forests and
+taigas becomes Grey Wood, and Grey Moor is a rare find. `/locate biome slop_biomes_example:grey_moor`
+finds it.
+
+**A world of one biome.**
 
 - In the game: create a world, select the pack under More > Data Packs, then choose "Example: Grey
   Wood" or "Example: Grey Moor" as world type. For any other biome choose "Single Biome", then
@@ -194,14 +277,47 @@ So to stop using a biome, use `left_out` and keep the file. When the mod was gon
 game has also switched the example pack off: `/datapack enable "slop_biomes:example"` and a restart
 bring it back.
 
+## When the map changes
+
+The seed, the files and the settings make the map. Land that was made keeps its biomes. If a biome
+comes, goes or changes, or a setting does, only land made afterwards follows the new map, and where it
+meets the old one there can be a hard border. The log then has one line that says what changed.
+
+- **A new biome** takes mostly land that was the game's. In a test with 16 others,
+  98 % of their land stayed the same. Rare biomes only lose or gain places if together they go over
+  `rare_at_most`, or if two want the same one.
+- **What grows** gets a number in the game, which decides where it stands. Usually one new plant shifts
+  the numbers of all others. The mod gives the game's own growth the numbers it has without us and ours
+  the ones after that. So in the game's biomes new land gets the same trees and ores whether the mod is
+  there or not, also after a biome is added and after the mod is taken out. Two things remain: beside
+  our land crowns and caves reach over the border, and in **our own** lands a new biome can shift the
+  growth of land that isn't made yet. Land that is made never changes.
+- **A world that existed before the mod** is treated the same: nothing in it changes, new land gets
+  our biomes. Its strongholds stay where they are, as the mod leaves the game's search for them alone.
+- **`at_most` holds on average**, over tens of thousands of blocks. In a single valley more can be
+  ours, and in another nothing.
+
+Which worlds get our biomes: all dimensions whose biomes come from the game's `multi_noise` or
+`the_end`, which covers ordinary, amplified and large-biomes worlds (areas and distances are four times
+as large there) and most dimensions of data packs. Superflat worlds, worlds of a single biome,
+checkerboards and mods with a kind of biome source of their own stay as they are.
+
 ## How it works
 
 - `build/Joining` waits until the game has read all registries of a world and hasn't closed them yet.
   There `Assembler` reads the files, `Parts` lays them over each other, and `Maker` turns them into
   ordinary biomes. The files themselves are in no registry.
 - `OwnBiome` hangs on the game's `Biome` and has what that can't hold: the ground, `places` and
-  `location`. `SlopBiomes.placeable` lists those that new land may get; the layer of #379 starts there
-  and multiplies by `settings().common()`.
+  `location`. `SlopBiomes.placeable` lists those that new land may get.
+- `layer/Layer` answers for each 4 x 4 x 4 blocks whether one of ours takes the place of the game's
+  choice. `Areas` cuts the dimension into irregular areas, each of which draws a number. `Shares` says
+  for each kind of land who has which number. A rare biome has places instead: one area in each square
+  of its own grid, the first of 64 tries that is mostly land it may have. Everything follows from seed
+  and position, and what is remembered only saves time, so threads share it without locks.
+- `Layers` hangs the layer on the climate of a level, which everyone who asks for a biome has to bring
+  along. So structures, commands and chunks all get the same answer.
+- `GrowthNumbers` numbers what grows in the game's biomes as if ours weren't there and ours after that.
+  Otherwise trees and ores in the game's own biomes would stand elsewhere than without the mod.
 - `GroundRule` lays the ground over the dimension's own rules while a chunk is made. The dimension's
   settings aren't changed, so nothing of it is saved with a world.
 - `GrowthOrder` is the one order for all growth.

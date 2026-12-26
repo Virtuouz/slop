@@ -3,7 +3,17 @@
 - Looks that move (`assets/<namespace>/moving`, `core.client.look`): items with loops of frames and pixels that
   shine in the dark, blocks with faces that shine, and one clock for all of it (`LookClock`), which stands still
   while the game is paused. The model of a picture (`PixelMesh`, `api.look.Picture`) moved here from Slop Weapons.
-  This is 0.33.0.
+  This is 0.35.0.
+- New in 0.34.0:
+  - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
+    asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`
+    has an optional score in place of two tiers.
+  - Loot functions and loot bags take `"score": [170, 265]`, or nothing for what is usual at the source. `tiers`
+    is still read.
+  - `GearCommands`: what the commands for gear share.
+  - `GearTooltip.rarity` in place of `tier`: no tooltip names a tier.
+  - `WithoutSwing` (`api.combat`) and the damage type tag `slop_core:without_swing`: damage that no swing dealt.
+    All projectiles are in it, and a mod adds its own.
 - `CombatSignals.FELLED` (`api.combat`): an enemy fell as if dead but will be back, as a boss between two
   of its lives. Effects on a kill go off then too; loot and records don't. This is 0.31.0.
 - New in 0.30.0:

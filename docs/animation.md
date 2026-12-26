@@ -225,7 +225,8 @@ In `testbed/build/film` (or `--out`) it leaves:
 | Any animation of our own bosses | `morwenna:phase` |
 | A move of a mob's Nether Star boss, as a fight starts it | `zombie_nether_star:cleave` |
 
-Several names in one call share one start of the game. `--views front` leaves the others out.
+Several names in one call share one start of the game. `--views front` leaves the others out, and `--views beside` looks from
+a little to the side, near the ground.
 
 The game runs slowly while it is filmed (`--rate 5`, ticks a second) and the film is put together at full
 speed, so a slow computer makes no difference. If the tool reports doubled pictures, lower the rate.

@@ -1,4 +1,5 @@
-// node export.mjs [family]: writes the models and textures of the families into the mod.
+// node export.mjs [family]: writes the models and textures of all families into the mod, or of one, such as bone_set or
+// plate_metal.
 //
 // A model is a list of boxes in the pixels of the player model's own parts, the way the game counts them: x to the
 // wearer's left, y down, z backward. Boxes are whole cubes; only the faces somebody can see are drawn.
@@ -7,10 +8,15 @@ import { fileURLToPath } from 'node:url';
 import { FACES, png } from '../../mob-affixes/art/scripts/lib.mjs';
 import { Suit } from './suit.mjs';
 import { bone } from './bone.mjs';
+import * as mailcoat from './mailcoat.mjs';
+import * as plate from './plate.mjs';
 import { rift } from './rift.mjs';
+import * as wrap from './wrap.mjs';
 
 const assets = fileURLToPath(new URL('../src/main/resources/assets/slop_armor/', import.meta.url));
-const families = { bone, rift };
+const families = { bone_set: bone, rift_set: rift };
+for (const [cut, make] of Object.entries({ wrap, mail: mailcoat, plate })) for (const k of ['metal', 'bone', 'arcane']) families[`${cut}_${k}`] = make[k];
+const named = process.argv[2];
 const PIECES = ['helmet', 'chestplate', 'leggings', 'boots'];
 // Order and names as in ShellModel.Limb. A joint is where the limb bends, down from the part's own top.
 const PARTS = {
@@ -19,6 +25,32 @@ const PARTS = {
     leg_r: { at: [2, 12], top: 12, joint: 6 }, leg_l: { at: [-2, 12], top: 12, joint: 6 },
     skirt_front: { at: [0, 13, -2], top: 13 }, skirt_back: { at: [0, 13, 2], top: 13 },
 };
+// Where gems sit on the ordinary shells, as the game counts, with x to the wearer's left: on what lies frontmost there,
+// whichever that is in each form. The named sets have their places in ShellGems.
+const GEMS = {
+    helmet: { part: 'head', at: [[0, 31.5], [0, 33.4]] }, chestplate: { part: 'body', at: [[0, 21], [0, 17]] },
+    leggings: { part: 'body', at: [[-2.6, 11.4], [2.6, 11.4]], any: true }, boots: { part: 'leg', at: [[-2, 4], [2, 4]] },
+};
+/** The z of the frontmost face that a ray from the front meets at x, y, or null. */
+function front(quads, x, y) {
+    let best = null;
+    for (const { p, n } of quads) {
+        if (Math.abs(n[2]) < 0.3) continue;
+        const z = p[0][2] - (n[0] * (x - p[0][0]) + n[1] * (y - p[0][1])) / n[2], d = [x - p[0][0], y - p[0][1], z - p[0][2]];
+        const on = [p[1], p[3]].every((q) => { const e = q.map((v, i) => v - p[0][i]), t = d.reduce((s, v, i) => s + v * e[i], 0) / e.reduce((s, v) => s + v * v, 0); return t >= 0 && t <= 1; });
+        if (on && (best === null || z < best)) best = z;
+    }
+    return best;
+}
+function gems(quads) {
+    return PIECES.map((piece) => GEMS[piece].at.map(([x, y]) => {
+        const { part: name, any } = GEMS[piece], own = quads.filter((q) => q.c.piece === piece && q.c.only !== 2 && (any || part(q.c).startsWith(name)));
+        // As wide as a gem, so that it doesn't sink in between two plates.
+        const met = [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].map(([a, b]) => front(own, a - x, y + b)).filter((z) => z !== null && z < -2);
+        if (!met.length) throw new Error(`no place for a gem on the ${piece}`);
+        return [name === 'leg' ? 0 : x, PARTS[name === 'leg' ? 'leg_r' : name].at[1] - y, Math.min(...met)].map(r2);
+    }));
+}
 const NAMES = Object.keys(PARTS), SIDES = Object.keys(FACES);
 const r2 = (v) => Math.round(v * 100) / 100 + 0;
 
@@ -47,7 +79,7 @@ function level(c, y) {
 }
 
 for (const [name, suit] of Object.entries(families)) {
-    if (process.argv[2] && process.argv[2] !== name) continue;
+    if (named && name !== named) continue;
     for (let form = 1; form <= 5; form++) {
         const m = boxes((slim) => suit(form, slim)), quads = m.quads(), by = new Map();
         for (const q of quads) by.set(q.c, [...(by.get(q.c) ?? []), q]);
@@ -98,11 +130,11 @@ for (const [name, suit] of Object.entries(families)) {
         const dir = `${assets}shell_models/`, tex = `${assets}textures/entity/shell/`;
         fs.mkdirSync(dir, { recursive: true });
         fs.mkdirSync(tex, { recursive: true });
-        fs.writeFileSync(`${dir}${name}_set_${form}.json`, `{"texture":[${m.tw},${m.th}],"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
-        fs.writeFileSync(`${tex}${name}_set_${form}.png`, png(m.tw, m.th, m.tex));
+        fs.writeFileSync(`${dir}${name}_${form}.json`, `{"texture":[${m.tw},${m.th}],${name.endsWith('_set') ? '' : `"gems":${JSON.stringify(gems(quads))},${name.endsWith('_arcane') && form === 5 ? '"pulses":true,' : ''}`}"boxes":[\n${list.map((b) => JSON.stringify(b)).join(',\n')}\n]}\n`);
+        fs.writeFileSync(`${tex}${name}_${form}.png`, png(m.tw, m.th, m.tex));
         const glow = new Uint8ClampedArray(m.glow.length);
         for (let i = 0; i < glow.length; i += 4) if (m.glow[i + 3] > 90) { const k = m.glow[i + 3] / 255; glow.set([m.glow[i] * k, m.glow[i + 1] * k, m.glow[i + 2] * k, 255], i); }
-        fs.writeFileSync(`${tex}${name}_set_${form}_glow.png`, png(m.tw, m.th, glow));
+        fs.writeFileSync(`${tex}${name}_${form}_glow.png`, png(m.tw, m.th, glow));
         console.log(name, form, `${list.length} boxes, ${faces} of ${list.length * 6} faces, texture ${m.used} of ${m.th} rows; far ${far} boxes, ${farFaces} faces`);
     }
 }

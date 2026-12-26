@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.bosses.possession.Possessions;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
@@ -65,7 +66,7 @@ public final class ArmorTogetherGameTest implements FabricGameTest {
 
     private static List<ItemStack> ask(GameTestHelper helper, Optional<ResourceLocation> type) {
         return LootRequests.create(
-                new LootRequest(4, 5, type, Optional.empty(), Optional.empty()),
+                new LootRequest(new ScoreRange(170, 265), type, Optional.empty(), Optional.empty()),
                 helper.getLevel(),
                 null,
                 helper.getLevel().getRandom());

@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.weapons.client;
 
 import io.github.virtuouz.slop.core.client.look.PixelMesh;
 import io.github.virtuouz.slop.core.client.look.Skin;
-import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -49,29 +48,28 @@ public final class WeaponModel implements BakedModel {
      * {@code base} is the item's model file, which says how it sits in a hand and elsewhere.
      *
      * @param size what the weapon's size makes of its third-person hold, or empty for normal
+     * @param first the same of the hold in the first person
      */
     static WeaponModel of(
             WeaponLook.Result look,
-            int tier,
             OptionalDouble size,
+            float first,
             BakedModel base,
             TextureAtlasSprite sprite) {
         ItemTransforms from = base.getTransforms();
-        float scale = Sizes.ofTier(tier);
         // How far the drawn grip is from where hands hold.
         Vector3f delta =
                 new Vector3f(
                         GRIP - (float) (look.gripX() / WeaponLook.SIZE - 0.5),
                         GRIP - (float) (0.5 - look.gripY() / WeaponLook.SIZE),
                         0);
-        // A size takes the place of the tier's extra, in the third person only.
-        float third = (float) size.orElse(scale);
+        float third = (float) size.orElse(1);
         ItemTransforms held =
                 new ItemTransforms(
                         held(from.thirdPersonLeftHand, delta, third, true),
                         held(from.thirdPersonRightHand, delta, third, false),
-                        held(from.firstPersonLeftHand, delta, scale, true),
-                        held(from.firstPersonRightHand, delta, scale, false),
+                        held(from.firstPersonLeftHand, delta, first, true),
+                        held(from.firstPersonRightHand, delta, first, false),
                         from.head,
                         from.gui,
                         from.ground,

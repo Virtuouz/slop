@@ -9,7 +9,7 @@
           "functions": [
             {
               "function": "slop_weapons:weapon",
-              "tiers": [4, 5],
+              "score": [150, 265],
               "type": "slop_weapons:hammer"
             }
           ]

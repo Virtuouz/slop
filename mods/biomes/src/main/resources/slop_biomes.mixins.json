@@ -2,7 +2,18 @@
   "required": true,
   "package": "io.github.virtuouz.slop.biomes.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["BiomeMixin", "NoiseBasedChunkGeneratorMixin", "RegistryDataLoaderMixin"],
+  "mixins": [
+    "AskingBiomeSourceMixin",
+    "BiomeMixin",
+    "BiomeSourceMixin",
+    "ChunkGeneratorStructureStateMixin",
+    "ChunkMapMixin",
+    "ClimateSamplerMixin",
+    "EndBiomeSourceMixin",
+    "FeatureSorterMixin",
+    "NoiseBasedChunkGeneratorMixin",
+    "RegistryDataLoaderMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

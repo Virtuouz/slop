@@ -1,13 +1,17 @@
 package io.github.virtuouz.slop.armor.client.shell;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.FastColor;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -62,6 +66,8 @@ final class ShellModel {
     // breathe, else less than 0.
     private static final int FACE = 4 * CORNER + 5;
     private static final int LATER = FACE - 1;
+    // From this light on a face shines as a whole, and not only a line or a link in it.
+    private static final int SHINES = 8;
 
     private static final int HAS_TRIM = 1;
     private static final int HAS_SOFT = 2;
@@ -82,10 +88,14 @@ final class ShellModel {
     };
 
     private final float[][] faces;
+    private final float[][][] gems;
+    private final boolean pulses;
     private final boolean[] has = new boolean[Layer.values().length * PIECES];
 
-    private ShellModel(float[][] faces) {
+    private ShellModel(float[][] faces, float[][][] gems, boolean pulses) {
         this.faces = faces;
+        this.gems = gems;
+        this.pulses = pulses;
         int each = faces.length / has.length;
         for (int i = 0; i < faces.length; i++) {
             has[i / each] |= faces[i].length > 0;
@@ -133,7 +143,29 @@ final class ShellModel {
                 System.arraycopy(group.get(j), 0, faces[i], j * FACE, FACE);
             }
         }
-        return new ShellModel(faces);
+        return new ShellModel(
+                faces, gems(file), file.has("pulses") && file.get("pulses").getAsBoolean());
+    }
+
+    private static float[][][] gems(JsonObject file) {
+        if (!file.has("gems")) {
+            return new float[0][][];
+        }
+        float[][][] gems = new Gson().fromJson(file.get("gems"), float[][][].class);
+        if (gems.length != PIECES
+                || !Stream.of(gems).flatMap(Stream::of).allMatch(place -> place.length == 3)) {
+            throw new IllegalArgumentException("Gems need x, y and z for each of four pieces");
+        }
+        return gems;
+    }
+
+    /**
+     * Where a gem sits, in the pixels of the part it is on, or null if the model doesn't say.
+     *
+     * @param place 0 for the first gem, 1 for the second
+     */
+    float @Nullable [] gem(int piece, int place) {
+        return piece < gems.length && place < gems[piece].length ? gems[piece][place] : null;
     }
 
     private static void add(float[] n, int wide, int high, List<List<float[]>> to) {
@@ -260,6 +292,11 @@ final class ShellModel {
         return face;
     }
 
+    /** Whether what shines grows a little brighter and darker, slowly. */
+    boolean pulses() {
+        return pulses;
+    }
+
     boolean has(Layer layer, int piece) {
         return has[layer.ordinal() * PIECES + piece];
     }
@@ -268,6 +305,7 @@ final class ShellModel {
      * Draws what is on one limb.
      *
      * @param levels where each level of its bend is
+     * @param color what shines by itself is tinted with
      * @param fromCamera whether the poses start at the camera. Then the faces that look away are
      *     left out, about half of all: the boxes are closed, so nobody sees them
      */
@@ -280,6 +318,7 @@ final class ShellModel {
             PoseStack.Pose[] levels,
             VertexConsumer out,
             int light,
+            int color,
             boolean fromCamera) {
         int first = index(layer, piece, limb, slim, back, 0);
         for (int ride = 0; ride < RIDES; ride++) {
@@ -292,6 +331,7 @@ final class ShellModel {
                         levels[two ? ride - LEVELS + 1 : ride],
                         out,
                         light,
+                        color,
                         fromCamera);
             }
         }
@@ -303,6 +343,7 @@ final class ShellModel {
             PoseStack.Pose below,
             VertexConsumer out,
             int light,
+            int color,
             boolean fromCamera) {
         int block = LightTexture.block(light);
         int sky = LightTexture.sky(light);
@@ -322,7 +363,10 @@ final class ShellModel {
             int own = (int) data[at + 4 * CORNER + 3];
             int lit = own > block ? LightTexture.pack(own, sky) : light;
             float later = data[at + LATER];
-            int color = later < 0 ? -1 : Embers.color(later);
+            int tint = own < SHINES ? -1 : color;
+            if (later >= 0) {
+                tint = FastColor.ARGB32.multiply(tint, Embers.color(later));
+            }
             for (int corner = 0; corner < 4; corner++) {
                 float[] m = corner < 2 ? place : other;
                 int c = at + corner * CORNER;
@@ -333,7 +377,7 @@ final class ShellModel {
                         m[0] * px + m[1] * py + m[2] * pz + m[3],
                         m[4] * px + m[5] * py + m[6] * pz + m[7],
                         m[8] * px + m[9] * py + m[10] * pz + m[11],
-                        color,
+                        tint,
                         data[c + 3],
                         data[c + 4],
                         OverlayTexture.NO_OVERLAY,

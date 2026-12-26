@@ -1,6 +1,14 @@
 # Unreleased
 
-- Embers glow up and fade in the cracks of a wither skeleton's bone. Needs Slop Core 0.33.0.
+- Embers glow up and fade in the cracks of a wither skeleton's bone. Needs Slop Core 0.35.0.
+- Weapons have no tier anymore. How good one is as a whole is a hidden number for loot; compare the numbers in
+  the tooltip. Every weapon you have is as strong as before.
+- The moving frame belongs to Legendary and to named weapons now.
+- How large a weapon is held goes by its kind: hammers are large, swords and daggers normal, whatever they are
+  worth. Gravemaker looks as before. Reach and damage never went by it.
+- `/slopweapons give` takes a source such as `boss` or a score such as `150-200`, and `/slopweapons score`
+  says what a weapon has. The loot function takes `score`; `tiers` is still read. Data packs give a weapon
+  type a `size`; `sizes` and a size's `tiers` do nothing now. Needs Slop Core 0.34.0.
 - What a weapon is made of sets how strong it is: copper, iron, diamond and netherite as vanilla's swords,
   bone, wither bone and boss bone, lapis, amethyst and echo shards in the same steps. The head counts
   for two thirds, the handle for one.
@@ -15,10 +23,10 @@
   `source`. Needs Slop Core 0.30.0.
 - The rarity decides how a weapon looks, no longer the tier: Common is plain, Legendary grand, and
   metal and arcane weapons have five forms now as well. A new roll at the anvil changes the look too.
-  Only the look of your weapons changes. How large they are held still follows the tier.
+  Only the look of your weapons changes.
 - Rarities have a `form` from 1 to 5. In resource packs the columns of `growth` are forms, and a part's
   picture may hold all five side by side; a single one works as before.
-- `/slopweapons give <tiers> [type] [rarity]`.
+- `/slopweapons give` takes a rarity.
 - Gems are cut stones in dark metal now, told apart by cut, color and what shows inside.
 - Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
 - What a weapon is made of has an advantage and a price. Bone does 10% less damage, blocks better and
@@ -46,9 +54,8 @@
   grip jig, a whetstone and files. It is made with leather instead of a bone.
 - The workbench shows the item as it will be before you press the button; point at it for its
   tooltip. With Slop Armor it also takes rolled armor. Costs and results are as before.
-- Weapons are held raised in the third person, and swords and hammers of tiers IV and V larger,
-  tier V a little more than IV. The size is data: `normal`, `large` and `huge`, set by weapon type
-  and tier, a named weapon, loot, or `/slopweapons size <size>`. Looks only.
+- Weapons are held raised in the third person. The size is data: `normal`, `large` and `huge`, set by
+  weapon type, a named weapon, loot, or `/slopweapons size <size>`. Looks only.
 - What armor shares with weapons moved to the core: drawing rolls, stored rolls, some tooltip lines
   and the pictures of the frames. Weapons are as before.
 - Rarity, effects, gems, rolling and re-rolling are the core's now. Weapons, data packs, configs and
@@ -59,7 +66,7 @@
   enchantment is worth the same on each, and repair, workbench and re-roll keep them. Found weapons
   are plain unless `found_enchant_levels` says otherwise.
 - With Slop Tooltips, weapon tooltips are short and show their details while Shift is held, and
-  rolled weapons get a frame for their rarity. Tier V and named weapons have moving frames.
+  rolled weapons get a frame for their rarity. Named weapons have moving frames.
 - Featherweight, an effect only two-handed weapons roll, and Giant's Grip, a gem: each lets one
   hand hold the weapon, so it can be one of a pair. Both need Slop Combat.
 - Vanilla's and other mods' melee weapons roll a rarity, effects and gem slots: found, traded,
@@ -68,8 +75,8 @@
 - The calculation of the power score, from a score to a weapon's stats and back.
 - Sword, dagger and hammer, with their types, parts, materials and rarities as data. Nothing drops them yet.
 - With Slop Combat, the three weapons use its sword, dagger and hammer movesets.
-- Rolled weapons: tiers, type, rarity, parts and material from data, through loot requests, the loot
-  function `slop_weapons:weapon` and `/slopweapons give <tiers> [type]`.
+- Rolled weapons: type, rarity, parts and material from data, through loot requests, the loot
+  function `slop_weapons:weapon` and `/slopweapons give`.
 - `config/slop_weapons.json` with `power_scale` and `max_share`.
 - Weapon effects: Bleeding, Grave Chill, Opportunist, Vitality, Swiftness and Last Breath, paid for
   out of the damage and named in the tooltip.
@@ -91,7 +98,6 @@
   `extra_hit_damage`, `pin`, `stagger` and `if_boss`.
 - Without Slop Combat, a swing that does no damage no longer counts as a hit.
 - The weapons have their own looks, "Still Alive": every blade and handle has its own shape, the
-  material gives the color, and they grow with the tier. Tiers IV and V are a little larger in the
-  hand. Gravemaker carries a grave light.
+  material gives the color. Gravemaker carries a grave light.
 - With Slop Combat and a weapon in each hand, a hit sets off only the gems in the weapon that lands it,
   and a two-handed weapon no longer keeps the other weapon's gems asleep.

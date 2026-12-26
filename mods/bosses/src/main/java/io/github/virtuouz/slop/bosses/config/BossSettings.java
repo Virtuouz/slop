@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.config;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import java.util.List;
 
 /**
@@ -14,7 +15,7 @@ import java.util.List;
  * @param weakSeconds how long a weak state lasts
  * @param weakMinGapSeconds no weak state from stagger sooner than this after the last one
  * @param staggerBar points to fill its stagger bar, with Slop Combat, or 0 for none
- * @param weaponMinTier a weapon of these tiers is asked for, with Slop Weapons; 0 for none
+ * @param weaponScore how good the weapon is that is asked for, with Slop Weapons; up to 0 for none
  * @param barRange how near a player sees its boss bar without being in the fight
  * @param aggroRange how near a player is noticed
  * @param calmRange how far from it a player still counts as in the fight
@@ -31,8 +32,7 @@ public record BossSettings(
         double weakMinGapSeconds,
         double staggerBar,
         int xp,
-        int weaponMinTier,
-        int weaponMaxTier,
+        ScoreRange weaponScore,
         double barRange,
         double aggroRange,
         double calmRange,
@@ -79,16 +79,8 @@ public record BossSettings(
                                         .forGetter(BossSettings::staggerBar),
                                 Settings.setting("xp", Codec.intRange(0, 100_000), d.xp)
                                         .forGetter(BossSettings::xp),
-                                Settings.setting(
-                                                "weapon_min_tier",
-                                                Codec.intRange(0, 5),
-                                                d.weaponMinTier)
-                                        .forGetter(BossSettings::weaponMinTier),
-                                Settings.setting(
-                                                "weapon_max_tier",
-                                                Codec.intRange(0, 5),
-                                                d.weaponMaxTier)
-                                        .forGetter(BossSettings::weaponMaxTier),
+                                Settings.setting("weapon_score", ScoreRange.CODEC, d.weaponScore)
+                                        .forGetter(BossSettings::weaponScore),
                                 Settings.setting("bar_range", BossConfig.number(0, 512), d.barRange)
                                         .forGetter(BossSettings::barRange),
                                 Settings.setting(
@@ -101,7 +93,6 @@ public record BossSettings(
                                                 BossConfig.number(1, 512),
                                                 d.calmRange)
                                         .forGetter(BossSettings::calmRange),
-                                // One object takes at most 16 fields, and these are all of them.
                                 Settings.setting(
                                                 "death_seconds",
                                                 BossConfig.number(0, 60),

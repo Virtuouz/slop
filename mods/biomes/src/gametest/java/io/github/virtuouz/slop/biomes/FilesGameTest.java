@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.biomes;
 
+import io.github.virtuouz.slop.biomes.data.Location;
 import io.github.virtuouz.slop.biomes.review.BiomeCommands;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import java.util.HashMap;
@@ -141,12 +142,17 @@ public final class FilesGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void whatNobodyReadsYetIsKept(GameTestHelper helper) {
         OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
-        equal(
-                helper,
-                "location",
-                ash.location().toString(),
-                "{\"dimensions\":[\"minecraft:the_nether\"]}");
         equal(helper, "places", ash.places().toString(), "{\"slop_poi:crypt\":true}");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBiomeSaysWhereItIs(GameTestHelper helper) {
+        OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
+        Location.Spot spot = ash.location().dimensions().get("minecraft:the_nether");
+        equal(helper, "instead of", spot.insteadOf(), Map.of("#minecraft:is_nether", true));
+        equal(helper, "every", spot.every().orElseThrow(), 2500);
+        helper.assertTrue(spot.rare() && spot.size() == Location.Size.LARGE, "Not as written");
         helper.succeed();
     }
 
