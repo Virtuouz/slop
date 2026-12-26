@@ -38,28 +38,30 @@ const POSES={
  aside:{arm:[.62,-.74,-.26],fore:[.4,-.62,-.68],hand:[.5,-.62,-.6],palm:[-.2,.7,-.7],curl:.4,first:.4,spread:.2,lift:.3},
  // and the other hand opens low meanwhile, for balance
  balance:{arm:[.46,-.84,-.28],fore:[.2,-.66,-.72],hand:[.26,-.5,-.82],palm:[-.3,.86,-.4],curl:.32,first:.24,spread:.4,lift:.25}};
-const P=POSES;
+
 
 /** The turn from one orientation to another, a share w of it, by the shortest way. */
 function between(A,B,w){const D=mm(B,T(A)),c=Math.max(-1,Math.min(1,(D[0][0]+D[1][1]+D[2][2]-1)/2)),a=Math.acos(c);if(a<1e-4)return B;
  const[x,y,z]=unit([D[2][1]-D[1][2],D[0][2]-D[2][0],D[1][0]-D[0][1]]),C=Math.cos(a*w),s=Math.sin(a*w),k=1-C;
  return mm([[C+x*x*k,x*y*k-z*s,x*z*k+y*s],[y*x*k+z*s,C+y*y*k,y*z*k-x*s],[z*x*k-y*s,z*y*k+x*s,C+z*z*k]],A)}
 
-export function moveClips({m,ARM,CHAINS,kit:{STAND,arm,put,strands},at,G,set,R,mv_,sc,clip,open,flare,bowPose}){
- const SIDES=[[-1,'left'],[1,'right']],RINGS=['ring1','ring2','ring3'];
+export function moveClips({m,ARM,CHAINS,kit:{STAND,arm,put,strands},at,G,set,R,mv_,sc,clip,open,flare,bowPose,style,RINGS}){
+ const P={...POSES,...style?.moves};
+ const SIDES=[[-1,'left'],[1,'right']];
  /**
   * Her body: how far she leans to a side (-1 left, 1 right), has breathed in, looks down, and arches (1) or folds (-1). Chest
   * first, then neck and head; hair, gown and rings answer last.
   */
- function body(now,at_,t){const b=d=>at_(t-d),[w,up,,arch]=b(0);
+ function body(now,at_,t,lag){const b=d=>at_(t-d),[w,up,,arch]=b(0);
   mv_(now,'float',[0,3.4*up+5*arch,0]);R(now,'hips',[1.5*b(.05)[3],-2*w,0]);R(now,'torso',[1.6*up+8*arch,-4.5*b(.05)[0],-1.8*b(.1)[0]]);
   R(now,'neck',[-4.5*b(.12)[2]+5*b(.1)[3],-5*b(.16)[0],-2.2*b(.16)[0]]);R(now,'head',[-4*b(.2)[2]+9*b(.18)[3],-3*b(.24)[0],0]);
+  style?.body(now,d=>b(d*lag),{R,mv_,sc});
   for(const{b:bone,i,hair,k}of strands){const[l0,u0,,a0]=b(hair?.16+i*.08+(k%3)*.03:.1+i*.06+(k%3)*.02),l=w-l0,bob=up-u0+.7*(arch-a0);
    // a bowed head doesn't carry its hair along like a plate: it goes on hanging
    R(now,bone,hair?[-(3.5+3.5*i)*bob-(i?0:16*Math.min(0,a0)),0,(5+5*i)*l]:[0,0,(1.6+1.6*i)*l])}
   RINGS.forEach((r,i)=>R(now,r+'_tilt',[1.4*b(.14+i*.05)[1]+3*b(.2+i*.08)[3],0,1.8*b(.18+i*.05)[0]]))}
  /** One clip: an arm for each side, her body, and what comes on top. */
- const move=(len,hands,bodyAt,more=()=>{},rate=20,loop='hold')=>clip(m,len,loop,t=>{const now=structuredClone(STAND);body(now,bodyAt,t);
+ const move=(len,hands,bodyAt,more=()=>{},rate=20,loop='hold')=>clip(m,len,loop,t=>{const now=structuredClone(STAND);body(now,bodyAt,t,loop=='loop'?0:2.4*Math.min(1,(len-t)/1.2));
   for(const[s,n]of SIDES)if(hands[n])put(now,s,n,hands[n](t),hands[n](t-.14));more(now,t);return now},rate);
  const spin=(now,deg)=>RINGS.forEach((r,i)=>R(now,r,[0,0,(i==1?-1:1)*deg]));
  const rest=len=>[[len-.12,'home',0],[len,'home']],begin=at_=>[[0,'home'],[at_,'home',0]];
@@ -73,7 +75,7 @@ export function moveClips({m,ARM,CHAINS,kit:{STAND,arm,put,strands},at,G,set,R,m
  out.phase=move(PHASE,{left:L,right:Rt},way,(now,t)=>{const wideOpen=S(t,1.95,2.7)*(1-S(t,3,4.2));
   if(wideOpen>0)flareOver(now,.42*S(t,2.05,2.95)*(1-S(t,3.05,4.4)),.45);
   RINGS.forEach((r,i)=>sc(now,r+'_tilt',1-.14*S(t,.4+i*.1,1.6)*(1-S(t,1.95+i*.1,2.6))+.26*S(t,2.05+i*.12,2.85+i*.12)*(1-S(t,3.1+i*.1,4.3))));
-  spin(now,360*S(t,1.3,PHASE));open(now,.45*wideOpen)},30)}
+  spin(now,360*S(t,1.3,PHASE));open(now,.45*wideOpen);style?.phase(now,t,{R,S})},30)}
  /** Hair and gown spread, added to how they hang: flare() alone would forget how they swing. */
  function flareOver(now,w,up){const f={};flare(f,w,up);for(const[b,{r}]of Object.entries(f)){const own=m.bones.find(q=>q.name==b);if(own)now[b]={...now[b],r:add(now[b]?.r??[0,0,0],r)}}}
 

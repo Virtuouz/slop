@@ -51,6 +51,11 @@ public record CelophaneForm(String look, List<PartSpec> parts, WeakPose weak) {
     /** The two of them, in the order she takes them on. */
     public static final List<CelophaneForm> ALL = List.of(VEIL, COSMOS);
 
+    /** The look of the arm that comes out of a crack while she fights in this form. */
+    public String arm() {
+        return "arm_" + look;
+    }
+
     private static WeakPose bowed(float height, PartSpec... parts) {
         return new WeakPose(List.of(parts), true, BOW_TICKS, BOW_TICKS).withHeight(height);
     }

@@ -35,11 +35,12 @@ const spinAbout=(axis,deg)=>{const[x,y,z]=unit(axis),c=Math.cos(deg*Math.PI/180)
 /**
  * All her clips, for her model of today and, with a form, for those of her further forms (celophane_rig.mjs). form: bow(now,
  * u, b, tools), what else kneels or lies down when she bows, hips: how far they are
- * turned then; idle, always: more keys by bone. A form has these clips too:
+ * turned then; always: more keys by bone; style: how she moves (celophane_styles.mjs).
  *  rise, descend            up into the sky, and down out of it
- *  false_death              she closes her eyes and comes apart, as if that were all
+ *  false_death              she closes her eyes and comes apart, as if that were all (not her first form)
  */
 export function animate(m,{ARM,CHAINS,form}){
+ const style=form?.style;
  const SIDES=[[-1,'left'],[1,'right']];
  const P=b=>m.bones.find(q=>q.name==b),at=(b,p)=>{const M=m.matrix(P(b));return[0,1,2].map(i=>M[i*4]*p[0]+M[i*4+1]*p[1]+M[i*4+2]*p[2]+M[i*4+3])};
  const G=b=>{const M=m.matrix(P(b));return[0,1,2].map(i=>[M[i*4],M[i*4+1],M[i*4+2]])};
@@ -50,7 +51,7 @@ export function animate(m,{ARM,CHAINS,form}){
  const R=(now,b,v)=>{(now[b]??={}).r=add(now[b]?.r??[0,0,0],v)},mv_=(now,b,v)=>{(now[b]??={}).p=add(now[b]?.p??[0,0,0],v)},sc=(now,b,v)=>{(now[b]??={}).s=v};
  const fingers=(now,n,fn)=>ARM[n].fingers.forEach((F,i)=>F.names.forEach((b,j)=>{const v=fn(F,i,j,F.names.length);if(v)R(now,b,v)}));
  const strands=m.bones.map(b=>b.name.match(/^(hair)(\d+)(_tip)?(_fine)?$/)||b.name.match(/^(gown)(\d+)[abc]?(_hem|_s2)?()$/)).filter(Boolean);
- const RINGS=['ring1','ring2','ring3'],TILTS=RINGS.map(r=>r+'_tilt');
+ const RINGS=m.bones.map(b=>b.name).filter(n=>/^ring\d$/.test(n)).sort(),TILTS=RINGS.map(r=>r+'_tilt');
 
  // ---- idle and move
  const L=16,wave=(a,cycles=1,ph=0,len=L,n=16)=>[...Array(n*cycles+1)].map((_,i)=>[+(len*i/(n*cycles)).toFixed(4),a.map(v=>v*Math.sin((i/n+ph)*2*Math.PI))]);
@@ -67,6 +68,7 @@ export function animate(m,{ARM,CHAINS,form}){
  for(const[s,n]of SIDES){const ph=s<0?0:.3;Object.assign(idle,{['arm_'+n]:{r:wave([1.6,0,s*2.4],1,ph)},['forearm_'+n]:{r:wave([2.5,0,0],1,ph+.15)},['hand_'+n]:{r:wave([3,s*3,0],2,ph)},['drape_'+n]:{r:wave([3,0,s*3],1,ph+.4)}});
   ARM[n].fingers.forEach((f,i)=>f.names.forEach((b,j)=>idle[b]={r:wave([3+j,0,0],2,ph+i*.07+j*.09)}))}
  for(const k of strands){const h=k[1]=='hair',tip=!!k[3],ph=+k[2]*.13-(tip?.2:0);idle[k[0]]={r:wave(h?[tip?3:1.5,0,tip?5:2]:[tip?1:.4,0,tip?.8:.3],h?1:2,ph)}}
+ Object.assign(idle,style?.idle(wave));
  const M=8,w=(a,c=1,ph=0)=>wave(a,c,ph,M);
  const move={float:{p:w([5,0,0]).map(([t,v])=>[t,[v[0],2*Math.sin(t/M*4*Math.PI),0]])},hips:{r:w([0,0,2.5],1,.2)},torso:{r:w([0,0,-3],1,.15)},neck:{r:w([0,0,2],1,.1)},
   shard1:{p:w([0,2,0],2,.3)},shard2:{p:w([0,3,0],2,.7)}};
@@ -140,11 +142,13 @@ export function animate(m,{ARM,CHAINS,form}){
  // ---- the farewell, while she can't be hit: she closes her eyes, lays her hands on her breast and bows her head
  const still=(t,len=5)=>{const k=ease(t/2.2),close=ease((t-1.4)/1.1),now={};
   R(now,'torso',[-5*k,0,0]);R(now,'neck',[-7*k,0,0]);R(now,'head',[-13*k,0,4*k]);mv_(now,'float',[0,-10*ease(t/len),0]);
-  if(k>0)for(const[s,n]of SIDES){set(now,'arm_'+n,frame([-s*.05,-.9,-.42],[0,0,-1]),k);set(now,'forearm_'+n,frame([-s*.8,.5,-.3],[0,0,-1]),k);set(now,'hand_'+n,frame([-s*.6,.8,.05],[0,0,1]),k);
+  if(k>0)for(const[s,n]of SIDES){const q=style?.stillArms??{arm:[-.05,-.9,-.42],fore:[-.8,.5,-.3],hand:[-.6,.8,.05],palm:[0,0,1]},o=v=>[s*v[0],v[1],v[2]];
+   set(now,'arm_'+n,frame(o(q.arm),[0,0,-1]),k);set(now,'forearm_'+n,frame(o(q.fore),[0,0,-1]),k);set(now,'hand_'+n,frame(o(q.hand),o(q.palm)),k);
    fingers(now,n,(F,i,j)=>mul(sub(F.flat[j],F.rest[j]),k*.8))}
+  style?.still(now,k,t,{R});
   // the lids come forward out of her head and slide down
   mv_(now,'lids',[0,2.4*(1-close),close>0?-6.95:0]);
-  for(const[i,r]of RINGS.entries()){const f=ease((t-1.2-i*.5)/2.6);sc(now,r,1-.8*f);mv_(now,TILTS[i],[0,-48*f,0]);R(now,r,[0,0,(i==1?-1:1)*120*ease(t/len)])}
+  for(const[i,r]of RINGS.entries()){const f=ease((t-1.2-Math.min(i,2)*.5)/2.6);sc(now,r,1-.8*f);mv_(now,TILTS[i],[0,-48*f,0]);R(now,r,[0,0,(i==1?-1:1)*120*ease(t/len)])}
   return open(now,.2*ease((t-3.2)/1.8))};
  const farewell=clip(m,5,'hold',t=>still(t),10);
 
@@ -166,7 +170,7 @@ export function animate(m,{ARM,CHAINS,form}){
    return{b,pt,t,v:add(mul(away,26+h2(i,4)*26),[0,16,0]),life:Math.min(.2+h2(i,5)*.12,.8-t)}});
   m.pose=null;
   apart=t=>{const now=end();
-   for(const q of info)sc(now,q.b.name,t<T_[q.b.name]?1:0);
+   for(const q of info)sc(now,q.b.name,t<T_[q.b.name]?now[q.b.name]?.s??1:0);
    for(const b of m.bones)if(/^(extra_|light_|spark_)/.test(b.name))sc(now,b.name,0);
    for(const s of stars){const a=(t-s.t)/s.life,on=a>=0&&a<1;sc(now,s.b.name,on?(a<.6?1.6-a:Math.max(0,(1-a)*2.5)):0);
     mv_(now,s.b.name,sub(add(s.pt,mul(s.v,Math.max(0,Math.min(1,a))*s.life*1.6)),s.b.pivot))}
@@ -178,14 +182,14 @@ export function animate(m,{ARM,CHAINS,form}){
   return clip(m,.9,'hold',apart,40)})();
 
  m.pose=null;
- const{clips:lightning,kit}=lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip});
+ const{clips:lightning,kit}=lightningClips({m,ARM,CHAINS,idle,G,set,R,mv_,sc,fingers,clip,style});
  m.pose=null;
- const moves=moveClips({m,ARM,CHAINS,kit,at,G,set,R,mv_,sc,clip,open,flare,bowPose});
+ const moves=moveClips({m,ARM,CHAINS,kit,at,G,set,R,mv_,sc,clip,open,flare,bowPose,style,RINGS});
  m.pose=null;
- const doom=doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,kit});
+ const doom=doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,kit,style,RINGS});
  m.pose=null;
- Object.assign(idle,form?.idle);Object.assign(always,form?.always);
- const passage=form?passageClips({m,ARM,CHAINS,kit,G,set,R,mv_,sc,clip,flare,still,apart}):{};
+ Object.assign(always,form?.always);
+ const passage=passageClips({m,kit,R,mv_,sc,clip,flare,still,apart,style,RINGS,first:!form});
  m.pose=null;
  // the bow without the way down into it, for after doom_broken
  const all={...doom,bowed:weak,always:{length:L,loop:'loop',keys:always},idle:{length:L,loop:'loop',keys:idle},walk:{length:M,loop:'loop',keys:move},weak_start:weak_down,weak,weak_end:weak_up,...moves,...lightning,spawn,face_open,farewell,death,...passage};

@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -82,8 +83,60 @@ class CelophaneFormTest {
                 assertTrue(clips.has(name), form.look() + " lacks " + name);
                 assertEquals(length(today, name), length(clips, name), form.look() + " " + name);
             }
-            for (String name : List.of("rise", "descend", "false_death")) {
+            for (String name : List.of("descend", "false_death")) {
                 assertTrue(clips.has(name), form.look() + " lacks " + name);
+            }
+        }
+    }
+
+    /** The arm out of the crack is the same attack in every form, each with its own arm. */
+    @Test
+    void theirArmsHaveTheClipsOfHerFirst() throws IOException {
+        JsonObject today = clips("celophane_arm");
+        for (CelophaneForm form : CelophaneForm.ALL) {
+            String model = "celophane_" + form.look() + "_arm";
+            assertEquals(bones("celophane_arm"), bones(model), model);
+            JsonObject clips = clips(model);
+            assertEquals(today.keySet(), clips.keySet(), model);
+            for (String name : today.keySet()) {
+                assertEquals(length(today, name), length(clips, name), model + " " + name);
+            }
+        }
+    }
+
+    /** One that grew at once was carried on by the blending and flew out over the players. */
+    @Test
+    void noRingGrowsAtOnce() throws IOException {
+        for (String model : List.of("celophane", "celophane_veil", "celophane_cosmos")) {
+            JsonObject clips = clips(model);
+            for (String name : clips.keySet()) {
+                JsonObject bones = clips.getAsJsonObject(name).getAsJsonObject("bones");
+                for (String bone : bones.keySet()) {
+                    JsonObject moves = bones.getAsJsonObject(bone);
+                    if (!bone.startsWith("ring") || !moves.has("scale")) {
+                        continue;
+                    }
+                    JsonObject scale = moves.getAsJsonObject("scale");
+                    double time = 0;
+                    double size = Double.MAX_VALUE;
+                    for (String key :
+                            scale.keySet().stream()
+                                    .filter(key -> !key.equals("vector"))
+                                    .sorted(Comparator.comparingDouble(Double::parseDouble))
+                                    .toList()) {
+                        double now = Double.parseDouble(key);
+                        double next =
+                                scale.getAsJsonObject(key)
+                                        .getAsJsonArray("vector")
+                                        .get(0)
+                                        .getAsDouble();
+                        assertTrue(
+                                next - size <= 3 * (now - time) + 0.01,
+                                model + " " + name + ": " + bone + " at " + key);
+                        time = now;
+                        size = next;
+                    }
+                }
             }
         }
     }

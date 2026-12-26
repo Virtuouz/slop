@@ -48,18 +48,22 @@ public final class CelophaneFace {
      * @param whole her texture once more, for the sky alone: once she has been seen herself,
      *     GeckoLib has cut what glows out of the one her model wears, her face with it
      * @param parted how far the halves of her face are swung open at rest, in degrees
+     * @param closer how much closer than in her model the halves stand, each, in its pixels: from
+     *     below, through a hole, a face far apart is only two bars
      */
     private record Head(
             ResourceLocation model,
             ResourceLocation texture,
             ResourceLocation whole,
-            float parted) {
-        static Head of(String name, float parted) {
+            float parted,
+            float closer) {
+        static Head of(String name, float parted, float closer) {
             return new Head(
                     SlopBosses.id("geo/entity/" + name + ".geo.json"),
                     SlopBosses.id("textures/entity/" + name + ".png"),
                     SlopBosses.id(name + "_face_texture"),
-                    parted);
+                    parted,
+                    closer);
         }
     }
 
@@ -99,10 +103,10 @@ public final class CelophaneFace {
     private CelophaneFace() {}
 
     public static void register() {
-        register("celophane_face", Head.of("celophane", 0));
-        // The swings are those of art/scripts/celophane_rig.mjs.
-        register("celophane_face_veil", Head.of("celophane_veil", 3));
-        register("celophane_face_cosmos", Head.of("celophane_cosmos", 13));
+        register("celophane_face", Head.of("celophane", 0, 0));
+        // How they are drawn is told by art/scripts/celophane_rig.mjs.
+        register("celophane_face_veil", Head.of("celophane_veil", 3, 0));
+        register("celophane_face_cosmos", Head.of("celophane_cosmos", 3, 5.6F));
     }
 
     private static void register(String layer, Head of) {
@@ -185,7 +189,7 @@ public final class CelophaneFace {
         BufferBuilder buffer =
                 Tesselator.getInstance()
                         .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        bone(buffer, pose, head, light, bright, -eyes * 1.4F / 16, open, of.parted);
+        bone(buffer, pose, head, light, bright, -eyes * 1.4F / 16, open, of);
         MeshData mesh = buffer.build();
         if (mesh != null) {
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -375,7 +379,7 @@ public final class CelophaneFace {
             float bright,
             float eyes,
             float open,
-            float parted) {
+            Head of) {
         String name = bone.getName();
         if (open > 0.03F && name.equals("crack_line")) {
             return;
@@ -383,11 +387,12 @@ public final class CelophaneFace {
         pose.pushPose();
         if (name.startsWith("eye_")) {
             pose.translate(eyes, 0, 0);
-        } else if (open + parted > 0 && name.startsWith("face_")) {
+        } else if (open + of.parted > 0 && name.startsWith("face_")) {
             int side = name.equals("face_left") ? -1 : 1;
-            pose.translate(-side * (0.8F * Math.min(1, open * 4) + 2.7F * open) / 16, 0, 0);
+            pose.translate(
+                    -side * (0.8F * Math.min(1, open * 4) + 2.7F * open - of.closer) / 16, 0, 0);
             RenderUtil.translateToPivotPoint(pose, bone);
-            pose.mulPose(Axis.YP.rotationDegrees(-side * (parted + SWING * open)));
+            pose.mulPose(Axis.YP.rotationDegrees(-side * (of.parted + SWING * open)));
             RenderUtil.translateAwayFromPivotPoint(pose, bone);
         } else if (open > 0 && name.equals("nose")) {
             // It stands out from its half and would swing over the light.
@@ -397,7 +402,7 @@ public final class CelophaneFace {
             cube(buffer, pose, cube, light, bright);
         }
         for (GeoBone child : bone.getChildBones()) {
-            bone(buffer, pose, child, light, bright, eyes, open, parted);
+            bone(buffer, pose, child, light, bright, eyes, open, of);
         }
         pose.popPose();
     }

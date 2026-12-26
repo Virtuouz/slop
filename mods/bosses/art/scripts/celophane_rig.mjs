@@ -10,9 +10,10 @@
 import fs from'node:fs';
 import M,{ARM as OWN}from'./celophane.mjs';
 import{SIZE,png,h2,add,sub,mul,unit,lerp,ease,euler,angles,mm,T,frame,turn}from'./celophane_lib.mjs';
-import{KIT,goldOld,spiral,nebula,tower,spike,across,spline,ramp,WHITE,SUN,PALE,LILAC}from'./celophane_forms.mjs';
+import{KIT,goldOld,nebula,tower,spike,across,spline,ramp,WHITE,SUN,PALE,LILAC}from'./celophane_forms.mjs';
 import{pointing}from'./celophane_lightning.mjs';
 import{animate}from'./celophane_anims.mjs';
+import{VEIL,COSMOS}from'./celophane_styles.mjs';
 const{night,light,veil,ray,hair,negative,lit,seam,toned,lightHand,placed,h3,NEB,Form,CLEAR}=KIT,DEG=180/Math.PI,SIDES=[[-1,'left'],[1,'right']];
 /** The violet that stands at her outline: darker than what is inside it, so that the steps between boxes don't show. */
 const dusk=placed((p,f,x,y)=>{const n=h3(Math.floor(p[0]*1.3),Math.floor(p[1]*1.3),Math.floor(p[2]*1.3));return[...ramp(NEB,.4+n*.08),.5]});
@@ -73,6 +74,15 @@ class Rig extends Form{
   fs.writeFileSync(dir+`textures/entity/${id}.png`,png(this.tw,this.th,this.tex));fs.writeFileSync(dir+`textures/entity/${id}_glowmask.png`,png(this.tw,this.th,this.glow));
   console.log(id,'bounds',JSON.stringify(this.bounds()),'boxes seen',this.count(),'in all',this.bones.flatMap(b=>b.cubes).length,'bones',this.bones.length,'texture rows',this.used)}}
 
+/** The disc from above or below: from the inner edge at IN of its reach outward, thinning toward the front, where it is open. */
+const IN=.47,crescent=R=>(f,W,H)=>{if(f!='up'&&f!='down')return()=>CLEAR;return(x,y)=>{const a=f=='down'?W/2-x:x-W/2,b=y-H/2,r=Math.hypot(a,b)/R;if(r>1||r<IN)return CLEAR;
+  // 0 straight ahead, 1 behind her
+  const th=Math.atan2(b,a),back=(1-Math.cos(Math.atan2(a,-b)))/2,full=Math.max(0,Math.min(1,(back-.2)/.35)),n=h2(Math.floor(a*1.5),Math.floor(b*1.5)),u=(r-IN)/(1-IN);if(full<=0||n>.35+full)return CLEAR;
+  if(u<.035+.03*full)return[...(n>.7?SUN:ramp(GOLDS,.3+n*.6)),1];
+  const arm=(Math.cos(2*(th-Math.log(r)*3.4))+1)/2,e=arm**1.5*(1.15-u)*full;if(e<.2+n*.2)return CLEAR;
+  return[...(arm>.975&&u<.6?ramp(GOLDS,.35+n*.5):ramp(NEB,.36+Math.floor(e*5)/11)),1]}};
+const GOLDS=[[0,[120,84,40]],[.5,[190,148,66]],[1,[236,200,116]]];
+const loose=R=>(f,W,H)=>{if(f!='up'&&f!='down')return()=>CLEAR;return(x,y)=>{const a=f=='down'?W/2-x:x-W/2,b=y-H/2,r=Math.hypot(a,b)/R,n=h2(Math.floor(a*.8),Math.floor(b*.8)+77);return r>IN+.06&&r<1&&n>.982?[...(n>.995?SUN:n>.989?WHITE:LILAC),1]:CLEAR}};
 const L=16,wave=(a,cycles=1,ph=0,n=12)=>[...Array(n*cycles+1)].map((_,i)=>[+(L*i/(n*cycles)).toFixed(4),a.map(v=>v*Math.sin((i/n+ph)*2*Math.PI))]);
 const pulse=(a,cycles)=>[...Array(cycles*8+1)].map((_,i)=>[L*i/(cycles*8),+(1+a*Math.sin(i/8*2*Math.PI)).toFixed(3)]);
 const wound=(m,b,P,w)=>{for(let i=0;i+1<P.length;i++)m.bar(b,P[i],P[i+1],w,(f,W)=>x=>[...(Math.abs(x/W-.5)<.3?WHITE:SUN),1],{dz:.8,over:.4})};
@@ -108,12 +118,11 @@ export function veilForm(){const m=new Rig('veil',3),core=night({lift:.08}),rim=
   m.bone(b,'crown',p);m.c(b,p,[ww,hh,ww],tower,{rot});m.c(b,add(p,mul(u,hh/2+hh*.22)),[ww*.7,hh*.45,ww*.7],spike,{rot});m.c(b,add(p,mul(u,hh*.95)),[.67,hh*.5,.67],goldOld,{rot});always[b]={p:wave([0,1+i*.12,0],2,i*.37),r:wave([0,5,2.4],1,i*.29)}});
  m.orbit('ring1',[0,166,26],66,18,[96,0,-14],[[.7,9],[2.9,9]]);m.orbit('ring2',[0,112,4],58,15,[14,0,-16],[[.7,9],[2.9,9]]);m.orbit('ring3',[0,52,8],34,10,[-10,0,12],[[.7,8],[2.9,8]]);
  m.head_({left:lit(),right:negative({glowCrack:1.6}),apart:.35,swing:3,turn:[-3,-5,5]});
- for(const[s,n]of SIDES){const p=s<0?0:.4;Object.assign(always,{['thigh_'+n]:{r:wave([1.6,0,s*.8],1,p)},['shin_'+n]:{r:wave([2.6,0,0],1,p-.12)},['foot_'+n]:{r:wave([4,0,0],1,p-.24)}})}
  always.wound={s:pulse(.16,4)};
  // she goes down on both knees, and what is left of the gown lies round her
  const bow=(now,u,_,{set,at,m:q})=>{for(const[s,n]of SIDES){const g=legs[n],t=sub(g.knee,g.hip),l=sub(g.heel,g.knee),f=sub([g.F[2][0],g.F[2][1],g.F[2][2]],g.heel),blend=ease(u);q.pose=now;const hip=at('hips',g.hip),len=Math.hypot(...t),dy=Math.max(-1,Math.min(.6,(5.4-hip[1])/len)),h=Math.sqrt(1-dy*dy),d=unit([s*.62,0,-.78]);
    set(now,'thigh_'+n,turn(t,[d[0]*h,dy,d[2]*h]),blend);set(now,'shin_'+n,turn(l,[-s*.1,-.03,1]),blend);set(now,'foot_'+n,turn(f,[s*.05,-.06,1]),blend)}};
- return m.done({always,bow,hips:-108})}
+ return m.done({always,bow,hips:-108,style:VEIL})}
 
 export function cosmosForm(){const m=new Rig('cosmos',11),core=nebula(),rim=nebula({rim:true});
  m.at('hips',[0,104,.6],[0,0,2]);m.at('torso',[.2,127,-.9],[1,3,-3]);m.at('neck',[0,160,0],[-2,0,1]);m.at('neck_skin',[0,160,0]);m.at('torso_skin',[.2,127,-.9]);m.at('hips_skin',[0,104,.6]);
@@ -123,9 +132,10 @@ export function cosmosForm(){const m=new Rig('cosmos',11),core=nebula(),rim=nebu
  m.limb('tail2',[[...J3,6.6],[0,46,2.6,10.8],[-.8,61,-.6,15.4]],4,core,rim);m.limb('tail3',[[7,3,18,.8],[4.6,16,13,3.2],[...J3,6.8]],4,core,rim);m.limb('neck_skin',[[0,159,0,6.2],[0,166,-.3,5.6],[0,173,-.6,5.6]],2,core,rim);yoke(m,core,rim);
  for(const[y,rx,rz,t]of[[109,16,10.6,[3,0,-8]],[101,17.4,11.8,[3,0,9]]])m.ring('hips_skin',[.4,y,1.6],rx,12,1.5,light(WHITE,PALE),t,{rz,dz:1});
  const V=veil(.7);[[-13,-30,20],[4,8,12],[15,34,28]].forEach(([x,o,e],i)=>m.hang('gown'+(i+1),'hips',[[x,102,11],[x*1.25,84,19],[(x+o)*.62,62,27],[o,e+14,40]],t=>7+t*8,x*-1.4,4,V,(i+3)*3.1,{turn:5,gown:i+1}));
- // the disc of stars turns in its own plane
- const D=[0,95,0],R=62;m.bone('disc_tilt','hips',D,[17,0,-14]);m.bone('disc','disc_tilt',D);
- for(const[r,y]of[[R,95],[R*.62,97.6]])m.box('disc',[-r,y,-r],[2*r,0,2*r],spiral(r,2,r>R*.7?2.4:1.7,r>R*.7?.33:.5),{d:1.5*84/R});
+ // The disc of stars: arms of violet light with a thin gold line where they begin, well clear of her hips, and open in
+ // front. That part only sways; the loose stars go all the way round
+ const D=[0,95,0],R=62;m.bone('disc_tilt','hips',D,[17,0,-14]);m.bone('disc','disc_tilt',D);m.bone('disc_stars','disc_tilt',D);
+ m.box('disc',[-R,95,-R],[2*R,0,2*R],crescent(R),{d:1.5*84/R});m.box('disc_stars',[-R,95.6,-R],[2*R,0,2*R],loose(R),{d:1.2*84/R});
  m.limbs('right',{S:[18,153,0],E:[40,137,-6],H:[52,163,-20],f:[.14,.94,-.3],p:[-.45,-.15,-.88],w:[7,5.5,4],k:1.3,core,rim});m.limbs('left',{S:[-18,153,0],E:[-40,132,-2],H:[-62,129,-18],f:[-.7,.22,-.66],p:[.15,.95,-.1],w:[7,5.5,4],k:1.3,core,rim});
  for(const[,n]of SIDES){for(const b of m.under('hand_'+n))if(!/^(extra_|light_|spark_|glow_|orb_)/.test(b.name))m.paint(b.name,lightHand);m.chains.push({bones:['drape_'+n],v:[[0,-20,5]],base:m.b('drape_'+n).rotation})}
  wound(m,'neck_skin',[[.6,169,-4],[-.2,163,-4.4]],1.3);wound(m,'torso_skin',[[-.2,163,-4.4],[1.2,157,-5],[.2,151,-6.6]],1.3);wound(m,'torso_skin',[[.6,141,-7.6],[-.4,134,-7],[1,128,-6.6]],.9);m.bone('wound','torso',[.4,147,-8.2]);m.star('wound',[.4,147,-8.2],15);
@@ -135,12 +145,12 @@ export function cosmosForm(){const m=new Rig('cosmos',11),core=nebula(),rim=nebu
   m.strand(b,[at(.12,0),at(.5,3),at(off?.82:1,off?10:14)],t=>7.4-t*2,Math.abs(a)>90?0:-a*.2,2,J,i+1,0);if(off){const p=at(.87,12),q=at(1.08,19);m.ribbon(b,p,q,across(sub(q,p),a*-.2),3.4,TIP(),'strand')}
   always[b]={r:wave([0,0,3.4],1,i*.31),s:pulse(.05,1+i%3)}});
  m.orbit('ring2',[0,181,22],40,20,[93,0,0],[[.5,7],[1.7,11],[3.3,7],[5.1,11]]);m.orbit('ring3',[0,181,26],62,24,[97,0,-10],[],1.3);m.orbit('ring1',[1,99,0],74,24,[-9,0,17],[[.6,10],[3.1,10]],1.3);m.orbit('ring4',[3,48,4],36,13,[-14,0,-15],[[.6,10],[3.1,10]],1.3);
- m.head_({left:negative({glowCrack:2.2,base:.06}),right:negative({glowCrack:2.2,base:.06}),apart:2.1,swing:13,k:1.12,turn:[-4,0,2],skull:negative(),drop:c=>c.name!='face'});
- Object.assign(always,{disc:{r:[[0,[0,0,0]],[L,[0,-180,0]]]},ring4:{r:[[0,[0,0,0]],[L,[0,0,-360]]]},wound:{s:pulse(.2,4)},tail1:{r:wave([2,0,1.6],1,0)},tail2:{r:wave([4,0,3],1,-.14)},tail3:{r:wave([7,0,5],1,-.28)}});
+ m.head_({left:negative({glowCrack:1.2,base:-.02}),right:negative({glowCrack:1.2,base:-.02}),apart:2.1,swing:13,k:1.12,turn:[-4,0,2],skull:negative(),drop:c=>c.name!='face'});
+ Object.assign(always,{disc:{r:wave([0,9,0],1)},disc_stars:{r:[[0,[0,0,0]],[L,[0,-180,0]]]},ring4:{r:[[0,[0,0,0]],[L,[0,0,-360]]]},wound:{s:pulse(.2,4)}});
  // she sinks onto her disc, which lies flat under her; what she has instead of legs runs out behind her along the ground
  const bow=(now,u,_,{set,R:R_,at,sc,m:q})=>{const k=ease(u);set(now,'disc_tilt',euler([3,0,-2]),k);for(const[b,from,to,y]of[['tail1',J1,J2,13],['tail2',J2,J3,8],['tail3',J3,[7,3,18],4]]){q.pose=now;const p=q.bones.find(x=>x.name==b),o=at(p.parent,from),v=sub(to,from),l=Math.hypot(...v),dy=Math.max(-.9,Math.min(.5,(y-o[1])/l)),h=Math.sqrt(1-dy*dy);set(now,b,turn(v,[(b=='tail3'?.5:b=='tail2'?.3:.1)*h,dy,h]),k)}
   for(let i=1;i<=14;i++)sc(now,'ray'+i,1-.45*k);(now.ring4_tilt??={}).p=[0,-14*u,0]};
- return m.done({always,bow,hips:-94})}
+ return m.done({always,bow,hips:-94,style:COSMOS})}
 
 export const FORMS={veil:veilForm,cosmos:cosmosForm};
 if(process.argv[1]?.endsWith('celophane_rig.mjs')){const want=process.argv.slice(2);for(const[n,f]of Object.entries(FORMS))if(!want.length||want.includes(n))f().write()}
