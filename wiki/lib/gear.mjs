@@ -5,7 +5,7 @@ import { setPages, setTexts } from './sets.mjs';
 import { Creature } from '../site/model.js';
 import { forge } from '../site/weapon.js';
 import { draw } from './draw.mjs';
-import { ROMAN, TIERS, isBoss, weaponTiers, words } from './facts.mjs';
+import { TIERS, bossWeapon, isBoss, words } from './facts.mjs';
 import { readGear } from './gearfacts.mjs';
 import { blocks, escape, plain, table } from './html.mjs';
 import { stateOf } from './issues.mjs';
@@ -14,8 +14,8 @@ import { checkFields, checkSections, fill, number, readFolder } from './texts.mj
 
 const bare = id => id.replace(/^#?.*:/, '');
 const percent = share => `${number(share * 100)}%`;
-/** Which tier the pictures are as large as, and which form is shown before anyone chooses. */
-const FIRST_TIER = 3, FIRST_FORM = 3;
+/** Which form is shown before anyone chooses. */
+const FIRST_FORM = 3;
 const PAGES = { gear: 'gear/', weapons: 'gear/weapons/', gems: 'gear/gems/', armor: 'gear/armor/', sets: 'gear/sets/', finding: 'gear/finding/' };
 const SOURCES = { chest: 'Chests, vaults, archaeology', fishing: 'Fishing', trade: 'Trading', crafted: 'Crafting', mob: 'A mob that came with it', boss: 'A boss' };
 
@@ -61,9 +61,9 @@ export function gearPages(site) {
   const listed = (map, what) => new Map([...map.values()].map(x => [x.id, `the ${what} ${words(x.id)}`]));
   const trimTexts = text('trims', listed(gear.trims, 'trim pattern')), trimMaterialTexts = text('trim_materials', listed(gear.trimMaterials, 'trim material'));
   const gemTexts = text('gems', names(gear.gems, 'gem'));
-  const weaponPage = text('weapons', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['found', 'what found weapons roll'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
-  const armorPage = text('armor', new Map([['tiers', 'the tiers'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
-  const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'armor of the highest tiers'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
+  const weaponPage = text('weapons', new Map([['strength', 'how strong weapons are'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['materials', 'the materials'], ['found', 'what found weapons roll'], ['others', 'the weapons of the game and of other mods'], ['named', 'the named weapons']]), { fields: ['material'] });
+  const armorPage = text('armor', new Map([['found', 'what found armor has more'], ['rarity', 'the rarities'], ['effects', 'the effects'], ['trims', 'the trims'], ['trim_materials', 'the materials of trims'], ['weight', 'the weight']]));
+  const findPage = text('finding', new Map([['rolls', 'what rolls by chance'], ['weapons', 'our own weapons'], ['strongest_armor', 'the strongest armor'], ['gems', 'the gems'], ['anvil', 'the anvil']]));
   const setsPage = text('sets', setTexts(facts.armor));
   const hub = text('gear', new Map());
   const part = (t, id, ...lookups) => { const s = t.sections.get(id); return s ? say(s.text, `${t.file}, "${id}"`, ...lookups) : ''; };
@@ -137,7 +137,7 @@ export function gearPages(site) {
 
   function partEntry(p, type, kit, slot) {
     const d = p.data, speed = (d.speed_factor ?? 1) - 1;
-    const alone = shot(`weapon-${type.id}-${p.id}`, kit, { [slot]: p.id, material: firstMaterial, tier: 1, form: 1 });
+    const alone = shot(`weapon-${type.id}-${p.id}`, kit, { [slot]: p.id, material: firstMaterial, form: 1 });
     return entry({
       id: p.id, name: p.name, text: html(partTexts, p.id, inside(d)), image: picture(alone.file), button: show(slot, p.id),
       chips: [
@@ -152,11 +152,11 @@ export function gearPages(site) {
     const d = e.data;
     return [d.chance != null && ['Chance', percent(d.chance)], d.cooldown && ['Rests', seconds(d.cooldown)]].filter(Boolean);
   };
-  /** `{low_3}` and `{high_3}` are the weakest and strongest at tier III, over all weapons that roll it; `{sword.low_3}` is for swords. */
+  /** `{low}` and `{high}` are the weakest and strongest on crafted netherite, over all weapons that roll it; `{sword.low}` is for swords. */
   const strength = e => name => {
-    const [, only, end, tier] = /^(?:([a-z0-9_]+)\.)?(low|high)_([1-5])$/.exec(name) || [];
+    const [, only, end] = /^(?:([a-z0-9_]+)\.)?(low|high)$/.exec(name) || [];
     if (!end) return undefined;
-    const all = [...gear.types.values()].filter(t => (only ? t.id === only : fits(e, t))).map(t => gear.strengths[e.id]?.[t.id]?.[tier - 1]).filter(Boolean);
+    const all = [...gear.types.values()].filter(t => (only ? t.id === only : fits(e, t))).map(t => gear.strengths[e.id]?.[t.id]).filter(Boolean);
     if (!all.length) return undefined;
     const value = end === 'low' ? Math.min(...all.map(r => r[0])) : Math.max(...all.map(r => r[1]));
     return +value.toFixed(value < 1 ? 2 : 1);
@@ -166,14 +166,13 @@ export function gearPages(site) {
   // What the pictures are made of. With many looks, the text says which stands for all.
   const firstMaterial = weaponPage.head.material;
   if (weaponPage.file && !gear.materials.has(firstMaterial)) problems.add(weaponPage.file, `needs "material:" with the one that the pictures show. Known: ${[...gear.materials.keys()].join(', ')}`);
-  const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, tier: FIRST_TIER, form: FIRST_FORM } }));
+  const types = [...gear.types.values()].map(type => ({ ...type, to: `gear/weapons/${type.id}/`, first: { blade: type.blades[0], handle: type.handles[0], material: firstMaterial, form: FIRST_FORM } }));
   for (const id of perType.keys()) if (!gear.types.has(id)) problems.add(`wiki/texts/weapons/${id}.md`, `there is no weapon type "${id}". Known: ${[...gear.types.keys()].join(', ')}`);
   // One look for each family of materials, and for each form the rarities that have it.
   const looks = [...new Map([...gear.materials.values()].sort((a, b) => (a.data.weight ?? 10) - (b.data.weight ?? 10) || (b.id === firstMaterial ? -1 : 0)).map(m => [bare(m.data.family || 'metal'), m])).values()];
   const forms = [...new Set([...gear.rarities.values()].map(r => r.form))].map(form => [form, [...gear.rarities.values()].filter(r => r.form === form).map(r => r.name).join(', ')]);
   /** How a named weapon is put together. */
-  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', tier: tierOf(n.data.score[0]), form: gear.rarities.get(bare(n.data.rarity))?.form ?? 1 });
-  const tierOf = score => Math.min(5, Math.floor(score * 5 + 1e-9) + 1);
+  const recipe = n => ({ blade: bare(n.data.blade), handle: bare(n.data.handle), material: bare(n.data.material), handleMaterial: n.data.handle_material ? bare(n.data.handle_material) : '', form: gear.rarities.get(bare(n.data.rarity))?.form ?? 1 });
 
   // Mistakes in the data or a missing file would only cause more messages below.
   if (wrong()) return { more: () => '' };
@@ -212,7 +211,7 @@ export function gearPages(site) {
       if (!s) return '';
       const inner = `<div class="say"><h3>${escape(n.name)}</h3>${gear.lang[`named.${n.ns}.${n.id}.lore`] ? `<p class="soft"><q>${escape(gear.lang[`named.${n.ns}.${n.id}.lore`])}</q></p>` : ''}${blocks(s.text, link)}
 ${n.data.effects.map(e => gear.effects.get(bare(e.id))).filter(Boolean).map(e => `<p><b>${escape(e.name)}</b></p>${html(effectTexts, e.id, strength(e), inside(e.data))}`).join('')}
-${list([['Tier', ROMAN[made.tier]], ['Rarity', escape(gear.rarities.get(bare(n.data.rarity))?.name || '')], ['Made of', escape(`${gear.parts.get(made.blade)?.name}, ${gear.parts.get(made.handle)?.name}, ${gear.materials.get(made.material)?.name}`)], ...dropsOf(n)])}
+${list([['Rarity', escape(gear.rarities.get(bare(n.data.rarity))?.name || '')], ['Made of', escape(`${gear.parts.get(made.blade)?.name}, ${gear.parts.get(made.handle)?.name}, ${gear.materials.get(made.material)?.name}`)], ...dropsOf(n)])}
 ${secret(n.id) ? '' : show('named', n.id)}</div>`;
       if (secret(n.id)) return site.veil(`<article class="ability">${inner}</article>`, { teaser: s.fields.spoiler || undefined });
       return `<article class="ability" id="${n.id}">${inner}${picture(shot(`weapon-${n.id}`, kit, { ...made, named: n.id }).file, ' class="show"')}</article>`;
@@ -225,8 +224,8 @@ ${secret(n.id) ? '' : show('named', n.id)}</div>`;
       body: `${stage({ heading: type.name, about: escape(line), name: type.name, still, data, controls })}
 <div class="plain">${headLine(weaponPage.head.state, `<a href="${link(PAGES.weapons)}">All weapons</a>`)}${blocks(intro, link)}
 <h2>In numbers</h2>${list([['Hands', type.data.two_handed ? 'Both' : 'One'], ['Attack speed', `${number(type.data.attack_speed)} a second`], moves?.block && ['Blocks', `${percent(moves.block.reduction)} of a hit from the front, with Slop Combat`]])}
-${table(['Tier', 'Damage per hit'], type.damage.map((d, i) => [ROMAN[i + 1], range(d)]))}
-<p class="soft">Without effects and with parts that cost nothing. Both take a little of the damage.</p></div>
+${table(['Made of', 'Damage per hit'], usual(type).map(([m, d]) => [escape(m.name), number(+d.toFixed(1))]))}
+<p class="soft">Made by hand, without effects and with parts that cost nothing. Both take a little of the damage. Found ones differ.</p></div>
 ${section('Blades and heads', entries(type.blades.map(id => partEntry(gear.parts.get(id), type, kit, 'blade'))))}
 ${section('Handles', entries(type.handles.map(id => partEntry(gear.parts.get(id), type, kit, 'handle'))))}
 ${moves ? section('How it fights', `<p>With <a href="${link('mods/combat/')}">Slop Combat</a>. Damage is compared with a plain hit, and the time is that of a weapon without a slower blade.</p>${[
@@ -262,11 +261,11 @@ ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
     const only = types.filter(t => fits(e, t)), rest = types.filter(t => !only.includes(t)), heavyOnes = types.every(t => !!t.data.two_handed === only.includes(t));
     return entry({ id: e.id, name: e.name, text: blocks(body, link), chips: [...effectChips(e), ['Costs', `${number(e.data.share[0] * 100)} to ${percent(e.data.share[1])} of the power`], only.length < types.length && (!heavyOnes && rest.length < only.length ? ['Not on', and(rest.map(t => t.name))] : ['Only on', heavyOnes ? 'two-handed weapons' : and(only.map(t => t.name))])].filter(Boolean) });
   });
-  const openNamed = types.flatMap(t => t.named.filter(n => !secret(n.id)).map(n => `<a href="${link(`${t.to}#${n.id}`)}" class="card" style="--c:${escape(t.text.head.color)}">${picture(`pictures/weapon-${n.id}.png`)}<b>${escape(n.name)}</b><span>${escape(t.name)}, tier ${ROMAN[recipe(n).tier]}</span></a>`));
+  const openNamed = types.flatMap(t => t.named.filter(n => !secret(n.id)).map(n => `<a href="${link(`${t.to}#${n.id}`)}" class="card" style="--c:${escape(t.text.head.color)}">${picture(`pictures/weapon-${n.id}.png`)}<b>${escape(n.name)}</b><span>${escape(t.name)}</span></a>`));
   page({
     to: PAGES.weapons, ...back(weaponPage), image: types[0].picture,
     body: `${head(weaponPage)}<section class="part"><h2>Kinds</h2><p>Pick one to turn it in 3D and to change its parts.</p>${typeCards}</section>
-${section('Tiers', html(weaponPage, 'tiers') + table(['Damage per hit', ...[1, 2, 3, 4, 5].map(n => `Tier ${ROMAN[n]}`)], types.map(t => [`<a href="${link(t.to)}">${escape(t.name)}</a>`, ...t.damage.map(d => range(d))])), 'tiers')}
+${section('How strong they are', html(weaponPage, 'strength') + table(['Damage per hit', ...usual(types[0]).map(([m]) => escape(m.name))], types.map(t => [`<a href="${link(t.to)}">${escape(t.name)}</a>`, ...usual(t).map(([, d]) => number(+d.toFixed(1)))])), 'strength')}
 ${section('Rarity', html(weaponPage, 'rarity') + rarityTable(gear.rarities, others.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(weaponPage, 'effects') + entries(weaponEffects), 'effects')}
 ${section('Materials', html(weaponPage, 'materials', ofMaterials) + table(['Material', 'Family', 'Damage of a plain sword', 'Blocks let through', 'Blocks cost', 'Armor while held', 'Durability', 'Repaired with', 'A new part takes'], [...gear.materials.values()].map(m => [escape(m.name), escape(words(bare(m.data.family || 'metal'))), number((m.data.level ?? 6) * (m.trade.damage ?? 1)), ...['block_leak', 'block_cost'].map(f => percent(m.trade[f] ?? 1)), m.trade.armor ? `+${number(m.trade.armor)}` : '0', Math.round(m.data.durability * (m.trade.durability ?? 1)), escape(words(bare(m.data.items).split('/').reverse().join('_'))), m.data.swap_cost ?? 4])), 'materials')}
@@ -367,7 +366,7 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
   page({
     to: PAGES.armor, ...back(armorPage),
     body: `${head(armorPage)}
-${section('Tiers', html(armorPage, 'tiers') + table(['Tier', 'Which armor', 'Armor points of a piece'], [1, 2, 3, 4, 5].map(n => [ROMAN[n], n < 4 ? setNames(`slop_armor:found/${n}`) : `Only found: ${setNames('slop_armor:found/3')}`, n < 4 ? 'As usual' : `${number(worn.tiers[`tier_${n}_armor`])} more`])), 'tiers')}
+${section('Found armor', html(armorPage, 'found'), 'found')}
 ${section('Rarity', html(armorPage, 'rarity') + rarityTable(gear.armorRarities, worn.crafted_max_rarity), 'rarity')}
 ${section('Effects', html(armorPage, 'effects') + entries(armorEffects), 'effects')}
 ${worn.trims.enabled ? section('Trims', html(armorPage, 'trims') + trimTable + entries(patterns), 'trims') + section('Materials of trims', html(armorPage, 'trim_materials') + trimMaterials, 'trim-materials') : ''}
@@ -381,15 +380,15 @@ ${planned('armor')}`,
   const [forWeapons, forArmor] = [chances(others), chances(worn)];
   const best = c => (c ? `, ${words(c)} at most` : '');
   const inBag = bag => bag.find(line => line.startsWith('A weapon'))?.match(/[\d.]+%/)?.[0] ?? '';
-  const mobRows = TIERS.flatMap(tier => (facts.config.rewards[tier] || []).filter(x => x.weapon).map(x => [`${words(tier)}${isBoss(tier) ? ' bosses' : ' mobs'}`, percent(x.chance ?? 1), isBoss(tier) ? inBag(facts.bags[tier]) : '', tiersOf(x.weapon.tiers)]));
-  const bossRows = site.bosses.filter(b => !b.secret && weaponTiers(b.settings)).map(b => [`<a href="${link(b.to)}">${escape(b.name.split(',')[0])}</a>`, percent(facts.bossConfig.weapon_drop_percent / 100), inBag(b.bag), tiersOf([b.settings.weapon_min_tier, b.settings.weapon_max_tier])]);
+  const mobRows = TIERS.flatMap(tier => (facts.config.rewards[tier] || []).filter(x => x.weapon).map(x => [`${words(tier)}${isBoss(tier) ? ' bosses' : ' mobs'}`, percent(x.chance ?? 1), isBoss(tier) ? inBag(facts.bags[tier]) : '']));
+  const bossRows = site.bosses.filter(b => !b.secret && bossWeapon(b.settings)).map(b => [`<a href="${link(b.to)}">${escape(b.name.split(',')[0])}</a>`, percent(facts.bossConfig.weapon_drop_percent / 100), inBag(b.bag)]);
   const price = (count, tag) => `${count} ${escape(and(gear.tag('item', tag).map(words)))}`;
   page({
     to: PAGES.finding, ...back(findPage),
     body: `${head(findPage)}
 ${section('Any weapon or armor', html(findPage, 'rolls') + table(['Where it comes from', 'Weapons', 'Armor'], Object.entries(SOURCES).map(([id, name], i) => [name, percent(forWeapons[i]) + (id === 'crafted' ? best(others.crafted_max_rarity) : ''), percent(forArmor[i]) + (id === 'crafted' ? best(worn.crafted_max_rarity) : '')])), 'rolls')}
-${section('Our own weapons', html(findPage, 'weapons') + table(['Who drops it', 'How often', 'In each player’s bag', 'Tiers'], [...mobRows, ...bossRows]), 'weapons')}
-${section('Armor of tiers IV and V', html(findPage, 'strongest_armor') + table(['Where', 'How often'], [['With a weapon from a boss that gives tier V', percent(worn.tiers.boss_chance)], ...worn.tiers.deep_chests.map(c => [`Chests: ${escape(chestName(c))}`, percent(worn.tiers.deep_chest_chance)])]), 'strongest-armor')}
+${section('Our own weapons', html(findPage, 'weapons') + table(['Who drops it', 'How often', 'In each player’s bag'], [...mobRows, ...bossRows]), 'weapons')}
+${section('The strongest armor', html(findPage, 'strongest_armor') + table(['Where', 'How often'], [['With a weapon from the strongest bosses', percent(worn.found.boss_chance)], ...worn.found.deep_chests.map(c => [`Chests: ${escape(chestName(c))}`, percent(worn.found.deep_chest_chance)])]), 'strongest-armor')}
 ${section('Gems', html(findPage, 'gems') + table(['Chests', 'How often'], gemPlaces.map(c => [escape(c), percent(gear.gemChance)])), 'gems')}
 ${section('A new roll at the anvil', html(findPage, 'anvil') + table(['', 'Takes', 'Levels'], [['Weapons', price(ours.reroll_materials, 'slop_weapons:reroll_material'), ours.reroll_levels], ['Armor', price(worn.reroll_materials, 'slop_armor:reroll_material'), worn.reroll_levels]]), 'anvil')}
 ${planned('finding')}`,
@@ -415,7 +414,8 @@ ${section('Weapons in 3D', typeCards)}${planned()}`,
 /** Pixels a block where weapons stand beside a player. */
 const LINEUP = 110;
 const walk = (json, name) => name.split('.').reduce((v, k) => v?.[k], json);
-const tiersOf = ([low, high]) => (low === high ? ROMAN[low] : `${ROMAN[low]} to ${ROMAN[high]}`);
+/** The damage of a kind of the materials that it is found of, weakest first. */
+const usual = type => type.damage.filter(([m]) => (m.data.weight ?? 10) > 0).sort((a, b) => (a[0].data.level ?? 6) - (b[0].data.level ?? 6) || a[1] - b[1]);
 const chestName = id => words(id.replace(/^.*\//, ''));
 
 /** Finds a number in a data file by its path, or by its name alone if only one is called so. */

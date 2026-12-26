@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.test;
 
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.impl.Rework;
@@ -321,7 +322,11 @@ public final class EnchantmentGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void foundOnesAreEnchantedOnlyIfAsked(GameTestHelper helper) {
         LootRequest request =
-                new LootRequest(3, 3, Optional.empty(), Optional.empty(), Optional.empty());
+                new LootRequest(
+                        new ScoreRange(130, 165),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty());
         WeaponConfig before = WeaponConfig.file().get();
         helper.assertTrue(before.foundEnchantLevels() == 0, "On by default");
         var random = helper.getLevel().getRandom();

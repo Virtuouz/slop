@@ -79,7 +79,7 @@ It goes cold for {vulnerable_seconds} s and lets {some_share%} of the damage thr
 - Under a part, a gem or an effect, `{seconds}` is the number of that name in its data file. If there
   are several, write the path, such as `{actions.0.seconds}`. `{weapons.active_gems}` and
   `{armor.effects.fall_blocks}` are settings. An armor effect's strength is `{low}` to `{high}`. A
-  weapon effect's at tier III is `{low_3}` to `{high_3}` over all kinds, or `{sword.low_3}` on one.
+  weapon effect's on crafted netherite is the same over all kinds, or `{sword.low}` on one.
 - `**bold**`, `` `code` ``, `[a link](/mobs/creeper/)`, `### headings`, lists with `- ` and tables with
   `|` work. Nothing else does.
 
