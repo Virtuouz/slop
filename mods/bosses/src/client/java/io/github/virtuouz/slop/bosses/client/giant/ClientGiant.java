@@ -46,7 +46,9 @@ final class ClientGiant {
                         next.from(),
                         next.speed(),
                         next.ends(),
-                        next.floor());
+                        next.floor(),
+                        next.yaw(),
+                        next.pitch());
         behind = 0;
         dropMark();
     }

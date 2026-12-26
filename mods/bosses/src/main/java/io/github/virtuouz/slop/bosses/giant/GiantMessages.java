@@ -46,6 +46,8 @@ public final class GiantMessages {
             write(buf, motion.speed());
             write(buf, motion.ends());
             buf.writeFloat(motion.floor());
+            buf.writeFloat(motion.yaw());
+            buf.writeFloat(motion.pitch());
         }
 
         private static Moves read(RegistryFriendlyByteBuf buf) {
@@ -66,6 +68,8 @@ public final class GiantMessages {
                             read(buf, GiantStance.SIZE),
                             read(buf, GiantStance.SIZE),
                             read(buf, move.parts().size()),
+                            buf.readFloat(),
+                            buf.readFloat(),
                             buf.readFloat()));
         }
 

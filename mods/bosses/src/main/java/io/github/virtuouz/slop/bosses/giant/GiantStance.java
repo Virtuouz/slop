@@ -25,9 +25,11 @@ public final class GiantStance {
     static final int LIGHT = 9;
     static final int LIFE = 10;
     static final int GONE = 11;
+    // How far she has drawn back from the island.
+    static final int AWAY = 12;
     // Of each arm: the wrist, the way the hand is turned, where the elbow goes, how far it is shut:
     // 0 flat, 1 at ease, 2 a fist.
-    private static final int ARMS = 12;
+    private static final int ARMS = 13;
     static final int WRIST = 0;
     static final int HAND = 3;
     static final int ELBOW = 7;
@@ -54,13 +56,13 @@ public final class GiantStance {
         s.v[RAYS] = 1;
         s.v[LIGHT] = 1;
         s.v[LIFE] = 1;
-        return s.body(4, 0, 0).head(12, 0, 0).idleArm(0).idleArm(1);
+        return s.body(4, 0, 0).head(22, 0, 0).idleArm(0).idleArm(1);
     }
 
     GiantStance idleArm(int arm) {
-        return hand(arm, 80, 40, 44, 1)
-                .points(arm, -0.12F, -0.12F, -1, -0.1F, -1, 0.1F)
-                .elbow(arm, 1, 0.55F, 0);
+        return hand(arm, arm == 0 ? 86 : 92, 22, arm == 0 ? 64 : 53, 0.52F)
+                .points(arm, -0.25F, -0.08F, -1, -0.1F, -1, 0.15F)
+                .elbow(arm, 1, -0.31F, 0);
     }
 
     GiantStance copy() {
@@ -151,6 +153,14 @@ public final class GiantStance {
     /** How far her whole body is above its place, or below it before she has risen. */
     public float rise() {
         return v[RISE];
+    }
+
+    public float lean() {
+        return v[LEAN];
+    }
+
+    public float twist() {
+        return v[TWIST];
     }
 
     public float turn() {

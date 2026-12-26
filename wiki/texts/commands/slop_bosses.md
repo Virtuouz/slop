@@ -25,17 +25,17 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses doom left`: Hits her left hand once.
 - `slop_bosses doom right`: Hits her right hand once.
 - `slop_bosses doom beam`: Has her fire her beam.
-- `slop_bosses giant rise` (surprise): Brings up the giant. Where it is called is the middle of her island.
-- `slop_bosses giant raise east` (surprise): Has her raise the arm over the eastern side.
-- `slop_bosses giant raise west` (surprise): Has her raise the arm over the western side.
-- `slop_bosses giant slam east` (surprise): Has her fist come down on the eastern side.
-- `slop_bosses giant slam west` (surprise): Has her fist come down on the western side.
-- `slop_bosses giant sweep east` (surprise): Has her fingers rake the eastern side.
-- `slop_bosses giant sweep west` (surprise): Has her fingers rake the western side.
-- `slop_bosses giant hurt` (surprise): Has her wince.
-- `slop_bosses giant weak` (surprise): Has her sink onto the rim.
-- `slop_bosses giant death` (surprise): Has her die.
-- `slop_bosses giant rest` (surprise): Puts her at rest at once.
+- `slop_bosses giant rise` (surprise): The giant grips the rim and pulls herself up. Call it at the middle of her island.
+- `slop_bosses giant raise east` (surprise): She turns and raises her fist over the eastern side without striking.
+- `slop_bosses giant raise west` (surprise): She turns and raises her fist over the western side without striking.
+- `slop_bosses giant slam east` (surprise): Her fist hangs high and falls on the mark on the eastern side.
+- `slop_bosses giant slam west` (surprise): Her fist hangs high and falls on the mark on the western side.
+- `slop_bosses giant sweep east` (surprise): She rakes the eastern side from the far rim toward her.
+- `slop_bosses giant sweep west` (surprise): She rakes the western side from the far rim toward her.
+- `slop_bosses giant hurt` (surprise): She recoils without interrupting a blow.
+- `slop_bosses giant weak` (surprise): She catches herself on a forearm and bows her head.
+- `slop_bosses giant death` (surprise): She opens both arms and sinks away.
+- `slop_bosses giant rest` (surprise): She rests her fingers on the rim and watches a player.
 - `slop_bosses giant away` (surprise): Takes her away at once.
 - `slop_bosses lightning`: Has her strike this place with lightning. With a number she strikes it that often, and conducts with both hands.
 - `slop_bosses scene play`: Plays a [scene](/makers/scenes/).

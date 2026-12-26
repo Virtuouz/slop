@@ -247,10 +247,41 @@ public final class GiantBehavior extends BossBehavior {
             motion = motion.then(GiantMove.IDLE, motion.side(), new int[0], 0);
             told.clear();
         }
+        if (motion.move() == GiantMove.IDLE
+                && motion.age() >= GiantMoves.SETTLE
+                && boss.tickCount % BEAT == 0) {
+            watch(level);
+        }
         body = new GiantBody(GiantMoves.at(motion, 0));
         blows(boss, level);
         pushOut(boss, level);
         tell(boss, level);
+    }
+
+    /** Everyone sees her follow the same player, including on joining halfway through a turn. */
+    private void watch(ServerLevel level) {
+        Vec3 eyes = middle.add(0, 100, 160);
+        Vec3 target = middle;
+        double nearest = RANGE * RANGE;
+        for (ServerPlayer player : level.players()) {
+            double distance = player.distanceToSqr(middle);
+            if (player.isAlive() && !player.isSpectator() && distance < nearest) {
+                nearest = distance;
+                target = player.getEyePosition();
+            }
+        }
+        Vec3 to = target.subtract(eyes);
+        float yaw = (float) Math.clamp(Math.toDegrees(Math.atan2(-to.x, -to.z)), -32, 32);
+        float pitch =
+                (float)
+                        Math.clamp(
+                                Math.toDegrees(Math.atan2(-to.y, to.horizontalDistance())) - 4,
+                                6,
+                                46);
+        if (Math.abs(yaw - motion.yaw()) > 1 || Math.abs(pitch - motion.pitch()) > 1) {
+            motion = motion.watch(yaw, pitch);
+            told.clear();
+        }
     }
 
     /** Finds the ground of the island below, and comes up beside it. */
@@ -469,7 +500,7 @@ public final class GiantBehavior extends BossBehavior {
                 chain(length, boxes);
             }
         }
-        place(boxes, "head", body.chest.transformPosition(0, 533, -14, new Vector3f()), 46, 66);
+        place(boxes, "head", body.head.transformPosition(0, 20, -14, new Vector3f()), 46, 66);
         place(boxes, "torso", body.chest.transformPosition(0, 425, -6, new Vector3f()), 40, 62);
         return boxes;
     }

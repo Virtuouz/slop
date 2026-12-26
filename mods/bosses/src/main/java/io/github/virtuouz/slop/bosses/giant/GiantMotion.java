@@ -10,6 +10,8 @@ package io.github.virtuouz.slop.bosses.giant;
  * @param from the stance in which the move began, and how it changed then in a tick
  * @param ends when each part of the move is over, counted from its beginning
  * @param floor how much higher the ground lies where her hand comes down than in the middle
+ * @param yaw where she will look at rest, relative to the chest, in degrees
+ * @param pitch how far she will bow her head at rest
  */
 public record GiantMotion(
         GiantMove move,
@@ -20,7 +22,9 @@ public record GiantMotion(
         float[] from,
         float[] speed,
         float[] ends,
-        float floor) {
+        float floor,
+        float yaw,
+        float pitch) {
     // A game that is out of step goes this much slower or faster until it is right.
     private static final float MOST = 0.5F;
 
@@ -36,22 +40,21 @@ public record GiantMotion(
     public static GiantMotion below() {
         float[] none = new float[GiantStance.SIZE];
         return new GiantMotion(
-                GiantMove.IDLE, 0, 0, 0, -1, GiantMoves.below().v, none, new float[0], 0);
+                GiantMove.IDLE, 0, 0, 0, -1, GiantMoves.below().v, none, new float[0], 0, 0, 22);
     }
 
     /** At rest beside the island. */
     public static GiantMotion resting() {
         float[] none = new float[GiantStance.SIZE];
         return new GiantMotion(
-                GiantMove.IDLE, 0, 0, 0, -1, GiantStance.idle().v, none, new float[0], 0);
+                GiantMove.IDLE, 0, 0, 0, -1, GiantStance.idle().v, none, new float[0], 0, 0, 22);
     }
 
     /** What follows it when another move begins now, without a jerk. */
     public GiantMotion then(GiantMove next, int arm, int[] lengths, float ground) {
         // Her breath is added to both, so it has no part in what she sets out from.
-        GiantMotion calm = new GiantMotion(move, side, age, 0, -1, from, speed, ends, floor);
-        float[] now = GiantMoves.bare(calm, 0).v;
-        float[] before = GiantMoves.bare(calm, -1).v;
+        float[] now = GiantMoves.bare(this, 0).v;
+        float[] before = GiantMoves.bare(this, -1).v;
         float[] change = new float[now.length];
         for (int i = 0; i < now.length; i++) {
             change[i] = age < 1 ? speed[i] : now[i] - before[i];
@@ -62,18 +65,35 @@ public record GiantMotion(
             sum += Math.max(1, lengths[i]);
             times[i] = sum;
         }
-        return new GiantMotion(next, arm, 0, clock, hurtAge, now, change, times, ground);
+        return new GiantMotion(next, arm, 0, clock, hurtAge, now, change, times, ground, 0, 22);
+    }
+
+    /** Turn toward a player while at rest. */
+    GiantMotion watch(float turn, float look) {
+        GiantMotion idle = then(GiantMove.IDLE, side, new int[0], 0);
+        return new GiantMotion(
+                GiantMove.IDLE,
+                side,
+                0,
+                clock,
+                hurtAge,
+                idle.from,
+                idle.speed,
+                idle.ends,
+                0,
+                turn,
+                look);
     }
 
     /** The same, this many ticks later. */
     public GiantMotion later(float ticks) {
         float hurt = hurtAge < 0 ? -1 : hurtAge + ticks;
         return new GiantMotion(
-                move, side, age + ticks, clock + ticks, hurt, from, speed, ends, floor);
+                move, side, age + ticks, clock + ticks, hurt, from, speed, ends, floor, yaw, pitch);
     }
 
     public GiantMotion hit() {
-        return new GiantMotion(move, side, age, clock, 0, from, speed, ends, floor);
+        return new GiantMotion(move, side, age, clock, 0, from, speed, ends, floor, yaw, pitch);
     }
 
     /** Whether the move is over. Idling never is. */

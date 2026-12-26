@@ -440,22 +440,27 @@ commands mean the nearest one:
 
 | `/slop_bosses giant …` | |
 | --- | --- |
-| `rise` | She comes up. **Where it is called is the middle of the island**, such as `execute in minecraft:the_end positioned 0 64 0 run …` |
-| `raise east`, `raise west` | Raises an arm |
-| `slam east`, `slam west` | Her fist comes down across that side |
-| `sweep east`, `sweep west` | Her fingers rake that side, from its far rim to her |
-| `hurt`, `weak`, `death` | She winces, sinks onto the rim, or dies |
-| `rest`, `away` | At rest at once, or gone at once |
+| `rise` | Her head appears first. She grips the rim and pulls herself up. **Call it at the middle of the island** with `execute in minecraft:the_end positioned 0 64 0 run …` |
+| `rest` | At rest at once. Her chest rises and falls, her fingers stir on the rim and her gaze follows a player |
+| `raise east`, `raise west` | She turns to that side, lifts a fist, holds it high and lets it down without striking |
+| `slam east`, `slam west` | After the same lift her fist falls on that side. Her shoulders and head recoil |
+| `sweep east`, `sweep west` | She reaches across that side and drags her fingers from the far rim toward her |
+| `hurt` | She draws back a shoulder and winces. A blow in progress still lands on its mark |
+| `weak` | She catches herself on one forearm and bows her head, breathing hard |
+| `death` | She opens both arms, then sinks away from the island |
+| `away` | Gone at once |
 
 - **Everyone in the End sees her**, whatever their view distance, behind towers and ground as she should be,
   and without fog.
-- **Where a blow lands is marked for 5 seconds or more.** Night sky with a golden border kills or hurts badly. The
-  violet shimmer around it is the shock of the fist, which only reaches who stands on the ground: jump. Even
+- **With the default timings you have 6.3 seconds (126 ticks)** from the mark appearing until the fist
+  lands or the sweep begins. The mark stays through the 44 ticks of the sweep.
+  Night sky with a golden border kills or hurts badly. Jump to avoid the violet shock around the fist.
+  It reaches only those on the ground. Even
   from its worst place one gets out of the golden border at a walk, without sprinting, as long as no gap in the
   island is in the way.
 - Her hands, wrists and forearms can be hit, and all count as her. Nobody can stand in them or is carried off:
   they push aside, toward the middle of the island, and leave alone who has no room there.
-- She doesn't break blocks. Her arms pass over the towers of a side at rest, not through them.
+- She doesn't break blocks. Her arms pass beside or above the towers.
 
 Her numbers are in [`celophane.json`](src/main/resources/data/slop_bosses/giant/celophane.json), which a data pack
 can replace: under `moves` how many ticks each part of a move takes, then the `damage` of `fist`, `shock` and
@@ -468,7 +473,26 @@ plain way. The game switches to it by itself if hers fails.
 For developers: `GiantEvents.RAISED` tells when a fist goes up, on which side, where its middle will land and in
 how many ticks, and `GiantEvents.STRUCK` when it has landed. `GiantBehavior.start(boss, move, side)` starts a move.
 Server and game work out the same body from the same few numbers (`GiantMoves`), so hitboxes are where she is seen.
+At rest the server picks the living player nearest the middle within 224 blocks, skipping spectators.
+Everyone sees her turn toward that player over 50 ticks. Her rings and hair drift behind her turns.
 The model comes from `art/scripts/celophane_giant.mjs`.
+
+With the default timings, `GiantMoveGameTest` checks the change in velocity between ticks, including
+changes of direction. The limits are 2.5 blocks per tick squared for each arm joint and the knuckles,
+and 3.5 for the head. During the 12 ticks of the fall and at impact the striking elbow, wrist and
+knuckles can reach 10. The elbow bends from 10 to 145 degrees from straight and the wrist up to 60.
+
+[The BossShots script](art/giant.shots) films every move from outside and through a player's eyes on
+the island, including both east and west for each move with a side. Run it from the repository root
+with the default timings.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots="@$PWD/mods/bosses/art/giant.shots"
+```
+
+The 22 clips are PNG sequences under `testbed/run/shots/film/`, with names ending in `_outside`
+and `_eyes`. Play them at 60 frames per second. The script slows the game to five ticks a second
+for capture. Each tick gives three frames.
 
 ## Arena reset
 

@@ -32,6 +32,8 @@ public final class GiantBody {
     public final GiantStance stance;
     public final Matrix4f body;
     public final Matrix4f chest;
+    public final Matrix4f neck;
+    public final Matrix4f head;
     public final Vector3f[] shoulder = new Vector3f[2];
     public final Vector3f[] elbow = new Vector3f[2];
     public final Vector3f[] wrist = new Vector3f[2];
@@ -45,7 +47,7 @@ public final class GiantBody {
         float lean = (float) Math.toRadians(v[GiantStance.LEAN]);
         body =
                 new Matrix4f()
-                        .translation(0, v[GiantStance.RISE] - GROUND, AWAY)
+                        .translation(0, v[GiantStance.RISE] - GROUND, AWAY + v[GiantStance.AWAY])
                         .translate(0, BEND, 0)
                         .rotateX(-lean * 0.6F)
                         .rotateZ((float) Math.toRadians(-v[GiantStance.SIDE] * 0.6F))
@@ -57,6 +59,16 @@ public final class GiantBody {
                         .rotateX(-lean * 0.4F)
                         .rotateZ((float) Math.toRadians(-v[GiantStance.SIDE] * 0.4F))
                         .translate(-CHEST.x, -CHEST.y, -CHEST.z);
+        // The neck and head pivots in the mesh. The head box turns with her face.
+        float look = (float) Math.toRadians(-stance.look());
+        float turn = (float) Math.toRadians(stance.turn());
+        neck = new Matrix4f(chest).translate(0, 480, 0).rotateX(look * 0.3F).rotateY(turn * 0.3F);
+        head =
+                new Matrix4f(neck)
+                        .translate(0, 33, 0)
+                        .rotateY(turn * 0.7F)
+                        .rotateX(look * 0.7F)
+                        .rotateZ((float) Math.toRadians(stance.tilt()));
         for (int arm = 0; arm < 2; arm++) {
             reach(arm);
         }
@@ -73,10 +85,8 @@ public final class GiantBody {
         to.sub(from, way);
         float far = way.length();
         way.div(far);
-        // What is out of reach she reaches for with a straight arm, and never quite straight.
-        float most = (UPPER + FORE) * 0.997F;
-        float least = FORE - UPPER + 12;
-        float length = Math.clamp(far, least, most);
+        // At these lengths the elbow bends between 10 and 145 degrees from straight.
+        float length = Math.clamp(far, 66, 206);
         to = way.mul(length, new Vector3f()).add(from);
         Vector3f out = stance.elbow(arm);
         out.sub(way.mul(out.dot(way), new Vector3f()));
@@ -89,11 +99,30 @@ public final class GiantBody {
         shoulder[arm] = from;
         elbow[arm] = way.mul(along, new Vector3f()).add(out.mul(aside, new Vector3f())).add(from);
         wrist[arm] = to;
-        hand[arm] = stance.turned(arm);
+        hand[arm] = wristTurn(stance.turned(arm), elbow[arm], to);
         Vector3f thumb = hand[arm].transform(new Vector3f(1, 0, 0));
         Vector3f back = hand[arm].transform(new Vector3f(0, 0, 1));
         fore[arm] = along(elbow[arm], to, thumb, back);
-        upper[arm] = along(from, elbow[arm], thumb, back);
+        // Give the upper arm a hinge. The roll of the palm belongs to the forearm.
+        Vector3f y = from.sub(elbow[arm], new Vector3f()).normalize();
+        Vector3f x = y.cross(elbow[arm].sub(to, new Vector3f()), new Vector3f()).normalize();
+        upper[arm] =
+                new Quaternionf().setFromNormalized(new Matrix3f(x, y, x.cross(y, new Vector3f())));
+    }
+
+    /** Keep the roll of her palm, but bend at most 60 degrees from the forearm. */
+    private static Quaternionf wristTurn(Quaternionf turn, Vector3f elbow, Vector3f wrist) {
+        Vector3f along = wrist.sub(elbow, new Vector3f()).normalize();
+        Vector3f fingers = turn.transform(new Vector3f(0, -1, 0));
+        if (fingers.dot(along) < 0.5F) {
+            Vector3f axis = fingers.cross(along, new Vector3f());
+            if (axis.lengthSquared() < 1e-6F) {
+                turn.transform(axis.set(1, 0, 0));
+            }
+            float excess = fingers.angle(along) - (float) Math.toRadians(60);
+            turn.premul(new Quaternionf().fromAxisAngleRad(axis.normalize(), excess));
+        }
+        return turn;
     }
 
     /** A length of arm that hangs down in the model, turned like the hand as far as it can be. */

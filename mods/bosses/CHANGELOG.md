@@ -7,6 +7,10 @@ Frater 474 and Bula have their models.
 - For what is to come: Celophane's last form, a giant beside the End's island, with `/slop_bosses giant`. No
   fight leads there yet. New setting `simple_giant` for each player, if she looks wrong with another mod's
   renderer. Players need the same version as the server.
+- The giant pulls herself up by the rim and follows players with her eyes. Like a conductor she turns
+  before she lifts a hand, balancing with the other. Her fist hangs high before it falls, her fingers
+  rake the ground and a hit makes her recoil. When weak she rests on a forearm. At death she opens
+  both arms and sinks away. Both blows keep their marks and their 6.3 seconds of warning.
 - `weapon_score` in the settings says how good a boss's weapon is, in place of `weapon_min_tier` and
   `weapon_max_tier`. Your file is moved over (version 3). Needs Slop Core 0.34.0.
 - For what is to come: a boss can have several lives and change its form in the middle of a fight, all of it in

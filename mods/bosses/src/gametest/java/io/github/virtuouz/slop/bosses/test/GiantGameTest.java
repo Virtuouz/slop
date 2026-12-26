@@ -299,6 +299,32 @@ public final class GiantGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 120)
+    public void herGazeFollowsThePlayerAtRest(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 4028);
+        ServerPlayer player = scene.player(-20, 0);
+        Boss boss = giant(scene);
+        scene.after(3, () -> giants(boss).rest(boss));
+        scene.after(
+                20,
+                () -> {
+                    GiantMotion told = last(player, boss).motion();
+                    scene.check(told.yaw() < -8 && told.yaw() > -15, "Looks toward the player");
+                    scene.move(player, scene.spot(20, 14));
+                });
+        scene.after(
+                85,
+                () -> {
+                    GiantMotion told = last(player, boss).motion();
+                    GiantMotion now = giants(boss).motion();
+                    scene.check(told.yaw() < -20, "Turns farther east");
+                    GiantBody seen = new GiantBody(GiantMoves.at(told, now.age() - told.age()));
+                    GiantBody here = new GiantBody(GiantMoves.at(now, 0));
+                    scene.check(seen.head.equals(here.head, 0.001F), "The same turn on both sides");
+                    scene.end();
+                });
+    }
+
     private static GiantMessages.Moves last(ServerPlayer player, Boss boss) {
         return (GiantMessages.Moves)
                 heard(player, boss).stream()

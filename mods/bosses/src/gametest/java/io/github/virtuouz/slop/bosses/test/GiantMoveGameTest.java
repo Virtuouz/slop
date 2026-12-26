@@ -242,6 +242,176 @@ public final class GiantMoveGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    /** Check the actual joint frames, including the arm that takes her weight. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void herElbowsHingeAndHerWristsFollow(GameTestHelper helper) {
+        for (GiantMove move : GiantMove.values()) {
+            for (int side = 0; side < 2; side++) {
+                GiantMotion motion = begin(move, side);
+                for (float age = 0; age <= length(motion); age += 0.5F) {
+                    GiantBody pose = body(motion, age);
+                    for (int arm = 0; arm < 2; arm++) {
+                        Vector3f fore =
+                                pose.wrist[arm].sub(pose.elbow[arm], new Vector3f()).normalize();
+                        Vector3f palm = pose.hand[arm].transform(new Vector3f(0, -1, 0));
+                        double wrist = Math.toDegrees(fore.angle(palm));
+                        pose.upper[arm].transformInverse(fore);
+                        double elbow = Math.toDegrees(Math.atan2(-fore.z, -fore.y));
+                        String what = move + " " + side + " at " + age + " arm " + arm;
+                        helper.assertTrue(
+                                Math.abs(fore.x) < 0.001 && elbow >= 10 && elbow <= 145,
+                                what + " elbow " + elbow);
+                        helper.assertTrue(wrist <= 60.01, what + " wrist " + wrist);
+                    }
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Change of velocity, including a change of direction, in blocks per tick squared. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void sheDoesNotJoltBetweenTicks(GameTestHelper helper) {
+        for (GiantMove move : GiantMove.values()) {
+            for (int side = 0; side < 2; side++) {
+                checkSpeed(helper, begin(move, side));
+                if (move == GiantMove.IDLE) {
+                    checkSpeed(helper, begin(move, side).hit());
+                }
+                if (move == GiantMove.SLAM || move == GiantMove.SWEEP) {
+                    for (int floor : new int[] {-14, 14}) {
+                        checkSpeed(
+                                helper,
+                                GiantMotion.resting()
+                                        .then(move, side, GiantNumbers.get().lengths(move), floor));
+                    }
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void checkSpeed(GameTestHelper helper, GiantMotion motion) {
+        GiantBody before = body(motion, 0);
+        GiantBody now = body(motion, 1);
+        for (int age = 1; age < length(motion); age++) {
+            GiantBody next = body(motion, age + 1);
+            boolean falling =
+                    motion.move() == GiantMove.SLAM
+                            && age >= motion.begins(GiantMove.SLAM.part("fall"))
+                            && age <= motion.warnsUntil();
+            String what = motion.move() + " " + motion.side() + " at " + age;
+            checkChange(helper, what + " head", head(before), head(now), head(next), 3.5F);
+            for (int arm = 0; arm < 2; arm++) {
+                float limit = falling && arm == motion.side() ? 10 : 2.5F;
+                checkChange(
+                        helper,
+                        what + " shoulder",
+                        before.shoulder[arm],
+                        now.shoulder[arm],
+                        next.shoulder[arm],
+                        2.5F);
+                checkChange(
+                        helper,
+                        what + " elbow",
+                        before.elbow[arm],
+                        now.elbow[arm],
+                        next.elbow[arm],
+                        limit);
+                checkChange(
+                        helper,
+                        what + " wrist",
+                        before.wrist[arm],
+                        now.wrist[arm],
+                        next.wrist[arm],
+                        limit);
+                checkChange(
+                        helper,
+                        what + " knuckles",
+                        before.onHand(arm, 0, GiantBody.PALM, 0),
+                        now.onHand(arm, 0, GiantBody.PALM, 0),
+                        next.onHand(arm, 0, GiantBody.PALM, 0),
+                        limit);
+            }
+            before = now;
+            now = next;
+        }
+    }
+
+    private static Vector3f head(GiantBody pose) {
+        return pose.head.transformPosition(new Vector3f(0, 20, -14));
+    }
+
+    private static void checkChange(
+            GameTestHelper helper,
+            String what,
+            Vector3f before,
+            Vector3f now,
+            Vector3f next,
+            float limit) {
+        Vector3f incoming = now.sub(before, new Vector3f());
+        Vector3f outgoing = next.sub(now, new Vector3f());
+        float change = incoming.distance(outgoing);
+        helper.assertTrue(change <= limit, what + " changes velocity by " + change);
+    }
+
+    /** Compare with the same breath so that swaying at rest can't pass for a wind-up. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void sheLooksBeforeLiftingHerArm(GameTestHelper helper) {
+        for (GiantMove move : List.of(GiantMove.RAISE, GiantMove.SLAM, GiantMove.SWEEP)) {
+            for (int side = 0; side < 2; side++) {
+                GiantMotion motion = begin(move, side);
+                float length = motion.ends()[0];
+                float way = side == 0 ? 1 : -1;
+                String what = move + " " + side;
+                GiantMotion idle = GiantMotion.resting();
+                GiantBody turn = body(motion, length * 0.17F);
+                GiantBody still = body(idle, length * 0.17F);
+                helper.assertTrue(
+                        (still.stance.twist() - turn.stance.twist()) * way > 6
+                                && (still.stance.turn() - turn.stance.turn()) * way > 8,
+                        what + " hasn't sighted the strip");
+                helper.assertTrue(
+                        turn.wrist[side].distance(still.wrist[side]) < 0.1F
+                                && turn.elbow[side].distance(still.elbow[side]) < 7,
+                        what + " arm already moving");
+                GiantBody lift = body(motion, length * 0.6F);
+                helper.assertTrue(
+                        lift.wrist[side].y > turn.wrist[side].y + 25
+                                && lift.wrist[1 - side].distance(turn.wrist[1 - side]) > 4,
+                        what + " missing lift or counterbalance");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
+    public void aClosedFistFallsAndTheFingersDrag(GameTestHelper helper) {
+        for (int side = 0; side < 2; side++) {
+            GiantMotion slam = begin(GiantMove.SLAM, side);
+            GiantMotion sweep = begin(GiantMove.SWEEP, side);
+            int fall = (int) slam.begins(GiantMove.SLAM.part("fall"));
+            int rake = (int) sweep.begins(GiantMove.SWEEP.part("sweep"));
+            helper.assertTrue(slam.warnsUntil() == 126 && rake == 126, "The warnings changed");
+            for (int age = fall - 20; age <= slam.warnsUntil(); age++) {
+                helper.assertTrue(body(slam, age).fist(side) > 0.99F, "Open at " + age);
+            }
+            float last = Float.NEGATIVE_INFINITY;
+            int low = 0;
+            for (int age = rake; age < sweep.warnsUntil(); age++) {
+                GiantReach.Length fingers = GiantReach.arm(body(sweep, age), side).getLast();
+                Vector3f tip = fingers.to();
+                if (tip.y <= 2) {
+                    helper.assertTrue(tip.z > last, "Fingers reverse at " + age);
+                    last = tip.z;
+                    low++;
+                }
+            }
+            helper.assertTrue(low >= 30 && last > 60, "She lifts before raking the strip");
+        }
+        helper.succeed();
+    }
+
     /** What is near has the very depth the game gives it, and what is far lies behind that. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses")
     public void sheHasTheDepthOfTheGround(GameTestHelper helper) {

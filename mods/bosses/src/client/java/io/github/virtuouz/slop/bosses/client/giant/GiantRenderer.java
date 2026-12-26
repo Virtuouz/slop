@@ -99,7 +99,8 @@ final class GiantRenderer {
             return;
         }
         float clock = motion.clock() + ahead;
-        Matrix4f[] pose = mesh.bones().pose(new GiantBody(stance), clock);
+        Matrix4f[] pose =
+                mesh.bones().pose(new GiantBody(stance), GiantMoves.at(motion, ahead - 6), clock);
         Vector3f to = giant.middle.subtract(camera).toVector3f();
         for (Matrix4f bone : pose) {
             bone.translateLocal(to.x, to.y, to.z);
