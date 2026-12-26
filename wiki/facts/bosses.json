@@ -104,6 +104,42 @@
           "scale": 1.0,
           "stages": [],
           "dying": []
+        },
+        "arm_cosmos": {
+          "model": "celophane_cosmos_arm",
+          "texture": "celophane_cosmos",
+          "animations": "celophane_cosmos_arm",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
+        },
+        "arm_veil": {
+          "model": "celophane_veil_arm",
+          "texture": "celophane_veil",
+          "animations": "celophane_veil_arm",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
+        },
+        "cosmos": {
+          "model": "celophane_cosmos",
+          "texture": "celophane_cosmos",
+          "animations": "celophane_cosmos",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
+        },
+        "veil": {
+          "model": "celophane_veil",
+          "texture": "celophane_veil",
+          "animations": "celophane_veil",
+          "viewer_skin": false,
+          "scale": 1.0,
+          "stages": [],
+          "dying": []
         }
       }
     },

@@ -84,9 +84,8 @@ const LIFT={
  scoop:{arm:[.92,-.26,-.3],fore:[.74,.02,-.67],hand:[.6,.12,-.79],palm:[-.3,.95,0],curl:.34,first:.26,spread:.45,lift:.8},
  up:{arm:[.86,.34,-.38],fore:[.32,.9,-.34],hand:[.15,.96,-.24],palm:[0,.3,-1],curl:.14,first:.1,spread:.5,lift:.85}};
 
-export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,kit:{STAND,arm,put}}){
- const SIDES=[[-1,'left'],[1,'right']];
- const RINGS=['ring1','ring2','ring3'];
+export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,kit:{STAND,arm,put},style,RINGS}){
+ const SIDES=[[-1,'left'],[1,'right']],Q={...LIFT,...style?.lift};
  const L=4,TAU=Math.PI*2,S=(t,a,b)=>ease((t-a)/(b-a));
  /** Every bone of the two lights: hidden, or each ball at its size. */
  const balls=n=>['light_'+n,...[1,2,3,4].map(h=>`extra_light${h}_${n}`)];
@@ -99,11 +98,12 @@ export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,k
   // toward the hole, and toward the hand that still casts
   R(now,'torso',[(-4-4*strain+br)*w,-5*lean,-7*lean+.3*tr]);R(now,'hips',[0,0,-2.5*lean]);R(now,'neck',[(5-3*strain)*w,0,-3*lean]);
   R(now,'head',[(12+1.2*br)*w-4*strain,-4*lean,-5*lean+.5*tr]);mv_(now,'float',[5*lean,(4+2*br)*w-3*strain,-3*w]);
+  style?.cast(now,{w,lean,k},{R,sc});
   for(const[s,n]of SIDES){const q=h[n],A=ARM[n],fall=Array.isArray(q.fall)?q.fall:[q.fall,q.fall,q.fall],live=q.up*(1-Math.min(1,fall[0])),dir=(up,down,i)=>unit(lerp(up,down,fall[i]));
-   const pull=br*.02+strain*.08,sh=tr*.008;
-   if(q.up>0){set(now,'arm_'+n,frame(dir([s*.86,.34+pull*.6,-.38-pull],[s*.2,-.97,.06],0),[0,0,-1]),q.up);
-    set(now,'forearm_'+n,frame(dir([s*(.3+sh),.9,-.34-pull],[s*.07,-1,-.14],1),[0,0,-1]),q.up);
-    set(now,'hand_'+n,frame(dir([s*(.14+sh),.96,-.24-pull],[-s*.08,-1,-.04],2),unit(lerp([0,.3,-1],[-s,0,-.4],Math.min(1,fall[2])))),q.up);
+   const pull=br*.02+strain*.08,sh=tr*.008,[hx,hy,hz]=style?.hold(k,s)??[0,0,0];
+   if(q.up>0){set(now,'arm_'+n,frame(dir([s*(.86+hx*.6),.34+pull*.6+hy,-.38-pull+hz*.6],[s*.2,-.97,.06],0),[0,0,-1]),q.up);
+    set(now,'forearm_'+n,frame(dir([s*(.3+sh+hx),.9,-.34-pull+hz],[s*.07,-1,-.14],1),[0,0,-1]),q.up);
+    set(now,'hand_'+n,frame(dir([s*(.14+sh+hx*1.5),.96,-.24-pull+hz*1.5],[-s*.08,-1,-.04],2),unit(lerp([0,.3,-1],[-s,0,-.4],Math.min(1,fall[2])))),q.up);
     fingers(now,n,(F,i,j)=>add(mul(sub(F.flat[j],F.rest[j]),live),F.names.length==2?[0,0,0]:[[5,11,12][j]*(live*(1+strain))+[8,14,12][j]*Math.min(1,fall[2]),0,0]));
     const sleeve=CHAINS.find(c=>c.bones[0]=='drape_'+n);m.pose=now;set(now,'drape_'+n,turn(sleeve.v[0],[s*.3,-1,.3]),q.up*(1-Math.min(1,fall[1])))}
    mv_(now,'shoulder_'+n,[0,2.2*live,0]);R(now,'shoulder_'+n,[0,0,s*4*live]);
@@ -132,13 +132,13 @@ export function doomClips({m,ARM,CHAINS,set,R,mv_,sc,fingers,clip,bowPose,open,k
 
  // ---- the raise. The light grows once the hands are up
  {const begin=at=>[[0,'home'],[at,'home',0]];
- const way={right:arm('right',[...begin(.1),[.6,'sink'],[1.02,'low'],[1.5,LIFT.heft],[2.1,LIFT.bearUp],[2.75,LIFT.up,0],[RAISE,LIFT.up]]),
-  left:arm('left',[...begin(.3),[.92,'sink'],[1.3,LIFT.sweep],[1.8,LIFT.scoop],[2.35,LIFT.bearUp],[2.95,LIFT.up,0],[RAISE+.1,LIFT.up]])};
+ const way={right:arm('right',[...begin(.1),[.6,'sink'],[1.02,'low'],[1.5,Q.heft],[2.1,Q.bearUp],[2.75,Q.up,0],[RAISE,Q.up]]),
+  left:arm('left',[...begin(.3),[.92,'sink'],[1.3,Q.sweep],[1.8,Q.scoop],[2.35,Q.bearUp],[2.95,Q.up,0],[RAISE+.1,Q.up]])};
  // while the one hand is ahead she turns a little after it
  const sway=path([[0,[0]],[.7,[-.35]],[1.7,[.7]],[2.4,[.25]],[RAISE,[0]]]);
  out.doom_start=clip(m,RAISE,'hold',t=>{const q={up:S(t,.35,2.8),light:S(t,1.3,RAISE)},now=cast({left:hand(q),right:hand({...q,light:S(t,1.05,2.8)})},0),w=sway(t)[0],late=sway(t-.15)[0],down=S(t,.1,.9)*(1-S(t,.9,2));
   // first she looks down to what she is about to lift
-  R(now,'hips',[0,-2*w,0]);R(now,'torso',[0,-5*w,-2*late]);R(now,'neck',[-4*down,-3*late,0]);R(now,'head',[-5*down,-4*sway(t-.25)[0],0]);
+  R(now,'hips',[0,-2*w,0]);R(now,'torso',[0,-5*w,-2*late]);R(now,'neck',[-4*down,-3*late,0]);R(now,'head',[-5*down,-4*sway(t-.25)[0],0]);style?.raise(now,w,late,{R});
   const free=structuredClone(now);for(const[s,n]of SIDES){for(const b of[...['shoulder_','arm_','forearm_','hand_','drape_'].map(b=>b+n),...ARM[n].fingers.flatMap(F=>F.names)])free[b]=structuredClone(STAND[b]??{});put(free,s,n,way[n](t),way[n](t-.14))}
   return mix(free,now,S(t,2.1,RAISE))},30)}
 

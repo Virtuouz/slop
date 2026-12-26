@@ -2,6 +2,8 @@
   "about": "What film.py knows by name. Every setting is explained in docs/animation.md.",
   "bosses": {
     "celophane": { "height": 40, "stand": 26 },
+    "celophane_veil": { "height": 40, "stand": 34, "spawn": "slop_bosses spawn celophane ~ ~ ~", "setup": ["slop_bosses look veil"] },
+    "celophane_cosmos": { "height": 40, "stand": 34, "spawn": "slop_bosses spawn celophane ~ ~ ~", "setup": ["slop_bosses look cosmos"] },
     "morwenna": { "height": 7, "stand": 9 },
     "aveline": { "height": 4, "stand": 7 },
     "ondine": { "height": 6.5, "stand": 9 },
@@ -64,6 +66,18 @@
     }
   },
   "moves": {
+    "celophane_veil_lightning": {"boss": "celophane_veil", "time": "night", "start": {"0": ["slop_bosses lightning {ahead 28 right 14}", "slop_bosses lightning {ahead 28 left 14}", "slop_bosses lightning {ahead 22}"]}, "ticks": 170},
+    "celophane_veil_single": {"boss": "celophane_veil", "time": "night", "start": {"0": ["slop_bosses lightning {ahead 26 right 15}"]}, "ticks": 100},
+    "celophane_veil_doom": {"boss": "celophane_veil", "time": "night", "config": ["slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0,\"height\":100,\"distance\":100}}"], "start": {"0": ["slop_bosses doom start"], "100": ["slop_bosses doom left", "slop_bosses doom left", "slop_bosses doom left", "slop_bosses doom left"], "116": ["slop_bosses doom left"]}, "ticks": 210, "end": ["slop_bosses doom stop"]},
+    "celophane_veil_beam": {"boss": "celophane_veil", "time": "night", "start": {"4": ["slop_bosses play beam_charge"], "99": ["slop_bosses play beam_fire true"], "139": ["slop_bosses play beam_end"]}, "ticks": 210},
+    "celophane_veil_weak": {"boss": "celophane_veil", "time": "night", "start": {"4": ["slop_bosses weak"]}, "ticks": 190},
+    "celophane_veil_false_death": {"boss": "celophane_veil", "time": "night", "start": {"4": ["slop_bosses play false_death true"]}, "ticks": 140, "end": ["slop_bosses play idle true"]},
+    "celophane_cosmos_lightning": {"boss": "celophane_cosmos", "time": "night", "start": {"0": ["slop_bosses lightning {ahead 28 right 14}", "slop_bosses lightning {ahead 28 left 14}", "slop_bosses lightning {ahead 22}"]}, "ticks": 170},
+    "celophane_cosmos_single": {"boss": "celophane_cosmos", "time": "night", "start": {"0": ["slop_bosses lightning {ahead 26 right 15}"]}, "ticks": 100},
+    "celophane_cosmos_doom": {"boss": "celophane_cosmos", "time": "night", "config": ["slop_bosses {\"lightning\":{\"pause_seconds\":0},\"doom\":{\"beam_seconds\":0,\"height\":100,\"distance\":100}}"], "start": {"0": ["slop_bosses doom start"], "100": ["slop_bosses doom left", "slop_bosses doom left", "slop_bosses doom left", "slop_bosses doom left"], "116": ["slop_bosses doom left"]}, "ticks": 210, "end": ["slop_bosses doom stop"]},
+    "celophane_cosmos_beam": {"boss": "celophane_cosmos", "time": "night", "start": {"4": ["slop_bosses play beam_charge"], "99": ["slop_bosses play beam_fire true"], "139": ["slop_bosses play beam_end"]}, "ticks": 210},
+    "celophane_cosmos_weak": {"boss": "celophane_cosmos", "time": "night", "start": {"4": ["slop_bosses weak"]}, "ticks": 190},
+    "celophane_cosmos_false_death": {"boss": "celophane_cosmos", "time": "night", "start": {"4": ["slop_bosses play false_death true"]}, "ticks": 140, "end": ["slop_bosses play idle true"]},
     "celophane_point_left": {
       "boss": "celophane",
       "time": "night",

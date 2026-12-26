@@ -20,7 +20,7 @@ const STATES = { done: 'Done', work: 'In work', planned: 'Planned', ready: 'Next
 // The code that draws the pictures: when it changes, all are drawn again.
 const DRAWING = ['draw.mjs', 'png.mjs', '../site/model.js', '../site/weapon.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join();
 // Looks of bosses that no player meets and that the wiki doesn't tell of either.
-const KEPT = new Set(['bula pristine']);
+const KEPT = new Set(['bula pristine', 'celophane veil', 'celophane cosmos', 'celophane arm_veil', 'celophane arm_cosmos']);
 const COMMON = ['state', 'issues', 'label', 'spoiler', 'color'];
 
 /**
