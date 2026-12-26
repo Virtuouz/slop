@@ -19,6 +19,7 @@ final class Forearm {
     static final double TILTS = 28;
 
     private static final int TRIES = 9;
+    private static final double LET_GO = 0.01;
     // How much it counts that a movement begins with the arm of the stance.
     private static final double STANCE = 200;
 
@@ -65,6 +66,19 @@ final class Forearm {
             double time = around.time(i);
             Vector3f blade = Around.pointing(weapon, time);
             tilts[i] = tilt(seen.bad(poses.apply(time)), around.at(i, blade), blade);
+        }
+    }
+
+    /**
+     * Keeps a hand that has let go of a weapon for two apart from one that never had it: what it
+     * holds decides how its arm is worked out, which mustn't change during a movement.
+     *
+     * @param like a pose of the same movement
+     */
+    static void keepHold(double[] pose, double[] like) {
+        int at = Channel.HOLD.at() + 2;
+        if (like[at] > 0) {
+            pose[at] = Math.max(pose[at], LET_GO);
         }
     }
 

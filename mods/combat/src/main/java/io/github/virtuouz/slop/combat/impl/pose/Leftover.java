@@ -21,6 +21,8 @@ final class Leftover {
     private static final double PLACE = 5;
     private static final double BLADE = 1;
 
+    // The pose that is gone over to.
+    private final double[] is;
     private final double now;
     private final double ticks;
     private final Fading[] numbers = new Fading[Channel.SIZE];
@@ -60,13 +62,14 @@ final class Leftover {
      * @param ticks how long it takes to fade
      */
     Leftover(double[][] was, double[][] is, double little, double now, double ticks) {
+        this.is = is[0];
         this.now = now;
         this.ticks = ticks;
         for (Channel channel : Channel.values()) {
             double far =
                     switch (channel) {
-                        case TURN, LEAN -> TURN;
-                        case VIEW_HAND, VIEW_OTHER, HOLD, AIM -> VIEW;
+                        case TURN, LEAN, SPIN -> TURN;
+                        case VIEW_HAND, VIEW_OTHER, HOLD, AIM, WALK -> VIEW;
                         case VIEW_ARM, VIEW_OTHER_ARM -> BLADE;
                         default -> PLACE;
                     };
@@ -74,6 +77,13 @@ final class Leftover {
                 double[] off = new double[3];
                 for (int k = 0; k < 3; k++) {
                     off[k] = was[k][i] - is[k][i];
+                }
+                if (channel == Channel.SPIN) {
+                    // A whole turn is none.
+                    double whole = 360 * Math.rint(off[0] / 360);
+                    for (int k = 0; k < 3; k++) {
+                        off[k] -= whole;
+                    }
                 }
                 numbers[i] = Fading.of(off, little, ticks, far);
             }
@@ -118,6 +128,7 @@ final class Leftover {
         for (int i = 0; i < pose.length; i++) {
             pose[i] += numbers[i].at(t);
         }
+        Forearm.keepHold(pose, is);
         for (int i = 0; i < turns.length; i++) {
             turn(turns[i], t, blades[i], edges[i]);
             Weapon.ALL.get(i).write(pose, blades[i], edges[i]);

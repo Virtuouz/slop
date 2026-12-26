@@ -49,6 +49,9 @@ public final class StepGameTest implements FabricGameTest {
     private static final int HIT = 2;
     private static final int MISS = -1;
 
+    // How many light attacks the colossus' combo has.
+    private static final int FULL = 5;
+
     private static final Map<Entity, List<Float>> HITS = new HashMap<>();
 
     static {
@@ -162,19 +165,19 @@ public final class StepGameTest implements FabricGameTest {
         ServerPlayer player = colossus(helper);
         Mob husk = mob(helper, EntityType.HUSK, NEAR);
         Mob other = mob(helper, EntityType.HUSK, new Vec3(4.5, 2, 3.5));
-        double[] parts = {1.2, 1.2, 1.3, 1.5};
+        double[] parts = {1.2, 1.2, 1.4, 1.5, 1.3};
         int over =
                 fight(
                         helper,
                         player,
                         1,
-                        new int[28],
+                        new int[6 * FULL + 1],
                         number -> {
-                            stacks(helper, player, Math.min(number / 4, 5));
+                            stacks(helper, player, Math.min(number / FULL, 5));
                             // A stack counts from the swing after it.
-                            double factor = 1 + 0.04 * Math.min((number - 1) / 4, 5);
+                            double factor = 1 + 0.04 * Math.min((number - 1) / FULL, 5);
                             double first = HITS.get(husk).getFirst() / parts[0];
-                            double expected = first * parts[(number - 1) % 4] * factor;
+                            double expected = first * parts[(number - 1) % FULL] * factor;
                             for (Mob mob : List.of(husk, other)) {
                                 double did = HITS.get(mob).getLast();
                                 helper.assertTrue(
@@ -199,14 +202,14 @@ public final class StepGameTest implements FabricGameTest {
     public void aMissKeepsTheStacksButEarnsNone(GameTestHelper helper) {
         ServerPlayer player = colossus(helper);
         Mob husk = mob(helper, EntityType.HUSK, NEAR);
-        int[] kinds = {0, 0, 0, 0, 0, MISS, 0, 0, 0, 0, 0, 0, 1, 0, 0};
+        int[] kinds = {0, 0, 0, 0, 0, 0, MISS, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0};
         int over =
                 fight(
                         helper,
                         player,
                         1,
                         kinds,
-                        number -> stacks(helper, player, number < 4 ? 0 : number < 12 ? 1 : 2),
+                        number -> stacks(helper, player, number < 5 ? 0 : number < 15 ? 1 : 2),
                         husk);
         helper.runAtTickTime(over, () -> end(helper, player));
     }
@@ -216,14 +219,14 @@ public final class StepGameTest implements FabricGameTest {
     public void aComboWithAHeavyAttackInItIsNotFull(GameTestHelper helper) {
         ServerPlayer player = colossus(helper);
         Mob husk = mob(helper, EntityType.HUSK, NEAR);
-        int[] kinds = {0, 0, 1, 0, 0, 0, 0};
+        int[] kinds = {0, 0, 1, 0, 0, 0, 0, 0};
         int over =
                 fight(
                         helper,
                         player,
                         1,
                         kinds,
-                        number -> stacks(helper, player, number < 7 ? 0 : 1),
+                        number -> stacks(helper, player, number < 8 ? 0 : 1),
                         husk);
         helper.runAtTickTime(over, () -> end(helper, player));
     }
@@ -237,7 +240,7 @@ public final class StepGameTest implements FabricGameTest {
                         helper,
                         player,
                         1,
-                        new int[4],
+                        new int[FULL],
                         number -> {
                             helper.assertTrue(HITS.get(cow).size() == number, "Not hit");
                             stacks(helper, player, 0);
@@ -254,11 +257,11 @@ public final class StepGameTest implements FabricGameTest {
         int over = fight(helper, player, 1, new int[2], none, husk);
         helper.runAtTickTime(over - 2, () -> player.getInventory().selected = 1);
         helper.runAtTickTime(over - 1, () -> player.getInventory().selected = 0);
-        // With the first two, the second of these would make it full.
-        over = fight(helper, player, 3, new int[3], none, husk);
+        // With the first two, the third of these would make it full.
+        over = fight(helper, player, 3, new int[4], none, husk);
         // Then nothing for longer than a combo waits.
-        fight(helper, player, 12, new int[3], none, husk);
-        over = fight(helper, player, 15, new int[1], number -> stacks(helper, player, 1), husk);
+        fight(helper, player, 13, new int[4], none, husk);
+        over = fight(helper, player, 17, new int[1], number -> stacks(helper, player, 1), husk);
         int last = over;
         helper.runAtTickTime(
                 last,
@@ -341,17 +344,17 @@ public final class StepGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void hitsFromTheStepsEndCount(GameTestHelper helper) {
-        step(helper, 3, Steering.of(0, -1), PLAYER.add(-2.5, 0, 0), true);
+        step(helper, 4, Steering.of(0, -1), PLAYER.add(-2, 0, 0), true);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void aHopBackCounts(GameTestHelper helper) {
-        step(helper, 3, Steering.of(-1, 0), PLAYER.add(0, 0.3, -2), true);
+    public void aDashBackCounts(GameTestHelper helper) {
+        step(helper, 4, Steering.of(-1, 0), PLAYER.add(0, 0, -2), true);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void aStepTheWrongWayIsRefused(GameTestHelper helper) {
-        step(helper, 3, Steering.of(0, -1), PLAYER.add(3.5, 0, 0), false);
+        step(helper, 4, Steering.of(0, -1), PLAYER.add(3.5, 0, 0), false);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

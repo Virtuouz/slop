@@ -220,6 +220,7 @@ after.
 | `hips` | How far the hips are moved from standing straight: side, up, forward |
 | `turn` | How far hips and chest are turned to the weapon's side, in degrees |
 | `lean` | How far the chest leans forward and to the weapon's side, in degrees |
+| `spin` | How far the whole body has turned about itself with everything it holds, to the weapon's side, in degrees (-720 to 720). A whole turn is where it began: the next attack goes on from 0. The view and where the player looks never turn |
 | `hand`, `other_hand` | Where the hands are. Elbows follow by themselves, and rise where the wrist would have to turn too far. An arm reaches about 9 pixels from the shoulder |
 | `front_foot`, `rear_foot` | Where the feet are when standing. The front one is across from the weapon. Knees follow |
 | `blade` | Where the blade points: degrees to the weapon's side, and up. Past 90 it points back over the head |
@@ -229,6 +230,7 @@ after.
 | `view_hand`, `view_blade`, `view_flat` | The main hand and its weapon in the player's own view. `view_hand` is in blocks from the eyes |
 | `view_other`, `view_other_blade`, `view_other_flat` | The same for the other hand |
 | `aim` | How far the upper body follows the look, 0 to 1 |
+| `walk` | How much walking shows in legs and hips while the body moves, 0 to 1. At 0 they stay as drawn. 1 without it |
 
 In your own view **a fist never opens**: a weapon tilts in it by at most 28 degrees either way from
 standing square to the forearm. If `view_blade` points further, the whole arm turns with it and the
@@ -494,6 +496,7 @@ begins can direct it:
 | `from`, `to` | When it begins and is over: `0` is the swing's beginning, `1` its hit and `2` its end | `0`, `1` |
 | `jump` | How high it leaves the ground, in blocks (0 to 1) | `0` |
 | `way` | `forward`, `back`, `left` or `right`, as the player looks when the swing begins | the choice's way, or `forward` |
+| `dash` | `true` for a push of the whole body in which nobody walks, see below | `false` |
 
 In `choices` there are one to four ways, and `usual` names the one for whoever holds no key, or one
 without a choice. A choice changes what it names of the attack (any field but `choices`), and leaves
@@ -503,6 +506,11 @@ the rest as it is. Of two keys, the one to the side counts.
   and runs out into walking. Walking and running count toward the distance, so nobody gets further
   by an effect of speed. Whatever slows the player shortens the step as much, water and lava to 60%.
 - It goes at most half a block a tick on average. A longer one takes longer, up to the swing's end.
+- **A dash shows no walking.** While it lasts and the weight is caught after it, the legs do only what
+  is drawn for them, the body keeps facing where the player looks, and the view doesn't rock. This
+  holds for every weapon, drawn or not, and for all who watch. What makes it look like a push is
+  still up to you: a short time from `from` to `to`, such as 5 ticks for 2 blocks, and drawn poses
+  that lean into it.
 - **It stops** at walls, right before mobs, hitboxes and other players, and where the ground ends by
   more than a step, unless the keys are held that way. It climbs what walking climbs.
 - It protects from nothing. A knockback ends it, and so does a roll, as it ends any swing.

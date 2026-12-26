@@ -79,9 +79,23 @@ class StepMotionTest {
         assertEquals(1, window(3, 2, 2, 2, 5).ticks());
     }
 
+    /** Two blocks in a quarter of a second, most of them in its middle: a push and no stroll. */
+    @Test
+    void aDashIsABurst() {
+        StepMotion.Window window = window(2, 0.4, 1, 9, 26);
+        assertEquals(new StepMotion.Window(4, 5), window);
+        var motion = new StepMotion(AHEAD, 2, window.ticks(), Vec3.ZERO, Vec3.ZERO);
+        double middle = 0;
+        for (int tick = 0; tick < 3; tick++) {
+            middle += motion.at(tick, Vec3.ZERO).z;
+        }
+        assertTrue(middle > 1.6, "in three ticks: " + middle);
+        assertTrue(motion.at(4, Vec3.ZERO).z < 0.1, "it stops at once");
+    }
+
     private static StepMotion.Window window(
             double distance, double from, double to, int hit, double length) {
-        Step step = new Step(distance, from, to, 0, Optional.of(StepWay.FORWARD));
+        Step step = new Step(distance, from, to, 0, Optional.of(StepWay.FORWARD), false);
         return StepMotion.Window.of(step, hit, length);
     }
 

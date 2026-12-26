@@ -57,7 +57,17 @@ record SeenArm(int x, boolean shaft) {
     private Vector3f hand(double[] pose, float behind) {
         int at = (x > 0 || shaft ? Channel.VIEW_HAND : Channel.VIEW_OTHER).at();
         Vector3f hand = new Vector3f((float) pose[at], (float) pose[at + 1], (float) pose[at + 2]);
-        return hand.fma(-behind, Weapon.get(pose, weapon()));
+        hand.fma(-behind, Weapon.get(pose, weapon()));
+        if (shaft) {
+            // It may have let go, or be on its way.
+            int free = Channel.VIEW_OTHER.at();
+            float off = 1 - (float) Math.clamp(pose[Channel.HOLD.at() + 2], 0.0, 1.0);
+            hand.lerp(
+                    new Vector3f(
+                            (float) pose[free], (float) pose[free + 1], (float) pose[free + 2]),
+                    off);
+        }
+        return hand;
     }
 
     /** How bad each way to point is in a pose. */

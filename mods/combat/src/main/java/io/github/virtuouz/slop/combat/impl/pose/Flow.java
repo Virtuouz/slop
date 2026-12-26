@@ -51,19 +51,20 @@ public final class Flow {
             double press,
             double weight) {
         rest = now.track.rest();
+        double spun = 0;
         List<Key> keys = new ArrayList<>();
         if (before == null) {
             keys.add(whole(-press - STILL, stance));
             keys.add(whole(-press, stance));
         } else {
-            add(keys, before, -before.length, 0);
+            spun = add(keys, before, -before.length, 0, spun);
         }
-        add(keys, now, 0, before == null ? press : 0);
+        spun = add(keys, now, 0, before == null ? press : 0, spun);
         if (after == null) {
             Key end = keys.getLast();
             keys.add(new Key(end.at() + STILL, end.pose()));
         } else {
-            add(keys, after, now.length, 0);
+            add(keys, after, now.length, 0, spun);
         }
         List<Way.Started> attacks = new ArrayList<>();
         if (before != null) {
@@ -88,6 +89,7 @@ public final class Flow {
         lead(Channel.HIPS, 0.9 + 0.9 * weight);
         lead(Channel.TURN, 0.7 + 0.6 * weight);
         lead[Channel.TURN.at()] += 0.2 + 0.3 * weight;
+        lead(Channel.SPIN, 0.5 + 0.5 * weight);
         lead(Channel.LEAN, 0.4 + 0.6 * weight);
         lead(Channel.HAND, 0.1 + 0.2 * weight);
         lead(Channel.OTHER_HAND, 0.1 + 0.2 * weight);
@@ -123,15 +125,26 @@ public final class Flow {
     /**
      * @param start when the attack starts
      * @param press how long before that it leaves the stance, if it does
+     * @param spun how far the attacks before it have turned the whole body, in whole turns
+     * @return the same with this one
      */
-    private static void add(List<Key> keys, Part part, double start, double press) {
+    private static double add(List<Key> keys, Part part, double start, double press, double spun) {
+        double turned = 0;
         for (Key key : part.track.keys()) {
             // What is there before it is the stance, or where the last attack goes.
             if (key.at() > Track.PRESSED) {
                 double at = start + Strike.tick(key.at(), press, part.hit, part.length);
-                keys.add(new Key(at, key.pose()));
+                Map<Channel, double[]> pose = key.pose();
+                double[] spin = pose.get(Channel.SPIN);
+                if (spin != null) {
+                    turned = spin[0];
+                    pose = new EnumMap<>(pose);
+                    pose.put(Channel.SPIN, new double[] {spun + turned});
+                }
+                keys.add(new Key(at, pose));
             }
         }
+        return spun + 360 * Math.rint(turned / 360);
     }
 
     @Nullable
@@ -190,6 +203,7 @@ public final class Flow {
                 pose[channel.at() + i] = curve.at(time + lead[channel.at() + i], i);
             }
         });
+        Forearm.keepHold(pose, rest);
         return pose;
     }
 }

@@ -12,7 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -29,17 +32,16 @@ class FlowTest {
      * A combo as the game times it.
      *
      * @param last which way the last attack goes, if that is up to the player
-     * @param lastHit when that one hits
+     * @param hits when each hits
      * @param lengths how long each attack takes, over and over
      * @param hands which hands strike each, and {@code steps} its place among those of that hand
      */
     private record Combo(
             StepWay last,
-            double lastHit,
             String name,
             AnimationSet set,
             Holding holding,
-            double hit,
+            double[] hits,
             double[] lengths,
             Hands[] hands,
             int[] steps) {
@@ -51,19 +53,23 @@ class FlowTest {
                 double[] lengths,
                 Hands[] hands,
                 int[] steps) {
-            this(StepWay.NONE, hit, name, set, holding, hit, lengths, hands, steps);
+            this(
+                    StepWay.NONE,
+                    name,
+                    set,
+                    holding,
+                    new double[lengths.length],
+                    lengths,
+                    hands,
+                    steps);
+            Arrays.fill(hits, hit);
         }
 
         BodyMotion.Blow blow(int n) {
             int i = n % lengths.length;
             boolean ends = i == lengths.length - 1;
             return new BodyMotion.Blow(
-                    hands[i],
-                    steps[i],
-                    ends ? last : StepWay.NONE,
-                    false,
-                    ends ? lastHit : hit,
-                    lengths[i]);
+                    hands[i], steps[i], ends ? last : StepWay.NONE, false, hits[i], lengths[i]);
         }
     }
 
@@ -97,22 +103,27 @@ class FlowTest {
     private static List<Combo> combos() throws Exception {
         Hands main = Hands.MAIN;
         List<Combo> combos = new ArrayList<>();
-        Attack fourth = colossus().light().getLast();
+        List<Attack> light = colossus().light();
         for (StepWay way : StepWay.values()) {
             if (way != StepWay.NONE) {
-                Attack last = fourth.toward(way);
-                double length = 20 * last.duration();
+                int count = light.size();
+                double[] hits = new double[count];
+                double[] lengths = new double[count];
+                for (int i = 0; i < count; i++) {
+                    Attack attack = light.get(i).toward(way);
+                    lengths[i] = 20 * attack.duration();
+                    hits[i] = attack.hitTick(lengths[i]);
+                }
                 combos.add(
                         new Combo(
                                 way,
-                                last.hitTick(length),
                                 "colossus " + way.key(),
                                 added("colossus"),
                                 Holding.BOTH,
-                                7,
-                                new double[] {24, 24, 26, length},
-                                new Hands[] {main, main, main, main},
-                                new int[] {0, 1, 2, 3}));
+                                hits,
+                                lengths,
+                                Collections.nCopies(count, main).toArray(Hands[]::new),
+                                IntStream.range(0, count).toArray()));
             }
         }
         combos.addAll(

@@ -1,7 +1,10 @@
 # Unreleased
 
 - An attack can carry the player over the ground, as part of the swing, and the movement keys can
-  direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look.
+  direct it: ahead, back or to a side, each with its own distance, hop, shape, timing and look. It
+  can be a dash, in which the legs don't walk.
+- A drawn attack can turn the whole body about itself, and hold back the walking of the legs. The
+  own view doesn't turn with it.
 - A moveset can reward a light combo in which every attack hits an enemy with a little more damage,
   which adds up and quickly runs out. Small fields below the crosshair show it.
 - Both are for data packs. None of the engine's own weapons does either yet, and without the new

@@ -19,8 +19,11 @@ import java.util.Optional;
  * @param to when it is over
  * @param jump how high it leaves the ground, in blocks
  * @param way where to; without it, the way the player chose, or forward
+ * @param dash whether it is one push of the whole body and no walking: the legs then do only what
+ *     is drawn for them, and the body keeps facing where the player looks
  */
-public record Step(double distance, double from, double to, double jump, Optional<StepWay> way) {
+public record Step(
+        double distance, double from, double to, double jump, Optional<StepWay> way, boolean dash) {
     public static final Codec<Step> CODEC =
             DataCodecs.strict(
                             RecordCodecBuilder.<Step>mapCodec(i ->
@@ -39,7 +42,10 @@ public record Step(double distance, double from, double to, double jump, Optiona
                                                             .forGetter(Step::jump),
                                                     named("way", StepWay.CODEC)
                                                             .optionalFieldOf("way")
-                                                            .forGetter(Step::way))
+                                                            .forGetter(Step::way),
+                                                    Codec.BOOL
+                                                            .optionalFieldOf("dash", false)
+                                                            .forGetter(Step::dash))
                                             .apply(i, Step::new)))
                     .codec()
                     .validate(step ->
@@ -56,7 +62,8 @@ public record Step(double distance, double from, double to, double jump, Optiona
                         from,
                         to,
                         jump,
-                        Optional.of(chosen == StepWay.NONE ? StepWay.FORWARD : chosen));
+                        Optional.of(chosen == StepWay.NONE ? StepWay.FORWARD : chosen),
+                        dash);
     }
 
     /** Where it goes. */

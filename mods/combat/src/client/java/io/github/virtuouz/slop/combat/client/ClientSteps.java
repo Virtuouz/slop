@@ -52,6 +52,10 @@ public final class ClientSteps {
         if (running != null && (running.player != player || !Steps.may(player))) {
             running = null;
         }
+        if (moves(player) && running.step.dash()) {
+            // The picture rocks to the steps of walking, and there are none.
+            player.bob = Math.min(player.bob, player.oBob * 0.5F);
+        }
     }
 
     /**

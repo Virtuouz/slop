@@ -6,7 +6,9 @@ import io.github.virtuouz.slop.combat.api.Hand;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.StepMotion;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
@@ -43,6 +45,12 @@ public final class PlayerPoses {
      * one.
      */
     private static final double ARM = 9;
+
+    private static final double NEVER = -1.0E9;
+    // How long legs take to stop walking before a dash and to begin again, and how long they hold
+    // still after it, while the weight is caught.
+    private static final double PLANT = 3;
+    private static final double CATCH = 5;
 
     private static final Map<Integer, State> PLAYERS = new HashMap<>();
     private static long ticks;
@@ -165,10 +173,34 @@ public final class PlayerPoses {
         @Nullable Item equipped;
         long equippedAt;
         long holdUntil;
+        // When the last swing began, and the dash that it has, if any.
+        long swungAt;
+        double dashFrom;
+        double dashTo = NEVER;
 
         // Turning the body, posing it and holding each item all ask for it, in every frame.
         @Nullable Shown shown;
         double shownAt = Double.NaN;
+
+        /** A swing that began at some time may carry its body in one push. */
+        void dash(Swing swing) {
+            Step step = swing.attack().step().filter(Step::dash).orElse(null);
+            dashTo = NEVER;
+            if (step != null) {
+                int hit = swing.attack().hitTick(swing.length());
+                var window = StepMotion.Window.of(step, hit, swing.length());
+                dashFrom = swungAt + window.first();
+                dashTo = dashFrom + window.ticks();
+            }
+        }
+
+        /** How much the legs may walk now, 0 to 1. */
+        double walks(double now) {
+            double before = (dashFrom - now) / PLANT;
+            double after = (now - dashTo - CATCH) / PLANT;
+            double part = Math.clamp(Math.max(before, after), 0.0, 1.0);
+            return part * part * (3 - 2 * part);
+        }
 
         double partOf(double before, double after, float partialTick) {
             double part = before + (after - before) * partialTick;
@@ -426,6 +458,8 @@ public final class PlayerPoses {
         }
         BodyMotion.Blow blow = swing.blow();
         state.body.swing(ticks, blow, blow(after));
+        state.swungAt = ticks;
+        state.dash(swing);
         // A light attack swings the game's arm as it begins, a heavy one as it hits.
         state.armUntil =
                 pose == null && state.body.set() == null
@@ -449,6 +483,7 @@ public final class PlayerPoses {
             return;
         }
         state.body.correct(ticks, swing.blow(), blow(after));
+        state.dash(swing);
         // The one that started last is the one corrected. The server may give it the other hand.
         HandPose running =
                 state.off.swinging(ticks)
@@ -477,7 +512,17 @@ public final class PlayerPoses {
             state.main.stop(ticks);
             state.off.stop(ticks);
             state.body.stop(ticks);
+            state.dashTo = NEVER;
         }
+    }
+
+    /**
+     * How much of the game's own walking a player shows, 0 to 1. A dash is one push, in which
+     * nobody takes a step.
+     */
+    public static float walks(Player player, float partialTick) {
+        State state = PLAYERS.get(player.getId());
+        return state == null ? 1 : (float) state.walks(ticks + partialTick);
     }
 
     /**
@@ -548,6 +593,7 @@ public final class PlayerPoses {
         state.main.stop(ticks);
         state.off.stop(ticks);
         state.body.stop(ticks);
+        state.dashTo = NEVER;
         state.rollStart = ticks;
         state.rollTicks = length;
         state.rollX = x;
@@ -662,7 +708,8 @@ public final class PlayerPoses {
         for (int i = 0; i < Channel.HOLD.size(); i++) {
             pose[Channel.HOLD.at() + i] *= grasp;
         }
-        Gait.Step step = state.gait.at(partialTick);
+        double walk = Math.clamp(pose[Channel.WALK.at()], 0.0, 1.0);
+        Gait.Step step = state.gait.at(partialTick).walking(walk * state.walks(now));
         if (player == Minecraft.getInstance().player) {
             state.sway.apply(pose, step, state.body.set().weight(), partialTick);
         }

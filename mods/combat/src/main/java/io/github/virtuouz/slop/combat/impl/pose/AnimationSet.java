@@ -112,6 +112,7 @@ public record AnimationSet(
         put(pose, Channel.VIEW_OTHER_BLADE, Channel.VIEW_OTHER_BLADE.numbers(3, 109));
         put(pose, Channel.VIEW_OTHER_FLAT, -1, 0, 0);
         put(pose, Channel.AIM, 0.3);
+        put(pose, Channel.WALK, 1);
         Forearm.hold(pose);
         return pose;
     }
@@ -259,6 +260,7 @@ public record AnimationSet(
         if (json.has(name)) {
             Map<Channel, double[]> given = channels(object(json.get(name), name), name);
             given.forEach((channel, numbers) -> put(pose, channel, numbers));
+            Forearm.keepHold(pose, rest);
             Edge.keep(pose, rest, given);
             Forearm.hold(pose);
         }

@@ -153,7 +153,8 @@ class StrikeTest {
             int hand = Channel.HAND.at();
             return new Vec3(pose[hand], pose[hand + 1], pose[hand + 2])
                     .scale(1 / 16.0)
-                    .add(new Vec3(pose[at], pose[at + 1], pose[at + 2]));
+                    .add(new Vec3(pose[at], pose[at + 1], pose[at + 2]))
+                    .yRot((float) Math.toRadians(pose[Channel.SPIN.at()]));
         };
     }
 
