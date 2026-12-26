@@ -6,9 +6,9 @@ import{Kit,Frame,RIM,reach,add,sub,mul,dot,cross,len,unit,lerp,veil,hot,ember,st
 
 const NONE=[0,0,0,0,0],WHITE=[255,240,214],flat=f=>f=='up'||f=='down',noise=(w,h,r)=>[...Array(w*h)].map(()=>r());
 /** Blacks of the eclipse, from the deepest to a warm charcoal that still reads by day. */
-const tone=t=>mix([9,7,10],[66,49,56],t);
+export const tone=t=>mix([9,7,10],[66,49,56],t);
 /** Black matter broken into flat facets: straight breaks across the face, every facet with a black of its own. */
-const facet=(f,w,h,r)=>{const base=r()*.45,s=(r()<.5?-1:1)*(.5+r()*1.2),at=h*(.2+r()*.6),t2=r()*.8,g=noise(w,h,r);return(x,y)=>{const d=y-at-(x-w/2)*s,k=d<0?base:t2;let c=tone(k*.8+.05);if(Math.abs(d)<.6)c=sh(c,1.7);return[...sh(c,.9+g[y*w+x]*.2),0]}};
+export const facet=(f,w,h,r)=>{const base=r()*.45,s=(r()<.5?-1:1)*(.5+r()*1.2),at=h*(.2+r()*.6),t2=r()*.8,g=noise(w,h,r);return(x,y)=>{const d=y-at-(x-w/2)*s,k=d<0?base:t2;let c=tone(k*.8+.05);if(Math.abs(d)<.6)c=sh(c,1.7);return[...sh(c,.9+g[y*w+x]*.2),0]}};
 /** Half of a folded blade. side: which way it lies from the fold; r0, r1: its width at the root and at the tip, of the whole
  * board; edge: how hot the outer edge burns; lit: a board of light itself, from red at the root to white at the tip. */
 const half=(side,r0,r1,{edge=.7,lit=0,point=0,tn=.4,cap=0,full=0,metal=0}={})=>(f,w,h,r)=>{if(f!='north'&&f!='south')return()=>NONE;const g=noise(w,h,r),k=tn*(.35+r()*.8),br=h*r(),s=r()*2-1;
@@ -20,15 +20,15 @@ const half=(side,r0,r1,{edge=.7,lit=0,point=0,tn=.4,cap=0,full=0,metal=0}={})=>(
   if(d<1.15&&edge>0)return[...(n<edge*.25?RIM[0]:n<edge*.85?RIM[1]:n<edge*1.2?RIM[2]:RIM[3]),1];if(d<2.1&&w>4&&n<edge*.35)return[...RIM[3],1];
   let c=tone(k*(j-br-i*s<0?1:.45));if(o*w<1)c=sh(c,1.5);return[...sh(c,.9+n*.2),0]}};
 /** The end of a thorn: dark red wood that glows out to its point. */
-const tip=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=(y+.5)/h+g[y*w+x]*.12;return t<.22?[...RIM[0],1]:t<.45?[...RIM[1],1]:t<.7?[...RIM[3],1]:[58,16,20,0]}};
+export const tip=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const t=(y+.5)/h+g[y*w+x]*.12;return t<.22?[...RIM[0],1]:t<.45?[...RIM[1],1]:t<.7?[...RIM[3],1]:[58,16,20,0]}};
 /** Her gown without its pale silver thread. */
 const gown=(f,w,h,r)=>{const v=veil()(f,w,h,r);return(x,y)=>{const c=v(x,y);return c[0]==132&&c[1]==128?[64,16,20,0]:c}};
 /** A cleft full of fire: dark red at its sides, white only in the middle. */
-const cleft=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const d=Math.abs((x+.5)/w-.5)*2+Math.abs((y+.5)/h-.5)*.5+(g[y*w+x]-.5)*.2;return[...(d<.22?WHITE:d<.42?RIM[0]:d<.66?RIM[1]:d<.9?RIM[2]:RIM[3]),1]}};
+export const cleft=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const d=Math.abs((x+.5)/w-.5)*2+Math.abs((y+.5)/h-.5)*.5+(g[y*w+x]-.5)*.2;return[...(d<.22?WHITE:d<.42?RIM[0]:d<.66?RIM[1]:d<.9?RIM[2]:RIM[3]),1]}};
 /** The dull red inside of the sun. */
 const deep=(f,w,h,r)=>{const g=noise(w,h,r);return(x,y)=>{const d=Math.hypot(x/w-.5,y/h-.5);return d<.3&&g[y*w+x]<.75?[...RIM[3],1]:[...(g[y*w+x]>.6?[96,18,18]:[60,12,14]),1]}};
 
-class Dark extends Kit{
+export class Dark extends Kit{
  /** A folded blade along points, widths at each of them. front: where its fold looks. */
  ribbon(p,ws,front,{fold=28,edge=.7,lit=0,point=0,tn=.4,over=.25,hd=2,cap=0,full=0,metal=0}={}){for(let i=1;i<p.length;i++){const f=Frame.along(p[i-1],p[i],front),l=len(sub(p[i],p[i-1])),W=Math.max(ws[i-1],ws[i])/2,last=i==p.length-1;
   both(s=>this.box(f.turn(0,-s*fold,0),[s*(W/2-.22),l/2,0],[W,l+over*2,.5],half(s,ws[i-1]/2/W,ws[i]/2/W,{edge,lit,tn,point:last?point:0,cap:last&&cap,full,metal}),{hd}))}}

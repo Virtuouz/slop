@@ -1,11 +1,12 @@
 // Sheets of the drafts for the eclipse beast. node morwenna_beast_sheet.mjs <dir> [overview|a|b|c...] draws the first round,
-// with [essence_overview|1|2|3...] the second, with [beast2_overview|a2|b2|c2...] the third.
+// with [essence_overview|1|2|3...] the second, with [beast2_overview|a2|b2|c2...] the third,
+// with [beast4_overview|h1|h2|h3...] the fourth.
 // Flat views, so sizes are true. The burning outline is drawn as the game could draw it: every box of the black body once
 // more, a little larger, inside out and at full light, so that only what stands out behind the body is seen.
 import fs from'node:fs';
 import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{Model,stone}from'../../../mob-affixes/art/scripts/kit.mjs';
 import{build}from'./morwenna.mjs';import{RIM,stalker,mourner,leaper,slash}from'./morwenna_beast_ideas.mjs';
-import{vessel,wound,cut}from'./morwenna_essence_ideas.mjs';import{stalker2,mourner2,leaper2}from'./morwenna_beast2_ideas.mjs';
+import{vessel,wound,cut}from'./morwenna_essence_ideas.mjs';import{stalker2,mourner2,leaper2}from'./morwenna_beast2_ideas.mjs';import{unveiled,gate}from'./morwenna_beast4_ideas.mjs';
 const RIMSIZE=.6,Q=2,RAD=Math.PI/180;
 const hash=(x,y,s=0)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+s;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 const turn=(a,p)=>{const[x,y,z]=p,c=Math.cos(a[1]*RAD),s=Math.sin(a[1]*RAD),X=c*x+s*z,Z=-s*x+c*z,C=Math.cos(a[0]*RAD),S=Math.sin(a[0]*RAD);return[X,C*y-S*Z,S*y+C*Z]};
@@ -17,9 +18,9 @@ function draw(W,H,items,{yaw=180,pitch=7,scale=5,base=H-40,env='day'}){const E=B
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)im.set(E.at((x/Q-W/2)/scale,(base-y/Q)/scale),(y*w+x)*3);const L=[.35,.8,.5],ln=Math.hypot(...L);
  const tri=(s,U,shade)=>{for(const t of[[0,1,2],[0,2,3]]){const[a,b,c]=t.map(i=>s[i]),[ua,ub,uc]=t.map(i=>U[i]),D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(D<=1e-6)continue;
   for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));y<=Math.min(h-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));x<=Math.min(w-1,Math.max(a[0],b[0],c[0]));x++){
-   const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k]||e0*a[3]+e1*b[3]+e2*c[3]<-.05)continue;
+   const X=x+.5,Y=y+.5,e1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/D,e2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/D,e0=1-e1-e2;if(e0<0||e1<0||e2<0)continue;const d=e0*a[2]+e1*b[2]+e2*c[2],k=y*w+x;if(d<=z[k]||e0*a[3]+e1*b[3]+e2*c[3]<-.05||e0*a[4]+e1*b[4]+e2*c[4]<0)continue;
    const v=shade(e0*ua[0]+e1*ub[0]+e2*uc[0],e0*ua[1]+e1*ub[1]+e2*uc[1]);if(!v)continue;z[k]=d;im.set(v,k*3)}}};
- for(const{m,x:ox=0,anim,k:K=1}of items){m.pose=anim?m.sample(anim,0):null;const pr=v=>{const r=turn([pitch,yaw],K==1?v:v.map(t=>t*K));return[(ox+r[0])*scale*Q+w/2,gy-r[1]*scale*Q,r[2],v[1]]},cs=m.bones.flatMap(b=>b.cubes);
+ for(const{m,x:ox=0,anim,k:K=1}of items){const far=m.cut??1e9;m.pose=anim?m.sample(anim,0):null;const pr=v=>{const r=turn([pitch,yaw],K==1?v:v.map(t=>t*K));return[(ox+r[0])*scale*Q+w/2,gy-r[1]*scale*Q,r[2],v[1],far-v[2]]},cs=m.bones.flatMap(b=>b.cubes);
   m.quads().forEach(({p,n,uv},i)=>{const nv=turn([pitch,yaw],n),li=(.5+.5*Math.max(0,(nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2])/ln))*E.lit,U=[[0,0],[1,0],[1,1],[0,1]];
    tri(p.map(pr),U,(a,b)=>{const o=((uv[1]+Math.min(uv[3]-1,Math.floor(b*uv[3])))*m.tw+uv[0]+Math.min(uv[2]-1,Math.floor(a*uv[2])))*4;if(m.tex[o+3]<128)return null;const G=m.glow[o+3]/255;return[0,1,2].map(j=>m.tex[o+j]*(li*(1-G)+G*1.05))});
    const c=cs[Math.floor(i/6)];if(!c.rim||(c.rim==2&&i%6>3))return;
@@ -45,7 +46,7 @@ for(const n of['a','b','c'])if(want(n)||want('overview'))for(const p of['rest','
 const across=(yaw,p)=>Math.cos(yaw*RAD)*p[0]+Math.sin(yaw*RAD)*p[2];
 /** The thing in the middle of the picture, whatever side it is seen from, with a player on the left of it. */
 const span=(m,yaw)=>{const X=m.quads().flatMap(q=>q.p.map(p=>across(yaw,p)));return[X.reduce((a,b)=>Math.min(a,b)),X.reduce((a,b)=>Math.max(a,b))]};
-const cell=(W,H,label,m,o,{extra=[],gap=12,lab=5}={})=>{const all=[m,...extra].map(e=>span(e,o.yaw)),s=[Math.min(...all.map(a=>a[0])),Math.max(...all.map(a=>a[1]))],left=s[0]-(gap+15),x=-(left+s[1])/2,top=m.bounds()[1][1]*Math.cos(o.pitch*RAD)+Math.max(0,m.bounds()[2][1])*Math.sin(o.pitch*RAD),fit=Math.min(W/(s[1]-left+6),label&&/^(essence|beast2)/.test(m.id)&&o.base>100?(o.base-56)/top:99);if(o.scale>fit){console.log('smaller',label,fit.toFixed(2));o={...o,scale:fit}}const it=[{m,x},...extra.map(e=>({m:e,x}))];if(gap!=null)it.push({m:P,x:s[0]+x-gap-7});const c=draw(W,H,it,o);if(label)text(c,label,16,16,lab);return c};
+const cell=(W,H,label,m,o,{extra=[],gap=12,lab=5}={})=>{const all=[m,...extra].map(e=>span(e,o.yaw)),s=[Math.min(...all.map(a=>a[0])),Math.max(...all.map(a=>a[1]))],left=s[0]-(gap+15),x=-(left+s[1])/2,top=m.bounds()[1][1]*Math.cos(o.pitch*RAD)+Math.max(0,m.bounds()[2][1])*Math.sin(o.pitch*RAD),fit=Math.min(W/(s[1]-left+6),label&&/^(essence|beast2|beast4)/.test(m.id)&&o.base>100?(o.base-56)/top:99);if(o.scale>fit){console.log('smaller',label,fit.toFixed(2));o={...o,scale:fit}}const it=[{m,x},...extra.map(e=>({m:e,x}))];if(gap!=null)it.push({m:P,x:s[0]+x-gap-7});const c=draw(W,H,it,o);if(label)text(c,label,16,16,lab);return c};
 for(const n of['a','b','c'])if(want(n)){const m=get(n,'rest'),s=get(n,'swipe'),sl=slash(s.slash),W=960,[H,A]={a:[520,620],b:[680,760],c:[610,760]}[n],N=720,o={scale:5.6,base:H-70,pitch:7},low={...o,yaw:205,base:N-90};
  const title=draw(W*3,120,[],{base:-1e6,env:'night',scale:1});text(title,`${D[n][0]} - ${D[n][2]}`,24,18,8);text(title,`${size(m)}. PLAYER 1.8`,24,78,5,[226,150,120]);
  compose(`${dir}beast_${n}.png`,W*3,120+H+A+N+20,[[title,0,0],
@@ -92,3 +93,17 @@ if(want('beast2_overview')){const M=build(),yaw=208,s=5.6,H=940,it=[],mids=[];le
  go('MORWENNA',M,{anim:'idle'});go('PLAYER',P,{gap:26});for(const n of['a','b','c']){go(B2[n][0],two(n,'rest'),{gap:8});go('BEFORE',get(n,'rest'),{k:.45,gap:30})}const tot=x-30;it.forEach(i=>i.x-=tot/2);const W=Math.ceil(tot*s)+80;
  const row=env=>{const c=draw(W,H,it,{yaw,pitch:7,scale:s,base:H-150,env});for(const[l,p,k]of mids){const z=k<1?4:6;text(c,l,Math.round(W/2+(p-tot/2)*s-l.length*2*z),H-(k<1?90:60),z)}text(c,env.toUpperCase(),24,24,8);return c},title=draw(W,120,[],{base:-1e6,env:'night',scale:1});text(title,'THE ECLIPSE BEAST WITHOUT BONES - SMALL BESIDE EACH - THE FIRST ROUND',24,36,9);
  compose(dir+'beast2_overview.png',W,120+H*3+20,[[title,0,0],[row('day'),0,120],[row('night'),0,130+H],[row('nether'),0,140+H*2]])}
+
+// ---- the fourth round: the leaper's body with her own face, and three ways for its jaw to open
+const B4={1:['1 - THE SEAM','HER FACE IS WHOLE UNTIL IT TEARS'],2:['2 - THE GAPE','THE JAW ALWAYS HANGS, THE SUN IS IN ITS THROAT'],3:['3 - THE CRESCENT','THE JAW IS A SICKLE MOON UNDER HER FACE']},all4={},four=(n,p,open)=>all4[n+p+open]??(all4[n+p+open]=Object.assign(unveiled(+n,p,open),{faint:p=='weak',cut:p=='dash'?27:undefined}));
+for(const n of['1','2','3'])if(want('h'+n)){const r=four(n,'rest',0),a=four(n,'rest',1),s=four(n,'swipe',1),u=four(n,'upper',1),d=four(n,'dash',1),w=four(n,'weak',.5);for(const[p,m]of Object.entries({rest:r,open:a,swipe:s,upper:u,dash:d,weak:w}))console.log('h'+n,p,JSON.stringify(m.bounds()),'cubes',m.bones[0].cubes.length,'rim',m.bones[0].cubes.filter(c=>c.rim).length,'rows',m.used);
+ const W=900,H=760,o={scale:7.4,base:H-90,pitch:6},title=draw(W*4,120,[],{base:-1e6,env:'night',scale:1});text(title,`${B4[n][0]} - ${B4[n][1]}`,24,18,8);text(title,`${size(r)}. PLAYER 1.8`,24,78,5,[226,150,120]);
+ const at=(m,w,h,yaw,env,label,k,pitch=0,lift=.46,lab=5)=>{const f=turn([pitch,yaw],m.face),c=draw(w,h,[{m,x:-f[0]}],{yaw,pitch,scale:k,base:h*lift+f[1]*k,env});text(c,label,14,14,lab);return c};
+ const small=draw(W,H,[],{base:-1e6,env:'night'}),hw=W/2-4,hh=Math.floor((H-16)/3);['day','night','nether'].forEach((env,i)=>{put(small,far(hw,hh,'30 BLOCKS',i==1?r:a,env),0,i*(hh+8));put(small,at(i==1?r:a,hw,hh,200,env,'8 BLOCKS',6,3,.45,4),hw+8,i*(hh+8))});
+ const F=600,G=700;compose(`${dir}beast4_${n}.png`,W*4,120+G*1+H*3+30,[[title,0,0],...[[r,'day','RESTING'],[a,'day','OPEN']].flatMap(([m,env,l],i)=>[[180,'FRONT'],[222,'THREE QUARTER'],[270,'SIDE']].map(([yaw,v],j)=>[at(m,F,G,yaw,env,`${l}, ${v}`,19),(i*3+j)*F,120])),
+  [cell(W,H,'FRONT',r,{...o,yaw:180}),0,130+G],[cell(W,H,'SIDE',r,{...o,yaw:270}),W,130+G],[cell(W,H,'BACK',r,{...o,yaw:0}),W*2,130+G],[cell(W,H,'THREE QUARTER',a,{...o,yaw:216,pitch:10}),W*3,130+G],
+  [cell(W*2,H,'SWIPE WITH ITS SLASH',s,{...o,yaw:200,pitch:20,base:H-190},{extra:[slash(s.slash)]}),0,140+G+H],[cell(W,H,'UPPERCUT OUT OF THE POOL',u,{...o,yaw:222,pitch:14,base:H-130},{extra:[slash(u.slash),gate('pool')]}),W*2,140+G+H],[cell(W,H,'DASH OUT OF THE PORTAL',d,{...o,yaw:218,pitch:20,base:H-150},{extra:[slash(d.slash),gate('portal')]}),W*3,140+G+H],
+  [cell(W,H,'WEAK STATE',w,{...o,yaw:212,pitch:14,base:H-130}),0,150+G+H*2],[cell(W,H,'NIGHT',r,{...o,yaw:205,env:'night'}),W,150+G+H*2],[cell(W,H,'NETHER',a,{...o,yaw:205,env:'nether'}),W*2,150+G+H*2],[small,W*3,150+G+H*2]])}
+if(want('beast4_overview')){const M=build(),yaw=205,s=6.1,H=980,row=(env,open,label)=>{const it=[],mids=[];let x=0;for(const[l,m,anim]of[['BRIDE',M,'idle'],['PLAYER',P],...['1','2','3'].map(n=>[B4[n][0],four(n,'rest',open)])]){const a=anim?[-56,60]:span(m,yaw);it.push({m,x:x-a[0],anim});mids.push([l,x+(a[1]-a[0])/2]);x+=a[1]-a[0]+30}const tot=x-30;it.forEach(i=>i.x-=tot/2);const W=3000;if(tot*s>W-40)throw Error('too wide '+tot*s);
+ const c=draw(W,H,it,{yaw,pitch:6,scale:s,base:H-140,env});for(const[l,p]of mids)text(c,l,Math.round(W/2+(p-tot/2)*s-l.length*12),H-60,6);text(c,label,24,24,7);return c},title=draw(3000,120,[],{base:-1e6,env:'night',scale:1});text(title,'MORWENNA UNCHAINED - ONE BODY, THREE JAWS UNDER HER FACE',24,36,9);
+ compose(dir+'beast4_overview.png',3000,120+H*3+20,[[title,0,0],[row('day',0,'DAY, RESTING'),0,120],[row('night',0,'NIGHT, RESTING'),0,130+H],[row('nether',1,'NETHER, JAWS OPEN'),0,140+H*2]])}
