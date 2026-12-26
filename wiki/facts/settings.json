@@ -303,8 +303,8 @@
     "group": {
       "calm_heal_percent_per_second": 5.0,
       "calm_seconds": 30.0,
-      "combat_health_percent_per_extra_player": 75.0,
-      "health_percent_per_extra_player": 50.0,
+      "combat_health_percent_per_extra_player": 100.0,
+      "health_percent_per_extra_player": 100.0,
       "max_extra_players": 4
     },
     "lightning": {
@@ -457,7 +457,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 13,
+    "config_version": 14,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1792,8 +1792,8 @@
         "calm_heal_percent_per_second": 5.0,
         "calm_range": 64.0,
         "calm_seconds": 30.0,
-        "combat_health_percent_per_extra_player": 0.0,
-        "health_percent_per_extra_player": 0.0,
+        "combat_health_percent_per_extra_player": 100.0,
+        "health_percent_per_extra_player": 100.0,
         "max_extra_players": 4,
         "threshold_percent_per_extra_player": 60.0
       },

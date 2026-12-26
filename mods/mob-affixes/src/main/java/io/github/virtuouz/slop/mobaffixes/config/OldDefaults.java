@@ -14,6 +14,9 @@ final class OldDefaults {
         forget(file, 600, "tiers", "nether_star", "health");
         // Version 13 gives everyone in the fight a bag instead.
         remove(file, "minibosses", "group", "reward_min_damage_percent");
+        // Version 14, as the blows of a group no longer block each other.
+        forget(file, 0, "minibosses", "group", "health_percent_per_extra_player");
+        forget(file, 0, "minibosses", "group", "combat_health_percent_per_extra_player");
         value(file, "walking_cataclysm", "vulnerable_seconds", 8);
         value(file, "walking_cataclysm", "vulnerable_damage_multiplier", 1.75);
         value(file, "gravelord", "vulnerable_after_moves", 5);

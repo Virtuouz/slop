@@ -80,11 +80,14 @@ Every fight can be won alone, and none needs a second player. In a group:
 - When everyone in the fight has died or left for 30 s, the boss calms down: what it called goes,
   it heals 5% of its health a second and counts its moves from the start.
 
-Extra health is **off** by default. Two settings make a boss's health count for more for each further
-player, up to four of them. It never shrinks during a fight. Without Slop Combat it is `health_percent_per_extra_player`; a group hardly
-kills faster there, so it is best left at 0. With Slop Combat installed only
-`combat_health_percent_per_extra_player` counts: each player's hits land, and 175 makes five
-players take about half as long again as one.
+On a boss nobody's blow blocks another's. Each player has the half second after a hit for
+themselves, and a player's weapons, shots and pets share it. Ordinary mobs have one pause for all, as
+in the game.
+
+So that a group needs about as long as one good player, a boss's health counts for more for each
+further player, up to four of them: `health_percent_per_extra_player` (100) percent, or
+`combat_health_percent_per_extra_player` (100) with Slop Combat installed. It never shrinks during a
+fight, and 0 switches it off.
 
 A boss drops one set of rewards and its trophy, for whoever takes them. Everyone who hurt it or was hurt
 by it also gets a loot bag of their own, to open with a right-click. What is in it is luck and doesn't
@@ -198,7 +201,8 @@ A config from an older version is copied to `slop_mob_affixes.json.old` when it 
 `rewards`, and keeps everything else. A later one keeps its `rewards` too, and only gets the weapon
 entries added to them. A tier with an empty or missing reward list stays without.
 In a file from before version 13, boss rewards that were never changed move to the smaller ones that go
-with the bags, and `reward_min_damage_percent` goes.
+with the bags, and `reward_min_damage_percent` goes. In one from before version 14, the health for further
+players gets the new number if it was still off.
 
 ## Weapon rewards
 

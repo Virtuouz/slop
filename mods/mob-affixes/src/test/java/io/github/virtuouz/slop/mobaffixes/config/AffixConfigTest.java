@@ -141,6 +141,22 @@ class AffixConfigTest {
         }
     }
 
+    /** Before version 14 it was off. An owner's own number stays. */
+    @Test
+    void anOlderFileGetsTheHealthForGroups() throws IOException {
+        var file =
+                file(
+                        """
+                        {"config_version": 13, "minibosses": {"group": {
+                          "health_percent_per_extra_player": 0.0,
+                          "combat_health_percent_per_extra_player": 175.0}}}\
+                        """);
+        assertTrue(file.load());
+        GroupRules rules = file.get().minibosses().group();
+        assertEquals(GroupRules.DEFAULT.health(false), rules.health(false));
+        assertEquals(175, rules.health(true));
+    }
+
     @Test
     void wrongValuesAreRefused() throws IOException {
         for (String setting :

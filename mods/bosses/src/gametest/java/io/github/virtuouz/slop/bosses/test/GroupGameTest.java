@@ -78,6 +78,27 @@ public final class GroupGameTest implements FabricGameTest {
                 });
     }
 
+    /** On every boss, not only on Bula. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
+    public void nobodysBlowIsInTheWayOfAnothers(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 49);
+        ServerPlayer first = scene.player(-6, 8);
+        ServerPlayer second = scene.player(6, 8);
+        Boss boss = scene.still("placeholder", 0, 0);
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    var from = scene.level.damageSources();
+                    scene.check(boss.hurt(from.playerAttack(first), 20), "The first");
+                    scene.check(boss.hurt(from.playerAttack(second), 20), "The second as well");
+                    float left = boss.getHealth();
+                    scene.check(!boss.hurt(from.playerAttack(first), 20), "The first again");
+                    scene.check(!boss.hurt(from.playerAttack(second), 20), "The second again");
+                    scene.near(boss.getHealth(), left, 0, "One each");
+                    scene.end();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "bosses", timeoutTicks = 200)
     public void aSecondPlayerMakesItTougher(GameTestHelper helper) {
         Scene scene = new Scene(helper, 40);
@@ -90,11 +111,11 @@ public final class GroupGameTest implements FabricGameTest {
                     scene.hit(boss, first, 20);
                     scene.near(boss.toughness(), 1, 0, "Alone");
                     scene.hit(boss, second, 20);
-                    scene.near(boss.toughness(), 1.5, 1.0E-6, "Half as much health more");
+                    scene.near(boss.toughness(), 2, 1.0E-6, "As much health again");
                     scene.hit(boss, first, 30);
-                    scene.near(boss.getHealth(), 140, 0.01, "Each point counts for more");
+                    scene.near(boss.getHealth(), 145, 0.01, "Each point counts for more");
                     scene.leave(second);
-                    scene.near(boss.toughness(), 1.5, 1.0E-6, "It doesn't shrink in a fight");
+                    scene.near(boss.toughness(), 2, 1.0E-6, "It doesn't shrink in a fight");
                     scene.end();
                 });
     }

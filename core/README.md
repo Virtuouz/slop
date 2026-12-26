@@ -333,6 +333,8 @@ For items that are vanilla's or another mod's, there is more:
 - `Held.is(player)` (`api.combat`) says that a player doesn't move their own body, as in a
   possession. Don't set off an effect of moving then. `Held.when` adds a rule; Slop Combat then lets
   them neither swing, block nor roll.
+- `HitPauses` (`api.combat`) is for bosses: pass every hit on one through `hurt`, and each player has
+  the half second after a hit for themselves. For one player alone nothing changes.
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
