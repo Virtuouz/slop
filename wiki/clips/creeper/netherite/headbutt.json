@@ -2,12 +2,15 @@
   "still": "headbutt.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/headbutt",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#Headbutt"
   ],
-  "fingerprint": "3cef114163047df0"
+  "fingerprint": "3cef114163047df0",
+  "video": "headbutt.mp4",
+  "asset": "creeper-netherite-headbutt-2cdd4ad0.mp4",
+  "sha256": "2cdd4ad0de8260a4c635c8e5f66aabdfb119d4035e081f196324814b23f1c668"
 }

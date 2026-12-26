@@ -25,7 +25,7 @@ const SOURCES = { chest: 'Chests, vaults, archaeology', fishing: 'Fishing', trad
  * @returns `more`, what the page about items adds to an item of this ID
  */
 export function gearPages(site) {
-  const { facts, problems, warnings, link, page, found, list, headLine, badge, stage, ability, write, keep } = site;
+  const { facts, problems, warnings, link, page, found, list, headLine, badge, stage, ability, filmed, write, keep } = site;
   const before = problems.list.length, wrong = () => problems.list.length > before;
   const gear = readGear(site.root, problems);
   const { settings } = gear, ours = settings.weapons, others = ours.other_weapons, worn = settings.armor;
@@ -282,7 +282,7 @@ ${planned('weapons')}`,
       image = picture(`pictures/gem-${g.id}.png`, ' class="pixels"');
     }
     found(g.name, `${PAGES.gems}#${g.id}`, 'Gem', body);
-    return entry({ id: g.id, name: g.name, text: blocks(body, link), image, chips: [['Goes into', and(g.slots.map(s => SLOTS[s] || words(s)))], weaponGems.includes(g) && ['Among found gems', often(g)]].filter(Boolean) });
+    return entry({ id: g.id, name: g.name, text: blocks(body, link) + filmed(`gem/${g.id}`, g.name), image, chips: [['Goes into', and(g.slots.map(s => SLOTS[s] || words(s)))], weaponGems.includes(g) && ['Among found gems', often(g)]].filter(Boolean) });
   };
   const armorGems = [...gear.gems.values()].filter(g => !g.slots.includes('weapon'));
   page({
@@ -336,7 +336,7 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
   const patterns = [...gear.trims.values()].map(t => {
     const body = part(trimTexts, t.id, inside(t.data.rule || t.data));
     found(`${words(t.id)} trim`, `${PAGES.armor}#trim-${t.id}`, 'Armor trim', body);
-    return entry({ id: `trim-${t.id}`, name: words(t.id), text: blocks(body, link) });
+    return entry({ id: `trim-${t.id}`, name: words(t.id), text: blocks(body, link) + filmed(`armor/${t.id}`, `${words(t.id)} trim`) });
   });
   const trimTable = table(['Pattern', 'What grows', '1 piece', '2', '3', '4', '4 with material'], [...gear.trims.values()].map(t => [words(t.id), ...trimSteps(t).map(escape)]));
   const trimMaterials = table(['Material', 'Counts as one piece more'], [...gear.trimMaterials.values()].map(m => [words(m.id), html(trimMaterialTexts, m.id, inside(m.data)).replace(/^<p>|<\/p>\s*$/g, '')]));

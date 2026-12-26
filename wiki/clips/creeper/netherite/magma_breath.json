@@ -2,12 +2,15 @@
   "still": "magma_breath.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_netherite.animation.json#animations/magma_breath",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/CataclysmMoves.java#MagmaBreath"
   ],
-  "fingerprint": "0b326b3d9de3cab2"
+  "fingerprint": "0b326b3d9de3cab2",
+  "video": "magma_breath.mp4",
+  "asset": "creeper-netherite-magma_breath-6ddcf0ea.mp4",
+  "sha256": "6ddcf0eaef64369f7c4421e172fa97c21bb65af984bed3728e36167916fdd524"
 }
