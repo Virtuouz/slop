@@ -694,6 +694,11 @@ final class FightReader implements FightLayers.Reader {
      * Pauses, cooldowns and exclusions pass, but these two don't.
      */
     private static void somethingToDo(List<FightTable> tables, int lastPhase) {
+        FightTable any = tables.getFirst();
+        if (any.attacks().isEmpty() && !any.landmarks().isEmpty()) {
+            // Meant to have none, as a boss that only changes its form.
+            return;
+        }
         for (int phase = 1; phase <= lastPhase; phase++) {
             FightTable table = tables.get(phase - 1);
             for (int players = 1; players <= MOST; players++) {

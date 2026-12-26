@@ -1,0 +1,9 @@
+{
+  "if_busy": "replace",
+  "steps": [
+    {"at": 4, "type": "slop_bosses:shake", "strength": 0.5, "seconds": 1.5},
+    {"at": 4, "type": "slop_bosses:sound", "sound": "minecraft:block.bell.use"},
+    {"at": 5, "safe": true, "type": "slop_bosses:next_life", "name": "boss"},
+    {"at": 9, "type": "slop_bosses:shake", "strength": 0.5, "seconds": 0.5}
+  ]
+}

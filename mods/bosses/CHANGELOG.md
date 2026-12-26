@@ -5,6 +5,9 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- For what is to come: a boss can have several lives and change its form in the middle of a fight, all of it in
+  data files (`boss_lives`). No boss does yet but the placeholder, with `/slop_bosses lives
+  slop_bosses:trial`. Needs Slop Core 0.31.0, and players need the same version as the server.
 - With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.
