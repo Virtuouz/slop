@@ -1,6 +1,7 @@
 # Unreleased
 
 - New in 0.34.0:
+  - `BossFlash` on the client gives boss renderers a half-strength red flash on hits.
   - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
     asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`
     has an optional score in place of two tiers.

@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BagModelMixin",
-    "GuiNameColorMixin"
+    "GuiNameColorMixin",
+    "OverlayTextureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

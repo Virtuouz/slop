@@ -3,6 +3,7 @@
   "bosses": {
     "celophane": { "height": 40, "stand": 26 },
     "morwenna": { "height": 7, "stand": 9 },
+    "morwenna_beast": { "height": 6.4, "stand": 10, "back": 1.65 },
     "aveline": { "height": 4, "stand": 7 },
     "ondine": { "height": 6.5, "stand": 9 },
     "frater": { "height": 3, "stand": 6 },

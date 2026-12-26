@@ -8,6 +8,9 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+Boss renderers use `BossFlash.overlay` on the client for a lighter red flash on a hit. It selects one
+spare pixel in the game's overlay texture. Ordinary mobs use the original red.
+
 ## Boss slots
 
 A generated place (Slop POI) can keep room for a boss and name it by ID. The mod with that boss

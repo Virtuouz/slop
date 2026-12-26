@@ -26,18 +26,14 @@ export function curve(keys){const n=keys.length,dim=keys[0][1].length;if(n==1)re
  const M=keys.map((_,i)=>[...Array(dim)].map((_,j)=>{if(!i||i==n-1)return 0;const a=D[i-1][j],b=D[i][j];return a*b<=0?0:3*(h[i-1]+h[i])/((2*h[i]+h[i-1])/a+(h[i]+2*h[i-1])/b)}));
  return t=>{let i=keys.findIndex(k=>k[0]>t);if(i<0)return keys[n-1][1];if(!i)return keys[0][1];i--;const u=(t-keys[i][0])/h[i],u2=u*u,u3=u2*u;
   return keys[i][1].map((v,j)=>v*(2*u3-3*u2+1)+M[i][j]*h[i]*(u3-2*u2+u)+keys[i+1][1][j]*(3*u2-2*u3)+M[i+1][j]*h[i]*(u3-u2))}}
-/** Places that are taken at once and then held: [time, numbers, seconds the jump takes]. Before the first it is nothing. */
-export function jerks(list){const zero=[].concat(list[0][1]).map(()=>0);return t=>{let v=zero;for(const[at,to,d=.05]of list){if(t<at)break;v=v.map((x,i)=>x+([].concat(to)[i]-x)*Math.min(1,(t-at)/d))}return v}}
 /** How a snap runs, from 0 to 1 in a tenth of a second: a sharp start, a fifth too far, and still again after another tenth. */
 const snapped=t=>t<=0?0:1-Math.exp(-16*t)*(Math.cos(31*t)+16/31*Math.sin(31*t));
-/** Like jerks, but every place is snapped to: smooth in every picture, however fast. */
+/** Each target is snapped to: smooth in every picture, however fast. */
 export function snaps(list){const zero=[].concat(list[0][1]).map(()=>0);return t=>{let v=zero,last=zero;for(const[at,to]of list){if(t<=at)break;const next=[].concat(to),k=snapped(t-at);v=v.map((x,i)=>x+(next[i]-last[i])*k);last=next}return v}}
 /** From one side to the other and back in a round of L seconds, with a snap each time. -1 to 1 */
 export const sway=(L,ph=0,f=1)=>t=>{const x=((t/L+ph)*f%1+1)%1*2,h=Math.floor(x);return(h?-1:1)*(2*snapped((x-h)*L/f/2)-1)};
 /** A tremble that never quite stops, in a clip of L seconds. Each i trembles by itself. -1 to 1 */
 export const tremble=(L,i)=>t=>{const w=f=>Math.sin((Math.round(f*L)*t/L+i*.37)*2*Math.PI);return w(8.3+i%3*.7)*.6+w(12.1+i%5*.45)*.4};
-/** A clock that may stand still and jump: straight between [time, what it shows]. */
-export const clock=list=>t=>{const i=list.findIndex(k=>k[0]>t);if(i<0)return list.at(-1)[1];if(!i)return list[0][1];const[a,x]=list[i-1],[b,y]=list[i];return x+(y-x)*(t-a)/(b-a)};
 const HELD=['blade_right','blade_left'];
 /** A pose at every moment from a few keys [time, {channel: value}]. Each channel has only the keys that name it; all of them
  * start in the pose from and end in to. late: channels that come a little before or after the others. */
@@ -58,9 +54,11 @@ export function solve(G,P){const g={},at={},r={},put=(b,parent,m)=>{g[b]=m;r[b]=
   const[ga,gf]=limb(A.shoulder,A.elbow,A.wrist,sh0,e,h);put('arm_'+n,'chest',ga);put('forearm_'+n,'arm_'+n,gf);const gh=mm(unquat(P['blade_'+n]),tr(basis(A.grip)));put('hand_'+n,'forearm_'+n,gh);at['hand_'+n]=h;at['elbow_'+n]=e;at['shoulder_'+n]=sh0;
   at['blade_'+n]=A.blade.map(p=>add(h,mv(gh,sub(p,A.wrist))));at['edge_'+n]=mv(gh,mul(A.grip.z,-1));
   const B=G['leg_'+n],hp=from('hips',G.hips,B.hip),foot=turn([P['foot_'+n][3],P['foot_'+n][4],0]),want=add(P['foot_'+n].slice(0,3),mv(foot,sub(B.ankle,B.toe)));
-  const[kn,an]=reach(hp,want,len(sub(B.knee,B.hip)),len(sub(B.ankle,B.knee)),P['knee_'+n]),[gt,gs]=limb(B.hip,B.knee,B.ankle,hp,kn,an);put('thigh_'+n,'hips',gt);put('shin_'+n,'thigh_'+n,gs);put('foot_'+n,'shin_'+n,foot);
+  // As the heel folds up under the hip, keep the knee in the plane of travel.
+  const axis=sub(want,hp),pole=P.stride==null?P['knee_'+n]:add(unit([0,-axis[2],axis[1]]),[s*.26,0,0]);
+  const[kn,an]=reach(hp,want,len(sub(B.knee,B.hip)),len(sub(B.ankle,B.knee)),pole),[gt,gs]=limb(B.hip,B.knee,B.ankle,hp,kn,an);put('thigh_'+n,'hips',gt);put('shin_'+n,'thigh_'+n,gs);put('foot_'+n,'shin_'+n,foot);
   at['knee_'+n]=kn;at['ankle_'+n]=an;at['toe_'+n]=add(an,mv(foot,sub(B.toe,B.ankle)));at['hip_'+n]=hp;at['miss_'+n]=len(sub(want,an))}
- return{g,at,r}}
+ return{g,at,r,stride:P.stride,blast:P.blast}}
 
 // ---- what hangs from it: bones, whom from, how stiff, how much it turns with what it hangs from
 const HANGS=[['veil_right',3,'neck',62,.35],['veil_back',3,'neck',52,.35],['veil_left',3,'neck',58,.35],['hair_front',3,'neck',80,.4],['lantern_right',0,'head',55,0],['lantern_left',0,'head',48,0],
@@ -83,29 +81,68 @@ class Weights{
      // her legs push the strips of her skirt outward, at their ends as in their middle
      if(/^(skirt|tier)/.test(c.name)){const out=unit(mul(mv(g.hips,[c.rest[0][0]-this.G.hips[0],0,c.rest[0][2]-this.G.hips[2]]),1));for(const u of[.5,1])for(const[x,y,w]of LIMBS){const A=add(at[x],sink),B=add(at[y],sink),z=sub(B,A),s=lerp(c.p[i-1],q,u),t=Math.max(0,Math.min(1,dot(sub(s,A),z)/dot(z,z))),m=add(A,mul(z,t)),o=sub(s,m),e=len(o),inside=dot(o,out);
       if(e<w||inside<0&&e<w*1.6){const to=add(m,mul(unit(add(o,mul(out,w*(inside<0?2:.8)))),w));q=add(q,mul(sub(to,s),1/u))}}}
+     // The knee catches the inside of the torn front. The free end kicks back against the step.
+     if(S.stride!=null&&c.name.endsWith('_a')){
+      const right=c.name.includes('right'),side=right?1:-1,knee=at[right?'knee_right':'knee_left'];
+      const push=Math.max(0,at.hips[2]-knee[2]-6),open=Math.min(1,push/10);
+      if(i==1){
+       const tier=c.name.startsWith('tier'),dir=[side*(tier?6:5+5*open),-14+5*open,-2-push*(tier?.75:1.15)];
+       q=add(a,dir)
+      }else q=lerp(q,add(c.p[1],[side*5,-14,5+side*S.stride*8]),.7)
+     }
+     // Kneeling, the train lies in folds on the ground. Spread them out from the waist so a strip
+     // trapped between knee and floor cannot flip back and forth.
+     if(S.kneels&&c.name.startsWith('skirt')){
+      const fold=Math.min(1,Math.max(0,(28-at.hips[1])/6)),y=Math.max(floor-c.p[i-1][1],d[1]);
+      const away=unit([d[0],0,d[2]]),flat=mul(away,Math.sqrt(Math.max(0,l*l-y*y)));
+      q=lerp(q,add(c.p[i-1],add(flat,[0,y,0])),fold)
+     }
      // hair flies out to the side at most, unless she herself falls or rises out of a pool
      const up=c.name.startsWith('lantern')?.5:rises;q=add(c.p[i-1],mul(unit(sub(q,c.p[i-1])),l));if(q[1]-c.p[i-1][1]>up*l){const m=[q[0]-c.p[i-1][0],0,q[2]-c.p[i-1][2]],e=len(m)||1;q=add(c.p[i-1],add(mul(m,l*Math.sqrt(1-up*up)/e),[0,up*l,0]))}
      if(q[1]<floor&&sink[1]>-1){const y=floor-c.p[i-1][1],m=[q[0]-c.p[i-1][0],0,q[2]-c.p[i-1][2]],e=len(m)||1;q=add(c.p[i-1],add(mul(m,Math.sqrt(Math.max(0,l*l-y*y))/e),[0,y,0]))}
      c.v[i]=first?[0,0,0]:mul(sub(q,old),1/dt);c.p[i]=q}}}
- turns(S,r){for(const c of this.all){let m=S.g[c.on];c.bones.forEach((b,i)=>{const d=mv(m,sub(c.rest[i+1],c.rest[i])),n=mm(align(d,sub(c.p[i+1],c.p[i])),m);r[b]=mm(tr(m),n);m=n})}}}
+ turns(S,r){for(const c of this.all){let m=S.g[c.on];c.bones.forEach((b,i)=>{const d=mv(m,sub(c.rest[i+1],c.rest[i]));
+   let way=sub(c.p[i+1],c.p[i]);
+   // The veil and the lock are sewn to the head. Keep them behind the face in its own axes as she bursts open.
+   if(S.blast&&/^(veil|hair)/.test(b)){
+    const side=c.name=='veil_back'?0:c.name=='veil_right'?1:-1;
+    const out=c.name=='hair_front'?[.5,-.8,.35]:[side*(.18+.1*i),-.4-.22*i,.9-.13*i];
+    way=lerp(way,mv(S.g.neck,mul(out,len(d))),S.blast*(.94-.12*i))
+   }
+   const n=mm(align(d,way),m);r[b]=mm(tr(m),n);m=n})}}}
 
 const EXTRA={jaw:v=>({jaw:{p:[0,-2.9*v[0],-.5*v[0]],r:[-2.5*v[0],0,0]},throat:{s:[1+.08*v[0],1+.24*v[0],1],p:[0,-.3*v[0],-.3*v[0]]}}),thorns:v=>({thorns_right:{r:[v[0],0,-v[1]]},thorns_left:{r:[v[0],0,v[1]]}})};
 const fix=v=>v.map(x=>{if(!Number.isFinite(x))throw Error('a pose without a number');return+x.toFixed(2)+0});
 /** Leaves out keys that lie on the line between their neighbours, to within e. */
 function thin(ks,e){const out=[ks[0]];let a=0;for(let i=2;i<=ks.length;i++){const fits=i<ks.length&&ks.slice(a+1,i).every(([t,v])=>{const u=(t-ks[a][0])/(ks[i][0]-ks[a][0]);return[].concat(v).every((x,j)=>Math.abs(x-([].concat(ks[a][1])[j]+([].concat(ks[i][1])[j]-[].concat(ks[a][1])[j])*u))<e)});if(!fits){out.push(ks[i-1]);a=i-1}}return out}
 /** A clip from a pose at every moment. A repeated one is run through until what hangs swings as it did a round before. */
-export function clip(G,L,loop,pose,{fps=20,rises=.1}={}){const n=Math.round(L*fps),keys={},sub_=fps>20?3:6,dt=1/fps/sub_,W=new Weights(G),state=t=>{const P=pose(t);return[solve(G,P),P]},last={},track=[];
+export function clip(G,L,loop,pose,{fps=20,rises=.1,kneels=false,home}={}){const n=Math.round(L*fps),keys={},sub_=fps>20?3:6,dt=1/fps/sub_,W=new Weights(G),state=t=>{const P=pose(t),S=solve(G,P);S.kneels=kneels;return[S,P]},last={},track=[];
  const run=t=>{const[S,P]=state(t);W.step(S,P.sink,P.wind,dt,0,rises)};
  {const[S,P]=state(0);W.step(S,P.sink,P.wind,dt,1);for(let i=0;i<fps*sub_*2;i++)W.step(S,P.sink,P.wind,dt)}
  if(loop=='loop')for(let k=0;k<2;k++)for(let i=0;i<n*sub_;i++)run(i*dt);
+ // Complete the last substep of the warm-up before sampling the first frame.
+ if(loop=='loop'&&(kneels||pose(0).stride!=null))run(0);
  const key=(b,c,t,v)=>((keys[b]??={})[c]??=[]).push([t,v]);
  for(let i=0;i<=n;i++){const t=+(i/fps).toFixed(4),[S,P]=state(i==n&&loop=='loop'?0:t),r={...S.r};if(i)for(let q=1;q<=sub_;q++)run(Math.min(L,(i-1)/fps+q*dt)%(loop=='loop'?L:1e9));
-  W.turns(S,r);for(const[b,m]of Object.entries(r)){const e=near(euler(m),last[b]??[0,0,0]);last[b]=e;key(b,'r',t,fix(e))}
+  W.turns(S,r);
+  // Let the loose ends find the next pose before the cut. Take the short way around, even after a spin.
+  if(home&&t>L-.22){
+   const u=(t-L+.22)/.22;
+   for(const c of W.all)for(const b of c.bones){
+    const a=quat(r[b]),z=quat(turn(home.keys[b].r[0][1])),sign=a.reduce((s,v,j)=>s+v*z[j],0)<0?-1:1;
+    r[b]=unquat(lerp(a,mul(z,sign),u*u*(3-2*u)))
+   }
+  }
+  for(const[b,m]of Object.entries(r)){const e=near(euler(m),last[b]??[0,0,0]);last[b]=e;key(b,'r',t,fix(e))}
   key('hips','p',t,fix(P.hips));key('root','p',t,fix(P.sink));
   for(const c of['jaw','thorns'])for(const[b,o]of Object.entries(EXTRA[c](P[c])))for(const[ch,v]of Object.entries(o))key(b,ch,t,ch=='s'?v.map(x=>+x.toFixed(3)):fix(v));
   track.push({t,S,P,hair:W.all.map(c=>c.p.slice())})}
  if(loop=='loop')for(const ch of Object.values(keys))for(const ks of Object.values(ch))ks[n]=[ks[n][0],[].concat(ks[n][1]).every((v,j)=>Math.abs(v-[].concat(ks[0][1])[j])<8)?ks[0][1]:ks[n][1]];
- for(const[b,ch]of Object.entries(keys))for(const c of Object.keys(ch))ch[c]=thin(ch[c],c=='r'?/^(veil|hair|lantern|sleeve|tier|skirt)/.test(b)?.7:.2:c=='p'?.06:.004);
+ const stepping=track[0].S.stride!=null;
+ for(const[b,ch]of Object.entries(keys)){
+  const rotation=stepping&&/^(hips|thigh|shin|foot)/.test(b)?.03:/^(veil|hair|lantern|sleeve|tier|skirt)/.test(b)?.7:.2;
+  for(const c of Object.keys(ch))ch[c]=thin(ch[c],c=='r'?rotation:c=='p'?(stepping?.01:.06):.004)
+ }
  return Object.defineProperty({length:L,loop,keys},'track',{value:track,enumerable:false})}
 
 /** How near the blades come to her own body, how far a planted foot slides, how deep a blade goes into the ground. */

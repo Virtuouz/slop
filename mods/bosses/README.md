@@ -1,8 +1,8 @@
 # Slop Bosses
 
-Six bosses of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In preparation:**
-this is what they share. Bula has his fight and comes into the world by himself. The fights of the
-others are still to come, and nothing summons them in a world yet but the command.
+Six bosses with stories of their own, Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula.
+**In preparation.** Bula and Celophane come into the world by themselves. Morwenna and
+[her last form](#the-eclipses-beast) have separate fights. Only a command brings her last form.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Fabric API, and every
 player needs [GeckoLib](https://modrinth.com/mod/geckolib) too. The server doesn't. A player
@@ -197,6 +197,7 @@ caster.
 - At 66% and 33% of its health a new phase starts (Celophane: 66% and 30%). She takes 4.5 seconds for
   it, in which she doesn't attack. If she is in her weak state she stays in her bow.
 - In a weak state it stands still, its bar turns white and it takes half as much damage again.
+- Bosses flash red at about half the usual strength when hit, so their markings stay visible.
 - After a hit there is the game's pause of half a second, but each player has it for themselves, so
   nobody's blow blocks another's. A player's weapons, shots and pets share one.
 - Each further player who has hurt it adds 50% health, up to four.
@@ -220,8 +221,11 @@ for whoever dies, leaves `calm_range`, the world or the game. In code this is a 
 
 ## The eclipse's beast
 
-`morwenna_beast` fights with her blades and is on her prey all the time: she runs in, stops dead, goes
-round it and comes again. Which attack comes when, and every number, is in
+**Morwenna, Eclipsed** (`morwenna_beast`) has a demon's jaw and scythes at the ends of her arms.
+She strides on tiptoe, each knee lifting the torn front of her burning gown. One point drags.
+Watch for a blade rising beside her head. She runs in, stops dead, goes round you and comes again.
+
+Which attack comes when, and every number, is in
 `data/slop_bosses/boss_fight/morwenna_beast.json` ([how](#attacks)). `/slop_bosses move <attack>` starts
 one now. No order is fixed, but none stays away for long.
 
@@ -244,9 +248,13 @@ She comes up only where there is ground under her and room for all of her, never
 or a wall. A dash ends before a wall or a drop. If the server stops while she is under the ground, she
 rises where she dived.
 
-Her head, body and scythes are hit where they are drawn, in a lunge too. The server can't read her model,
-so `boxes/morwenna_beast.json` has the place of each of them for every tick of each clip. After a
-change of her clips or model, `:mods:bosses:test` writes that file anew and fails once: commit it.
+Her head, body and scythes can each be hit. The server uses `boxes/morwenna_beast.json` for their
+positions, sampled every tick of an attack and averaged over each gait.
+
+From the repository root, `node mods/bosses/art/scripts/morwenna_beast.mjs` checks the steps and the
+veil, then writes the model, textures, clips and Blockbench file. Run `:mods:bosses:test` afterwards.
+If the table changed, `BoxesTest` updates it and fails once. Run it again and include the new table.
+[Film the result](../../testbed/film/README.md#morwenna-eclipsed) from the front and side.
 
 ## Bula
 

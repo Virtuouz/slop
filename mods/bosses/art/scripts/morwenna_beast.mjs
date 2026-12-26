@@ -10,6 +10,7 @@ import{png}from'../../../mob-affixes/art/scripts/lib.mjs';import{sh,mix}from'../
 import{Frame,RIM,reach,add,sub,mul,cross,len,unit,lerp,hot,both}from'./morwenna_beast_ideas.mjs';
 import{facet,tip,tone}from'./morwenna_beast2_ideas.mjs';import{Bride,face,metal,TEAR,BREAKS}from'./morwenna_beast4_ideas.mjs';
 import{animate}from'./morwenna_beast_anims.mjs';
+import{checkMovement}from'./morwenna_beast_checks.mjs';
 
 const R=Math.PI/180,WHITE=[255,240,214],SILVER=[118,114,122],NONE=[0,0,0,0,0],noise=(w,h,r)=>[...Array(w*h)].map(()=>r()),flat=f=>f=='up'||f=='down';
 export const side=s=>s>0?'right':'left';
@@ -156,6 +157,7 @@ function outline(m){const r=m.r,[W,H]=PATCH,y0=m.used;if(y0+H>m.th)throw Error('
 
 if(process.argv[1]&&import.meta.url==pathToFileURL(process.argv[1]).href){
  const m=build(),assets=new URL('../../src/main/resources/assets/slop_bosses/',import.meta.url).pathname,w=(f,d)=>fs.writeFileSync(assets+f,typeof d=='string'?d+'\n':d);
+ checkMovement(m);
  w('geo/entity/morwenna_beast.geo.json',JSON.stringify(geo(m,14,10)));w('animations/entity/morwenna_beast.animation.json',JSON.stringify(m.gecko()));
  w('textures/entity/morwenna_beast.png',png(m.tw,m.th,m.tex));w('textures/entity/morwenna_beast_glowmask.png',png(m.tw,m.th,m.glow));
  fs.writeFileSync(new URL('../morwenna_beast.bbmodel',import.meta.url),JSON.stringify(m.bbmodel()));

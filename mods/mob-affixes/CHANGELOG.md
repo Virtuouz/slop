@@ -1,5 +1,6 @@
 # Unreleased
 
+- The custom models of Netherite and Nether Star bosses flash red about half as strongly on a hit.
 - Rewards ask for a weapon by `score` in place of `tiers`. Your file is moved over (version 15), and what
   bosses give is about as good as before. Needs Slop Core 0.34.0.
 - With Slop Combat, arrows and other projectiles do their full damage to Netherite and Nether Star bosses, as

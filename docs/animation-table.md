@@ -16,9 +16,9 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Verdict | Seen on film | From numbers only |
 | --- | --- | --- |
-| Fine | 98 | 461 |
-| Touch up | 27 | 155 |
-| Make anew | 2 | 7 |
+| Fine | 86 | 468 |
+| Touch up | 27 | 159 |
+| Make anew | 2 | 8 |
 
 ## Aveline
 
@@ -329,29 +329,29 @@ The looks from Leather to Netherite were not filmed. Their `attack` and `death` 
 
 | Move | Length | Before, after | Bones | Pace | Spread | Left out | Verdict | From | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `idle` | 24 s | loop | 56 of 69 | 4.51 | 5.55 s |  | Fine | film | 24 s, uneven jerks between complete stillness |
-| `walk` | 4.8 s | loop | 43 of 69 | 2.53 | 1.2 s |  | Fine | film | four rounds, the planted toe stays where it is |
-| `run` | 2.8 s | loop | 43 of 69 | 3.38 | 1.2 s |  | Fine | film | four rounds, the planted toe stays where it is; a real chase at 7.3 blocks a second |
-| `swipe_right` | 1.1 s | 0.55, 0.55 | 38 of 69 | 13 | 0.2 s |  | Fine | film | the crescent beside her head shows its broad side |
-| `swipe_left` | 1.1 s | 0.5, 0.55 | 38 of 69 | 13 | 0.17 s |  | Fine | numbers | not filmed, mirror of `swipe_right` |
-| `swipe_right_follow` | 0.9 s | 0.35, 0.55 | 38 of 69 | 13 | 0.23 s |  | Fine | numbers | not filmed, mirror of `swipe_left_follow` |
-| `swipe_left_follow` | 0.9 s | 0.35, 0.55 | 38 of 69 | 13 | 0.15 s |  | Fine | film | begins where the right swipe ends |
-| `swipe_both` | 1.3 s | 0.6, 0.6 | 38 of 69 | 13.88 | 0.28 s |  | Fine | numbers | not filmed, made like `swipe_both_follow_left` |
-| `swipe_both_follow` | 1.1 s | 0.45, 0.6 | 38 of 69 | 13.88 | 0.05 s |  | Fine | numbers | not filmed, made like `swipe_both_follow_left` |
-| `swipe_both_follow_left` | 1.1 s | 0.45, 0.6 | 38 of 69 | 13.88 | 0.05 s |  | Fine | film | begins where the left swipe ends |
-| `dive` | 0.8 s | 0.35, 0.45 | 37 of 69 | 6.64 | 0.17 s |  | Fine | film | up on her toes and gone, the hair last |
-| `rise` | 1.6 s | 1.15, 0.4 | 37 of 69 | 3.65 | 0.7 s |  | Fine | numbers |  |
-| `uppercut` | 1.2 s | 0.05, 1.1 | 37 of 69 | 8.6 | 0.17 s |  | Fine | film | the blade first, then she |
-| `pool_swipe` | 1.3 s | 0.3, 0.9 | 39 of 69 | 13.34 | 0.28 s |  | Fine | film | rises with the crescent already held |
-| `portal_dash` | 1.1 s | 0.1, 0.9 | 36 of 69 | 5.66 | 0.45 s |  | Fine | film | flat, the cloth and hair stream back |
-| `volley` | 2.2 s | 1.05, 0.95 | 38 of 69 | 12.09 | 0.15 s |  | Fine | film | folds up, trembles more and more, bursts open |
-| `prayer` | 12 s | loop | 48 of 69 | 2.55 | 4.9 s |  | Fine | film |  |
-| `weak` | 8 s | loop | 42 of 69 | 4.23 | 3 s |  | Fine | film |  |
-| `weak_start` | 0.8 s | 0.6, 0.2 | 36 of 69 | 1.74 | 0.25 s |  | Fine | film | falls between her blades |
-| `weak_end` | 1 s | 0.1, 0.9 | 36 of 69 | 0.83 | 0.25 s |  | Fine | film |  |
-| `hurt` | 0.35 s | 0.05, 0.15 | 2 of 69 | 3.76 | 0 s | 52 | Touch up | numbers | a jerk of 0.35 s for 6.4 blocks |
-| `death` | 3.2 s | 0.4, 2.8 | 38 of 69 | 4.32 | 1.55 s |  | Fine | film | a last fit, then prayer, then she falls |
-| `spawn` | 1.6 s | 1.15, 0.4 | 37 of 69 | 3.65 | 0.7 s |  | Fine | numbers |  |
+| `idle` | 16 s | loop | 69 of 80 | 5.05 | 0.07 s |  | Fine | film | a twitch runs into the next, with a tremble between them |
+| `walk` | 5.6 s | loop | 66 of 80 | 3.7 | 0.23 s |  | Fine | numbers | toe planted at 2.35 blocks/s, gown follows the knee, hips and chest turn against each other |
+| `run` | 3.2 s | loop | 66 of 80 | 3.65 | 0.1 s |  | Fine | numbers | toe planted at 7.2 blocks/s, with both feet in the air between steps |
+| `swipe_right` | 1.1 s | 0.55, 0.5 | 69 of 80 | 13.92 | 0.03 s |  | Fine | film | the crescent beside her head shows its broad side |
+| `swipe_left` | 1.1 s | 0.9, 0.2 | 69 of 80 | 14.85 | 0.03 s |  | Fine | numbers | not filmed, mirror of `swipe_right` |
+| `swipe_right_follow` | 0.9 s | 0.4, 0.5 | 69 of 80 | 13.77 | 0.1 s |  | Fine | numbers | not filmed, mirror of `swipe_left_follow` |
+| `swipe_left_follow` | 0.9 s | 0.7, 0.2 | 69 of 80 | 14.86 | 0.08 s |  | Fine | film | begins where the right swipe ends |
+| `swipe_both` | 1.3 s | 0.65, 0.55 | 69 of 80 | 14.68 | 0.1 s |  | Fine | numbers | not filmed, made like `swipe_both_follow_left` |
+| `swipe_both_follow` | 1.1 s | 0.05, 0.95 | 69 of 80 | 15.08 | 0.05 s |  | Fine | numbers | not filmed, made like `swipe_both_follow_left` |
+| `swipe_both_follow_left` | 1.1 s | 0.05, 0.95 | 69 of 80 | 15.22 | 0.08 s |  | Fine | film | begins where the left swipe ends |
+| `dive` | 0.8 s | 0.3, 0.5 | 68 of 80 | 6.97 | 0.1 s |  | Make anew | numbers | short for 6.4 blocks, no echo, all bones set off at once |
+| `rise` | 1.6 s | 0.15, 1.45 | 68 of 80 | 6 | 0.4 s |  | Fine | numbers |  |
+| `uppercut` | 1.2 s | 0.05, 1.1 | 68 of 80 | 10.68 | 0.18 s |  | Touch up | numbers | short for 6.4 blocks, all bones set off at once |
+| `pool_swipe` | 1.3 s | 0.3, 0.9 | 70 of 80 | 13.35 | 0.28 s |  | Touch up | numbers | short for 6.4 blocks |
+| `portal_dash` | 1.1 s | 0.6, 0.45 | 67 of 80 | 6.9 | 0.47 s |  | Fine | numbers |  |
+| `volley` | 2.2 s | 1.15, 1 | 69 of 80 | 11.97 | 0.07 s |  | Touch up | numbers | all bones set off at once |
+| `prayer` | 12 s | loop | 50 of 80 | 2.36 | 0.35 s |  | Fine | numbers |  |
+| `weak` | 8 s | loop | 55 of 80 | 1.96 | 0.28 s |  | Fine | numbers |  |
+| `weak_start` | 0.8 s | 0.35, 0.45 | 66 of 80 | 4.29 | 0.2 s |  | Touch up | numbers | short for 6.4 blocks |
+| `weak_end` | 1 s | 0.85, 0.15 | 66 of 80 | 4.27 | 0.53 s |  | Fine | numbers |  |
+| `hurt` | 0.35 s | 0.05, 0.15 | 2 of 80 | 3.76 | 0 s | 65 | Touch up | numbers | a jerk of 0.35 s for 6.4 blocks |
+| `death` | 3.2 s | 0.8, 2.4 | 67 of 80 | 4.8 | 0.23 s |  | Fine | numbers |  |
+| `spawn` | 1.6 s | 0.15, 1.45 | 68 of 80 | 6 | 0.4 s |  | Fine | numbers |  |
 
 ## Morwenna nun
 

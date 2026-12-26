@@ -11,6 +11,9 @@ see custom models and animations for the seven titled minibosses, and for creepe
 skeletons, spiders, endermen, witches and evokers from Leather to Diamond. Everyone else sees the
 normal mob, with the same attacks and sounds; particle shapes have fewer dots for them.
 
+With those models, Netherite and Nether Star bosses flash red about half as strongly when hit.
+Other mobs keep the usual flash.
+
 If you want the vanilla models from Leather to Diamond, set `tier_looks` to `false` in
 `config/slop_mob_affixes_client.json` and restart the game. A file from an older version still says
 `false`: set it to `true` to see them. How they are made is in [art/TIERS.md](art/TIERS.md). In the

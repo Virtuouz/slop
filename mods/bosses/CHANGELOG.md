@@ -4,6 +4,10 @@ The base for six bosses of their own. Morwenna has the first of her fight and Bu
 others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
+- Morwenna, Eclipsed has her own fight. She strides on tiptoe in a torn, burning gown, lashes out
+  with one scythe or both, hunts from a pool and throws a volley of orbs. Her blows are marked on
+  the ground. Only `/slop_bosses spawn morwenna_beast` brings her.
+- Bosses flash red about half as strongly when hurt. Their glow keeps its own colors.
 - `weapon_score` in the settings says how good a boss's weapon is, in place of `weapon_min_tier` and
   `weapon_max_tier`. Your file is moved over (version 3). Needs Slop Core 0.34.0.
 - For what is to come: a boss can have several lives and change its form in the middle of a fight, all of it in
