@@ -44,6 +44,22 @@ class TrimMapTest {
         compare(Limb.LEFT_LEG, cube(0, 16, -2, 0, -2, 4, 12, 4, true));
     }
 
+    @Test
+    void whatLiesBeyondTakesOnePixelAndNotTheLineBetweenTwo() {
+        // A plate beside the hip, wholly outside the leg to the wearer's right and below its end.
+        for (float[] face : faces(cube(0, 16, -4, 13, -1, 1, 2, 2, false))) {
+            float[] laid = TrimMap.lay(face, Limb.RIGHT_LEG, 2, false, FACE, CORNER);
+            for (int i = 0; i < 4; i++) {
+                float v = laid[i * CORNER + 4] * 32;
+                assertTrue(v > 31.5F && v < 32, "Row " + v);
+                if (Math.abs(face[FACE - 2]) > 0.9F) {
+                    float u = laid[i * CORNER + 3] * 64;
+                    assertTrue(Math.abs(u - Math.round(u)) > 0.01F, "Column " + u);
+                }
+            }
+        }
+    }
+
     private static ModelPart.Cube cube(
             int u, int v, int x, int y, int z, int w, int h, int d, boolean mirror) {
         return new ModelPart.Cube(

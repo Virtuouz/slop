@@ -9,28 +9,34 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.Level;
 
 /**
- * In the End she is never a shadow against its dark: she is lit at least as by the starlight from
- * the hole in its sky, fully while her beam's light is on her, and the fog leaves her be, which at
- * a short render distance would paint her black from a little over fifty blocks.
+ * She is never a shadow against the dark. The fog leaves her be wherever she is: at a short render
+ * distance it would paint her black from a little over fifty blocks, her head first, as that is the
+ * farthest. In the End she is also lit at least as by the starlight from the hole in its sky, and
+ * fully while her beam's light is on her.
  */
 final class CelophaneLight {
     private static final int STARLIGHT = 13;
     private static final float NO_FOG = 1_000_000;
+    // Fog that ends nearer than this blinds, and hides her as everything else.
+    private static final float BLINDING = 24;
 
     private CelophaneLight() {}
 
     static boolean applies(Boss boss) {
-        return boss.getType() == Bosses.type("celophane") && boss.level().dimension() == Level.END;
+        return boss.getType() == Bosses.type("celophane");
     }
 
     static void render(Boss boss, MultiBufferSource buffers, int light, IntConsumer draw) {
         int floor = boss.animation().startsWith("beam") ? 15 : STARLIGHT;
         int lit =
-                LightTexture.pack(
-                        Math.max(LightTexture.block(light), 6),
-                        Math.max(LightTexture.sky(light), floor));
+                boss.level().dimension() == Level.END
+                        ? LightTexture.pack(
+                                Math.max(LightTexture.block(light), 6),
+                                Math.max(LightTexture.sky(light), floor))
+                        : light;
         // The fog is set when a batch is drawn: hers is drawn alone, between two ends of batches.
-        if (!(buffers instanceof MultiBufferSource.BufferSource batch)) {
+        if (!(buffers instanceof MultiBufferSource.BufferSource batch)
+                || RenderSystem.getShaderFogEnd() < BLINDING) {
             draw.accept(lit);
             return;
         }
