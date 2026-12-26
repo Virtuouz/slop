@@ -5,8 +5,9 @@ import{Model,sh,mix}from'../../../mob-affixes/art/scripts/kit.mjs';
 import{hb}from'./morwenna_lib.mjs';import{silver,thorn}from'./morwenna.mjs';
 
 // ---- vectors and frames. A frame is an origin and three axes; its front is -z, as for every boss.
-const R=Math.PI/180,add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),unit=a=>mul(a,1/(len(a)||1)),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const R=Math.PI/180;
+export const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),unit=a=>mul(a,1/(len(a)||1)),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 export class Frame{
  constructor(o,x=[1,0,0],y=[0,1,0],z=[0,0,1]){Object.assign(this,{o,x,y,z})}
  dir(v){return add(add(mul(this.x,v[0]),mul(this.y,v[1])),mul(this.z,v[2]))}
@@ -49,7 +50,7 @@ const streamer=(f,w,h,r)=>{const g=noise(w,h,r),bend=r()*6;return(x,y)=>{if(f!='
  return[...(up<.2?RIM[0]:up<.5?RIM[1]:up<.75?RIM[2]:RIM[3]),1]}};
 
 // ---- a kit that places boxes by frames. rim: the box belongs to the black body and gets the burning outline.
-class Kit{
+export class Kit{
  constructor(id,seed){this.m=new Model(id,1024,1024,seed);this.m.bone('root',null,[0,0,0])}
  box(f,c,s,mat,{hd=1,rim=0}={}){hb(this.m,'root',f.at(...c),s,mat,{hd,rot:f.euler()});this.m.bones[0].cubes.at(-1).rim=rim}
  bar(a,b,w,mat,{d=w,front,hd=1,rim=0,over=.3}={}){const f=Frame.along(a,b,front),l=len(sub(b,a));this.box(f,[0,l/2,0],[w,l+over*2,d],mat,{hd,rim});return f}
