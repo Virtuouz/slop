@@ -19,11 +19,19 @@ final class Forearm {
     static final double TILTS = 28;
 
     private static final int TRIES = 9;
+    // How much an upper arm goes along with its neighbours in time, in pixels.
+    private static final float STIFF = 2;
+    // How far an elbow folds, as the cosine between the arm's two parts, and how straight it gets.
+    // Quite straight it would snap.
+    private static final float FOLDS = -0.7F;
+    private static final float STRAIGHT = 0.93F;
 
     private final Holder holder;
     private final Around around;
     // How far the weapon tilts in the fist at every step.
     private final double[] tilts;
+    // Where the upper arm points at every step.
+    private final Vector3f[] uppers;
 
     /** An arm and what it holds. */
     interface Holder {
@@ -33,8 +41,19 @@ final class Forearm {
         /** What says where the weapon points. */
         Channel weapon();
 
-        /** How bad other ways to point are in a pose. */
+        /** How bad each way to point is in a pose. */
         Bad bad(double[] pose);
+
+        /**
+         * Where the upper arm would have to go for the hand to be where it was drawn, or nothing if
+         * nobody sees it. The longer, the surer.
+         */
+        default Vector3f upper(double[] pose, Vector3f arm) {
+            return new Vector3f();
+        }
+
+        /** Puts the hand of a pose to where the arm really has it. */
+        default void place(double[] pose, Vector3f upper, Vector3f arm) {}
     }
 
     /** How bad it is for a forearm to point somewhere. */
@@ -69,11 +88,18 @@ final class Forearm {
                             return 1;
                         });
         tilts = new double[around.steps()];
+        uppers = new Vector3f[tilts.length];
+        Vector3f[] arms = new Vector3f[tilts.length];
         for (int i = 0; i < tilts.length; i++) {
             double time = around.time(i);
             Vector3f blade = Around.pointing(weapon, time);
-            tilts[i] = tilt(holder.bad(poses.apply(time)), around.at(i, blade), blade);
+            double[] pose = poses.apply(time);
+            Vector3f side = around.at(i, blade);
+            tilts[i] = tilt(holder.bad(pose), side, blade);
+            arms[i] = along(side, blade, tilts[i]);
+            uppers[i] = holder.upper(pose, arms[i]);
         }
+        smooth(uppers, arms);
     }
 
     /**
@@ -106,7 +132,45 @@ final class Forearm {
     void write(double time, double[] pose) {
         Vector3f blade = Weapon.get(pose, holder.weapon());
         double tilt = around.blend(time, (step, part) -> tilts[step]);
-        write(pose, along(around.at(time, blade), blade, tilt), holder);
+        Vector3f arm = along(around.at(time, blade), blade, tilt);
+        Vector3f upper = new Vector3f();
+        around.blend(
+                time,
+                (step, part) -> {
+                    upper.fma((float) part, uppers[step]);
+                    return 0;
+                });
+        write(pose, arm, holder);
+        holder.place(pose, unfold(upper, arm), arm);
+    }
+
+    /** Where a hand is close to its shoulder, the upper arm goes along with what is around it. */
+    private static void smooth(Vector3f[] uppers, Vector3f[] arms) {
+        Vector3f[] wanted = new Vector3f[uppers.length];
+        for (int i = 0; i < uppers.length; i++) {
+            wanted[i] = new Vector3f(uppers[i]);
+            unfold(uppers[i], arms[i]);
+        }
+        for (int round = 0; round < 60; round++) {
+            for (int i = 1; i < uppers.length - 1; i++) {
+                Vector3f next = new Vector3f(uppers[i - 1]).add(uppers[i + 1]).mul(STIFF);
+                uppers[i].set(unfold(next.add(wanted[i]), arms[i]));
+            }
+        }
+    }
+
+    /** Makes it a direction that an elbow can fold to. */
+    private static Vector3f unfold(Vector3f upper, Vector3f arm) {
+        if (upper.lengthSquared() < 1.0E-8F) {
+            return upper;
+        }
+        upper.normalize();
+        float along = Math.clamp(upper.dot(arm), FOLDS, STRAIGHT);
+        if (along != upper.dot(arm)) {
+            Vector3f across = Weapon.square(upper, arm);
+            upper.set(across).mul((float) Math.sqrt(1 - along * along)).fma(along, arm);
+        }
+        return upper;
     }
 
     private static void write(double[] pose, Vector3f arm, Holder holder) {
@@ -134,6 +198,7 @@ final class Forearm {
                 }
             }
             write(pose, best, holder);
+            holder.place(pose, unfold(holder.upper(pose, best), best), best);
         }
     }
 

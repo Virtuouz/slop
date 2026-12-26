@@ -74,7 +74,7 @@ public record Limb(Vector3f at, Quaternionf turn, Bend bend) {
         Vector3f upper = new Vector3f(goal).fma(joint - length, lower);
         Limb limb = null;
         // The joint is round, and the box hangs beside its pivot: both move the end by a little.
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 6; i++) {
             Vector3f along = new Vector3f(upper).normalize();
             Vector3f back = new Vector3f(lower).negate().fma(0.05F, pole);
             Matrix3f local = frame(new Vector3f(0, 1, 0), new Vector3f(0, 0, -sign));

@@ -173,23 +173,15 @@ public record Skeleton(
                         ? (float) Math.clamp(p[Channel.HOLD.at() + 2], 0.0, 1.0)
                         : 0;
         if (grasp > 0) {
-            Vector3f mainLower = Forearm.held(mainForearm, blade).mul(LOWER);
-            Vector3f otherLower = Forearm.held(otherForearm, blade).mul(LOWER);
-            // Both forearms and the shaft between the fists are known, and so is the way from the
-            // one elbow to the other, which are each an upper arm away from their shoulder.
-            Vector3f from = new Vector3f(mainRoot).add(mainLower).sub(otherLower);
-            Vector3f half =
-                    shaft.reach(from, blade, otherRoot, 1.98F * ELBOW, 1).sub(otherRoot).div(2);
-            float left = (float) Math.sqrt(Math.max(0, ELBOW * ELBOW - half.lengthSquared()));
-            Vector3f both =
-                    Weapon.square(new Vector3f(mainHand).sub(mainLower).sub(mainRoot), half.normalize(new Vector3f()))
-                            .mul(left);
-            Vector3f mainTo = new Vector3f(mainRoot).add(mainLower).add(both).sub(half);
-            Vector3f otherTo = new Vector3f(otherRoot).add(otherLower).add(both).add(half);
-            mainHand.lerp(mainTo, grasp);
-            otherHand.lerp(otherTo, grasp);
-            Vector3f forearm = forearm(other).lerp(otherLower.div(LOWER), grasp).normalize();
-            main = arm(mainRoot, mainHand, mainLower.div(LOWER), mainPole, -side * aside);
+            mainForearm = Forearm.held(mainForearm, blade);
+            otherForearm = Forearm.held(otherForearm, blade);
+            BothArms both =
+                    BothArms.of(
+                            mainRoot, otherRoot, mainForearm, otherForearm, mainHand, shaft, blade);
+            mainHand.lerp(both.main(), grasp);
+            otherHand.lerp(both.other(), grasp);
+            Vector3f forearm = forearm(other).lerp(otherForearm, grasp).normalize();
+            main = arm(mainRoot, mainHand, mainForearm, mainPole, -side * aside);
             other = arm(otherRoot, otherHand, forearm, otherPole, side * aside);
             // What is still out of reach tilts the weapon to where both hands can have it.
             Vector3f line = fist(main, -side * aside).sub(fist(other, side * aside));
