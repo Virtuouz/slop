@@ -82,4 +82,32 @@ class PartsTest {
         return assertThrows(Mistake.class, () -> parts.resolve(PartKind.LIFE, json(part), hints))
                 .getMessage();
     }
+
+    /** The ground's layers lie as they are written, also after another file changed one. */
+    @Test
+    void orderStays() {
+        Parts ground =
+                new Parts(
+                        Map.of(
+                                PartKind.GROUND,
+                                Map.of(
+                                        "a:soil",
+                                        json("{below: {'a:dirt': 2, 'a:clay': 1, 'a:tuff': 4}}"))));
+        JsonElement changed = json("{base: 'a:soil', below: {'a:clay': 5, 'a:mud': 1}}");
+        assertEquals(
+                "{\"below\":{\"a:dirt\":2,\"a:clay\":5,\"a:tuff\":4,\"a:mud\":1}}",
+                ground.resolve(PartKind.GROUND, changed, hints).toString());
+        assertEquals(
+                List.of("a:dirt", "a:clay", "a:dirt"),
+                PartKind.GROUND
+                        .read(
+                                json("{below: [{'a:dirt': 2, 'a:clay': 1}, {'a:dirt': 3}]}")
+                                        .getAsJsonObject())
+                        .below()
+                        .orElseThrow()
+                        .list()
+                        .stream()
+                        .map(Ground.Layers.Layer::block)
+                        .toList());
+    }
 }
