@@ -219,7 +219,7 @@ public final class BodyMotion {
     }
 
     private Flow newFlow(@Nullable Blow before, Blow attack, @Nullable Blow after, double press) {
-        return new Flow(part(before), part(attack), part(after), set.fight(), press, set.weight());
+        return new Flow(part(before), part(attack), part(after), set.fight(), press, set.weight(), set.shaft());
     }
 
     @Nullable

@@ -105,7 +105,7 @@ final class Leftover {
     private static double[] beside(BodyArm arm, double[] pose) {
         double[] placed = pose.clone();
         Vector3f lower = Weapon.get(pose, arm.arm());
-        arm.place(placed, arm.drawn(pose, lower), lower);
+        arm.place(placed, Forearm.unfold(arm.drawn(pose, lower), lower), lower);
         int at = arm.hand().at();
         return new double[] {
             pose[at] - placed[at], pose[at + 1] - placed[at + 1], pose[at + 2] - placed[at + 2]

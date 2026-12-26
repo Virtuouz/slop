@@ -27,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * @param perfect the jolt of a perfect block
  * @param weight how heavy it is in the hand, 0 to 1: how far the body goes ahead of it, and how far
  *     it lags behind in one's own view
+ * @param shaft whether it says where two hands hold it
  * @param pair how two of them move, or null
  */
 public record AnimationSet(
@@ -40,6 +41,7 @@ public record AnimationSet(
         double[] block,
         double[] perfect,
         double weight,
+        boolean shaft,
         @Nullable AnimationSet pair) {
     /** Which hands strike a light attack. */
     public enum Hands {
@@ -56,7 +58,7 @@ public record AnimationSet(
 
     static {
         PAIR[Channel.HOLD.at() + 2] = 0;
-        Forearm.hold(PAIR);
+        Forearm.hold(PAIR, false);
     }
 
     private static final Set<String> PARTS =
@@ -96,7 +98,7 @@ public record AnimationSet(
         put(pose, Channel.VIEW_OTHER_BLADE, Channel.VIEW_OTHER_BLADE.numbers(3, 109));
         put(pose, Channel.VIEW_OTHER_FLAT, -1, 0, 0);
         put(pose, Channel.AIM, 0.3);
-        Forearm.hold(pose);
+        Forearm.hold(pose, false);
         return pose;
     }
 
@@ -144,15 +146,17 @@ public record AnimationSet(
                         in + "there is no \"" + name + "\", only " + new TreeSet<>(parts));
             }
         }
-        double[] ready = pose(json, "ready", in.isEmpty() ? PLAIN : PAIR);
-        double[] fight = pose(json, "fight", ready);
+        boolean shaft =
+                json.has("ready") && object(json.get("ready"), "ready").has(Channel.HOLD.key());
+        double[] ready = pose(json, "ready", in.isEmpty() ? PLAIN : PAIR, shaft);
+        double[] fight = pose(json, "fight", ready, shaft);
         List<Track> light = tracks(json, "light", in, fight);
         List<Track> other =
                 json.has("other_light") ? tracks(json, "other_light", in, fight) : light;
         List<Track> both = json.has("both_light") ? tracks(json, "both_light", in, fight) : light;
         Track heavy =
                 json.has("heavy") ? track(json.get("heavy"), in + "heavy", fight) : both.getLast();
-        double[] block = pose(json, "block", fight);
+        double[] block = pose(json, "block", fight, shaft);
         double weight = json.has("weight") ? number(json.get("weight"), in + "\"weight\"") : usual;
         if (!(weight >= 0 && weight <= 1)) {
             throw new JsonParseException(in + "\"weight\" must be from 0 to 1");
@@ -160,14 +164,15 @@ public record AnimationSet(
         return new AnimationSet(
                 ready,
                 fight,
-                pose(json, "sprint", ready),
+                pose(json, "sprint", ready, shaft),
                 light,
                 other,
                 both,
                 heavy,
                 block,
-                pose(json, "perfect", block),
+                pose(json, "perfect", block, shaft),
                 weight,
+                shaft,
                 json.has("pair")
                         ? read(object(json.get("pair"), "\"pair\""), "pair: ", PAIR_PARTS, weight)
                         : null);
@@ -186,13 +191,14 @@ public record AnimationSet(
         return List.copyOf(tracks);
     }
 
-    private static double[] pose(JsonObject json, String name, double[] rest) {
+    private static double[] pose(
+            JsonObject json, String name, double[] rest, boolean shaft) {
         double[] pose = rest.clone();
         if (json.has(name)) {
             Map<Channel, double[]> given = channels(object(json.get(name), name), name);
             given.forEach((channel, numbers) -> put(pose, channel, numbers));
             Edge.keep(pose, rest, given);
-            Forearm.hold(pose);
+            Forearm.hold(pose, shaft);
         }
         return pose;
     }

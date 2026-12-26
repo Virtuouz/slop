@@ -179,10 +179,12 @@ public record Skeleton(
                     BothArms.of(
                             mainRoot, otherRoot, mainForearm, otherForearm, mainHand, shaft, blade);
             mainHand.lerp(both.main(), grasp);
-            otherHand.lerp(both.other(), grasp);
-            Vector3f forearm = forearm(other).lerp(otherForearm, grasp).normalize();
-            main = arm(mainRoot, mainHand, mainForearm, mainPole, -side * aside);
-            other = arm(otherRoot, otherHand, forearm, otherPole, side * aside);
+            mainPole.normalize().lerp(both.mainUpper(), grasp);
+            otherPole.normalize().lerp(both.otherUpper(), grasp);
+            main = arm(mainRoot, mainHand, mainPole, -side * aside);
+            Vector3f there =
+                    shaft.reach(fist(main, -side * aside), blade, otherRoot, ARM - 0.2F, 1);
+            other = arm(otherRoot, otherHand.lerp(there, grasp), otherPole, side * aside);
             // What is still out of reach tilts the weapon to where both hands can have it.
             Vector3f line = fist(main, -side * aside).sub(fist(other, side * aside));
             blade.lerp(line.normalize(-Math.signum(shaft.other())), grasp).normalize();
@@ -345,15 +347,13 @@ public record Skeleton(
                 .normalize();
     }
 
-    /** The arm with a pose's weapon while standing. */
+    /** Where the arm with a pose's weapon is while standing, its elbow being free. */
     static Weapon.Arm arm(double[] p, int hand) {
         Chest chest = Chest.of(p);
         Vector3f shoulder = chest.shoulder(hand);
         int at = (hand > 0 ? Channel.HAND : Channel.OTHER_HAND).at();
         Vector3f fist = place(1, p[at], p[at + 1], p[at + 2]);
-        Vector3f forearm = pointing(p, hand > 0 ? Channel.ARM : Channel.OTHER_ARM, 1, 0, 0);
-        Limb arm =
-                arm(shoulder, fist, forearm, elbow(chest.turn, -hand, shoulder, fist), -hand);
+        Limb arm = arm(shoulder, fist, elbow(chest.turn, -hand, shoulder, fist), -hand);
         return new Weapon.Arm(
                 shoulder,
                 arm.point(new Vector3f(0, ELBOW, 0)),

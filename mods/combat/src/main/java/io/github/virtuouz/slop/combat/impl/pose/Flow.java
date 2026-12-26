@@ -42,6 +42,7 @@ public final class Flow {
      * @param stance how the body stands, if no attack is before
      * @param press how long before the swing it leaves that stance
      * @param weight the weapon's, 0 to 1
+     * @param shaft whether two hands hold it
      */
     public Flow(
             @Nullable Part before,
@@ -49,7 +50,8 @@ public final class Flow {
             @Nullable Part after,
             double[] stance,
             double press,
-            double weight) {
+            double weight,
+            boolean shaft) {
         rest = now.track.rest();
         List<Key> keys = new ArrayList<>();
         if (before == null) {
@@ -93,15 +95,15 @@ public final class Flow {
         lead(Channel.OTHER_HAND, 0.1 + 0.2 * weight);
         lead(Channel.VIEW_HAND, 0.1 + 0.2 * weight);
         lead(Channel.VIEW_OTHER, 0.1 + 0.2 * weight);
-        forearms.addAll(Forearm.all(curves, this::drawn, stance, before == null, attacks));
         for (Weapon weapon : Weapon.ALL) {
             Curve blade = curves.get(weapon.blade());
             if (blade != null && !drawsFlat(weapon, before, now, after)) {
                 Vector3f edge = weapon.edge(stance);
-                Edge.Holds holds = time -> weapon.arm(held(time));
+                Edge.Holds holds = time -> weapon.arm(drawn(time));
                 edges.add(new Edge(weapon, blade, holds, edge, attacks));
             }
         }
+        forearms.addAll(Forearm.all(curves, this::edged, stance, before == null, shaft));
     }
 
     private void lead(Channel channel, double ticks) {
@@ -172,18 +174,18 @@ public final class Flow {
 
     /** All numbers of the pose at one time. */
     public double[] at(double time) {
-        double[] pose = held(time);
-        for (Edge edge : edges) {
-            edge.write(time, pose);
+        double[] pose = edged(time);
+        for (Forearm forearm : forearms) {
+            forearm.write(time, pose);
         }
         return pose;
     }
 
-    /** The same without the weapons' sides. */
-    private double[] held(double time) {
+    /** The same without the arms. */
+    private double[] edged(double time) {
         double[] pose = drawn(time);
-        for (Forearm forearm : forearms) {
-            forearm.write(time, pose);
+        for (Edge edge : edges) {
+            edge.write(time, pose);
         }
         return pose;
     }

@@ -342,7 +342,7 @@ class FlowTest {
                             part(combo, second),
                             combo.set.fight(),
                             2,
-                            combo.set.weight());
+                            combo.set.weight(), combo.set.shaft());
             double from = first.hit() + 1;
             double to = first.length() + second.hit();
             double hips = turningPoint(flow, Channel.TURN.at(), from, to);

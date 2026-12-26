@@ -54,11 +54,6 @@ final class Forearm {
             return new Vector3f();
         }
 
-        /** How much it counts that a strike has the arm behind it. */
-        default double behind() {
-            return 0;
-        }
-
         /** Puts the hand of a pose to where the arm really has it. */
         default void place(double[] pose, Vector3f upper, Vector3f arm) {}
     }
@@ -68,12 +63,16 @@ final class Forearm {
         double of(Vector3f arm);
     }
 
-    /** All arms that hold something in a pose. */
-    private static List<Holder> holders(double[] pose) {
+    /**
+     * All arms that hold something in a pose.
+     *
+     * @param both whether both are sure to be on one weapon
+     */
+    private static List<Holder> holders(double[] pose, boolean both) {
         boolean shaft = pose[Channel.HOLD.at() + 2] > 0;
         return List.of(
-                new BodyArm(1, false),
-                new BodyArm(-1, shaft),
+                new BodyArm(1, false, both),
+                new BodyArm(-1, shaft, both),
                 new SeenArm(1, false),
                 new SeenArm(-1, shaft));
     }
@@ -84,8 +83,7 @@ final class Forearm {
             Curve weapon,
             DoubleFunction<double[]> poses,
             Vector3f before,
-            boolean first,
-            List<Way.Started> attacks) {
+            boolean first) {
         this.holder = holder;
         around =
                 new Around(
@@ -93,15 +91,11 @@ final class Forearm {
                         before,
                         (time, at, side, bad) -> {
                             Bad how = holder.bad(poses.apply(time));
-                            Edge.Lead lead = Edge.Lead.of(weapon, attacks, time);
-                            double ahead = lead.around(side, at);
-                            double behind = holder.behind() * lead.pace();
                             boolean start = first && time < weapon.first() + 0.1;
                             for (int k = 0; k < bad.length; k++) {
                                 Vector3f one = Around.turned(side, at, Around.angle(k));
                                 Vector3f arm = along(one, at, tilt(how, one, at));
                                 bad[k] = how.of(arm);
-                                bad[k] += behind * (1 - Math.cos(Around.angle(k) - ahead));
                                 bad[k] += start ? STANCE * (1 - arm.dot(before)) : 0;
                             }
                             return 1;
@@ -128,14 +122,14 @@ final class Forearm {
      * @param poses the whole pose at some time
      * @param stance the pose before
      * @param first whether the movement comes out of it
-     * @param attacks what the weapons do
+     * @param both whether two hands hold the weapon
      */
     static List<Forearm> all(
             Map<Channel, Curve> curves,
             DoubleFunction<double[]> poses,
             double[] stance,
             boolean first,
-            List<Way.Started> attacks) {
+            boolean both) {
         List<Forearm> all = new ArrayList<>();
         // An arm may depend on the ones before it.
         DoubleFunction<double[]> known =
@@ -144,11 +138,11 @@ final class Forearm {
                     all.forEach(arm -> arm.write(time, pose));
                     return pose;
                 };
-        for (Holder holder : holders(stance)) {
+        for (Holder holder : holders(stance, both)) {
             Curve weapon = curves.get(holder.weapon());
             if (weapon != null) {
                 Vector3f arm = Weapon.get(stance, holder.arm());
-                all.add(new Forearm(holder, weapon, known, arm, first, attacks));
+                all.add(new Forearm(holder, weapon, known, arm, first));
             }
         }
         return all;
@@ -207,8 +201,8 @@ final class Forearm {
     }
 
     /** The same for a still pose. */
-    static void hold(double[] pose) {
-        for (Holder holder : holders(pose)) {
+    static void hold(double[] pose, boolean both) {
+        for (Holder holder : holders(pose, both)) {
             Vector3f blade = Weapon.get(pose, holder.weapon());
             Vector3f side = Weapon.square(new Vector3f(0, 1, 0), blade);
             Bad how = holder.bad(pose);

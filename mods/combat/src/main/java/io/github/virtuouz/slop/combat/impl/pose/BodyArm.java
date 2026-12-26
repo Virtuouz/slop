@@ -9,20 +9,19 @@ import org.joml.Vector3f;
  *
  * @param x 1 for the main hand's, -1 for the other's
  * @param shaft whether it holds the main hand's weapon, further down
+ * @param both whether the other hand is sure to hold the main one's weapon
  */
-record BodyArm(int x, boolean shaft) implements Forearm.Holder {
+record BodyArm(int x, boolean shaft, boolean both) implements Forearm.Holder {
     // How much it counts that the elbow stays where it would be.
     private static final double HOME = 1;
     // A fist so many pixels off is as bad as 1.
     private static final double OFF = 1.5;
     // How long a weapon is that both hands hold, from its grip to its tip, about.
     private static final float LONG = 21;
-    // How much it counts that the forearm needn't turn about itself.
-    private static final double WRIST = 8;
+    // How much it counts that the wrist can hold the striking side where it is.
+    private static final double WRIST = 3;
     // How much it counts that the elbow stays out of the chest.
     private static final double CHEST = 4;
-    // How much it counts that a strike has the arm behind it.
-    private static final double BEHIND = 6;
     // How far an arm folds and stretches with ease, as the cosine between its two parts.
     private static final double FOLDED = -0.2;
     private static final double STRETCHED = 0.85;
@@ -60,10 +59,10 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
 
     /** The arms of a pose whose hands are where these bring them. */
     static List<BodyArm> placed(double[] pose) {
-        BodyArm main = new BodyArm(1, false);
+        BodyArm main = new BodyArm(1, false, false);
         return pose[Channel.HOLD.at() + 2] > 0
                 ? List.of(main)
-                : List.of(main, new BodyArm(-1, false));
+                : List.of(main, new BodyArm(-1, false, false));
     }
 
     /** Where the upper arm of a pose points whose hand has its place already. */
@@ -75,12 +74,6 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
             round.lerp(Bend.round(upper, arm), 0.7F);
         }
         return upper;
-    }
-
-    @Override
-    public double behind() {
-        // Two arms can't both be there.
-        return shaft ? 0 : BEHIND;
     }
 
     @Override
@@ -102,15 +95,34 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
     @Override
     public Forearm.Bad bad(double[] pose) {
         Vector3f shoulder = Skeleton.shoulder(pose, x);
+        // Away from the other shoulder.
+        Vector3f out = Skeleton.shoulder(pose, -x).sub(shoulder).normalize(-1);
         Vector3f blade = Weapon.get(pose, weapon());
         if (!shaft) {
             Vector3f hand = place(pose, hand());
+            Vector3f edge = new Weapon(weapon(), flat(), x).edge(pose);
             Vector3f natural = Skeleton.free(pose, x, hand);
             Vector3f way = hand.sub(shoulder);
+            // From the other shoulder to the other hand, were this one at its own shoulder.
+            Vector3f across =
+                    new Vector3f(shoulder)
+                            .sub(Skeleton.shoulder(pose, -x))
+                            .fma(Shaft.of(pose, LONG, 1).other(), blade);
             return arm -> {
                 Vector3f upper = new Vector3f(way).fma(-Skeleton.LOWER, arm);
                 double off = (upper.length() - Skeleton.ELBOW) / OFF;
-                return off * off + bad(natural, blade, upper.normalize(), arm, x);
+                double far =
+                        both
+                                ? beyond(
+                                        new Vector3f(across)
+                                                .fma(Skeleton.ELBOW, upper.normalize())
+                                                .fma(Skeleton.LOWER, arm),
+                                        blade)
+                                : 0;
+                double hard = wrist(upper.normalize(), arm, blade, edge).hard(90);
+                return off * off
+                        + SHAFT * far * far
+                        + WRIST * hard * hard + bad(natural, upper, arm, out);
             };
         }
         // The main hand's arm is known by now.
@@ -124,22 +136,47 @@ record BodyArm(int x, boolean shaft) implements Forearm.Holder {
                     BothArms.of(mainShoulder, shoulder, mainArm, arm, main, held, blade);
             double off = (both.gap() + both.main().distance(main) / 2) / OFF;
             return off * off
-                    + bad(natural, blade, both.otherUpper(), arm, x)
+                    + bad(natural, both.otherUpper(), arm, out)
                     + SHAFT * (bend(both.mainUpper(), mainArm) + bend(both.otherUpper(), arm));
         };
     }
 
+    /**
+     * How far an arm is from being able to have its hand somewhere and its forearm across a weapon.
+     *
+     * @param way from its shoulder to there
+     */
+    private static double beyond(Vector3f way, Vector3f blade) {
+        double far = way.length();
+        double along = Math.abs(way.dot(blade));
+        double across = Math.sqrt(Math.max(0, far * far - along * along));
+        double tilt = Math.min(Math.atan2(along, across), Math.toRadians(Forearm.TILTS));
+        double most = along * Math.sin(tilt) + across * Math.cos(tilt);
+        // Where its elbow is then, as far from the shoulder as the upper arm is long.
+        double upper = Skeleton.ELBOW;
+        double lower = Skeleton.LOWER;
+        double needed = (far * far + lower * lower - upper * upper) / (2 * lower);
+        return Math.max(0, needed - most + 0.3) + Math.max(0, 3.5 - far);
+    }
+
+    private Channel flat() {
+        return x > 0 ? Channel.FLAT : Channel.OTHER_FLAT;
+    }
+
+    private Wrist wrist(Vector3f upper, Vector3f arm, Vector3f blade, Vector3f edge) {
+        // As the model counts, all three the other way.
+        Vector3f elbow = new Vector3f(upper).mul(-Skeleton.ELBOW);
+        Vector3f fist = new Vector3f(elbow).fma(-Skeleton.LOWER, arm);
+        return new Weapon.Arm(new Vector3f(), elbow, fist, -x, false).wrist(blade, edge);
+    }
+
     private static double bad(
-            Vector3f natural, Vector3f blade, Vector3f upper, Vector3f arm, int x) {
-        double inside = Math.max(0, -x * upper.x);
+            Vector3f natural, Vector3f upper, Vector3f arm, Vector3f out) {
+        double inside = Math.max(0, -upper.dot(out));
         double raised = Math.max(0, upper.y);
-        // At ease the thumb, which is on the weapon's side, is away from the upper arm.
-        Vector3f bent = new Vector3f(upper).fma(-upper.dot(arm), arm);
-        double turned = Math.max(0, 0.2 + Weapon.square(blade, arm).dot(bent));
         return HOME * (1 - arm.dot(natural))
                 + CHEST * inside * inside
                 + raised * raised
-                + WRIST * turned * turned
                 + bend(upper, arm);
     }
 
