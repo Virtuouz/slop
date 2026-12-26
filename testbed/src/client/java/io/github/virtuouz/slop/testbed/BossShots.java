@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
+import io.github.virtuouz.slop.core.api.body.BodyMoves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
@@ -42,7 +43,9 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -50,6 +53,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
 import org.slf4j.Logger;
@@ -73,11 +77,13 @@ import org.slf4j.LoggerFactory;
  * players <n>} shows that many other players in rows of five around 0, 0, who wear what the player
  * wears, every other one with slim arms; {@code inventory} opens the player's inventory and {@code
  * close} any screen. {@code hold <forward|sneak|jump> <0|1>} presses or lets go of a key. {@code
- * other <x> <z> <yaw> <wide|slim> [cape]} adds one more who holds and wears what the player does at
- * that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code
- * act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its
- * message. {@code friend <name> <x> <y> <z>} lets a second player join the server, who stands
- * still, and {@code helps <name> <ticks>} has them hold the use key on the player.
+ * other <x> <z> <yaw> <wide|slim> [cape] [left]} adds one more who holds and wears what the player
+ * does at that moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on.
+ * {@code act <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of
+ * its message, and {@code body <movement> <other movement> <0 to 1>} puts them into body movements,
+ * two and two with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a
+ * second player join the server, who stands still, and {@code helps <name> <ticks>} has them hold
+ * the use key on the player.
  */
 public final class BossShots implements ClientModInitializer {
     private static final int SETTLE_TICKS = 60;
@@ -89,6 +95,9 @@ public final class BossShots implements ClientModInitializer {
     // On the server's thread.
     private final Map<String, ServerPlayer> friends = new TreeMap<>();
     private String pose = "stand";
+    // Two body movements, how far they have run out, and since when.
+    private String[] body = {};
+    private int bodySince;
     private String helper = "";
     private int helps;
     private boolean opened;
@@ -224,7 +233,16 @@ public final class BossShots implements ClientModInitializer {
                     Double.parseDouble(parts[2]),
                     Float.parseFloat(parts[3]),
                     parts[4].equals("slim") ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE,
-                    line.endsWith(" cape"));
+                    line.contains(" cape"));
+            if (line.endsWith(" left")) {
+                ((RemotePlayer) game.level.getEntity(others.getLast()))
+                        .setMainArm(HumanoidArm.LEFT);
+            }
+        } else if (line.startsWith("body ")) {
+            String[] parts = line.substring(5).split(" ");
+            body = parts.length < 3 ? new String[0] : parts;
+            bodySince = tick;
+            BodyMoves.when(ResourceLocation.parse("slop_testbed:others"), 1000, this::bodyOf);
         } else if (line.startsWith("pose ")) {
             pose = line.substring(5);
         } else if (line.startsWith("hold ")) {
@@ -275,6 +293,21 @@ public final class BossShots implements ClientModInitializer {
                     server.getCommands()
                             .performPrefixedCommand(server.createCommandSourceStack(), line));
         }
+    }
+
+    @Nullable
+    private BodyMoves.Move bodyOf(Player player) {
+        int place = others.indexOf(player.getId());
+        if (place < 0 || body.length == 0) {
+            return null;
+        }
+        // The first with the second, the third with the fourth.
+        int with = place ^ 1;
+        return new BodyMoves.Move(
+                ResourceLocation.parse(body[place % 2]),
+                tick - bodySince,
+                Double.parseDouble(body[2]),
+                with < others.size() ? player.level().getEntity(others.get(with)) : null);
     }
 
     /** What their own games would do: let them live on, and use what they point at. */

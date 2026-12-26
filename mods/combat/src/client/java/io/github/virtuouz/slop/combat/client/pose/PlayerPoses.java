@@ -170,6 +170,7 @@ public final class PlayerPoses {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player != null && !client.isPaused()) {
                 ticks++;
+                Bodies.tick(client.level);
                 client.level.players().forEach(PlayerPoses::tick);
             }
         });

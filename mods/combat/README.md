@@ -264,6 +264,54 @@ torch, the other hand goes to `other_hand` instead. Two weapons that fight as a 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
 `config/slop_combat_client.json`.
 
+### Body movements
+
+Other mods can have a player's whole body do something, such as crawling hurt or kneeling beside
+somebody. A movement is `assets/<namespace>/slop_combat/body/<name>.json`, and a resource pack can
+replace it. Slop Downed brings nine; its `crawl.json` uses nearly everything here.
+
+| Part | What it is |
+|---|---|
+| `still` | What the body does by the clock: `seconds`, `keys`, and `repeats`, which is `true` without it. The only part that must be there |
+| `moving` | What it does by the way it covers: `blocks` for one round, and `keys` |
+| `spent` | What it turns into as something runs out, such as the time on the ground: like `still` |
+| `pose` | What all keys share |
+| `blend_seconds` | How long the body takes to go over into it, 0.35 without it |
+
+A key is a pose with `at`, from 0 to 1. What a key leaves out moves on from the key before to the one
+after. What repeats needs no key at 1, as that is 0 again. What doesn't repeat stays at its end.
+Everything goes on from the pose and the speed the body has, also when it is broken off.
+
+Everything is seen from the player and mirrored for left-handed ones: to the main hand's side, up,
+and forward. Places are in the player model's pixels, up from the ground.
+
+| In a pose | Meaning |
+|---|---|
+| `hips` | How far the hips are moved from standing straight: side, up, forward |
+| `chest` | How far the chest is turned: forward, to the main hand's side, leaning to that side |
+| `waist` | How far the waist bends the chest from the hips: forward, to the side |
+| `head` | How the head is turned: down, to the side, leaning to the side |
+| `look`, `look_at_other` | How far the head follows the player's look instead, and how far it turns to the other player, 0 to 1 |
+| `hand`, `other_hand`, `foot`, `other_foot` | Where they are. `foot` is the one on the main hand's side |
+| `elbow`, `other_elbow` | Where the elbows point, as a direction |
+| `knee`, `other_knee` | How far the knees point outward |
+| `blade`, `flat` | Where the weapon points (degrees to the side, and up), and where its flat side faces |
+| `laid`, `laid_at` | How far the weapon lies on the ground instead, 0 to 1, and where |
+| `other_item` | How much is seen of what the other hand holds, 0 to 1 |
+| `face` | How far the body turns to the other player and is drawn at a good distance, 0 to 1 |
+| `touch` | How far the main and the other hand go to the other player's body, 0 to 1 each. Draw the hands as if that were 11 pixels in front |
+| `clasp` | The same for the middle between the two, where their hands meet |
+| `ground` | How far the body lies along a slope, 0 to 1 |
+| `view_hand`, `view_arm`, `view_thumb` | In the own view: where the hand is, in blocks from the eyes, and where forearm and thumb point. `view_other_hand` and so on for the other hand |
+| `view_blade`, `view_flat`, `view_item` | In the own view: the weapon, and how much of it is seen |
+
+With `face`, a player may be drawn up to 0.4 blocks from where they are, with their name, items and
+shadow, so that hands meet. With a wall or an edge in between they aren't. Nobody is moved, and
+hitboxes stay.
+
+A file with a mistake, or a movement without a file, is reported in the log once, and the body moves
+as it would without it. `drawn_animations` turns these off too.
+
 ## Blocking
 
 Hold the use key with a weapon to block. A click that would do something else does that instead:
@@ -524,6 +572,12 @@ who may (register it on both sides), `DualWielding.grip()` is the grip attribute
 with the core's `DualWield.oneHandedWhen`, as Slop Weapons does for its effect and gem. The core's `DualWield.paired` and `DualWield.striking`
 tell other mods the same without this mod: during a hit of a pair, the striking weapon reads as the
 main hand's item and the other as the off hand's.
+
+A mod starts a [body movement](#body-movements) with the core's `BodyMoves.when(id, rank, rule)`, in
+players' games: the rule gives a player's movement and since when, or null. It needs nothing of this
+mod, and without this mod nobody asks. If several rules have an answer, the highest rank wins, and
+among equal ones the ID that comes first in the alphabet. Use 0 for what a player does by themselves,
+100 for a state such as being down, 200 for what somebody else does to them.
 
 A mob gets a stagger bar with the core's `Stagger.register`. Its `StaggerTarget` gives the size for
 one player (0 while it can't be filled), is told once when the bar is full, and may give the mob's

@@ -14,7 +14,7 @@ import org.joml.Vector3f;
  * wants it, and how much faster it moved. Both fade, so that the old movement runs out inside the
  * new one. A weapon turns as a whole, by the shortest way.
  */
-final class Leftover {
+public final class Leftover {
     // How much further a speed alone may carry something before it comes back: a turn in degrees,
     // a place in one's own view in blocks and one of the model's in pixels, and a blade in radians.
     // What was faster comes back sooner.
@@ -218,12 +218,12 @@ final class Leftover {
     }
 
     /** How much is left of a place at a part of the time. */
-    static double place(double u) {
+    public static double place(double u) {
         return 1 - u * u * u * (10 - 15 * u + 6 * u * u);
     }
 
     /** How far a speed has carried it by then. */
-    static double pace(double u) {
+    public static double pace(double u) {
         return u - u * u * u * (6 - 8 * u + 3 * u * u);
     }
 }

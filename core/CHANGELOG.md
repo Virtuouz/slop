@@ -1,5 +1,8 @@
 # Unreleased
 
+- `BodyMoves` (`api.body`): a mod says what a player's whole body does, such as crawling hurt or being
+  held, and a mod that draws it asks. Several rules may answer: the highest rank wins, and the ID
+  decides a tie. This is 0.31.0.
 - Loot bags (`LootBags.give`, `api.loot`): a mod hands a player a bag that they open by hand. Kinds are
   data files (`slop_loot_bag`), the content is drawn at the opening, and bags for the dead and the absent
   are saved with the world. A kind may ask for gear, which gives nothing where no mod has any. This is 0.28.0.

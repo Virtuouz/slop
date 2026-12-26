@@ -37,7 +37,7 @@ public final class ThirdPerson {
     private static final float ARM = 10;
 
     // The middle of the fist, from where the game puts an item.
-    private static final Vector3f FIST = new Vector3f(0, -0.125F, 0.0625F);
+    static final Vector3f FIST = new Vector3f(0, -0.125F, 0.0625F);
 
     private static boolean handOnly;
     // The body drawn last, and its skeleton: the items in its hands are drawn right after it.
@@ -64,6 +64,7 @@ public final class ThirdPerson {
         if (MOVED.remove(model)) {
             model.head.x = 0;
             model.head.z = 0;
+            model.head.zRot = 0;
             model.body.x = 0;
             model.body.z = 0;
             model.body.zRot = 0;
@@ -80,10 +81,21 @@ public final class ThirdPerson {
         if (handOnly || !(entity instanceof Player player)) {
             return;
         }
+        Matrix4f before = placed(model.body);
+        weapon(model, player, partialTick);
+        if (Bodies.pose(model, player, partialTick)) {
+            MOVED.add(model);
+            chest = placed(model.body).mul(before.invert());
+            swingOut = 0;
+        }
+        // Without a pose too: the second skin layer has already copied the bends of the player
+        // drawn before.
+        layers(model);
+    }
+
+    private static void weapon(PlayerModel<?> model, Player player, float partialTick) {
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
         if (shown == null) {
-            // The second skin layer has already copied the bends of the player drawn before.
-            layers(model);
             return;
         }
         Matrix4f before = placed(model.body);
@@ -106,7 +118,6 @@ public final class ThirdPerson {
                 }
             }
         }
-        layers(model);
         chest = placed(model.body).mul(before.invert());
         if (shown.body() != null && shown.roll() < 0) {
             // The game lifts a cape with speed, however the back it lies on leans.
@@ -201,7 +212,7 @@ public final class ThirdPerson {
                 : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
     }
 
-    private static void place(ModelPart part, Limb limb, float how) {
+    static void place(ModelPart part, Limb limb, float how) {
         part.x += (limb.at().x - part.x) * how;
         part.y += (limb.at().y - part.y) * how;
         part.z += (limb.at().z - part.z) * how;
@@ -397,7 +408,7 @@ public final class ThirdPerson {
     }
 
     /** Where the middle of an arm's fist is. */
-    private static Vector3f fist(ModelPart arm, float aside) {
+    static Vector3f fist(ModelPart arm, float aside) {
         Vector3f end = Bending.of(arm).move(new Vector3f(aside, Skeleton.ARM, 0));
         return turned(arm).transform(end).add(arm.x, arm.y, arm.z);
     }
@@ -440,7 +451,29 @@ public final class ThirdPerson {
             PoseStack poseStack,
             MultiBufferSource buffers,
             float partialTick) {
-        if (!(entity instanceof Player player) || stack.isEmpty() || player.isUsingItem()) {
+        if (!(entity instanceof Player player) || stack.isEmpty()) {
+            return;
+        }
+        if (Bodies.of(player, partialTick) == null) {
+            holdWeapon(model, player, stack, context, arm, poseStack, buffers, partialTick);
+            return;
+        }
+        PoseStack usual = new PoseStack();
+        holdWeapon(model, player, stack, context, arm, usual, buffers, partialTick);
+        Matrix4f weapon = usual.last().pose();
+        Bodies.holdItem(model, player, stack, context, arm, poseStack, weapon, partialTick);
+    }
+
+    private static void holdWeapon(
+            PlayerModel<?> model,
+            Player player,
+            ItemStack stack,
+            ItemDisplayContext context,
+            HumanoidArm arm,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            float partialTick) {
+        if (player.isUsingItem()) {
             return;
         }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
@@ -450,7 +483,7 @@ public final class ThirdPerson {
         PlayerPoses.Body body = shown.body();
         boolean drawnHere =
                 arm == player.getMainArm() || body != null && body.holding() == Holding.PAIR;
-        if (body != null && entity == drawn && skeleton != null && drawnHere) {
+        if (body != null && player == drawn && skeleton != null && drawnHere) {
             drawnItem(model, player, stack, context, arm, poseStack, buffers, shown);
             return;
         }
@@ -482,6 +515,16 @@ public final class ThirdPerson {
         poseStack.translate(-grip.x, -grip.y, -grip.z);
     }
 
+    /** How an item in the hand at the end of this arm is turned in the model. */
+    static Quaternionf hand(ModelPart arm) {
+        Bend bend = Bending.of(arm);
+        return turned(arm)
+                .rotateX(bend.angle())
+                .rotateY(bend.twist())
+                .mul(Axis.XP.rotationDegrees(-90))
+                .mul(Axis.YP.rotationDegrees(180));
+    }
+
     /** The weapon in the fist, whatever its size and its model's own place are. */
     private static void drawnItem(
             PlayerModel<?> model,
@@ -496,14 +539,7 @@ public final class ThirdPerson {
         double flash = shown.flash();
         boolean left = arm == HumanoidArm.LEFT;
         ModelPart part = left ? model.leftArm : model.rightArm;
-        Bend bend = Bending.of(part);
-        Quaternionf hand =
-                turned(part)
-                        .rotateX(bend.angle())
-                        .rotateY(bend.twist())
-                        .mul(Axis.XP.rotationDegrees(-90))
-                        .mul(Axis.YP.rotationDegrees(180))
-                        .conjugate();
+        Quaternionf hand = hand(part).conjugate();
         float how = (float) body.amount();
         ItemGrip item = ItemGrip.of(player, stack, context, left);
         boolean main = arm == player.getMainArm();

@@ -10,7 +10,8 @@
     "ItemInHandRendererMixin",
     "ModelPartMixin",
     "PlayerModelMixin",
-    "PlayerRendererMixin"
+    "PlayerRendererMixin",
+    "ShadowMixin"
   ],
   "injectors": {
     "defaultRequire": 0
