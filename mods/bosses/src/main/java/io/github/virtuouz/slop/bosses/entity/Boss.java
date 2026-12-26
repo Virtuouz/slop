@@ -10,7 +10,12 @@ import io.github.virtuouz.slop.bosses.egg.BossEggs;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.fight.Loot;
 import io.github.virtuouz.slop.bosses.follower.Followers;
+import io.github.virtuouz.slop.bosses.lives.BetweenLives;
+import io.github.virtuouz.slop.bosses.lives.Life;
+import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.bosses.scene.Scenes;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import java.util.ArrayList;
@@ -18,7 +23,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -54,6 +62,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -97,6 +107,10 @@ public class Boss extends Monster implements Animated {
     private static final EntityDataAccessor<Boolean> ARRIVING =
             SynchedEntityData.defineId(Boss.class, EntityDataSerializers.BOOLEAN);
 
+    // Which of its kind's forms it has, or empty for the usual one.
+    private static final EntityDataAccessor<String> FORM =
+            SynchedEntityData.defineId(Boss.class, EntityDataSerializers.STRING);
+
     // The places its hands point at, left and right.
     private static final List<EntityDataAccessor<Vector3f>> AIMS =
             List.of(
@@ -125,8 +139,9 @@ public class Boss extends Monster implements Animated {
     // How much of the way to a new place a hand turns in a tick.
     private static final double AIM_SPEED = 0.4;
 
-    private final BossKind kind;
-    private final BossBehavior behavior;
+    // With the body of the form it has now.
+    private BossKind kind;
+    private BossBehavior behavior;
     private final Fight fight = new Fight();
     private final Followers followers;
     @Nullable private Attacks attacks;
@@ -155,6 +170,14 @@ public class Boss extends Monster implements Animated {
     private int phase;
     private int animationLeft;
     private int homeTicks;
+    // The boss its fight began with, the file of its lives, and which of them this is.
+    private String began;
+    private ResourceLocation lives;
+    private int life;
+    // The file of its attacks, if a life or a form names one.
+    @Nullable private ResourceLocation fightFile;
+    // The scene that brings it into this life. Nothing hurts it before that is over.
+    @Nullable private UUID entrance;
     // Where its hands are seen to point, now and a tick ago. Only used where it is drawn.
     private final Vec3[] aimNow = {Vec3.ZERO, Vec3.ZERO};
     private final Vec3[] aimBefore = {Vec3.ZERO, Vec3.ZERO};
@@ -191,6 +214,8 @@ public class Boss extends Monster implements Animated {
         super(type, level);
         kind = Bosses.kind(type);
         behavior = kind.behavior().get();
+        began = kind.name();
+        lives = SlopBosses.id(began);
         followers = new Followers(this);
         if (behavior.hasFightFile()) {
             attacks = new Attacks(this, SlopBosses.id(kind.name()));
@@ -257,6 +282,7 @@ public class Boss extends Monster implements Animated {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(LOOK, "");
+        builder.define(FORM, "");
         builder.define(STAGE, 0);
         builder.define(ANIMATION, "");
         builder.define(ANIMATION_SERIAL, 0);
@@ -286,16 +312,18 @@ public class Boss extends Monster implements Animated {
         prepared = true;
         BossSettings settings = settings();
         getAttribute(Attributes.SCALE).setBaseValue(settings.scale());
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(settings.health(), MOST_HEALTH));
         getAttribute(Attributes.ARMOR).setBaseValue(settings.armor());
-        setHealth(getMaxHealth());
+        if (home == null) {
+            home = position();
+            homeYaw = getYRot();
+        }
+        beginLife();
         refreshDimensions();
-        home = position();
-        homeYaw = getYRot();
         if (kind.rooted()) {
             setNoGravity(true);
         }
-        arrivalLeft = ticks(settings.arrivalSeconds());
+        // One that a scene brings in stays unhurt until the scene is over, however short this is.
+        arrivalLeft = Math.max(ticks(settings.arrivalSeconds()), entrance == null ? 0 : 1);
         if (arrivalLeft > 0) {
             entityData.set(ARRIVING, true);
             play("spawn", arrivalLeft);
@@ -315,6 +343,160 @@ public class Boss extends Monster implements Animated {
 
     private static int ticks(double seconds) {
         return (int) Math.round(seconds * 20);
+    }
+
+    // Lives and forms
+
+    /** What this life is like. */
+    public Life life() {
+        List<Life> all = LivesFiles.get(lives);
+        return life < all.size() ? all.get(life) : Life.USUAL;
+    }
+
+    /** Which of its lives this is, from 0. */
+    public int lifeNumber() {
+        return life;
+    }
+
+    private boolean hasNextLife() {
+        return life + 1 < LivesFiles.get(lives).size();
+    }
+
+    /** The boss the fight began with. It is that one who is defeated in the end. */
+    public EntityType<Boss> began() {
+        return Bosses.type(began);
+    }
+
+    /** The table of its drops, those of all its lives. */
+    public ResourceKey<LootTable> lootOfAll() {
+        // One it was given for itself counts too.
+        return began() == getType() ? getLootTable() : began().getDefaultLootTable();
+    }
+
+    /** What a body with another of its lives takes over from this one. */
+    public BetweenLives.Heritage heritage(int number) {
+        return new BetweenLives.Heritage(began, lives, number, home, homeYaw, null);
+    }
+
+    /** Goes on with a fight that began with another body. Before it is put into the world. */
+    public void inherit(BetweenLives.Heritage from, @Nullable Fight goesOn) {
+        began = from.began();
+        lives = from.lives();
+        life = from.life();
+        home = from.home();
+        homeYaw = from.homeYaw();
+        entrance = from.scene();
+        if (goesOn != null) {
+            CompoundTag tag = new CompoundTag();
+            goesOn.save(tag);
+            fight.load(tag);
+        }
+    }
+
+    /** Gives it the lives of a file from the first one on, whatever its own are. For trying out. */
+    public void useLives(ResourceLocation file) {
+        lives = file;
+        life = 0;
+        began = kind.name();
+        // Nothing of what came before counts.
+        breakOff(Ending.GAVE_UP);
+        beginLife();
+    }
+
+    /** With full health, and in the form this life begins with. */
+    private void beginLife() {
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(fullHealth(), MOST_HEALTH));
+        setHealth(getMaxHealth());
+        firstForm();
+    }
+
+    private double fullHealth() {
+        return settings().health() * life().health();
+    }
+
+    private void firstForm() {
+        Life now = life();
+        String form = now.form().orElse("");
+        if (!form.equals(form())) {
+            changeForm(form, null);
+        }
+        ResourceLocation file = now.fight().orElse(null);
+        if (!Objects.equals(file, fightFile)) {
+            useFight(file);
+        }
+    }
+
+    /** Which of its kind's forms it has, or empty for the usual one. */
+    public String form() {
+        return entityData.get(FORM);
+    }
+
+    /**
+     * Changes into another form of its kind in the middle of its fight: with its model, hitboxes,
+     * size and movement. Its health, its bar, its target and whoever fights it stay. What it is
+     * doing is broken off; a scene, an animation or {@link #vanish} can hide the moment.
+     *
+     * @param form of {@link BossKind#forms}, or empty for the usual one
+     * @param fight the file of its attacks from now on, or null to keep those it has
+     * @return false if it has no such form or is dead
+     */
+    public boolean changeForm(String form, @Nullable ResourceLocation fight) {
+        BossForm to = kind.forms().get(form);
+        if (level().isClientSide || !isAlive() || to == null && !form.isEmpty()) {
+            return false;
+        }
+        endWeak();
+        breakOff(Ending.CHANGED);
+        stopAnimation();
+        loop("");
+        setGait("idle", "walk");
+        entityData.set(HIDDEN, "");
+        partMoves.clear();
+        partSizes.clear();
+        partAt.clear();
+        bent = 0;
+        BossBehavior before = behavior;
+        setLook(to == null ? "" : to.look());
+        entityData.set(FORM, form);
+        entityData.set(HEIGHT, 0F);
+        if (behavior != before) {
+            before.removed(this);
+        }
+        // Those of the same name stay, so that nobody's aim is lost.
+        for (BossPart part : List.copyOf(parts)) {
+            if (kind.parts().stream().noneMatch(spec -> spec.name().equals(part.partName()))) {
+                part.discard();
+                parts.remove(part);
+            }
+        }
+        setNoGravity(kind.rooted());
+        if (fight != null) {
+            useFight(fight);
+        } else if (attacks == null && behavior.hasFightFile()) {
+            useFight(null);
+        }
+        return true;
+    }
+
+    /** The attacks of a file, or those its behavior comes with. */
+    private void useFight(@Nullable ResourceLocation file) {
+        breakOff(Ending.CHANGED);
+        fightFile = file;
+        if (file == null && !behavior.hasFightFile()) {
+            attacks = null;
+            return;
+        }
+        ResourceLocation next = file != null ? file : SlopBosses.id(kind.name());
+        attacks = attacks == null ? new Attacks(this, next) : attacks.with(next);
+    }
+
+    /** Also in players' games, where the form arrives as data. */
+    private void takeBody() {
+        BossKind next = Bosses.kind(getType()).in(form());
+        if (next.behavior() != kind.behavior()) {
+            behavior = next.behavior().get();
+        }
+        kind = next;
     }
 
     // What players see
@@ -567,7 +749,10 @@ public class Boss extends Monster implements Animated {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (HEIGHT.equals(key)) {
+        if (FORM.equals(key)) {
+            takeBody();
+        }
+        if (HEIGHT.equals(key) || FORM.equals(key)) {
             // A box that changes size may be moved by the game to make room. It stays put.
             Vec3 at = position();
             refreshDimensions();
@@ -701,8 +886,12 @@ public class Boss extends Monster implements Animated {
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
-        EntityDimensions usual = super.getDefaultDimensions(pose);
         // Also asked before the kind is set.
+        EntityDimensions usual =
+                kind == null || form().isEmpty()
+                        ? super.getDefaultDimensions(pose)
+                        : EntityDimensions.scalable(kind.width(), kind.height())
+                                .withEyeHeight(kind.eyeHeight());
         float height = kind == null ? 0 : entityData.get(HEIGHT);
         if (height <= 0) {
             return usual;
@@ -752,7 +941,16 @@ public class Boss extends Monster implements Animated {
             entityData.set(ANIMATION, "");
         }
         if (arrivalLeft > 0) {
-            if (--arrivalLeft == 0) {
+            if (fight.engaged()) {
+                // It goes on from an earlier life, and nobody is missed while it arrives.
+                fight.seen(level().getGameTime());
+            }
+            if (entrance != null && !Scenes.isRunning((ServerLevel) level(), entrance)) {
+                entrance = null;
+            }
+            if (entrance != null && arrivalLeft == 1) {
+                // Its scene goes on for longer than its arrival.
+            } else if (--arrivalLeft == 0) {
                 entityData.set(ARRIVING, false);
                 shake(1, 20);
                 behavior.arrived(this);
@@ -772,6 +970,9 @@ public class Boss extends Monster implements Animated {
             }
             updatePhase();
             think();
+            if (isRemoved()) {
+                return;
+            }
         }
         if (kind.rooted()) {
             turn();
@@ -820,6 +1021,9 @@ public class Boss extends Monster implements Animated {
             // It was away, unloaded, for longer than it waits.
             heal(healPerTick() * (fight.unseen(now) - patience));
             giveUp();
+            if (isRemoved()) {
+                return;
+            }
         }
         if (tickCount % THINK_TICKS == 0) {
             notice(settings.aggroRange());
@@ -829,6 +1033,9 @@ public class Boss extends Monster implements Animated {
                     fight.grow(this, settings.calmRange(), rules);
                 } else if (fight.unseen(now) >= patience) {
                     giveUp();
+                    if (isRemoved()) {
+                        return;
+                    }
                 }
             }
             setTarget(fight.choose(this, settings.calmRange(), getTarget()));
@@ -859,7 +1066,10 @@ public class Boss extends Monster implements Animated {
         }
     }
 
-    /** Nobody is left: everything the fight changed is undone, and it goes home. */
+    /**
+     * Nobody is left: everything the fight changed is undone, and it goes home. In a later life its
+     * first one takes its place there.
+     */
     public void giveUp() {
         fight.clear();
         pauses.clear();
@@ -885,6 +1095,11 @@ public class Boss extends Monster implements Animated {
         followers.reset();
         breakOff(Ending.GAVE_UP);
         behavior.reset(this);
+        if (life > 0) {
+            BetweenLives.of((ServerLevel) level()).startOver(this);
+            return;
+        }
+        firstForm();
         updateBar();
     }
 
@@ -1174,7 +1389,7 @@ public class Boss extends Monster implements Animated {
 
     /** How many times each point of its health counts. */
     public double toughness() {
-        return Math.max(1, settings().health() / MOST_HEALTH) * fight.group();
+        return Math.max(1, fullHealth() / MOST_HEALTH) * fight.group();
     }
 
     @Override
@@ -1222,8 +1437,46 @@ public class Boss extends Monster implements Animated {
                 setNoGravity(false);
             }
             entityData.set(FAREWELL, kind.farewellTicks() > 0 && !dead);
+            // What kills everything ends it for good.
+            if (hasNextLife()
+                    && !dead
+                    && !isRemoved()
+                    && !source.is(DamageTypes.GENERIC_KILL)
+                    && !source.is(DamageTypes.FELL_OUT_OF_WORLD)) {
+                fall(source);
+                return;
+            }
         }
         super.die(source);
+    }
+
+    /**
+     * Ends a life that isn't its last. Players see and hear a death like any other, with its
+     * experience, but no mod is told of one: no loot, no record, no advancement.
+     */
+    private void fall(DamageSource source) {
+        dead = true;
+        getCombatTracker().recheckStatus();
+        gameEvent(GameEvent.ENTITY_DIE);
+        dropExperience(source.getEntity());
+        CombatSignals.FELLED.invoker().onFelled(this, source);
+        level().broadcastEntityEvent(this, EntityEvent.DEATH);
+        setPose(Pose.DYING);
+        BetweenLives.of((ServerLevel) level()).begin(this);
+    }
+
+    /** {@code /kill} also reaches a body that only shows its death, and then no life follows. */
+    @Override
+    public void kill() {
+        if (isDeadOrDying() && level() instanceof ServerLevel server) {
+            BetweenLives.of(server).callOff(this);
+        }
+        super.kill();
+    }
+
+    /** How long its body stays once it is defeated. */
+    public int dyingTicks() {
+        return kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds()));
     }
 
     /** Defeated, and taking its farewell before its death. */
@@ -1242,9 +1495,7 @@ public class Boss extends Monster implements Animated {
         if (!level().isClientSide() && deathTime >= kind.farewellTicks()) {
             entityData.set(FAREWELL, false);
         }
-        if (deathTime >= kind.farewellTicks() + Math.max(1, ticks(settings().deathSeconds()))
-                && !level().isClientSide()
-                && !isRemoved()) {
+        if (deathTime >= dyingTicks() && !level().isClientSide() && !isRemoved()) {
             if (!kind().ownDeath()) {
                 level().broadcastEntityEvent(this, EntityEvent.POOF);
             }
@@ -1259,7 +1510,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     protected int getBaseExperienceReward() {
-        return settings().xp();
+        return life().xp().orElse(settings().xp());
     }
 
     @Override
@@ -1389,13 +1640,13 @@ public class Boss extends Monster implements Animated {
 
     @Override
     protected BodyRotationControl createBodyControl() {
-        // Asked before the fields of this class are set.
-        if (!Bosses.kind(getType()).rooted()) {
-            return super.createBodyControl();
-        }
         return new BodyRotationControl(this) {
             @Override
-            public void clientTick() {}
+            public void clientTick() {
+                if (!kind.rooted()) {
+                    super.clientTick();
+                }
+            }
         };
     }
 
@@ -1431,6 +1682,14 @@ public class Boss extends Monster implements Animated {
         own.putDouble("home_y", home.y);
         own.putDouble("home_z", home.z);
         own.putFloat("home_yaw", homeYaw);
+        own.put("life", heritage(life).save());
+        own.putString("form", form());
+        if (fightFile != null) {
+            own.putString("fight_file", fightFile.toString());
+        }
+        if (entrance != null) {
+            own.putUUID("entrance", entrance);
+        }
         own.putInt("arrival", arrivalLeft);
         own.putInt("weak", weakLeft);
         own.putInt("gone", goneLeft);
@@ -1467,6 +1726,19 @@ public class Boss extends Monster implements Animated {
         prepared = true;
         home = new Vec3(own.getDouble("home_x"), own.getDouble("home_y"), own.getDouble("home_z"));
         homeYaw = own.getFloat("home_yaw");
+        // One from before there were lives has its first.
+        if (own.contains("life")) {
+            inherit(BetweenLives.Heritage.load(own.getCompound("life")), null);
+            entityData.set(FORM, own.getString("form"));
+            entrance = own.hasUUID("entrance") ? own.getUUID("entrance") : null;
+            ResourceLocation file =
+                    own.contains("fight_file")
+                            ? ResourceLocation.parse(own.getString("fight_file"))
+                            : null;
+            if (file != null || attacks == null) {
+                useFight(file);
+            }
+        }
         arrivalLeft = own.getInt("arrival");
         weakLeft = own.getInt("weak");
         goneLeft = own.getInt("gone");

@@ -59,6 +59,7 @@
   "commands.slop_bosses.no_followers": "%s has no followers",
   "commands.slop_bosses.spawned": "Summoned %s",
   "commands.slop_bosses.unknown": "There is no boss called %s",
+  "commands.slop_bosses.unknown_lives": "There is no file of lives called %s",
   "commands.slop_bosses.unknown_look": "%s has no look called %s",
   "commands.slop_bosses.failed": "Could not summon it there",
   "commands.slop_bosses.footing": "The ground there isn't solid all round, so what reaches under its feet will show",

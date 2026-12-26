@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.entity;
 import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.celophane.CelophaneFight;
 import io.github.virtuouz.slop.bosses.config.BossConfig;
+import io.github.virtuouz.slop.bosses.lives.HoverBehavior;
 import io.github.virtuouz.slop.bosses.morwenna.MorwennaBehavior;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -309,30 +310,68 @@ public final class Bosses {
                             .withOwnDeath()
                             .withEgg(0x1c1720, 0x2fa583),
                     // For tests, and for trying out what the bosses share.
+                    // Its forms and the lives in boss_lives/trial.json are for the same.
                     new BossKind(
-                            "placeholder",
-                            0.9F,
-                            2,
-                            1.7F,
-                            false,
-                            0,
-                            false,
-                            BossBarColor.YELLOW,
-                            3,
-                            3,
-                            List.of(),
-                            Map.of(
-                                    "",
-                                    PLACEHOLDER,
-                                    "mirror",
-                                    Look.viewerSkin("placeholder_mirror"),
-                                    "prop",
-                                    Look.of("placeholder")),
-                            1,
-                            WeakPose.NONE,
-                            0,
-                            BossConfig.Numbers::placeholder,
-                            BossBehavior::new));
+                                    "placeholder",
+                                    0.9F,
+                                    2,
+                                    1.7F,
+                                    false,
+                                    0,
+                                    false,
+                                    BossBarColor.YELLOW,
+                                    3,
+                                    3,
+                                    List.of(),
+                                    Map.of(
+                                            "",
+                                            PLACEHOLDER,
+                                            "mirror",
+                                            Look.viewerSkin("placeholder_mirror"),
+                                            "prop",
+                                            Look.of("placeholder"),
+                                            "grown",
+                                            PLACEHOLDER.drawn(1.8F),
+                                            "risen",
+                                            Look.viewerSkin("placeholder_mirror").drawn(1.4F)),
+                                    1,
+                                    WeakPose.NONE,
+                                    0,
+                                    BossConfig.Numbers::placeholder,
+                                    BossBehavior::new)
+                            .withForms(
+                                    Map.of(
+                                            "grown",
+                                            new BossForm(
+                                                    "grown",
+                                                    1.6F,
+                                                    3.6F,
+                                                    3.1F,
+                                                    false,
+                                                    5,
+                                                    5,
+                                                    List.of(
+                                                            new PartSpec(
+                                                                    "head", 0, 2.7, 0.3, 1, 1)),
+                                                    WeakPose.NONE,
+                                                    null),
+                                            "risen",
+                                            new BossForm(
+                                                    "risen",
+                                                    1.2F,
+                                                    2.8F,
+                                                    2.4F,
+                                                    false,
+                                                    4,
+                                                    4,
+                                                    List.of(
+                                                            new PartSpec(
+                                                                    "head", 0, 2.1, 0, 0.8F, 0.8F),
+                                                            new PartSpec(
+                                                                    "hand", -1, 1.2, 0.3, 0.6F,
+                                                                    0.6F)),
+                                                    WeakPose.NONE,
+                                                    HoverBehavior::new))));
 
     private static final Map<String, EntityType<Boss>> TYPES = new LinkedHashMap<>();
     private static final Map<EntityType<?>, BossKind> BY_TYPE = new LinkedHashMap<>();

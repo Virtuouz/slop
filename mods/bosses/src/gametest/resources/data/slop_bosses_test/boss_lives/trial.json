@@ -1,0 +1,13 @@
+{
+  "lives": [
+    {"fight": "slop_bosses_test:first", "xp": 100, "scene": "slop_bosses_test:next_life"},
+    {
+      "health": 0.4,
+      "form": "grown",
+      "fight": "slop_bosses_test:second",
+      "xp": 0,
+      "scene": "slop_bosses_test:next_life"
+    },
+    {"boss": "slop_bosses:aveline"}
+  ]
+}

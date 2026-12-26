@@ -1,0 +1,7 @@
+{
+  "lives": [
+    {"fight": "slop_bosses:trial_forms", "xp": 100, "scene": "slop_bosses:trial_next_life"},
+    {"health": 0.4, "form": "grown", "xp": 50, "scene": "slop_bosses:trial_next_life"},
+    {"boss": "slop_bosses:aveline"}
+  ]
+}

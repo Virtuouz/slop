@@ -55,6 +55,22 @@ public final class CombatSignals {
                                 }
                             });
 
+    /**
+     * An enemy fell as if it had died, but it will be back: a boss between two of its lives. For
+     * what should happen as after a death, such as the effects of weapons. It is no kill: whatever
+     * gives loot or counts the defeated goes by Fabric's {@code AFTER_DEATH}, which isn't told of
+     * it. Unlike the others, this fires without a combat engine too.
+     */
+    public static final Event<Felled> FELLED =
+            EventFactory.createArrayBacked(
+                    Felled.class,
+                    listeners ->
+                            (entity, source) -> {
+                                for (Felled listener : listeners) {
+                                    Guard.run(listener, () -> listener.onFelled(entity, source));
+                                }
+                            });
+
     private CombatSignals() {}
 
     /** True when the combat engine is installed. Without it nothing fires these events. */
@@ -102,5 +118,10 @@ public final class CombatSignals {
     @FunctionalInterface
     public interface Roll {
         void onRoll(ServerPlayer player, Vec3 start, Vec3 direction);
+    }
+
+    @FunctionalInterface
+    public interface Felled {
+        void onFelled(LivingEntity entity, DamageSource source);
     }
 }

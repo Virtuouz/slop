@@ -25,6 +25,7 @@ For operators.
 | `/slop_bosses field place <field> [position] [seconds]` | Places a [force field](#force-fields), such as `slop_bosses:doom` |
 | `/slop_bosses field end` | Ends the force fields of this dimension |
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
+| `/slop_bosses lives <file>` | Gives the nearest boss the [lives](#lives-and-forms) of a file, from the first on. `slop_bosses:trial` is made for the placeholder |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out.
@@ -611,6 +612,65 @@ In tests, `boss.attacks().setRules(FightFiles.with(id, json))` gives one boss ot
 
 **Moving a boss here** whose numbers were in a config: `FightFiles.carryOver` lays what owners changed there
 over the packs' files.
+
+### Lives and forms
+
+A boss may have more than one life, and change into other forms during each. The order is in
+`data/<namespace>/boss_lives/<boss>.json`; a boss without that file has one life. The placeholder's is
+[`trial.json`](src/main/resources/data/slop_bosses/boss_lives/trial.json), to try with
+`/slop_bosses spawn placeholder` and `/slop_bosses lives slop_bosses:trial`:
+
+```json
+{
+  "lives": [
+    {"fight": "slop_bosses:trial_forms", "xp": 100, "scene": "slop_bosses:trial_next_life"},
+    {"health": 0.4, "form": "grown", "xp": 50, "scene": "slop_bosses:trial_next_life"},
+    {"boss": "slop_bosses:aveline"}
+  ]
+}
+```
+
+| Setting of a life | |
+|---|---|
+| `boss` | Which boss it is in this life; the one the file is named after if left out |
+| `health` | How many times the `health` in that boss's settings, 1 if left out |
+| `fight` | The file of its [attacks](#attacks), such as `slop_bosses:morwenna_refusal`; that boss's own if left out |
+| `form` | The form it begins this life in, the usual one if left out |
+| `xp` | What it leaves at the end of this life; the boss's `xp` if left out |
+| `scene` | The [scene](SCENES.md) between this life and the next. Without one the next begins once its death has been shown |
+
+**A form** is another body of the same boss: model, hitboxes, size and movement. It is a `BossForm` on the
+boss's line in `entity/Bosses`, added with `withForms`, and its model is one of the kind's `looks`. Health,
+bar, target and fight stay. It changes at a [landmark](#attacks) of its attacks:
+
+```json
+"landmarks": {
+  "grown": {"at": 0.66, "calls": "form", "settings": {"form": "grown", "fight": "my_pack:grown"}}
+}
+```
+
+With `fight` it has the attacks of another file from then on, and landmarks still to come must stand in that
+one too. What came or rests stays so under the same name. In code it is `boss.changeForm(form, fight)`, with
+`null` to keep the attacks. The model changes at once, so hide the moment: with an animation, a scene, or
+`vanish`. Phases count on through all forms of a life.
+
+**The end of a life** looks and sounds to players like the real one: the death, no bar, the experience.
+Weapons and armor do what they do on a kill (`CombatSignals.FELLED`). Other mods hear of no death, so there
+is no loot, bag, fact, gate or advancement. Those come at the end of the last life, for the boss the fight
+**began** with. `boss.began()` is that one.
+
+**Between two lives** there is no boss in the world, only the fallen body. `BetweenLives` keeps the fight and
+saves it with the level: who took part, the group's size, the way home. The scene begins with the last blow, where the
+body fell. Its step `slop_bosses:next_life` brings the next body, which nothing hurts until the scene is over.
+
+- Nobody of the fight there for `calm_seconds`, between two lives or in a later one: the first life
+  is back at its home.
+- `/kill` and the void end a fight for good in any life, with loot for those who took part, as ever.
+  `/kill` on the falling body and `/slop_bosses scene stop` call the next life off, without loot.
+- If the scene can't play, breaks or ends too early, the next life begins without it. Give it
+  `"if_busy": "replace"`.
+- `BetweenLives.of(level).isPaused("celophane")` tells whether her fight is between two lives, for what must
+  not think it is over. Players shouldn't notice.
 
 ### Pillars
 
