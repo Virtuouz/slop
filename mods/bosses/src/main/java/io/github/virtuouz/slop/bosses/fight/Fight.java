@@ -17,9 +17,11 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -94,14 +96,19 @@ public final class Fight {
 
     /** Those in the fight who are there: alive, in its level and within range. */
     public List<ServerPlayer> present(Mob boss, double range) {
+        return present((ServerLevel) boss.level(), boss.position(), range);
+    }
+
+    /** The same around a place, while there is no boss. */
+    public List<ServerPlayer> present(ServerLevel level, Vec3 at, double range) {
         List<ServerPlayer> present = new ArrayList<>();
         for (UUID id : dealt.keySet()) {
-            ServerPlayer player = boss.getServer().getPlayerList().getPlayer(id);
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
             if (player != null
-                    && player.level() == boss.level()
+                    && player.level() == level
                     && player.isAlive()
                     && !player.isSpectator()
-                    && boss.distanceToSqr(player) <= range * range) {
+                    && player.distanceToSqr(at) <= range * range) {
                 present.add(player);
             }
         }
@@ -128,6 +135,12 @@ public final class Fight {
                         .count();
         long extra = Math.clamp(players - 1, 0, rules.maxExtraPlayers());
         group = Math.max(group, 1 + rules.health(CombatSignals.isActive()) / 100 * extra);
+    }
+
+    /** A new life begins: it counts for those who are there now, by the rules of this boss. */
+    public void recount(Mob boss, double range, GroupRules rules) {
+        group = 1;
+        grow(boss, range, rules);
     }
 
     /** It is over: nobody is in it any more. */

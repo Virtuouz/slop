@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in VERSION:
+- New in 0.34.0:
   - `GearScore` and `ScoreRange` (`api.gear.score`): one hidden number for how good a piece of gear is, which loot
     asks for. `GearMod.score` answers for a mod's pieces. `Tiers` and `TierRange` are gone, and a `LootRequest`
     has an optional score in place of two tiers.
@@ -10,6 +10,8 @@
   - `GearTooltip.rarity` in place of `tier`: no tooltip names a tier.
   - `WithoutSwing` (`api.combat`) and the damage type tag `slop_core:without_swing`: damage that no swing dealt.
     All projectiles are in it, and a mod adds its own.
+- `CombatSignals.FELLED` (`api.combat`): an enemy fell as if dead but will be back, as a boss between two
+  of its lives. Effects on a kill go off then too; loot and records don't. This is 0.31.0.
 - New in 0.30.0:
   - `Rolling` (`api.combat`): who is in a roll just now, for mods that work without the combat engine.
   - `GearSource` knows strong mobs (`STRONG_MOB`; tag `slop_core:strong_mobs` and

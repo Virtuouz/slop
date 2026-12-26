@@ -5,7 +5,10 @@ others have none yet. Aveline, Morwenna, Celophane, Ondine,
 Frater 474 and Bula have their models.
 
 - `weapon_score` in the settings says how good a boss's weapon is, in place of `weapon_min_tier` and
-  `weapon_max_tier`. Your file is moved over (version 3). Needs Slop Core VERSION.
+  `weapon_max_tier`. Your file is moved over (version 3). Needs Slop Core 0.34.0.
+- For what is to come: a boss can have several lives and change its form in the middle of a fight, all of it in
+  data files (`boss_lives`). No boss does yet but the placeholder, with `/slop_bosses lives
+  slop_bosses:trial`. Needs Slop Core 0.31.0, and players need the same version as the server.
 - With Slop Downed: bosses turn to those who still stand first, but spare nobody, and the fight goes on
   until the last player is dead. Being taken by Doom, Celophane's great beams and being struck down while
   possessed still kill at once. Nobody who is down is possessed. Needs Slop Core 0.27.0.

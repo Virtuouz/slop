@@ -172,8 +172,7 @@ class AffixConfigTest {
         for (double[] change : new double[][] {{25, 55}, {40, 40}}) {
             var file = file(older.formatted(change[0]));
             assertTrue(file.load());
-            assertEquals(
-                    change[1], file.get().tiers().miniboss(Tier.NETHER_STAR).combatHealth());
+            assertEquals(change[1], file.get().tiers().miniboss(Tier.NETHER_STAR).combatHealth());
         }
     }
 

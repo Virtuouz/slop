@@ -4,7 +4,7 @@
   how much. Armor you have protects as before.
 - `/sloparmor give` takes a source such as `boss` or a score such as `150-200`, and `/sloparmor score` says what a
   piece has. The loot function takes `score`; `tiers` is still read. In the settings `tiers` is called `found`
-  now; your file is moved over. The creative tab has each set once, as strong as netherite. Needs Slop Core VERSION.
+  now; your file is moved over. The creative tab has each set once, as strong as netherite. Needs Slop Core 0.34.0.
 - Trims, set bonuses, linings and gems sleep while their wearer is down, with Slop Downed. Needs Slop Core
   0.27.0.
 - The rarity decides how each piece of a named set looks, no longer the tier. Only the look of your

@@ -7,7 +7,7 @@
   worth. Gravemaker looks as before. Reach and damage never went by it.
 - `/slopweapons give` takes a source such as `boss` or a score such as `150-200`, and `/slopweapons score`
   says what a weapon has. The loot function takes `score`; `tiers` is still read. Data packs give a weapon
-  type a `size`; `sizes` and a size's `tiers` do nothing now. Needs Slop Core VERSION.
+  type a `size`; `sizes` and a size's `tiers` do nothing now. Needs Slop Core 0.34.0.
 - What a weapon is made of sets how strong it is: copper, iron, diamond and netherite as vanilla's swords,
   bone, wither bone and boss bone, lapis, amethyst and echo shards in the same steps. The head counts
   for two thirds, the handle for one.
