@@ -1,0 +1,247 @@
+package io.github.virtuouz.slop.biomes;
+
+import io.github.virtuouz.slop.biomes.review.BiomeCommands;
+import io.github.virtuouz.slop.biomes.world.OwnBiome;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistrySynchronization;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.RegistryDataLoader;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.packs.repository.KnownPack;
+import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.levelgen.GenerationStep;
+
+/** From files in a data pack to biomes of the game. */
+public final class FilesGameTest implements FabricGameTest {
+    private static final String WOOD = "slop_biomes_example:grey_wood";
+    private static final String MOOR = "slop_biomes_example:grey_moor";
+    private static final String TEST = "slop_biomes_test:";
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void filesBecomeBiomes(GameTestHelper helper) {
+        Biome wood = biome(helper, WOOD);
+        equal(helper, "sky", wood.getSkyColor(), 0x7D8791);
+        equal(helper, "leaves", wood.getFoliageColor(), 0x5A5F4A);
+        equal(helper, "temperature", wood.getBaseTemperature(), 0.6F);
+        helper.assertTrue(wood.getAmbientParticle().isPresent(), "No particles");
+        equal(
+                helper,
+                "zombies",
+                mobs(wood, MobCategory.MONSTER).get(EntityType.ZOMBIE).getWeight().asInt(),
+                95);
+        helper.assertTrue(grows(helper, wood, "minecraft:dark_forest_vegetation"), "No trees");
+        helper.assertTrue(grows(helper, wood, "minecraft:ore_diamond"), "No diamonds");
+        long caves = 0;
+        for (Object cave : wood.getGenerationSettings().getCarvers(GenerationStep.Carving.AIR)) {
+            caves++;
+        }
+        equal(helper, "caves", caves, 3L);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBiomeChangesSinglePointsOfAPart(GameTestHelper helper) {
+        Biome moor = biome(helper, MOOR);
+        equal(helper, "its own fog", moor.getFogColor(), 0x6F7468);
+        equal(helper, "the part's sky", moor.getSkyColor(), 0x7D8791);
+        Map<EntityType<?>, MobSpawnSettings.SpawnerData> monsters = mobs(moor, MobCategory.MONSTER);
+        helper.assertTrue(!monsters.containsKey(EntityType.CREEPER), "Creepers were taken out");
+        MobSpawnSettings.SpawnerData skeletons = monsters.get(EntityType.SKELETON);
+        equal(helper, "its own weight", skeletons.getWeight().asInt(), 200);
+        equal(helper, "the part's group", skeletons.minCount, 4);
+        helper.assertTrue(!grows(helper, moor, "minecraft:dark_forest_vegetation"), "Trees");
+        helper.assertTrue(grows(helper, moor, "minecraft:patch_large_fern"), "No ferns");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mistakesAreNamed(GameTestHelper helper) {
+        List<String> found = BiomeCommands.check(helper.getLevel().getServer());
+        Set<String> expected =
+                new HashSet<>(
+                        Set.of(
+                                "biome/broken_field.json is left out: unknown field: groud",
+                                "biome/broken_part.json is left out: ground: there is no usable"
+                                        + " ground file slop_biomes_test:broken_syntax; life:",
+                                "ground/broken_syntax.json is left out: not valid JSON",
+                                "mood/broken_color.json is left out: sky: not a color",
+                                "life/built_on_itself.json is left out: built on itself:"
+                                        + " slop_biomes_test:built_on_itself >"
+                                        + " slop_biomes_test:built_on_the_other >"
+                                        + " slop_biomes_test:built_on_itself",
+                                "life/built_on_the_other.json is left out: built on itself",
+                                "biome/ordinary.json is left out: there is an ordinary biome",
+                                "biome/missing_things.json: ground.patches: there is no noise",
+                                "biome/missing_things.json: ground.top: ",
+                                "biome/missing_things.json: growth.features: there is no placed"
+                                        + " feature minecraft:no_such_feature",
+                                "biome/missing_things.json: growth.caves: there is no carver",
+                                "biome/missing_things.json: mood.particles: ",
+                                "biome/missing_things.json: mood.sounds.loop: there is no sound"));
+        expected.add("biome/missing_things.json: life.mobs: there is no mob minecraft:no_such_mob");
+        expected.add(
+                "biome/missing_things.json: life.mobs: minecraft:armor_stand never appears by"
+                        + " itself");
+        expected.add("biome/missing_things.json: life: null takes nothing out");
+        for (String line : expected) {
+            helper.assertTrue(
+                    found.stream()
+                            .anyMatch(
+                                    l -> l.startsWith("data/slop_biomes_test/slop_biomes/" + line)),
+                    "Not reported: " + line + " in " + found);
+        }
+        // And two lines at the end about all of them.
+        equal(helper, "lines in " + found, found.size(), expected.size() + 2);
+        helper.succeed();
+    }
+
+    /** A world preset of the tests names one of them: without a stand-in no world would start. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aBrokenBiomeKeepsItsIdButGetsNoLand(GameTestHelper helper) {
+        RegistryAccess access = helper.getLevel().registryAccess();
+        for (String id : List.of("broken_field", "broken_part")) {
+            OwnBiome own = OwnBiome.of(biome(helper, TEST + id)).orElseThrow();
+            helper.assertTrue(!own.whole(), id + " is no stand-in");
+        }
+        Set<String> placeable =
+                SlopBiomes.placeable(access).stream()
+                        .map(own -> own.id().toString())
+                        .collect(Collectors.toSet());
+        equal(
+                helper,
+                "biomes for new land",
+                placeable,
+                Set.of(WOOD, MOOR, TEST + "ash", TEST + "isles", TEST + "missing_things"));
+        helper.assertTrue(
+                OwnBiome.of(biome(helper, TEST + "ordinary")).isEmpty(),
+                "The ordinary biome was replaced");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void whatNobodyReadsYetIsKept(GameTestHelper helper) {
+        OwnBiome ash = OwnBiome.of(biome(helper, TEST + "ash")).orElseThrow();
+        equal(
+                helper,
+                "location",
+                ash.location().toString(),
+                "{\"dimensions\":[\"minecraft:the_nether\"]}");
+        equal(helper, "places", ash.places().toString(), "{\"slop_poi:crypt\":true}");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theyCanBeInTags(GameTestHelper helper) {
+        Holder<Biome> wood =
+                helper.getLevel()
+                        .registryAccess()
+                        .registryOrThrow(Registries.BIOME)
+                        .getHolder(ResourceLocation.parse(WOOD))
+                        .orElseThrow();
+        helper.assertTrue(wood.is(BiomeTags.IS_OVERWORLD), "The tag is missing");
+        helper.succeed();
+    }
+
+    /**
+     * What the server sends at login, read with nothing but the game's own registries, as a player
+     * without the mod reads it.
+     */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void playersWithoutTheModGetTheBiomes(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Set<KnownPack> packs =
+                server.getResourceManager()
+                        .listPacks()
+                        .flatMap(pack -> pack.knownPackInfo().stream())
+                        .collect(Collectors.toSet());
+        // Even a player with the same packs has to get them whole, as no pack has them as biomes.
+        sent(server, packs).get(Registries.BIOME).stream()
+                .filter(entry -> entry.id().getNamespace().startsWith("slop_biomes_example"))
+                .forEach(entry ->
+                        helper.assertTrue(entry.data().isPresent(), "Not sent: " + entry.id()));
+
+        RegistryAccess.Frozen got =
+                RegistryDataLoader.load(
+                        sent(server, Set.of()),
+                        ResourceProvider.EMPTY,
+                        RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY),
+                        RegistryDataLoader.SYNCHRONIZED_REGISTRIES);
+        Registry<Biome> biomes = got.registryOrThrow(Registries.BIOME);
+        Biome wood = biomes.get(ResourceLocation.parse(WOOD));
+        helper.assertTrue(wood != null, "The biome is missing");
+        equal(helper, "sky", wood.getSkyColor(), 0x7D8791);
+        equal(helper, "water", wood.getWaterColor(), 0x4B5A52);
+        helper.assertTrue(wood.getAmbientParticle().isPresent(), "No particles");
+        // Chunks name biomes by number.
+        Registry<Biome> ours = server.registryAccess().registryOrThrow(Registries.BIOME);
+        equal(
+                helper,
+                "order",
+                biomes.holders().map(holder -> holder.key()).toList(),
+                ours.holders().map(holder -> holder.key()).toList());
+        helper.succeed();
+    }
+
+    private static Map<
+                    ResourceKey<? extends Registry<?>>,
+                    List<RegistrySynchronization.PackedRegistryEntry>>
+            sent(MinecraftServer server, Set<KnownPack> packs) {
+        Map<ResourceKey<? extends Registry<?>>, List<RegistrySynchronization.PackedRegistryEntry>>
+                sent = new HashMap<>();
+        RegistrySynchronization.packRegistries(
+                server.registryAccess().createSerializationContext(NbtOps.INSTANCE),
+                server.registryAccess(),
+                packs,
+                sent::put);
+        return sent;
+    }
+
+    private static Biome biome(GameTestHelper helper, String id) {
+        Biome biome =
+                helper.getLevel()
+                        .registryAccess()
+                        .registryOrThrow(Registries.BIOME)
+                        .get(ResourceLocation.parse(id));
+        helper.assertTrue(biome != null, "There is no biome " + id);
+        return biome;
+    }
+
+    private static Map<EntityType<?>, MobSpawnSettings.SpawnerData> mobs(
+            Biome biome, MobCategory category) {
+        return biome.getMobSettings().getMobs(category).unwrap().stream()
+                .collect(Collectors.toMap(mob -> mob.type, mob -> mob));
+    }
+
+    private static boolean grows(GameTestHelper helper, Biome biome, String feature) {
+        return biome.getGenerationSettings()
+                .hasFeature(
+                        helper.getLevel()
+                                .registryAccess()
+                                .registryOrThrow(Registries.PLACED_FEATURE)
+                                .get(ResourceLocation.parse(feature)));
+    }
+
+    private static void equal(GameTestHelper helper, String what, Object is, Object should) {
+        helper.assertTrue(should.equals(is), what + ": " + is + ", not " + should);
+    }
+}

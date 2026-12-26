@@ -1,0 +1,74 @@
+{
+  "mobs": {
+    "minecraft:spider": {
+      "weight": 100,
+      "group": {
+        "min": 4,
+        "max": 4
+      }
+    },
+    "minecraft:zombie": {
+      "weight": 95,
+      "group": {
+        "min": 4,
+        "max": 4
+      }
+    },
+    "minecraft:zombie_villager": {
+      "weight": 5,
+      "group": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    "minecraft:skeleton": {
+      "weight": 100,
+      "group": {
+        "min": 4,
+        "max": 4
+      }
+    },
+    "minecraft:creeper": {
+      "weight": 100,
+      "group": {
+        "min": 4,
+        "max": 4
+      }
+    },
+    "minecraft:slime": {
+      "weight": 100,
+      "group": {
+        "min": 4,
+        "max": 4
+      }
+    },
+    "minecraft:enderman": {
+      "weight": 10,
+      "group": {
+        "min": 1,
+        "max": 4
+      }
+    },
+    "minecraft:witch": {
+      "weight": 5,
+      "group": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    "minecraft:bat": {
+      "weight": 10,
+      "group": {
+        "min": 8,
+        "max": 8
+      }
+    },
+    "minecraft:glow_squid": {
+      "weight": 10,
+      "group": {
+        "min": 4,
+        "max": 6
+      }
+    }
+  }
+}
