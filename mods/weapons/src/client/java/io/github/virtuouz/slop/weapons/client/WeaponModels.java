@@ -30,6 +30,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -57,9 +58,11 @@ public final class WeaponModels {
 
     /**
      * @param color the one in the material's data, or null if there is none
+     * @param light the color of its magic in the data, or null
      * @param family the folder of its family's pictures, or empty
      */
-    private record Stuff(Optional<ResourceLocation> material, Integer color, String family) {}
+    private record Stuff(
+            Optional<ResourceLocation> material, Integer color, Integer light, String family) {}
 
     private record Key(
             WeaponLook.Request request, Stuff blade, Stuff handle, OptionalDouble size) {}
@@ -117,6 +120,7 @@ public final class WeaponModels {
         return new Stuff(
                 material,
                 found.map(known -> known.color().getValue()).orElse(null),
+                found.flatMap(Material::light).map(TextColor::getValue).orElse(null),
                 found.map(known -> known.family().getPath()).orElse(""));
     }
 
@@ -154,15 +158,23 @@ public final class WeaponModels {
             Optional<JsonObject> look =
                     files.text(file).map(text -> JsonParser.parseString(text).getAsJsonObject());
             if (look.isPresent()) {
-                MaterialColors colors = MaterialColors.of(hex(look.get(), "color", color));
-                return look.get().has("fleck")
-                        ? colors.withFleck(hex(look.get(), "fleck", color))
+                MaterialColors colors =
+                        lit(MaterialColors.of(hex(look.get(), "color", color)), stuff);
+                if (look.get().has("fleck")) {
+                    colors = colors.withFleck(hex(look.get(), "fleck", color));
+                }
+                return look.get().has("light")
+                        ? colors.withLight(hex(look.get(), "light", color))
                         : colors;
             }
         } catch (JsonParseException | IllegalStateException | NumberFormatException e) {
             SlopWeapons.LOGGER.warn("{} is skipped: {}", file, e.getMessage());
         }
-        return MaterialColors.of(color);
+        return lit(MaterialColors.of(color), stuff);
+    }
+
+    private static MaterialColors lit(MaterialColors colors, Stuff stuff) {
+        return stuff.light() == null ? colors : colors.withLight(stuff.light());
     }
 
     private static int hex(JsonObject json, String name, int otherwise) {

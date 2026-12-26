@@ -1,6 +1,6 @@
 title: Weapons
 state: work
-material: iron
+material: bone
 
 Every weapon of ours is put together from a blade or head and a handle, each of its own material. The two decide what kind of weapon it is. What it rolls differs each time, but it always says how strong it is. Take the one that fits how you fight.
 
@@ -9,7 +9,7 @@ You can swap the blade and the handle, set gems and see the result first at a [w
 ## tiers
 The tier is the whole power of a weapon, effects included. Tier II is about as strong as diamond and tier III as netherite. Tier V is about half as strong again as netherite.
 
-You can see it too: a weapon changes with each tier, and the highest ones are held larger. That is only for the look. The page of each kind shows all five.
+You can see it on weapons of bone, which grow with each tier, and the highest ones of all materials are held larger. That is only for the look. The page of each kind shows all five.
 
 ## rarity
 Rarity is not strength. It says how many effects a weapon has and how many gems it can hold.
@@ -18,7 +18,7 @@ Rarity is not strength. It says how many effects a weapon has and how many gems 
 Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one of the same tier. They work while the weapon is in your main hand.
 
 ## materials
-The material gives a part its color. The head's counts two thirds of the durability, the handle's one third, and the head's repairs the weapon at an anvil. Found weapons are mostly of one material; at a workbench you make a new part of whatever you put in.
+The material gives a part its look and its color. Metal is forged, bone has grown and is still alive, and an arcane weapon is an old one in pieces, held together by purple light that glows in the dark. The head's counts two thirds of the durability, the handle's one third, and the head's repairs the weapon at an anvil. Found weapons are mostly of one material; at a workbench you make a new part of whatever you put in.
 
 Each has an advantage and a price. **Metal** does full damage and lasts longest. **Bone** does {bone.damage_loss%} less damage, but its blocks let less through and cost less stamina, and it gives a little armor while you hold it. Take it if you like to stand your ground. The head's material counts two thirds of all this and the handle's one third, so an iron blade on a bone handle keeps nearly all its damage and blocks a little better.
 
