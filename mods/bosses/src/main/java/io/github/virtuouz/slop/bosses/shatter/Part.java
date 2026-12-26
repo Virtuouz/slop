@@ -665,7 +665,8 @@ final class Part {
         try {
             rules = ArenaRules.load(level, tag.getCompound("rules"));
         } catch (RuntimeException e) {
-            // Such as when they name a block whose mod is gone. That mustn't keep the island broken.
+            // Such as when they name a block whose mod is gone. That mustn't keep the island
+            // broken.
             SlopBosses.LOGGER.warn("{} goes by today's rules of its arena", shape.id(), e);
             rules = ArenaRules.now(level, shape.area());
         }

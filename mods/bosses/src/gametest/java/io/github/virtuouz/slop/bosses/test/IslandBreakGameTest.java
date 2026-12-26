@@ -1148,7 +1148,8 @@ public final class IslandBreakGameTest implements FabricGameTest {
                 .when(
                         () -> island.broken(WEST),
                         () -> {
-                            // Boxes put where the ground was. Each drops once, one with its content.
+                            // Boxes put where the ground was. Each drops once, one with its
+                            // content.
                             BlockPos at = strange[0].offset(3, -4, 0);
                             Arena.set(end, at, Blocks.SHULKER_BOX.defaultBlockState());
                             Arena.set(end, at.east(), Blocks.SHULKER_BOX.defaultBlockState());

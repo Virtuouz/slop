@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
 import io.github.virtuouz.slop.bosses.entity.Boss;
-import io.github.virtuouz.slop.bosses.follower.Follower;
+import io.github.virtuouz.slop.core.api.combat.Called;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -59,7 +59,7 @@ final class Rescue {
 
     /** Whether somebody would miss it. Everything else that lives falls with the ground. */
     static boolean cared(Entity entity) {
-        if (!(entity instanceof Mob mob) || mob instanceof Boss || mob instanceof Follower) {
+        if (!(entity instanceof Mob mob) || mob instanceof Boss || Called.is(mob)) {
             return false;
         }
         return mob instanceof AbstractVillager
