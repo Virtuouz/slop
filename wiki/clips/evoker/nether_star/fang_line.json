@@ -2,12 +2,15 @@
   "still": "fang_line.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_nether_star.animation.json#animations/fang_line",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ArchsummonerMoves.java#FangLine"
   ],
-  "fingerprint": "7a5e9572aee01f7d"
+  "fingerprint": "7a5e9572aee01f7d",
+  "video": "fang_line.mp4",
+  "asset": "evoker-nether_star-fang_line-8b02f3e5.mp4",
+  "sha256": "8b02f3e55a7fd27505d11c12a5715851a57f59ecc6943d8097918c5d9b326026"
 }

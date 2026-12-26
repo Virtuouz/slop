@@ -34,7 +34,7 @@ public final class ArmorEffectGameTest implements FabricGameTest {
     private static final Vec3 AT = new Vec3(4, 2, 4);
 
     // Whom the tests hold, as a possession would.
-    private static final Set<UUID> HELD = Collections.synchronizedSet(new HashSet<>());
+    static final Set<UUID> HELD = Collections.synchronizedSet(new HashSet<>());
 
     static {
         Held.when(player -> HELD.contains(player.getUUID()));

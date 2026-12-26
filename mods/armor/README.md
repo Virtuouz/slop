@@ -251,8 +251,35 @@ stronger it is. Patterns can be mixed: each counts its own pieces. None adds dam
 | Spire | 12 s | 9 s | 7 s | 5 s | 4 s | Jump while gliding: your elytra beat and push you like a rocket, then rest this long. Three pieces and elytra count as four |
 | Dune | 15% | 20% | 30% | 40% | 45% | After 4 s of sprinting you run this much faster, until you stop, strike or are hit |
 | Tide | 50% | 65% | 80% | 100% | 120% | You swim this much faster and see clearly under water. Your air lasts 2, 3 or 4 times as long, and with four pieces without end |
+| Wild | 16 | 32 | 64 | 128 | 160 | Chop one log, and up to this many more of the tree fall. Not while you sneak |
+| Rib | every 10th | every 8th | every 6th | every 4th | every 3rd | Ore drops smelted, and what you kill drops its meat cooked. These ores give one more. Silk Touch works as always |
+| Bolt | 6 | 8 | 10 | 12 | 14 | Mine an ore, and you alone see more of its kind within this many blocks through stone, for 5 s |
+| Raiser | 3×3 | 5×5 | 7×7 | 9×9 | 11×11 | Right-click a ripe crop to harvest and replant this field. Not while you sneak |
+| Silence | 16 | 24 | 32 | 40 | 48 | Whatever moves within this many blocks shows through walls, for you alone. Not who sneaks. With four pieces sculk and the Warden take you for their own, until 60 s after you hurt a Warden |
+| Wayfinder | 1,000 | 1,750 | 2,500 | 4,000 | 5,000 | Your compass points to the nearest structure within this many blocks that you haven't been to. With four pieces it says what it is. Sneak to see the way to spawn |
 
-The other patterns still only look good.
+**Wild** fells logs of one kind that hang together, from the chopped one upwards, and only if at least five
+leaves hang on them that grew there. So houses stay, and so do huge fungi, whose blocks don't tell whether
+they grew. Eight logs fall in a tick. Each is broken by you, with your tool's wear, and mods that protect
+land are asked about each; the first refusal ends it. It also ends before your tool breaks, and if you
+change the tool. Creative players chop one log at a time.
+
+**Rib** changes only what drops anyway. An ore that drops itself, as some mods have, gives no extra one,
+or it could be placed and mined for ever. No experience is given for the smelting.
+
+**Bolt** goes by the tags `c:ores` and `c:ores/...`, so deepslate ore counts as the same kind.
+
+**Raiser** harvests whatever `CropBlock` is ripe, also of other mods, and nether wart. Each plant is asked
+about as if you broke it.
+
+**Silence** shows only what the server sends to your game anyway.
+
+**Wayfinder** needs an ordinary compass in your inventory, not one bound to a lodestone. The search runs
+beside the server and never stops it. A place counts as visited once you are inside it or at its door, with
+the trim or without it; if there is nothing after all, once you arrive. The last 4,096 places are kept with
+you. Structures in the tag `slop_armor:wayfinder_skips` are left out: mineshafts, ruined portals, buried
+treasure and nether fossils. Each structure can have a name, as the translation
+`structure.<namespace>.<path>`.
 
 **Flow, Vex and Spire** ask the core's `MayMove` first, so in a boss's fight they do nothing. Nor do they
 while something else holds your body, such as a possession. A refusal costs no rest.
@@ -342,7 +369,7 @@ again.
 | `chest_chance`, `fishing_chance`, `trade_chance`, `mob_chance`, `boss_chance`, `crafted_chance` | see above | |
 | `crafted_max_rarity` | `rare` | |
 | `weight` | | `enabled` (`true`), `pieces` (3), and for `light` and `heavy`: `roll_cost`, `stamina_delay`, `block_leak`, `block_cost` and `armor`, where 1 changes nothing, and `knockback_resistance`, which is added (0) |
-| `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`). Applies to worn armor within a second |
+| `trims` | | `enabled` (`true`; off, trims only look good), `disabled` (`[]`; patterns that do nothing, such as `minecraft:ward`), `most_logs` (`160`; of one tree), `most_ores_shown` (`32`, at most 256), `search_blocks` (`4096`; what Bolt reads in a tick for one player). Applies to worn armor within a second |
 | `free_pieces` | `false` | Whether loot and benches give [pieces that belong to no set](#free-pieces). Off until they have looks of their own |
 | `excluded` | `[]` | Item IDs or mod IDs that never roll |
 | `gems_per_piece` | 2 | |
@@ -494,6 +521,12 @@ pieces, and for four with the help of the material. It names either a rule:
 | `beat_wings` | `rest` (steps), `push` (seconds) |
 | `long_run` | `faster` (steps), `after` (seconds of sprinting) |
 | `water_born` | `faster`, `air` (steps; how many times as long, 0 for without end) |
+| `fell_trees` | `logs` (steps) |
+| `smelted_drops` | `one_more_every` (steps) |
+| `show_ores` | `blocks` (steps) |
+| `harvest_field` | `width` (steps) |
+| `sense_movement` | `blocks` (steps), `kin_from` (step), `strike` (seconds) |
+| `find_places` | `blocks` (steps), `named_from` (step) |
 | `piglin_friend` | `double_every`, `triple_every` (steps; 0 for never), `brutes_from` (step) |
 
 or an effect like those above, without `price` and `share`, with its strength in steps:

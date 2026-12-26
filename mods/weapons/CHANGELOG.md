@@ -11,7 +11,7 @@
   that a part would change, with what it was.
 - New items: Wither Bone from wither skeletons, and Boss Bone from the Wither and other bosses.
 - Data packs set a material's `level` and the ranges in `found_base`. The loot function takes a
-  `source`. Needs Slop Core 0.21.0.
+  `source`. Needs Slop Core 0.23.0.
 - Gems are cut stones in dark metal now, told apart by cut, color and what shows inside.
 - Sneaking and the skill key reach only Gallows Thread, a gem of Slop Armor, while it is at work.
 - What a weapon is made of has an advantage and a price. Bone does 10% less damage, blocks better and

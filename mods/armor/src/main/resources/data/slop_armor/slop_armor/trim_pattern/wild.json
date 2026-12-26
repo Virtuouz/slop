@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:wild",
+  "rule": {"type": "slop_armor:fell_trees", "logs": [16, 32, 64, 128, 160]}
+}

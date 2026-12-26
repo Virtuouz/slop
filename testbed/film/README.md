@@ -45,6 +45,7 @@ picture of `wiki/clips/zombie/nether_star/cleave.json`. An entry overrides its a
 | `spawn`, `type` | The command that brings the creature, and its entity type. It gets the tag `actor` |
 | `yaw`, `holds` | Where it looks at first. `holds` keeps it from walking |
 | `height`, `away` | How tall it is, and how far away the player stands. The camera is placed by both |
+| `trim`, `wear` | What follows the names of the iron armor the player wears, such as `[trim={…}]`, and commands that change this armor afterwards |
 | `arena`, `time` | One of `arenas`, and the time of the day if it isn't that of the arena |
 | `settle` | Ticks until it has arrived. Nobody is attacked meanwhile |
 | `before` | Commands after that, one each tick |

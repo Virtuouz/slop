@@ -1,0 +1,4 @@
+{
+  "pattern": "minecraft:silence",
+  "rule": {"type": "slop_armor:sense_movement", "blocks": [16, 24, 32, 40, 48], "strike": 60}
+}

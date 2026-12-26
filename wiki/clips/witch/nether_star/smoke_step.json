@@ -2,12 +2,15 @@
   "still": "smoke_step.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-25",
+  "filmed": "2026-12-26",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/witch/witch_nether_star.animation.json#animations/smoke_step",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/witch/witch_nether_star.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/witch/witch_nether_star.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HexmotherMoves.java#SmokeStep"
   ],
-  "fingerprint": "ccbe1e4689fe837e"
+  "fingerprint": "ccbe1e4689fe837e",
+  "video": "smoke_step.mp4",
+  "asset": "witch-nether_star-smoke_step-a38b6e88.mp4",
+  "sha256": "a38b6e8821f34b8b4d66a6402b78175b4eb705b19de55864da18f530aa0b56a4"
 }

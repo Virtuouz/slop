@@ -132,9 +132,9 @@ test('chances are those of the settings', () => {
 });
 
 test('what is planned links to its issue and goes when the issue is closed', () => {
-  assert.match(site.read('gear/armor/index.html'), /issues\/208"/);
-  const s = build({ issues: issues.map(i => (i.number === 208 ? { ...i, state: 'closed' } : i)) });
-  assert.ok(!s.read('gear/armor/index.html').includes('Armor trims'));
+  assert.match(site.read('gear/weapons/index.html'), /issues\/135"/);
+  const s = build({ issues: issues.map(i => (i.number === 135 ? { ...i, state: 'closed' } : i)) });
+  assert.ok(!s.read('gear/weapons/index.html').includes('Bows, crossbows and tridents'));
 });
 
 test('trims show the numbers of their files, and are gone when switched off', () => {
@@ -152,7 +152,7 @@ test('trims show the numbers of their files, and are gone when switched off', ()
 
 test('a material that is gone and a planned text without a page are named', () => {
   assert.throws(() => build({ change: t => {
-    for (const [f, a, b] of [['gear/weapons.md', /material: \w+/, 'material: cheese'], ['gear/planned.md', 'page: armor', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
+    for (const [f, a, b] of [['gear/weapons.md', /material: \w+/, 'material: cheese'], ['gear/planned.md', 'page: weapons', 'page: nowhere']]) fs.writeFileSync(path.join(t, f), fs.readFileSync(path.join(t, f), 'utf8').replace(a, b));
   } }), /needs "page:"[\s\S]*gear\/weapons\.md: needs "material:"/);
 });
 
