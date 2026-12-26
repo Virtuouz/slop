@@ -22,6 +22,7 @@ Most of these are for trying things out. They mean the boss nearest to you.
 - `slop_bosses doom left`: Hits her left hand once.
 - `slop_bosses doom right`: Hits her right hand once.
 - `slop_bosses doom beam`: Has her fire her beam.
+- `slop_bosses lightning`: Has her strike this place with lightning. With a number she strikes it that often, and conducts with both hands.
 - `slop_bosses scene play`: Plays a [scene](/makers/scenes/).
 - `slop_bosses scene stop`: Stops the nearest one.
 - `slop_bosses scene jump`: Moves the nearest one to this second.

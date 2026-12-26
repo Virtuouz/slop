@@ -17,6 +17,7 @@ public record BossConfig(
         FollowerConfig followers,
         MorwennaConfig morwenna,
         DoomSettings doom,
+        LightningSettings lightning,
         WanderSettings bula) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
@@ -133,6 +134,7 @@ public record BossConfig(
                     FollowerConfig.DEFAULT,
                     MorwennaConfig.DEFAULT,
                     DoomSettings.DEFAULT,
+                    LightningSettings.DEFAULT,
                     WanderSettings.DEFAULT);
 
     static final Codec<BossConfig> CODEC =
@@ -154,6 +156,11 @@ public record BossConfig(
                                             .forGetter(BossConfig::morwenna),
                                     Settings.setting("doom", DoomSettings.CODEC, DEFAULT.doom)
                                             .forGetter(BossConfig::doom),
+                                    Settings.setting(
+                                                    "lightning",
+                                                    LightningSettings.CODEC,
+                                                    DEFAULT.lightning)
+                                            .forGetter(BossConfig::lightning),
                                     Settings.setting("bula", WanderSettings.CODEC, DEFAULT.bula)
                                             .forGetter(BossConfig::bula))
                             .apply(i, BossConfig::new));

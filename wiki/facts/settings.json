@@ -288,6 +288,17 @@
       "max_extra_players": 4,
       "reward_min_damage_percent": 10.0
     },
+    "lightning": {
+      "damage": 9.0,
+      "gap_seconds": 0.6,
+      "lead": 1.0,
+      "pause_seconds": 4.0,
+      "volley": 3,
+      "volley_pause_seconds": 6.0,
+      "volley_phase": 1,
+      "warning_seconds": 0.8,
+      "width": 2.5
+    },
     "morwenna": {
       "dance": {
         "beat_seconds": 0.8,

@@ -327,6 +327,31 @@ Their spells are under `morwenna.nuns` in the config: `spell_range`, `ember_dama
 `revive_delay_seconds`. Their health and turns are under `followers`: `morwenna`, `nun_ember`,
 `nun_chain` and `nun_veil`.
 
+## Lightning
+
+Celophane's quick attack (#184), between the large ones. Only the bolts are quick: she conducts them, and
+her hand takes its time (#278). It gathers low before her for 1.8 seconds. Then a ring shows on the
+ground, the hand is carried up, palm up, with a light at the fingertip, and 0.8 seconds later, as the
+finger opens towards the ring, a bolt strikes there. A few steps are enough to get out.
+
+- One strike every 4 seconds at first, with the hand on your side; straight ahead of her they take
+  turns. From her second phase on she conducts three in a row with both hands, each aimed where the
+  player is heading: go on as you are and you are hit. One hand keeps the beat, the other calls each
+  strike with a lift, the last one the widest.
+- Afterwards her hands float on and sink home (2 to 4 seconds). With pauses too short for that a single
+  hand goes round for the next lift.
+- With several players she takes turns, and no one ever has two rings waiting for them.
+- 9 damage, less with armor. It isn't the game's lightning: no fire, no block changes, rods don't
+  draw it.
+- It comes from the sky, so a block over your head keeps it off.
+- Never during [Doom](#doom), her arrival or her weak state. In her last phase Doom waits until her
+  hands are home.
+
+The numbers are under `lightning` in `config/slop_bosses.json`: `warning_seconds`, `width`,
+`damage`, `pause_seconds` (0 turns it off), `volley`, `volley_phase`, `volley_pause_seconds`,
+`gap_seconds` and `lead`. For operators, at the nearest Celophane:
+`/slop_bosses lightning <position> [strikes]`. Other bosses can call the same bolts (package `bolt`).
+
 ## Arena reset
 
 Clears an area of what players built, a little in each tick. **It deletes for good.** By itself
@@ -584,6 +609,10 @@ A kind with `farewellTicks` plays `farewell` when its health runs out, before `d
 defeated from the start of it: the drops are out and nothing hurts it.
 
 A kind `withOwnDeath()` goes without the puff of smoke at the end of its death.
+
+What never stops, whatever the body does, goes into an animation named `always`: Celophane's rings
+turn in it. How our bosses should move, and how to film a move, is in
+[docs/animation.md](../../docs/animation.md).
 
 A hurt animation must not switch lights off and on, as fast weapons would make them flicker. The
 mod keeps the glow from turning red with each hit. Animations blend in over 4 ticks and `hurt`

@@ -90,10 +90,12 @@ public class DoomFight extends BossBehavior {
     @Nullable private BeamPhase beamShown;
     @Nullable private Vec3 beamAt;
     @Nullable private DoomSettings testSettings;
+    private boolean handsFree = true;
+    private boolean waitsForHands;
 
     public static void register() {
         DoomDeath.register();
-        DoomCommand.register();
+        CelophaneCommand.register();
     }
 
     public DoomSettings settings() {
@@ -112,6 +114,16 @@ public class DoomFight extends BossBehavior {
     /** She is at it, so her hands are busy: nothing else of hers should use them. */
     public boolean casting() {
         return state != State.IDLE;
+    }
+
+    /** Whether her hands are down, so that it can begin by itself. */
+    void handsFree(boolean free) {
+        handsFree = free;
+    }
+
+    /** It would begin now if her hands were free. */
+    boolean waitsForHands() {
+        return waitsForHands && !casting();
     }
 
     /** The ranged hits one hand has taken in this Doom. */
@@ -255,6 +267,7 @@ public class DoomFight extends BossBehavior {
     }
 
     private void idle(Boss boss) {
+        waitsForHands = false;
         List<Double> phases = boss.settings().phaseHealth();
         if (phases.isEmpty()
                 || boss.phase() < phases.size()
@@ -264,6 +277,8 @@ public class DoomFight extends BossBehavior {
         }
         if (wait > 0) {
             wait--;
+        } else if (!handsFree) {
+            waitsForHands = true;
         } else if (boss.fight().present(boss, boss.settings().calmRange()).isEmpty()
                 || !start(boss)) {
             wait = RETRY;

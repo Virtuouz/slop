@@ -383,6 +383,17 @@
       "nearest": 72.0,
       "days_he_stays": 1.0
     },
+    "lightning": {
+      "volley_pause_seconds": 6.0,
+      "gap_seconds": 0.6,
+      "lead": 1.0,
+      "volley": 3,
+      "volley_phase": 1,
+      "warning_seconds": 0.8,
+      "width": 2.5,
+      "damage": 9.0,
+      "pause_seconds": 4.0
+    },
     "group": {
       "reward_min_damage_percent": 10.0,
       "calm_seconds": 30.0,

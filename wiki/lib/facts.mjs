@@ -7,7 +7,7 @@ import { readJson } from './models.mjs';
 export const TIERS = ['leather', 'gold', 'iron', 'diamond', 'netherite', 'nether_star'];
 export const isBoss = tier => tier === 'netherite' || tier === 'nether_star';
 // Settings of bosses whose group isn't named after the boss.
-const OWNERS = { doom: 'celophane' };
+const OWNERS = { doom: 'celophane', lightning: 'celophane' };
 // What `<move>_damage` means: a share of the mob's melee hit, or points of damage. Points are seldom
 // this small, so a small number has to be in one of the two lists.
 const MELEE = new Set(['cleave', 'swipe', 'veil', 'rift_step', 'slash', 'snare_leap', 'ceiling_drop', 'lunge', 'headbutt', 'grave_slam']);
